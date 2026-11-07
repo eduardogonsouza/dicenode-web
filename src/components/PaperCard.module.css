@@ -1,0 +1,44 @@
+.card {
+  --line: 26px;
+  padding: 14px 16px 12px;
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--line) - 1px),
+    var(--color-paper-rule) calc(var(--line) - 1px) var(--line)
+  );
+  background-position: 0 40px;
+  box-shadow: var(--shadow-card);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--color-ink);
+  font: 700 11px/1.2 var(--font-type);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.head h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.head[data-named] {
+  padding-bottom: 6px;
+}
+
+.head[data-named] h2 {
+  font: 800 22px/1.2 var(--font-sans);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.head span {
+  color: var(--color-ink-soft);
+}

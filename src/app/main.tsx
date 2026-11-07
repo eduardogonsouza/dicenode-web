@@ -1,7 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import "@fontsource/courier-prime/400.css";
+import "@fontsource/courier-prime/700.css";
+import "@fontsource-variable/libre-franklin";
+import "@fontsource/saira-stencil-one/400.css";
 import "@/styles/base.css";
+import { App } from "./App";
 
 const root = document.getElementById("root");
 if (!root) {

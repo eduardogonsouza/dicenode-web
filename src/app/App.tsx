@@ -1,3 +1,10 @@
+import { TooltipProvider } from "@/components/Tooltip";
+import { TabletopShell } from "@/features/tabletop/shell/TabletopShell";
+
 export function App() {
-  return <main>DiceNode</main>;
+  return (
+    <TooltipProvider>
+      <TabletopShell />
+    </TooltipProvider>
+  );
 }

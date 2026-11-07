@@ -1,5 +1,66 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 :root {
   color-scheme: dark;
+  accent-color: var(--color-manila);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-paper);
+  font: 500 14px/1.35 var(--font-sans);
+  background: radial-gradient(
+    80% 80% at 45% 35%,
+    var(--color-desk-glow) 0%,
+    var(--color-desk) 60%,
+    var(--color-desk-deep) 100%
+  );
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  color: var(--color-ink);
+  background: var(--color-manila);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-manila);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-manila-line) transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

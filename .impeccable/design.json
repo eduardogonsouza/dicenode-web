@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-07T00:00:00Z",
+  "title": "Design System: DiceNode",
+  "extensions": {
+    "colorMeta": {
+      "stamp": { "role": "primary", "displayName": "Vermelho de Carimbo", "canonical": "#c0312a", "tonalRamp": ["#3d0f0d", "#8f1f19", "#a8281f", "#c0312a", "#d85a50", "#f08a80", "#f2d6cf", "#fbefec"] },
+      "manila": { "role": "secondary", "displayName": "Manila", "canonical": "#d6c194", "tonalRamp": ["#2a2318", "#4c3d2b", "#6b5a40", "#a8956f", "#c9b58b", "#d6c194", "#e6d8b8", "#f5eedd"] },
+      "chalk": { "role": "tertiary", "displayName": "Giz", "canonical": "#e9e3cf", "tonalRamp": ["#2e2d27", "#55534a", "#7e7b6d", "#a9a593", "#c9c4b0", "#e9e3cf", "#f2eee1", "#faf8f1"] },
+      "wax-red": { "role": "tertiary", "displayName": "Cera Vermelha", "canonical": "#e06a52", "tonalRamp": ["#3b150d", "#6e2a1c", "#a3402b", "#c9553f", "#e06a52", "#ea8f7c", "#f3b9ac", "#fbe4de"] },
+      "desk": { "role": "neutral", "displayName": "Grafite", "canonical": "#232427", "tonalRamp": ["#0d0e0f", "#151618", "#232427", "#2c2d31", "#36383d", "#4a4c52", "#6a6d74", "#9a9da4"] },
+      "folder": { "role": "neutral", "displayName": "Pasta Escura", "canonical": "#3a2f22", "tonalRamp": ["#17120d", "#261f16", "#3a2f22", "#4c3d2b", "#62503a", "#7d6a52", "#a08e76", "#c7b8a3"] },
+      "paper": { "role": "neutral", "displayName": "Papel", "canonical": "#e8e2d4", "tonalRamp": ["#1c1915", "#3a352d", "#5b5244", "#8a8170", "#b7af9e", "#d5cebe", "#e8e2d4", "#f6f3ec"] },
+      "ink": { "role": "neutral", "displayName": "Tinta", "canonical": "#1c1915" },
+      "board": { "role": "neutral", "displayName": "Prancheta", "canonical": "#121a1d", "tonalRamp": ["#05080a", "#0d1416", "#121a1d", "#1d2a2f", "#2a373d", "#45565e", "#6f8793", "#9fb0b6"] },
+      "rule": { "role": "neutral", "displayName": "Tinta de Régua", "canonical": "#6f8793" }
+    },
+    "typographyMeta": {
+      "numeral": { "displayName": "Numeral (estêncil)", "purpose": "Números de cena, números de token e pontuações de iniciativa." },
+      "card-name": { "displayName": "Nome no cartão", "purpose": "Título do cartão quando ele trata de algo nomeado." },
+      "body": { "displayName": "Corpo", "purpose": "Texto corrido e nomes." },
+      "data": { "displayName": "Dados datilografados", "purpose": "Linhas da ficha e da ordem de ação, na pauta de 26px." },
+      "label": { "displayName": "Rótulo datilografado", "purpose": "Botões, abas e título do caso, em maiúsculas." },
+      "card-head": { "displayName": "Cabeçalho de cartão", "purpose": "Cabeçalho de cartão sem nome, meta e tooltip." }
+    },
+    "shadows": [
+      { "name": "folder", "value": "0 24px 60px #000000c0", "purpose": "A pasta manila que segura a prancheta." },
+      { "name": "card", "value": "0 10px 30px #00000090", "purpose": "Cartões de papel pautado." },
+      { "name": "tooltip", "value": "0 6px 18px #00000080", "purpose": "Tooltip de papel." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Única curva do sistema." },
+      { "name": "duration-state", "value": "180ms", "purpose": "Mudanças de estado: hover, pressionado, aba ativa, tooltip." },
+      { "name": "duration-moment", "value": "320ms", "purpose": "O momento de pôr no ar: barra da aba (scaleX), selo da prancheta (clip-path), monitor (opacidade + desfoque)." },
+      { "name": "reduced-motion", "value": "1ms", "purpose": "prefers-reduced-motion: reduce encurta toda animação e transição." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "1180px" },
+      { "name": "mobile", "value": "760px" },
+      { "name": "board-minor-labels", "value": "820px (container)" },
+      { "name": "board-small", "value": "600px (container)" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botão comum",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "Ação comum na barra superior; tracejado quando desabilitado.",
+      "html": "<button class=\"ds-btn ds-btn-plain\">Desfazer</button> <button class=\"ds-btn ds-btn-plain\" aria-disabled=\"true\">Desfazer</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; font: 700 12px/1 'Courier Prime', 'Courier New', monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; border: 1px solid transparent; border-radius: 0; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16,1,0.3,1), border-color 180ms cubic-bezier(0.16,1,0.3,1), color 180ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-plain { color: var(--color-manila, #d6c194); background: transparent; border-color: var(--color-manila-line, #6b5a40); } .ds-btn-plain:hover { background: var(--color-desk-raised, #2c2d31); border-color: var(--color-manila-muted, #a8956f); } .ds-btn-plain[aria-disabled='true'] { cursor: default; color: var(--color-manila-muted, #a8956f); border-style: dashed; background: transparent; } .ds-btn:focus-visible { outline: 2px solid var(--color-manila, #d6c194); outline-offset: 2px; }"
+    },
+    {
+      "name": "Botão pôr no ar",
+      "kind": "button",
+      "refersTo": "button-live",
+      "description": "Único botão vermelho: põe a cena no ar; vira carimbo cheio quando a cena já está no ar.",
+      "html": "<button class=\"ds-btn-live\">Pôr no ar</button> <button class=\"ds-btn-live\" aria-disabled=\"true\">No ar</button>",
+      "css": ".ds-btn-live { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; font: 700 12px/1 'Courier Prime', 'Courier New', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-stamp-light, #f2d6cf); background: transparent; border: 1px solid var(--color-stamp, #c0312a); border-radius: 0; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16,1,0.3,1), color 180ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-live:hover { color: #fff; background: color-mix(in srgb, #c0312a 35%, transparent); } .ds-btn-live:focus-visible { outline: 2px solid #d6c194; outline-offset: 2px; } .ds-btn-live[aria-disabled='true'] { cursor: default; color: #fff; background: var(--color-stamp, #c0312a); } .ds-btn-live[aria-disabled='true']::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #fff; }"
+    },
+    {
+      "name": "Abas de cena",
+      "kind": "nav",
+      "refersTo": "scene-tab",
+      "description": "Abas de pasta; a ativa é manila, a cena no ar leva a barra e a marca de carimbo.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab\"><span class=\"ds-num\">01</span>Cais da ilha</button><button class=\"ds-tab\" data-active data-live><span class=\"ds-num\">02</span>Mansão, térreo<span class=\"ds-live\">no ar</span></button><button class=\"ds-tab\"><span class=\"ds-num\">03</span>Porão</button></div>",
+      "css": ".ds-tabs { display: flex; align-items: flex-end; gap: 4px; } .ds-tab { position: relative; display: flex; align-items: baseline; gap: 7px; padding: 9px 15px 8px; font: 700 12px/1.2 'Courier Prime', 'Courier New', monospace; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; color: #c9b58b; background: #3a2f22; border: 1px solid #4c3d2b; border-bottom: none; border-radius: 6px 6px 0 0; cursor: pointer; transition: background-color 180ms cubic-bezier(0.16,1,0.3,1), color 180ms cubic-bezier(0.16,1,0.3,1), padding 180ms cubic-bezier(0.16,1,0.3,1); } .ds-tab:hover { color: #d6c194; background: #4c3d2b; } .ds-tab:focus-visible { outline: 2px solid #d6c194; outline-offset: -4px; } .ds-tab[data-active] { padding-bottom: 12px; color: #1c1915; background: #d6c194; border-color: #d6c194; } .ds-num { font: 400 14px/1 'Saira Stencil One', sans-serif; letter-spacing: 0; } .ds-tab[data-live]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: #c0312a; transform-origin: left; animation: ds-bar-in 320ms cubic-bezier(0.16,1,0.3,1) both; } .ds-live { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; font-size: 10px; letter-spacing: 0.1em; color: #8f1f19; } .ds-tab:not([data-active]) .ds-live { color: #f08a80; } .ds-live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } @keyframes ds-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }"
+    },
+    {
+      "name": "Ferramenta do trilho",
+      "kind": "button",
+      "refersTo": "tool",
+      "description": "Botão quadrado do trilho de ferramentas com atalho no canto.",
+      "html": "<button class=\"ds-tool\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4l7 17 2.5-7.5L21 11z\"/></svg><span class=\"ds-key\">V</span></button> <button class=\"ds-tool\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 20h9\"/><path d=\"M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z\"/></svg><span class=\"ds-key\">P</span></button>",
+      "css": ".ds-tool { position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; padding: 0; color: #a8956f; background: #2c2d31; border: 1px solid #ffffff14; border-radius: 3px; cursor: pointer; transition: color 180ms cubic-bezier(0.16,1,0.3,1), background-color 180ms cubic-bezier(0.16,1,0.3,1), border-color 180ms cubic-bezier(0.16,1,0.3,1); } .ds-tool svg { width: 22px; height: 22px; } .ds-tool:hover { color: #d6c194; border-color: #6b5a40; } .ds-tool:focus-visible { outline: 2px solid #d6c194; outline-offset: 2px; } .ds-tool[aria-pressed='true'] { color: #1c1915; background: #d6c194; border-color: #d6c194; } .ds-key { position: absolute; right: 4px; bottom: 2px; font: 700 9px/1 'Courier Prime', monospace; color: #a8956f; } .ds-tool[aria-pressed='true'] .ds-key { color: #5b5244; }"
+    },
+    {
+      "name": "Cartão de papel",
+      "kind": "card",
+      "refersTo": "paper-card",
+      "description": "Cartão pautado com filete de tinta sob o cabeçalho; o nome é o título quando há um.",
+      "html": "<section class=\"ds-card\" aria-label=\"Ficha do token\"><header class=\"ds-card-head\" data-named><h2>Agatha</h2><span>Nº 1</span></header><dl class=\"ds-card-data\"><div><dt>Tamanho</dt><dd>1,4 quadros</dd></div><div><dt>Condições</dt><dd>nenhuma</dd></div></dl></section>",
+      "css": ".ds-card { --line: 26px; width: 280px; padding: 14px 16px 12px; color: #1c1915; background-color: #e8e2d4; background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), #9cb4cf55 calc(var(--line) - 1px) var(--line)); background-position: 0 40px; box-shadow: 0 10px 30px #00000090; } .ds-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 5px; border-bottom: 2px solid #1c1915; font: 700 11px/1.2 'Courier Prime', monospace; letter-spacing: 0.12em; text-transform: uppercase; } .ds-card-head h2 { margin: 0; font: inherit; } .ds-card-head[data-named] { padding-bottom: 6px; } .ds-card-head[data-named] h2 { font: 800 22px/1.2 'Libre Franklin Variable', 'Libre Franklin', system-ui, sans-serif; letter-spacing: -0.01em; text-transform: none; } .ds-card-head span { color: #5b5244; } .ds-card-data { margin: 4px 0 0; font: 400 13px/26px 'Courier Prime', monospace; } .ds-card-data div { display: flex; justify-content: space-between; gap: 12px; } .ds-card-data dt, .ds-card-data dd { margin: 0; } .ds-card-data dd { font-weight: 700; }"
+    },
+    {
+      "name": "Selo no ar",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Selo no canto da prancheta da cena ao vivo; entra com wipe de clip-path.",
+      "html": "<p class=\"ds-on-air\">No ar · os jogadores veem esta cena</p>",
+      "css": ".ds-on-air { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 5px 10px; font: 700 11px/1.2 'Courier Prime', monospace; letter-spacing: 0.14em; text-transform: uppercase; color: #f2d6cf; background: color-mix(in srgb, #c0312a 88%, transparent); animation: ds-wipe-in 320ms cubic-bezier(0.16,1,0.3,1) both; } .ds-on-air::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #fff; } @keyframes ds-wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } } @media (prefers-reduced-motion: reduce) { .ds-on-air { animation-duration: 1ms; } }"
+    },
+    {
+      "name": "Rótulo de exemplo",
+      "kind": "chip",
+      "refersTo": "manila-line",
+      "description": "Marca honesta de dados de demonstração, presente em todos os tamanhos.",
+      "html": "<span class=\"ds-demo\">exemplo · não salva</span>",
+      "css": ".ds-demo { white-space: nowrap; padding: 2px 6px; font: 400 12px/1.2 'Courier Prime', monospace; color: #a8956f; border: 1px dashed #6b5a40; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Dossiê de Caso Aberto",
+    "overview": "A mesa é um caso aberto sobre uma mesa de tampo grafite. Em volta fica o tampo grafite (desk); as cenas são abas de pasta manila; o mapa é uma prancheta de plotagem escura presa dentro da pasta, com réguas, grade fina e marcas de lápis de cera; as fichas e listas são cartões de papel pautado escritos à máquina. Tudo que o mestre toca tem um objeto físico de escritório por trás, e o sistema recusa o editor genérico de painéis cinza flutuando sobre um canvas preto.\n\nA densidade é de instrumento de trabalho: barra superior de 54px, trilho de ferramentas de 70px, coluna de cartões de 310px e o resto inteiro para a prancheta. Cantos retos ou quase retos, profundidade por material (tampo, pasta, papel) e sombra longa e difusa, não por brilho ou vidro. A única cor que grita é o vermelho de carimbo, e ela tem um único significado: no ar.\n\nTema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aqui é um grafite neutro, e o calor vem da pasta manila e do papel. Idioma da interface: pt-BR.",
+    "keyCharacteristics": [
+      "Tampo grafite ao redor, pasta manila como moldura e aba, papel pautado para leitura, prancheta azul-ardósia para o mapa.",
+      "Três vozes tipográficas com papéis fixos: máquina de escrever (UI e dados), estêncil (numerais), Franklin (corpo e nomes).",
+      "Vermelho de carimbo reservado a \"no ar\"; vermelho de cera reservado à ameaça no mapa.",
+      "Um único momento animado de autoria: pôr uma cena no ar."
+    ],
+    "rules": [
+      { "name": "The Stamp Means On-Air Rule", "body": "O vermelho de carimbo marca só o que os jogadores estão vendo agora: aba ao vivo, selo da prancheta, botão de pôr no ar. Nunca decoração, nunca título, nunca marcador de vez atual, nunca erro genérico. Teste: se o elemento continuaria vermelho com a cena fora do ar, está errado.", "section": "colors" },
+      { "name": "The Two Reds Rule", "body": "Cera (wax-red) é ameaça no mapa; carimbo (stamp) é estado de transmissão. Um não substitui o outro.", "section": "colors" },
+      { "name": "The Canvas Palette Rule", "body": "As cores da prancheta vivem em `canvasTheme.ts` (prancheta, réguas, giz, névoa, contorno de legibilidade) para que o futuro palco em Konva reutilize os mesmos valores; não espalhe hex de canvas pelos componentes.", "section": "colors" },
+      { "name": "The Three Voices Rule", "body": "Courier Prime para rótulos, dados e botões; Saira Stencil One só para numerais; Libre Franklin para corpo e nomes. Não troque os papéis.", "section": "typography" },
+      { "name": "The Name Is the Heading Rule", "body": "Quando um cartão é sobre algo nomeado, o nome é o título; o rótulo genérico (\"Ficha do token\") vira `aria-label`, não um sobretítulo acima do nome.", "section": "typography" },
+      { "name": "The Objects on a Desk Rule", "body": "Sombra só para papel e pasta que repousam sobre o tampo; controles da interface não flutuam.", "section": "elevation" },
+      { "name": "The Hidden Above the Veil Rule", "body": "Na visão do mestre a névoa é um véu (fogMaster a 0.78) com borda tracejada e o rótulo \"NÉVOA · OCULTO AOS JOGADORES\", e os tokens ocultos são desenhados acima dela para continuarem legíveis. Na visão dos jogadores a névoa é opaca (fogPlayers) e tokens ocultos não são renderizados de forma alguma.", "section": "components" },
+      { "name": "The One Authored Moment Rule", "body": "Só pôr no ar tem coreografia: a barra da aba entra em scaleX a partir da esquerda, o selo da prancheta entra com clip-path da esquerda para a direita, e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.", "section": "components" },
+      { "name": "The Honest Example Rule", "body": "Dados de demonstração levam o rótulo tracejado \"exemplo · não salva\" na barra superior em todos os tamanhos de tela.", "section": "components" }
+    ],
+    "dos": [
+      "**Do** reservar stamp e suas variações para o estado \"no ar\" (aba ao vivo, selo da prancheta, botão de pôr no ar).",
+      "**Do** usar wax-red para inimigos e ameaças no mapa, e chalk para agentes e marcas neutras.",
+      "**Do** escrever rótulos, dados e botões em Courier Prime; numerais em Saira Stencil One; corpo e nomes em Libre Franklin.",
+      "**Do** usar o nome como título do cartão quando o cartão é sobre algo nomeado.",
+      "**Do** alinhar linhas de dados à pauta de 26px do cartão de papel.",
+      "**Do** buscar cores do canvas em `canvasTheme.ts`.",
+      "**Do** manter o rótulo \"exemplo · não salva\" visível em qualquer tela que mostre dados de demonstração.",
+      "**Do** usar 180ms para estado e 320ms para o momento, com ease-out `cubic-bezier(0.16, 1, 0.3, 1)`, e respeitar reduced-motion."
+    ],
+    "donts": [
+      "**Don't** usar o vermelho de carimbo como decoração, cor de título, marcador de vez atual ou destaque de seleção.",
+      "**Don't** colocar um rótulo-sobretítulo acima do nome de um cartão.",
+      "**Don't** criar tema claro nem voltar ao fundo de madeira ou marrom (rejeitado pelo usuário); o tampo é grafite e o calor fica na pasta e no papel.",
+      "**Don't** arredondar botões, cartões ou selos; só abas de pasta (6px) e ferramentas (3px) têm raio.",
+      "**Don't** renderizar tokens ocultos na visão dos jogadores.",
+      "**Don't** adicionar outro momento animado além de pôr no ar.",
+      "**Don't** usar logotipos ou identidade visual oficial de Ordem Paranormal / Ordo Realitas."
+    ]
+  }
+}
