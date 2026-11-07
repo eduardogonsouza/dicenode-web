@@ -42,6 +42,16 @@ src/
 - O editor fica dividido por responsabilidade; nada de arquivos-monstro como o `EditorApp` antigo.
 - As cores do canvas vêm dos tokens (`editor/stage/canvasTheme.ts`), nunca de valores fixos.
 
+## Modelo da mesa (`domain/tabletop`)
+
+- **O documento é `scenes[]` + `activeSceneId`.** A cena ativa não é mais repetida na raiz, como era no app antigo. Leia a cena por `activeScene()`, `playerScene()` ou `findScene()`, e atualize por `updateScene()`.
+- **A `version` continua `2`.** O Go só aceita snapshots com `version` 1 ou 2. O `normalizeTabletopDocument` lê os dois formatos antigos: a projeção na raiz, que é ignorada quando existe `scenes`, e o documento sem `scenes`, cuja raiz vira a "Cena 1". Assim, um JSON exportado pelo app antigo importa direto.
+- **Atualizações são imutáveis e por referência.** Um campo que não mudou mantém a mesma referência, e é isso que o diff de persistência e a projeção ao vivo comparam.
+- **Undo/redo (`commands.ts`).** Use `patch-token`, `patch-object`, `patch-scene` (qualquer campo da cena; abrir uma porta muda `doors` e `fog` num comando só), `append-fog-stroke` e `append-draw-stroke`. O `structural` é para cenas criadas, removidas ou reordenadas, título e bibliotecas.
+- **`initiative` e `playerSceneId` ficam fora do histórico de propósito.** Um Ctrl+Z não deve mudar a ordem de combate nem o que os jogadores estão vendo.
+- **Portas e templates têm exatamente dois pontos** (`Segment`). A normalização descarta os que não têm.
+- **Leitores de entrada não confiável ficam em `domain/read.ts`.** Não recrie `isRecord`, `clamp` ou `readText` em outro módulo.
+
 ## Convenções
 
 - **Sem comentários no código**, inclusive nos arquivos de configuração.
