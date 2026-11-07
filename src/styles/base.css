@@ -2,7 +2,13 @@
 @import "./tokens.css";
 
 :root {
+  --paper-ruling: repeating-linear-gradient(
+    to bottom,
+    transparent 0 25px,
+    var(--color-paper-rule) 25px 26px
+  );
   color-scheme: dark;
+  background: var(--color-desk-deep);
   accent-color: var(--color-manila);
 }
 
@@ -10,6 +16,10 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -62,5 +72,9 @@ button {
   *::after {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }

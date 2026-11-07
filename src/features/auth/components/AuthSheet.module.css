@@ -6,20 +6,13 @@
 }
 
 .sheet {
-  --line: 26px;
-  --notch: 11px;
   width: min(100%, 460px);
   color: var(--color-ink);
   box-shadow: var(--shadow-card);
 }
 
-.sheet[data-wide] {
-  width: min(100%, 880px);
-}
-
 .header,
-.body,
-.perforation {
+.body {
   background: var(--color-paper);
 }
 
@@ -28,60 +21,18 @@
 }
 
 .brand {
-  display: inline-block;
-  margin: 0;
-  font: 800 26px/1.2 var(--font-sans);
-  letter-spacing: 0.02em;
-  color: var(--color-ink);
+  display: inline-flex;
   text-decoration: none;
 }
 
-.brand span {
-  color: var(--color-ink-soft);
-}
-
-a.brand {
-  font-size: 15px;
+.brand:focus-visible {
+  outline-color: var(--color-ink);
 }
 
 .title {
   margin: 14px 0 0;
   font: 800 22px/1.2 var(--font-sans);
   letter-spacing: -0.01em;
-}
-
-.lede {
-  display: grid;
-  gap: var(--line);
-  margin-top: 14px;
-  font: 400 15px/var(--line) var(--font-type);
-  max-width: 64ch;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 calc(var(--line) - 1px),
-    var(--color-paper-rule) calc(var(--line) - 1px) var(--line)
-  );
-}
-
-.lede p {
-  margin: 0;
-}
-
-.perforation {
-  position: relative;
-  height: calc(var(--notch) * 2);
-  mask:
-    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
-      left / 51% 100% no-repeat,
-    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
-      right / 51% 100% no-repeat;
-}
-
-.perforation::after {
-  content: "";
-  position: absolute;
-  inset: 50% calc(var(--notch) + 6px) auto;
-  border-top: 2px dashed var(--color-manila-line);
 }
 
 .body {

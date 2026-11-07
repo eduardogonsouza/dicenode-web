@@ -1,0 +1,180 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { buttonClass } from "@/components/Button";
+import { DEMO_SELECTED_TOKEN_ID } from "@/features/tabletop/demo/demoTable";
+import { MansionPlan } from "@/features/tabletop/demo/MansionPlan";
+import { InitiativeList } from "@/features/tabletop/shell/InitiativeList";
+import { TokenSheet } from "@/features/tabletop/shell/TokenSheet";
+import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
+import type { Audience } from "@/types/editor";
+import type { InitiativeState, TabletopScene } from "@/types/tabletop";
+import styles from "./LandingSections.module.css";
+
+interface SectionProps {
+  id: string;
+  title: string;
+  visual: ReactNode;
+  flipped?: boolean;
+  children: ReactNode;
+}
+
+function Section({ id, title, visual, flipped = false, children }: SectionProps) {
+  return (
+    <section
+      id={id}
+      className={styles.section}
+      data-flipped={flipped || undefined}
+      aria-labelledby={`${id}-titulo`}
+    >
+      <div className={styles.copy}>
+        <h2 id={`${id}-titulo`} className={styles.title}>
+          {title}
+        </h2>
+        {children}
+      </div>
+      <div className={styles.visual}>{visual}</div>
+    </section>
+  );
+}
+
+interface FolderViewProps {
+  scene: TabletopScene;
+  audience: Audience;
+  tab: string;
+}
+
+const EAST_WING_FRAMING = "900 140 660 440";
+
+function FolderView({ scene, audience, tab }: FolderViewProps) {
+  return (
+    <figure className={styles.folder}>
+      <figcaption className={styles.tab}>{tab}</figcaption>
+      <div className={styles.folderBody}>
+        <SceneCanvas
+          className={styles.closeUp}
+          scene={scene}
+          audience={audience}
+          label={tab}
+          plan={<MansionPlan />}
+          framing={EAST_WING_FRAMING}
+        />
+      </div>
+    </figure>
+  );
+}
+
+export function LiveSection({ scene }: { scene: TabletopScene }) {
+  return (
+    <Section
+      id="mesa-ao-vivo"
+      title="Você vê tudo. Eles veem o que você liberou."
+      visual={
+        <div className={styles.pair}>
+          <FolderView scene={scene} audience="master" tab="Você vê" />
+          <FolderView scene={scene} audience="players" tab="Os jogadores veem" />
+        </div>
+      }
+    >
+      <p className={styles.text}>
+        A névoa, os tokens escondidos e as suas marcas ficam do seu lado da mesa. Os jogadores
+        recebem só a cena que está no ar, no momento em que você decidir.
+      </p>
+      <p className={styles.text}>
+        Trocar de cena não arrasta os jogadores junto: eles só mudam quando você põe a nova cena no
+        ar.
+      </p>
+    </Section>
+  );
+}
+
+export function PlacesSection({ scene }: { scene: TabletopScene }) {
+  return (
+    <Section
+      id="presencial-e-online"
+      title="Na mesma sala ou cada um em casa."
+      flipped
+      visual={
+        <figure className={styles.screen}>
+          <div className={styles.screenGlass}>
+            <SceneCanvas
+              className={styles.canvas}
+              scene={scene}
+              audience="players"
+              label="Tela dos jogadores"
+              plan={<MansionPlan />}
+            />
+            <span className={styles.onAir}>No ar</span>
+          </div>
+          <figcaption className={styles.screenCaption}>Tela dos jogadores</figcaption>
+        </figure>
+      }
+    >
+      <dl className={styles.places}>
+        <div>
+          <dt>Presencial</dt>
+          <dd>
+            A tela dos jogadores vai para a TV ou para uma segunda janela, e você conduz do
+            notebook.
+          </dd>
+        </div>
+        <div>
+          <dt>Online</dt>
+          <dd>Cada jogador abre a mesa no próprio navegador. A voz fica na chamada de vocês.</dd>
+        </div>
+      </dl>
+    </Section>
+  );
+}
+
+interface OrdemSectionProps {
+  scene: TabletopScene;
+  initiative: InitiativeState;
+}
+
+export function OrdemSection({ scene, initiative }: OrdemSectionProps) {
+  const index = scene.tokens.findIndex(({ id }) => id === DEMO_SELECTED_TOKEN_ID);
+  return (
+    <Section
+      id="ordem-paranormal"
+      title="Feita primeiro para Ordem Paranormal."
+      visual={
+        <div className={styles.cards}>
+          <TokenSheet
+            token={scene.tokens[index]}
+            sceneHasTokens
+            number={index + 1}
+            cellSize={scene.grid.size}
+          />
+          <InitiativeList initiative={initiative} />
+        </div>
+      }
+    >
+      <p className={styles.text}>
+        Cada token carrega PV, PE e Sanidade, ou PD no Sobrevivendo ao Horror. A ordem de ação fica
+        ao lado do mapa, com a rodada e quem está fora de combate.
+      </p>
+      <p className={styles.text}>A mesa continua servindo para qualquer outro sistema.</p>
+    </Section>
+  );
+}
+
+export function ClosingSection() {
+  return (
+    <section className={styles.closing} aria-labelledby="comece-titulo">
+      <h2 id="comece-titulo" className={styles.closingTitle}>
+        A próxima sessão começa aqui.
+      </h2>
+      <p className={styles.closingText}>
+        Abra a mesa rápida agora, sem conta, ou entre na sua conta.
+      </p>
+      <div className={styles.closingActions}>
+        <Link to="/guest" className={buttonClass("ink")}>
+          Abrir mesa rápida
+        </Link>
+        <a href="#entrar" className={buttonClass("ink")}>
+          Entrar na conta
+        </a>
+      </div>
+    </section>
+  );
+}
