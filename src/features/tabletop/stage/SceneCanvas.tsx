@@ -16,6 +16,8 @@ interface SceneCanvasProps {
   rulers?: boolean;
   selectedTokenId?: string | null;
   onSelectToken?: (tokenId: string | null) => void;
+  framing?: string;
+  cover?: boolean;
   className?: string;
 }
 
@@ -47,6 +49,8 @@ export function SceneCanvas({
   rulers = false,
   selectedTokenId = null,
   onSelectToken,
+  framing,
+  cover = false,
   className,
 }: SceneCanvasProps) {
   const prefix = useId().replace(/[^a-zA-Z0-9-]/g, "");
@@ -79,7 +83,8 @@ export function SceneCanvas({
   return (
     <svg
       className={className}
-      viewBox={viewBox(rulers)}
+      viewBox={framing ?? viewBox(rulers)}
+      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
       role="group"
       aria-label={label}
       onClick={onSelectToken && (() => onSelectToken(null))}

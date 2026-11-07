@@ -20,13 +20,6 @@
 
 .brand {
   flex: none;
-  font: 800 15px/1 var(--font-sans);
-  letter-spacing: 0.06em;
-  color: var(--color-paper);
-}
-
-.brand span {
-  color: var(--color-manila);
 }
 
 .case {

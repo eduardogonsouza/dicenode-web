@@ -45,7 +45,8 @@ export function TokenMark({ token, number, selected, showHp, onSelect }: TokenMa
   return (
     <g
       className={interactive ? styles.token : undefined}
-      transform={`translate(${token.x} ${token.y})`}
+      data-token-id={token.id}
+      style={{ transform: `translate(${token.x}px, ${token.y}px)` }}
       opacity={token.visible ? token.opacity : 0.8}
       {...(interactive && {
         role: "button",

@@ -16,6 +16,10 @@
   --color-paper-rule: #9cb4cf55;
   --color-ink: #1c1915;
   --color-ink-soft: #5b5244;
+  --color-ink-hover: #36312a;
+  --color-paper-field: #f5f1e7;
+  --color-paper-field-focus: #fffdf7;
+  --color-paper-edge: #b9b09c;
 
   --color-stamp: #c0312a;
   --color-stamp-light: #f2d6cf;

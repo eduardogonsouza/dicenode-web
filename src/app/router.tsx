@@ -1,11 +1,11 @@
 import { createBrowserRouter } from "react-router";
-import { EntryPage } from "@/features/auth/pages/EntryPage";
 import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage";
 import { OAuthCallbackPage } from "@/features/auth/pages/OAuthCallbackPage";
 import { SignedInPage } from "@/features/auth/pages/SignedInPage";
 import { SignUpPage } from "@/features/auth/pages/SignUpPage";
 import { UpdatePasswordPage } from "@/features/auth/pages/UpdatePasswordPage";
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
+import { LandingPage } from "@/features/landing/LandingPage";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -14,7 +14,7 @@ export const router = createBrowserRouter([
     path: "/",
     element: (
       <RedirectIfSignedIn>
-        <EntryPage />
+        <LandingPage />
       </RedirectIfSignedIn>
     ),
   },

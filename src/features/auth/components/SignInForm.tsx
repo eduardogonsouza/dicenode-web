@@ -59,7 +59,7 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
           Esqueci a senha
         </Link>
       </form>
-      <p className={styles.divider}>ou</p>
+      <p className={styles.divider}>ou entre com</p>
       <OAuthButtons returnTo={returnTo} />
       <p className={styles.text}>
         Ainda não tem conta?{" "}

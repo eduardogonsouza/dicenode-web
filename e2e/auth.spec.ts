@@ -67,14 +67,17 @@ const failure = (status: number, code: string) => () => ({
   body: { error: { code, message: code } },
 });
 
-test("the entry page offers sign-in and the quick table side by side", async ({ page }) => {
+test("the landing page offers sign-in and the quick table in its panel", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "DiceNode" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Mesa rápida" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "A mesa que você conduz. A cena que eles veem." }),
+  ).toBeVisible();
+  const panel = page.getByRole("complementary", { name: "Entrar ou abrir a mesa rápida" });
+  await expect(panel.getByRole("heading", { level: 2, name: "Entrar" })).toBeVisible();
+  await expect(panel.getByRole("heading", { level: 2, name: "Mesa rápida" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Abrir mesa rápida" }).click();
+  await panel.getByRole("link", { name: "Abrir mesa rápida" }).click();
   await expect(page).toHaveURL(/\/guest$/);
 });
 
@@ -205,4 +208,14 @@ test("signing up asks the visitor to check the e-mail", async ({ page }) => {
     email: "novo@example.com",
     password: "mansao-abandonada-7",
   });
+});
+
+test("the landing page links to its product sections", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByRole("link", { name: "Conheça a mesa" }).click();
+
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Você vê tudo. Eles veem o que você liberou." }),
+  ).toBeInViewport();
 });

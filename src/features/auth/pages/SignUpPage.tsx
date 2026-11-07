@@ -90,7 +90,7 @@ export function SignUpPage() {
             {pending ? "Criando…" : "Criar conta"}
           </Button>
         </form>
-        <p className={styles.divider}>ou</p>
+        <p className={styles.divider}>ou entre com</p>
         <OAuthButtons returnTo={returnPathAfterSignIn(undefined)} />
         <p className={styles.text}>
           Já tem conta?{" "}

@@ -1,39 +1,25 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Logo } from "@/components/Logo";
+import { Perforation } from "@/components/Perforation";
 import styles from "./AuthSheet.module.css";
 
 interface AuthSheetProps {
-  title?: string;
-  lede?: ReactNode;
-  wide?: boolean;
+  title: string;
   children: ReactNode;
 }
 
-function Brand({ asHeading }: { asHeading: boolean }) {
-  const mark = (
-    <>
-      Dice<span>Node</span>
-    </>
-  );
-  return asHeading ? (
-    <h1 className={styles.brand}>{mark}</h1>
-  ) : (
-    <Link to="/" className={styles.brand}>
-      {mark}
-    </Link>
-  );
-}
-
-export function AuthSheet({ title, lede, wide = false, children }: AuthSheetProps) {
+export function AuthSheet({ title, children }: AuthSheetProps) {
   return (
     <main className={styles.desk}>
-      <article className={styles.sheet} data-wide={wide || undefined}>
+      <article className={styles.sheet}>
         <header className={styles.header}>
-          <Brand asHeading={title === undefined} />
-          {title && <h1 className={styles.title}>{title}</h1>}
-          {lede && <div className={styles.lede}>{lede}</div>}
+          <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">
+            <Logo tone="paper" />
+          </Link>
+          <h1 className={styles.title}>{title}</h1>
         </header>
-        <div className={styles.perforation} aria-hidden="true" />
+        <Perforation />
         <div className={styles.body}>{children}</div>
       </article>
     </main>

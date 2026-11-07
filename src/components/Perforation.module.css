@@ -1,0 +1,18 @@
+.perforation {
+  --notch: 11px;
+  position: relative;
+  height: calc(var(--notch) * 2);
+  background: var(--color-paper);
+  mask:
+    radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
+      left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
+      right / 51% 100% no-repeat;
+}
+
+.perforation::after {
+  content: "";
+  position: absolute;
+  inset: 50% calc(var(--notch) + 6px) auto;
+  border-top: 2px dashed var(--color-manila-line);
+}
