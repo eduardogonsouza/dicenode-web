@@ -57,6 +57,45 @@
   background: var(--color-stamp);
 }
 
+.ink,
+.outline {
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  text-decoration: none;
+}
+
+.ink {
+  color: var(--color-paper);
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+}
+
+.ink:hover {
+  background: var(--color-ink-hover);
+}
+
+.outline {
+  color: var(--color-ink);
+  background: transparent;
+  border-color: var(--color-ink);
+}
+
+.outline:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.ink:focus-visible,
+.outline:focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.ink:disabled,
+.outline:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
 .live[aria-disabled="true"]::before {
   content: "";
   width: 7px;
