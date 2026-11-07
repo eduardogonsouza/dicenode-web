@@ -14,7 +14,7 @@ function collectErrors(page: Page) {
 test("the tabletop shell boots without errors", async ({ page }) => {
   const errors = collectErrors(page);
 
-  await page.goto("/");
+  await page.goto("/guest");
 
   await expect(page).toHaveTitle("DiceNode");
   await expect(page.getByRole("main")).toBeVisible();
@@ -26,7 +26,7 @@ test("the tabletop shell boots without errors", async ({ page }) => {
 });
 
 test("selecting a token opens its sheet", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/guest");
 
   await page.getByRole("button", { name: /Thiago, token 2/ }).click();
 
@@ -36,7 +36,8 @@ test("selecting a token opens its sheet", async ({ page }) => {
 });
 
 test("tool shortcuts switch the active tool", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/guest");
+  await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
 
   await page.keyboard.press("f");
 
@@ -44,7 +45,7 @@ test("tool shortcuts switch the active tool", async ({ page }) => {
 });
 
 test("putting another scene on air moves the players there", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/guest");
 
   await page.getByRole("tab", { name: /Porão/ }).click();
   await page.getByRole("button", { name: "Pôr no ar" }).click();
