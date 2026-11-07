@@ -10,3 +10,4 @@ dist/
 test-results/
 playwright-report/
 .impeccable/config.local.json
+CLAUDE.md
