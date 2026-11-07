@@ -1,0 +1,44 @@
+import styles from "./Logo.module.css";
+
+interface LogoMarkProps {
+  className?: string;
+  compact?: boolean;
+}
+
+interface LogoProps {
+  tone?: "desk" | "paper";
+  className?: string;
+}
+
+export function LogoMark({ className, compact = false }: LogoMarkProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeLinejoin="round"
+    >
+      <circle cx="32" cy="32" r={compact ? 28 : 28.5} strokeWidth={compact ? 4 : 3} />
+      {!compact && <circle cx="32" cy="32" r="23" strokeWidth="1.5" strokeDasharray="2.2 2.6" />}
+      <path
+        d="M32 14 L47.6 23 L47.6 41 L32 50 L16.4 41 L16.4 23 Z"
+        strokeWidth={compact ? 3.6 : 2.6}
+      />
+      <path d="M32 23.5 L40.5 38.5 L23.5 38.5 Z" strokeWidth={compact ? 3.4 : 2.6} />
+    </svg>
+  );
+}
+
+export function Logo({ tone = "desk", className }: LogoProps) {
+  return (
+    <span className={[styles.logo, className].filter(Boolean).join(" ")} data-tone={tone}>
+      <LogoMark className={styles.mark} />
+      <span className={styles.word}>
+        Dice<span>Node</span>
+      </span>
+    </span>
+  );
+}
