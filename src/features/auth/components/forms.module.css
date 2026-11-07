@@ -1,0 +1,97 @@
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.heading {
+  margin: 0 0 4px;
+  font: 800 22px/1.2 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.text {
+  margin: 0;
+  font: 400 14px/1.55 var(--font-type);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stack {
+  display: grid;
+  gap: 10px;
+}
+
+.link {
+  justify-self: start;
+  font: 700 13px/1.4 var(--font-type);
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.link:focus-visible {
+  outline-color: var(--color-ink);
+}
+
+.textButton {
+  padding: 0;
+  font: 700 13px/1.4 var(--font-type);
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.textButton:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 11px/1 var(--font-type);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-paper-edge);
+}
+
+.message {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  font: 700 13px/1.5 var(--font-type);
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+}
+
+.message svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.message p {
+  margin: 0;
+}
