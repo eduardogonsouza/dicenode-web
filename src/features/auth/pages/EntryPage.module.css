@@ -1,0 +1,34 @@
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 32px;
+}
+
+.half {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.seam {
+  border-left: 2px dashed var(--color-manila-line);
+}
+
+.invite {
+  padding-left: 12px;
+  font-weight: 700;
+  border-left: 1px solid var(--color-ink);
+}
+
+@media (max-width: 720px) {
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .seam {
+    border-left: none;
+    border-top: 2px dashed var(--color-manila-line);
+  }
+}

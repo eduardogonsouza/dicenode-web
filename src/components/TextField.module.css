@@ -1,0 +1,39 @@
+.field {
+  display: grid;
+  gap: 5px;
+}
+
+.label {
+  font: 700 11px/1.2 var(--font-type);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  font: 400 15px/1 var(--font-type);
+  color: var(--color-ink);
+  background: var(--color-paper-field);
+  border: 1px solid var(--color-paper-edge);
+  border-bottom: 2px solid var(--color-ink);
+  border-radius: 0;
+  caret-color: var(--color-ink);
+  transition: background-color var(--duration-state) var(--ease-out);
+}
+
+.input:focus {
+  background: var(--color-paper-field-focus);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 1px;
+}
+
+.hint {
+  font: 400 12px/1.4 var(--font-type);
+  color: var(--color-ink-soft);
+}

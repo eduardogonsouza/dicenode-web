@@ -1,0 +1,14 @@
+export type OAuthProvider = "google" | "discord";
+
+export interface AuthFormState {
+  status: "idle" | "error" | "done";
+  message?: string;
+  email?: string;
+  unconfirmed?: boolean;
+}
+
+export interface SignUpInput {
+  email: string;
+  password: string;
+  displayName?: string;
+}

@@ -1,0 +1,35 @@
+import { startTransition, useActionState } from "react";
+import { resendVerification } from "@/features/auth/api";
+import { describeAuthError } from "@/features/auth/errors";
+import type { AuthFormState } from "@/types/auth";
+import styles from "./forms.module.css";
+
+async function resend(_: AuthFormState, email: string): Promise<AuthFormState> {
+  try {
+    await resendVerification(email);
+    return { status: "done" };
+  } catch (error) {
+    return { status: "error", message: describeAuthError(error) };
+  }
+}
+
+export function ResendVerification({ email }: { email: string }) {
+  const [state, send, pending] = useActionState(resend, { status: "idle" });
+
+  if (state.status === "done") {
+    return <p className={styles.text}>Mandamos outro link para {email}.</p>;
+  }
+  return (
+    <p className={styles.text}>
+      <button
+        type="button"
+        className={styles.textButton}
+        disabled={pending}
+        onClick={() => startTransition(() => send(email))}
+      >
+        {pending ? "Enviando…" : "Reenviar o e-mail de confirmação"}
+      </button>
+      {state.status === "error" && <> · {state.message}</>}
+    </p>
+  );
+}

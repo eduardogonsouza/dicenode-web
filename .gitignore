@@ -9,7 +9,5 @@ dist/
 .migration/
 test-results/
 playwright-report/
-.impeccable/config.local.json
 CLAUDE.md
-.impeccable/questions/
-.impeccable/review/
+.impeccable/
