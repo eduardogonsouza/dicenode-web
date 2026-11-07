@@ -1,10 +1,11 @@
+import { RouterProvider } from "react-router/dom";
 import { TooltipProvider } from "@/components/Tooltip";
-import { TabletopShell } from "@/features/tabletop/shell/TabletopShell";
+import { router } from "./router";
 
 export function App() {
   return (
     <TooltipProvider>
-      <TabletopShell />
+      <RouterProvider router={router} />
     </TooltipProvider>
   );
 }
