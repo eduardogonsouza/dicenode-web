@@ -1,40 +1,28 @@
-import { formatExpression, parseDiceExpression } from "@/domain/dice";
-import { createId } from "@/domain/ids";
-import { isRecord, readInteger, readString, readText } from "@/domain/read";
-
-export interface CreatureAttack {
-  id: string;
-  name: string;
-  bonus: number;
-  damage: string;
-  notes: string;
-}
+import { z } from "zod";
+import { formatExpression, parseDiceExpression } from "@/features/dice/dice";
+import { createId } from "@/lib/id";
+import { list, looseInteger, optionalText, text } from "@/lib/schema";
+import type { CreatureAttack } from "@/types/bestiary";
 
 export const MAX_ATTACKS = 20;
 
-const MAX_ATTACK_TEXT = 120;
+const storedAttack = z.object({
+  id: optionalText,
+  name: text("", 120),
+  bonus: looseInteger(0, -99, 99),
+  damage: text("", 120),
+  notes: text("", 120),
+});
 
 export function readAttacks(data: Record<string, unknown>): CreatureAttack[] {
-  const raw = data.attacks;
-  if (!Array.isArray(raw)) return [];
-
-  return raw.slice(0, MAX_ATTACKS).flatMap((entry, index) => {
-    if (!isRecord(entry)) return [];
-    const record = entry;
-    const name = readString(record.name, MAX_ATTACK_TEXT).trim();
-    const damage = readString(record.damage, MAX_ATTACK_TEXT).trim();
-    const bonus = readInteger(record.bonus, 0, -99, 99);
-    if (!name && !damage && bonus === 0) return [];
-    return [
-      {
-        id: readText(record.id, `atk-${index + 1}`, MAX_ATTACK_TEXT),
-        name: name || `Ataque ${index + 1}`,
-        bonus,
-        damage,
-        notes: readString(record.notes, MAX_ATTACK_TEXT).trim(),
-      },
-    ];
-  });
+  return list(storedAttack, MAX_ATTACKS)
+    .parse(data.attacks)
+    .filter((attack) => attack.name || attack.damage || attack.bonus !== 0)
+    .map((attack, index) => ({
+      ...attack,
+      id: attack.id ?? `atk-${index + 1}`,
+      name: attack.name || `Ataque ${index + 1}`,
+    }));
 }
 
 export function writeAttacks(

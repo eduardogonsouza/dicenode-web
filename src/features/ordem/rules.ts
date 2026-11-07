@@ -1,6 +1,16 @@
-import type { AttributeKey, CharacterData, ContentRef } from "@/domain/character/types";
-import { skills, type SkillSpec } from "./system";
-import type { ClassDef, Grant, NexRow, PatenteDef, VitalFormula } from "./types";
+import { skills } from "./skills";
+import type { CharacterData, ContentRef } from "@/types/character";
+import type {
+  AttributeKey,
+  ClassDef,
+  ClassVitals,
+  Grant,
+  GrantOutcome,
+  NexRow,
+  PatenteDef,
+  SkillSpec,
+  VitalFormula,
+} from "@/types/ordem";
 
 export const ATTRIBUTE_POINTS = 4;
 export const ATTRIBUTE_START = 1;
@@ -9,14 +19,6 @@ export const ATTRIBUTE_DUMP_REFUND = 1;
 export const TRAINED_BONUS = 5;
 
 export const FIRST_NEX = 5;
-
-export interface GrantOutcome {
-  trained: string[];
-  choices: Array<{ from: SkillSpec[]; count: number }>;
-  powers: string[];
-  items: string[];
-  unresolved: string[];
-}
 
 export function attributePointsSpent(attributes: Record<AttributeKey, number>): number {
   return Object.values(attributes).reduce((total, value) => {
@@ -70,13 +72,6 @@ export function vitalTotal(
   const steps = Math.max(0, nexStep(levels, nex) - 1);
   const perStep = formula.perNex + (formula.attributeInGain ? bonus : 0);
   return formula.base + bonus + steps * perStep;
-}
-
-export interface ClassVitals {
-  pv: number;
-  pe: number;
-  san: number;
-  pd: number | null;
 }
 
 export function classVitals(

@@ -1,5 +1,4 @@
-export type ResourceMode = "pe-san" | "pd";
-
+import type { ResourceMode } from "@/types/bestiary";
 export const RESOURCE_MODE_KEY = "recurso";
 
 export function readResourceMode(data: Record<string, unknown>): ResourceMode {

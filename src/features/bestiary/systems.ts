@@ -1,31 +1,5 @@
-import { elementLabel } from "@/domain/ordem/system";
-
-export type FieldKind = "text" | "number" | "textarea" | "select";
-
-export interface FieldSpec {
-  key: string;
-  label: string;
-  kind: FieldKind;
-  min?: number;
-  max?: number;
-  hint?: string;
-  placeholder?: string;
-  wide?: boolean;
-  options?: Array<{ value: string; label: string }>;
-}
-
-export interface GroupSpec {
-  title: string;
-  note?: string;
-  fields: FieldSpec[];
-}
-
-export interface SystemSpec {
-  id: string;
-  name: string;
-  groups: GroupSpec[];
-  summaryKeys: string[];
-}
+import { elementLabel } from "@/features/ordem/skills";
+import type { SystemSpec } from "@/types/bestiary";
 
 const ordemParanormal: SystemSpec = {
   id: "ordem-paranormal",

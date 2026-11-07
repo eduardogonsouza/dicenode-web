@@ -6,7 +6,7 @@ import {
   effortLimitForNex,
   vitalTotal,
 } from "./rules";
-import type { NexRow } from "./types";
+import type { NexRow } from "@/types/ordem";
 
 const levels: NexRow[] = [
   { nex: 5, level: 1, effortLimit: 1 },

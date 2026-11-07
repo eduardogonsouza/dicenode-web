@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseActionsText } from "./bestiary/attacks";
+import { parseActionsText } from "@/features/bestiary/attacks";
 import { formatExpression, parseDiceExpression, rollDice } from "./dice";
 
 function mockRandom(values: number[]) {

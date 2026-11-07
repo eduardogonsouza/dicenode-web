@@ -1,4 +1,3 @@
-import type { OrdemCatalog } from "@/domain/ordem/catalog";
 import {
   applyGrants,
   choiceOptions,
@@ -6,27 +5,17 @@ import {
   freeSkillCount,
   FIRST_NEX,
   TRAINED_BONUS,
-} from "@/domain/ordem/rules";
-import type { SkillSpec } from "@/domain/ordem/system";
-import type { ClassDef, Grant, OriginDef } from "@/domain/ordem/types";
+} from "@/features/ordem/rules";
 import { emptyCharacterData } from "./normalize";
-import type { AttributeKey, CharacterData, CharacterIdentity } from "./types";
-
-export interface WizardDraft {
-  name: string;
-  attributes: Record<AttributeKey, number>;
-  originId: string | null;
-  classId: string | null;
-  choices: Record<string, string[]>;
-  identity: CharacterIdentity;
-}
-
-export interface ChoiceSlot {
-  key: string;
-  label: string;
-  options: SkillSpec[];
-  count: number;
-}
+import type { CharacterData, ChoiceSlot, WizardDraft } from "@/types/character";
+import type {
+  AttributeKey,
+  ClassDef,
+  Grant,
+  OrdemCatalog,
+  OriginDef,
+  SkillSpec,
+} from "@/types/ordem";
 
 export function emptyWizardDraft(): WizardDraft {
   const base = emptyCharacterData();

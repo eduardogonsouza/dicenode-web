@@ -1,17 +1,9 @@
-import { readNumeric } from "@/domain/read";
+import { looseNumber } from "@/lib/schema";
+import type { Attribute, AttributeKey, SkillSpec } from "@/types/ordem";
 
-export type AttributeKey = "agi" | "for" | "int" | "pre" | "vig";
-export type Attribute = "AGI" | "FOR" | "INT" | "PRE" | "VIG";
+const skillPoints = looseNumber(0);
 
-export interface SkillSpec {
-  key: string;
-  label: string;
-  attribute: Attribute;
-  trainedOnly?: boolean;
-  loadPenalty?: boolean;
-}
-
-export const ATTRIBUTE_KEYS: AttributeKey[] = ["agi", "for", "int", "pre", "vig"];
+export const ATTRIBUTE_KEYS = ["agi", "for", "int", "pre", "vig"] as const;
 
 export const attributes: Array<{ key: AttributeKey; short: Attribute; label: string }> = [
   { key: "agi", short: "AGI", label: "Agilidade" },
@@ -71,7 +63,8 @@ export function elementLabel(value: unknown): string | null {
 
 export function skillTotal(data: Record<string, unknown>, skill: SkillSpec): number {
   return (
-    readNumeric(data[`sk_${skill.key}_treino`], 0) + readNumeric(data[`sk_${skill.key}_outros`], 0)
+    skillPoints.parse(data[`sk_${skill.key}_treino`]) +
+    skillPoints.parse(data[`sk_${skill.key}_outros`])
   );
 }
 
