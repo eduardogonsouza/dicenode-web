@@ -1,5 +1,6 @@
 import { Undo2 } from "lucide-react";
 import { Button } from "@/components/Button";
+import { Logo } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
 import styles from "./Shell.module.css";
 
@@ -13,9 +14,7 @@ interface TopBarProps {
 export function TopBar({ title, campaign, activeIsLive, onGoLive }: TopBarProps) {
   return (
     <header className={styles.top}>
-      <span className={styles.brand}>
-        Dice<span>Node</span>
-      </span>
+      <Logo className={styles.brand} />
       <div className={styles.case}>
         <h1>{title}</h1>
         <span className={styles.campaign}>Campanha: {campaign}</span>
