@@ -7,11 +7,10 @@ import {
   createPatchTokenCommand,
   createStructuralCommand,
   trimDocumentCommandHistory,
-  type ReversibleDocumentCommand,
 } from "./commands";
 import { activeScene, createBlankScene } from "./document";
-import { normalizeTabletopDocument } from "./normalize";
-import type { FogStroke, TabletopDocument } from "./types";
+import { normalizeTabletopDocument } from "./schema";
+import type { FogStroke, ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
 function sampleDocument(): TabletopDocument {
   return normalizeTabletopDocument({
@@ -37,13 +36,6 @@ function sampleDocument(): TabletopDocument {
   });
 }
 
-function must(command: ReversibleDocumentCommand | null): ReversibleDocumentCommand {
-  if (!command) {
-    throw new Error("o comando deveria existir");
-  }
-  return command;
-}
-
 function fogStroke(id: string, points: number): FogStroke {
   return {
     id,
@@ -57,7 +49,7 @@ function fogStroke(id: string, points: number): FogStroke {
 describe("document commands", () => {
   it("patches a token forward and back without touching other scenes", () => {
     const before = sampleDocument();
-    const command = must(createPatchTokenCommand(before, "a", "t1", { x: 300, name: "Zumbi" }));
+    const command = createPatchTokenCommand(before, "a", "t1", { x: 300, name: "Zumbi" })!;
     expect(command).toMatchObject({ before: { x: 100 }, after: { x: 300 } });
 
     const after = applyDocumentCommand(before, command);
@@ -86,12 +78,10 @@ describe("document commands", () => {
         { x: 224, y: 184 },
       ],
     };
-    const command = must(
-      createPatchSceneCommand(before, "a", {
-        doors: scene.doors.map((door) => ({ ...door, open: true })),
-        fog: { ...scene.fog, strokes: [...scene.fog.strokes, reveal] },
-      }),
-    );
+    const command = createPatchSceneCommand(before, "a", {
+      doors: scene.doors.map((door) => ({ ...door, open: true })),
+      fog: { ...scene.fog, strokes: [...scene.fog.strokes, reveal] },
+    })!;
 
     const after = applyDocumentCommand(before, command);
     expect(activeScene(after).doors[0]?.open).toBe(true);
@@ -102,7 +92,7 @@ describe("document commands", () => {
 
   it("appends a fog stroke once and removes it on undo", () => {
     const before = sampleDocument();
-    const command = must(createAppendFogStrokeCommand(before, "a", fogStroke("f1", 3)));
+    const command = createAppendFogStrokeCommand(before, "a", fogStroke("f1", 3))!;
 
     const after = applyDocumentCommand(before, command);
     expect(applyDocumentCommand(after, command)).toBe(after);
@@ -119,7 +109,7 @@ describe("document commands", () => {
       title: "Mesa nova",
       scenes: [...before.scenes, added],
     };
-    const command = must(createStructuralCommand(before, after));
+    const command = createStructuralCommand(before, after)!;
 
     expect(applyDocumentCommand(before, command)).toEqual(after);
     expect(applyDocumentCommand(after, command, "backward")).toEqual(before);
@@ -132,12 +122,9 @@ describe("document commands", () => {
 
   it("restores the scene order when undoing a removal", () => {
     const before = sampleDocument();
-    const second = before.scenes[1];
-    if (!second) {
-      throw new Error("a mesa de exemplo tem duas cenas");
-    }
+    const second = before.scenes[1]!;
     const after: TabletopDocument = { ...before, scenes: [second], activeSceneId: second.id };
-    const command = must(createStructuralCommand(before, after));
+    const command = createStructuralCommand(before, after)!;
 
     const undone = applyDocumentCommand(after, command, "backward");
     expect(undone.scenes.map((scene) => scene.id)).toEqual(["a", "b"]);

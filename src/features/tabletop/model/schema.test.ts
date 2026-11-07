@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeScene } from "./document";
-import { normalizeTabletopDocument } from "./normalize";
+import { normalizeTabletopDocument } from "./schema";
 
 const untrusted = {
   tokenLibrary: [{ id: "lib-1", name: "Cultista" }],

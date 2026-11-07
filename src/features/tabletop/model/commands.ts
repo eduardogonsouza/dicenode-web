@@ -1,22 +1,20 @@
-import { diffTabletopChangeSet, sceneTabletopChangeSet, type TabletopChangeSet } from "./changeSet";
+import { diffTabletopChangeSet, sceneTabletopChangeSet } from "./changes";
 import { findScene, updateScene } from "./document";
 import type {
+  Direction,
+  DocumentMetadata,
   DrawStroke,
   FogStroke,
   ObjectEntity,
+  ReversibleDocumentCommand,
+  ScenePatch,
+  StructuralCommand,
+  StructuralSceneChange,
+  TabletopChangeSet,
   TabletopDocument,
   TabletopScene,
   TokenEntity,
-} from "./types";
-
-export type Direction = "forward" | "backward";
-
-export type ScenePatch = Partial<Omit<TabletopScene, "id">>;
-
-type DocumentMetadata = Pick<
-  TabletopDocument,
-  "title" | "activeSceneId" | "tokenLibrary" | "objectLibrary" | "audioLibrary"
->;
+} from "@/types/tabletop";
 
 const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "title",
@@ -25,41 +23,6 @@ const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "objectLibrary",
   "audioLibrary",
 ];
-
-interface StructuralSceneChange {
-  sceneId: string;
-  before: TabletopScene | null;
-  after: TabletopScene | null;
-}
-
-export type ReversibleDocumentCommand =
-  | {
-      kind: "patch-token";
-      sceneId: string;
-      tokenId: string;
-      before: Partial<TokenEntity>;
-      after: Partial<TokenEntity>;
-    }
-  | {
-      kind: "patch-object";
-      sceneId: string;
-      objectId: string;
-      before: Partial<ObjectEntity>;
-      after: Partial<ObjectEntity>;
-    }
-  | { kind: "patch-scene"; sceneId: string; before: ScenePatch; after: ScenePatch }
-  | { kind: "append-fog-stroke"; sceneId: string; stroke: FogStroke; index: number }
-  | { kind: "append-draw-stroke"; sceneId: string; stroke: DrawStroke; index: number }
-  | {
-      kind: "structural";
-      before: Partial<DocumentMetadata>;
-      after: Partial<DocumentMetadata>;
-      scenes: StructuralSceneChange[];
-      beforeSceneOrder: string[];
-      afterSceneOrder: string[];
-    };
-
-type StructuralCommand = Extract<ReversibleDocumentCommand, { kind: "structural" }>;
 
 function patchValues<T extends object>(
   source: T,

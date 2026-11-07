@@ -1,10 +1,4 @@
-import type { TabletopDocument } from "./types";
-
-export interface TabletopChangeSet {
-  changedSceneIds: string[];
-  removedSceneIds: string[];
-  librariesChanged: boolean;
-}
+import type { TabletopChangeSet, TabletopDocument } from "@/types/tabletop";
 
 export function emptyTabletopChangeSet(): TabletopChangeSet {
   return { changedSceneIds: [], removedSceneIds: [], librariesChanged: false };
