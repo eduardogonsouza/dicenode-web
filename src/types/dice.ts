@@ -1,0 +1,29 @@
+export type DieType = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
+
+export type RollMode = "keep-highest" | "sum";
+
+export interface RollResult {
+  id: string;
+  die: DieType;
+  sides: number;
+  count: number;
+  modifier: number;
+  rolls: number[];
+  total: number;
+  timestamp: string;
+  label?: string;
+}
+
+export interface RollRequest {
+  sides: number;
+  count?: number;
+  modifier?: number;
+  mode?: RollMode;
+  label?: string;
+}
+
+export interface DiceExpression {
+  count: number;
+  sides: number;
+  modifier: number;
+}
