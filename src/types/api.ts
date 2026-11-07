@@ -1,0 +1,7 @@
+export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+export interface RequestOptions {
+  method?: HttpMethod;
+  body?: unknown;
+  token?: string;
+}
