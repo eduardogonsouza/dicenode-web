@@ -16,7 +16,7 @@ import {
 } from "@/features/tabletop/model/library";
 import { LIBRARY_MIME } from "@/features/tabletop/stage/Board";
 import { initials } from "@/features/tabletop/stage/shapes";
-import type { LibraryDrop } from "@/types/editor";
+import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
 import { ActionLink, Choice, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
@@ -25,6 +25,7 @@ import styles from "./Panel.module.css";
 interface LibraryPanelProps {
   document: TabletopDocument;
   edit: EditDocument;
+  account?: AccountLibraryEntry[];
   onPlace: (drop: LibraryDrop) => void;
 }
 
@@ -32,6 +33,7 @@ interface LibraryEntry {
   id: string;
   name: string;
   image: string | null;
+  fromArchive: boolean;
 }
 
 const COLUMNS = 3;
@@ -42,17 +44,22 @@ const KINDS = [
   { value: "object", label: "Objetos" },
 ] as const;
 
-function entriesOf(document: TabletopDocument, kind: EntityKind): LibraryEntry[] {
-  return kind === "token"
-    ? document.tokenLibrary.map(({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl }))
-    : document.objectLibrary.map(({ id, name, imageDataUrl }) => ({
-        id,
-        name,
-        image: imageDataUrl,
-      }));
+function entriesOf(
+  document: TabletopDocument,
+  kind: EntityKind,
+  account: AccountLibraryEntry[],
+): LibraryEntry[] {
+  const own = (kind === "token" ? document.tokenLibrary : document.objectLibrary).map(
+    ({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl, fromArchive: false }),
+  );
+  const ownIds = new Set(own.map((entry) => entry.id));
+  const archived = account
+    .filter((entry) => entry.kind === kind && !ownIds.has(entry.id))
+    .map(({ id, name, image }) => ({ id, name, image, fromArchive: true }));
+  return [...own, ...archived];
 }
 
-export function LibraryPanel({ document, edit, onPlace }: LibraryPanelProps) {
+export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryPanelProps) {
   const [kind, setKind] = useState<EntityKind>("token");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,7 +67,7 @@ export function LibraryPanel({ document, edit, onPlace }: LibraryPanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const search = useDeferredValue(query.trim().toLocaleLowerCase("pt-BR"));
-  const entries = entriesOf(document, kind).filter((entry) =>
+  const entries = entriesOf(document, kind, account).filter((entry) =>
     entry.name.toLocaleLowerCase("pt-BR").includes(search),
   );
   const rows = Math.ceil(entries.length / COLUMNS);
@@ -186,17 +193,20 @@ export function LibraryPanel({ document, edit, onPlace }: LibraryPanelProps) {
                             )}
                           </span>
                           <span className={styles.tileName}>{entry.name}</span>
+                          {entry.fromArchive && <span className={styles.tileSource}>Arquivo</span>}
                         </button>
-                        <button
-                          type="button"
-                          className={styles.tileRemove}
-                          aria-label={`Tirar ${entry.name} da biblioteca`}
-                          onClick={() =>
-                            edit((current) => removeLibraryItem(current, kind, entry.id))
-                          }
-                        >
-                          <Trash2 aria-hidden="true" />
-                        </button>
+                        {!entry.fromArchive && (
+                          <button
+                            type="button"
+                            className={styles.tileRemove}
+                            aria-label={`Tirar ${entry.name} da biblioteca`}
+                            onClick={() =>
+                              edit((current) => removeLibraryItem(current, kind, entry.id))
+                            }
+                          >
+                            <Trash2 aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     ))}
                 </div>

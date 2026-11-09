@@ -1,6 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import { Menu as MenuIcon } from "lucide-react";
 import { buttonClass } from "@/components/Button";
+import type { MenuExtra } from "@/types/editor";
 import styles from "./TableMenu.module.css";
 
 export interface TableMenuActions {
@@ -9,9 +10,17 @@ export interface TableMenuActions {
   onExport: () => void;
   onImport: () => void;
   onNewTable: () => void;
+  extras: MenuExtra[];
 }
 
-export function TableMenu({ onPalette, onHelp, onExport, onImport, onNewTable }: TableMenuActions) {
+export function TableMenu({
+  onPalette,
+  onHelp,
+  onExport,
+  onImport,
+  onNewTable,
+  extras,
+}: TableMenuActions) {
   return (
     <Menu.Root>
       <Menu.Trigger className={buttonClass("plain", styles.trigger)} aria-label="Menu da mesa">
@@ -34,6 +43,11 @@ export function TableMenu({ onPalette, onHelp, onExport, onImport, onNewTable }:
             <Menu.Item className={styles.item} onClick={onImport}>
               Importar JSON…
             </Menu.Item>
+            {extras.map((extra) => (
+              <Menu.Item key={extra.label} className={styles.item} onClick={extra.run}>
+                {extra.label}
+              </Menu.Item>
+            ))}
             <Menu.Separator className={styles.separator} />
             <Menu.Item className={styles.item} onClick={onNewTable}>
               Começar mesa nova…

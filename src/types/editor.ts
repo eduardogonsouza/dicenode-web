@@ -1,11 +1,15 @@
 import type { createEditorStore } from "@/features/tabletop/editor/store";
+import type { SyncStatus } from "./cloud";
+import type { RollRequest } from "./dice";
 import type {
   AreaTemplate,
   EntityKind,
   FogStroke,
+  ObjectLibraryItem,
   Point,
   ReversibleDocumentCommand,
   TabletopDocument,
+  TokenLibraryItem,
 } from "./tabletop";
 
 export type ToolId = "select" | "pan" | "token" | "fog" | "draw" | "measure" | "door" | "template";
@@ -40,7 +44,46 @@ export interface ToolSettings {
 }
 
 export type DockPanelId =
-  "inspector" | "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor";
+  | "inspector"
+  | "library"
+  | "scene"
+  | "layers"
+  | "initiative"
+  | "dice"
+  | "audio"
+  | "monitor"
+  | "dossier";
+
+export interface DossierContext {
+  creatureId: string | null;
+  tokenName: string | null;
+  onRoll: (request: RollRequest) => void;
+}
+
+export interface AccountLibraryEntry {
+  id: string;
+  kind: EntityKind;
+  name: string;
+  image: string | null;
+}
+
+export interface AccountLibrary {
+  entries: AccountLibraryEntry[];
+  materialize: (
+    kind: EntityKind,
+    id: string,
+  ) => Promise<TokenLibraryItem | ObjectLibraryItem | null>;
+}
+
+export interface CloudControls {
+  status: SyncStatus;
+  onSyncNow: () => void;
+}
+
+export interface MenuExtra {
+  label: string;
+  run: () => void;
+}
 
 export interface LibraryDrop {
   kind: EntityKind;
@@ -83,6 +126,12 @@ export type EditorAction =
 
 export interface LoadedTabletop {
   document: TabletopDocument;
+  unsaved: boolean;
+  storage: "available" | "unavailable";
+}
+
+export interface StoredTabletop {
+  document: TabletopDocument | null;
   unsaved: boolean;
   storage: "available" | "unavailable";
 }

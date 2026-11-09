@@ -6,6 +6,7 @@ const COMPACT_QUERY = "(max-width: 760px)";
 const DOCK_KEY = "dicenode-panels";
 const DOCK_PANELS: readonly DockPanelId[] = [
   "inspector",
+  "dossier",
   "library",
   "scene",
   "layers",

@@ -1,0 +1,176 @@
+import { Dices } from "lucide-react";
+import { Link } from "react-router";
+import { PaperCard } from "@/components/PaperCard";
+import { readResourceMode } from "@/features/bestiary/resources";
+import { attackTest, damageRoll } from "@/features/characters/sheet";
+import { attributes, elements, skills } from "@/features/ordem/skills";
+import type { DossierContext } from "@/types/editor";
+import { creatureAttacks, creatureSkillTest, skillIsActive } from "./creatureRolls";
+import { linkedTokenId, ORPHAN_PREFIX, readNumber, readText } from "./entries";
+import { useCreatures } from "./queries";
+import panel from "@/features/tabletop/shell/panels/Panel.module.css";
+import styles from "./Dossier.module.css";
+
+const PROSE = [
+  { key: "resistencias", label: "Resistências" },
+  { key: "acoes", label: "Ações" },
+  { key: "habilidades", label: "Habilidades" },
+] as const;
+
+function Figure({ label, value }: { label: string; value: number | null }) {
+  return (
+    <div className={styles.figure}>
+      <dt>{label}</dt>
+      <dd>{value ?? "—"}</dd>
+    </div>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return (
+    <PaperCard label="Dossiê">
+      <p className={styles.hint}>{text}</p>
+    </PaperCard>
+  );
+}
+
+export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContext) {
+  const creatures = useCreatures();
+  if (!tokenName) {
+    return <Empty text="Selecione um token com ficha para ler o dossiê dele aqui." />;
+  }
+  if (!creatureId) {
+    return <Empty text={`${tokenName} não tem ficha. Ligue um token a uma ficha no Arquivo.`} />;
+  }
+  if (creatures.isPending) {
+    return <Empty text="Abrindo o dossiê…" />;
+  }
+  const creature = creatures.data?.find((entry) => entry.id === creatureId);
+  if (!creature) {
+    return <Empty text="A ficha deste token não está mais no Arquivo." />;
+  }
+
+  const { data } = creature;
+  const element = elements.find((entry) => entry.value === readText(data, "elemento"));
+  const resources =
+    readResourceMode(data) === "pd"
+      ? [{ label: "PD", key: "pd" }]
+      : [
+          { label: "PE", key: "pe" },
+          { label: "SAN", key: "san" },
+        ];
+  const attacks = creatureAttacks(data);
+  const trained = skills.filter((skill) => skillIsActive(data, skill));
+  const vd = readNumber(data, "vd");
+  const movement = readNumber(data, "deslocamento");
+  const archiveKey = linkedTokenId(creature) ?? `${ORPHAN_PREFIX}${creature.id}`;
+
+  return (
+    <PaperCard label="Dossiê" title={creature.name} meta={vd !== null ? `VD ${vd}` : undefined}>
+      <div className={styles.body}>
+        <p className={styles.meta}>
+          {element && (
+            <span className={styles.element}>
+              <span className={styles.dot} style={{ background: element.color }} />
+              {element.label}
+            </span>
+          )}
+          {movement !== null && <span>{movement} m</span>}
+        </p>
+
+        <dl className={styles.figures}>
+          <Figure label="PV" value={readNumber(data, "pv")} />
+          <Figure label="Defesa" value={readNumber(data, "defesa")} />
+          {resources.map((resource) => (
+            <Figure
+              key={resource.key}
+              label={resource.label}
+              value={readNumber(data, resource.key)}
+            />
+          ))}
+        </dl>
+
+        <dl className={styles.attributes}>
+          {attributes.map((attribute) => (
+            <Figure
+              key={attribute.key}
+              label={attribute.short}
+              value={readNumber(data, attribute.key)}
+            />
+          ))}
+        </dl>
+
+        {attacks.length > 0 && (
+          <section className={styles.section} aria-label="Ataques">
+            <h3 className={styles.sectionTitle}>Ataques</h3>
+            {attacks.map((attack) => {
+              const damage = damageRoll(attack);
+              return (
+                <div key={attack.id} className={styles.attack}>
+                  <span className={styles.attackName}>
+                    {attack.name}
+                    <small>
+                      {attack.bonus >= 0 ? `+${attack.bonus}` : attack.bonus}
+                      {attack.damage && ` · ${attack.damage}`}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className={panel.ink}
+                    onClick={() => onRoll(attackTest(attack))}
+                  >
+                    Teste
+                  </button>
+                  <button
+                    type="button"
+                    className={panel.ink}
+                    disabled={!damage}
+                    onClick={() => damage && onRoll(damage)}
+                  >
+                    Dano
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {trained.length > 0 && (
+          <section className={styles.section} aria-label="Perícias">
+            <h3 className={styles.sectionTitle}>Perícias</h3>
+            <ul className={styles.skills}>
+              {trained.map((skill) => {
+                const test = creatureSkillTest(data, skill);
+                return (
+                  <li key={skill.key}>
+                    <button type="button" onClick={() => onRoll(test)}>
+                      <Dices aria-hidden="true" />
+                      {skill.label}
+                      <span>
+                        {test.modifier && test.modifier > 0 ? `+${test.modifier}` : test.modifier}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {PROSE.map(({ key, label }) => {
+          const text = readText(data, key).trim();
+          return text ? (
+            <section key={key} className={styles.section}>
+              <h3 className={styles.sectionTitle}>{label}</h3>
+              <p className={styles.prose}>{text}</p>
+            </section>
+          ) : null;
+        })}
+
+        <Link to={`/arquivo/${archiveKey}`} target="_blank" className={styles.link}>
+          Editar no Arquivo
+        </Link>
+      </div>
+    </PaperCard>
+  );
+}

@@ -31,7 +31,13 @@
 }
 
 .brand {
+  display: flex;
   flex: none;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--color-manila);
+  outline-offset: 4px;
 }
 
 .case {
@@ -74,6 +80,25 @@
   color: var(--color-manila);
   border-style: solid;
   border-color: var(--color-manila);
+}
+
+.statusShort {
+  display: none;
+}
+
+button.status {
+  background: none;
+  cursor: pointer;
+}
+
+button.status:hover {
+  color: var(--color-ink);
+  background: var(--color-manila);
+}
+
+button.status:focus-visible {
+  outline: 2px solid var(--color-manila);
+  outline-offset: 2px;
 }
 
 .historyGroup {
@@ -121,16 +146,27 @@
   }
 
   .top {
-    gap: 10px;
+    gap: 6px;
     padding: 0 8px 0 12px;
+  }
+
+  .brand {
+    width: 27px;
+    overflow: hidden;
   }
 
   .label {
     display: none;
   }
 
-  .status[data-status="ok"] {
+  .status[data-status="ok"],
+  .status[data-status="conflict"],
+  .statusLong {
     display: none;
+  }
+
+  .statusShort {
+    display: inline;
   }
 
   .status {
