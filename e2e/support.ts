@@ -1,6 +1,6 @@
 import { defineNetworkFixture } from "@msw/playwright";
 import type { Page } from "@playwright/test";
-import { http, HttpResponse, type HttpHandler } from "msw";
+import { http, HttpResponse, type AnyHandler, type HttpHandler } from "msw";
 import { FAKE_API } from "../playwright.config";
 
 export const profile = {
@@ -96,11 +96,16 @@ function unmocked(calls: ApiCall[]) {
   });
 }
 
-export async function mockApi(page: Page, routes: Record<string, MockHandler>) {
+export async function mockApi(
+  page: Page,
+  routes: Record<string, MockHandler>,
+  sockets: AnyHandler[] = [],
+) {
   const calls: ApiCall[] = [];
   const network = defineNetworkFixture({
     context: page.context(),
     handlers: [
+      ...sockets,
       ...Object.entries(routes).map(([key, handler]) => routeHandler(key, handler, calls)),
       preflight,
       unmocked(calls),

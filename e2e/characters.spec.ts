@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { failure, mockApi, ok, storeSession, tokens, type MockHandler } from "./support";
+import { failure, mockApi, ok, profile, storeSession, tokens, type MockHandler } from "./support";
 
 const catalog: unknown = JSON.parse(
   readFileSync(new URL("./fixtures/catalog.json", import.meta.url), "utf8"),
@@ -11,6 +11,7 @@ const now = "2026-11-08T21:00:00Z";
 function record(data: unknown, revision = 1) {
   return {
     id: CHARACTER_ID,
+    ownerId: profile.id,
     campaignId: null,
     name: "Agatha Volkova",
     playerName: "Bia",

@@ -118,6 +118,8 @@ export const token = z
     hpHiddenFromPlayers: z.literal(true).optional().catch(undefined),
     groupId: optionalId,
     creatureId: optionalId,
+    ownerId: optionalId,
+    characterId: optionalId,
   })
   .transform((value) => ({ ...value, variants: tokenImages(value.imageDataUrl, value.variants) }));
 

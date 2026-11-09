@@ -1,0 +1,153 @@
+import { X } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { inputClass } from "@/components/PaperControls";
+import { CharacterSheet, SAVE_LABELS } from "@/features/characters/CharacterSheet";
+import { VitalMeters } from "@/features/characters/SheetCards";
+import { defense } from "@/features/characters/sheet";
+import {
+  useCharacterSheet,
+  useSheetSource,
+  type CharacterSheetSession,
+} from "@/features/characters/useCharacterSheet";
+import { describeError } from "@/lib/api/describeError";
+import type { CharacterRecord } from "@/types/characters";
+import type { OrdemCatalog } from "@/types/ordem";
+import styles from "./HandSheet.module.css";
+
+interface HandSheetProps {
+  characters: CharacterRecord[] | undefined;
+  linkedId: string | null;
+  chosenId: string | null;
+  onChoose: (id: string) => void;
+}
+
+export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandSheetProps) {
+  const known = (id: string | null) => characters?.some((character) => character.id === id);
+  const id = [chosenId, linkedId].find(known) ?? characters?.[0]?.id;
+
+  return (
+    <section className={styles.sheet} aria-label="Sua ficha">
+      <h3 className={styles.title}>Sua ficha</h3>
+      {!characters ? (
+        <p className={styles.hint}>Procurando a sua ficha…</p>
+      ) : !id ? (
+        <p className={styles.hint}>Você ainda não tem ficha nesta campanha.</p>
+      ) : (
+        <LoadedSheet
+          key={id}
+          characterId={id}
+          switcher={
+            characters.length > 1 && (
+              <select
+                aria-label="Trocar de ficha"
+                className={inputClass}
+                value={id}
+                onChange={(event) => onChoose(event.currentTarget.value)}
+              >
+                {characters.map((character) => (
+                  <option key={character.id} value={character.id}>
+                    {character.name}
+                  </option>
+                ))}
+              </select>
+            )
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+interface LoadedSheetProps {
+  characterId: string;
+  switcher: ReactNode;
+}
+
+function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
+  const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
+  if (character.isPending || catalogPending) {
+    return <p className={styles.hint}>Abrindo a ficha…</p>;
+  }
+  if (character.isError) {
+    return <p className={styles.hint}>{describeError(character.error)}</p>;
+  }
+  return (
+    <QuickSheet
+      key={key}
+      record={character.data}
+      catalog={catalog}
+      switcher={switcher}
+      onReload={reload}
+    />
+  );
+}
+
+interface QuickSheetProps {
+  record: CharacterRecord;
+  catalog: OrdemCatalog;
+  switcher: ReactNode;
+  onReload: () => void;
+}
+
+function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
+  const sheet = useCharacterSheet(record, catalog);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked } = sheet;
+
+  return (
+    <>
+      <p className={styles.agent}>
+        {switcher || <b>{header.name}</b>}
+        <span data-state={state}>{SAVE_LABELS[state]}</span>
+      </p>
+      {state === "conflict" && (
+        <button type="button" className={styles.link} onClick={onReload}>
+          Abrir a versão mais nova
+        </button>
+      )}
+      <fieldset className={styles.vitals} disabled={locked}>
+        <legend className={styles.facts}>
+          Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b>
+        </legend>
+        <VitalMeters data={data} max={sheet.max} onChange={sheet.setData} />
+      </fieldset>
+      <button type="button" className={styles.open} onClick={() => setFull(true)}>
+        Ficha completa
+      </button>
+      {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
+    </>
+  );
+}
+
+interface FullSheetProps {
+  sheet: CharacterSheetSession;
+  onReload: () => void;
+  onClose: () => void;
+}
+
+function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
+  const open = useCallback((dialog: HTMLDialogElement | null) => {
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }, []);
+
+  return (
+    <dialog
+      ref={open}
+      className={styles.full}
+      aria-label={`Ficha de ${sheet.header.name}`}
+      onClose={onClose}
+    >
+      <button
+        type="button"
+        className={styles.close}
+        aria-label="Fechar a ficha e voltar à mesa"
+        onClick={onClose}
+      >
+        <X aria-hidden="true" />
+      </button>
+      <CharacterSheet sheet={sheet} onReload={onReload} />
+    </dialog>
+  );
+}

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const characterSchema = z.object({
   id: z.string(),
+  ownerId: z.string(),
   campaignId: z.string().nullable(),
   name: z.string(),
   playerName: z.string().nullable(),

@@ -8,9 +8,10 @@ interface PlayerMonitorProps {
   number: string;
   plan?: ReactNode;
   objectImages?: ReadonlyMap<string, string | null>;
+  overlay?: ReactNode;
 }
 
-export function PlayerMonitor({ scene, number, plan, objectImages }: PlayerMonitorProps) {
+export function PlayerMonitor({ scene, number, plan, objectImages, overlay }: PlayerMonitorProps) {
   return (
     <section className={styles.monitor} aria-label="O que os jogadores veem">
       <header>
@@ -24,6 +25,7 @@ export function PlayerMonitor({ scene, number, plan, objectImages }: PlayerMonit
           label={`Visão dos jogadores da cena ${scene.name}`}
           plan={plan}
           objectImages={objectImages}
+          overlay={overlay}
         />
       </div>
       <p className={styles.caption}>

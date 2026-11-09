@@ -2,6 +2,7 @@ import { PaperCard } from "@/components/PaperCard";
 import { createPatchObjectCommand } from "@/features/tabletop/model/commands";
 import { applyDamage, removeEntities, setEntityFlags } from "@/features/tabletop/model/entities";
 import { findEntity } from "@/features/tabletop/stage/gestures";
+import type { TokenOwner } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   ActionLink,
@@ -22,6 +23,7 @@ interface InspectorPanelProps {
   edit: EditDocument;
   onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  owners?: TokenOwner[];
 }
 
 interface ObjectInspectorProps {
@@ -205,6 +207,7 @@ export function InspectorPanel({
   edit,
   onSelect,
   onAddToInitiative,
+  owners,
 }: InspectorPanelProps) {
   const present = selection.filter((ref) => findEntity(scene, ref));
   const deselect = () => onSelect([]);
@@ -234,6 +237,7 @@ export function InspectorPanel({
           edit={edit}
           onDeselect={deselect}
           onAddToInitiative={onAddToInitiative}
+          owners={owners}
         />
       )
     );

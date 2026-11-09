@@ -57,6 +57,7 @@ interface BoardProps {
   onDropFiles: (files: File[], point: Point) => void;
   onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
+  onPreview?: (sceneId: string, ref: EntityRef, point: Point | null) => void;
 }
 
 interface ActiveGesture {
@@ -150,6 +151,7 @@ export function Board({
   onDropFiles,
   onDropLibrary,
   onGoLive,
+  onPreview,
 }: BoardProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -197,6 +199,7 @@ export function Board({
     if (!entity || !node) {
       return;
     }
+    onPreview?.(scene.id, ref, point);
     const at = point ?? entity;
     node.style.transform =
       "rotation" in entity && ref.kind === "object"

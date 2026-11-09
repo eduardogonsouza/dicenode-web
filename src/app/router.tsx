@@ -38,6 +38,13 @@ export const router = createBrowserRouter([
     },
   },
   {
+    path: "/guest/jogadores",
+    lazy: async () => {
+      const page = await import("@/features/live/PlayerPages");
+      return { Component: page.GuestPlayersPage };
+    },
+  },
+  {
     element: <RequireRemote />,
     children: [
       {
@@ -62,6 +69,19 @@ export const router = createBrowserRouter([
             loader: page.loadCloudTabletop,
             Component: page.CloudTabletopPage,
             ErrorBoundary: page.CloudTabletopError,
+          };
+        },
+      },
+      {
+        path: "/mesa/:tabletopId/jogadores",
+        lazy: async () => {
+          const page = await import("@/features/live/PlayerPages");
+          return {
+            Component: () => (
+              <RequireAuth>
+                <page.CloudPlayersPage />
+              </RequireAuth>
+            ),
           };
         },
       },

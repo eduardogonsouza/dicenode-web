@@ -9,10 +9,7 @@ import { getSnapshot } from "./api";
 import { resolveSnapshot } from "./assets";
 import { readSyncMemory, writeSyncMemory } from "./memory";
 import { decideOpening } from "./sync";
-
-export function cloudScope(tabletopId: string) {
-  return `cloud:${tabletopId}`;
-}
+import { cloudScope } from "@/features/live/scopes";
 
 export function blankTabletop(title: string) {
   const sceneId = createId("scene");
