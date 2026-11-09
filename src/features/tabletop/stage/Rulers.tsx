@@ -2,9 +2,7 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { rowLabel } from "./shapes";
 import styles from "./Stage.module.css";
-
-export const RULER_SIZE = 40;
-export const OFF_WORLD_REACH = 6_000;
+import { OFF_WORLD_REACH, RULER_SIZE } from "./viewport";
 
 interface RulersProps {
   cellSize: number;

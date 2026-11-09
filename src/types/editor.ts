@@ -1,5 +1,77 @@
+import type { createEditorStore } from "@/features/tabletop/editor/store";
+import type {
+  AreaTemplate,
+  FogStroke,
+  Point,
+  ReversibleDocumentCommand,
+  TabletopDocument,
+} from "./tabletop";
+
 export type ToolId = "select" | "pan" | "token" | "fog" | "draw" | "measure" | "door" | "template";
 
 export type Audience = "master" | "players";
 
 export type ResourcePool = "hp" | "pe" | "san" | "pd";
+
+export interface EditorSnapshot {
+  document: TabletopDocument;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+export type DocumentChangeListener = (
+  before: TabletopDocument,
+  after: TabletopDocument,
+  command: ReversibleDocumentCommand | null,
+) => void;
+
+export type EditorStore = ReturnType<typeof createEditorStore>;
+
+export type SaveStatus = "ok" | "failed" | "unavailable";
+
+export interface ToolSettings {
+  fogMode: FogStroke["mode"];
+  fogShape: FogStroke["shape"];
+  fogSize: number;
+  drawColor: string;
+  drawSize: number;
+  templateShape: AreaTemplate["shape"];
+}
+
+export type DockPanelId = "token" | "initiative" | "monitor";
+
+export interface Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface Viewport {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export type Draft =
+  | { kind: "fog"; stroke: FogStroke }
+  | { kind: "draw"; points: Point[]; color: string; size: number }
+  | { kind: "template"; template: Omit<AreaTemplate, "id"> }
+  | { kind: "door"; points: [Point, Point] }
+  | { kind: "measure"; from: Point; to: Point };
+
+export type EditorAction =
+  | { type: "tool"; tool: ToolId }
+  | { type: "undo" }
+  | { type: "redo" }
+  | { type: "delete" }
+  | { type: "nudge"; dx: number; dy: number }
+  | { type: "escape" }
+  | { type: "zoom"; factor: number }
+  | { type: "resetView" };
+
+export interface LoadedTabletop {
+  document: TabletopDocument;
+  unsaved: boolean;
+  storage: "available" | "unavailable";
+}

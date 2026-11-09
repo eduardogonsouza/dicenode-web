@@ -1,4 +1,4 @@
-import type { Point } from "@/types/tabletop";
+import type { AreaTemplate, Point } from "@/types/tabletop";
 
 const CONE_HALF_ANGLE = Math.atan(0.5);
 
@@ -49,4 +49,51 @@ export function rowLabel(index: number): string {
     label = String.fromCharCode(65 + (rest % 26)) + label;
   }
   return label;
+}
+
+export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared === 0) {
+    return distance(point, start);
+  }
+  const t = Math.min(
+    1,
+    Math.max(0, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared),
+  );
+  return distance(point, { x: start.x + t * dx, y: start.y + t * dy });
+}
+
+function pointInPolygon(polygon: Point[], point: Point): boolean {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index++) {
+    const current = polygon[index];
+    const before = polygon[previous];
+    if (
+      current &&
+      before &&
+      current.y > point.y !== before.y > point.y &&
+      point.x <
+        ((before.x - current.x) * (point.y - current.y)) / (before.y - current.y) + current.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+export function pointInTemplate(template: AreaTemplate, point: Point): boolean {
+  const [origin, target] = template.points;
+  const radius = distance(origin, target);
+  switch (template.shape) {
+    case "circle":
+      return distance(origin, point) <= radius;
+    case "square":
+      return Math.abs(point.x - origin.x) <= radius && Math.abs(point.y - origin.y) <= radius;
+    case "cone":
+      return pointInPolygon(conePoints(origin, target), point);
+    case "line":
+      return distanceToSegment(point, origin, target) <= template.size / 2;
+  }
 }

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { memo, type KeyboardEvent } from "react";
 import type { TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { initials } from "./shapes";
@@ -30,7 +30,13 @@ function HpBar({ current, max, radius, color }: HpBarProps) {
   );
 }
 
-export function TokenMark({ token, number, selected, showHp, onSelect }: TokenMarkProps) {
+export const TokenMark = memo(function TokenMark({
+  token,
+  number,
+  selected,
+  showHp,
+  onSelect,
+}: TokenMarkProps) {
   const radius = token.size / 2;
   const interactive = onSelect !== undefined;
   const select = () => onSelect?.(token.id);
@@ -108,4 +114,4 @@ export function TokenMark({ token, number, selected, showHp, onSelect }: TokenMa
       )}
     </g>
   );
-}
+});
