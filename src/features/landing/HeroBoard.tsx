@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MansionPlan } from "@/features/tabletop/demo/MansionPlan";
 import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import type { TabletopScene } from "@/types/tabletop";
 import { HERO_RESTING_STEP, HERO_STEP_MS, heroCycle, heroScene, stageHeroScene } from "./heroLoop";
 import styles from "./LandingPage.module.css";
@@ -8,20 +9,6 @@ import styles from "./LandingPage.module.css";
 const WIDE_FRAMING = "0 0 1600 1000";
 const NARROW_FRAMING = "100 0 1100 1000";
 const NARROW_QUERY = "(max-width: 1100px)";
-
-function subscribeToWidth(onChange: () => void) {
-  const query = window.matchMedia(NARROW_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function useNarrowScreen() {
-  return useSyncExternalStore(
-    subscribeToWidth,
-    () => window.matchMedia(NARROW_QUERY).matches,
-    () => false,
-  );
-}
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,7 +31,7 @@ function useHeroStep() {
 
 export function HeroBoard({ scene }: { scene: TabletopScene }) {
   const step = useHeroStep();
-  const narrow = useNarrowScreen();
+  const narrow = useMediaQuery(NARROW_QUERY);
   const staged = useMemo(() => stageHeroScene(scene), [scene]);
 
   return (

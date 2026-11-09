@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { readStored, writeStored } from "@/lib/storage";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import type { DockPanelId, Insets } from "@/types/editor";
 
 const COMPACT_QUERY = "(max-width: 760px)";
@@ -25,12 +27,6 @@ function subscribeResize(onChange: () => void) {
   return () => window.removeEventListener("resize", onChange);
 }
 
-function subscribeCompact(onChange: () => void) {
-  const media = compactMedia();
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
 export function useWindowSize() {
   const width = useSyncExternalStore(subscribeResize, () => window.innerWidth);
   const height = useSyncExternalStore(subscribeResize, () => window.innerHeight);
@@ -38,31 +34,17 @@ export function useWindowSize() {
 }
 
 export function useCompactLayout(): boolean {
-  return useSyncExternalStore(subscribeCompact, () => compactMedia().matches);
+  return useMediaQuery(COMPACT_QUERY);
 }
 
 function initialOpen(): DockPanelId[] {
-  try {
-    const stored = localStorage.getItem(DOCK_KEY);
-    if (stored !== null) {
-      return storedDock.parse(JSON.parse(stored));
-    }
-  } catch {
-    return [...DEFAULT_OPEN];
-  }
-  return compactMedia().matches ? [] : [...DEFAULT_OPEN];
+  return readStored(DOCK_KEY, storedDock) ?? (compactMedia().matches ? [] : [...DEFAULT_OPEN]);
 }
 
 export function useDock() {
   const [open, setOpen] = useState(initialOpen);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(DOCK_KEY, JSON.stringify(open));
-    } catch {
-      return;
-    }
-  }, [open]);
+  useEffect(() => writeStored(DOCK_KEY, open), [open]);
 
   return {
     isOpen: (panel: DockPanelId) => open.includes(panel),
