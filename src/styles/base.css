@@ -8,7 +8,13 @@
     var(--color-paper-rule) 25px 26px
   );
   color-scheme: dark;
-  background: var(--color-desk-deep);
+  background: radial-gradient(
+      80% 80% at 45% 35%,
+      var(--color-desk-glow) 0%,
+      var(--color-desk) 60%,
+      var(--color-desk-deep) 100%
+    )
+    fixed var(--color-desk-deep);
   accent-color: var(--color-manila);
 }
 
@@ -26,13 +32,6 @@ body {
   margin: 0;
   color: var(--color-paper);
   font: 500 14px/1.35 var(--font-sans);
-  background: radial-gradient(
-    80% 80% at 45% 35%,
-    var(--color-desk-glow) 0%,
-    var(--color-desk) 60%,
-    var(--color-desk-deep) 100%
-  );
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
