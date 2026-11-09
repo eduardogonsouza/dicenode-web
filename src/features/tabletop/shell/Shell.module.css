@@ -106,21 +106,6 @@ button.status:focus-visible {
   flex: none;
 }
 
-.notice {
-  position: absolute;
-  z-index: 5;
-  top: calc(var(--bar) + var(--edge));
-  left: 50%;
-  max-width: min(520px, calc(100vw - 32px));
-  margin: 0;
-  padding: 8px 14px;
-  translate: -50% 0;
-  font: 700 13px/1.4 var(--font-type);
-  color: var(--color-ink);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
-}
-
 .hiddenInput {
   position: absolute;
   width: 1px;
