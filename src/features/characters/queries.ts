@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { buildOrdemCatalog, EMPTY_CATALOG } from "@/features/ordem/catalog";
-import { getCharacter, listCatalog, listCharacters } from "./api";
+import { getCharacter, listCampaignCharacters, listCatalog, listCharacters } from "./api";
 
 export const characterKeys = {
   list: ["characters"],
   trash: ["trash", "characters"],
   one: (id: string) => ["characters", id],
+  campaign: (campaignId: string | null) => ["characters", "campaign", campaignId],
   catalog: ["catalog"],
 } as const;
 
@@ -15,6 +16,13 @@ export function useCharacters() {
 
 export function useTrashedCharacters() {
   return useQuery({ queryKey: characterKeys.trash, queryFn: () => listCharacters(true) });
+}
+
+export function useCampaignCharacters(campaignId: string | null) {
+  return useQuery({
+    queryKey: characterKeys.campaign(campaignId),
+    queryFn: campaignId ? () => listCampaignCharacters(campaignId) : skipToken,
+  });
 }
 
 export function useCharacter(id: string) {

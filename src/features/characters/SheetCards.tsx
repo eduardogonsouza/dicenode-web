@@ -51,46 +51,54 @@ function Card({ title, children, wide }: { title: string; children: ReactNode; w
   );
 }
 
-export function VitalsCard({ data, max, onChange }: CardProps & { max: CharacterVitals | null }) {
+type VitalProps = CardProps & { max: CharacterVitals | null };
+
+export function VitalMeters({ data, max, onChange }: VitalProps) {
+  return (
+    <div className={styles.vitals}>
+      {shownVitals(data).map((key) => {
+        const vital = VITALS.find((entry) => entry.key === key);
+        const limit = max ? max[key] : null;
+        const current = data.vitals[key];
+        return (
+          <div
+            key={key}
+            className={styles.vital}
+            data-low={limit && current <= limit / 4 ? "" : undefined}
+          >
+            <span className={styles.vitalLabel} title={vital?.name}>
+              {vital?.label}
+            </span>
+            <span
+              className={styles.vitalValue}
+              aria-label={`${vital?.name}: ${current}${limit ? ` de ${limit}` : ""}`}
+            >
+              {current}
+              {limit !== null && <small>/{limit}</small>}
+            </span>
+            <span className={styles.vitalButtons}>
+              {STEPS.map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  aria-label={`${step > 0 ? "Somar" : "Tirar"} ${Math.abs(step)} de ${vital?.label}`}
+                  onClick={() => onChange(adjustVital(data, key, step, limit))}
+                >
+                  {step > 0 ? `+${step}` : `−${Math.abs(step)}`}
+                </button>
+              ))}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function VitalsCard({ data, max, onChange }: VitalProps) {
   return (
     <Card title="Vitais">
-      <div className={styles.vitals}>
-        {shownVitals(data).map((key) => {
-          const vital = VITALS.find((entry) => entry.key === key);
-          const limit = max ? max[key] : null;
-          const current = data.vitals[key];
-          return (
-            <div
-              key={key}
-              className={styles.vital}
-              data-low={limit && current <= limit / 4 ? "" : undefined}
-            >
-              <span className={styles.vitalLabel} title={vital?.name}>
-                {vital?.label}
-              </span>
-              <span
-                className={styles.vitalValue}
-                aria-label={`${vital?.name}: ${current}${limit ? ` de ${limit}` : ""}`}
-              >
-                {current}
-                {limit !== null && <small>/{limit}</small>}
-              </span>
-              <span className={styles.vitalButtons}>
-                {STEPS.map((step) => (
-                  <button
-                    key={step}
-                    type="button"
-                    aria-label={`${step > 0 ? "Somar" : "Tirar"} ${Math.abs(step)} de ${vital?.label}`}
-                    onClick={() => onChange(adjustVital(data, key, step, limit))}
-                  >
-                    {step > 0 ? `+${step}` : `−${Math.abs(step)}`}
-                  </button>
-                ))}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      <VitalMeters data={data} max={max} onChange={onChange} />
       <div className={styles.cardFoot}>
         <span>
           Defesa <b className={styles.stencil}>{defense(data)}</b>

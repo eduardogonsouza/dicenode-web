@@ -11,6 +11,10 @@ export async function listCharacters(trash = false) {
   return (await apiFetch(path, characterListSchema)).characters;
 }
 
+export async function listCampaignCharacters(campaignId: string) {
+  return (await apiFetch(`/characters?campaignId=${campaignId}`, characterListSchema)).characters;
+}
+
 export function getCharacter(id: string) {
   return apiFetch(`/characters/${id}`, characterSchema);
 }
