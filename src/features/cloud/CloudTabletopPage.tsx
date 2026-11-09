@@ -1,0 +1,126 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
+import { CreatureDossier } from "@/features/archive/CreatureDossier";
+import { AuthSheet } from "@/features/auth/components/AuthSheet";
+import forms from "@/features/auth/components/forms.module.css";
+import { useCampaigns } from "@/features/campaigns/queries";
+import { useTabletopSession } from "@/features/tabletop/editor/session";
+import { TabletopEditor } from "@/features/tabletop/editor/TabletopEditor";
+import { ApiError } from "@/lib/api/http";
+import { describeError } from "@/lib/api/describeError";
+import type { LoadedCloudTabletop } from "@/types/cloud";
+import { useAccountLibrary } from "./accountLibrary";
+import { getCloudTabletop, getSnapshot, putSnapshot } from "./api";
+import { MissingAssetsError, prepareSnapshot, resolveSnapshot } from "./assets";
+import { ConflictBanner } from "./ConflictBanner";
+import { writeSyncMemory } from "./memory";
+import { blankTabletop, cloudScope, loadCloudTabletop } from "./opening";
+import { createCloudSync } from "./sync";
+
+export { loadCloudTabletop };
+
+function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
+  const [sync] = useState(() =>
+    createCloudSync({
+      revision: data.revision,
+      dirty: data.dirty,
+      conflict: data.conflict,
+      document: data.loaded.document,
+      send: async (revision, document) => {
+        const snapshot = await prepareSnapshot(document, data.userId);
+        return (await putSnapshot(data.tabletopId, revision, snapshot)).revision;
+      },
+      persist: (state) => writeSyncMemory(data.tabletopId, { userId: data.userId, ...state }),
+    }),
+  );
+  const { store, saveStatus } = useTabletopSession(
+    cloudScope(data.tabletopId),
+    data.loaded,
+    (_before, after) => sync.markDirty(after),
+  );
+  const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
+  const account = useAccountLibrary();
+  const campaigns = useCampaigns();
+  const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);
+
+  useEffect(() => {
+    const flush = () => void sync.sync();
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") {
+        flush();
+      }
+    };
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    window.addEventListener("online", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      window.removeEventListener("online", flush);
+      flush();
+      sync.stop();
+    };
+  }, [sync]);
+
+  const takeCloud = async () => {
+    const remote = await getSnapshot(data.tabletopId);
+    const document =
+      remote.snapshot != null
+        ? await resolveSnapshot(remote.snapshot, data.userId)
+        : blankTabletop(remote.name);
+    store.replace(document);
+    sync.settle({ revision: remote.revision, dirty: false });
+  };
+
+  const keepMine = async () => {
+    const remote = await getCloudTabletop(data.tabletopId);
+    sync.settle({ revision: remote.revision, dirty: true });
+  };
+
+  return (
+    <TabletopEditor
+      store={store}
+      saveStatus={saveStatus}
+      subtitle={campaign?.name ?? "mesa na nuvem"}
+      createBlankDocument={() => blankTabletop(data.name)}
+      cloud={{ status, onSyncNow: () => void sync.sync() }}
+      banner={
+        status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
+      }
+      account={account}
+      renderDossier={(context) => <CreatureDossier {...context} />}
+    />
+  );
+}
+
+export function CloudTabletopPage() {
+  const data = useLoaderData<typeof loadCloudTabletop>();
+  return <CloudEditor key={data.tabletopId} data={data} />;
+}
+
+function errorText(error: unknown) {
+  if (error instanceof MissingAssetsError) {
+    return `${error.message} Tente abrir de novo daqui a pouco.`;
+  }
+  if (error instanceof ApiError && error.status === 0) {
+    return "Sem conexão com o servidor, e este navegador ainda não tem uma cópia desta mesa.";
+  }
+  if (isRouteErrorResponse(error)) {
+    return "Esta mesa não abriu.";
+  }
+  return describeError(error, {
+    not_found: "Esta mesa não existe, foi para a lixeira ou pertence a outro mestre.",
+  });
+}
+
+export function CloudTabletopError() {
+  const error = useRouteError();
+  return (
+    <AuthSheet title="A mesa não abriu">
+      <div className={forms.form}>
+        <p className={forms.text}>{errorText(error)}</p>
+        <Link to="/campanhas" className={forms.link}>
+          Voltar às campanhas
+        </Link>
+      </div>
+    </AuthSheet>
+  );
+}

@@ -81,4 +81,8 @@
     top: calc(var(--bar) + 44px);
     bottom: calc(var(--edge) + 64px);
   }
+
+  :global([data-blocked]) .column {
+    display: none;
+  }
 }

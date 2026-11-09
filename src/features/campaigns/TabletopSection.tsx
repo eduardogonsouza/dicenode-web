@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/Button";
+import { Link } from "react-router";
+import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { describeError } from "@/lib/api/describeError";
@@ -101,6 +102,9 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
         actions={
           isMaster && (
             <span className={sheet.inlineActions}>
+              <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
+                Abrir a mesa
+              </Link>
               <button type="button" className={sheet.textButton} onClick={() => setRenaming(true)}>
                 Renomear
               </button>

@@ -1,5 +1,15 @@
-import { Box, Dices, IdCard, Layers, ListOrdered, Map as MapIcon, Music, Tv } from "lucide-react";
-import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
+import {
+  BookOpen,
+  Box,
+  Dices,
+  IdCard,
+  Layers,
+  ListOrdered,
+  Map as MapIcon,
+  Music,
+  Tv,
+} from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import { ConfirmDialog } from "@/components/Dialog";
 import { parseDiceExpression, formatExpression, rollDice } from "@/features/dice/dice";
 import { activeScene, playerScene } from "@/features/tabletop/model/document";
@@ -10,6 +20,7 @@ import {
   removeEntities,
 } from "@/features/tabletop/model/entities";
 import { addCombatants, updateInitiative } from "@/features/tabletop/model/initiative";
+import { addLibraryItems } from "@/features/tabletop/model/library";
 import {
   addScene,
   clearDoors,
@@ -42,9 +53,14 @@ import { fitViewport, zoomAt } from "@/features/tabletop/stage/viewport";
 import { createId } from "@/lib/id";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type {
+  AccountLibrary,
+  CloudControls,
+  DockPanelId,
+  DossierContext,
   EditorAction,
   EditorStore,
   LibraryDrop,
+  MenuExtra,
   SaveStatus,
   ToolId,
   ToolSettings,
@@ -52,10 +68,12 @@ import type {
 } from "@/types/editor";
 import type {
   EntityRef,
+  ObjectLibraryItem,
   Point,
   ReversibleDocumentCommand,
   TabletopDocument,
   TokenEntity,
+  TokenLibraryItem,
 } from "@/types/tabletop";
 import { useSoundtrack } from "./audio";
 import { DocumentFileError, downloadDocument, readDocumentFile } from "./documentFiles";
@@ -70,6 +88,11 @@ interface TabletopEditorProps {
   saveStatus: SaveStatus;
   subtitle: string;
   createBlankDocument: () => TabletopDocument;
+  cloud?: CloudControls;
+  banner?: ReactNode;
+  menuExtras?: MenuExtra[];
+  account?: AccountLibrary;
+  renderDossier?: (context: DossierContext) => ReactNode;
 }
 
 type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
@@ -79,6 +102,7 @@ const NOTICE_MS = 5_000;
 
 const PANELS = {
   inspector: { label: "Ficha", icon: IdCard },
+  dossier: { label: "Dossiê", icon: BookOpen },
   library: { label: "Biblioteca", icon: Box },
   scene: { label: "Cena", icon: MapIcon },
   layers: { label: "Camadas", icon: Layers },
@@ -86,13 +110,18 @@ const PANELS = {
   dice: { label: "Dados", icon: Dices },
   audio: { label: "Áudio", icon: Music },
   monitor: { label: "Jogadores veem", icon: Tv },
-} as const;
+} as const satisfies Record<DockPanelId, unknown>;
 
 export function TabletopEditor({
   store,
   saveStatus,
   subtitle,
   createBlankDocument,
+  cloud,
+  banner,
+  menuExtras = [],
+  account,
+  renderDossier,
 }: TabletopEditorProps) {
   const { document, canUndo, canRedo } = useEditorSnapshot(store);
   const [tool, setTool] = useState<ToolId>("select");
@@ -123,11 +152,11 @@ export function TabletopEditor({
   );
   useSoundtrack(liveScene, document.audioLibrary);
 
-  const notify = (text: string) => {
+  const notify = useCallback((text: string) => {
     clearTimeout(noticeTimer.current);
     setNotice(text);
     noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
-  };
+  }, []);
 
   const changeViewport = useCallback(
     (update: SetStateAction<Viewport>) =>
@@ -153,27 +182,48 @@ export function TabletopEditor({
     });
   }, []);
 
+  const libraryItem = useCallback(
+    async (drop: LibraryDrop): Promise<TokenLibraryItem | ObjectLibraryItem | null> => {
+      const current = store.getSnapshot().document;
+      const library = drop.kind === "token" ? current.tokenLibrary : current.objectLibrary;
+      const found = library.find((entry) => entry.id === drop.id);
+      if (found || !account) {
+        return found ?? null;
+      }
+      const copied = await account.materialize(drop.kind, drop.id);
+      if (copied) {
+        const latest = store.getSnapshot().document;
+        store.execute(
+          drop.kind === "token"
+            ? addLibraryItems(latest, [copied as TokenLibraryItem], [])
+            : addLibraryItems(latest, [], [copied as ObjectLibraryItem]),
+        );
+      }
+      return copied;
+    },
+    [store, account],
+  );
+
   const placeFromLibrary = useCallback(
     (drop: LibraryDrop, point: Point) => {
-      const current = store.getSnapshot().document;
-      const target = activeScene(current);
-      if (drop.kind === "token") {
-        const item = current.tokenLibrary.find((entry) => entry.id === drop.id);
-        const id = createId("token");
-        if (item) {
-          store.execute(placeLibraryToken(current, target.id, item, point, id));
-          setSelection([{ kind: "token", id }]);
-        }
-        return;
-      }
-      const item = current.objectLibrary.find((entry) => entry.id === drop.id);
-      const id = createId("object");
-      if (item) {
-        store.execute(placeObject(current, target.id, item, point, id));
-        setSelection([{ kind: "object", id }]);
-      }
+      void libraryItem(drop)
+        .then((item) => {
+          if (!item) {
+            return;
+          }
+          const current = store.getSnapshot().document;
+          const target = activeScene(current);
+          const id = createId(drop.kind);
+          store.execute(
+            drop.kind === "token"
+              ? placeLibraryToken(current, target.id, item as TokenLibraryItem, point, id)
+              : placeObject(current, target.id, item as ObjectLibraryItem, point, id),
+          );
+          setSelection([{ kind: drop.kind, id }]);
+        })
+        .catch(() => notify("Não deu para trazer esse item do Arquivo. Tente de novo."));
     },
-    [store],
+    [store, libraryItem, notify],
   );
 
   const dropFiles = async (files: File[]) => {
@@ -314,7 +364,16 @@ export function TabletopEditor({
     onExport: () => downloadDocument(store.getSnapshot().document),
     onImport: () => importRef.current?.click(),
     onNewTable: () => setReplacement(createBlankDocument()),
+    extras: menuExtras,
   };
+
+  const selectedToken =
+    selection.length === 1 && selection[0]?.kind === "token"
+      ? scene.tokens.find((token) => token.id === selection[0]?.id)
+      : undefined;
+  const dockIds = (Object.keys(PANELS) as DockPanelId[]).filter(
+    (panel) => panel !== "dossier" || renderDossier,
+  );
 
   const commands: PaletteCommand[] = [
     ...TOOLS.map((entry) => ({
@@ -323,7 +382,7 @@ export function TabletopEditor({
       label: `${entry.label} (${entry.shortcut})`,
       run: () => setTool(entry.id),
     })),
-    ...(Object.keys(PANELS) as (keyof typeof PANELS)[]).map((panel) => ({
+    ...dockIds.map((panel) => ({
       id: `panel-${panel}`,
       group: "Painel",
       label: dock.isOpen(panel) ? `Fechar ${PANELS[panel].label}` : `Abrir ${PANELS[panel].label}`,
@@ -373,6 +432,19 @@ export function TabletopEditor({
         />
       ),
     },
+    ...(renderDossier
+      ? [
+          {
+            id: "dossier" as const,
+            ...PANELS.dossier,
+            content: renderDossier({
+              creatureId: selectedToken?.creatureId ?? null,
+              tokenName: selectedToken?.name ?? null,
+              onRoll: roll,
+            }),
+          },
+        ]
+      : []),
     {
       id: "library",
       ...PANELS.library,
@@ -380,6 +452,7 @@ export function TabletopEditor({
         <LibraryPanel
           document={document}
           edit={edit}
+          account={account?.entries}
           onPlace={(drop) => placeFromLibrary(drop, viewport)}
         />
       ),
@@ -428,11 +501,12 @@ export function TabletopEditor({
   ];
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-blocked={banner ? "" : undefined}>
       <TopBar
         title={document.title}
         subtitle={subtitle}
         saveStatus={saveStatus}
+        cloud={cloud}
         canUndo={canUndo}
         canRedo={canRedo}
         activeIsLive={scene.id === liveScene.id}
@@ -443,6 +517,7 @@ export function TabletopEditor({
       />
       <ToolRail tool={tool} onToolChange={setTool} />
       <main className={styles.stage}>
+        {banner}
         <SceneTabs
           scenes={document.scenes}
           activeSceneId={scene.id}

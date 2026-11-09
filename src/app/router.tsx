@@ -54,6 +54,18 @@ export const router = createBrowserRouter([
       { path: "/auth/callback", element: <OAuthCallbackPage /> },
       { path: "/convite/:token", element: <InvitePage /> },
       {
+        path: "/mesa/:tabletopId",
+        HydrateFallback: () => null,
+        lazy: async () => {
+          const page = await import("@/features/cloud/CloudTabletopPage");
+          return {
+            loader: page.loadCloudTabletop,
+            Component: page.CloudTabletopPage,
+            ErrorBoundary: page.CloudTabletopError,
+          };
+        },
+      },
+      {
         element: (
           <RequireAuth>
             <AppShell />

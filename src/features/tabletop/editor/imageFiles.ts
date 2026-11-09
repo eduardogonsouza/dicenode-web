@@ -28,7 +28,7 @@ async function naturalSize(url: string) {
   return { width: image.naturalWidth, height: image.naturalHeight };
 }
 
-function toDataUrl(blob: Blob): Promise<string> {
+export function toDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

@@ -104,8 +104,12 @@
   border: none;
 }
 
-.ink:hover {
+.ink:hover:not(:disabled) {
   background: var(--color-ink-hover);
+}
+
+.ink:disabled {
+  opacity: 0.4;
 }
 
 .ink:focus-visible {
@@ -174,6 +178,16 @@
 .tileInitials {
   font: 700 18px/1 var(--font-type);
   color: var(--color-chalk);
+}
+
+.tileSource {
+  justify-self: start;
+  padding: 0 4px;
+  font: 700 9px/14px var(--font-type);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-paper-edge);
 }
 
 .tileName {

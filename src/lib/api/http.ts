@@ -35,9 +35,9 @@ export function apiUrl(path: string): string {
 export async function sendRequest<T>(
   path: string,
   schema: z.ZodType<T>,
-  { method = "GET", body, token }: RequestOptions = {},
+  { method = "GET", body, token, headers: extraHeaders }: RequestOptions = {},
 ): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...extraHeaders };
   const form = body instanceof FormData ? body : null;
   if (body !== undefined && !form) {
     headers["Content-Type"] = "application/json";
