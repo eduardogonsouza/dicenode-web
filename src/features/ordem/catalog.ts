@@ -13,6 +13,7 @@ import type {
 } from "@/types/ordem";
 
 const words = z.string().catch("");
+const prose = words.transform(breakBullets);
 const wordList = list(z.string(), Number.POSITIVE_INFINITY);
 const count = looseNumber(0);
 const optionalId = z.string().nullable().catch(null);
@@ -31,9 +32,9 @@ const vital = z.object({
   attributeInGain: flag(false),
 });
 
-const ability = z.object({ name: words, description: words, rules: wordList });
+const ability = z.object({ name: words, description: prose, rules: wordList });
 
-const originData = z.object({ description: words, grants: list(grant, Number.POSITIVE_INFINITY) });
+const originData = z.object({ description: prose, grants: list(grant, Number.POSITIVE_INFINITY) });
 
 const classData = z.object({
   tagline: words,
@@ -58,7 +59,7 @@ const classData = z.object({
 const powerData = z.object({
   classId: optionalId,
   kind: words.transform((value) => value || "poder"),
-  description: words,
+  description: prose,
   rules: wordList,
   prerequisites: words,
   repeatable: flag(false),
@@ -67,7 +68,7 @@ const powerData = z.object({
 
 const trailData = z.object({
   classId: optionalId,
-  description: words,
+  description: prose,
   abilities: list(ability.extend({ nex: count }), Number.POSITIVE_INFINITY),
 });
 
@@ -91,6 +92,10 @@ function definitions<T extends z.ZodType<object>>(entries: CatalogEntry[], kind:
 
 function index<T extends { id: string }>(entries: T[]): Map<string, T> {
   return new Map(entries.map((entry) => [entry.id, entry]));
+}
+
+export function breakBullets(text: string) {
+  return text.replace(/\s+b\s+(?=\p{Lu})/gu, "\n• ");
 }
 
 export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {

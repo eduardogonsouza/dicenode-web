@@ -31,7 +31,12 @@ export function rollDice({
   const dice = Math.max(1, Math.min(MAX_DICE, Math.round(count)));
   const faces = Math.max(2, Math.round(sides));
   const rolls = Array.from({ length: dice }, () => Math.floor(Math.random() * faces) + 1);
-  const base = mode === "sum" ? rolls.reduce((sum, value) => sum + value, 0) : Math.max(...rolls);
+  const base =
+    mode === "sum"
+      ? rolls.reduce((sum, value) => sum + value, 0)
+      : mode === "keep-lowest"
+        ? Math.min(...rolls)
+        : Math.max(...rolls);
   return {
     id: createId("roll"),
     die: dieTypeForSides(faces),
@@ -79,4 +84,14 @@ export function formatExpression(
 
 export function formatModifier(value: number): string {
   return `${value >= 0 ? "+" : "−"}${Math.abs(value)}`;
+}
+
+export function keptDice(roll: RollResult): boolean[] {
+  const base = roll.total - roll.modifier;
+  const sum = roll.rolls.reduce((total, value) => total + value, 0);
+  if (sum === base) {
+    return roll.rolls.map(() => true);
+  }
+  const kept = roll.rolls.indexOf(base);
+  return roll.rolls.map((_, index) => index === kept);
 }

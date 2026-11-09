@@ -1,6 +1,6 @@
 export type DieType = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
 
-export type RollMode = "keep-highest" | "sum";
+export type RollMode = "keep-highest" | "keep-lowest" | "sum";
 
 export interface RollResult {
   id: string;

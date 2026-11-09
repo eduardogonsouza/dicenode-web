@@ -6,6 +6,7 @@ import {
   effortLimitForNex,
   vitalTotal,
 } from "./rules";
+import { breakBullets } from "./catalog";
 import type { NexRow } from "@/types/ordem";
 
 const levels: NexRow[] = [
@@ -47,5 +48,11 @@ describe("Ordem Paranormal rules", () => {
     expect(outcome.trained).toEqual(["luta"]);
     expect(outcome.powers).toEqual(["conhecido"]);
     expect(outcome.unresolved).toEqual(["voar", "desconhecido"]);
+  });
+
+  it("turns the book bullet marker into a line break", () => {
+    expect(breakBullets("efeitos abaixo. b Amplo. O ataque. b Destruidor. Ok, b de bala.")).toBe(
+      "efeitos abaixo.\n• Amplo. O ataque.\n• Destruidor. Ok, b de bala.",
+    );
   });
 });
