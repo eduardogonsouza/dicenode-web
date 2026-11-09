@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -45,6 +45,16 @@ const SAVE_LABELS: Record<SaveState, string> = {
 
 const NEX_STEP = 5;
 
+function saveFailureState(error: Error): SaveState {
+  if (error instanceof ApiError && error.status === 409) {
+    return "conflict";
+  }
+  if (error instanceof ApiError && error.status === 404) {
+    return "readonly";
+  }
+  return "failed";
+}
+
 function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -59,27 +69,24 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   const revision = useRef(record.revision);
   const locked = state === "readonly" || state === "conflict";
 
+  const saveData = useMutation({
+    scope: { id: `character:${record.id}` },
+    mutationFn: (value: CharacterData) => saveCharacterData(record.id, revision.current, value),
+    onSuccess: (next) => {
+      revision.current = next.revision;
+      client.setQueryData(characterKeys.one(record.id), next);
+      setState("saved");
+    },
+    onError: (error) => setState(saveFailureState(error)),
+  });
+
   useDebouncedSave(data, saved, (value: CharacterData) => {
     setSaved(value);
     if (locked) {
       return;
     }
     setState("saving");
-    saveCharacterData(record.id, revision.current, value)
-      .then((next) => {
-        revision.current = next.revision;
-        client.setQueryData(characterKeys.one(record.id), next);
-        setState("saved");
-      })
-      .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 409) {
-          setState("conflict");
-        } else if (error instanceof ApiError && error.status === 404) {
-          setState("readonly");
-        } else {
-          setState("failed");
-        }
-      });
+    saveData.mutate(value);
   });
 
   useDebouncedSave(header, savedHeader, (value) => {

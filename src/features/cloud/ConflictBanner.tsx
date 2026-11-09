@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/features/auth/components/FormMessage";
 import { describeError } from "@/lib/api/describeError";
@@ -12,19 +12,11 @@ interface ConflictBannerProps {
 type Choice = "cloud" | "mine";
 
 export function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
-  const [busy, setBusy] = useState<Choice | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const choose = async (choice: Choice) => {
-    setBusy(choice);
-    setError(null);
-    try {
-      await (choice === "cloud" ? onTakeCloud() : onKeepMine());
-    } catch (failure) {
-      setError(describeError(failure));
-      setBusy(null);
-    }
-  };
+  const choice = useMutation({
+    mutationFn: (picked: Choice) => (picked === "cloud" ? onTakeCloud() : onKeepMine()),
+  });
+  const busy = choice.isPending || choice.isSuccess ? choice.variables : null;
+  const error = choice.isError ? describeError(choice.error) : null;
 
   return (
     <section className={styles.banner} role="alert" aria-label="Conflito na mesa">
@@ -37,10 +29,10 @@ export function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps)
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
       <div className={styles.bannerActions}>
-        <Button tone="outline" disabled={busy !== null} onClick={() => void choose("cloud")}>
+        <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>
-        <Button tone="ink" disabled={busy !== null} onClick={() => void choose("mine")}>
+        <Button tone="ink" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
           {busy === "mine" ? "Enviando…" : "Manter a minha"}
         </Button>
       </div>

@@ -1,5 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
@@ -18,41 +18,46 @@ interface GuestUploadDialogProps {
   document: () => TabletopDocument;
 }
 
+interface UploadRequest {
+  campaign: string;
+  tabletop: string;
+  userId: string;
+}
+
 const UPLOAD_MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
 
 export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadDialogProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const title = document().title;
+  const upload = useMutation({
+    mutationFn: async ({ campaign, tabletop, userId }: UploadRequest) => {
+      const snapshot = await prepareSnapshot(document(), userId);
+      return uploadGuestCampaign(campaign, tabletop, snapshot, crypto.randomUUID());
+    },
+    onSuccess: async (created) => {
+      await client.invalidateQueries({ queryKey: queryKeys.campaigns });
+      const target = created.tabletops[0];
+      void navigate(target ? `/mesa/${target.id}` : "/campanhas");
+    },
+  });
+  const pending = upload.isPending || upload.isSuccess;
+  const error = upload.isError ? describeError(upload.error, UPLOAD_MESSAGES) : null;
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const campaign = String(form.get("campaign") ?? "").trim();
     const tabletop = String(form.get("tabletop") ?? "").trim();
     const session = getSession();
-    if (!session || !campaign || !tabletop) {
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      const snapshot = await prepareSnapshot(document(), session.profile.id);
-      const created = await uploadGuestCampaign(campaign, tabletop, snapshot, crypto.randomUUID());
-      await client.invalidateQueries({ queryKey: queryKeys.campaigns });
-      const target = created.tabletops[0];
-      void navigate(target ? `/mesa/${target.id}` : "/campanhas");
-    } catch (failure) {
-      setError(describeError(failure, UPLOAD_MESSAGES));
-      setPending(false);
+    if (session && campaign && tabletop) {
+      upload.mutate({ campaign, tabletop, userId: session.profile.id });
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Guardar na conta">
-      <form className={sheet.dialogForm} onSubmit={(event) => void submit(event)}>
+      <form className={sheet.dialogForm} onSubmit={submit}>
         <p className={sheet.muted}>
           A mesa rápida vira a mesa de uma campanha nova na sua conta, com as imagens. A cópia deste
           navegador continua aqui.
