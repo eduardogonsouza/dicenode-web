@@ -8,7 +8,7 @@
   z-index: 2;
   top: var(--bar);
   left: var(--rail-space);
-  right: var(--edge);
+  right: var(--tray-space);
   display: flex;
   align-items: flex-start;
   gap: 4px;

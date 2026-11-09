@@ -1,0 +1,247 @@
+import { PaperCard } from "@/components/PaperCard";
+import { createPatchObjectCommand } from "@/features/tabletop/model/commands";
+import { applyDamage, removeEntities, setEntityFlags } from "@/features/tabletop/model/entities";
+import { findEntity } from "@/features/tabletop/stage/gestures";
+import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
+import { ActionLink, Choice, NumberInput, RangeRow, SwitchRow, TextInput } from "../controls";
+import { AmountForm } from "./AmountForm";
+import { TokenInspector } from "./TokenInspector";
+import type { EditDocument } from "./types";
+import styles from "./Panel.module.css";
+
+interface InspectorPanelProps {
+  scene: TabletopScene;
+  selection: EntityRef[];
+  edit: EditDocument;
+  onSelect: (refs: EntityRef[]) => void;
+  onAddToInitiative: (tokens: TokenEntity[]) => void;
+}
+
+interface ObjectInspectorProps {
+  scene: TabletopScene;
+  object: ObjectEntity;
+  edit: EditDocument;
+  onDeselect: () => void;
+}
+
+interface GroupInspectorProps {
+  scene: TabletopScene;
+  selection: EntityRef[];
+  edit: EditDocument;
+  onDeselect: () => void;
+  onAddToInitiative: (tokens: TokenEntity[]) => void;
+}
+
+const LAYERS = [
+  { value: "below-tokens", label: "Abaixo" },
+  { value: "above-tokens", label: "Acima" },
+] as const;
+
+const degrees = (value: number) => `${value}°`;
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorProps) {
+  const cell = scene.grid.size;
+  const patch = (values: Partial<ObjectEntity>) =>
+    edit((document) => createPatchObjectCommand(document, scene.id, object.id, values));
+  const resize = (key: "width" | "height", cells: number) => {
+    const size = Math.max(12, cells * cell);
+    if (!object.lockAspectRatio) {
+      patch({ [key]: size });
+      return;
+    }
+    const ratio = object.width / object.height;
+    patch(
+      key === "width"
+        ? { width: size, height: Math.max(12, size / ratio) }
+        : { height: size, width: Math.max(12, size * ratio) },
+    );
+  };
+
+  return (
+    <PaperCard label="Ficha" title={object.name} meta="objeto">
+      <div className={styles.body}>
+        <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
+        <NumberInput
+          label="Largura em quadros"
+          value={Math.round((object.width / cell) * 10) / 10}
+          min={0.5}
+          step={0.5}
+          onCommit={(cells) => resize("width", cells)}
+        />
+        <NumberInput
+          label="Altura em quadros"
+          value={Math.round((object.height / cell) * 10) / 10}
+          min={0.5}
+          step={0.5}
+          onCommit={(cells) => resize("height", cells)}
+        />
+        <SwitchRow
+          label="Manter a proporção"
+          checked={object.lockAspectRatio}
+          onChange={(lockAspectRatio) => patch({ lockAspectRatio })}
+        />
+        <RangeRow
+          label="Rotação"
+          value={object.rotation}
+          min={0}
+          max={345}
+          step={15}
+          format={degrees}
+          onCommit={(rotation) => patch({ rotation })}
+        />
+        <RangeRow
+          label="Opacidade"
+          value={object.opacity}
+          min={0.1}
+          max={1}
+          step={0.05}
+          format={percent}
+          onCommit={(opacity) => patch({ opacity })}
+        />
+        <section className={styles.section} aria-label="Na mesa">
+          <h3 className={styles.sectionTitle}>Na mesa</h3>
+          <Choice
+            label="Camada em relação aos tokens"
+            value={object.layer}
+            options={LAYERS}
+            onChange={(layer) => patch({ layer, stackOrder: undefined })}
+          />
+          <SwitchRow
+            label="Jogadores veem"
+            checked={object.visible}
+            onChange={(visible) => patch({ visible })}
+          />
+          <SwitchRow
+            label="Travado"
+            checked={object.locked}
+            onChange={(locked) => patch({ locked })}
+          />
+        </section>
+        <div className={`${styles.actions} ${styles.section}`}>
+          <ActionLink
+            onClick={() => {
+              edit((document) =>
+                removeEntities(document, scene.id, [{ kind: "object", id: object.id }]),
+              );
+              onDeselect();
+            }}
+          >
+            Apagar
+          </ActionLink>
+        </div>
+      </div>
+    </PaperCard>
+  );
+}
+
+function GroupInspector({
+  scene,
+  selection,
+  edit,
+  onDeselect,
+  onAddToInitiative,
+}: GroupInspectorProps) {
+  const tokens = scene.tokens.filter((token) =>
+    selection.some((ref) => ref.kind === "token" && ref.id === token.id),
+  );
+  const flags = (values: { visible?: boolean; locked?: boolean }) =>
+    edit((document) => setEntityFlags(document, scene.id, selection, values));
+
+  return (
+    <PaperCard label="Ficha" title={`${selection.length} selecionados`}>
+      <div className={styles.body}>
+        <div className={styles.actions}>
+          <ActionLink onClick={() => flags({ visible: true })}>Mostrar aos jogadores</ActionLink>
+          <ActionLink onClick={() => flags({ visible: false })}>Ocultar</ActionLink>
+          <ActionLink onClick={() => flags({ locked: true })}>Travar</ActionLink>
+          <ActionLink onClick={() => flags({ locked: false })}>Destravar</ActionLink>
+        </div>
+        {tokens.some((token) => token.hp) && (
+          <section className={styles.section} aria-label="Dano em grupo">
+            <h3 className={styles.sectionTitle}>Dano ou cura em todos</h3>
+            <AmountForm
+              onApply={(amount) =>
+                edit((document) =>
+                  applyDamage(
+                    document,
+                    scene.id,
+                    tokens.map((token) => token.id),
+                    amount,
+                  ),
+                )
+              }
+            />
+          </section>
+        )}
+        <div className={`${styles.actions} ${styles.section}`}>
+          {tokens.length > 0 && (
+            <ActionLink onClick={() => onAddToInitiative(tokens)}>Pôr na iniciativa</ActionLink>
+          )}
+          <ActionLink
+            onClick={() => {
+              edit((document) => removeEntities(document, scene.id, selection));
+              onDeselect();
+            }}
+          >
+            Apagar todos
+          </ActionLink>
+        </div>
+      </div>
+    </PaperCard>
+  );
+}
+
+export function InspectorPanel({
+  scene,
+  selection,
+  edit,
+  onSelect,
+  onAddToInitiative,
+}: InspectorPanelProps) {
+  const present = selection.filter((ref) => findEntity(scene, ref));
+  const deselect = () => onSelect([]);
+  const [only] = present;
+
+  if (present.length > 1) {
+    return (
+      <GroupInspector
+        scene={scene}
+        selection={present}
+        edit={edit}
+        onDeselect={deselect}
+        onAddToInitiative={onAddToInitiative}
+      />
+    );
+  }
+  if (only?.kind === "token") {
+    const index = scene.tokens.findIndex((token) => token.id === only.id);
+    const token = scene.tokens[index];
+    return (
+      token && (
+        <TokenInspector
+          key={token.id}
+          scene={scene}
+          token={token}
+          number={index + 1}
+          edit={edit}
+          onDeselect={deselect}
+          onAddToInitiative={onAddToInitiative}
+        />
+      )
+    );
+  }
+  const object = only && scene.objects.find((entry) => entry.id === only.id);
+  if (object) {
+    return <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={deselect} />;
+  }
+  return (
+    <PaperCard label="Ficha">
+      <p className={styles.hint}>
+        {scene.tokens.length + scene.objects.length > 0
+          ? "Clique num token ou objeto no mapa. Arraste no mapa vazio para pegar vários."
+          : "Esta cena ainda não tem tokens nem objetos."}
+      </p>
+    </PaperCard>
+  );
+}

@@ -2,8 +2,10 @@
   --bar: 54px;
   --edge: 12px;
   --rail-space: 82px;
-  --dock-card-width: 280px;
+  --dock-card-width: 300px;
+  --tray-space: 76px;
   position: relative;
+  isolation: isolate;
   height: 100dvh;
   overflow: hidden;
   background: var(--color-board-edge);
@@ -79,29 +81,32 @@
   flex: none;
 }
 
-.dock {
+.notice {
   position: absolute;
-  z-index: 3;
-  top: calc(var(--bar) + 52px);
-  right: var(--edge);
-  bottom: var(--edge);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  pointer-events: none;
+  z-index: 5;
+  top: calc(var(--bar) + var(--edge));
+  left: 50%;
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 14px;
+  translate: -50% 0;
+  font: 700 13px/1.4 var(--font-type);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
 }
 
-.dock > * {
-  flex: none;
-  pointer-events: auto;
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 @media (max-width: 1180px) {
   .shell {
-    --dock-card-width: 250px;
+    --dock-card-width: 270px;
   }
 
   .campaign {
@@ -139,10 +144,7 @@
   }
 
   .shell {
-    --dock-card-width: min(280px, calc(100vw - 54px));
-  }
-
-  .dock {
-    bottom: calc(var(--edge) + 120px);
+    --dock-card-width: min(300px, calc(100vw - 72px));
+    --tray-space: 60px;
   }
 }

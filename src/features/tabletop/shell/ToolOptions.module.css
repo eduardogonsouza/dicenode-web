@@ -15,109 +15,10 @@
   box-shadow: var(--shadow-card);
 }
 
-.choice {
-  display: flex;
-  flex: none;
-  border: 1px solid var(--color-ink);
-}
-
-.choice[data-swatches] {
-  gap: 2px;
-  border: none;
-}
-
-.choiceItem {
-  height: 30px;
-  padding: 0 10px;
-  font: 700 12px/1 var(--font-type);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-  background: transparent;
-  border: none;
-  transition:
-    background-color var(--duration-state) var(--ease-out),
-    color var(--duration-state) var(--ease-out);
-}
-
-.choiceItem + .choiceItem {
-  border-left: 1px solid var(--color-ink);
-}
-
-.choiceItem:hover {
-  background: var(--color-paper-field);
-}
-
-.choiceItem[data-pressed] {
-  color: var(--color-paper);
-  background: var(--color-ink);
-}
-
-.choiceItem:focus-visible,
-.swatchItem:focus-visible,
-.action:focus-visible,
-.sizeThumb:has(:focus-visible) {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
-.swatchItem {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  background: transparent;
-  border: none;
-}
-
-.swatch {
-  width: 18px;
-  height: 18px;
-  border: 1px solid var(--color-ink);
-  border-radius: 50%;
-  transition: transform var(--duration-state) var(--ease-out);
-}
-
-.swatchItem[data-pressed] .swatch {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
-.swatchItem:hover .swatch {
-  transform: scale(1.12);
-}
-
 .size {
+  display: flex;
   flex: none;
   width: 110px;
-}
-
-.sizeControl {
-  display: flex;
-  align-items: center;
-  height: 30px;
-  touch-action: none;
-}
-
-.sizeTrack {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  background: var(--color-paper-edge);
-}
-
-.sizeIndicator {
-  height: 100%;
-  background: var(--color-ink);
-}
-
-.sizeThumb {
-  width: 14px;
-  height: 14px;
-  background: var(--color-paper-field-focus);
-  border: 2px solid var(--color-ink);
-  border-radius: 50%;
 }
 
 .rule {
@@ -126,24 +27,6 @@
   width: 1px;
   margin: 2px 0;
   background: var(--color-paper-edge);
-}
-
-.action {
-  flex: none;
-  padding: 0 4px;
-  font: 700 12px/30px var(--font-type);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  color: var(--color-ink);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.action:hover {
-  color: var(--color-ink-hover);
-  text-decoration-thickness: 2px;
 }
 
 .hint {

@@ -1,39 +1,65 @@
-import { IdCard, ListOrdered, Tv } from "lucide-react";
-import { useCallback, useMemo, useState, type SetStateAction } from "react";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
+import { Box, Dices, IdCard, Layers, ListOrdered, Map as MapIcon, Music, Tv } from "lucide-react";
+import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
+import { ConfirmDialog } from "@/components/Dialog";
+import { parseDiceExpression, formatExpression, rollDice } from "@/features/dice/dice";
 import { activeScene, playerScene } from "@/features/tabletop/model/document";
+import {
+  moveEntities,
+  placeLibraryToken,
+  placeObject,
+  removeEntities,
+} from "@/features/tabletop/model/entities";
+import { addCombatants, updateInitiative } from "@/features/tabletop/model/initiative";
 import {
   addScene,
   clearDoors,
   clearDrawings,
   coverFog,
-  moveToken,
-  removeToken,
+  patchSceneSection,
 } from "@/features/tabletop/model/operations";
-import { DockPanel } from "@/features/tabletop/shell/DockPanel";
-import { InitiativeList } from "@/features/tabletop/shell/InitiativeList";
+import { CommandPalette, type PaletteCommand } from "@/features/tabletop/shell/CommandPalette";
+import { PanelDock, type DockEntry } from "@/features/tabletop/shell/PanelDock";
+import { AudioPanel } from "@/features/tabletop/shell/panels/AudioPanel";
+import { DicePanel } from "@/features/tabletop/shell/panels/DicePanel";
+import { InitiativePanel } from "@/features/tabletop/shell/panels/InitiativePanel";
+import { InspectorPanel } from "@/features/tabletop/shell/panels/InspectorPanel";
+import { LayersPanel } from "@/features/tabletop/shell/panels/LayersPanel";
+import { LibraryPanel } from "@/features/tabletop/shell/panels/LibraryPanel";
+import { ScenePanel } from "@/features/tabletop/shell/panels/ScenePanel";
 import { PlayerMonitor } from "@/features/tabletop/shell/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/features/tabletop/shell/SceneTabs";
-import { TokenSheet } from "@/features/tabletop/shell/TokenSheet";
+import { ShortcutsDialog } from "@/features/tabletop/shell/ShortcutsDialog";
 import {
   DEFAULT_TOOL_SETTINGS,
   ToolOptions,
   type SceneActions,
 } from "@/features/tabletop/shell/ToolOptions";
-import { ToolRail } from "@/features/tabletop/shell/ToolRail";
+import { TOOLS, ToolRail } from "@/features/tabletop/shell/ToolRail";
 import { TopBar } from "@/features/tabletop/shell/TopBar";
 import { Board } from "@/features/tabletop/stage/Board";
+import { findEntity, sameRef } from "@/features/tabletop/stage/gestures";
 import { fitViewport, zoomAt } from "@/features/tabletop/stage/viewport";
-import { clamp } from "@/lib/schema";
+import { createId } from "@/lib/id";
+import type { RollRequest, RollResult } from "@/types/dice";
 import type {
   EditorAction,
   EditorStore,
+  LibraryDrop,
   SaveStatus,
   ToolId,
   ToolSettings,
   Viewport,
 } from "@/types/editor";
-import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
+import type {
+  EntityRef,
+  Point,
+  ReversibleDocumentCommand,
+  TabletopDocument,
+  TokenEntity,
+} from "@/types/tabletop";
+import { useSoundtrack } from "./audio";
+import { DocumentFileError, downloadDocument, readDocumentFile } from "./documentFiles";
+import { isImageFile, MAP_SIZE, readImageFile } from "./imageFiles";
 import { chromeInsets, useCompactLayout, useDock, useWindowSize } from "./layout";
 import { useEditorShortcuts } from "./shortcuts";
 import { useEditorSnapshot } from "./store";
@@ -43,16 +69,43 @@ interface TabletopEditorProps {
   store: EditorStore;
   saveStatus: SaveStatus;
   subtitle: string;
+  createBlankDocument: () => TabletopDocument;
 }
 
 type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
 
-export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorProps) {
+const MAX_ROLLS = 20;
+const NOTICE_MS = 5_000;
+
+const PANELS = {
+  inspector: { label: "Ficha", icon: IdCard },
+  library: { label: "Biblioteca", icon: Box },
+  scene: { label: "Cena", icon: MapIcon },
+  layers: { label: "Camadas", icon: Layers },
+  initiative: { label: "Ordem de ação", icon: ListOrdered },
+  dice: { label: "Dados", icon: Dices },
+  audio: { label: "Áudio", icon: Music },
+  monitor: { label: "Jogadores veem", icon: Tv },
+} as const;
+
+export function TabletopEditor({
+  store,
+  saveStatus,
+  subtitle,
+  createBlankDocument,
+}: TabletopEditorProps) {
   const { document, canUndo, canRedo } = useEditorSnapshot(store);
   const [tool, setTool] = useState<ToolId>("select");
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_TOOL_SETTINGS);
-  const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<EntityRef[]>([]);
   const [chosenViewport, setChosenViewport] = useState<Viewport | null>(null);
+  const [rolls, setRolls] = useState<RollResult[]>([]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const importRef = useRef<HTMLInputElement>(null);
   const dock = useDock();
   const compact = useCompactLayout();
   const windowSize = useWindowSize();
@@ -64,8 +117,17 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
 
   const scene = activeScene(document);
   const liveScene = playerScene(document);
-  const tokenIndex = scene.tokens.findIndex((token) => token.id === selectedTokenId);
-  const selectedToken = scene.tokens[tokenIndex];
+  const objectImages = useMemo(
+    () => new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
+    [document.objectLibrary],
+  );
+  useSoundtrack(liveScene, document.audioLibrary);
+
+  const notify = (text: string) => {
+    clearTimeout(noticeTimer.current);
+    setNotice(text);
+    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
+  };
 
   const changeViewport = useCallback(
     (update: SetStateAction<Viewport>) =>
@@ -80,6 +142,94 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
     [store],
   );
 
+  const selectEntity = useCallback((ref: EntityRef, additive: boolean) => {
+    setSelection((current) => {
+      if (!additive) {
+        return [ref];
+      }
+      return current.some((other) => sameRef(other, ref))
+        ? current.filter((other) => !sameRef(other, ref))
+        : [...current, ref];
+    });
+  }, []);
+
+  const placeFromLibrary = useCallback(
+    (drop: LibraryDrop, point: Point) => {
+      const current = store.getSnapshot().document;
+      const target = activeScene(current);
+      if (drop.kind === "token") {
+        const item = current.tokenLibrary.find((entry) => entry.id === drop.id);
+        const id = createId("token");
+        if (item) {
+          store.execute(placeLibraryToken(current, target.id, item, point, id));
+          setSelection([{ kind: "token", id }]);
+        }
+        return;
+      }
+      const item = current.objectLibrary.find((entry) => entry.id === drop.id);
+      const id = createId("object");
+      if (item) {
+        store.execute(placeObject(current, target.id, item, point, id));
+        setSelection([{ kind: "object", id }]);
+      }
+    },
+    [store],
+  );
+
+  const dropFiles = async (files: File[]) => {
+    const image = files.find(isImageFile);
+    if (!image) {
+      notify("Solte uma imagem PNG, JPEG, WebP ou GIF para virar o mapa.");
+      return;
+    }
+    try {
+      const map = await readImageFile(image, MAP_SIZE);
+      edit((current) =>
+        patchSceneSection(current, scene.id, "background", {
+          imageDataUrl: map.imageDataUrl,
+          imageName: map.name,
+        }),
+      );
+      notify(`${map.name} virou o mapa desta cena. Ctrl+Z desfaz.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não deu para abrir a imagem.");
+    }
+  };
+
+  const addToInitiative = (tokens: TokenEntity[]) => {
+    edit((current) =>
+      updateInitiative(current, (state) =>
+        addCombatants(
+          state,
+          tokens.map((token) => ({ name: token.name, tokenId: token.id, color: token.color })),
+        ),
+      ),
+    );
+    dock.show("initiative");
+  };
+
+  const roll = (request: RollRequest) => {
+    setRolls((current) => [rollDice(request), ...current].slice(0, MAX_ROLLS));
+    dock.show("dice");
+  };
+
+  const replaceDocument = (next: TabletopDocument) => {
+    store.replace(next);
+    setSelection([]);
+    setChosenViewport(null);
+  };
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) {
+      return;
+    }
+    try {
+      setReplacement(await readDocumentFile(file));
+    } catch (error) {
+      notify(error instanceof DocumentFileError ? error.message : "Não deu para ler o arquivo.");
+    }
+  };
+
   const runAction = (action: EditorAction) => {
     switch (action.type) {
       case "tool":
@@ -92,7 +242,7 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
         store.redo();
         return;
       case "escape":
-        setSelectedTokenId(null);
+        setSelection([]);
         return;
       case "zoom":
         changeViewport((current) => zoomAt(current, current, action.factor));
@@ -100,22 +250,37 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
       case "resetView":
         setChosenViewport(null);
         return;
+      case "palette":
+        setPaletteOpen(true);
+        return;
+      case "help":
+        setHelpOpen(true);
+        return;
+      case "selectAll":
+        setSelection([
+          ...scene.tokens.map((token) => ({ kind: "token" as const, id: token.id })),
+          ...scene.objects.map((object) => ({ kind: "object" as const, id: object.id })),
+        ]);
+        return;
       case "delete":
-        if (selectedToken) {
-          edit((current) => removeToken(current, scene.id, selectedToken.id));
-          setSelectedTokenId(null);
+        if (selection.length > 0) {
+          edit((current) => removeEntities(current, scene.id, selection));
+          setSelection([]);
         }
         return;
-      case "nudge":
-        if (selectedToken && !selectedToken.locked) {
-          const step = scene.grid.size;
-          const point = {
-            x: clamp(selectedToken.x + action.dx * step, 0, WORLD_WIDTH),
-            y: clamp(selectedToken.y + action.dy * step, 0, WORLD_HEIGHT),
-          };
-          edit((current) => moveToken(current, scene.id, selectedToken.id, point));
+      case "nudge": {
+        const step = scene.grid.size;
+        const moves = selection.flatMap((ref) => {
+          const entity = findEntity(scene, ref);
+          return entity && !entity.locked
+            ? [{ ...ref, x: entity.x + action.dx * step, y: entity.y + action.dy * step }]
+            : [];
+        });
+        if (moves.length > 0) {
+          edit((current) => moveEntities(current, scene.id, moves));
         }
         return;
+      }
     }
   };
   useEditorShortcuts(runAction);
@@ -126,12 +291,12 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
       activeSceneId: sceneId,
       playerSceneId: current.playerSceneId ?? current.activeSceneId,
     }));
-    setSelectedTokenId(null);
+    setSelection([]);
   };
 
   const createScene = () => {
     edit((current) => addScene(current).command);
-    setSelectedTokenId(null);
+    setSelection([]);
   };
 
   const goLive = () =>
@@ -142,6 +307,125 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
     clearDrawings: () => edit((current) => clearDrawings(current, scene.id)),
     clearDoors: () => edit((current) => clearDoors(current, scene.id)),
   };
+
+  const menu = {
+    onPalette: () => setPaletteOpen(true),
+    onHelp: () => setHelpOpen(true),
+    onExport: () => downloadDocument(store.getSnapshot().document),
+    onImport: () => importRef.current?.click(),
+    onNewTable: () => setReplacement(createBlankDocument()),
+  };
+
+  const commands: PaletteCommand[] = [
+    ...TOOLS.map((entry) => ({
+      id: `tool-${entry.id}`,
+      group: "Ferramenta",
+      label: `${entry.label} (${entry.shortcut})`,
+      run: () => setTool(entry.id),
+    })),
+    ...(Object.keys(PANELS) as (keyof typeof PANELS)[]).map((panel) => ({
+      id: `panel-${panel}`,
+      group: "Painel",
+      label: dock.isOpen(panel) ? `Fechar ${PANELS[panel].label}` : `Abrir ${PANELS[panel].label}`,
+      run: () => dock.toggle(panel),
+    })),
+    ...document.scenes.map((entry, index) => ({
+      id: `scene-${entry.id}`,
+      group: "Cena",
+      label: `Ir para ${String(index + 1).padStart(2, "0")} ${entry.name}`,
+      run: () => selectScene(entry.id),
+    })),
+    { id: "scene-new", group: "Cena", label: "Nova cena", run: createScene },
+    { id: "live", group: "Cena", label: "Pôr esta cena no ar", run: goLive },
+    { id: "undo", group: "Mesa", label: "Desfazer", run: () => store.undo() },
+    { id: "redo", group: "Mesa", label: "Refazer", run: () => store.redo() },
+    { id: "view", group: "Mesa", label: "Enquadrar o mapa", run: () => setChosenViewport(null) },
+    { id: "export", group: "Mesa", label: "Exportar em JSON", run: menu.onExport },
+    { id: "import", group: "Mesa", label: "Importar JSON", run: menu.onImport },
+    { id: "help", group: "Mesa", label: "Atalhos", run: menu.onHelp },
+  ];
+
+  const diceCommands = (query: string): PaletteCommand[] => {
+    const expression = parseDiceExpression(query);
+    return expression
+      ? [
+          {
+            id: "roll",
+            group: "Dados",
+            label: `Rolar ${formatExpression(expression)}`,
+            run: () => roll({ ...expression, mode: "sum", label: formatExpression(expression) }),
+          },
+        ]
+      : [];
+  };
+
+  const panels: DockEntry[] = [
+    {
+      id: "inspector",
+      ...PANELS.inspector,
+      content: (
+        <InspectorPanel
+          scene={scene}
+          selection={selection}
+          edit={edit}
+          onSelect={setSelection}
+          onAddToInitiative={addToInitiative}
+        />
+      ),
+    },
+    {
+      id: "library",
+      ...PANELS.library,
+      content: (
+        <LibraryPanel
+          document={document}
+          edit={edit}
+          onPlace={(drop) => placeFromLibrary(drop, viewport)}
+        />
+      ),
+    },
+    {
+      id: "scene",
+      ...PANELS.scene,
+      content: <ScenePanel document={document} scene={scene} edit={edit} />,
+    },
+    {
+      id: "layers",
+      ...PANELS.layers,
+      content: (
+        <LayersPanel scene={scene} selection={selection} edit={edit} onSelect={setSelection} />
+      ),
+    },
+    {
+      id: "initiative",
+      ...PANELS.initiative,
+      content: <InitiativePanel initiative={document.initiative} edit={edit} />,
+    },
+    { id: "dice", ...PANELS.dice, content: <DicePanel rolls={rolls} onRoll={roll} /> },
+    {
+      id: "audio",
+      ...PANELS.audio,
+      content: (
+        <AudioPanel
+          scene={scene}
+          liveScene={liveScene}
+          library={document.audioLibrary}
+          edit={edit}
+        />
+      ),
+    },
+    {
+      id: "monitor",
+      ...PANELS.monitor,
+      content: (
+        <PlayerMonitor
+          scene={liveScene}
+          number={sceneNumber(document.scenes, liveScene.id)}
+          objectImages={objectImages}
+        />
+      ),
+    },
+  ];
 
   return (
     <div className={styles.shell}>
@@ -155,6 +439,7 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
         onUndo={store.undo}
         onRedo={store.redo}
         onGoLive={goLive}
+        menu={menu}
       />
       <ToolRail tool={tool} onToolChange={setTool} />
       <main className={styles.stage}>
@@ -171,10 +456,14 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
             tool={tool}
             settings={settings}
             viewport={viewport}
-            selectedTokenId={selectedTokenId}
+            selection={selection}
+            objectImages={objectImages}
             onViewportChange={changeViewport}
-            onSelectToken={setSelectedTokenId}
+            onSelect={setSelection}
+            onSelectEntity={selectEntity}
             onEdit={edit}
+            onDropFiles={(files) => void dropFiles(files)}
+            onDropLibrary={placeFromLibrary}
             onGoLive={goLive}
             options={
               <ToolOptions
@@ -187,37 +476,51 @@ export function TabletopEditor({ store, saveStatus, subtitle }: TabletopEditorPr
           />
         </SceneTabs>
       </main>
-      <aside className={styles.dock} aria-label="Painéis da mesa">
-        <DockPanel
-          label="Ficha do token"
-          icon={IdCard}
-          open={dock.isOpen("token")}
-          onToggle={() => dock.toggle("token")}
-        >
-          <TokenSheet
-            token={selectedToken}
-            sceneHasTokens={scene.tokens.length > 0}
-            number={tokenIndex + 1}
-            cellSize={scene.grid.size}
-          />
-        </DockPanel>
-        <DockPanel
-          label="Ordem de ação"
-          icon={ListOrdered}
-          open={dock.isOpen("initiative")}
-          onToggle={() => dock.toggle("initiative")}
-        >
-          <InitiativeList initiative={document.initiative} />
-        </DockPanel>
-        <DockPanel
-          label="Jogadores veem"
-          icon={Tv}
-          open={dock.isOpen("monitor")}
-          onToggle={() => dock.toggle("monitor")}
-        >
-          <PlayerMonitor scene={liveScene} number={sceneNumber(document.scenes, liveScene.id)} />
-        </DockPanel>
-      </aside>
+      <PanelDock entries={panels} isOpen={dock.isOpen} onToggle={dock.toggle} />
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
+      <input
+        ref={importRef}
+        type="file"
+        accept="application/json,.json"
+        className={styles.hiddenInput}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          void importFile(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        commands={commands}
+        extra={diceCommands}
+      />
+      <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <ConfirmDialog
+        open={replacement !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setReplacement(null);
+          }
+        }}
+        title="Trocar a mesa inteira?"
+        description={
+          replacement &&
+          `A mesa atual, com ${document.scenes.length} cena(s), dá lugar a “${replacement.title}”, com ${replacement.scenes.length} cena(s). Isso não se desfaz: exporte antes se quiser guardar a atual.`
+        }
+        confirmLabel="Trocar a mesa"
+        onConfirm={() => {
+          if (replacement) {
+            replaceDocument(replacement);
+          }
+          setReplacement(null);
+        }}
+      />
     </div>
   );
 }

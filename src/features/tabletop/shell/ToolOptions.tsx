@@ -1,9 +1,7 @@
-import { Slider } from "@base-ui/react/slider";
-import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
+import { ActionLink, Choice, Range, Swatch } from "./controls";
 import styles from "./ToolOptions.module.css";
 
 export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
@@ -28,20 +26,11 @@ interface ToolOptionsProps {
   actions: SceneActions;
 }
 
-interface ChoiceProps<T extends string> {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: ReactNode; name?: string }[];
-  onChange: (value: T) => void;
-  swatches?: boolean;
-}
-
 interface SizeProps {
   label: string;
   value: number;
   min: number;
   max: number;
-  step: number;
   onChange: (value: number) => void;
 }
 
@@ -66,62 +55,23 @@ const TEMPLATE_SHAPES = [
 const WAX_OPTIONS = waxColors.map(({ name, value }) => ({
   value: value as string,
   name,
-  label: <span className={styles.swatch} style={{ background: value }} />,
+  label: <Swatch color={value} />,
 }));
 
-function Choice<T extends string>({ label, value, options, onChange, swatches }: ChoiceProps<T>) {
+function Size({ label, value, min, max, onChange }: SizeProps) {
+  const [draft, setDraft] = useState(value);
   return (
-    <ToggleGroup
-      className={styles.choice}
-      data-swatches={swatches || undefined}
-      aria-label={label}
-      value={[value]}
-      onValueChange={(next) => {
-        const [picked] = next;
-        if (picked) {
-          onChange(picked as T);
-        }
-      }}
-    >
-      {options.map((option) => (
-        <Toggle
-          key={option.value}
-          value={option.value}
-          aria-label={option.name}
-          className={swatches ? styles.swatchItem : styles.choiceItem}
-        >
-          {option.label}
-        </Toggle>
-      ))}
-    </ToggleGroup>
-  );
-}
-
-function Size({ label, value, min, max, step, onChange }: SizeProps) {
-  return (
-    <Slider.Root
-      className={styles.size}
-      value={value}
-      min={min}
-      max={max}
-      step={step}
-      onValueChange={onChange}
-    >
-      <Slider.Control className={styles.sizeControl}>
-        <Slider.Track className={styles.sizeTrack}>
-          <Slider.Indicator className={styles.sizeIndicator} />
-          <Slider.Thumb className={styles.sizeThumb} aria-label={label} />
-        </Slider.Track>
-      </Slider.Control>
-    </Slider.Root>
-  );
-}
-
-function Action({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button type="button" className={styles.action} onClick={onClick}>
-      {children}
-    </button>
+    <span className={styles.size}>
+      <Range
+        label={label}
+        value={draft}
+        min={min}
+        max={max}
+        step={1}
+        onChange={setDraft}
+        onCommit={onChange}
+      />
+    </span>
   );
 }
 
@@ -157,13 +107,12 @@ function optionsFor(
               value={settings.fogSize}
               min={20}
               max={400}
-              step={10}
               onChange={(fogSize) => onChange({ fogSize })}
             />
           )}
           <span className={styles.rule} />
-          <Action onClick={() => actions.coverFog(true)}>Cobrir tudo</Action>
-          <Action onClick={() => actions.coverFog(false)}>Limpar névoa</Action>
+          <ActionLink onClick={() => actions.coverFog(true)}>Cobrir tudo</ActionLink>
+          <ActionLink onClick={() => actions.coverFog(false)}>Limpar névoa</ActionLink>
         </>
       );
     case "draw":
@@ -181,11 +130,10 @@ function optionsFor(
             value={settings.drawSize}
             min={2}
             max={30}
-            step={1}
             onChange={(drawSize) => onChange({ drawSize })}
           />
           <span className={styles.rule} />
-          <Action onClick={actions.clearDrawings}>Apagar desenhos</Action>
+          <ActionLink onClick={actions.clearDrawings}>Apagar desenhos</ActionLink>
         </>
       );
     case "template":
@@ -205,7 +153,7 @@ function optionsFor(
         <>
           <Hint>Arraste para traçar · clique na porta para abrir ou fechar.</Hint>
           <span className={styles.rule} />
-          <Action onClick={actions.clearDoors}>Remover portas</Action>
+          <ActionLink onClick={actions.clearDoors}>Remover portas</ActionLink>
         </>
       );
     case "token":
