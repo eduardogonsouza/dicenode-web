@@ -344,6 +344,27 @@ components:
     textColor: "{colors.ink-soft}"
     rounded: "{rounded.none}"
     padding: "0 4px"
+  scene-tag:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tab}"
+    padding: "10px 16px 9px"
+  hand-ear:
+    backgroundColor: "{colors.folder}"
+    textColor: "{colors.manila-text}"
+    rounded: "{rounded.tab}"
+    padding: "18px 10px"
+  hand-ear-open:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+  hand-slot:
+    backgroundColor: "{colors.board-edge}"
+    width: "320px"
+  turn-ruler:
+    backgroundColor: "{colors.board-edge}"
+    textColor: "{colors.chalk}"
+    height: "56px"
 ---
 
 # Design System: DiceNode
@@ -364,7 +385,7 @@ Tema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aq
 - Três vozes tipográficas com papéis fixos: máquina de escrever (UI e dados), estêncil (numerais), Franklin (corpo e nomes).
 - Vermelho de carimbo reservado a "no ar"; vermelho de cera reservado à ameaça no mapa.
 - O selo de arquivo (anel duplo com d20) como marca, desenhado em traço, nunca preenchido.
-- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada; puxar a pasta na gaveta de campanhas; a página da criatura aberta ao lado do mural no arquivo; o resultado da rolagem na ficha do agente.
+- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada; puxar a pasta na gaveta de campanhas; a página da criatura aberta ao lado do mural no arquivo; o resultado da rolagem na ficha do agente; o giz da régua de turno na tela dos jogadores.
 
 ## Colors
 
@@ -454,6 +475,7 @@ Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira
 - **Arquivo:** duas colunas `minmax(0, 1.25fr) | minmax(400px, 1fr)` (gap 28px): o mural à esquerda e a página à direita presa na rolagem (sticky a 76px, altura máxima `100dvh − 96px`, rolagem própria). No desktop sem seleção abre a primeira criatura; o marcador tracejado só aparece com o arquivo vazio. A ≤1000px uma coluna: o mural primeiro, e a página o substitui com "← Mural". A ≤560px a página aperta o padding para 18px 16px 22px, as estatísticas caem para duas colunas e o retrato do mural para 100px. Objetos usam o mesmo arranjo.
 - **Fichas:** a lista é uma grade `auto-fill, minmax(260px, 1fr)` de cartões. A ficha do agente põe a faixa do agente em cima e os cartões em colunas CSS (`columns: 3 320px`, gap 18px), que viram uma coluna sozinhas com Vitais primeiro; a ≤900px a faixa quebra em duas colunas, a ≤600px em uma, os atributos rolam na horizontal (mínimo 56px) e Identidade empilha. Com uma rolagem aberta, a página reserva 88px embaixo para a tira não cobrir nenhuma linha. O assistente põe lista e leitura lado a lado (`minmax(220px, 300px) | 1fr`), uma coluna a ≤900px.
 - **Catálogo:** índice `minmax(220px, 300px)` preso na rolagem (sticky a 76px, rolagem própria) e a página de leitura ao lado; uma coluna a ≤800px.
+- **Tela dos jogadores** (`/mesa/:id/jogadores` e a segunda janela da mesa rápida): tela cheia fixa, sem barra nem ferramentas, numa grade `1fr | auto` por `1fr | auto`. A prancheta ocupa o resto; a régua de turno (56px) fica embaixo dela e só existe em combate; a ficha de mão (320px, board-edge, rolagem própria com padding 14px) ocupa a coluna da direita de cima a baixo e só existe quando aberta. Fechada, a orelha fica presa à borda direita do mapa, no meio da altura; aberta, pendura do lado de fora da ficha, a 14px do topo. A aba da cena pendura do topo a 18px da esquerda (10px no celular). Em tela retrato (largura menor que a altura) o enquadramento recorta a vista do mestre na largura, mantém a altura e centra no token da vez (ou no do próprio jogador), sem sair da vista original. A ficha de mão sempre rola dentro da própria coluna. A ≤760px uma coluna: aberta, a ficha de mão vira uma folha de baixo que divide a tela com o mapa (mapa 2fr em cima, ficha 3fr embaixo, filete rule no topo), o mapa encolhe e reenquadra em vez de ficar coberto, a régua de turno some enquanto ela está aberta (a ordem já está na ficha), e a orelha vira uma aba horizontal no alto dela, a 16px da direita, com cantos de 6px em cima; as marcas da régua apertam (gap 5px, padding lateral 8px).
 - A prancheta usa container queries: rótulos menores aparecem a partir de 820px de largura; o selo "no ar" encolhe e perde o detalhe abaixo de 600px.
 
 ## Elevation & Depth
@@ -581,7 +603,7 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 
 ### Panels (painéis do editor)
 
-- **Ficha:** muda com a seleção. Um token: nome, tamanho em quadros, cor (amostras de cera mais seletor livre), recursos PV/PE/SAN/PD como atual/máximo, dano e cura, condições como etiquetas de tinta removíveis, chaves "Jogadores veem", "Nome embaixo" e "Travado", imagem e moldura, e Duplicar, Pôr na iniciativa, Apagar. Um objeto: nome, largura e altura em quadros, proporção, rotação de 15 em 15°, opacidade, camada acima ou abaixo dos tokens. Vários: mostrar, ocultar, travar, dano ou cura em todos, pôr na iniciativa, apagar todos. Nada selecionado: uma dica.
+- **Ficha:** muda com a seleção. Um token: nome, tamanho em quadros, cor (amostras de cera mais seletor livre), recursos PV/PE/SAN/PD como atual/máximo, dano e cura, condições como etiquetas de tinta removíveis, chaves "Jogadores veem", "Nome embaixo" e "Travado", imagem e moldura, e Duplicar, Pôr na iniciativa, Apagar. Nas mesas da nuvem, uma seção Jogador com "Controlado por": select nativo no material do campo, com "Ninguém" e os membros da campanha; esse dono é o que a tela dos jogadores usa para "Sua vez", "Seu token" e quem pode arrastar. Quando o dono tem fichas na campanha, aparece "Ficha" logo abaixo, no mesmo select, com "A primeira do jogador" e as fichas dele; trocar o dono limpa a ficha. Um objeto: nome, largura e altura em quadros, proporção, rotação de 15 em 15°, opacidade, camada acima ou abaixo dos tokens. Vários: mostrar, ocultar, travar, dano ou cura em todos, pôr na iniciativa, apagar todos. Nada selecionado: uma dica.
 - **Dossiê** (só mesas da nuvem, logo depois da Ficha): a ficha da criatura do token, num cartão de papel com o nome da criatura como título e "VD n" na meta. Embaixo, a bolinha do elemento com o rótulo; caixas de número (miolo paper-field, contorno paper-edge, rótulo Courier 700 10px, valor em estêncil 22px, "—" quando vazio) para PV / Defesa / PE / SAN (ou PD) e para os cinco atributos; seções com título Label sobre filete ink de 2px; ataques em linhas (nome Franklin 800 13px, "bônus · dano" em Courier 12px) com os botões ink de 26px Teste e Dano; perícias treinadas como linhas de tocar para rolar (ícone de dado, total em estêncil 15px, hover paper-field); textos em Courier 13px com `pre-line`; "Editar no Arquivo" como link sublinhado em ink. Sem criatura, uma dica ink-soft dentro do cartão. As rolagens vão para o painel Dados.
 - **Biblioteca:** tokens e objetos em ladrilhos de 3 colunas (arte sobre a prancheta, nome em Courier 11px), virtualizada para mil itens. Clicar põe no centro da vista; arrastar põe onde soltar. A lixeira de cada ladrilho só aparece no hover ou no foco. Ladrilhos que vêm do Arquivo da conta levam a etiqueta "Arquivo" (Courier 700 9px maiúsculo, ink-soft, num filete paper-edge) e não têm lixeira: apagam-se no Arquivo.
 - **Cena:** nome, duplicar, mover, apagar; mapa (miniatura 16:10, encaixe cobrir/conter/esticar, cor do fundo); grade (tamanho, metros por quadro, cor, força); névoa ("começa coberta", "lembrar o que foi revelado"); luz (escuridão e cor).
@@ -659,6 +681,25 @@ O painel de papel preso à direita da entrada (380px; até 460px empilhado): dua
 
 Discreto de propósito: caixa desk-deep a 92% com filete desk-line, título "Jogadores veem" em manila-muted e a tela dos jogadores com filete desk-line, sem moldura manila nem selo; renderiza a mesma cena com audience "players". Legenda com número em estêncil e nome da cena.
 
+- **Ponteiros dos jogadores:** sobre a tela do monitor, cada jogador conectado que aponta no mapa aparece como um anel de giz (raio 7px, traço 2px) com ponto de 2px e o nome em Courier 700 12px giz com contorno de legibilidade de 3px por baixo (`paint-order: stroke`). Tudo em tamanho constante na tela, qualquer que seja o zoom; perto da borda direita da vista o nome passa para a esquerda do anel. Só o mestre vê, e as marcas não capturam o ponteiro.
+
+### Transmissão (console do monitor)
+
+Cartão de papel "Transmissão" logo abaixo do monitor, no mesmo painel, com "n telas" na meta ("1 tela" no singular). Uma linha Courier 13px ink-soft diz por onde a cena sai ("Só neste computador…", "Conectando à transmissão…", "No ar pela internet e neste computador.", ou sem conexão com o servidor); as telas conectadas vêm numa lista Courier 700 13px com filete paper-rule (ou "Nenhuma tela de jogador conectada."); depois as chaves "Seguir minha vista" e, nas mesas da nuvem, "Jogadores movem os próprios tokens"; e, no fim, links de tinta: "Abrir tela dos jogadores" e, na nuvem, "Copiar link" (vira "Link copiado"). "No ar" aqui é texto de tinta: o carimbo continua só na aba e no botão.
+
+### Tela dos jogadores
+
+O que a TV ou a segunda janela mostra: a prancheta na visão dos jogadores em tela cheia, sem barra nem ferramentas e sem carimbo, porque a tela inteira já é o que está no ar. O texto padrão é giz sobre board-edge.
+
+- **Aba da cena:** aba manila pendurada do topo (cantos de 6px embaixo, sombra de cartão), número em estêncil 17px e nome em Label 13px maiúsculo em ink; não captura o ponteiro.
+- **Aguardando:** antes da primeira cena, a prancheta vazia (réguas e grade, cobrindo a tela) em board, com "Aguardando a mesa" em Headline giz, centrado e até 44ch, e a linha de estado em Courier 14px/1.6 chalk-dim (`role="status"`).
+- **Sem conexão:** tira de papel centrada a 12px do topo, Courier 700 12px em ink, sombra de cartão.
+- **Régua de turno:** em combate, uma régua graduada de 56px em board-edge sob o mapa, com filete rule no topo e traços rule a cada 16px nos 8px de cima. Cada combatente é uma marca de largura igual: traço rule de 2×18px à esquerda, número do token em estêncil clamp(15px, 1.4vw, 22px) e nome em Courier maiúsculo clamp(14px, 1.3vw, 20px) com reticências, em chalk-dim. A marca da vez (`aria-current="step"`) fica em giz, com traço de giz e nome em 700. Sob ela corre um traço de giz em SVG (5px, ponta redonda, o mesmo filtro de turbulência e deslocamento das marcas de cera) que desliza para a marca da vez.
+- **Orelha:** aba de pasta vertical (`writing-mode: vertical-rl`), Courier 700 13px 0.12em maiúsculo, folder com borda folder-edge e texto manila-text, cantos de 6px só do lado de fora e sombra de cartão; hover e aberta em manila com tinta ink; foco manila de 2px. Lê "Expandir" ou "Recolher", com `aria-expanded` e `aria-controls` na ficha.
+- **Ficha de mão:** um `PaperCard` com "Ficha de mão" como `aria-label` e a situação como título: "Sua vez", "Vez de X", "Fora de combate" (ou "Ordem de ação" sem vez definida), com "Rodada n" na meta e o número em estêncil 15px. Dentro: a ordem de ação numerada em Courier 14px na pauta de 26px, com a vez atual em 700 e sublinhado de tinta de 2px (offset 4px); "Seu token" com título Label sobre filete ink, cada token em Franklin 800 14px com a dica datilografada ink-soft (arrastar, travado pelo mestre ou não liberado); depois, só para jogador com conta, "Sua ficha" com o mesmo título Label: a ficha ligada ao token dele (ou a primeira dele na campanha), nome em Franklin 800 17px ao lado do estado de gravação em Courier 12px (em 700 ink quando não salvou), ou, com mais de uma ficha, o select no lugar do nome; uma linha "Defesa · NEX" com os números em estêncil 16px; os mesmos vitais da ficha do agente (estêncil 40px, quatro botões −5 −1 +1 +5) e um botão "Ficha completa" cheio de ink, 38px, Label 12px. Ele abre a ficha inteira num `<dialog>` modal de tela cheia sobre board-edge, com o mesmo editor da página da ficha e um X manila de 40px fixo no canto de cima à direita; Esc ou o X voltam à mesa. A segunda janela local não tem ficha. Embaixo de tudo, "mesa · número e nome da cena" e o estado de conexão em Courier 13px ink-soft.
+- **Mover:** o mapa tem cursor de mira; o jogador arrasta só os próprios tokens destravados, e só quando o mestre libera.
+- **Reduced-motion:** o giz da régua e a orelha perdem a transição.
+
 ### Board (prancheta)
 
 SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o mapa importado (WebP de até 4096px, guardado à parte e encaixado por cobrir, conter ou esticar), grade, planta, objetos e tokens na ordem das camadas, escuridão (a 60% para o mestre, inteira para os jogadores), marcas de cera (filtro de deslocamento), névoa, tokens ocultos e, por cima, o rascunho do gesto em andamento (traço, área, porta ou medida, que mostra "N quadros · M m" em giz com contorno de legibilidade no meio da linha, em tamanho constante na tela). Arrastar um token ou objeto move só o nó do SVG e grava uma vez ao soltar, na grade; se ele estiver selecionado, a seleção inteira vai junto. Arrastar o mapa vazio com Selecionar desenha a caixa de seleção (tracejado de giz; Shift soma); o botão do meio, o direito, Espaço ou a ferramenta de mover movem a vista; soltar uma imagem no mapa troca o mapa da cena; a roda aproxima em volta do cursor. Com a memória de exploração ligada, o que já foi revelado e voltou a ser coberto aparece em penumbra (a névoa a 42%), não em escuro total. Objetos: a imagem esticada na caixa, com contorno tracejado quando ocultos. Tokens: com imagem, a imagem recortada pela moldura (círculo, quadrado ou sem) com anel na cor do token; sem imagem, disco tokenFill com anel e iniciais na cor do token, número em estêncil com contorno de legibilidade, barra de PV na cor do token. Oculto: anel tracejado e opacidade 0.8.
@@ -667,7 +708,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 
 **The Hidden Above the Veil Rule.** Na visão do mestre a névoa é um véu (fogMaster a 0.78) com borda tracejada e o rótulo "NÉVOA · OCULTO AOS JOGADORES", e os tokens ocultos são desenhados acima dela para continuarem legíveis. Na visão dos jogadores a névoa é opaca (fogPlayers) e tokens ocultos não são renderizados de forma alguma.
 
-**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra um objeto do mundo fazendo o que faz de verdade; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Na gaveta de campanhas é puxar a pasta: a pasta aberta se revela de cima para baixo com clip-path em 320ms. No arquivo e na ficha do agente o momento é de composição, não de movimento: a página da criatura aberta ao lado do mural, e a leitura da rolagem; nenhum dos dois anima a entrada, e os retratos só mudam de estado. Painéis, seções, títulos e cartões não têm animação de entrada; diálogos só esmaecem em 180ms. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
+**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra um objeto do mundo fazendo o que faz de verdade; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Na gaveta de campanhas é puxar a pasta: a pasta aberta se revela de cima para baixo com clip-path em 320ms. Na tela dos jogadores é o giz da régua de turno, que desliza para a marca da vez em 320ms; a orelha e a ficha de mão só mudam de estado. No arquivo e na ficha do agente o momento é de composição, não de movimento: a página da criatura aberta ao lado do mural, e a leitura da rolagem; nenhum dos dois anima a entrada, e os retratos só mudam de estado. Painéis, seções, títulos e cartões não têm animação de entrada; diálogos só esmaecem em 180ms. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
 
 **The Neutral Error Rule.** Erros são tinta, nunca vermelho de carimbo, que significa só "no ar": na ficha de acesso, a caixa neutra de tinta com ícone; nas folhas e diálogos da área logada, uma linha Courier 700 13px na pauta com `role="alert"`.
 
@@ -700,6 +741,8 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Do** marcar com `handle: { wide: true }` as rotas de trabalho que precisam da coluna de 1440px.
 - **Do** mostrar "—" em campo opcional vazio da ficha, nunca um 0 inventado.
 - **Do** deixar o estado de gravação quieto (tracejado) quando está tudo salvo, e torná-lo botão só quando há uma ação a tomar.
+- **Do** marcar a vez atual com giz sobre a prancheta e com sublinhado ou filete de tinta sobre o papel.
+- **Do** desenhar marcas sobre a prancheta (ponteiros, medidas) em giz com contorno de legibilidade e em tamanho constante na tela.
 
 ### Don't:
 
