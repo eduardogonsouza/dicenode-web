@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseActionsText } from "@/features/bestiary/attacks";
-import { formatExpression, parseDiceExpression, rollDice } from "./dice";
+import { formatExpression, keptDice, parseDiceExpression, rollDice } from "./dice";
 
 function mockRandom(values: number[]) {
   let call = 0;
@@ -17,6 +17,20 @@ describe("rollDice", () => {
     const roll = rollDice({ sides: 20, count: 3, modifier: 5 });
     expect(roll.rolls).toEqual([2, 20, 11]);
     expect(roll.total).toBe(25);
+  });
+
+  it("keeps the lowest die when the attribute is zero", () => {
+    mockRandom([0.05, 0.95]);
+    expect(rollDice({ sides: 20, count: 2, mode: "keep-lowest" }).total).toBe(2);
+  });
+
+  it("marks only the die that counted", () => {
+    mockRandom([0.05, 0.95, 0.5]);
+    expect(keptDice(rollDice({ sides: 20, count: 3, modifier: 4 }))).toEqual([false, true, false]);
+    mockRandom([0.05, 0.95]);
+    expect(keptDice(rollDice({ sides: 20, count: 2, mode: "keep-lowest" }))).toEqual([true, false]);
+    mockRandom([0.05, 0.95]);
+    expect(keptDice(rollDice({ sides: 6, count: 2, mode: "sum" }))).toEqual([true, true]);
   });
 
   it("sums every die for damage", () => {

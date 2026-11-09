@@ -3,7 +3,7 @@ import { Switch } from "@base-ui/react/switch";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import styles from "./controls.module.css";
+import styles from "./PaperControls.module.css";
 
 export const inputClass = styles.input;
 

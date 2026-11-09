@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { DICE_TYPES, DIE_SIDES, formatExpression, parseDiceExpression } from "@/features/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
-import { Choice, inputClass } from "../controls";
+import { Choice, inputClass } from "@/components/PaperControls";
 import styles from "./Panel.module.css";
 
 interface DicePanelProps {

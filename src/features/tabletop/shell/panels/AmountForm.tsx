@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { inputClass } from "../controls";
+import { inputClass } from "@/components/PaperControls";
 import styles from "./Panel.module.css";
 
 interface AmountFormProps {

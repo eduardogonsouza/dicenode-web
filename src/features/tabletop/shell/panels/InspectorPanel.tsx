@@ -3,7 +3,14 @@ import { createPatchObjectCommand } from "@/features/tabletop/model/commands";
 import { applyDamage, removeEntities, setEntityFlags } from "@/features/tabletop/model/entities";
 import { findEntity } from "@/features/tabletop/stage/gestures";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
-import { ActionLink, Choice, NumberInput, RangeRow, SwitchRow, TextInput } from "../controls";
+import {
+  ActionLink,
+  Choice,
+  NumberInput,
+  RangeRow,
+  SwitchRow,
+  TextInput,
+} from "@/components/PaperControls";
 import { AmountForm } from "./AmountForm";
 import { TokenInspector } from "./TokenInspector";
 import type { EditDocument } from "./types";

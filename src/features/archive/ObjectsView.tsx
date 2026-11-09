@@ -1,0 +1,218 @@
+import { useRef, useState, type CSSProperties } from "react";
+import { Link, useNavigate } from "react-router";
+import { ConfirmDialog } from "@/components/Dialog";
+import { Choice, NumberInput, SwitchRow } from "@/components/PaperControls";
+import {
+  IMAGE_ACCEPT,
+  ImageFileError,
+  OBJECT_IMAGE_SIZE,
+} from "@/features/tabletop/editor/imageFiles";
+import { describeError } from "@/lib/api/describeError";
+import { useDebouncedSave } from "@/lib/useDebouncedSave";
+import type { ObjectItem } from "@/types/archive";
+import { useDeleteObject, useSaveObject } from "./mutations";
+import { uploadImage } from "./queries";
+import styles from "./Archive.module.css";
+
+interface ObjectWallProps {
+  items: ObjectItem[];
+  selectedId: string | null;
+  urls: ReadonlyMap<string, string>;
+}
+
+interface ObjectPageProps {
+  item: ObjectItem;
+  imageUrl: string | undefined;
+}
+
+const CELL = 50;
+const TILTS = [-1, 0.7, -0.3, 1.2, -0.8, 0.4];
+
+const LAYERS = [
+  { value: "below-tokens", label: "Abaixo dos tokens" },
+  { value: "above-tokens", label: "Acima" },
+] as const;
+
+export function objectPath(id: string) {
+  return `/arquivo/objetos/${encodeURIComponent(id)}`;
+}
+
+export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
+  return (
+    <div className={styles.wall}>
+      <section className={styles.group} aria-labelledby="grupo-objetos">
+        <h2 id="grupo-objetos" className={styles.groupTitle}>
+          Objetos
+          <span className={styles.count}>{items.length}</span>
+        </h2>
+        <ul className={styles.pins}>
+          {items.map((item, index) => {
+            const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
+            return (
+              <li key={item.id}>
+                <Link
+                  to={objectPath(item.id)}
+                  className={styles.pin}
+                  style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
+                  aria-current={item.id === selectedId ? "page" : undefined}
+                >
+                  <span className={styles.objectArt}>{url && <img src={url} alt="" />}</span>
+                  <span className={styles.pinName}>{item.name}</span>
+                  <span className={styles.pinMeta}>
+                    {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
+  const navigate = useNavigate();
+  const save = useSaveObject();
+  const remove = useDeleteObject();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState(item.name);
+  const [savedName, setSavedName] = useState(item.name);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useDebouncedSave(name, savedName, (value) => {
+    setSavedName(value);
+    if (value.trim()) {
+      save.mutate({ id: item.id, draft: { name: value.trim() } });
+    }
+  });
+
+  const resize = (key: "defaultWidth" | "defaultHeight", cells: number) => {
+    const size = Math.max(12, Math.min(1600, cells * CELL));
+    if (!item.lockAspectRatio) {
+      save.mutate({ id: item.id, draft: { [key]: size } });
+      return;
+    }
+    const ratio = item.defaultWidth / item.defaultHeight;
+    save.mutate({
+      id: item.id,
+      draft:
+        key === "defaultWidth"
+          ? { defaultWidth: size, defaultHeight: Math.max(12, size / ratio) }
+          : { defaultHeight: size, defaultWidth: Math.max(12, size * ratio) },
+    });
+  };
+
+  const replaceImage = async (file: File | undefined) => {
+    if (!file) {
+      return;
+    }
+    try {
+      const image = await uploadImage(file, OBJECT_IMAGE_SIZE);
+      save.mutate({ id: item.id, draft: { imageAssetId: image.assetId } });
+      setError(null);
+    } catch (failure) {
+      setError(failure instanceof ImageFileError ? failure.message : describeError(failure));
+    }
+  };
+
+  return (
+    <article className={styles.page} aria-label={`Página de ${item.name}`}>
+      <Link to="/arquivo/objetos" className={styles.back}>
+        ← Objetos
+      </Link>
+      <div className={styles.objectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
+      <div className={styles.nameLine}>
+        <input
+          className={styles.nameInput}
+          aria-label="Nome"
+          value={name}
+          maxLength={160}
+          onChange={(event) => setName(event.currentTarget.value)}
+        />
+        <p className={styles.meta}>
+          objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
+          {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
+          <span className={styles.status} role="status">
+            {save.isPending ? "salvando…" : name === savedName ? "salvo" : "editando…"}
+          </span>
+        </p>
+      </div>
+      <section className={styles.section} aria-label="Na mesa">
+        <h3 className={styles.sectionTitle}>Na mesa</h3>
+        <NumberInput
+          label="Largura em quadros"
+          value={Math.round((item.defaultWidth / CELL) * 10) / 10}
+          min={0.5}
+          step={0.5}
+          onCommit={(cells) => resize("defaultWidth", cells)}
+        />
+        <NumberInput
+          label="Altura em quadros"
+          value={Math.round((item.defaultHeight / CELL) * 10) / 10}
+          min={0.5}
+          step={0.5}
+          onCommit={(cells) => resize("defaultHeight", cells)}
+        />
+        <SwitchRow
+          label="Manter a proporção"
+          checked={item.lockAspectRatio}
+          onChange={(lockAspectRatio) => save.mutate({ id: item.id, draft: { lockAspectRatio } })}
+        />
+        <Choice
+          label="Camada em relação aos tokens"
+          value={item.defaultLayer}
+          options={LAYERS}
+          onChange={(defaultLayer) => save.mutate({ id: item.id, draft: { defaultLayer } })}
+        />
+      </section>
+      {(error || save.isError) && (
+        <p className={styles.error} role="alert">
+          {error ?? describeError(save.error)}
+        </p>
+      )}
+      <div className={styles.pageFoot}>
+        <button
+          type="button"
+          className={styles.textButton}
+          onClick={() => fileRef.current?.click()}
+        >
+          Trocar a imagem
+        </button>
+        <button type="button" className={styles.textButton} onClick={() => setConfirming(true)}>
+          Apagar do arquivo
+        </button>
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className={styles.file}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          void replaceImage(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+      />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Apagar ${item.name}?`}
+        description="O objeto sai do arquivo da conta. As mesas que já usam este objeto continuam com a cópia delas."
+        confirmLabel="Apagar"
+        pending={remove.isPending}
+        error={remove.isError ? describeError(remove.error) : null}
+        onConfirm={() =>
+          remove.mutate(item.id, {
+            onSuccess: () => {
+              setConfirming(false);
+              void navigate("/arquivo/objetos");
+            },
+          })
+        }
+      />
+    </article>
+  );
+}

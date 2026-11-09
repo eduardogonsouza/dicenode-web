@@ -79,6 +79,11 @@
   padding: 40px 24px 96px;
 }
 
+.main[data-wide] {
+  max-width: 1440px;
+  padding-top: 28px;
+}
+
 @media (max-width: 760px) {
   .bar {
     flex-wrap: wrap;

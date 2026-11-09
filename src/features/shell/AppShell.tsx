@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useMatches } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { signOut } from "@/features/auth/api";
@@ -7,13 +7,21 @@ import styles from "./AppShell.module.css";
 
 const NAV = [
   { to: "/campanhas", label: "Campanhas" },
+  { to: "/arquivo", label: "Arquivo" },
+  { to: "/fichas", label: "Fichas" },
+  { to: "/catalogo", label: "Catálogo" },
   { to: "/lixeira", label: "Lixeira" },
   { to: "/configuracoes", label: "Configurações" },
 ];
 
+function isWide(handle: unknown) {
+  return typeof handle === "object" && handle !== null && "wide" in handle && handle.wide === true;
+}
+
 export function AppShell() {
   const session = useSession();
   const name = session?.profile.displayName ?? session?.profile.email;
+  const wide = useMatches().some((match) => isWide(match.handle));
 
   return (
     <div className={styles.shell}>
@@ -36,7 +44,7 @@ export function AppShell() {
           <Button onClick={() => void signOut()}>Sair</Button>
         </div>
       </header>
-      <main className={styles.main}>
+      <main className={styles.main} data-wide={wide || undefined}>
         <Outlet />
       </main>
     </div>

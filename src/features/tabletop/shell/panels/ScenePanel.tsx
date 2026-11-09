@@ -12,7 +12,7 @@ import {
   RangeRow,
   SwitchRow,
   TextInput,
-} from "../controls";
+} from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
 

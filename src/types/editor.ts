@@ -86,3 +86,10 @@ export interface LoadedTabletop {
   unsaved: boolean;
   storage: "available" | "unavailable";
 }
+
+export interface EncodedImage {
+  name: string;
+  blob: Blob;
+  width: number;
+  height: number;
+}

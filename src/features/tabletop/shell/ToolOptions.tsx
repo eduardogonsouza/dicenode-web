@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
-import { ActionLink, Choice, Range, Swatch } from "./controls";
+import { ActionLink, Choice, Range, Swatch } from "@/components/PaperControls";
 import styles from "./ToolOptions.module.css";
 
 export const DEFAULT_TOOL_SETTINGS: ToolSettings = {

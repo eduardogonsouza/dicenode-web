@@ -1,4 +1,4 @@
-import type { UseQueryResult } from "@tanstack/react-query";
+import type { QueryKey, UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/Dialog";
 import {
@@ -13,6 +13,8 @@ import {
   useTrashedCampaigns,
   useTrashedTabletops,
 } from "@/features/campaigns/queries";
+import { deleteCharacter, restoreCharacter } from "@/features/characters/api";
+import { characterKeys, useTrashedCharacters } from "@/features/characters/queries";
 import { PageHeader } from "@/features/shell/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { formatDate } from "@/lib/format";
@@ -27,7 +29,10 @@ interface TrashSectionProps<T extends TrashedItem> {
   restore: (id: string) => Promise<unknown>;
   destroy: (id: string) => Promise<unknown>;
   restoreMessages?: Record<string, string>;
+  invalidates?: readonly QueryKey[];
 }
+
+const CAMPAIGN_KEYS = [queryKeys.campaigns, queryKeys.trashedCampaigns, queryKeys.trashedTabletops];
 
 function TrashSection<T extends TrashedItem>({
   title,
@@ -36,11 +41,11 @@ function TrashSection<T extends TrashedItem>({
   restore,
   destroy,
   restoreMessages,
+  invalidates = CAMPAIGN_KEYS,
 }: TrashSectionProps<T>) {
   const [destroying, setDestroying] = useState<T | null>(null);
-  const affected = [queryKeys.campaigns, queryKeys.trashedCampaigns, queryKeys.trashedTabletops];
-  const restoreAction = useAction(restore, affected);
-  const destroyAction = useAction(destroy, affected);
+  const restoreAction = useAction(restore, invalidates);
+  const destroyAction = useAction(destroy, invalidates);
 
   return (
     <section aria-label={title}>
@@ -111,6 +116,7 @@ function TrashSection<T extends TrashedItem>({
 export function TrashPage() {
   const campaigns = useTrashedCampaigns();
   const tabletops = useTrashedTabletops();
+  const characters = useTrashedCharacters();
   return (
     <>
       <PageHeader title="Lixeira" />
@@ -136,6 +142,14 @@ export function TrashPage() {
               "A campanha dessa mesa já tem outra mesa ativa. Mande a outra para a lixeira antes.",
             not_found: "A campanha dessa mesa está na lixeira. Restaure a campanha primeiro.",
           }}
+        />
+        <TrashSection
+          title="Fichas"
+          emptyText="Nenhuma ficha na lixeira."
+          query={characters}
+          restore={restoreCharacter}
+          destroy={(id) => deleteCharacter(id, true)}
+          invalidates={[characterKeys.list, characterKeys.trash]}
         />
       </div>
     </>

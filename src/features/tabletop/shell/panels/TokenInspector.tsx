@@ -23,7 +23,7 @@ import {
   SwitchRow,
   TextInput,
   inputClass,
-} from "../controls";
+} from "@/components/PaperControls";
 import { AmountForm } from "./AmountForm";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
