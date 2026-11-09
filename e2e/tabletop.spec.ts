@@ -1,4 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import {
+  at,
+  board,
+  clickAt,
+  dragBetween,
+  openBlankTable,
+  panelButton,
+  screenPoint,
+  tokenNode,
+} from "./table";
 
 function collectErrors(page: Page) {
   const errors: string[] = [];
@@ -9,51 +19,6 @@ function collectErrors(page: Page) {
     }
   });
   return errors;
-}
-
-function board(page: Page) {
-  return page.getByRole("group", { name: /Mapa da cena/ });
-}
-
-async function screenPoint(page: Page, x: number, y: number) {
-  return board(page).evaluate(
-    (svg, world) => {
-      const matrix = (svg as SVGSVGElement).getScreenCTM();
-      if (!matrix) {
-        throw new Error("o mapa não está na tela");
-      }
-      const point = new DOMPoint(world.x, world.y).matrixTransform(matrix);
-      return { x: point.x, y: point.y };
-    },
-    { x, y },
-  );
-}
-
-async function clickAt(page: Page, x: number, y: number) {
-  const point = await screenPoint(page, x, y);
-  await page.mouse.click(point.x, point.y);
-}
-
-async function dragBetween(page: Page, from: [number, number], to: [number, number]) {
-  const start = await screenPoint(page, ...from);
-  const end = await screenPoint(page, ...to);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  await page.mouse.move(end.x, end.y, { steps: 8 });
-  await page.mouse.up();
-}
-
-function tokenNode(page: Page, name: string) {
-  return board(page).getByRole("button", { name: new RegExp(`^${name}, token`) });
-}
-
-function at(x: number, y: number) {
-  return `matrix(1, 0, 0, 1, ${x}, ${y})`;
-}
-
-async function openBlankTable(page: Page) {
-  await page.goto("/guest");
-  await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
 }
 
 test("a fresh quick table opens empty and offline", async ({ page }) => {
@@ -80,7 +45,7 @@ test("places, drags and undoes a token", async ({ page }) => {
 
   await page.keyboard.press("t");
   await clickAt(page, 260, 240);
-  const sheet = page.getByRole("region", { name: "Ficha do token" });
+  const sheet = page.getByRole("region", { name: "Ficha" });
   await expect(sheet.getByRole("heading", { name: "Token 1" })).toBeVisible();
   await expect(tokenNode(page, "Token 1")).toHaveCSS("transform", at(275, 225));
 
@@ -203,9 +168,9 @@ test("keeps the table in this browser across reloads", async ({ page }) => {
   await expect(tokenNode(page, "Token 2")).toBeVisible();
 });
 
-test("folds the side cards away and remembers it", async ({ page }) => {
+test("folds the side panels away and remembers it", async ({ page }) => {
   await openBlankTable(page);
-  const initiativeTab = page.getByRole("button", { name: "Ordem de ação", exact: true });
+  const initiativeTab = panelButton(page, "Ordem de ação");
 
   await expect(page.getByRole("region", { name: "Ordem de ação" })).toBeVisible();
   await initiativeTab.click();

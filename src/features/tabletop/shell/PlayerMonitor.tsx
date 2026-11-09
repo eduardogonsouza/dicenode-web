@@ -7,9 +7,10 @@ interface PlayerMonitorProps {
   scene: TabletopScene;
   number: string;
   plan?: ReactNode;
+  objectImages?: ReadonlyMap<string, string | null>;
 }
 
-export function PlayerMonitor({ scene, number, plan }: PlayerMonitorProps) {
+export function PlayerMonitor({ scene, number, plan, objectImages }: PlayerMonitorProps) {
   return (
     <section className={styles.monitor} aria-label="O que os jogadores veem">
       <header>
@@ -22,6 +23,7 @@ export function PlayerMonitor({ scene, number, plan }: PlayerMonitorProps) {
           audience="players"
           label={`Visão dos jogadores da cena ${scene.name}`}
           plan={plan}
+          objectImages={objectImages}
         />
       </div>
       <p className={styles.caption}>

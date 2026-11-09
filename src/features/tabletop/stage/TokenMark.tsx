@@ -1,15 +1,18 @@
-import { memo, type KeyboardEvent } from "react";
-import type { TokenEntity } from "@/types/tabletop";
+import { memo, type KeyboardEvent, type MouseEvent } from "react";
+import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { initials } from "./shapes";
 import styles from "./Stage.module.css";
+
+export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
 
 interface TokenMarkProps {
   token: TokenEntity;
   number: number;
   selected: boolean;
   showHp: boolean;
-  onSelect?: (tokenId: string) => void;
+  circleClip: string;
+  onSelect?: SelectEntity;
 }
 
 interface HpBarProps {
@@ -17,6 +20,16 @@ interface HpBarProps {
   max: number;
   radius: number;
   color: string;
+}
+
+interface FaceProps {
+  token: TokenEntity;
+  radius: number;
+  circleClip: string;
+}
+
+export function tokenTransform({ x, y }: Point) {
+  return `translate(${x}px, ${y}px)`;
 }
 
 function HpBar({ current, max, radius, color }: HpBarProps) {
@@ -30,20 +43,71 @@ function HpBar({ current, max, radius, color }: HpBarProps) {
   );
 }
 
+function Ring({ token, radius }: Omit<FaceProps, "circleClip">) {
+  const paint = {
+    fill: "none",
+    stroke: token.color,
+    strokeWidth: 4,
+    strokeDasharray: token.visible ? undefined : "9 7",
+  };
+  return token.frame === "square" ? (
+    <rect x={-radius} y={-radius} width={radius * 2} height={radius * 2} {...paint} />
+  ) : (
+    <circle r={radius} {...paint} />
+  );
+}
+
+function Face({ token, radius, circleClip }: FaceProps) {
+  if (!token.imageDataUrl) {
+    return (
+      <>
+        <circle r={radius} fill={canvasTheme.tokenFill} fillOpacity={0.88} />
+        <Ring token={{ ...token, frame: "circle" }} radius={radius} />
+        <text
+          fill={token.color}
+          fontFamily={canvasFonts.type}
+          fontWeight={700}
+          fontSize={radius * 0.66}
+          textAnchor="middle"
+          dominantBaseline="central"
+        >
+          {initials(token.name)}
+        </text>
+      </>
+    );
+  }
+  const flip = `scale(${token.mirrorX ? -1 : 1} ${token.mirrorY ? -1 : 1})`;
+  return (
+    <g transform={`rotate(${token.rotation}) ${flip}`}>
+      <image
+        href={token.imageDataUrl}
+        x={-radius}
+        y={-radius}
+        width={radius * 2}
+        height={radius * 2}
+        preserveAspectRatio="xMidYMid slice"
+        clipPath={token.frame === "circle" ? `url(#${circleClip})` : undefined}
+      />
+      {token.frame !== "none" && <Ring token={token} radius={radius} />}
+    </g>
+  );
+}
+
 export const TokenMark = memo(function TokenMark({
   token,
   number,
   selected,
   showHp,
+  circleClip,
   onSelect,
 }: TokenMarkProps) {
   const radius = token.size / 2;
   const interactive = onSelect !== undefined;
-  const select = () => onSelect?.(token.id);
+  const ref: EntityRef = { kind: "token", id: token.id };
   const selectWithKey = (event: KeyboardEvent) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      select();
+      onSelect?.(ref, event.shiftKey);
     }
   };
   const legible = { paintOrder: "stroke", stroke: canvasTheme.outline, strokeWidth: 6 } as const;
@@ -52,40 +116,23 @@ export const TokenMark = memo(function TokenMark({
     <g
       className={interactive ? styles.token : undefined}
       data-token-id={token.id}
-      style={{ transform: `translate(${token.x}px, ${token.y}px)` }}
+      style={{ transform: tokenTransform(token) }}
       opacity={token.visible ? token.opacity : 0.8}
       {...(interactive && {
         role: "button",
         tabIndex: 0,
         "aria-pressed": selected,
         "aria-label": `${token.name}, token ${number}${token.visible ? "" : ", oculto"}`,
-        onClick: (event) => {
+        onClick: (event: MouseEvent) => {
           event.stopPropagation();
-          select();
+          onSelect(ref, event.shiftKey);
         },
         onKeyDown: selectWithKey,
       })}
     >
       {interactive && <circle className={styles.focusRing} r={radius + 12} />}
       {selected && <circle className={styles.selection} r={radius + 14} />}
-      <circle
-        r={radius}
-        fill={canvasTheme.tokenFill}
-        fillOpacity={0.88}
-        stroke={token.color}
-        strokeWidth={4}
-        strokeDasharray={token.visible ? undefined : "9 7"}
-      />
-      <text
-        fill={token.color}
-        fontFamily={canvasFonts.type}
-        fontWeight={700}
-        fontSize={radius * 0.66}
-        textAnchor="middle"
-        dominantBaseline="central"
-      >
-        {initials(token.name)}
-      </text>
+      <Face token={token} radius={radius} circleClip={circleClip} />
       <text
         x={radius * 0.82}
         y={-radius * 0.82}

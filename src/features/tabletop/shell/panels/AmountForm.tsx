@@ -1,0 +1,37 @@
+import type { FormEvent } from "react";
+import { inputClass } from "../controls";
+import styles from "./Panel.module.css";
+
+interface AmountFormProps {
+  onApply: (amount: number) => void;
+}
+
+export function AmountForm({ onApply }: AmountFormProps) {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const field = event.currentTarget.elements.namedItem("amount");
+    const amount = field instanceof HTMLInputElement ? field.valueAsNumber : NaN;
+    if (Number.isFinite(amount) && amount > 0) {
+      onApply(submitter?.getAttribute("value") === "heal" ? -amount : amount);
+    }
+  };
+  return (
+    <form className={styles.inline} onSubmit={submit}>
+      <input
+        name="amount"
+        type="number"
+        aria-label="Quantos pontos"
+        className={inputClass}
+        defaultValue={1}
+        min={1}
+      />
+      <button type="submit" value="damage" className={styles.ink}>
+        Dano
+      </button>
+      <button type="submit" value="heal" className={styles.ink}>
+        Cura
+      </button>
+    </form>
+  );
+}

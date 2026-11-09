@@ -1,6 +1,7 @@
 import type { createEditorStore } from "@/features/tabletop/editor/store";
 import type {
   AreaTemplate,
+  EntityKind,
   FogStroke,
   Point,
   ReversibleDocumentCommand,
@@ -38,7 +39,13 @@ export interface ToolSettings {
   templateShape: AreaTemplate["shape"];
 }
 
-export type DockPanelId = "token" | "initiative" | "monitor";
+export type DockPanelId =
+  "inspector" | "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor";
+
+export interface LibraryDrop {
+  kind: EntityKind;
+  id: string;
+}
 
 export interface Insets {
   top: number;
@@ -58,7 +65,8 @@ export type Draft =
   | { kind: "draw"; points: Point[]; color: string; size: number }
   | { kind: "template"; template: Omit<AreaTemplate, "id"> }
   | { kind: "door"; points: [Point, Point] }
-  | { kind: "measure"; from: Point; to: Point };
+  | { kind: "measure"; from: Point; to: Point }
+  | { kind: "marquee"; from: Point; to: Point };
 
 export type EditorAction =
   | { type: "tool"; tool: ToolId }
@@ -68,7 +76,10 @@ export type EditorAction =
   | { type: "nudge"; dx: number; dy: number }
   | { type: "escape" }
   | { type: "zoom"; factor: number }
-  | { type: "resetView" };
+  | { type: "resetView" }
+  | { type: "palette" }
+  | { type: "help" }
+  | { type: "selectAll" };
 
 export interface LoadedTabletop {
   document: TabletopDocument;

@@ -66,3 +66,17 @@ describe("editor store", () => {
     expect(store.getSnapshot().canUndo).toBe(false);
   });
 });
+
+describe("replacing the table", () => {
+  it("swaps the whole document and forgets the history", () => {
+    const onChange = vi.fn();
+    const store = createEditorStore(sampleDocument(), onChange);
+    store.execute(moveToken(store.getSnapshot().document, "a", "t1", { x: 300, y: 100 }));
+
+    const fresh = normalizeTabletopDocument({ title: "Outra", scenes: [{ id: "z" }] });
+    store.replace(fresh);
+
+    expect(store.getSnapshot()).toMatchObject({ document: fresh, canUndo: false, canRedo: false });
+    expect(onChange.mock.lastCall?.[2]?.kind).toBe("structural");
+  });
+});

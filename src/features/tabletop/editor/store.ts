@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import {
   applyDocumentCommand,
+  createStructuralCommand,
   trimDocumentCommandHistory,
 } from "@/features/tabletop/model/commands";
 import type { DocumentChangeListener, EditorSnapshot, EditorStore } from "@/types/editor";
@@ -46,6 +47,12 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
       past = trimDocumentCommandHistory([...past, command], MAX_HISTORY_ENTRIES, MAX_HISTORY_COST);
       future = [];
       publish(applyDocumentCommand(snapshot.document, command), command);
+    },
+    replace(next: TabletopDocument) {
+      const command = createStructuralCommand(snapshot.document, next);
+      past = [];
+      future = [];
+      publish(next, command);
     },
     navigate(update: (document: TabletopDocument) => TabletopDocument) {
       const next = update(snapshot.document);

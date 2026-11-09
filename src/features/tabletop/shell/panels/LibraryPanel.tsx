@@ -1,0 +1,210 @@
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Trash2 } from "lucide-react";
+import { useDeferredValue, useRef, useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
+import {
+  IMAGE_ACCEPT,
+  OBJECT_IMAGE_SIZE,
+  readImageFiles,
+  TOKEN_IMAGE_SIZE,
+} from "@/features/tabletop/editor/imageFiles";
+import {
+  addLibraryItems,
+  objectItemFrom,
+  removeLibraryItem,
+  tokenItemFrom,
+} from "@/features/tabletop/model/library";
+import { LIBRARY_MIME } from "@/features/tabletop/stage/Board";
+import { initials } from "@/features/tabletop/stage/shapes";
+import type { LibraryDrop } from "@/types/editor";
+import type { EntityKind, TabletopDocument } from "@/types/tabletop";
+import { ActionLink, Choice, inputClass } from "../controls";
+import type { EditDocument } from "./types";
+import styles from "./Panel.module.css";
+
+interface LibraryPanelProps {
+  document: TabletopDocument;
+  edit: EditDocument;
+  onPlace: (drop: LibraryDrop) => void;
+}
+
+interface LibraryEntry {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+const COLUMNS = 3;
+const ROW_HEIGHT = 118;
+
+const KINDS = [
+  { value: "token", label: "Tokens" },
+  { value: "object", label: "Objetos" },
+] as const;
+
+function entriesOf(document: TabletopDocument, kind: EntityKind): LibraryEntry[] {
+  return kind === "token"
+    ? document.tokenLibrary.map(({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl }))
+    : document.objectLibrary.map(({ id, name, imageDataUrl }) => ({
+        id,
+        name,
+        image: imageDataUrl,
+      }));
+}
+
+export function LibraryPanel({ document, edit, onPlace }: LibraryPanelProps) {
+  const [kind, setKind] = useState<EntityKind>("token");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const search = useDeferredValue(query.trim().toLocaleLowerCase("pt-BR"));
+  const entries = entriesOf(document, kind).filter((entry) =>
+    entry.name.toLocaleLowerCase("pt-BR").includes(search),
+  );
+  const rows = Math.ceil(entries.length / COLUMNS);
+  const virtualizer = useVirtualizer({
+    count: rows,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ROW_HEIGHT,
+    overscan: 3,
+  });
+
+  const importImages = async (files: FileList | null) => {
+    if (!files || files.length === 0) {
+      return;
+    }
+    setBusy(true);
+    const { drafts, errors: failures } = await readImageFiles(
+      files,
+      kind === "token" ? TOKEN_IMAGE_SIZE : OBJECT_IMAGE_SIZE,
+    );
+    setBusy(false);
+    setErrors(failures);
+    if (drafts.length > 0) {
+      edit((current) =>
+        kind === "token"
+          ? addLibraryItems(current, drafts.map(tokenItemFrom), [])
+          : addLibraryItems(current, [], drafts.map(objectItemFrom)),
+      );
+    }
+  };
+
+  return (
+    <PaperCard label="Biblioteca" meta={`${entries.length} itens`}>
+      <div className={styles.body}>
+        <Choice
+          label="Tipo de item"
+          value={kind}
+          options={KINDS}
+          onChange={(next) => {
+            setKind(next);
+            setErrors([]);
+          }}
+        />
+        <input
+          type="search"
+          className={inputClass}
+          aria-label="Procurar na biblioteca"
+          placeholder="Procurar…"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+        />
+        <div className={styles.actions}>
+          <ActionLink onClick={() => fileRef.current?.click()} disabled={busy}>
+            {busy ? "Importando…" : "Importar imagens"}
+          </ActionLink>
+          {kind === "token" && (
+            <ActionLink
+              onClick={() =>
+                edit((current) => addLibraryItems(current, [tokenItemFrom({ name: "Token" })], []))
+              }
+            >
+              Token sem imagem
+            </ActionLink>
+          )}
+        </div>
+        {errors.map((error) => (
+          <p key={error} className={styles.error} role="alert">
+            {error}
+          </p>
+        ))}
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          accept={IMAGE_ACCEPT}
+          className={styles.file}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            void importImages(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+        {entries.length === 0 ? (
+          <p className={styles.hint}>
+            {search
+              ? "Nada com esse nome."
+              : kind === "token"
+                ? "Importe retratos para virar tokens. Arraste o item para o mapa ou clique para pôr no centro."
+                : "Importe imagens de móveis, portas e objetos para pôr no mapa."}
+          </p>
+        ) : (
+          <div ref={scrollRef} className={styles.scroller}>
+            <div className={styles.virtual} style={{ height: virtualizer.getTotalSize() }}>
+              {virtualizer.getVirtualItems().map((row) => (
+                <div
+                  key={row.key}
+                  className={`${styles.virtualRow} ${styles.tiles}`}
+                  style={{ transform: `translateY(${row.start}px)`, height: ROW_HEIGHT }}
+                >
+                  {entries
+                    .slice(row.index * COLUMNS, row.index * COLUMNS + COLUMNS)
+                    .map((entry) => (
+                      <div key={entry.id} className={styles.tileWrap}>
+                        <button
+                          type="button"
+                          className={styles.tile}
+                          draggable
+                          aria-label={`Pôr ${entry.name} no mapa`}
+                          onClick={() => onPlace({ kind, id: entry.id })}
+                          onDragStart={(event) => {
+                            event.dataTransfer.effectAllowed = "copy";
+                            event.dataTransfer.setData(
+                              LIBRARY_MIME,
+                              JSON.stringify({ kind, id: entry.id }),
+                            );
+                          }}
+                        >
+                          <span className={styles.tileArt}>
+                            {entry.image ? (
+                              <img src={entry.image} alt="" draggable={false} />
+                            ) : (
+                              <span className={styles.tileInitials}>{initials(entry.name)}</span>
+                            )}
+                          </span>
+                          <span className={styles.tileName}>{entry.name}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.tileRemove}
+                          aria-label={`Tirar ${entry.name} da biblioteca`}
+                          onClick={() =>
+                            edit((current) => removeLibraryItem(current, kind, entry.id))
+                          }
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </PaperCard>
+  );
+}

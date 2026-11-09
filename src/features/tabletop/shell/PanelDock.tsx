@@ -1,0 +1,54 @@
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { Tooltip } from "@/components/Tooltip";
+import type { DockPanelId } from "@/types/editor";
+import styles from "./PanelDock.module.css";
+
+export interface DockEntry {
+  id: DockPanelId;
+  label: string;
+  icon: LucideIcon;
+  content: ReactNode;
+}
+
+interface PanelDockProps {
+  entries: DockEntry[];
+  isOpen: (panel: DockPanelId) => boolean;
+  onToggle: (panel: DockPanelId) => void;
+}
+
+function panelId(panel: DockPanelId) {
+  return `painel-${panel}`;
+}
+
+export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
+  return (
+    <>
+      <nav className={styles.tray} aria-label="Painéis">
+        {entries.map(({ id, label, icon: Icon }) => (
+          <Tooltip key={id} side="left" label={label}>
+            <button
+              type="button"
+              className={styles.ear}
+              aria-label={label}
+              aria-expanded={isOpen(id)}
+              aria-controls={isOpen(id) ? panelId(id) : undefined}
+              onClick={() => onToggle(id)}
+            >
+              <Icon aria-hidden="true" strokeWidth={1.6} />
+            </button>
+          </Tooltip>
+        ))}
+      </nav>
+      <div className={styles.column}>
+        {entries
+          .filter(({ id }) => isOpen(id))
+          .map(({ id, content }) => (
+            <div key={id} id={panelId(id)} className={styles.panel}>
+              {content}
+            </div>
+          ))}
+      </div>
+    </>
+  );
+}

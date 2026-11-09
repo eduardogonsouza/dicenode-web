@@ -3,7 +3,7 @@ import type { Point, TabletopScene } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { FogShape } from "./FogLayer";
 import { TemplateShape } from "./MarkLayer";
-import { distance, polylinePoints } from "./shapes";
+import { boundsOf, distance, polylinePoints } from "./shapes";
 
 interface DraftLayerProps {
   draft: Draft;
@@ -89,6 +89,16 @@ export function DraftLayer({ draft, grid, zoom }: DraftLayerProps) {
           strokeWidth={12}
           strokeLinecap="round"
           opacity={0.6}
+        />
+      )}
+      {draft.kind === "marquee" && (
+        <rect
+          {...boundsOf(draft.from, draft.to)}
+          fill={canvasTheme.chalk}
+          fillOpacity={0.06}
+          stroke={canvasTheme.chalk}
+          strokeWidth={2 / zoom}
+          strokeDasharray={`${8 / zoom} ${6 / zoom}`}
         />
       )}
       {draft.kind === "measure" && (

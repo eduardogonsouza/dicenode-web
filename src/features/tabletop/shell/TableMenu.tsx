@@ -1,0 +1,46 @@
+import { Menu } from "@base-ui/react/menu";
+import { Menu as MenuIcon } from "lucide-react";
+import { buttonClass } from "@/components/Button";
+import styles from "./TableMenu.module.css";
+
+export interface TableMenuActions {
+  onPalette: () => void;
+  onHelp: () => void;
+  onExport: () => void;
+  onImport: () => void;
+  onNewTable: () => void;
+}
+
+export function TableMenu({ onPalette, onHelp, onExport, onImport, onNewTable }: TableMenuActions) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger className={buttonClass("plain", styles.trigger)} aria-label="Menu da mesa">
+        <MenuIcon aria-hidden="true" />
+        <span className={styles.label}>Mesa</span>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="end" sideOffset={6}>
+          <Menu.Popup className={styles.popup}>
+            <Menu.Item className={styles.item} onClick={onPalette}>
+              Comandos <kbd>Ctrl+K</kbd>
+            </Menu.Item>
+            <Menu.Item className={styles.item} onClick={onHelp}>
+              Atalhos <kbd>?</kbd>
+            </Menu.Item>
+            <Menu.Separator className={styles.separator} />
+            <Menu.Item className={styles.item} onClick={onExport}>
+              Exportar em JSON
+            </Menu.Item>
+            <Menu.Item className={styles.item} onClick={onImport}>
+              Importar JSON…
+            </Menu.Item>
+            <Menu.Separator className={styles.separator} />
+            <Menu.Item className={styles.item} onClick={onNewTable}>
+              Começar mesa nova…
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}

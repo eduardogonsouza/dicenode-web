@@ -14,6 +14,7 @@ import type {
   FogStroke,
   Point,
   ReversibleDocumentCommand,
+  SceneSection,
   ScenePatch,
   Segment,
   TabletopDocument,
@@ -26,13 +27,31 @@ export function doorFogStrokeId(doorId: string): string {
   return `${DOOR_FOG_PREFIX}${doorId}`;
 }
 
-function patchScene(
+export function patchScene(
   document: TabletopDocument,
   sceneId: string,
   patch: (scene: TabletopScene) => ScenePatch,
 ): ReversibleDocumentCommand | null {
   const scene = findScene(document, sceneId);
   return scene ? createPatchSceneCommand(document, sceneId, patch(scene)) : null;
+}
+
+export function updateDocument(
+  document: TabletopDocument,
+  update: (document: TabletopDocument) => TabletopDocument,
+): ReversibleDocumentCommand | null {
+  return createStructuralCommand(document, update(document));
+}
+
+export function patchSceneSection<K extends SceneSection>(
+  document: TabletopDocument,
+  sceneId: string,
+  section: K,
+  values: Partial<TabletopScene[K]>,
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => ({
+    [section]: { ...scene[section], ...values },
+  }));
 }
 
 function doorStrokes(strokes: FogStroke[]): FogStroke[] {
@@ -97,7 +116,17 @@ export function addFogStroke(
   sceneId: string,
   stroke: FogStroke,
 ): ReversibleDocumentCommand | null {
-  return createAppendFogStrokeCommand(document, sceneId, stroke);
+  const remembers = stroke.mode === "reveal" && findScene(document, sceneId)?.fog.exploration;
+  if (!remembers) {
+    return createAppendFogStrokeCommand(document, sceneId, stroke);
+  }
+  return patchScene(document, sceneId, (scene) => ({
+    fog: {
+      ...scene.fog,
+      strokes: [...scene.fog.strokes, stroke],
+      explored: [...scene.fog.explored, stroke],
+    },
+  }));
 }
 
 export function coverFog(document: TabletopDocument, sceneId: string, hidden: boolean) {

@@ -26,6 +26,7 @@ export function GuestTabletopPage() {
       store={store}
       saveStatus={saveStatus}
       subtitle="sem conta, só neste navegador"
+      createBlankDocument={createGuestDocument}
     />
   );
 }

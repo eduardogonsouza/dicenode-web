@@ -7,29 +7,63 @@ interface Shortcut {
   mod?: boolean;
   shift?: boolean;
   action: EditorAction;
+  keys: string;
+  label: string;
 }
 
 const NUDGE = 1;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  ...TOOLS.map(({ id, shortcut }) => ({
+  ...TOOLS.map(({ id, shortcut, label }) => ({
     key: shortcut.toLowerCase(),
     action: { type: "tool", tool: id } as const,
+    keys: shortcut,
+    label,
   })),
-  { key: "z", mod: true, action: { type: "undo" } },
-  { key: "z", mod: true, shift: true, action: { type: "redo" } },
-  { key: "y", mod: true, action: { type: "redo" } },
-  { key: "delete", action: { type: "delete" } },
-  { key: "backspace", action: { type: "delete" } },
-  { key: "arrowup", action: { type: "nudge", dx: 0, dy: -NUDGE } },
-  { key: "arrowdown", action: { type: "nudge", dx: 0, dy: NUDGE } },
-  { key: "arrowleft", action: { type: "nudge", dx: -NUDGE, dy: 0 } },
-  { key: "arrowright", action: { type: "nudge", dx: NUDGE, dy: 0 } },
-  { key: "escape", action: { type: "escape" } },
-  { key: "+", action: { type: "zoom", factor: 1.25 } },
-  { key: "=", action: { type: "zoom", factor: 1.25 } },
-  { key: "-", action: { type: "zoom", factor: 0.8 } },
-  { key: "0", action: { type: "resetView" } },
+  { key: "z", mod: true, action: { type: "undo" }, keys: "Ctrl+Z", label: "Desfazer" },
+  {
+    key: "z",
+    mod: true,
+    shift: true,
+    action: { type: "redo" },
+    keys: "Ctrl+Shift+Z",
+    label: "Refazer",
+  },
+  { key: "y", mod: true, action: { type: "redo" }, keys: "Ctrl+Y", label: "Refazer" },
+  { key: "k", mod: true, action: { type: "palette" }, keys: "Ctrl+K", label: "Comandos" },
+  { key: "a", mod: true, action: { type: "selectAll" }, keys: "Ctrl+A", label: "Pegar tudo" },
+  { key: "?", action: { type: "help" }, keys: "?", label: "Estes atalhos" },
+  { key: "delete", action: { type: "delete" }, keys: "Delete", label: "Apagar a seleção" },
+  { key: "backspace", action: { type: "delete" }, keys: "Backspace", label: "Apagar a seleção" },
+  {
+    key: "arrowup",
+    action: { type: "nudge", dx: 0, dy: -NUDGE },
+    keys: "↑",
+    label: "Mover um quadro para cima",
+  },
+  {
+    key: "arrowdown",
+    action: { type: "nudge", dx: 0, dy: NUDGE },
+    keys: "↓",
+    label: "Mover um quadro para baixo",
+  },
+  {
+    key: "arrowleft",
+    action: { type: "nudge", dx: -NUDGE, dy: 0 },
+    keys: "←",
+    label: "Mover um quadro para a esquerda",
+  },
+  {
+    key: "arrowright",
+    action: { type: "nudge", dx: NUDGE, dy: 0 },
+    keys: "→",
+    label: "Mover um quadro para a direita",
+  },
+  { key: "escape", action: { type: "escape" }, keys: "Esc", label: "Soltar a seleção" },
+  { key: "+", action: { type: "zoom", factor: 1.25 }, keys: "+", label: "Aproximar" },
+  { key: "=", action: { type: "zoom", factor: 1.25 }, keys: "=", label: "Aproximar" },
+  { key: "-", action: { type: "zoom", factor: 0.8 }, keys: "−", label: "Afastar" },
+  { key: "0", action: { type: "resetView" }, keys: "0", label: "Enquadrar o mapa" },
 ];
 
 function isTyping(target: EventTarget | null) {

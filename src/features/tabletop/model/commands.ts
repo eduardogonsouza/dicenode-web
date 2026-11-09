@@ -22,6 +22,8 @@ const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "tokenLibrary",
   "objectLibrary",
   "audioLibrary",
+  "playerSceneId",
+  "initiative",
 ];
 
 function patchValues<T extends object>(
@@ -288,7 +290,8 @@ function metadataStructuralCost(metadata: Partial<DocumentMetadata>): number {
     Object.keys(metadata).length +
     (metadata.tokenLibrary?.reduce((total, item) => total + 1 + item.variants.length, 0) ?? 0) +
     (metadata.objectLibrary?.length ?? 0) +
-    (metadata.audioLibrary?.length ?? 0)
+    (metadata.audioLibrary?.length ?? 0) +
+    (metadata.initiative?.combatants.length ?? 0)
   );
 }
 

@@ -1,0 +1,205 @@
+import { Play, Trash2 } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { PaperCard } from "@/components/PaperCard";
+import {
+  playEffect,
+  setMasterVolume,
+  setMuted,
+  useAudioPreferences,
+} from "@/features/tabletop/editor/audio";
+import { storeAudio } from "@/features/tabletop/editor/persistence";
+import { addAudioItem, removeAudioItem } from "@/features/tabletop/model/library";
+import { patchSceneSection } from "@/features/tabletop/model/operations";
+import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
+import { ActionLink, Choice, RangeRow, SwitchRow, inputClass } from "../controls";
+import type { EditDocument } from "./types";
+import styles from "./Panel.module.css";
+
+interface AudioPanelProps {
+  scene: TabletopScene;
+  liveScene: TabletopScene;
+  library: AudioLibraryItem[];
+  edit: EditDocument;
+}
+
+type AudioKind = AudioLibraryItem["kind"];
+
+const KINDS = [
+  { value: "music", label: "Trilha" },
+  { value: "sfx", label: "Efeito" },
+] as const;
+
+const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+function nameFromUrl(url: string) {
+  try {
+    const last = new URL(url).pathname.split("/").filter(Boolean).at(-1);
+    return decodeURIComponent(last ?? "").replace(/\.[^.]+$/, "") || "Áudio";
+  } catch {
+    return "Áudio";
+  }
+}
+
+export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [kind, setKind] = useState<AudioKind>("music");
+  const [error, setError] = useState<string | null>(null);
+  const preferences = useAudioPreferences();
+  const tracks = library.filter((item) => item.kind === kind);
+  const current = library.find((item) => item.id === scene.audio.trackId);
+
+  const addUrl = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("url");
+    const url = field instanceof HTMLInputElement ? field.value.trim() : "";
+    if (!/^https?:\/\//i.test(url)) {
+      setError("Cole um endereço que comece com http:// ou https://.");
+      return;
+    }
+    setError(null);
+    if (field instanceof HTMLInputElement) {
+      field.value = "";
+    }
+    edit((document) => addAudioItem(document, { name: nameFromUrl(url), kind, url }));
+  };
+
+  const importFile = async (file: File | undefined) => {
+    if (!file) {
+      return;
+    }
+    if (!file.type.startsWith("audio/") || file.size > MAX_AUDIO_BYTES) {
+      setError("Use um arquivo de áudio de até 30 MB.");
+      return;
+    }
+    try {
+      const blobId = await storeAudio(file);
+      setError(null);
+      const name = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Áudio";
+      edit((document) => addAudioItem(document, { name, kind, blobId }));
+    } catch {
+      setError("Este navegador não deixou guardar o arquivo.");
+    }
+  };
+
+  const setTrack = (trackId: string | null) =>
+    edit((document) => patchSceneSection(document, scene.id, "audio", { trackId }));
+
+  return (
+    <PaperCard label="Áudio">
+      <div className={styles.body}>
+        <p className={styles.hint}>
+          {current ? `Trilha desta cena: ${current.name}.` : "Esta cena está sem trilha."}
+          {liveScene.id !== scene.id && " Toca a trilha da cena que está no ar."}
+        </p>
+        {current && (
+          <>
+            <RangeRow
+              label="Volume da trilha"
+              value={scene.audio.volume}
+              min={0}
+              max={1}
+              step={0.05}
+              format={percent}
+              onCommit={(volume) =>
+                edit((document) => patchSceneSection(document, scene.id, "audio", { volume }))
+              }
+            />
+            <ActionLink onClick={() => setTrack(null)}>Tirar a trilha</ActionLink>
+          </>
+        )}
+
+        <section className={styles.section} aria-label="Sons">
+          <h3 className={styles.sectionTitle}>Sons</h3>
+          <Choice label="Tipo de som" value={kind} options={KINDS} onChange={setKind} />
+          {tracks.length === 0 ? (
+            <p className={styles.hint}>
+              {kind === "music"
+                ? "Nenhuma trilha ainda. Cole um link ou importe um arquivo."
+                : "Nenhum efeito ainda. Portas rangendo, trovões, gritos."}
+            </p>
+          ) : (
+            <ul className={styles.combatants}>
+              {tracks.map((item) => (
+                <li
+                  key={item.id}
+                  className={styles.track}
+                  data-current={item.id === scene.audio.trackId || undefined}
+                >
+                  <button
+                    type="button"
+                    className={styles.icon}
+                    aria-label={
+                      item.kind === "music" ? `Usar ${item.name} nesta cena` : `Tocar ${item.name}`
+                    }
+                    onClick={() =>
+                      item.kind === "music" ? setTrack(item.id) : void playEffect(item)
+                    }
+                  >
+                    <Play aria-hidden="true" />
+                  </button>
+                  <span className={styles.trackName}>
+                    {item.name}
+                    <small>{item.url ? "link" : "arquivo neste navegador"}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.icon}
+                    aria-label={`Tirar ${item.name}`}
+                    onClick={() => edit((document) => removeAudioItem(document, item.id))}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form className={styles.inline} onSubmit={addUrl}>
+            <input
+              name="url"
+              type="url"
+              className={inputClass}
+              aria-label="Link do áudio"
+              placeholder="https://…"
+            />
+            <button type="submit" className={styles.ink}>
+              Pôr
+            </button>
+          </form>
+          <ActionLink onClick={() => fileRef.current?.click()}>Importar arquivo</ActionLink>
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="audio/*"
+            className={styles.file}
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(event) => {
+              void importFile(event.currentTarget.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
+        </section>
+
+        <section className={styles.section} aria-label="Neste computador">
+          <h3 className={styles.sectionTitle}>Neste computador</h3>
+          <RangeRow
+            label="Volume geral"
+            value={preferences.volume}
+            min={0}
+            max={1}
+            step={0.05}
+            format={percent}
+            onCommit={setMasterVolume}
+          />
+          <SwitchRow label="Sem som" checked={preferences.muted} onChange={setMuted} />
+        </section>
+      </div>
+    </PaperCard>
+  );
+}

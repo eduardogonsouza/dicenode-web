@@ -1,7 +1,15 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LoadedTabletop } from "@/types/editor";
 import type { TabletopDocument } from "@/types/tabletop";
-import { clearJournal, loadTabletop, readJournal, saveTabletop, writeJournal } from "./persistence";
+import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
+import {
+  clearJournal,
+  loadTabletop,
+  readJournal,
+  resolveImages,
+  saveTabletop,
+  writeJournal,
+} from "./persistence";
 import { createSaveQueue, fullChangeSet } from "./saveQueue";
 import { createEditorStore } from "./store";
 
@@ -11,14 +19,20 @@ export async function loadLocalTabletop(
 ): Promise<LoadedTabletop> {
   const journal = readJournal(scope);
   try {
-    const stored = journal ?? (await loadTabletop(scope));
+    const stored = journal
+      ? normalizeTabletopDocument(await resolveImages(journal))
+      : await loadTabletop(scope);
     return {
       document: stored ?? createDocument(),
       unsaved: journal !== null || stored === null,
       storage: "available",
     };
   } catch {
-    return { document: journal ?? createDocument(), unsaved: true, storage: "unavailable" };
+    return {
+      document: journal ? normalizeTabletopDocument(journal) : createDocument(),
+      unsaved: true,
+      storage: "unavailable",
+    };
   }
 }
 

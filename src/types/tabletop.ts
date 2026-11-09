@@ -38,8 +38,25 @@ export type ScenePatch = Partial<Omit<TabletopScene, "id">>;
 
 export type DocumentMetadata = Pick<
   TabletopDocument,
-  "title" | "activeSceneId" | "tokenLibrary" | "objectLibrary" | "audioLibrary"
+  | "title"
+  | "activeSceneId"
+  | "playerSceneId"
+  | "tokenLibrary"
+  | "objectLibrary"
+  | "audioLibrary"
+  | "initiative"
 >;
+
+export type EntityKind = "token" | "object";
+
+export interface EntityRef {
+  kind: EntityKind;
+  id: string;
+}
+
+export type Combatant = InitiativeState["combatants"][number];
+
+export type SceneSection = "background" | "grid" | "fog" | "lighting" | "audio";
 
 export interface StructuralSceneChange {
   sceneId: string;

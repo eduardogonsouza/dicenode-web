@@ -3,6 +3,7 @@ import { Button } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
 import type { SaveStatus } from "@/types/editor";
+import { TableMenu, type TableMenuActions } from "./TableMenu";
 import styles from "./Shell.module.css";
 
 interface TopBarProps {
@@ -15,6 +16,7 @@ interface TopBarProps {
   onUndo: () => void;
   onRedo: () => void;
   onGoLive: () => void;
+  menu: TableMenuActions;
 }
 
 interface HistoryButtonProps {
@@ -64,6 +66,7 @@ export function TopBar({
   onUndo,
   onRedo,
   onGoLive,
+  menu,
 }: TopBarProps) {
   return (
     <header className={styles.top}>
@@ -98,6 +101,7 @@ export function TopBar({
       >
         {activeIsLive ? "No ar" : "Pôr no ar"}
       </Button>
+      <TableMenu {...menu} />
     </header>
   );
 }
