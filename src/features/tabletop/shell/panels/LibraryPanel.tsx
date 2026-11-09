@@ -16,6 +16,7 @@ import {
 } from "@/features/tabletop/model/library";
 import { LIBRARY_MIME } from "@/features/tabletop/stage/Board";
 import { initials } from "@/features/tabletop/stage/shapes";
+import { searchBy } from "@/lib/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
 import { ActionLink, Choice, inputClass } from "@/components/PaperControls";
@@ -66,10 +67,8 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   const [errors, setErrors] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const search = useDeferredValue(query.trim().toLocaleLowerCase("pt-BR"));
-  const entries = entriesOf(document, kind, account).filter((entry) =>
-    entry.name.toLocaleLowerCase("pt-BR").includes(search),
-  );
+  const search = useDeferredValue(query);
+  const entries = searchBy(entriesOf(document, kind, account), search, ["name"]);
   const rows = Math.ceil(entries.length / COLUMNS);
   const virtualizer = useVirtualizer({
     count: rows,

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
 import { skills } from "@/features/ordem/skills";
 import { describeError } from "@/lib/api/describeError";
+import { searchBy } from "@/lib/search";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import styles from "./Catalog.module.css";
 
@@ -18,13 +19,6 @@ const KINDS = [
 const HIDDEN_KEYS = new Set(["extra", "sources", "fonte", "grants", "classId", "referencePowerId"]);
 
 const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
-
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
 
 function humanize(key: string) {
   return key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ");
@@ -159,11 +153,13 @@ export function CatalogPage() {
   const { catalog } = useOrdemCatalog();
   const [query, setQuery] = useState("");
   const kind = KINDS.find((entry) => entry.path === kindPath) ?? KINDS[0];
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  const ofKind = (entries.data ?? [])
-    .filter((entry) => entry.kind === kind.kind)
-    .filter((entry) => terms.every((term) => normalize(entry.name).includes(term)))
-    .toSorted((left, right) => left.name.localeCompare(right.name, "pt-BR"));
+  const ofKind = searchBy(
+    (entries.data ?? [])
+      .filter((entry) => entry.kind === kind.kind)
+      .toSorted((left, right) => left.name.localeCompare(right.name, "pt-BR")),
+    query,
+    ["name"],
+  );
   const selected = ofKind.find((entry) => entry.slug === slug) ?? (slug ? undefined : ofKind[0]);
 
   return (

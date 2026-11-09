@@ -8,6 +8,7 @@ import {
   TOKEN_IMAGE_SIZE,
 } from "@/features/tabletop/editor/imageFiles";
 import { describeError } from "@/lib/api/describeError";
+import { searchBy } from "@/lib/search";
 import { CreaturePage } from "./CreaturePage";
 import { CreatureWall, entryPath } from "./CreatureWall";
 import { buildEntries, groupEntries } from "./entries";
@@ -55,9 +56,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   const entries = buildEntries(tokens.data ?? [], creatures.data ?? []);
   const groups = groupEntries(entries, query);
-  const objectItems = (objects.data ?? []).filter((item) =>
-    item.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")),
-  );
+  const objectItems = searchBy(objects.data ?? [], query, ["name"]);
   const selected =
     view === "creatures" ? entries.find((entry) => entry.key === entryKey) : undefined;
   const selectedObject =
