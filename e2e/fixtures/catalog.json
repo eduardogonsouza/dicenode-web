@@ -1,0 +1,890 @@
+{
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000000",
+      "kind": "origin",
+      "slug": "academico",
+      "name": "Acadêmico",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "description": "Você era um pesquisador ou professor universitário. De forma proposital ou não, seus estudos tocaram em assuntos misteriosos e chamaram a atenção da Ordo Realitas.",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [16, 19],
+            "paginas_pdf": [26, 29]
+          }
+        },
+        "grants": [
+          {
+            "kind": "skill-trained",
+            "skill": "ciencias"
+          },
+          {
+            "kind": "skill-trained",
+            "skill": "investigacao"
+          },
+          {
+            "kind": "power",
+            "powerId": "origem-academico"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000001-0000-4000-8000-000000000000",
+      "kind": "power",
+      "slug": "origem-academico",
+      "name": "Saber é Poder",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "classId": null,
+        "description": "Quando faz um teste usando Intelecto, você pode gastar 2 PE para receber +5 nesse teste.",
+        "extra": {},
+        "kind": "origem",
+        "prerequisites": "",
+        "repeatable": false,
+        "rules": []
+      }
+    },
+    {
+      "id": "00000030-0000-4000-8000-000000000000",
+      "kind": "origin",
+      "slug": "militar",
+      "name": "Militar",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "description": "Você serviu em uma força militar, como o exército ou a marinha. Passou muito tempo treinando com armas de fogo, até se tornar um perito no uso delas. Acostumado a obedecer ordens e partir em missões, está em casa na Ordo Realitas. O inimigo é diferente, mas um tiro bem dado continua resolvendo o problema.",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [19, 20],
+            "paginas_pdf": [29, 30]
+          }
+        },
+        "grants": [
+          {
+            "kind": "skill-trained",
+            "skill": "pontaria"
+          },
+          {
+            "kind": "skill-trained",
+            "skill": "tatica"
+          },
+          {
+            "kind": "power",
+            "powerId": "origem-militar"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000031-0000-4000-8000-000000000000",
+      "kind": "power",
+      "slug": "origem-militar",
+      "name": "Para Bellum",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "classId": null,
+        "description": "Você recebe +2 em rolagens de dano com armas de fogo.",
+        "extra": {},
+        "kind": "origem",
+        "prerequisites": "",
+        "repeatable": false,
+        "rules": []
+      }
+    },
+    {
+      "id": "00000114-0000-4000-8000-000000000000",
+      "kind": "class",
+      "slug": "combatente",
+      "name": "Combatente",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "abilities": [
+          {
+            "description": "Ao atacar, gasta 2 PE para +5 no ataque ou dano. Em NEX 25%, 55% e 85%, pode acrescentar +1 PE para mais +5, até 3 PE/+10, 4 PE/+15 e 5 PE/+20. Pode distribuir cada parcela de +5 entre ataque e dano.",
+            "name": "Ataque Especial",
+            "rules": [
+              "Ao atacar, gasta 2 PE para +5 no ataque ou dano.",
+              "Em NEX 25%, 55% e 85%, pode acrescentar +1 PE para mais +5, até 3 PE/+10, 4 PE/+15 e 5 PE/+20.",
+              "Pode distribuir cada parcela de +5 entre ataque e dano."
+            ]
+          },
+          {
+            "description": "+1 em um atributo em NEX 20%, 50%, 80% e 95%, limitado a 5 por esse aumento.",
+            "name": "Aumento de Atributo",
+            "rules": [
+              "+1 em um atributo em NEX 20%, 50%, 80% e 95%, limitado a 5 por esse aumento."
+            ]
+          },
+          {
+            "description": "Em NEX 35% e 70%, aumenta um grau de 2 + INT perícias treinadas: treinado para veterano ou veterano para expert.",
+            "name": "Grau de Treinamento",
+            "rules": [
+              "Em NEX 35% e 70%, aumenta um grau de 2 + INT perícias treinadas: treinado para veterano ou veterano para expert."
+            ]
+          },
+          {
+            "description": "Em NEX 50%, escolhe um poder de combatente ou a primeira habilidade de outra trilha de combatente.",
+            "name": "Versatilidade",
+            "rules": [
+              "Em NEX 50%, escolhe um poder de combatente ou a primeira habilidade de outra trilha de combatente."
+            ]
+          },
+          {
+            "description": "Um poder em NEX 15%, 30%, 45%, 60%, 75% e 90%; exige todos os pré-requisitos.",
+            "name": "Poder de Classe",
+            "rules": [
+              "Um poder em NEX 15%, 30%, 45%, 60%, 75% e 90%; exige todos os pré-requisitos."
+            ]
+          },
+          {
+            "description": "Escolhe uma trilha em NEX 10%; recebe as habilidades indicadas para 10%, 40%, 65% e 99%, ressalvadas particularidades impressas.",
+            "name": "Habilidade de Trilha",
+            "rules": [
+              "Escolhe uma trilha em NEX 10%; recebe as habilidades indicadas para 10%, 40%, 65% e 99%, ressalvadas particularidades impressas."
+            ]
+          }
+        ],
+        "equipment": "",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [24, 25, 26],
+            "paginas_pdf": [34, 35, 36]
+          },
+          "nex_inicial": 5
+        },
+        "nexTable": [
+          {
+            "habilidades": ["Ataque Especial (2 PE, +5)"],
+            "limite_pe": 1,
+            "nex_percentual": 5,
+            "nivel_equivalente": 1
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 2,
+            "nex_percentual": 10,
+            "nivel_equivalente": 2
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 3,
+            "nex_percentual": 15,
+            "nivel_equivalente": 3
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 4,
+            "nex_percentual": 20,
+            "nivel_equivalente": 4
+          },
+          {
+            "habilidades": ["Ataque Especial (3 PE, +10)"],
+            "limite_pe": 5,
+            "nex_percentual": 25,
+            "nivel_equivalente": 5
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 6,
+            "nex_percentual": 30,
+            "nivel_equivalente": 6
+          },
+          {
+            "habilidades": ["Grau de treinamento"],
+            "limite_pe": 7,
+            "nex_percentual": 35,
+            "nivel_equivalente": 7
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 8,
+            "nex_percentual": 40,
+            "nivel_equivalente": 8
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 9,
+            "nex_percentual": 45,
+            "nivel_equivalente": 9
+          },
+          {
+            "habilidades": ["Aumento de atributo", "Versatilidade"],
+            "limite_pe": 10,
+            "nex_percentual": 50,
+            "nivel_equivalente": 10
+          },
+          {
+            "habilidades": ["Ataque Especial (4 PE, +15)"],
+            "limite_pe": 11,
+            "nex_percentual": 55,
+            "nivel_equivalente": 11
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 12,
+            "nex_percentual": 60,
+            "nivel_equivalente": 12
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 13,
+            "nex_percentual": 65,
+            "nivel_equivalente": 13
+          },
+          {
+            "habilidades": ["Grau de treinamento"],
+            "limite_pe": 14,
+            "nex_percentual": 70,
+            "nivel_equivalente": 14
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 15,
+            "nex_percentual": 75,
+            "nivel_equivalente": 15
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 16,
+            "nex_percentual": 80,
+            "nivel_equivalente": 16
+          },
+          {
+            "habilidades": ["Ataque Especial (5 PE, +20)"],
+            "limite_pe": 17,
+            "nex_percentual": 85,
+            "nivel_equivalente": 17
+          },
+          {
+            "habilidades": ["Poder de combatente"],
+            "limite_pe": 18,
+            "nex_percentual": 90,
+            "nivel_equivalente": 18
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 19,
+            "nex_percentual": 95,
+            "nivel_equivalente": 19
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 20,
+            "nex_percentual": 99,
+            "nivel_equivalente": 20
+          }
+        ],
+        "paragraphs": [
+          "É o tipo de agente que prefere abordagens mais diretas e costuma atirar primeiro e perguntar depois.",
+          "Do mercenário especialista em armas de fogo até o perito em espadas, combatentes apresentam uma gama enorme de habilidades e técnicas especiais que aprimoram sua eficiência no campo de batalha."
+        ],
+        "pd": {
+          "attribute": "pre",
+          "attributeInGain": true,
+          "base": 6,
+          "perNex": 3
+        },
+        "pdNote": "",
+        "pe": {
+          "attribute": "pre",
+          "attributeInGain": true,
+          "base": 2,
+          "perNex": 2
+        },
+        "proficiencies": ["armas_simples", "armas_taticas", "protecoes_leves"],
+        "progression": "nex",
+        "pv": {
+          "attribute": "vig",
+          "attributeInGain": true,
+          "base": 20,
+          "perNex": 4
+        },
+        "san": {
+          "attribute": null,
+          "attributeInGain": false,
+          "base": 12,
+          "perNex": 3
+        },
+        "skills": {
+          "choices": [
+            {
+              "count": 1,
+              "from": ["luta", "pontaria"]
+            },
+            {
+              "count": 1,
+              "from": ["fortitude", "reflexos"]
+            }
+          ],
+          "freeBase": 1,
+          "freeUsesIntellect": true,
+          "trained": []
+        },
+        "stage": null,
+        "startingAttributes": null,
+        "tagline": "Treinado para lutar com todo tipo de armas, e com a força e a coragem para encarar os perigos de frente.",
+        "transition": null
+      }
+    },
+    {
+      "id": "00000116-0000-4000-8000-000000000000",
+      "kind": "class",
+      "slug": "ocultista",
+      "name": "Ocultista",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "abilities": [
+          {
+            "description": "Começa conhecendo três rituais de 1º círculo. Aprende um ritual de qualquer círculo acessível a cada novo NEX. Acesso a 2º círculo em NEX 25%, 3º em 55% e 4º em 85%. Esses rituais não contam no limite de rituais conhecidos.",
+            "name": "Escolhido pelo Outro Lado",
+            "rules": [
+              "Começa conhecendo três rituais de 1º círculo.",
+              "Aprende um ritual de qualquer círculo acessível a cada novo NEX.",
+              "Acesso a 2º círculo em NEX 25%, 3º em 55% e 4º em 85%.",
+              "Esses rituais não contam no limite de rituais conhecidos."
+            ]
+          },
+          {
+            "description": "+1 em um atributo em NEX 20%, 50%, 80% e 95%, limitado a 5 por esse aumento.",
+            "name": "Aumento de Atributo",
+            "rules": [
+              "+1 em um atributo em NEX 20%, 50%, 80% e 95%, limitado a 5 por esse aumento."
+            ]
+          },
+          {
+            "description": "Em NEX 35% e 70%, aumenta um grau de 3 + INT perícias treinadas: treinado para veterano ou veterano para expert.",
+            "name": "Grau de Treinamento",
+            "rules": [
+              "Em NEX 35% e 70%, aumenta um grau de 3 + INT perícias treinadas: treinado para veterano ou veterano para expert."
+            ]
+          },
+          {
+            "description": "Em NEX 50%, escolhe um poder de ocultista ou a primeira habilidade de outra trilha de ocultista.",
+            "name": "Versatilidade",
+            "rules": [
+              "Em NEX 50%, escolhe um poder de ocultista ou a primeira habilidade de outra trilha de ocultista."
+            ]
+          },
+          {
+            "description": "Um poder em NEX 15%, 30%, 45%, 60%, 75% e 90%; exige todos os pré-requisitos.",
+            "name": "Poder de Classe",
+            "rules": [
+              "Um poder em NEX 15%, 30%, 45%, 60%, 75% e 90%; exige todos os pré-requisitos."
+            ]
+          },
+          {
+            "description": "Escolhe uma trilha em NEX 10%; recebe as habilidades indicadas para 10%, 40%, 65% e 99%, ressalvadas particularidades impressas.",
+            "name": "Habilidade de Trilha",
+            "rules": [
+              "Escolhe uma trilha em NEX 10%; recebe as habilidades indicadas para 10%, 40%, 65% e 99%, ressalvadas particularidades impressas."
+            ]
+          }
+        ],
+        "equipment": "",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [32, 33, 34],
+            "paginas_pdf": [42, 43, 44]
+          },
+          "nex_inicial": 5
+        },
+        "nexTable": [
+          {
+            "habilidades": ["Escolhido pelo Outro Lado (1º círculo)"],
+            "limite_pe": 1,
+            "nex_percentual": 5,
+            "nivel_equivalente": 1
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 2,
+            "nex_percentual": 10,
+            "nivel_equivalente": 2
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 3,
+            "nex_percentual": 15,
+            "nivel_equivalente": 3
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 4,
+            "nex_percentual": 20,
+            "nivel_equivalente": 4
+          },
+          {
+            "habilidades": ["Escolhido pelo Outro Lado (2º círculo)"],
+            "limite_pe": 5,
+            "nex_percentual": 25,
+            "nivel_equivalente": 5
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 6,
+            "nex_percentual": 30,
+            "nivel_equivalente": 6
+          },
+          {
+            "habilidades": ["Grau de treinamento"],
+            "limite_pe": 7,
+            "nex_percentual": 35,
+            "nivel_equivalente": 7
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 8,
+            "nex_percentual": 40,
+            "nivel_equivalente": 8
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 9,
+            "nex_percentual": 45,
+            "nivel_equivalente": 9
+          },
+          {
+            "habilidades": ["Aumento de atributo", "Versatilidade"],
+            "limite_pe": 10,
+            "nex_percentual": 50,
+            "nivel_equivalente": 10
+          },
+          {
+            "habilidades": ["Escolhido pelo Outro Lado (3º círculo)"],
+            "limite_pe": 11,
+            "nex_percentual": 55,
+            "nivel_equivalente": 11
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 12,
+            "nex_percentual": 60,
+            "nivel_equivalente": 12
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 13,
+            "nex_percentual": 65,
+            "nivel_equivalente": 13
+          },
+          {
+            "habilidades": ["Grau de treinamento"],
+            "limite_pe": 14,
+            "nex_percentual": 70,
+            "nivel_equivalente": 14
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 15,
+            "nex_percentual": 75,
+            "nivel_equivalente": 15
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 16,
+            "nex_percentual": 80,
+            "nivel_equivalente": 16
+          },
+          {
+            "habilidades": ["Escolhido pelo Outro Lado (4º círculo)"],
+            "limite_pe": 17,
+            "nex_percentual": 85,
+            "nivel_equivalente": 17
+          },
+          {
+            "habilidades": ["Poder de ocultista"],
+            "limite_pe": 18,
+            "nex_percentual": 90,
+            "nivel_equivalente": 18
+          },
+          {
+            "habilidades": ["Aumento de atributo"],
+            "limite_pe": 19,
+            "nex_percentual": 95,
+            "nivel_equivalente": 19
+          },
+          {
+            "habilidades": ["Habilidade de trilha"],
+            "limite_pe": 20,
+            "nex_percentual": 99,
+            "nivel_equivalente": 20
+          }
+        ],
+        "paragraphs": [
+          "Muitos estudiosos das entidades se perdem em seus reinos obscuros em busca de poder, mas existem aqueles que visam compreender e dominar os mistérios paranormais para combater o próprio Outro Lado.",
+          "Ao contrário da crendice popular, ocultistas não são intrinsecamente malignos: para a Ordem, o Paranormal é uma força que depende da intenção de quem a usa."
+        ],
+        "pd": {
+          "attribute": "pre",
+          "attributeInGain": true,
+          "base": 10,
+          "perNex": 5
+        },
+        "pdNote": "",
+        "pe": {
+          "attribute": "pre",
+          "attributeInGain": true,
+          "base": 4,
+          "perNex": 4
+        },
+        "proficiencies": ["armas_simples"],
+        "progression": "nex",
+        "pv": {
+          "attribute": "vig",
+          "attributeInGain": true,
+          "base": 12,
+          "perNex": 2
+        },
+        "san": {
+          "attribute": null,
+          "attributeInGain": false,
+          "base": 20,
+          "perNex": 5
+        },
+        "skills": {
+          "choices": [],
+          "freeBase": 3,
+          "freeUsesIntellect": true,
+          "trained": ["ocultismo", "vontade"]
+        },
+        "stage": null,
+        "startingAttributes": null,
+        "tagline": "O Outro Lado é misterioso, perigoso e, de certa forma, cativante.",
+        "transition": null
+      }
+    },
+    {
+      "id": "00000119-0000-4000-8000-000000000000",
+      "kind": "power",
+      "slug": "combatente-armamento-pesado",
+      "name": "Armamento Pesado",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "classId": "combatente",
+        "description": "Você recebe proficiência com armas pesadas. Pré-requisito: For 2.",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [25, 26],
+            "paginas_pdf": [35, 36]
+          }
+        },
+        "kind": "poder_de_classe",
+        "prerequisites": "For 2.",
+        "referencePowerId": null,
+        "repeatable": false,
+        "rules": []
+      }
+    },
+    {
+      "id": "00000120-0000-4000-8000-000000000000",
+      "kind": "power",
+      "slug": "combatente-artista-marcial",
+      "name": "Artista Marcial",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "classId": "combatente",
+        "description": "Seus ataques desarmados causam 1d6 pontos de dano, podem causar dano letal e se tornam ágeis (veja p. 59). Em NEX 35%, o dano aumenta para 1d8 e, em NEX 70%, para 1d10.",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [25, 26],
+            "paginas_pdf": [35, 36]
+          }
+        },
+        "kind": "poder_de_classe",
+        "prerequisites": "",
+        "referencePowerId": null,
+        "repeatable": false,
+        "rules": []
+      }
+    },
+    {
+      "id": "00000238-0000-4000-8000-000000000000",
+      "kind": "trail",
+      "slug": "aniquilador",
+      "name": "Aniquilador",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "abilities": [
+          {
+            "description": "Escolha uma arma para ser sua favorita, como katana ou fuzil de assalto. A categoria da arma escolhida é reduzida em I.",
+            "name": "A Favorita",
+            "nex": 10,
+            "rules": []
+          },
+          {
+            "description": "A categoria da arma favorita passa a ser reduzida em II. Quando faz um ataque com ela, você pode gastar 2 PE para executar um dos efeitos abaixo como parte do ataque. Você pode adicionar mais efeitos gastando +2 PE por efeito adicional. b Amplo. O ataque pode atingir um alvo adicional em seu alcance e adjacente ao original (use o mesmo teste de ataque para ambos). b Destruidor. Aumenta o multiplicador de crítico da arma em +1.",
+            "name": "Técnica Secreta",
+            "nex": 40,
+            "rules": []
+          },
+          {
+            "description": "Você adiciona os seguintes efeitos à lista de sua Técnica Secreta: b Letal. Aumenta a margem de ameaça em +2. Você pode escolher este efeito duas vezes para aumentar a margem de ameaça em +5. b Perfurante. Ignora até 5 pontos de resistência a dano de qualquer tipo do alvo.",
+            "name": "Técnica Sublime",
+            "nex": 65,
+            "rules": []
+          },
+          {
+            "description": "A categoria da arma favorita passa a ser reduzida em III, ela recebe +2 na margem de ameaça e seu dano aumenta em um dado do mesmo tipo.",
+            "name": "Máquina de Matar",
+            "nex": 99,
+            "rules": []
+          }
+        ],
+        "classId": "combatente",
+        "description": "Você é treinado para abater alvos com eficiência e velocidade. Suas armas são suas melhores amigas e você cuida tão bem delas quanto de seus companheiros de equipe. Talvez até melhor.",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [26, 27],
+            "paginas_pdf": [36, 37]
+          }
+        },
+        "requirements": ""
+      }
+    },
+    {
+      "id": "00000265-0000-4000-8000-000000000000",
+      "kind": "patente",
+      "slug": "recruta",
+      "name": "Recruta",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "creditLimit": "baixo",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [51, 52, 53],
+            "paginas_pdf": [61, 62, 63]
+          },
+          "itens_categoria_0": "Sem limite pela patente; respeitar capacidade de carga."
+        },
+        "itemLimits": {
+          "I": 2,
+          "II": 0,
+          "III": 0,
+          "IV": 0
+        },
+        "minPrestige": 0,
+        "order": 1
+      }
+    },
+    {
+      "id": "00000266-0000-4000-8000-000000000000",
+      "kind": "patente",
+      "slug": "operador",
+      "name": "Operador",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "creditLimit": "medio",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [51, 52, 53],
+            "paginas_pdf": [61, 62, 63]
+          },
+          "itens_categoria_0": "Sem limite pela patente; respeitar capacidade de carga."
+        },
+        "itemLimits": {
+          "I": 3,
+          "II": 1,
+          "III": 0,
+          "IV": 0
+        },
+        "minPrestige": 20,
+        "order": 2
+      }
+    },
+    {
+      "id": "00000267-0000-4000-8000-000000000000",
+      "kind": "patente",
+      "slug": "agente-especial",
+      "name": "Agente Especial",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "creditLimit": "medio",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [51, 52, 53],
+            "paginas_pdf": [61, 62, 63]
+          },
+          "itens_categoria_0": "Sem limite pela patente; respeitar capacidade de carga."
+        },
+        "itemLimits": {
+          "I": 3,
+          "II": 2,
+          "III": 1,
+          "IV": 0
+        },
+        "minPrestige": 50,
+        "order": 3
+      }
+    },
+    {
+      "id": "00000268-0000-4000-8000-000000000000",
+      "kind": "patente",
+      "slug": "oficial-de-operacoes",
+      "name": "Oficial de Operações",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "creditLimit": "alto",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [51, 52, 53],
+            "paginas_pdf": [61, 62, 63]
+          },
+          "itens_categoria_0": "Sem limite pela patente; respeitar capacidade de carga."
+        },
+        "itemLimits": {
+          "I": 3,
+          "II": 3,
+          "III": 2,
+          "IV": 1
+        },
+        "minPrestige": 100,
+        "order": 4
+      }
+    },
+    {
+      "id": "00000269-0000-4000-8000-000000000000",
+      "kind": "patente",
+      "slug": "agente-de-elite",
+      "name": "Agente de Elite",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "creditLimit": "ilimitado",
+        "extra": {
+          "fonte": {
+            "livro_id": "base",
+            "paginas_livro": [51, 52, 53],
+            "paginas_pdf": [61, 62, 63]
+          },
+          "itens_categoria_0": "Sem limite pela patente; respeitar capacidade de carga."
+        },
+        "itemLimits": {
+          "I": 3,
+          "II": 3,
+          "III": 3,
+          "IV": 2
+        },
+        "minPrestige": 200,
+        "order": 5
+      }
+    },
+    {
+      "id": "00000270-0000-4000-8000-000000000000",
+      "kind": "nex",
+      "slug": "nex-5",
+      "name": "5%",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "effortLimit": 1,
+        "level": 1,
+        "nex": 5
+      }
+    },
+    {
+      "id": "00000271-0000-4000-8000-000000000000",
+      "kind": "nex",
+      "slug": "nex-10",
+      "name": "10%",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "effortLimit": 2,
+        "level": 2,
+        "nex": 10
+      }
+    },
+    {
+      "id": "00000272-0000-4000-8000-000000000000",
+      "kind": "nex",
+      "slug": "nex-15",
+      "name": "15%",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "effortLimit": 3,
+        "level": 3,
+        "nex": 15
+      }
+    },
+    {
+      "id": "00000273-0000-4000-8000-000000000000",
+      "kind": "nex",
+      "slug": "nex-20",
+      "name": "20%",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "effortLimit": 4,
+        "level": 4,
+        "nex": 20
+      }
+    },
+    {
+      "id": "00000291-0000-4000-8000-000000000000",
+      "kind": "rules",
+      "slug": "origens",
+      "name": "Regras gerais de origem",
+      "source": "base",
+      "ownerId": null,
+      "campaignId": null,
+      "data": {
+        "rules": [
+          "Escolhe uma origem; recebe suas duas perícias treinadas e um poder.",
+          "Perícia repetida entre origem e classe é substituída por outra.",
+          "Habilidades de origem são poderes recebidos, não perícias treinadas."
+        ],
+        "sources": [
+          {
+            "livro_id": "base",
+            "paginas_livro": [16, 22],
+            "paginas_pdf": [26, 32]
+          }
+        ]
+      }
+    }
+  ]
+}
