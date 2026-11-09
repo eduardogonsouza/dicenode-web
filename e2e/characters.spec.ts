@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page, type Route } from "@playwright/test";
-import { failure, mockApi, ok, storeSession, tokens } from "./support";
+import { expect, test, type Page } from "@playwright/test";
+import { failure, mockApi, ok, storeSession, tokens, type MockHandler } from "./support";
 
 const catalog: unknown = JSON.parse(
   readFileSync(new URL("./fixtures/catalog.json", import.meta.url), "utf8"),
@@ -36,10 +36,7 @@ const agentData = {
   attacks: [{ id: "atk-1", name: "Faca", bonus: 5, damage: "1d4+2 corte", notes: "" }],
 };
 
-async function signIn(
-  page: Page,
-  handlers: Record<string, (route: Route) => { status: number; body?: unknown }>,
-) {
+async function signIn(page: Page, handlers: Record<string, MockHandler>) {
   await storeSession(page, tokens("characters"));
   return mockApi(page, {
     "GET /catalog": ok(catalog),
@@ -52,8 +49,8 @@ async function signIn(
 test("the wizard builds an agent from the catalog and opens the sheet", async ({ page }) => {
   let created: unknown = null;
   const calls = await signIn(page, {
-    "POST /characters": (route) => {
-      const body = route.request().postDataJSON() as { name: string; data: unknown };
+    "POST /characters": (request) => {
+      const body = request.body as { name: string; data: unknown };
       created = { ...record(body.data, 0), name: body.name, playerName: null };
       return { status: 201, body: created };
     },
@@ -102,8 +99,8 @@ test("spending on the sheet saves with the revision, and a conflict stops the ed
   let revision = 1;
   const calls = await signIn(page, {
     [`GET /characters/${CHARACTER_ID}`]: ok(record(agentData)),
-    [`PUT /characters/${CHARACTER_ID}/data`]: (route) => {
-      const body = route.request().postDataJSON() as { expectedRevision: number; data: unknown };
+    [`PUT /characters/${CHARACTER_ID}/data`]: (request) => {
+      const body = request.body as { expectedRevision: number; data: unknown };
       if (revision > 1) {
         return { status: 409, body: { error: { code: "conflict", message: "conflict" } } };
       }

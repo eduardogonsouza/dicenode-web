@@ -4,6 +4,7 @@ import { Choice } from "@/components/PaperControls";
 import { newAttack } from "@/features/bestiary/attacks";
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
+import { searchBy } from "@/lib/search";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
@@ -283,16 +284,15 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
 export function PowersCard({ data, catalog, onChange }: CardProps & { catalog: OrdemCatalog }) {
   const [query, setQuery] = useState("");
   const owned = new Set(data.powers.map((power) => power.id));
-  const terms = query.trim().toLocaleLowerCase("pt-BR");
-  const options = terms
-    ? catalog.powers
-        .filter(
+  const options = query.trim()
+    ? searchBy(
+        catalog.powers.filter(
           (power) =>
-            !owned.has(power.id) &&
-            (power.classId === null || power.classId === data.klass?.id) &&
-            power.name.toLocaleLowerCase("pt-BR").includes(terms),
-        )
-        .slice(0, 6)
+            !owned.has(power.id) && (power.classId === null || power.classId === data.klass?.id),
+        ),
+        query,
+        ["name"],
+      ).slice(0, 6)
     : [];
   return (
     <Card title="Poderes">

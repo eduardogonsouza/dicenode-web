@@ -1,3 +1,4 @@
+import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { z } from "zod";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { createId } from "@/lib/id";
@@ -21,43 +22,32 @@ const librariesRow = z.object({ libraries: z.record(z.string(), z.unknown()).cat
 const imageRow = z.object({ key: z.string(), dataUrl: z.string() });
 const audioRow = z.object({ id: z.string(), blob: z.instanceof(Blob) });
 
+interface DiceNodeDatabase extends DBSchema {
+  tabletops: { key: string; value: unknown };
+  scenes: { key: [string, string]; value: unknown };
+  libraries: { key: string; value: unknown };
+  images: { key: string; value: unknown };
+  audio: { key: string; value: unknown };
+}
+
 const keyByImage = new Map<string, string>();
 const storedKeys = new Set<string>();
 
-let connection: Promise<IDBDatabase> | null = null;
+let connection: Promise<IDBPDatabase<DiceNodeDatabase>> | null = null;
 
-function settle<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function complete(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
-
-function openDatabase(): Promise<IDBDatabase> {
-  connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = (event) => {
-      const database = request.result;
-      if (event.oldVersion < 1) {
+function openDatabase() {
+  connection ??= openDB<DiceNodeDatabase>(DATABASE_NAME, DATABASE_VERSION, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) {
         database.createObjectStore(TABLETOPS, { keyPath: "scope" });
         database.createObjectStore(SCENES, { keyPath: ["scope", "id"] });
         database.createObjectStore(LIBRARIES, { keyPath: "scope" });
       }
-      if (event.oldVersion < 2) {
+      if (oldVersion < 2) {
         database.createObjectStore(IMAGES, { keyPath: "key" });
         database.createObjectStore(AUDIO, { keyPath: "id" });
       }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    },
   }).catch((error: unknown) => {
     connection = null;
     throw error;
@@ -74,12 +64,15 @@ function remember(key: string, dataUrl: string) {
   storedKeys.add(key);
 }
 
-async function readImages(database: IDBDatabase, keys: string[]): Promise<Map<string, string>> {
+async function readImages(
+  database: IDBPDatabase<DiceNodeDatabase>,
+  keys: string[],
+): Promise<Map<string, string>> {
   if (keys.length === 0) {
     return new Map();
   }
-  const store = database.transaction(IMAGES, "readonly").objectStore(IMAGES);
-  const rows = await Promise.all(keys.map((key) => settle(store.get(key))));
+  const store = database.transaction(IMAGES).store;
+  const rows = await Promise.all(keys.map((key) => store.get(key)));
   const images = new Map<string, string>();
   for (const row of rows) {
     const parsed = imageRow.safeParse(row);
@@ -102,11 +95,11 @@ export async function resolveImages(value: unknown): Promise<unknown> {
 
 export async function loadTabletop(scope: string): Promise<TabletopDocument | null> {
   const database = await openDatabase();
-  const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES], "readonly");
+  const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES]);
   const [meta, scenes, libraries] = await Promise.all([
-    settle(transaction.objectStore(TABLETOPS).get(scope)),
-    settle(transaction.objectStore(SCENES).getAll(scopeRange(scope))),
-    settle(transaction.objectStore(LIBRARIES).get(scope)),
+    transaction.objectStore(TABLETOPS).get(scope),
+    transaction.objectStore(SCENES).getAll(scopeRange(scope)),
+    transaction.objectStore(LIBRARIES).get(scope),
   ]);
   const row = tabletopRow.safeParse(meta);
   if (!row.success) {
@@ -165,30 +158,26 @@ export async function saveTabletop(
   const database = await openDatabase();
   const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES, IMAGES], "readwrite");
   const imageStore = transaction.objectStore(IMAGES);
-  fresh.forEach((image) => imageStore.put(image));
-  transaction.objectStore(TABLETOPS).put(stored.meta);
   const sceneStore = transaction.objectStore(SCENES);
-  stored.scenes.forEach((scene) => sceneStore.put(scene));
-  changes.removedSceneIds.forEach((sceneId) => sceneStore.delete([scope, sceneId]));
-  if (stored.libraries) {
-    transaction.objectStore(LIBRARIES).put(stored.libraries);
-  }
-  await complete(transaction);
+  await Promise.all([
+    ...fresh.map((image) => imageStore.put(image)),
+    transaction.objectStore(TABLETOPS).put(stored.meta),
+    ...stored.scenes.map((scene) => sceneStore.put(scene)),
+    ...changes.removedSceneIds.map((sceneId) => sceneStore.delete([scope, sceneId])),
+    stored.libraries && transaction.objectStore(LIBRARIES).put(stored.libraries),
+    transaction.done,
+  ]);
   fresh.forEach((image) => remember(image.key, image.dataUrl));
 }
 
 export async function storeAudio(blob: Blob): Promise<string> {
-  const database = await openDatabase();
-  const transaction = database.transaction(AUDIO, "readwrite");
   const id = createId("audio-blob");
-  transaction.objectStore(AUDIO).put({ id, blob });
-  await complete(transaction);
+  await (await openDatabase()).put(AUDIO, { id, blob });
   return id;
 }
 
 export async function loadAudio(id: string): Promise<Blob | null> {
-  const database = await openDatabase();
-  const row = await settle(database.transaction(AUDIO, "readonly").objectStore(AUDIO).get(id));
+  const row = await (await openDatabase()).get(AUDIO, id);
   return audioRow.safeParse(row).data?.blob ?? null;
 }
 

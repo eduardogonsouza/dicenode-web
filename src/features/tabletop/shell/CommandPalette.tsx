@@ -1,5 +1,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { useId, useState, type KeyboardEvent } from "react";
+import { Command } from "cmdk";
+import { useState } from "react";
+import { searchBy } from "@/lib/search";
 import styles from "./CommandPalette.module.css";
 
 export interface PaletteCommand {
@@ -22,84 +24,39 @@ interface PaletteBodyProps {
   onClose: () => void;
 }
 
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
-
 function PaletteBody({ commands, extra, onClose }: PaletteBodyProps) {
-  const listId = useId();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  const matches = [
-    ...extra(query),
-    ...commands.filter((command) => {
-      const haystack = normalize(`${command.group} ${command.label}`);
-      return terms.every((term) => haystack.includes(term));
-    }),
-  ].slice(0, 40);
-  const current = Math.min(active, Math.max(0, matches.length - 1));
+  const matches = [...extra(query), ...searchBy(commands, query, ["label", "group"])].slice(0, 40);
 
-  const run = (command: PaletteCommand | undefined) => {
-    if (command) {
-      onClose();
-      command.run();
-    }
-  };
-
-  const navigate = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      setActive((current + step + matches.length) % Math.max(1, matches.length));
-    } else if (event.key === "Enter") {
-      event.preventDefault();
-      run(matches[current]);
-    }
+  const run = (command: PaletteCommand) => {
+    onClose();
+    command.run();
   };
 
   return (
-    <>
-      <input
+    <Command label="Comandos" shouldFilter={false} loop>
+      <Command.Input
         className={styles.input}
-        role="combobox"
-        aria-expanded="true"
-        aria-controls={listId}
-        aria-activedescendant={matches[current] ? `${listId}-${current}` : undefined}
         aria-label="Comando"
         placeholder="Ferramenta, painel, cena ou 2d6+3…"
-        autoComplete="off"
         value={query}
-        onChange={(event) => {
-          setQuery(event.currentTarget.value);
-          setActive(0);
-        }}
-        onKeyDown={navigate}
+        onValueChange={setQuery}
       />
-      <ul id={listId} role="listbox" aria-label="Comandos" className={styles.list}>
-        {matches.length === 0 && <li className={styles.empty}>Nenhum comando com isso.</li>}
-        {matches.map((command, index) => (
-          <li
+      <Command.List className={styles.list} aria-label="Comandos">
+        <Command.Empty className={styles.empty}>Nenhum comando com isso.</Command.Empty>
+        {matches.map((command) => (
+          <Command.Item
             key={command.id}
-            id={`${listId}-${index}`}
-            role="option"
-            aria-selected={index === current}
+            value={command.id}
             className={styles.option}
-            onPointerMove={() => setActive(index)}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              run(command);
-            }}
+            onSelect={() => run(command)}
           >
             <span className={styles.group}>{command.group}</span>
             {command.label}
-          </li>
+          </Command.Item>
         ))}
-      </ul>
-    </>
+      </Command.List>
+    </Command>
   );
 }
 

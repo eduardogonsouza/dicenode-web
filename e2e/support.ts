@@ -1,4 +1,6 @@
-import type { Page, Route } from "@playwright/test";
+import { defineNetworkFixture } from "@msw/playwright";
+import type { Page } from "@playwright/test";
+import { http, HttpResponse, type HttpHandler } from "msw";
 import { FAKE_API } from "../playwright.config";
 
 export const profile = {
@@ -24,35 +26,87 @@ const corsHeaders = {
   "access-control-allow-methods": "*",
 };
 
-type Handler = (route: Route) => { status: number; body?: unknown };
+const METHODS = {
+  GET: http.get,
+  POST: http.post,
+  PUT: http.put,
+  PATCH: http.patch,
+  DELETE: http.delete,
+} as const;
 
-export async function mockApi(page: Page, handlers: Record<string, Handler>) {
-  const calls: { path: string; body: unknown; auth: string | null }[] = [];
-  await page.route(`${FAKE_API}/**`, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: corsHeaders });
-      return;
+interface MockReply {
+  status: number;
+  body?: unknown;
+}
+
+export type MockHandler = (request: { body: unknown }) => MockReply;
+
+interface ApiCall {
+  path: string;
+  body: unknown;
+  auth: string | null;
+}
+
+async function bodyOf(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (!text) {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function reply({ status, body }: MockReply) {
+  return body === undefined
+    ? new HttpResponse(null, { status, headers: corsHeaders })
+    : HttpResponse.json(body, { status, headers: corsHeaders });
+}
+
+function routeHandler(key: string, handler: MockHandler, calls: ApiCall[]): HttpHandler {
+  const [method = "GET", target = "/"] = key.split(" ");
+  const expected = new URL(target, FAKE_API);
+  const route = METHODS[method as keyof typeof METHODS];
+  return route(`${FAKE_API}${expected.pathname}`, async ({ request }) => {
+    if (new URL(request.url).search !== expected.search) {
+      return undefined;
     }
-    const url = new URL(request.url());
-    const path = `${url.pathname}${url.search}`;
-    const key = `${request.method()} ${path}`;
-    calls.push({
-      path: key,
-      body: request.postDataJSON(),
-      auth: request.headers().authorization ?? null,
-    });
-    const handler = handlers[key];
-    const { status, body } = handler
-      ? handler(route)
-      : { status: 500, body: { error: { code: "internal_error", message: "sem mock" } } };
-    await route.fulfill({
-      status,
-      headers: corsHeaders,
-      contentType: "application/json",
-      body: body === undefined ? "" : JSON.stringify(body),
-    });
+    const body = await bodyOf(request.clone());
+    calls.push({ path: key, body, auth: request.headers.get("authorization") });
+    return reply(handler({ body }));
   });
+}
+
+const preflight = http.options(
+  `${FAKE_API}/*`,
+  () => new HttpResponse(null, { status: 204, headers: corsHeaders }),
+);
+
+function unmocked(calls: ApiCall[]) {
+  return http.all(`${FAKE_API}/*`, async ({ request }) => {
+    const url = new URL(request.url);
+    calls.push({
+      path: `${request.method} ${url.pathname}${url.search}`,
+      body: await bodyOf(request.clone()),
+      auth: request.headers.get("authorization"),
+    });
+    return reply({ status: 500, body: { error: { code: "internal_error", message: "sem mock" } } });
+  });
+}
+
+export async function mockApi(page: Page, routes: Record<string, MockHandler>) {
+  const calls: ApiCall[] = [];
+  const network = defineNetworkFixture({
+    context: page.context(),
+    handlers: [
+      ...Object.entries(routes).map(([key, handler]) => routeHandler(key, handler, calls)),
+      preflight,
+      unmocked(calls),
+    ],
+  });
+  await network.enable();
   return calls;
 }
 

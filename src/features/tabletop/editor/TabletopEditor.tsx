@@ -10,6 +10,7 @@ import {
   Tv,
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
 import { parseDiceExpression, formatExpression, rollDice } from "@/features/dice/dice";
 import { activeScene, playerScene } from "@/features/tabletop/model/document";
@@ -98,7 +99,6 @@ interface TabletopEditorProps {
 type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
 
 const MAX_ROLLS = 20;
-const NOTICE_MS = 5_000;
 
 const PANELS = {
   inspector: { label: "Ficha", icon: IdCard },
@@ -132,8 +132,6 @@ export function TabletopEditor({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const importRef = useRef<HTMLInputElement>(null);
   const dock = useDock();
   const compact = useCompactLayout();
@@ -151,12 +149,6 @@ export function TabletopEditor({
     [document.objectLibrary],
   );
   useSoundtrack(liveScene, document.audioLibrary);
-
-  const notify = useCallback((text: string) => {
-    clearTimeout(noticeTimer.current);
-    setNotice(text);
-    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
-  }, []);
 
   const changeViewport = useCallback(
     (update: SetStateAction<Viewport>) =>
@@ -221,15 +213,15 @@ export function TabletopEditor({
           );
           setSelection([{ kind: drop.kind, id }]);
         })
-        .catch(() => notify("Não deu para trazer esse item do Arquivo. Tente de novo."));
+        .catch(() => toast("Não deu para trazer esse item do Arquivo. Tente de novo."));
     },
-    [store, libraryItem, notify],
+    [store, libraryItem],
   );
 
   const dropFiles = async (files: File[]) => {
     const image = files.find(isImageFile);
     if (!image) {
-      notify("Solte uma imagem PNG, JPEG, WebP ou GIF para virar o mapa.");
+      toast("Solte uma imagem PNG, JPEG, WebP ou GIF para virar o mapa.");
       return;
     }
     try {
@@ -240,9 +232,9 @@ export function TabletopEditor({
           imageName: map.name,
         }),
       );
-      notify(`${map.name} virou o mapa desta cena. Ctrl+Z desfaz.`);
+      toast(`${map.name} virou o mapa desta cena. Ctrl+Z desfaz.`);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Não deu para abrir a imagem.");
+      toast(error instanceof Error ? error.message : "Não deu para abrir a imagem.");
     }
   };
 
@@ -276,7 +268,7 @@ export function TabletopEditor({
     try {
       setReplacement(await readDocumentFile(file));
     } catch (error) {
-      notify(error instanceof DocumentFileError ? error.message : "Não deu para ler o arquivo.");
+      toast(error instanceof DocumentFileError ? error.message : "Não deu para ler o arquivo.");
     }
   };
 
@@ -552,11 +544,6 @@ export function TabletopEditor({
         </SceneTabs>
       </main>
       <PanelDock entries={panels} isOpen={dock.isOpen} onToggle={dock.toggle} />
-      {notice && (
-        <p className={styles.notice} role="status">
-          {notice}
-        </p>
-      )}
       <input
         ref={importRef}
         type="file"

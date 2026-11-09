@@ -1,11 +1,11 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { creatures, ids, objectItems, signedAssets, tokenItems } from "./fixtures/archive";
 import { mockApi, ok, storeSession, tokens } from "./support";
 
 function echo(base: Record<string, unknown>) {
-  return (route: Route) => ({
+  return ({ body }: { body: unknown }) => ({
     status: 200,
-    body: { ...base, ...(route.request().postDataJSON() as Record<string, unknown>) },
+    body: { ...base, ...(body as Record<string, unknown>) },
   });
 }
 
@@ -76,13 +76,13 @@ test("a new creature comes with its token and opens right away", async ({ page }
   };
   await openArchive(page, "/arquivo", {
     "POST /library/tokens": () => ({ status: 201, body: createdToken }),
-    "POST /bestiary": (route: Route) => ({
+    "POST /bestiary": ({ body }: { body: unknown }) => ({
       status: 201,
       body: {
         ...creatures[1],
         id: "e5e5e5e5-0000-4000-8000-000000000002",
         name: "Nova criatura",
-        data: (route.request().postDataJSON() as { data: unknown }).data,
+        data: (body as { data: unknown }).data,
       },
     }),
   });

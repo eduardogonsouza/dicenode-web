@@ -23,6 +23,7 @@ import {
 } from "@/features/ordem/rules";
 import { attributes, skills } from "@/features/ordem/skills";
 import { describeError } from "@/lib/api/describeError";
+import { searchBy } from "@/lib/search";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "./api";
@@ -53,9 +54,7 @@ function OptionList<T extends { id: string; name: string }>({
   onSelect: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const visible = items.filter((item) =>
-    item.name.toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")),
-  );
+  const visible = searchBy(items, query, ["name"]);
   const selected = items.find((item) => item.id === selectedId);
   return (
     <div className={styles.choose}>

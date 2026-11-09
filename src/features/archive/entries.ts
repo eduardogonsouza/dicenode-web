@@ -1,4 +1,5 @@
 import { elements } from "@/features/ordem/skills";
+import { searchBy } from "@/lib/search";
 import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/archive";
 
 export const LIBRARY_LINK_KEY = "libraryItemId";
@@ -57,23 +58,12 @@ export function buildEntries(tokens: TokenItem[], creatures: Creature[]): Archiv
   ];
 }
 
-function normalize(text: string) {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("pt-BR");
-}
-
 function byChallenge(left: ArchiveEntry, right: ArchiveEntry) {
   return (right.vd ?? -1) - (left.vd ?? -1) || left.name.localeCompare(right.name, "pt-BR");
 }
 
 export function groupEntries(entries: ArchiveEntry[], query = ""): ArchiveGroup[] {
-  const terms = normalize(query).split(/\s+/).filter(Boolean);
-  const visible = entries.filter((entry) => {
-    const haystack = normalize(`${entry.name} ${entry.element ?? ""}`);
-    return terms.every((term) => haystack.includes(term));
-  });
+  const visible = searchBy(entries, query, ["name", (entry) => entry.element ?? ""]);
   const groups: ArchiveGroup[] = [
     ...elements.map(({ value, label, color }) => ({
       key: value,
