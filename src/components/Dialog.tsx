@@ -1,5 +1,6 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 import styles from "./Dialog.module.css";
@@ -30,6 +31,9 @@ export function Dialog({ open, onOpenChange, title, children }: DialogProps) {
         <BaseDialog.Popup className={styles.popup}>
           <BaseDialog.Title className={styles.title}>{title}</BaseDialog.Title>
           {children}
+          <BaseDialog.Close className={styles.close} aria-label="Fechar">
+            <X aria-hidden="true" />
+          </BaseDialog.Close>
         </BaseDialog.Popup>
       </BaseDialog.Portal>
     </BaseDialog.Root>

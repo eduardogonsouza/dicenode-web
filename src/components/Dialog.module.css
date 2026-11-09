@@ -29,8 +29,39 @@
   transition: opacity var(--duration-state) var(--ease-out);
 }
 
+.close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--duration-state) var(--ease-out);
+}
+
+.close:hover {
+  background: var(--color-paper-field);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+}
+
 .title {
   margin: 0;
+  padding-right: 44px;
   font: 800 22px/26px var(--font-sans);
   letter-spacing: -0.01em;
 }

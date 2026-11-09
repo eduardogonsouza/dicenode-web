@@ -130,35 +130,42 @@ export const TokenMark = memo(function TokenMark({
         onKeyDown: selectWithKey,
       })}
     >
-      {interactive && <circle className={styles.focusRing} r={radius + 12} />}
-      {selected && <circle className={styles.selection} r={radius + 14} />}
-      <Face token={token} radius={radius} circleClip={circleClip} />
-      <text
-        x={radius * 0.82}
-        y={-radius * 0.82}
-        fill={token.color}
-        fontFamily={canvasFonts.stencil}
-        fontSize={28}
-        {...legible}
-      >
-        {number}
-      </text>
-      {showHp && token.hp && (
-        <HpBar current={token.hp.current} max={token.hp.max} radius={radius} color={token.color} />
-      )}
-      {token.showLabel && (
+      <g aria-hidden="true">
+        {interactive && <circle className={styles.focusRing} r={radius + 12} />}
+        {selected && <circle className={styles.selection} r={radius + 14} />}
+        <Face token={token} radius={radius} circleClip={circleClip} />
         <text
-          y={radius + 42}
-          fill={canvasTheme.chalkDim}
-          fontFamily={canvasFonts.type}
-          fontWeight={700}
-          fontSize={20}
-          textAnchor="middle"
+          x={radius * 0.82}
+          y={-radius * 0.82}
+          fill={token.color}
+          fontFamily={canvasFonts.stencil}
+          fontSize={28}
           {...legible}
         >
-          {token.visible ? token.name : `${token.name} · oculto`}
+          {number}
         </text>
-      )}
+        {showHp && token.hp && (
+          <HpBar
+            current={token.hp.current}
+            max={token.hp.max}
+            radius={radius}
+            color={token.color}
+          />
+        )}
+        {token.showLabel && (
+          <text
+            y={radius + 42}
+            fill={canvasTheme.chalkDim}
+            fontFamily={canvasFonts.type}
+            fontWeight={700}
+            fontSize={20}
+            textAnchor="middle"
+            {...legible}
+          >
+            {token.visible ? token.name : `${token.name} · oculto`}
+          </text>
+        )}
+      </g>
     </g>
   );
 });
