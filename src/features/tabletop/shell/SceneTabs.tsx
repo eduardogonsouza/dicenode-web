@@ -43,7 +43,9 @@ export function SceneTabs({
                 data-live={live || undefined}
               >
                 <span className={styles.number}>{sceneNumber(scenes, scene.id)}</span>
-                {scene.name}
+                <span className={styles.name} title={scene.name}>
+                  {scene.name}
+                </span>
                 {live && <span className={styles.liveMark}>no ar</span>}
               </Tabs.Tab>
             );

@@ -28,6 +28,13 @@
   scrollbar-width: none;
 }
 
+.name {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tab {
   position: relative;
   flex: none;
