@@ -1,6 +1,5 @@
 import { clamp } from "@/lib/schema";
-import { uniqueName } from "./geometry";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
+import { clampToWorld, uniqueName } from "./geometry";
 import { patchScene } from "./operations";
 import { tabletopObject, token as tokenSchema } from "./schema";
 import { getTabletopStackEntries } from "./stack";
@@ -21,10 +20,6 @@ export type EntityMove = EntityRef & Point;
 
 function idsOf(refs: EntityRef[], kind: EntityRef["kind"]) {
   return new Set(refs.filter((ref) => ref.kind === kind).map((ref) => ref.id));
-}
-
-function clampToWorld({ x, y }: Point): Point {
-  return { x: clamp(x, 0, WORLD_WIDTH), y: clamp(y, 0, WORLD_HEIGHT) };
 }
 
 export function moveEntities(

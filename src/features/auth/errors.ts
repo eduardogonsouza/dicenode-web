@@ -8,6 +8,8 @@ const AUTH_MESSAGES: Record<string, string> = {
   over_email_send_rate_limit:
     "Já enviamos um e-mail agora há pouco. Espere um minuto e peça de novo.",
   weak_password: "Use uma senha com pelo menos 12 caracteres, misturando letras e números.",
+  password_too_long:
+    "Senha longa demais. Use até 72 caracteres; letras com acento contam como dois.",
   same_password: "A nova senha precisa ser diferente da atual.",
   conflict: "Este e-mail já tem uma conta. Entre com ele ou recupere a senha.",
   bad_request: "Este link expirou ou já foi usado. Peça um novo.",

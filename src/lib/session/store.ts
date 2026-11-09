@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { readStored, removeStored, writeStored } from "@/lib/storage";
 import type { Session } from "@/types/session";
 import { sessionSchema } from "./schema";
 
@@ -6,29 +7,11 @@ const STORAGE_KEY = "dicenode-session";
 
 const listeners = new Set<() => void>();
 
-function readStored(): Session | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? sessionSchema.safeParse(JSON.parse(raw)) : null;
-    return parsed?.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
+function readSession(): Session | null {
+  return readStored(STORAGE_KEY, sessionSchema);
 }
 
-function writeStored(session: Session | null) {
-  try {
-    if (session) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    } else {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  } catch {
-    return;
-  }
-}
-
-let current = readStored();
+let current = readSession();
 
 function publish(next: Session | null) {
   current = next;
@@ -40,7 +23,7 @@ export function getSession(): Session | null {
 }
 
 export function reloadSession(): Session | null {
-  const stored = readStored();
+  const stored = readSession();
   if (stored?.refreshToken !== current?.refreshToken) {
     publish(stored);
   }
@@ -48,12 +31,12 @@ export function reloadSession(): Session | null {
 }
 
 export function saveSession(session: Session) {
-  writeStored(session);
+  writeStored(STORAGE_KEY, session);
   publish(session);
 }
 
 export function clearSession() {
-  writeStored(null);
+  removeStored(STORAGE_KEY);
   publish(null);
 }
 

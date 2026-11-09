@@ -42,6 +42,7 @@ function useCacheWriter() {
 export function useSaveCreature() {
   const cache = useCacheWriter();
   return useMutation({
+    scope: { id: "save-creature" },
     mutationFn: ({ id, draft }: { id: string; draft: CreatureDraft }) => updateCreature(id, draft),
     onSuccess: (creature) => cache.put(archiveKeys.creatures, creature),
   });
@@ -50,6 +51,7 @@ export function useSaveCreature() {
 export function useSaveToken() {
   const cache = useCacheWriter();
   return useMutation({
+    scope: { id: "save-token" },
     mutationFn: ({ id, draft }: { id: string; draft: TokenItemDraft }) =>
       updateTokenItem(id, draft),
     onSuccess: (token) => cache.put(archiveKeys.tokens, token),
@@ -59,6 +61,7 @@ export function useSaveToken() {
 export function useSaveObject() {
   const cache = useCacheWriter();
   return useMutation({
+    scope: { id: "save-object" },
     mutationFn: ({ id, draft }: { id: string; draft: ObjectItemDraft }) =>
       updateObjectItem(id, draft),
     onSuccess: (item) => cache.put(archiveKeys.objects, item),

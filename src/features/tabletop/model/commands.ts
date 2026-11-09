@@ -1,4 +1,3 @@
-import { diffTabletopChangeSet, sceneTabletopChangeSet } from "./changes";
 import { findScene, updateScene } from "./document";
 import type {
   Direction,
@@ -10,7 +9,6 @@ import type {
   ScenePatch,
   StructuralCommand,
   StructuralSceneChange,
-  TabletopChangeSet,
   TabletopDocument,
   TabletopScene,
   TokenEntity,
@@ -256,16 +254,6 @@ export function applyDocumentCommand(
         return strokes === scene.fog.strokes ? scene : { ...scene, fog: { ...scene.fog, strokes } };
       });
   }
-}
-
-export function changeSetForCommand(
-  before: TabletopDocument,
-  after: TabletopDocument,
-  command: ReversibleDocumentCommand,
-): TabletopChangeSet {
-  return command.kind === "structural"
-    ? diffTabletopChangeSet(before, after)
-    : sceneTabletopChangeSet(command.sceneId);
 }
 
 function sceneStructuralCost(scene: TabletopScene | null): number {

@@ -2,6 +2,9 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import type { RequestOptions } from "@/types/api";
 
+export const REQUEST_TIMEOUT_MS = 30_000;
+export const UPLOAD_TIMEOUT_MS = 120_000;
+
 const errorBody = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
@@ -35,7 +38,7 @@ export function apiUrl(path: string): string {
 export async function sendRequest<T>(
   path: string,
   schema: z.ZodType<T>,
-  { method = "GET", body, token, headers: extraHeaders }: RequestOptions = {},
+  { method = "GET", body, token, headers: extraHeaders, timeoutMs }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = { ...extraHeaders };
   const form = body instanceof FormData ? body : null;
@@ -52,6 +55,7 @@ export async function sendRequest<T>(
       method,
       headers,
       body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+      signal: AbortSignal.timeout(timeoutMs ?? (form ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS)),
     });
   } catch (error) {
     if (error instanceof ApiError) {

@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
-import { DICE_TYPES, DIE_SIDES, formatExpression, parseDiceExpression } from "@/features/dice/dice";
+import {
+  DICE_TYPES,
+  DIE_SIDES,
+  formatExpression,
+  formatModifier,
+  parseDiceExpression,
+} from "@/features/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, inputClass } from "@/components/PaperControls";
 import styles from "./Panel.module.css";
@@ -16,12 +22,7 @@ const MODES = [
 ] as const;
 
 function describe(roll: RollResult) {
-  const modifier =
-    roll.modifier === 0
-      ? ""
-      : roll.modifier > 0
-        ? ` +${roll.modifier}`
-        : ` −${Math.abs(roll.modifier)}`;
+  const modifier = roll.modifier === 0 ? "" : ` ${formatModifier(roll.modifier)}`;
   return `${roll.label ?? formatExpression(roll)}: ${roll.rolls.join(", ")}${modifier}`;
 }
 

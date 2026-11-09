@@ -1,0 +1,36 @@
+import type { z } from "zod";
+
+export function parseJson<T>(raw: string | null, schema: z.ZodType<T>): T | null {
+  if (raw === null) {
+    return null;
+  }
+  try {
+    return schema.safeParse(JSON.parse(raw)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readStored<T>(key: string, schema: z.ZodType<T>): T | null {
+  try {
+    return parseJson(localStorage.getItem(key), schema);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStored(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    return;
+  }
+}
+
+export function removeStored(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}

@@ -1,5 +1,6 @@
 import { Play, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
+import { z } from "zod";
 import { PaperCard } from "@/components/PaperCard";
 import {
   playEffect,
@@ -14,6 +15,8 @@ import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { ActionLink, Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+
+const audioUrl = z.url({ protocol: /^https?$/ });
 
 interface AudioPanelProps {
   scene: TabletopScene;
@@ -53,7 +56,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("url");
     const url = field instanceof HTMLInputElement ? field.value.trim() : "";
-    if (!/^https?:\/\//i.test(url)) {
+    if (!audioUrl.safeParse(url).success) {
       setError("Cole um endereço que comece com http:// ou https://.");
       return;
     }

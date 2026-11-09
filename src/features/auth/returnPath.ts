@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { parseJson, readStored, removeStored, writeStored } from "@/lib/storage";
+
 export const HOME_PATH = "/campanhas";
 
 const MAX_RETURN_PATH_LENGTH = 2_048;
@@ -6,6 +9,7 @@ const PENDING_INVITE_KEY = "dicenode-pending-invite";
 const PENDING_INVITE_MAX_AGE_MS = 24 * 60 * 60 * 1_000;
 const CLOCK_SKEW_MS = 60_000;
 const INVITE_TOKEN = /^[0-9a-f]{64}$/;
+const pendingInvite = z.object({ token: z.string().regex(INVITE_TOKEN), savedAt: z.number() });
 
 function decodes(candidate: string): string | null {
   try {
@@ -47,35 +51,25 @@ export function invitePath(token: string): string {
 }
 
 export function rememberPendingInvite(token: string, now = Date.now()) {
-  if (!INVITE_TOKEN.test(token)) {
-    return;
-  }
-  try {
-    window.localStorage.setItem(PENDING_INVITE_KEY, JSON.stringify({ token, savedAt: now }));
-  } catch {
-    return;
+  if (INVITE_TOKEN.test(token)) {
+    writeStored(PENDING_INVITE_KEY, { token, savedAt: now });
   }
 }
 
 export function forgetPendingInvite() {
-  try {
-    window.localStorage.removeItem(PENDING_INVITE_KEY);
-  } catch {
-    return;
-  }
+  removeStored(PENDING_INVITE_KEY);
 }
 
 export function readPendingInvite(raw: string | null, now = Date.now()): string | null {
-  try {
-    const { token, savedAt } = JSON.parse(raw ?? "null") ?? {};
-    const fresh =
-      typeof savedAt === "number" &&
-      savedAt <= now + CLOCK_SKEW_MS &&
-      now - savedAt < PENDING_INVITE_MAX_AGE_MS;
-    return fresh && typeof token === "string" && INVITE_TOKEN.test(token) ? token : null;
-  } catch {
-    return null;
-  }
+  return freshInvite(parseJson(raw, pendingInvite), now);
+}
+
+function freshInvite(pending: z.output<typeof pendingInvite> | null, now: number): string | null {
+  const fresh =
+    pending !== null &&
+    pending.savedAt <= now + CLOCK_SKEW_MS &&
+    now - pending.savedAt < PENDING_INVITE_MAX_AGE_MS;
+  return fresh ? pending.token : null;
 }
 
 export function readFromState(state: unknown): unknown {
@@ -87,11 +81,7 @@ export function hasPendingInvite(): boolean {
 }
 
 function storedPendingInvite(): string | null {
-  try {
-    return readPendingInvite(window.localStorage.getItem(PENDING_INVITE_KEY));
-  } catch {
-    return null;
-  }
+  return freshInvite(readStored(PENDING_INVITE_KEY, pendingInvite), Date.now());
 }
 
 export function returnPathAfterSignIn(requested: unknown): string {

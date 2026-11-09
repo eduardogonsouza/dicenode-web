@@ -10,7 +10,7 @@ export function normalizeRotation(value: number): number {
   return ((value % 360) + 360) % 360;
 }
 
-function clampToWorld({ x, y }: Point): Point {
+export function clampToWorld({ x, y }: Point): Point {
   return { x: clamp(x, 0, WORLD_WIDTH), y: clamp(y, 0, WORLD_HEIGHT) };
 }
 

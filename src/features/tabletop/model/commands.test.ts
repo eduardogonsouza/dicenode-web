@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { diffTabletopChangeSet } from "./changes";
 import {
   applyDocumentCommand,
-  changeSetForCommand,
   createAppendFogStrokeCommand,
   createPatchSceneCommand,
   createPatchTokenCommand,
@@ -86,7 +86,7 @@ describe("document commands", () => {
     const after = applyDocumentCommand(before, command);
     expect(activeScene(after).doors[0]?.open).toBe(true);
     expect(activeScene(after).fog.strokes).toEqual([reveal]);
-    expect(changeSetForCommand(before, after, command).changedSceneIds).toEqual(["a"]);
+    expect(diffTabletopChangeSet(before, after).changedSceneIds).toEqual(["a"]);
     expect(applyDocumentCommand(after, command, "backward")).toEqual(before);
   });
 
@@ -113,7 +113,7 @@ describe("document commands", () => {
 
     expect(applyDocumentCommand(before, command)).toEqual(after);
     expect(applyDocumentCommand(after, command, "backward")).toEqual(before);
-    expect(changeSetForCommand(after, before, command)).toEqual({
+    expect(diffTabletopChangeSet(after, before)).toEqual({
       changedSceneIds: [],
       removedSceneIds: [added.id],
       librariesChanged: false,
