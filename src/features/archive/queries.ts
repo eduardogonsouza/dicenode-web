@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { encodeImageFile } from "@/features/tabletop/editor/imageFiles";
+import { encodeImageFile, extensionOf } from "@/features/tabletop/editor/imageFiles";
 import { listCreatures, listObjectItems, listTokenItems, signAssets, uploadAsset } from "./api";
 
 const SIGN_MARGIN_SECONDS = 60;
@@ -45,6 +45,6 @@ export function useAssetUrls(assetIds: (string | null)[]) {
 
 export async function uploadImage(file: File, maxSize: number) {
   const image = await encodeImageFile(file, maxSize);
-  const asset = await uploadAsset(image.blob, `${image.name}.webp`);
+  const asset = await uploadAsset(image.blob, `${image.name}.${extensionOf(image.blob)}`);
   return { ...image, assetId: asset.id };
 }

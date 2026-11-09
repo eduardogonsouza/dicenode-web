@@ -1,5 +1,5 @@
 import { signAssets, uploadAsset } from "@/features/archive/api";
-import { toDataUrl } from "@/features/tabletop/editor/imageFiles";
+import { extensionOf, toDataUrl } from "@/features/tabletop/editor/imageFiles";
 import { collectImages, imageKey } from "@/features/tabletop/editor/images";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import type { TabletopDocument } from "@/types/tabletop";
@@ -26,7 +26,7 @@ async function assetIdFor(image: string, known: Map<string, string>, userId: str
   let id = known.get(key);
   if (!id) {
     const blob = await (await fetch(image)).blob();
-    id = (await uploadAsset(blob, `${key}.${blob.type.split("/")[1] ?? "png"}`)).id;
+    id = (await uploadAsset(blob, `${key}.${extensionOf(blob)}`)).id;
     known.set(key, id);
     writeKnownAssets(userId, known);
   }

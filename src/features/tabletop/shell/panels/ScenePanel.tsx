@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
-import { IMAGE_ACCEPT, MAP_SIZE, readImageFile } from "@/features/tabletop/editor/imageFiles";
+import { IMAGE_ACCEPT, readMapFile } from "@/features/tabletop/editor/imageFiles";
 import { patchScene, patchSceneSection } from "@/features/tabletop/model/operations";
 import { deleteScene, duplicateScene, moveScene } from "@/features/tabletop/model/scenes";
 import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
@@ -46,7 +46,7 @@ export function ScenePanel({ document, scene, edit }: ScenePanelProps) {
     }
     setLoading(true);
     try {
-      const map = await readImageFile(file, MAP_SIZE);
+      const map = await readMapFile(file);
       setMapError(null);
       section("background", { imageDataUrl: map.imageDataUrl, imageName: map.name });
     } catch (error) {

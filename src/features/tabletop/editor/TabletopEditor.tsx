@@ -78,7 +78,7 @@ import type {
 } from "@/types/tabletop";
 import { useSoundtrack } from "./audio";
 import { DocumentFileError, downloadDocument, readDocumentFile } from "./documentFiles";
-import { isImageFile, MAP_SIZE, readImageFile } from "./imageFiles";
+import { isImageFile, readMapFile } from "./imageFiles";
 import { chromeInsets, useCompactLayout, useDock, useWindowSize } from "./layout";
 import { useEditorShortcuts } from "./shortcuts";
 import { useEditorSnapshot } from "./store";
@@ -225,7 +225,7 @@ export function TabletopEditor({
       return;
     }
     try {
-      const map = await readImageFile(image, MAP_SIZE);
+      const map = await readMapFile(image);
       edit((current) =>
         patchSceneSection(current, scene.id, "background", {
           imageDataUrl: map.imageDataUrl,
