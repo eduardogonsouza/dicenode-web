@@ -1,12 +1,16 @@
 import { z } from "zod";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
+import { createId } from "@/lib/id";
 import type { TabletopChangeSet, TabletopDocument } from "@/types/tabletop";
+import { collectImages, collectPlaceholders, dehydrate, hydrate, imageKey } from "./images";
 
 const DATABASE_NAME = "dicenode";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const TABLETOPS = "tabletops";
 const SCENES = "scenes";
 const LIBRARIES = "libraries";
+const IMAGES = "images";
+const AUDIO = "audio";
 
 const tabletopRow = z.object({
   document: z.record(z.string(), z.unknown()).catch({}),
@@ -14,6 +18,11 @@ const tabletopRow = z.object({
 });
 const sceneRow = z.object({ id: z.string(), scene: z.unknown() });
 const librariesRow = z.object({ libraries: z.record(z.string(), z.unknown()).catch({}) });
+const imageRow = z.object({ key: z.string(), dataUrl: z.string() });
+const audioRow = z.object({ id: z.string(), blob: z.instanceof(Blob) });
+
+const keyByImage = new Map<string, string>();
+const storedKeys = new Set<string>();
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -35,11 +44,17 @@ function complete(transaction: IDBTransaction): Promise<void> {
 function openDatabase(): Promise<IDBDatabase> {
   connection ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const database = request.result;
-      database.createObjectStore(TABLETOPS, { keyPath: "scope" });
-      database.createObjectStore(SCENES, { keyPath: ["scope", "id"] });
-      database.createObjectStore(LIBRARIES, { keyPath: "scope" });
+      if (event.oldVersion < 1) {
+        database.createObjectStore(TABLETOPS, { keyPath: "scope" });
+        database.createObjectStore(SCENES, { keyPath: ["scope", "id"] });
+        database.createObjectStore(LIBRARIES, { keyPath: "scope" });
+      }
+      if (event.oldVersion < 2) {
+        database.createObjectStore(IMAGES, { keyPath: "key" });
+        database.createObjectStore(AUDIO, { keyPath: "id" });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -52,6 +67,37 @@ function openDatabase(): Promise<IDBDatabase> {
 
 function scopeRange(scope: string) {
   return IDBKeyRange.bound([scope], [scope, []]);
+}
+
+function remember(key: string, dataUrl: string) {
+  keyByImage.set(dataUrl, key);
+  storedKeys.add(key);
+}
+
+async function readImages(database: IDBDatabase, keys: string[]): Promise<Map<string, string>> {
+  if (keys.length === 0) {
+    return new Map();
+  }
+  const store = database.transaction(IMAGES, "readonly").objectStore(IMAGES);
+  const rows = await Promise.all(keys.map((key) => settle(store.get(key))));
+  const images = new Map<string, string>();
+  for (const row of rows) {
+    const parsed = imageRow.safeParse(row);
+    if (parsed.success) {
+      images.set(parsed.data.key, parsed.data.dataUrl);
+      remember(parsed.data.key, parsed.data.dataUrl);
+    }
+  }
+  return images;
+}
+
+export async function resolveImages(value: unknown): Promise<unknown> {
+  const keys = collectPlaceholders(value);
+  if (keys.length === 0) {
+    return value;
+  }
+  const images = await readImages(await openDatabase(), keys);
+  return hydrate(value, (key) => images.get(key));
 }
 
 export async function loadTabletop(scope: string): Promise<TabletopDocument | null> {
@@ -72,12 +118,24 @@ export async function loadTabletop(scope: string): Promise<TabletopDocument | nu
       return parsed.success ? [[parsed.data.id, parsed.data.scene] as const] : [];
     }),
   );
-  return normalizeTabletopDocument({
+  const stored = {
     ...row.data.document,
     ...librariesRow.safeParse(libraries).data?.libraries,
     scenes: row.data.sceneOrder.flatMap((sceneId) =>
       scenesById.has(sceneId) ? [scenesById.get(sceneId)] : [],
     ),
+  };
+  return normalizeTabletopDocument(await resolveImages(stored));
+}
+
+async function keyImages(value: unknown): Promise<void> {
+  const pending = collectImages(value).filter((dataUrl) => !keyByImage.has(dataUrl));
+  const keys = await Promise.all(pending.map(imageKey));
+  pending.forEach((dataUrl, index) => {
+    const key = keys[index];
+    if (key) {
+      keyByImage.set(dataUrl, key);
+    }
   });
 }
 
@@ -86,28 +144,52 @@ export async function saveTabletop(
   document: TabletopDocument,
   changes: TabletopChangeSet,
 ): Promise<void> {
-  const database = await openDatabase();
-  const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES], "readwrite");
   const { scenes, tokenLibrary, objectLibrary, audioLibrary, ...rest } = document;
-  transaction
-    .objectStore(TABLETOPS)
-    .put({ scope, document: rest, sceneOrder: scenes.map((scene) => scene.id) });
-  const sceneStore = transaction.objectStore(SCENES);
   const changed = new Set(changes.changedSceneIds);
-  for (const scene of scenes) {
-    if (changed.has(scene.id)) {
-      sceneStore.put({ scope, id: scene.id, scene });
-    }
-  }
-  for (const sceneId of changes.removedSceneIds) {
-    sceneStore.delete([scope, sceneId]);
-  }
-  if (changes.librariesChanged) {
-    transaction
-      .objectStore(LIBRARIES)
-      .put({ scope, libraries: { tokenLibrary, objectLibrary, audioLibrary } });
+  const rows = {
+    meta: { scope, document: rest, sceneOrder: scenes.map((scene) => scene.id) },
+    scenes: scenes
+      .filter((scene) => changed.has(scene.id))
+      .map((scene) => ({ scope, id: scene.id, scene })),
+    libraries: changes.librariesChanged
+      ? { scope, libraries: { tokenLibrary, objectLibrary, audioLibrary } }
+      : null,
+  };
+  await keyImages(rows);
+  const fresh = collectImages(rows).flatMap((dataUrl) => {
+    const key = keyByImage.get(dataUrl);
+    return key && !storedKeys.has(key) ? [{ key, dataUrl }] : [];
+  });
+  const stored = dehydrate(rows, (dataUrl) => keyByImage.get(dataUrl)) as typeof rows;
+
+  const database = await openDatabase();
+  const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES, IMAGES], "readwrite");
+  const imageStore = transaction.objectStore(IMAGES);
+  fresh.forEach((image) => imageStore.put(image));
+  transaction.objectStore(TABLETOPS).put(stored.meta);
+  const sceneStore = transaction.objectStore(SCENES);
+  stored.scenes.forEach((scene) => sceneStore.put(scene));
+  changes.removedSceneIds.forEach((sceneId) => sceneStore.delete([scope, sceneId]));
+  if (stored.libraries) {
+    transaction.objectStore(LIBRARIES).put(stored.libraries);
   }
   await complete(transaction);
+  fresh.forEach((image) => remember(image.key, image.dataUrl));
+}
+
+export async function storeAudio(blob: Blob): Promise<string> {
+  const database = await openDatabase();
+  const transaction = database.transaction(AUDIO, "readwrite");
+  const id = createId("audio-blob");
+  transaction.objectStore(AUDIO).put({ id, blob });
+  await complete(transaction);
+  return id;
+}
+
+export async function loadAudio(id: string): Promise<Blob | null> {
+  const database = await openDatabase();
+  const row = await settle(database.transaction(AUDIO, "readonly").objectStore(AUDIO).get(id));
+  return audioRow.safeParse(row).data?.blob ?? null;
 }
 
 function journalKey(scope: string) {
@@ -115,17 +197,21 @@ function journalKey(scope: string) {
 }
 
 export function writeJournal(scope: string, document: TabletopDocument): void {
+  const compact = dehydrate(document, (dataUrl) => {
+    const key = keyByImage.get(dataUrl);
+    return key && storedKeys.has(key) ? key : undefined;
+  });
   try {
-    localStorage.setItem(journalKey(scope), JSON.stringify(document));
+    localStorage.setItem(journalKey(scope), JSON.stringify(compact));
   } catch {
     return;
   }
 }
 
-export function readJournal(scope: string): TabletopDocument | null {
+export function readJournal(scope: string): unknown {
   try {
     const stored = localStorage.getItem(journalKey(scope));
-    return stored === null ? null : normalizeTabletopDocument(JSON.parse(stored));
+    return stored === null ? null : JSON.parse(stored);
   } catch {
     return null;
   }
