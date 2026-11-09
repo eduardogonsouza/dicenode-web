@@ -10,9 +10,11 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { z } from "zod";
 import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import { clamp } from "@/lib/schema";
+import { parseJson } from "@/lib/storage";
 import type { Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene } from "@/types/tabletop";
 import { DraftLayer } from "./DraftLayer";
@@ -33,6 +35,11 @@ import styles from "./Stage.module.css";
 const DRAG_THRESHOLD = 4;
 const LINE_HEIGHT = 40;
 export const LIBRARY_MIME = "application/x-dicenode-library";
+
+const libraryDropSchema: z.ZodType<LibraryDrop> = z.object({
+  kind: z.enum(["token", "object"]),
+  id: z.string(),
+});
 
 interface BoardProps {
   scene: TabletopScene;
@@ -100,22 +107,7 @@ function entityTarget(target: EventTarget): EntityRef | null {
 }
 
 function readLibraryDrop(event: DragEvent): LibraryDrop | null {
-  try {
-    const parsed: unknown = JSON.parse(event.dataTransfer.getData(LIBRARY_MIME));
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      "kind" in parsed &&
-      "id" in parsed &&
-      (parsed.kind === "token" || parsed.kind === "object") &&
-      typeof parsed.id === "string"
-    ) {
-      return { kind: parsed.kind, id: parsed.id };
-    }
-  } catch {
-    return null;
-  }
-  return null;
+  return parseJson(event.dataTransfer.getData(LIBRARY_MIME), libraryDropSchema);
 }
 
 function useSpaceHeld() {

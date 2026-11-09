@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { z } from "zod";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { createId } from "@/lib/id";
+import { readStored, removeStored, writeStored } from "@/lib/storage";
 import type { TabletopChangeSet, TabletopDocument } from "@/types/tabletop";
 import { collectImages, collectPlaceholders, dehydrate, hydrate, imageKey } from "./images";
 
@@ -190,26 +191,13 @@ export function writeJournal(scope: string, document: TabletopDocument): void {
     const key = keyByImage.get(dataUrl);
     return key && storedKeys.has(key) ? key : undefined;
   });
-  try {
-    localStorage.setItem(journalKey(scope), JSON.stringify(compact));
-  } catch {
-    return;
-  }
+  writeStored(journalKey(scope), compact);
 }
 
 export function readJournal(scope: string): unknown {
-  try {
-    const stored = localStorage.getItem(journalKey(scope));
-    return stored === null ? null : JSON.parse(stored);
-  } catch {
-    return null;
-  }
+  return readStored(journalKey(scope), z.unknown());
 }
 
 export function clearJournal(scope: string): void {
-  try {
-    localStorage.removeItem(journalKey(scope));
-  } catch {
-    return;
-  }
+  removeStored(journalKey(scope));
 }
