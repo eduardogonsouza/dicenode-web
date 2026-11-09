@@ -1,26 +1,33 @@
-import { useId, type ReactNode } from "react";
+import { memo, useId, type ReactNode, type Ref } from "react";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import type { Audience } from "@/types/editor";
 import type { TabletopScene } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
 import { FogLayer } from "./FogLayer";
 import { MarkLayer } from "./MarkLayer";
-import { OFF_WORLD_REACH, RULER_SIZE, Rulers } from "./Rulers";
+import { Rulers } from "./Rulers";
 import { TokenMark } from "./TokenMark";
+import { OFF_WORLD_REACH, RULER_SIZE } from "./viewport";
 
-interface SceneCanvasProps {
+interface SceneLayersProps {
+  scene: TabletopScene;
+  audience: Audience;
+  plan?: ReactNode;
+  rulers: boolean;
+  selectedTokenId: string | null;
+  onSelectToken?: (tokenId: string | null) => void;
+}
+
+interface SceneCanvasProps extends Partial<SceneLayersProps> {
   scene: TabletopScene;
   audience: Audience;
   label: string;
-  plan?: ReactNode;
-  rulers?: boolean;
-  selectedTokenId?: string | null;
-  onSelectToken?: (tokenId: string | null) => void;
+  overlay?: ReactNode;
   framing?: string;
   cover?: boolean;
   className?: string;
+  ref?: Ref<SVGSVGElement>;
 }
-
 function OffWorld({ gridId, gridOpacity }: { gridId: string; gridOpacity: number }) {
   const reach = {
     x: -OFF_WORLD_REACH,
@@ -41,18 +48,14 @@ function viewBox(rulers: boolean) {
   return `${-margin} ${-margin} ${WORLD_WIDTH + margin} ${WORLD_HEIGHT + margin}`;
 }
 
-export function SceneCanvas({
+const SceneLayers = memo(function SceneLayers({
   scene,
   audience,
-  label,
   plan,
-  rulers = false,
-  selectedTokenId = null,
+  rulers,
+  selectedTokenId,
   onSelectToken,
-  framing,
-  cover = false,
-  className,
-}: SceneCanvasProps) {
+}: SceneLayersProps) {
   const prefix = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const ids = {
     glow: `${prefix}-glow`,
@@ -81,14 +84,7 @@ export function SceneCanvas({
   const cell = scene.grid.size;
 
   return (
-    <svg
-      className={className}
-      viewBox={framing ?? viewBox(rulers)}
-      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
-      role="group"
-      aria-label={label}
-      onClick={onSelectToken && (() => onSelectToken(null))}
-    >
+    <>
       <defs>
         <radialGradient id={ids.glow} cx="50%" cy="40%" r="75%">
           <stop offset="0%" stopColor={canvasTheme.boardGlow} />
@@ -138,6 +134,42 @@ export function SceneCanvas({
       />
       <FogLayer fog={scene.fog} audience={audience} maskId={ids.fog} grainId={ids.grain} />
       {hiddenTokens.map(renderToken)}
+    </>
+  );
+});
+
+export function SceneCanvas({
+  scene,
+  audience,
+  label,
+  plan,
+  rulers = false,
+  selectedTokenId = null,
+  onSelectToken,
+  overlay,
+  framing,
+  cover = false,
+  className,
+  ref,
+}: SceneCanvasProps) {
+  return (
+    <svg
+      ref={ref}
+      className={className}
+      viewBox={framing ?? viewBox(rulers)}
+      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
+      role="group"
+      aria-label={label}
+    >
+      <SceneLayers
+        scene={scene}
+        audience={audience}
+        plan={plan}
+        rulers={rulers}
+        selectedTokenId={selectedTokenId}
+        onSelectToken={onSelectToken}
+      />
+      {overlay}
     </svg>
   );
 }

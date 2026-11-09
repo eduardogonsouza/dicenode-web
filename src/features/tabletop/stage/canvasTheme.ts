@@ -13,9 +13,19 @@ export const canvasTheme = {
   fogMaster: "#0e1316",
   fogPlayers: "#05080a",
   fogMasterOpacity: 0.78,
+  template: "#9fb4cc",
+  measure: "#e9e3cf",
 } as const;
 
 export const canvasFonts = {
   type: "'Courier Prime', 'Courier New', monospace",
   stencil: "'Saira Stencil One', sans-serif",
 } as const;
+
+export const waxColors = [
+  { name: "Giz", value: "#e9e3cf" },
+  { name: "Cera vermelha", value: "#e06a52" },
+  { name: "Cera amarela", value: "#e0b04a" },
+  { name: "Cera verde", value: "#7fb79a" },
+  { name: "Cera azul", value: "#8fa9d9" },
+] as const;

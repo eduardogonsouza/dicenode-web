@@ -2,7 +2,6 @@ import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { canvasTheme } from "@/features/tabletop/stage/canvasTheme";
 import type { Point, TabletopDocument } from "@/types/tabletop";
 
-export const DEMO_CAMPAIGN = "O Segredo na Ilha";
 export const DEMO_MANSION_SCENE_ID = "scene-mansao";
 export const DEMO_SELECTED_TOKEN_ID = "token-agatha";
 

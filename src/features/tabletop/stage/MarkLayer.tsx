@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { AreaTemplate, DoorMarker, DrawStroke } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
 import { conePoints, distance, polylinePoints } from "./shapes";
@@ -9,7 +10,7 @@ interface MarkLayerProps {
   waxFilter: string;
 }
 
-function TemplateShape({ template }: { template: AreaTemplate }) {
+export function TemplateShape({ template }: { template: AreaTemplate }) {
   const [origin, target] = template.points;
   const radius = distance(origin, target);
   const paint = {
@@ -66,7 +67,12 @@ function Door({ door }: { door: DoorMarker }) {
   );
 }
 
-export function MarkLayer({ drawings, templates, doors, waxFilter }: MarkLayerProps) {
+export const MarkLayer = memo(function MarkLayer({
+  drawings,
+  templates,
+  doors,
+  waxFilter,
+}: MarkLayerProps) {
   return (
     <g aria-hidden="true" pointerEvents="none">
       <g filter={`url(#${waxFilter})`} strokeLinecap="round" strokeLinejoin="round">
@@ -89,4 +95,4 @@ export function MarkLayer({ drawings, templates, doors, waxFilter }: MarkLayerPr
       ))}
     </g>
   );
-}
+});

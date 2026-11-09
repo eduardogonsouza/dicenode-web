@@ -25,9 +25,10 @@ export const router = createBrowserRouter([
   {
     path: "/guest",
     HydrateFallback: () => null,
-    lazy: async () => ({
-      Component: (await import("@/features/tabletop/shell/TabletopShell")).TabletopShell,
-    }),
+    lazy: async () => {
+      const page = await import("@/features/tabletop/editor/GuestTabletopPage");
+      return { loader: page.loadGuestTabletop, Component: page.GuestTabletopPage };
+    },
   },
   {
     element: <RequireRemote />,

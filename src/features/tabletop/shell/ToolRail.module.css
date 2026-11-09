@@ -1,10 +1,16 @@
 .rail {
-  grid-area: rail;
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--bar) + var(--edge));
+  left: var(--edge);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding-top: 46px;
+  gap: 6px;
+  padding: 6px;
+  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
+  border: 1px solid var(--color-desk-line);
+  box-shadow: var(--shadow-card);
 }
 
 .tool {
@@ -61,13 +67,14 @@
 
 @media (max-width: 760px) {
   .rail {
+    top: auto;
+    right: var(--edge);
+    bottom: var(--edge);
     flex-direction: row;
     justify-content: space-between;
     gap: 4px;
-    padding: 7px 10px;
+    padding: 6px 8px;
     overflow-x: auto;
-    border-top: 1px solid var(--color-desk-line);
-    background: var(--color-desk-deep);
   }
 
   .tool {

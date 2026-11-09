@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import type { Audience } from "@/types/editor";
 import type { FogStroke, SceneFog } from "@/types/tabletop";
@@ -11,7 +12,7 @@ interface FogLayerProps {
   grainId: string;
 }
 
-function FogShape({ stroke, color }: { stroke: FogStroke; color: string }) {
+export function FogShape({ stroke, color }: { stroke: FogStroke; color: string }) {
   if (stroke.shape === "brush") {
     const [only] = stroke.points;
     if (stroke.points.length === 1 && only) {
@@ -77,7 +78,7 @@ function HiddenAreaEdges({ strokes }: { strokes: FogStroke[] }) {
   );
 }
 
-export function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
+export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
   if (!fog.baseHidden && fog.strokes.length === 0) {
     return null;
   }
@@ -107,4 +108,4 @@ export function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
       {!forPlayers && <HiddenAreaEdges strokes={fog.strokes} />}
     </g>
   );
-}
+});
