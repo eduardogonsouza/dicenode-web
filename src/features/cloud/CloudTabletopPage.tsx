@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import { CreatureDossier } from "@/features/archive/CreatureDossier";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
 import forms from "@/features/auth/components/forms.module.css";
-import { useCampaigns } from "@/features/campaigns/queries";
+import { useCampaigns, useMembers } from "@/features/campaigns/queries";
+import { useCampaignCharacters } from "@/features/characters/queries";
 import { useTabletopSession } from "@/features/tabletop/editor/session";
 import { TabletopEditor } from "@/features/tabletop/editor/TabletopEditor";
 import { ApiError } from "@/lib/api/http";
@@ -11,10 +12,11 @@ import { describeError } from "@/lib/api/describeError";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { useAccountLibrary } from "./accountLibrary";
 import { getCloudTabletop, getSnapshot, putSnapshot } from "./api";
-import { MissingAssetsError, prepareSnapshot, resolveSnapshot } from "./assets";
+import { knownAssetId, MissingAssetsError, prepareSnapshot, resolveSnapshot } from "./assets";
 import { ConflictBanner } from "./ConflictBanner";
 import { writeSyncMemory } from "./memory";
-import { blankTabletop, cloudScope, loadCloudTabletop } from "./opening";
+import { cloudScope } from "@/features/live/scopes";
+import { blankTabletop, loadCloudTabletop } from "./opening";
 import { createCloudSync } from "./sync";
 
 export { loadCloudTabletop };
@@ -39,6 +41,26 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     (_before, after) => sync.markDirty(after),
   );
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
+  const revision = useSyncExternalStore(sync.subscribe, sync.getRevision);
+  const members = useMembers(data.campaignId ?? "");
+  const characters = useCampaignCharacters(data.campaignId);
+  const live = useMemo(
+    () => ({
+      target: { scope: cloudScope(data.tabletopId), tabletopId: data.tabletopId },
+      playersPath: `/mesa/${data.tabletopId}/jogadores`,
+      owners: (members.data ?? []).map((member) => ({
+        id: member.userId,
+        name: member.displayName ?? "Membro sem nome",
+        sheets: (characters.data ?? [])
+          .filter((character) => character.ownerId === member.userId)
+          .map((character) => ({ id: character.id, name: character.name })),
+      })),
+      assetIdOf: knownAssetId,
+      assetVersion: revision,
+      onMissingAssets: () => void sync.sync(),
+    }),
+    [data.tabletopId, members.data, characters.data, revision, sync],
+  );
   const account = useAccountLibrary();
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);
@@ -87,6 +109,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       }
       account={account}
       renderDossier={(context) => <CreatureDossier {...context} />}
+      live={live}
     />
   );
 }

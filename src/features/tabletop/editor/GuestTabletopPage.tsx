@@ -7,7 +7,12 @@ import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { loadLocalTabletop, useTabletopSession } from "./session";
 import { TabletopEditor } from "./TabletopEditor";
 
-const GUEST_SCOPE = "guest";
+import { GUEST_SCOPE } from "@/features/live/scopes";
+
+const GUEST_LIVE = {
+  target: { scope: GUEST_SCOPE, tabletopId: null },
+  playersPath: "/guest/jogadores",
+};
 const FIRST_SCENE_ID = "scene-guest-1";
 
 function createGuestDocument() {
@@ -35,6 +40,7 @@ export function GuestTabletopPage() {
         saveStatus={saveStatus}
         subtitle="sem conta, só neste navegador"
         createBlankDocument={createGuestDocument}
+        live={GUEST_LIVE}
         menuExtras={
           canUpload ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []
         }

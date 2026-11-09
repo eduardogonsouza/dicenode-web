@@ -12,13 +12,14 @@ import { applyDamage, duplicateToken, removeEntities } from "@/features/tabletop
 import { MAX_TOKEN_CONDITIONS, MAX_TOKEN_HP } from "@/features/tabletop/model/limits";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import { createId } from "@/lib/id";
-import type { ResourcePool } from "@/types/editor";
+import type { ResourcePool, TokenOwner } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   ActionLink,
   Choice,
   ColorRow,
   NumberInput,
+  Row,
   Swatch,
   SwitchRow,
   TextInput,
@@ -35,6 +36,7 @@ interface TokenInspectorProps {
   edit: EditDocument;
   onDeselect: () => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  owners?: TokenOwner[];
 }
 
 interface PoolRowProps {
@@ -106,6 +108,7 @@ export function TokenInspector({
   edit,
   onDeselect,
   onAddToInitiative,
+  owners,
 }: TokenInspectorProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -113,6 +116,7 @@ export function TokenInspector({
   const patch = (values: Partial<TokenEntity>) =>
     edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
   const conditions = token.conditions ?? [];
+  const ownerSheets = owners?.find((owner) => owner.id === token.ownerId)?.sheets ?? [];
 
   const addCondition = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -186,6 +190,55 @@ export function TokenInspector({
             onChange={(hidden) => patch({ hpHiddenFromPlayers: hidden ? true : undefined })}
           />
         </section>
+
+        {owners && (
+          <section className={styles.section} aria-label="Jogador">
+            <h3 className={styles.sectionTitle}>Jogador</h3>
+            <Row label="Controlado por">
+              {(id) => (
+                <select
+                  id={id}
+                  className={inputClass}
+                  value={token.ownerId ?? ""}
+                  onChange={(event) =>
+                    patch({
+                      ownerId: event.currentTarget.value || undefined,
+                      characterId: undefined,
+                    })
+                  }
+                >
+                  <option value="">Ninguém</option>
+                  {owners.map((owner) => (
+                    <option key={owner.id} value={owner.id}>
+                      {owner.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Row>
+            {ownerSheets.length > 0 && (
+              <Row label="Ficha">
+                {(id) => (
+                  <select
+                    id={id}
+                    className={inputClass}
+                    value={token.characterId ?? ""}
+                    onChange={(event) =>
+                      patch({ characterId: event.currentTarget.value || undefined })
+                    }
+                  >
+                    <option value="">A primeira do jogador</option>
+                    {ownerSheets.map((sheet) => (
+                      <option key={sheet.id} value={sheet.id}>
+                        {sheet.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Row>
+            )}
+          </section>
+        )}
 
         <section className={styles.section} aria-label="Condições">
           <h3 className={styles.sectionTitle}>Condições</h3>

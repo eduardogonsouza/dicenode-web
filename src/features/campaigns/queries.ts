@@ -39,6 +39,7 @@ export function useMembers(campaignId: string) {
   return useQuery({
     queryKey: queryKeys.members(campaignId),
     queryFn: () => listMembers(campaignId),
+    enabled: campaignId !== "",
   });
 }
 

@@ -1,6 +1,7 @@
 import type { createEditorStore } from "@/features/tabletop/editor/store";
 import type { SyncStatus } from "./cloud";
 import type { RollRequest } from "./dice";
+import type { LiveTarget } from "./live";
 import type {
   AreaTemplate,
   EntityKind,
@@ -78,6 +79,26 @@ export interface AccountLibrary {
 export interface CloudControls {
   status: SyncStatus;
   onSyncNow: () => void;
+}
+
+export interface TokenSheet {
+  id: string;
+  name: string;
+}
+
+export interface TokenOwner {
+  id: string;
+  name: string;
+  sheets: TokenSheet[];
+}
+
+export interface LiveHost {
+  target: LiveTarget;
+  playersPath: string;
+  owners?: TokenOwner[];
+  assetIdOf?: (image: string) => string | undefined;
+  assetVersion?: number;
+  onMissingAssets?: () => void;
 }
 
 export interface MenuExtra {

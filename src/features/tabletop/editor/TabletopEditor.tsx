@@ -38,6 +38,10 @@ import { InspectorPanel } from "@/features/tabletop/shell/panels/InspectorPanel"
 import { LayersPanel } from "@/features/tabletop/shell/panels/LayersPanel";
 import { LibraryPanel } from "@/features/tabletop/shell/panels/LibraryPanel";
 import { ScenePanel } from "@/features/tabletop/shell/panels/ScenePanel";
+import { LiveConsole } from "@/features/live/LiveConsole";
+import { PointerMarks } from "@/features/live/PointerMarks";
+import { acceptMoveRequest } from "@/features/live/projection";
+import { useLiveBroadcaster } from "@/features/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/features/tabletop/shell/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/features/tabletop/shell/SceneTabs";
 import { ShortcutsDialog } from "@/features/tabletop/shell/ShortcutsDialog";
@@ -61,6 +65,7 @@ import type {
   EditorAction,
   EditorStore,
   LibraryDrop,
+  LiveHost,
   MenuExtra,
   SaveStatus,
   ToolId,
@@ -94,6 +99,7 @@ interface TabletopEditorProps {
   menuExtras?: MenuExtra[];
   account?: AccountLibrary;
   renderDossier?: (context: DossierContext) => ReactNode;
+  live: LiveHost;
 }
 
 type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
@@ -122,6 +128,7 @@ export function TabletopEditor({
   menuExtras = [],
   account,
   renderDossier,
+  live,
 }: TabletopEditorProps) {
   const { document, canUndo, canRedo } = useEditorSnapshot(store);
   const [tool, setTool] = useState<ToolId>("select");
@@ -141,6 +148,19 @@ export function TabletopEditor({
     [windowSize.width, windowSize.height, compact, dock.anyOpen],
   );
   const viewport = chosenViewport ?? home;
+  const broadcast = useLiveBroadcaster({
+    target: live.target,
+    document,
+    viewport,
+    assetIdOf: live.assetIdOf,
+    assetVersion: live.assetVersion,
+    onMissingAssets: live.onMissingAssets,
+    onMoveRequest: (request, from, allowed) => {
+      if (request.final) {
+        store.execute(acceptMoveRequest(store.getSnapshot().document, request, from, allowed));
+      }
+    },
+  });
 
   const scene = activeScene(document);
   const liveScene = playerScene(document);
@@ -421,6 +441,7 @@ export function TabletopEditor({
           edit={edit}
           onSelect={setSelection}
           onAddToInitiative={addToInitiative}
+          owners={live.owners}
         />
       ),
     },
@@ -483,11 +504,22 @@ export function TabletopEditor({
       id: "monitor",
       ...PANELS.monitor,
       content: (
-        <PlayerMonitor
-          scene={liveScene}
-          number={sceneNumber(document.scenes, liveScene.id)}
-          objectImages={objectImages}
-        />
+        <>
+          <PlayerMonitor
+            scene={liveScene}
+            number={sceneNumber(document.scenes, liveScene.id)}
+            objectImages={objectImages}
+            overlay={<PointerMarks pointers={broadcast.pointers} />}
+          />
+          <LiveConsole
+            status={broadcast.status}
+            players={broadcast.players}
+            settings={broadcast.settings}
+            playersPath={live.playersPath}
+            remote={live.target.tabletopId !== null}
+            onSettings={broadcast.updateSettings}
+          />
+        </>
       ),
     },
   ];
@@ -532,6 +564,7 @@ export function TabletopEditor({
             onDropFiles={(files) => void dropFiles(files)}
             onDropLibrary={placeFromLibrary}
             onGoLive={goLive}
+            onPreview={broadcast.preview}
             options={
               <ToolOptions
                 tool={tool}
