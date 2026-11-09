@@ -4,7 +4,12 @@ import { OAuthCallbackPage } from "@/features/auth/pages/OAuthCallbackPage";
 import { SignUpPage } from "@/features/auth/pages/SignUpPage";
 import { UpdatePasswordPage } from "@/features/auth/pages/UpdatePasswordPage";
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
+import { ArchivePage } from "@/features/archive/ArchivePage";
 import { CampaignsPage } from "@/features/campaigns/CampaignsPage";
+import { CatalogPage } from "@/features/catalog/CatalogPage";
+import { CharacterSheetPage } from "@/features/characters/CharacterSheetPage";
+import { CharactersPage } from "@/features/characters/CharactersPage";
+import { WizardPage } from "@/features/characters/WizardPage";
 import { InvitePage } from "@/features/invites/InvitePage";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
@@ -12,6 +17,8 @@ import { AppShell } from "@/features/shell/AppShell";
 import { TrashPage } from "@/features/trash/TrashPage";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage } from "./NotFoundPage";
+
+const WIDE = { wide: true };
 
 export const router = createBrowserRouter([
   {
@@ -55,6 +62,20 @@ export const router = createBrowserRouter([
         children: [
           { path: "/campanhas", element: <CampaignsPage /> },
           { path: "/campanhas/:campaignId", element: <CampaignsPage /> },
+          { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
+          { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
+          {
+            path: "/arquivo/objetos/:entryKey",
+            element: <ArchivePage view="objects" />,
+            handle: WIDE,
+          },
+          { path: "/arquivo/:entryKey", element: <ArchivePage view="creatures" />, handle: WIDE },
+          { path: "/fichas", element: <CharactersPage />, handle: WIDE },
+          { path: "/fichas/nova", element: <WizardPage /> },
+          { path: "/fichas/:characterId", element: <CharacterSheetPage />, handle: WIDE },
+          { path: "/catalogo", element: <CatalogPage />, handle: WIDE },
+          { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
+          { path: "/catalogo/:kindPath/:slug", element: <CatalogPage />, handle: WIDE },
           { path: "/lixeira", element: <TrashPage /> },
           { path: "/configuracoes", element: <SettingsPage /> },
         ],
