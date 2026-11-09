@@ -31,6 +31,12 @@ colors:
   chalk: "#e9e3cf"
   chalk-dim: "#a9a593"
   wax-red: "#e06a52"
+  element-real: "#a3b2c9"
+  element-sangue: "#e0374a"
+  element-morte: "#8d8d8d"
+  element-conhecimento: "#e9ad4f"
+  element-energia: "#7b4fe0"
+  element-medo: "#3aa76d"
 typography:
   display:
     fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
@@ -73,6 +79,16 @@ typography:
     fontSize: "18px"
     fontWeight: 800
     lineHeight: "26px"
+  sheet-name:
+    fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
+    fontSize: "30px"
+    fontWeight: 800
+    lineHeight: 1.15
+  numeral-big:
+    fontFamily: "Saira Stencil One, Libre Franklin Variable, sans-serif"
+    fontSize: "40px"
+    fontWeight: 400
+    lineHeight: 1
   body:
     fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
     fontSize: "14px"
@@ -238,6 +254,57 @@ components:
     textColor: "{colors.manila-text}"
     rounded: "{rounded.none}"
     padding: "12px 16px"
+  segmented-tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.manila}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "8px 13px"
+  segmented-tab-current:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+  creature-pin:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "7px 7px 6px"
+    width: "116px"
+  book-page:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "24px 28px 26px"
+  roll-readout:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.numeral-big}"
+    rounded: "{rounded.none}"
+  agent-band:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+    typography: "{typography.sheet-name}"
+    rounded: "{rounded.none}"
+    padding: "16px 22px"
+  vital-button:
+    backgroundColor: "{colors.paper-field}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    height: "34px"
+  vital-button-hover:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+  wizard-step:
+    backgroundColor: "{colors.folder}"
+    textColor: "{colors.manila-text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.tab}"
+    padding: "9px 15px 8px"
+  wizard-step-current:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+  list-entry-current:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
 ---
 
 # Design System: DiceNode
@@ -248,7 +315,7 @@ components:
 
 A mesa é um caso aberto sobre uma mesa de tampo grafite. Em volta fica o tampo grafite (desk); o mapa é uma prancheta de plotagem escura que ocupa a tela inteira, com réguas, grade fina e marcas de lápis de cera; as fichas e listas são cartões de papel pautado escritos à máquina. Tudo que o mestre toca tem um objeto físico de escritório por trás, e o sistema recusa o editor genérico de painéis cinza flutuando sobre um canvas preto.
 
-A densidade do editor é de instrumento de trabalho, e a prancheta é a tela inteira: a barra superior de 54px, a bandeja de ferramentas, as abas de cena (de pasta manila, penduradas na barra), a bandeja de painéis à direita, os painéis abertos e a tira de opções da ferramenta flutuam sobre o mapa, e todo painel fecha para o mapa ficar inteiro. Cantos retos ou quase retos, profundidade por material (tampo, pasta, papel) e sombra longa e difusa, não por brilho ou vidro. A única cor que grita é o vermelho de carimbo, e ela tem um único significado: no ar. A área logada (campanhas, lixeira, configurações, convite) é o arquivo em volta da mesa: uma barra de 60px e uma coluna de até 1040px, com as campanhas como pastas numa gaveta de fichário e o resto em folhas pautadas sobre o tampo.
+A densidade do editor é de instrumento de trabalho, e a prancheta é a tela inteira: a barra superior de 54px, a bandeja de ferramentas, as abas de cena (de pasta manila, penduradas na barra), a bandeja de painéis à direita, os painéis abertos e a tira de opções da ferramenta flutuam sobre o mapa, e todo painel fecha para o mapa ficar inteiro. Cantos retos ou quase retos, profundidade por material (tampo, pasta, papel) e sombra longa e difusa, não por brilho ou vidro. A única cor que grita é o vermelho de carimbo, e ela tem um único significado: no ar. A área logada (campanhas, arquivo, fichas, catálogo, lixeira, configurações, convite) é o arquivo em volta da mesa: uma barra de 60px e uma coluna de até 1040px (1440px nas telas de trabalho), com as campanhas como pastas numa gaveta de fichário, as criaturas como retratos presos num mural ao lado do livro aberto, a ficha do agente como cartões de papel arrumados no tampo e o resto em folhas pautadas sobre o tampo.
 
 Tema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aqui é um grafite neutro, e o calor vem da pasta manila e do papel. Idioma da interface: pt-BR.
 
@@ -258,7 +325,7 @@ Tema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aq
 - Três vozes tipográficas com papéis fixos: máquina de escrever (UI e dados), estêncil (numerais), Franklin (corpo e nomes).
 - Vermelho de carimbo reservado a "no ar"; vermelho de cera reservado à ameaça no mapa.
 - O selo de arquivo (anel duplo com d20) como marca, desenhado em traço, nunca preenchido.
-- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada; puxar a pasta na gaveta de campanhas.
+- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada; puxar a pasta na gaveta de campanhas; a página da criatura aberta ao lado do mural no arquivo; o resultado da rolagem na ficha do agente.
 
 ## Colors
 
@@ -266,7 +333,7 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 ### Primary
 
-- **Vermelho de Carimbo** (stamp, com stamp-light, stamp-bright e stamp-ink): significa exclusivamente "no ar", o que os jogadores veem agora. Aparece na barra de 3px sob a aba da cena ao vivo e na marca "no ar" dentro dela (stamp-ink sobre a aba manila ativa, stamp-bright sobre aba inativa) e no botão "Pôr no ar" (contorno; preenchido quando a cena ativa já está no ar). Na área logada nada está no ar, e o carimbo não aparece.
+- **Vermelho de Carimbo** (stamp, com stamp-light, stamp-bright e stamp-ink): significa exclusivamente "no ar", o que os jogadores veem agora. Aparece na barra de 3px sob a aba da cena ao vivo e na marca "no ar" dentro dela (stamp-ink sobre a aba manila ativa, stamp-bright sobre aba inativa) e no botão "Pôr no ar" (contorno; preenchido quando a cena ativa já está no ar). Na área logada nada está no ar, e o carimbo não aparece, inclusive no Arquivo, nas Fichas e no Catálogo.
 
 ### Secondary
 
@@ -276,6 +343,7 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 - **Giz** (chalk, chalk-dim): marca clara sobre a prancheta: agentes, portas fechadas, seleção tracejada, títulos do estado vazio. chalk-dim é o giz apagado: rótulos de token, portas abertas, borda da névoa.
 - **Cera Vermelha** (wax-red): a tinta do inimigo e da ameaça no mapa. Distinta do carimbo, mais clara e mais alaranjada; nunca sai da prancheta.
+- **Cores de Elemento** (element-real, element-sangue, element-morte, element-conhecimento, element-energia, element-medo): os seis elementos de Ordem Paranormal, definidos em `features/ordem/skills.ts` (`elements`, `elementColor`), não em `tokens.css`. Marcam só o elemento: a bolinha de 9px e o rótulo do grupo no mural do arquivo, o anel do retrato (giz quando a criatura não tem elemento) e o rótulo do ritual na ficha do agente.
 
 ### Neutral
 
@@ -297,6 +365,8 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 **The Canvas Palette Rule.** As cores da prancheta vivem em `canvasTheme.ts` (prancheta, réguas, giz, névoa, contorno de legibilidade) e o palco é SVG: os mesmos valores servem à prancheta do editor, ao monitor dos jogadores e às figuras da entrada; não espalhe hex de canvas pelos componentes.
 
+**The Element Marks Only Rule.** A cor de um elemento só marca o elemento (e, por ele, os rituais): bolinha, rótulo do grupo, anel do retrato, rótulo do ritual. Nunca fundo, botão, título, estado ou seleção. element-sangue é um elemento, não o carimbo nem a cera.
+
 ## Typography
 
 **Display Font:** Libre Franklin Variable 800 (com Libre Franklin, system-ui)
@@ -313,13 +383,15 @@ Todas auto-hospedadas via @fontsource em `main.tsx`; nenhuma fonte de sistema fa
 - **Display** (Franklin 800, clamp(38px, 4.4vw, 64px), 1.04, -0.02em, `text-wrap: balance`): só o título da entrada, em paper sobre a mesa escurecida.
 - **Headline** (Franklin 800, clamp(28px, 3vw, 40px), 1.1, -0.015em): títulos das seções da entrada. O cartão de fechamento usa Franklin 800 30px na altura de duas pautas (52px).
 - **Wordmark** (Franklin 800, 15px, 1, 0.02em): o "DiceNode" do logo; o tamanho vem do contexto (18px na barra da entrada, 15px na ficha, na barra do editor e no rodapé).
-- **Numeral** (Saira Stencil One 400, 14–15px na UI, 28 unidades no mapa, 22px no título do estado vazio): números de cena, números de token, pontuações de iniciativa.
+- **Numeral** (Saira Stencil One 400, 14–15px na UI, 28 unidades no mapa, 22px no título do estado vazio): números de cena, números de token, pontuações de iniciativa, VD no mural (12px), contagem do grupo (13px), "NEX x%" no catálogo (14px), totais de perícia (16px).
+- **Numeral grande** (Saira Stencil One 400, linha 1): os números que uma ficha existe para mostrar: dado da rolagem (18px), campos de estatística da criatura (22px), total da rolagem (34px), NEX no cartão da lista e "pontos sobrando" (30px), atributos (36px), NEX na faixa do agente (38px; 30px no celular), vitais (40px, com o máximo a 20px em ink-soft).
 - **Page Title** (Franklin 800, 34px, 1.1, -0.015em): título de página da área logada ("Campanhas", "Lixeira", "Configurações"), em paper sobre o tampo, com uma ação opcional à direita.
-- **Card Name** (Franklin 800, 22px, 1.2, -0.01em): nome da coisa de que o cartão trata (ex.: o token selecionado), o título da ficha de acesso, os títulos de formulário ("Entrar", "Mesa rápida"), o título de diálogo, o nome da mesa dentro da pasta e o título de folha vazia (nesses, linha de 26px para cair na pauta).
+- **Sheet Name** (Franklin 800, 30px, 1.15): o nome na página da criatura, na faixa do agente (24px no celular) e na página de leitura do catálogo. O nome da criatura e o do agente são campos sem caixa, com filete de 2px na base só no hover (paper-edge ou manila-line) e no foco (ink).
+- **Card Name** (Franklin 800, 22px, 1.2, -0.01em): nome da coisa de que o cartão trata (ex.: o token selecionado), o título da ficha de acesso, os títulos de formulário ("Entrar", "Mesa rápida"), o título de diálogo, o nome da mesa dentro da pasta e o título de folha vazia (nesses, linha de 26px para cair na pauta). O nome no cartão da lista de fichas cai para 20px e o nome lido no assistente sobe para 24px; esses 20, 24 e 30px são intencionais, não desvio da escala.
 - **Record Name** (Franklin 800, 18px, linha de 26px): nome de campanha na aba da gaveta (linha 1.25) e no convite, nome de registro na folha; em linhas de lista cai para 15px.
 - **Body** (Franklin 500, 14px, 1.35): corpo padrão da interface do editor.
 - **Lede** (Courier Prime 400, 17px, 1.6; 15px a ≤1100px; até 52ch): as linhas datilografadas sob o título da entrada.
-- **Prose** (Courier Prime 400, 16px, 1.65; até 52ch): texto corrido das seções da entrada.
+- **Prose** (Courier Prime 400, 16px, 1.65; até 52ch): texto corrido das seções da entrada. A leitura do catálogo usa Courier 15px na pauta de 26px, até 68ch, com `white-space: pre-line` para os marcadores do livro virarem quebras com "•"; o lede da entrada é o mesmo em 700.
 - **Data** (Courier Prime 400, 13–14px, linha de 26px): linhas da ficha e da ordem de ação, alinhadas à pauta do cartão; números tabulares. Texto corrido sobre papel pautado (14px/26px; 15px/26px no cartão de fechamento) usa a mesma pauta.
 - **Label** (Courier Prime 700, 11–13px, 0.04–0.14em, MAIÚSCULAS): botões, abas, links da barra do app (12px, 0.1em), cabeçalhos de cartão, títulos de seção da folha (11px, 0.12em, sobre filete ink de 2px), papel do membro, selo "no ar", título do caso.
 
@@ -339,6 +411,10 @@ Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira
 - **Entrada (/):** primeira tela de `100svh` com a mesa viva sangrando em tela cheia por baixo; barra superior de 72px (padding 0 32px, gap 44px) com o logo e âncoras das seções, sobre um degradê desk-deep → transparente. Grade `1fr | 380px` (gap 48px, padding 96px 32px 44px): título, lede e seta de rolagem no canto inferior esquerdo (até 640px), painel de papel centrado à direita. Em telas baixas (≤860px de altura, >1100px de largura) o painel aperta o padding para 16px 24px e o gap para 10px. A ≤1100px as âncoras somem, a mesa ocupa 88svh com sombra vertical, o título desce para o fundo dela e o painel empilha logo abaixo, centrado, até 460px.
 - **Seções da entrada:** duas colunas `5fr | 7fr` (gap 64px), máximo 1200px, padding vertical de 88px, alternando o lado do texto; a ≤960px uma coluna com padding 72px 16px; a ≤600px pares de figuras, cartões e botões viram uma coluna. Fechamento em cartão de papel de até 720px; rodapé de até 1200px com filete desk-line no topo. Âncoras rolam suave (`scroll-behavior: smooth`, `auto` com reduced-motion).
 - **Área logada:** barra fixa no topo (sticky) de 60px (padding 0 24px, gap 36px; links com gap 26px) e coluna de conteúdo de até 1040px centrada (padding 40px 24px 96px); cabeçalho de página com 28px abaixo. Folhas e diálogos andam na pauta: gap e padding de 26px, 13px entre blocos menores. Dentro da pasta aberta, Membros e Convites ficam em duas colunas (gap 26px 36px). A ≤760px a barra quebra em duas linhas (logo e conta em cima, links embaixo com rolagem horizontal), o nome da conta some, o conteúdo cai para padding 28px 16px 72px, as seções da pasta empilham e a folha aperta o padding para 20px.
+- **Telas de trabalho** (rotas com `handle: { wide: true }`): Arquivo, lista de fichas, ficha do agente e Catálogo alargam a coluna para 1440px (`.main[data-wide]`, padding de topo 28px); o assistente de criação continua em 1040px.
+- **Arquivo:** duas colunas `minmax(0, 1.25fr) | minmax(400px, 1fr)` (gap 28px): o mural à esquerda e a página à direita presa na rolagem (sticky a 76px, altura máxima `100dvh − 96px`, rolagem própria). No desktop sem seleção abre a primeira criatura; o marcador tracejado só aparece com o arquivo vazio. A ≤1000px uma coluna: o mural primeiro, e a página o substitui com "← Mural". A ≤560px a página aperta o padding para 18px 16px 22px, as estatísticas caem para duas colunas e o retrato do mural para 100px. Objetos usam o mesmo arranjo.
+- **Fichas:** a lista é uma grade `auto-fill, minmax(260px, 1fr)` de cartões. A ficha do agente põe a faixa do agente em cima e os cartões em colunas CSS (`columns: 3 320px`, gap 18px), que viram uma coluna sozinhas com Vitais primeiro; a ≤900px a faixa quebra em duas colunas, a ≤600px em uma, os atributos rolam na horizontal (mínimo 56px) e Identidade empilha. Com uma rolagem aberta, a página reserva 88px embaixo para a tira não cobrir nenhuma linha. O assistente põe lista e leitura lado a lado (`minmax(220px, 300px) | 1fr`), uma coluna a ≤900px.
+- **Catálogo:** índice `minmax(220px, 300px)` preso na rolagem (sticky a 76px, rolagem própria) e a página de leitura ao lado; uma coluna a ≤800px.
 - A prancheta usa container queries: rótulos menores aparecem a partir de 820px de largura; o selo "no ar" encolhe e perde o detalhe abaixo de 600px.
 
 ## Elevation & Depth
@@ -350,6 +426,7 @@ Profundidade por material empilhado: grafite no fundo, pasta e papel por cima, c
 - **Pasta** (`box-shadow: 0 24px 60px #000000c0`): as pastas de figura e a moldura de tela da entrada.
 - **Cartão** (`box-shadow: 0 10px 30px #00000090`): cartões de papel, a ficha de acesso, o painel de entrada e o cartão de fechamento.
 - **Tooltip** (`box-shadow: 0 6px 18px #00000080`): papelzinho flutuante.
+- **Retrato** (`box-shadow: 0 10px 20px #00000099`; hover `0 16px 28px #000000b0`): os retratos presos no mural do arquivo, que endireitam e sobem 3px no hover.
 - **Gaveta** (`box-shadow: inset 0 3px 14px #00000080`): o rebaixo da gaveta de campanhas, o único afundamento do sistema.
 - **Pasta puxada** (`filter: drop-shadow(0 20px 36px #000000a0)`): só a pasta aberta (ou a pasta em branco de nova campanha) na gaveta; drop-shadow porque a silhueta é aba + pasta.
 
@@ -361,7 +438,7 @@ Diálogos são papel com sombra de cartão sobre um véu desk-deep a 72%.
 
 ## Shapes
 
-Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de cena (6px só nos cantos inferiores, porque penduram da barra superior), ferramentas (3px), a gaveta de campanhas e suas abas e pastas (6px; a borda da pasta tem 6px só no canto superior direito, retos no celular), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens, o ponto de 7px do "no ar" e os anéis do selo. Tracejado significa estado provisório ou oculto: botão desabilitado, "Nova cena" e "Nova campanha", rótulo de exemplo, aviso sobre o tampo, a caixa do link recém-criado, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
+Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de cena (6px só nos cantos inferiores, porque penduram da barra superior), ferramentas (3px), a gaveta de campanhas e suas abas e pastas (6px; a borda da pasta tem 6px só no canto superior direito, retos no celular), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens (inclusive os anéis dos retratos do arquivo, que são o token), o ponto de 7px do "no ar", a bolinha de 9px do elemento e os anéis do selo. Os retratos do mural pendem em ângulos alternados (de −1.2° a 1.2°) e endireitam no hover e quando abertos; nada mais se inclina. Tracejado significa estado provisório ou oculto: botão desabilitado, "Nova cena" e "Nova campanha", rótulo de exemplo, aviso sobre o tampo, a caixa do link recém-criado, o estado de gravação da ficha do agente (contorno cheio quando há problema), o marcador do arquivo vazio, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
 
 ## Components
 
@@ -390,7 +467,7 @@ Um selo de arquivo em traço (`currentColor`, sem preenchimento, juntas arredond
 
 ### App Shell (barra do app)
 
-A barra da área logada: logo (link para as campanhas), links Campanhas / Lixeira / Configurações em Label manila-text, e à direita "Mesa rápida" (botão plain), o nome da conta (Courier 13px manila-muted, reticências a 220px) e "Sair" (plain). Fundo desk a 94% com filete desk-line embaixo. O link da página atual fica manila com sublinhado manila de 2px na base da barra; hover só clareia a cor. O título de página (Page Title) leva a ação principal à direita, como "Nova campanha".
+A barra da área logada: logo (link para as campanhas), links Campanhas / Arquivo / Fichas / Catálogo / Lixeira / Configurações em Label manila-text, e à direita "Mesa rápida" (botão plain), o nome da conta (Courier 13px manila-muted, reticências a 220px) e "Sair" (plain). Fundo desk a 94% com filete desk-line embaixo. O link da página atual fica manila com sublinhado manila de 2px na base da barra; hover só clareia a cor. O título de página (Page Title) leva a ação principal à direita, como "Nova campanha".
 
 ### Gaveta de campanhas
 
@@ -413,6 +490,43 @@ Papel pautado (460px, padding 26px, sombra de cartão) sobre um véu desk-deep a
 ### Convite
 
 A página `/convite/:token` usa a ficha de acesso com uma lista de detalhes (rótulos em Label ink-soft numa coluna de 120px, valores em Courier 14px na pauta, nome da campanha em Record Name). Sem sessão, oferece as opções de entrar; com sessão, aceitar, e um aviso neutro quando a conta não confere com a dica de e-mail.
+
+### Abas de tipo
+
+Escolha segmentada sobre o tampo (Criaturas e tokens / Objetos no arquivo, os tipos no catálogo): contorno manila de 1px, Label manila com padding 8px 13px, filete manila entre as abas; hover em desk-raised; a atual é manila cheia com tinta ink. A busca ao lado é um campo desk-deep com base manila-line de 2px.
+
+### Mural do arquivo
+
+O lado esquerdo do arquivo: grupos por elemento (Sangue, Morte, Conhecimento, Energia, Medo, Real, Sem elemento, Tokens sem ficha), cada um com a bolinha do elemento, o nome em Courier 700 11px maiúsculo na cor do elemento (manila-text sem elemento) e a contagem em estêncil manila-muted.
+
+- **Retrato:** moldura branca de foto em paper (116px, padding 7px 7px 6px; 100px no celular) com sombra de retrato e inclinação alternada; dentro, o token sobre a prancheta (96px de altura, anel de 3px na cor do elemento, imagem recortada em círculo ou iniciais Courier na cor do anel); embaixo o nome em Franklin 800 12px preso a duas linhas e o VD em estêncil ink-soft ("sem ficha" quando não há).
+- **Estados:** hover endireita e sobe 3px; o aberto fica reto com contorno manila de 3px a 3px de distância; foco manila.
+- **Objetos:** a mesma moldura com a arte contida sobre a prancheta.
+
+### Página da criatura
+
+O livro aberto à direita do mural: papel pautado (padding 24px 28px 26px, sombra de cartão), na ordem: o retrato em escala real numa placa de prancheta com a grade do mapa (176px, células de 44px; 200px para objetos), a linha do nome (Sheet Name, meta datilografada "elemento · VD · quadros" e o estado de gravação à direita), estatísticas (rótulo Label sobre campo paper-field com número em estêncil 22px; campo opcional vazio mostra "—"), a escolha de recursos (PE e SAN / PD), atributos, ataques com botões de tinta Teste e Dano e a leitura da rolagem logo acima deles, perícias (o ícone de dado rola), as seções de texto (resistências, ações, habilidades, notas do mestre) e, por último, a aparência do token. Seções com título Label sobre filete ink de 2px. A aparência põe o token numa placa de prancheta com grade de 30px (a grade é um mapa de verdade, não decoração) ao lado dos controles de papel.
+
+### Leitura da rolagem (`RollReadout`)
+
+O resultado de qualquer rolagem fora do editor: faixa ink com texto paper; rótulo em Courier 700 maiúsculo, total em estêncil 34px, cada dado em estêncil 18px numa caixa de filete paper-edge (mínimo 30×30px); o dado que contou é invertido (paper com tinta ink), os descartados ficam a 45% e riscados; o modificador em estêncil 18px. Na ficha do agente ela atraca em largura total na borda de baixo (sombra de cartão, botão de fechar 32px com ícone X e contorno paper-edge) e a página reserva 88px; na página da criatura fica em linha, acima dos ataques.
+
+### Ficha do agente
+
+- **Lista:** cartões de papel pautado (padding 18px 20px 16px, altura mínima 156px) com o nome em Franklin 800 20px, linha datilografada da classe e origem e o NEX em estêncil 30px.
+- **Faixa do agente:** manila com tinta ink e sombra de cartão (padding 16px 22px): o nome (Sheet Name), "classe · origem" em Courier 700 13px com a trilha num select de contorno ink, o NEX em estêncil 38px entre botões ink de − e +, os fatos Patente / Campanha / Jogador (rótulo Label, valor Courier 14px; os editáveis com base manila-line) e o estado de gravação tracejado.
+- **Cartões:** papel pautado (padding 14px 16px 16px) com título Label sobre filete ink de 2px: Vitais, Atributos, Ataques, Perícias, Poderes, Rituais, Inventário, Identidade (este em largura total). O nome de poder ou ritual vai em Franklin 800 14px; o elemento do ritual é um rótulo Courier 700 11px maiúsculo na cor do elemento.
+- **Vitais:** rótulo, atual/máximo em estêncil 40px/20px e uma fila de −5 −1 +1 +5 em botões paper-field de contorno ink e estêncil 15px (hover em ink cheio). Abaixo de um quarto do máximo o número vira paper sobre ink.
+- **Atributos:** caixa de contorno ink com a sigla Label, o valor em estêncil 36px e o passo − / + em ink.
+- **Perícias:** tocar no nome rola; treinamento e bônus em campos paper-field, total em estêncil 16px; as treinadas em Courier 700, as outras em 400. Inventário com crédito, prestígio e carga (carga acima do limite vira ink cheio).
+
+### Assistente de criação
+
+Abas de pasta numeradas (contador em estêncil, mesmo material das abas de cena: folder, a atual manila) Origem → Classe → Atributos → Perícias → Agente, encaixadas sobre uma folha pautada com borda manila de 4px no topo. As escolhas são uma lista Courier 14px em linhas de 32px (a escolhida é a linha inteira em ink com texto paper) ao lado da leitura (nome em Franklin 800 24px, texto Courier até 68ch). Em Atributos, "pontos sobrando" em estêncil 30px sobre cinco caixas de atributo; em Perícias, etiquetas de tinta (pressionada em ink cheio, indisponível tracejada).
+
+### Catálogo
+
+Abas de tipo sobre o tampo; à esquerda um índice de papel com busca e lista Courier 13px em linhas de 30px, em que a entrada atual é a linha inteira em ink com texto paper; à direita a página de leitura (padding 26px 32px 30px, sombra de cartão) com nome em Sheet Name, fonte em Courier 12px, lede e texto em Courier 15px/26px até 68ch, títulos de seção em Label sobre filete ink, habilidades com nome em Franklin 800 15px e "NEX x%" em estêncil, e campos em lista de definição.
 
 ### Navigation (abas de cena)
 
@@ -438,7 +552,7 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 
 ### Paper Controls (controles sobre papel)
 
-Linhas de 26px na pauta: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px. Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer.
+Linhas de 26px na pauta: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px. Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer. Vivem em `components/PaperControls` e servem também à aparência do token no arquivo; o campo de número tem 74px por padrão, e grades que o põem numa coluna o esticam para preenchê-la.
 
 ### Command Palette, Menu e Aviso
 
@@ -505,7 +619,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 
 **The Hidden Above the Veil Rule.** Na visão do mestre a névoa é um véu (fogMaster a 0.78) com borda tracejada e o rótulo "NÉVOA · OCULTO AOS JOGADORES", e os tokens ocultos são desenhados acima dela para continuarem legíveis. Na visão dos jogadores a névoa é opaca (fogPlayers) e tokens ocultos não são renderizados de forma alguma.
 
-**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra um objeto do mundo fazendo o que faz de verdade; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Na gaveta de campanhas é puxar a pasta: a pasta aberta se revela de cima para baixo com clip-path em 320ms. Painéis, seções, títulos e cartões não têm animação de entrada; diálogos só esmaecem em 180ms. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
+**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra um objeto do mundo fazendo o que faz de verdade; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Na gaveta de campanhas é puxar a pasta: a pasta aberta se revela de cima para baixo com clip-path em 320ms. No arquivo e na ficha do agente o momento é de composição, não de movimento: a página da criatura aberta ao lado do mural, e a leitura da rolagem; nenhum dos dois anima a entrada, e os retratos só mudam de estado. Painéis, seções, títulos e cartões não têm animação de entrada; diálogos só esmaecem em 180ms. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
 
 **The Neutral Error Rule.** Erros são tinta, nunca vermelho de carimbo, que significa só "no ar": na ficha de acesso, a caixa neutra de tinta com ícone; nas folhas e diálogos da área logada, uma linha Courier 700 13px na pauta com `role="alert"`.
 
@@ -530,6 +644,11 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Do** pautar o papel com `--paper-ruling` e separar partes destacáveis com o `Perforation`.
 - **Do** confirmar ações destrutivas com `ConfirmDialog` (cancelar outline, confirmar ink).
 - **Do** montar folhas da área logada com as classes de `sheet.module.css` em vez de recriar linhas, títulos de seção e avisos.
+- **Do** marcar elemento só com a cor de `elementColor` (bolinha, anel do retrato, rótulo do ritual).
+- **Do** mostrar rolagens fora do editor com `RollReadout` (faixa de tinta, total em estêncil, dado que contou invertido).
+- **Do** usar `PaperControls` para os controles sobre o papel, dentro e fora do editor.
+- **Do** marcar com `handle: { wide: true }` as rotas de trabalho que precisam da coluna de 1440px.
+- **Do** mostrar "—" em campo opcional vazio da ficha, nunca um 0 inventado.
 
 ### Don't:
 
@@ -538,6 +657,8 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Don't** criar tema claro nem voltar ao fundo de madeira ou marrom (rejeitado pelo usuário); o tampo é grafite e o calor fica na pasta e no papel.
 - **Don't** arredondar botões, cartões ou selos; só abas e pastas (6px), a gaveta (6px) e ferramentas (3px) têm raio.
 - **Don't** usar o vermelho de carimbo na área logada nem em ações destrutivas.
+- **Don't** usar cor de elemento como fundo, botão, título, estado ou seleção.
+- **Don't** inclinar nada além dos retratos do mural.
 - **Don't** pintar erro de formulário de vermelho; a mensagem é a caixa neutra de tinta.
 - **Don't** renderizar tokens ocultos na visão dos jogadores.
 - **Don't** adicionar um segundo momento animado a uma superfície, nem animar a entrada de painéis, seções ou cartões.
