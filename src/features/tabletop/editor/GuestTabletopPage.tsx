@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { useLoaderData } from "react-router";
+import { GuestUploadDialog } from "@/features/cloud/GuestUploadDialog";
+import { env } from "@/lib/env";
+import { useSession } from "@/lib/session/store";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { loadLocalTabletop, useTabletopSession } from "./session";
 import { TabletopEditor } from "./TabletopEditor";
@@ -21,12 +25,27 @@ export function loadGuestTabletop() {
 export function GuestTabletopPage() {
   const loaded = useLoaderData<typeof loadGuestTabletop>();
   const { store, saveStatus } = useTabletopSession(GUEST_SCOPE, loaded);
+  const session = useSession();
+  const [uploading, setUploading] = useState(false);
+  const canUpload = env.remoteEnabled && session !== null;
   return (
-    <TabletopEditor
-      store={store}
-      saveStatus={saveStatus}
-      subtitle="sem conta, só neste navegador"
-      createBlankDocument={createGuestDocument}
-    />
+    <>
+      <TabletopEditor
+        store={store}
+        saveStatus={saveStatus}
+        subtitle="sem conta, só neste navegador"
+        createBlankDocument={createGuestDocument}
+        menuExtras={
+          canUpload ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []
+        }
+      />
+      {uploading && (
+        <GuestUploadDialog
+          open
+          onOpenChange={setUploading}
+          document={() => store.getSnapshot().document}
+        />
+      )}
+    </>
   );
 }
