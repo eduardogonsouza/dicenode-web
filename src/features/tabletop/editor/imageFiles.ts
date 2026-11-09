@@ -1,4 +1,5 @@
 import type { ImageDraft } from "@/features/tabletop/model/library";
+import type { EncodedImage } from "@/types/editor";
 
 export const MAP_SIZE = 4_096;
 export const TOKEN_IMAGE_SIZE = 512;
@@ -40,7 +41,7 @@ export function isImageFile(file: File) {
   return ACCEPTED.test(file.type);
 }
 
-export async function readImageFile(file: File, maxSize: number): Promise<ImageDraft> {
+export async function encodeImageFile(file: File, maxSize: number): Promise<EncodedImage> {
   if (!isImageFile(file)) {
     throw new ImageFileError(`${file.name} não é uma imagem PNG, JPEG, WebP ou GIF.`);
   }
@@ -64,10 +65,15 @@ export async function readImageFile(file: File, maxSize: number): Promise<ImageD
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
     bitmap.close();
     const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
-    return { name: nameOf(file), imageDataUrl: await toDataUrl(blob), width, height };
+    return { name: nameOf(file), blob, width, height };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export async function readImageFile(file: File, maxSize: number): Promise<ImageDraft> {
+  const { blob, ...image } = await encodeImageFile(file, maxSize);
+  return { ...image, imageDataUrl: await toDataUrl(blob) };
 }
 
 export async function readImageFiles(files: Iterable<File>, maxSize: number) {

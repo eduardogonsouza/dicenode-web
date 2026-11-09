@@ -38,7 +38,8 @@ export async function sendRequest<T>(
   { method = "GET", body, token }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) {
+  const form = body instanceof FormData ? body : null;
+  if (body !== undefined && !form) {
     headers["Content-Type"] = "application/json";
   }
   if (token) {
@@ -50,7 +51,7 @@ export async function sendRequest<T>(
     response = await fetch(apiUrl(path), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
     });
   } catch (error) {
     if (error instanceof ApiError) {
