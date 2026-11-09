@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { LoadedTabletop } from "@/types/editor";
+import type { DocumentChangeListener, LoadedTabletop, StoredTabletop } from "@/types/editor";
 import type { TabletopDocument } from "@/types/tabletop";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import {
@@ -13,30 +13,35 @@ import {
 import { createSaveQueue, fullChangeSet } from "./saveQueue";
 import { createEditorStore } from "./store";
 
-export async function loadLocalTabletop(
-  scope: string,
-  createDocument: () => TabletopDocument,
-): Promise<LoadedTabletop> {
+export async function readLocalTabletop(scope: string): Promise<StoredTabletop> {
   const journal = readJournal(scope);
   try {
     const stored = journal
       ? normalizeTabletopDocument(await resolveImages(journal))
       : await loadTabletop(scope);
-    return {
-      document: stored ?? createDocument(),
-      unsaved: journal !== null || stored === null,
-      storage: "available",
-    };
+    return { document: stored, unsaved: journal !== null, storage: "available" };
   } catch {
     return {
-      document: journal ? normalizeTabletopDocument(journal) : createDocument(),
+      document: journal ? normalizeTabletopDocument(journal) : null,
       unsaved: true,
       storage: "unavailable",
     };
   }
 }
 
-function startSession(scope: string, loaded: LoadedTabletop) {
+export async function loadLocalTabletop(
+  scope: string,
+  createDocument: () => TabletopDocument,
+): Promise<LoadedTabletop> {
+  const local = await readLocalTabletop(scope);
+  return {
+    document: local.document ?? createDocument(),
+    unsaved: local.unsaved || local.document === null,
+    storage: local.storage,
+  };
+}
+
+function startSession(scope: string, loaded: LoadedTabletop, onChange?: DocumentChangeListener) {
   const queue = createSaveQueue(
     (document, changes) => saveTabletop(scope, document, changes),
     loaded.document,
@@ -44,11 +49,21 @@ function startSession(scope: string, loaded: LoadedTabletop) {
     loaded.storage === "available" ? "ok" : "unavailable",
     () => clearJournal(scope),
   );
-  return { queue, store: createEditorStore(loaded.document, queue.record) };
+  return {
+    queue,
+    store: createEditorStore(loaded.document, (before, after, command) => {
+      queue.record(before, after, command);
+      onChange?.(before, after, command);
+    }),
+  };
 }
 
-export function useTabletopSession(scope: string, loaded: LoadedTabletop) {
-  const [session] = useState(() => startSession(scope, loaded));
+export function useTabletopSession(
+  scope: string,
+  loaded: LoadedTabletop,
+  onChange?: DocumentChangeListener,
+) {
+  const [session] = useState(() => startSession(scope, loaded, onChange));
   const { queue, store } = session;
 
   useEffect(() => {

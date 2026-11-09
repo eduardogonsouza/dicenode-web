@@ -7,7 +7,7 @@ export function isStoredImage(value: string): boolean {
   return value.length > INLINE_LIMIT && value.startsWith("data:image/");
 }
 
-function mapStrings(value: unknown, map: (text: string) => string): unknown {
+export function mapStrings(value: unknown, map: (text: string) => string): unknown {
   if (typeof value === "string") {
     return map(value);
   }
