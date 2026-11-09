@@ -232,3 +232,14 @@
   align-items: center;
   gap: 8px;
 }
+
+@media (pointer: coarse) {
+  .sliderControl {
+    height: 44px;
+  }
+
+  .thumb {
+    width: 22px;
+    height: 22px;
+  }
+}

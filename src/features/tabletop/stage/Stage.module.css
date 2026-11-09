@@ -73,11 +73,33 @@
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 44ch);
   place-content: center;
+  padding: 0 16px;
   gap: 6px;
   justify-items: center;
   text-align: center;
   pointer-events: none;
+}
+
+.touchHint {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .empty {
+    padding-right: calc(16px + var(--tray-space, 0px));
+  }
+}
+
+@media (pointer: coarse) {
+  .pointerHint {
+    display: none;
+  }
+
+  .touchHint {
+    display: block;
+  }
 }
 
 .empty button {
@@ -94,6 +116,7 @@
 
 .empty p {
   margin: 0;
+  text-wrap: balance;
   font: 400 14px/1.4 var(--font-type);
   color: var(--color-chalk-dim);
 }

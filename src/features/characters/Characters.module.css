@@ -28,6 +28,10 @@
   border: 1px dashed var(--color-manila-line);
 }
 
+.notice > p {
+  margin: 0 0 10px;
+}
+
 .notice a,
 .notice .textButton {
   color: var(--color-manila);
@@ -508,7 +512,9 @@
 }
 
 .agentFacts dd {
+  max-width: 26ch;
   margin: 2px 0 0;
+  overflow-wrap: anywhere;
   font: 400 14px/1.3 var(--font-type);
 }
 
@@ -795,7 +801,7 @@
   grid-template-columns: minmax(0, 1fr) 58px 46px 38px;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
+  min-height: var(--control-height, 30px);
   border-bottom: 1px solid var(--color-paper-rule);
 }
 
@@ -1060,8 +1066,20 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    transition: none;
+@media (pointer: coarse) {
+  .attributeRow,
+  .sheetAttributes {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    overflow-x: visible;
+  }
+
+  .agentName input {
+    font-size: 30px !important;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 600px) {
+  .agentName input {
+    font-size: 24px !important;
   }
 }

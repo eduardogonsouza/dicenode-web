@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { normalizeCharacter } from "@/features/character/normalize";
 import { useCampaigns } from "@/features/campaigns/queries";
 import { describeError } from "@/lib/api/describeError";
@@ -24,9 +24,10 @@ export function CharactersPage() {
       </header>
       {characters.isPending && <p className={styles.notice}>Abrindo as fichas…</p>}
       {characters.isError && (
-        <p className={styles.notice} role="alert">
-          {describeError(characters.error)}
-        </p>
+        <div className={styles.notice} role="alert">
+          <p>{describeError(characters.error)}</p>
+          <Button onClick={() => void characters.refetch()}>Tentar de novo</Button>
+        </div>
       )}
       {characters.data?.length === 0 && (
         <div className={styles.empty}>

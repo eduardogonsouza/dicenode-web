@@ -91,11 +91,12 @@
 
 .tabMeta {
   font: 400 12px/1.4 var(--font-type);
-  color: var(--color-manila-muted);
+  color: var(--color-manila-text);
 }
 
-.tab[aria-expanded="true"] .tabMeta {
-  color: var(--color-ink-soft);
+.tab[aria-expanded="true"] .tabMeta,
+.tab[data-active] .tabMeta {
+  color: var(--color-ink-hover);
 }
 
 .newTab {

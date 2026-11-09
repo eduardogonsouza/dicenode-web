@@ -1,7 +1,7 @@
 import { Redo2, Undo2, type LucideIcon } from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
-import { Logo } from "@/components/Logo";
+import { Logo, LogoMark } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
 import type { SyncStatus } from "@/types/cloud";
 import type { CloudControls, SaveStatus } from "@/types/editor";
@@ -90,6 +90,7 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
     >
       <Button
         className={styles.history}
+        aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
         onClick={enabled ? onClick : undefined}
@@ -117,7 +118,8 @@ export function TopBar({
   return (
     <header className={styles.top}>
       <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">
-        <Logo />
+        <Logo className={styles.brandFull} />
+        <LogoMark className={styles.brandMark} />
       </Link>
       <div className={styles.case}>
         <h1>{title}</h1>

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import {
   IMAGE_ACCEPT,
   ImageFileError,
@@ -69,6 +69,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const loading =
     view === "creatures" ? tokens.isPending || creatures.isPending : objects.isPending;
   const failure = view === "creatures" ? (tokens.error ?? creatures.error) : objects.error;
+  const retry = () =>
+    view === "creatures"
+      ? void Promise.all([tokens.refetch(), creatures.refetch()])
+      : void objects.refetch();
   const open = Boolean(selected ?? selectedObject);
   const shownEntry =
     view === "creatures" ? (selected ?? (entryKey ? undefined : groups[0]?.entries[0])) : undefined;
@@ -192,9 +196,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <div className={styles.wallColumn}>
           {loading && <p className={styles.notice}>Abrindo o arquivo…</p>}
           {failure && (
-            <p className={styles.notice} role="alert">
-              {describeError(failure)}
-            </p>
+            <div className={styles.notice} role="alert">
+              <p>{describeError(failure)}</p>
+              <Button onClick={retry}>Tentar de novo</Button>
+            </div>
           )}
           {!loading && !failure && view === "creatures" && groups.length === 0 && (
             <div className={styles.empty}>

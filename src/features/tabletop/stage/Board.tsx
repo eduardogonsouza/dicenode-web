@@ -399,9 +399,12 @@ export function Board({
         {isEmpty(scene) && (
           <div className={styles.empty}>
             <h3>Cena em branco</h3>
-            <p>Solte uma imagem aqui para virar o mapa.</p>
-            <p>
+            <p className={styles.pointerHint}>Solte uma imagem aqui para virar o mapa.</p>
+            <p className={styles.pointerHint}>
               <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
+            </p>
+            <p className={styles.touchHint}>
+              O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo.
             </p>
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>

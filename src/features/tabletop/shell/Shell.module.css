@@ -33,6 +33,15 @@
 .brand {
   display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.brandMark {
+  display: none;
+  width: 26px;
+  height: 26px;
+  color: var(--color-manila);
 }
 
 .brand:focus-visible {
@@ -135,9 +144,12 @@ button.status:focus-visible {
     padding: 0 8px 0 12px;
   }
 
-  .brand {
-    width: 27px;
-    overflow: hidden;
+  .brandFull {
+    display: none;
+  }
+
+  .brandMark {
+    display: block;
   }
 
   .label {
