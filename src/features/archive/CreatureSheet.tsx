@@ -9,6 +9,7 @@ import { attributes, elements, skills } from "@/features/ordem/skills";
 import type { CreatureAttack, ResourceMode } from "@/types/bestiary";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
+import { creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { readNumber, readText } from "./entries";
 import styles from "./Archive.module.css";
 
@@ -80,15 +81,6 @@ function Prose({ label, value, placeholder, onChange }: ProseProps) {
   );
 }
 
-function skillIsActive(data: Record<string, unknown>, skill: SkillSpec) {
-  return (
-    data[`sk_${skill.key}`] === true ||
-    (readNumber(data, `sk_${skill.key}_treino`) ?? 0) +
-      (readNumber(data, `sk_${skill.key}_outros`) ?? 0) !==
-      0
-  );
-}
-
 export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetProps) {
   const [roll, setRoll] = useState<RollResult | null>(null);
   const set = (key: string, value: unknown) => onData({ ...data, [key]: value });
@@ -107,19 +99,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
       ),
     );
 
-  const skillTest = (skill: SkillSpec) => {
-    const attribute = attributes.find((entry) => entry.short === skill.attribute);
-    const dice = attribute ? (readNumber(data, attribute.key) ?? 1) : 1;
-    toss({
-      sides: 20,
-      count: dice > 0 ? dice : 2,
-      mode: dice > 0 ? "keep-highest" : "keep-lowest",
-      modifier:
-        (readNumber(data, `sk_${skill.key}_treino`) ?? 0) +
-        (readNumber(data, `sk_${skill.key}_outros`) ?? 0),
-      label: skill.label,
-    });
-  };
+  const skillTest = (skill: SkillSpec) => toss(creatureSkillTest(data, skill));
 
   const removeSkill = (skill: SkillSpec) => {
     const next = { ...data };
