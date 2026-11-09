@@ -8,6 +8,7 @@ export const profileSchema = z.object({
   id: z.string().min(1),
   email: z.string(),
   displayName: z.string().nullable(),
+  hasPassword: z.boolean().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -12,3 +12,8 @@ export interface SignUpInput {
   password: string;
   displayName?: string;
 }
+
+export interface PasswordChange {
+  currentPassword?: string;
+  newPassword: string;
+}
