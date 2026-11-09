@@ -62,6 +62,17 @@ typography:
     fontWeight: 800
     lineHeight: 1.2
     letterSpacing: "-0.01em"
+  page-title:
+    fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
+    fontSize: "34px"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.015em"
+  record-name:
+    fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 800
+    lineHeight: "26px"
   body:
     fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
     fontSize: "14px"
@@ -186,6 +197,47 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.card-head}"
     padding: "5px 9px"
+  app-bar:
+    backgroundColor: "{colors.desk}"
+    textColor: "{colors.manila-text}"
+    padding: "0 24px"
+    height: "60px"
+  nav-link:
+    backgroundColor: "transparent"
+    textColor: "{colors.manila-text}"
+    typography: "{typography.label}"
+    padding: "20px 0 18px"
+  nav-link-current:
+    textColor: "{colors.manila}"
+  drawer-well:
+    backgroundColor: "{colors.desk-deep}"
+    rounded: "{rounded.tab}"
+    padding: "18px 18px 22px"
+  folder-ear:
+    backgroundColor: "{colors.folder}"
+    textColor: "{colors.manila-text}"
+    typography: "{typography.record-name}"
+    rounded: "{rounded.tab}"
+    padding: "11px 20px 9px"
+  folder-ear-open:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+  paper-sheet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "26px"
+  dialog:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "26px"
+    width: "460px"
+  notice:
+    backgroundColor: "transparent"
+    textColor: "{colors.manila-text}"
+    rounded: "{rounded.none}"
+    padding: "12px 16px"
 ---
 
 # Design System: DiceNode
@@ -196,7 +248,7 @@ components:
 
 A mesa é um caso aberto sobre uma mesa de tampo grafite. Em volta fica o tampo grafite (desk); as cenas são abas de pasta manila; o mapa é uma prancheta de plotagem escura presa dentro da pasta, com réguas, grade fina e marcas de lápis de cera; as fichas e listas são cartões de papel pautado escritos à máquina. Tudo que o mestre toca tem um objeto físico de escritório por trás, e o sistema recusa o editor genérico de painéis cinza flutuando sobre um canvas preto.
 
-A densidade do editor é de instrumento de trabalho: barra superior de 54px, trilho de ferramentas de 70px, coluna de cartões de 310px e o resto inteiro para a prancheta. Cantos retos ou quase retos, profundidade por material (tampo, pasta, papel) e sombra longa e difusa, não por brilho ou vidro. A única cor que grita é o vermelho de carimbo, e ela tem um único significado: no ar.
+A densidade do editor é de instrumento de trabalho: barra superior de 54px, trilho de ferramentas de 70px, coluna de cartões de 310px e o resto inteiro para a prancheta. Cantos retos ou quase retos, profundidade por material (tampo, pasta, papel) e sombra longa e difusa, não por brilho ou vidro. A única cor que grita é o vermelho de carimbo, e ela tem um único significado: no ar. A área logada (campanhas, lixeira, configurações, convite) é o arquivo em volta da mesa: uma barra de 60px e uma coluna de até 1040px, com as campanhas como pastas numa gaveta de fichário e o resto em folhas pautadas sobre o tampo.
 
 Tema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aqui é um grafite neutro, e o calor vem da pasta manila e do papel. Idioma da interface: pt-BR.
 
@@ -206,7 +258,7 @@ Tema escuro é compromisso de marca (PRODUCT.md), não preferência: o escuro aq
 - Três vozes tipográficas com papéis fixos: máquina de escrever (UI e dados), estêncil (numerais), Franklin (corpo e nomes).
 - Vermelho de carimbo reservado a "no ar"; vermelho de cera reservado à ameaça no mapa.
 - O selo de arquivo (anel duplo com d20) como marca, desenhado em traço, nunca preenchido.
-- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada.
+- Um único momento animado de autoria por superfície: pôr uma cena no ar no editor; a mesa viva no fundo da entrada; puxar a pasta na gaveta de campanhas.
 
 ## Colors
 
@@ -214,7 +266,7 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 ### Primary
 
-- **Vermelho de Carimbo** (stamp, com stamp-light, stamp-bright e stamp-ink): significa exclusivamente "no ar", o que os jogadores veem agora. Aparece na barra de 3px sob a aba da cena ao vivo e na marca "no ar" dentro dela (stamp-ink sobre a aba manila ativa, stamp-bright sobre aba inativa), no selo "No ar · os jogadores veem esta cena" no canto da prancheta e no botão "Pôr no ar" (contorno; preenchido quando a cena ativa já está no ar).
+- **Vermelho de Carimbo** (stamp, com stamp-light, stamp-bright e stamp-ink): significa exclusivamente "no ar", o que os jogadores veem agora. Aparece na barra de 3px sob a aba da cena ao vivo e na marca "no ar" dentro dela (stamp-ink sobre a aba manila ativa, stamp-bright sobre aba inativa), no selo "No ar · os jogadores veem esta cena" no canto da prancheta e no botão "Pôr no ar" (contorno; preenchido quando a cena ativa já está no ar). Na área logada nada está no ar, e o carimbo não aparece.
 
 ### Secondary
 
@@ -227,7 +279,7 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 ### Neutral
 
-- **Grafite** (desk, desk-raised, desk-glow, desk-deep, desk-line): o fundo do app em gradiente radial liso (glow → desk → deep), sem textura, com desk-deep atrás de tudo (`:root`); desk é também o quadrado dos ícones, o `theme-color` e o fundo do manifesto; desk-deep é a sombra que escurece a mesa viva da entrada; desk-raised para ferramentas, o monitor e a moldura de tela; desk-line (branco 8%) para filetes.
+- **Grafite** (desk, desk-raised, desk-glow, desk-deep, desk-line): o fundo do app em gradiente radial liso (glow → desk → deep), sem textura, fixo e pintado no `:root` sobre desk-deep, para cobrir a tela inteira em páginas longas; páginas e shells não pintam o próprio tampo chapado, exceto a entrada; desk-deep é também o rebaixo da gaveta de campanhas e, a 72%, o fundo atrás de um diálogo; desk é também o quadrado dos ícones, o `theme-color` e o fundo do manifesto; desk-deep é a sombra que escurece a mesa viva da entrada; desk-raised para ferramentas, o monitor e a moldura de tela; desk-line (branco 8%) para filetes.
 - **Pasta Escura** (folder, folder-edge): abas de cena inativas.
 - **Papel e Tinta** (paper, paper-rule, ink, ink-soft): cartões pautados com tinta quase preta; paper também é a cor de texto padrão sobre o grafite e a palavra do logo sobre o grafite. paper-rule é a pauta de 26px (`--paper-ruling`). ink-soft para meta, itens riscados e o "Node" do logo sobre o papel.
 - **Papel de Campo** (paper-field, paper-field-focus, paper-edge, ink-hover): os materiais de formulário sobre o papel. paper-field é o miolo do campo, um tom mais claro que o papel; paper-field-focus clareia o campo em foco; paper-edge é o contorno do campo e o filete do divisor "ou"; ink-hover é o hover do botão de tinta.
@@ -238,6 +290,8 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 **The Stamp Means On-Air Rule.** O vermelho de carimbo marca só o que os jogadores estão vendo agora: aba ao vivo, selo da prancheta, botão de pôr no ar. Nunca decoração, nunca título, nunca marcador de vez atual, nunca erro genérico. Teste: se o elemento continuaria vermelho com a cena fora do ar, está errado.
 
 **The Two Reds Rule.** Cera (wax-red) é ameaça no mapa; carimbo (stamp) é estado de transmissão. Um não substitui o outro.
+
+**The Ink Destroys Rule.** Ações destrutivas (remover membro, cancelar convite, apagar de vez, apagar a conta) são tinta, nunca vermelho, e passam por um `ConfirmDialog`: confirmar em ink, cancelar em outline. A conta só é apagada depois de o e-mail digitado conferir.
 
 **The Ink on Paper Rule.** Sobre o papel, os controles são de tinta, não de manila: botões ink e outline, links sublinhados em ink e anel de foco ink (2px). Manila continua sendo o foco e o controle sobre o grafite.
 
@@ -260,12 +314,14 @@ Todas auto-hospedadas via @fontsource em `main.tsx`; nenhuma fonte de sistema fa
 - **Headline** (Franklin 800, clamp(28px, 3vw, 40px), 1.1, -0.015em): títulos das seções da entrada. O cartão de fechamento usa Franklin 800 30px na altura de duas pautas (52px).
 - **Wordmark** (Franklin 800, 15px, 1, 0.02em): o "DiceNode" do logo; o tamanho vem do contexto (18px na barra da entrada, 15px na ficha, na barra do editor e no rodapé).
 - **Numeral** (Saira Stencil One 400, 14–15px na UI, 28 unidades no mapa, 22px no título do estado vazio): números de cena, números de token, pontuações de iniciativa.
-- **Card Name** (Franklin 800, 22px, 1.2, -0.01em): nome da coisa de que o cartão trata (ex.: o token selecionado), o título da ficha de acesso e os títulos de formulário ("Entrar", "Mesa rápida"; nesses, linha de 26px para cair na pauta).
+- **Page Title** (Franklin 800, 34px, 1.1, -0.015em): título de página da área logada ("Campanhas", "Lixeira", "Configurações"), em paper sobre o tampo, com uma ação opcional à direita.
+- **Card Name** (Franklin 800, 22px, 1.2, -0.01em): nome da coisa de que o cartão trata (ex.: o token selecionado), o título da ficha de acesso, os títulos de formulário ("Entrar", "Mesa rápida"), o título de diálogo, o nome da mesa dentro da pasta e o título de folha vazia (nesses, linha de 26px para cair na pauta).
+- **Record Name** (Franklin 800, 18px, linha de 26px): nome de campanha na aba da gaveta (linha 1.25) e no convite, nome de registro na folha; em linhas de lista cai para 15px.
 - **Body** (Franklin 500, 14px, 1.35): corpo padrão da interface do editor.
 - **Lede** (Courier Prime 400, 17px, 1.6; 15px a ≤1100px; até 52ch): as linhas datilografadas sob o título da entrada.
 - **Prose** (Courier Prime 400, 16px, 1.65; até 52ch): texto corrido das seções da entrada.
 - **Data** (Courier Prime 400, 13–14px, linha de 26px): linhas da ficha e da ordem de ação, alinhadas à pauta do cartão; números tabulares. Texto corrido sobre papel pautado (14px/26px; 15px/26px no cartão de fechamento) usa a mesma pauta.
-- **Label** (Courier Prime 700, 11–13px, 0.04–0.14em, MAIÚSCULAS): botões, abas, cabeçalhos de cartão, selo "no ar", título do caso.
+- **Label** (Courier Prime 700, 11–13px, 0.04–0.14em, MAIÚSCULAS): botões, abas, links da barra do app (12px, 0.1em), cabeçalhos de cartão, títulos de seção da folha (11px, 0.12em, sobre filete ink de 2px), papel do membro, selo "no ar", título do caso.
 
 ### Named Rules
 
@@ -282,6 +338,7 @@ Grade de app em tela cheia (`100dvh`): colunas `70px | 1fr | 310px`, linhas `54p
 - **Ficha de acesso (telas de conta):** a ficha estreita fica centrada no tampo (`100dvh`, padding 40px 16px), 460px de largura. A ≤560px o padding lateral cai de 32px para 20px. Ritmo de formulário 16px; pilha de botões e par de provedores com 10px.
 - **Entrada (/):** primeira tela de `100svh` com a mesa viva sangrando em tela cheia por baixo; barra superior de 72px (padding 0 32px, gap 44px) com o logo e âncoras das seções, sobre um degradê desk-deep → transparente. Grade `1fr | 380px` (gap 48px, padding 96px 32px 44px): título, lede e seta de rolagem no canto inferior esquerdo (até 640px), painel de papel centrado à direita. Em telas baixas (≤860px de altura, >1100px de largura) o painel aperta o padding para 16px 24px e o gap para 10px. A ≤1100px as âncoras somem, a mesa ocupa 88svh com sombra vertical, o título desce para o fundo dela e o painel empilha logo abaixo, centrado, até 460px.
 - **Seções da entrada:** duas colunas `5fr | 7fr` (gap 64px), máximo 1200px, padding vertical de 88px, alternando o lado do texto; a ≤960px uma coluna com padding 72px 16px; a ≤600px pares de figuras, cartões e botões viram uma coluna. Fechamento em cartão de papel de até 720px; rodapé de até 1200px com filete desk-line no topo. Âncoras rolam suave (`scroll-behavior: smooth`, `auto` com reduced-motion).
+- **Área logada:** barra fixa no topo (sticky) de 60px (padding 0 24px, gap 36px; links com gap 26px) e coluna de conteúdo de até 1040px centrada (padding 40px 24px 96px); cabeçalho de página com 28px abaixo. Folhas e diálogos andam na pauta: gap e padding de 26px, 13px entre blocos menores. Dentro da pasta aberta, Membros e Convites ficam em duas colunas (gap 26px 36px). A ≤760px a barra quebra em duas linhas (logo e conta em cima, links embaixo com rolagem horizontal), o nome da conta some, o conteúdo cai para padding 28px 16px 72px, as seções da pasta empilham e a folha aperta o padding para 20px.
 - A prancheta usa container queries: rótulos menores aparecem a partir de 820px de largura; o selo "no ar" encolhe e perde o detalhe abaixo de 600px.
 
 ## Elevation & Depth
@@ -293,14 +350,18 @@ Profundidade por material empilhado: grafite no fundo, pasta e papel por cima, c
 - **Pasta** (`box-shadow: 0 24px 60px #000000c0`): a pasta manila da prancheta, as pastas de figura e a moldura de tela da entrada.
 - **Cartão** (`box-shadow: 0 10px 30px #00000090`): cartões de papel, a ficha de acesso, o painel de entrada e o cartão de fechamento.
 - **Tooltip** (`box-shadow: 0 6px 18px #00000080`): papelzinho flutuante.
+- **Gaveta** (`box-shadow: inset 0 3px 14px #00000080`): o rebaixo da gaveta de campanhas, o único afundamento do sistema.
+- **Pasta puxada** (`filter: drop-shadow(0 20px 36px #000000a0)`): só a pasta aberta (ou a pasta em branco de nova campanha) na gaveta; drop-shadow porque a silhueta é aba + pasta.
+
+Diálogos são papel com sombra de cartão sobre um véu desk-deep a 72%.
 
 ### Named Rules
 
-**The Objects on a Desk Rule.** Sombra só para papel e pasta que repousam sobre o tampo; controles da interface não flutuam.
+**The Objects on a Desk Rule.** Sombra só para papel e pasta que repousam sobre o tampo; controles da interface não flutuam. Na gaveta, só a pasta puxada projeta sombra.
 
 ## Shapes
 
-Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de pasta (6px só nos cantos superiores; a pasta tem 6px exceto no canto superior esquerdo, onde a aba encosta), ferramentas (3px), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens, o ponto de 7px do "no ar" e os anéis do selo. Tracejado significa estado provisório ou oculto: botão desabilitado, "Nova cena", rótulo de exemplo, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
+Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de pasta (6px só nos cantos superiores; a pasta tem 6px exceto no canto superior esquerdo, onde a aba encosta), ferramentas (3px), a gaveta de campanhas e suas abas e pastas (6px; a borda da pasta tem 6px só no canto superior direito, retos no celular), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens, o ponto de 7px do "no ar" e os anéis do selo. Tracejado significa estado provisório ou oculto: botão desabilitado, "Nova cena" e "Nova campanha", rótulo de exemplo, aviso sobre o tampo, a caixa do link recém-criado, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
 
 ## Components
 
@@ -327,6 +388,32 @@ Um selo de arquivo em traço (`currentColor`, sem preenchimento, juntas arredond
 - **Usos:** barra da entrada (18px), ficha de acesso (15px, tom paper, link para /), barra do editor e rodapé da entrada (15px).
 - **Ícones e compartilhamento:** o favicon SVG é o selo compacto manila sobre o quadrado grafite arredondado; os PNGs (32, apple-touch, 192, 512, maskable 512) e a imagem de compartilhamento (1200×630) são renderizados a partir de SVG/HTML de autoria, com a proveniência embutida. `theme-color` e o fundo do manifesto são desk.
 
+### App Shell (barra do app)
+
+A barra da área logada: logo (link para as campanhas), links Campanhas / Lixeira / Configurações em Label manila-text, e à direita "Mesa rápida" (botão plain), o nome da conta (Courier 13px manila-muted, reticências a 220px) e "Sair" (plain). Fundo desk a 94% com filete desk-line embaixo. O link da página atual fica manila com sublinhado manila de 2px na base da barra; hover só clareia a cor. O título de página (Page Title) leva a ação principal à direita, como "Nova campanha".
+
+### Gaveta de campanhas
+
+As campanhas são pastas num fichário: um rebaixo desk-deep a 75% (raio 6px, sombra de gaveta) com as pastas empilhadas a 4px.
+
+- **Aba:** cada campanha é uma orelha saliente (até 560px) com número de caso em estêncil 15px, nome em Record Name e resumo datilografado (Courier 12px manila-muted: mesa e última mudança), sobre uma borda de pasta de 12px em largura total. As orelhas escalonam por índice (0 / 18% / 36%; 0 / 6% / 12% no celular).
+- **Estados:** fechada em folder com borda folder-edge; hover em folder-edge; aberta em manila com tinta ink. A aba é um link (`aria-expanded`), e a pasta abre no lugar, sem página de detalhe separada.
+- **Pasta aberta:** manila com padding 0 10px 10px envolvendo a folha pautada: descrição e ações, a mesa como bloco de título (nome em Card Name sobre filete ink de 2px, ações à direita, meta "mesa · salva em …" abaixo; empilha no celular), depois Membros e Convites.
+- **Nova campanha:** uma aba fantasma tracejada (Label manila-muted, contorno manila-line) fecha a gaveta e se abre ali mesmo numa pasta em branco com o formulário; criar campanha não usa diálogo.
+- **Carregando:** três abas folder a 60% de opacidade.
+
+### Folha pautada
+
+O papel da área logada (`sheet.module.css`): paper com `--paper-ruling`, padding e gap de 26px. Títulos de seção em Label sobre filete ink de 2px; linhas de lista com altura mínima de 52px, nome em Franklin 800 15px e meta em Courier ink-soft, ações empurradas para a direita (convites: quem e "vale até" em duas linhas); papel do membro em Label ink-soft, trocado num select nativo do mesmo material do campo (32px). Ações dentro da folha são links-botão sublinhados em ink (Courier 700 13px; 2px no hover). O link de convite criado aparece numa caixa tracejada ink com o campo só leitura e "Copiar". Sobre o tampo, avisos são caixas tracejadas manila-line com texto manila-text; a folha vazia é papel pautado com sombra de cartão e título em Card Name. Lixeira e Configurações são folhas de até 640px com sombra de cartão.
+
+### Dialogs
+
+Papel pautado (460px, padding 26px, sombra de cartão) sobre um véu desk-deep a 72%; título em Card Name, ações alinhadas à direita com gap de 10px. `Dialog` serve a formulários curtos (editar campanha, nome da mesa); `ConfirmDialog` serve a toda ação destrutiva, com cancelar outline e confirmar ink. Abrem e fecham só por opacidade em 180ms.
+
+### Convite
+
+A página `/convite/:token` usa a ficha de acesso com uma lista de detalhes (rótulos em Label ink-soft numa coluna de 120px, valores em Courier 14px na pauta, nome da campanha em Record Name). Sem sessão, oferece as opções de entrar; com sessão, aceitar, e um aviso neutro quando a conta não confere com a dica de e-mail.
+
 ### Navigation (abas de cena)
 
 Abas de pasta sobre a prancheta. Inativa: folder com borda folder-edge e texto manila-text; ativa: manila com tinta ink e 4px a mais de altura embaixo, fundindo-se à pasta. O número da cena vai em estêncil. A cena ao vivo leva a barra stamp de 3px na base e a marca "• no ar". "Nova cena" é uma aba fantasma tracejada.
@@ -351,6 +438,7 @@ Campo rotulado sobre Base UI Field, para uso sobre o papel.
 - **Rótulo:** Courier 700 11px, 0.12em, maiúsculas, ink-soft, 5px acima do campo.
 - **Style:** miolo paper-field, contorno paper-edge de 1px com filete ink de 2px na base, sem raio, 40px de altura, texto Courier 400 15px em ink.
 - **Focus:** o miolo clareia para paper-field-focus e o anel de foco é ink (2px, offset 1px).
+- **Multilinha:** com `rows`, o campo vira textarea no mesmo material, padding 8px 10px, linha 1.5, redimensionável na vertical.
 - **Dica:** Courier 400 12px em ink-soft.
 
 ### Ficha de acesso
@@ -388,9 +476,9 @@ SVG com réguas (letras e números em rule sobre board-edge), grade, planta, tok
 
 **The Hidden Above the Veil Rule.** Na visão do mestre a névoa é um véu (fogMaster a 0.78) com borda tracejada e o rótulo "NÉVOA · OCULTO AOS JOGADORES", e os tokens ocultos são desenhados acima dela para continuarem legíveis. Na visão dos jogadores a névoa é opaca (fogPlayers) e tokens ocultos não são renderizados de forma alguma.
 
-**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra a mesa fazendo o que faz numa sessão; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda, o selo da prancheta entra com clip-path da esquerda para a direita, e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Painéis, seções, títulos e cartões não têm animação de entrada. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
+**The One Authored Moment Rule.** Cada superfície tem no máximo um movimento de autoria, e ele sempre mostra um objeto do mundo fazendo o que faz de verdade; a interface em volta só muda de estado. No editor é pôr no ar: a barra da aba entra em scaleX a partir da esquerda, o selo da prancheta entra com clip-path da esquerda para a direita, e a tela do monitor passa de opacidade 0.2 e desfoque de 3px para nítida. Na entrada é a mesa viva: a cena de exemplo na visão dos jogadores, em que a cada 1100ms um token anda (transform de 900ms) e traços de revelação abrem a névoa à frente dele; com reduced-motion ela fica parada num quadro de repouso. Na gaveta de campanhas é puxar a pasta: a pasta aberta se revela de cima para baixo com clip-path em 320ms. Painéis, seções, títulos e cartões não têm animação de entrada; diálogos só esmaecem em 180ms. Estado usa 180ms, momento usa 320ms, sempre `cubic-bezier(0.16, 1, 0.3, 1)`; `prefers-reduced-motion` reduz tudo a 1ms.
 
-**The Neutral Error Rule.** Erros de formulário são caixas neutras de tinta com ícone; nunca vermelho de carimbo, que significa só "no ar".
+**The Neutral Error Rule.** Erros são tinta, nunca vermelho de carimbo, que significa só "no ar": na ficha de acesso, a caixa neutra de tinta com ícone; nas folhas e diálogos da área logada, uma linha Courier 700 13px na pauta com `role="alert"`.
 
 **The Honest Example Rule.** Dados de demonstração levam o rótulo tracejado "exemplo · não salva" na barra superior em todos os tamanhos de tela.
 
@@ -411,13 +499,16 @@ SVG com réguas (letras e números em rule sobre board-edge), grade, planta, tok
 - **Do** usar 180ms para estado e 320ms para o momento, com ease-out `cubic-bezier(0.16, 1, 0.3, 1)`, e respeitar reduced-motion.
 - **Do** usar o componente `Logo` (tom desk sobre o grafite, tom paper sobre o papel) onde a marca aparece, e o selo compacto em tamanhos de ícone.
 - **Do** pautar o papel com `--paper-ruling` e separar partes destacáveis com o `Perforation`.
+- **Do** confirmar ações destrutivas com `ConfirmDialog` (cancelar outline, confirmar ink).
+- **Do** montar folhas da área logada com as classes de `sheet.module.css` em vez de recriar linhas, títulos de seção e avisos.
 
 ### Don't:
 
 - **Don't** usar o vermelho de carimbo como decoração, cor de título, marcador de vez atual ou destaque de seleção.
 - **Don't** colocar um rótulo-sobretítulo acima do nome de um cartão.
 - **Don't** criar tema claro nem voltar ao fundo de madeira ou marrom (rejeitado pelo usuário); o tampo é grafite e o calor fica na pasta e no papel.
-- **Don't** arredondar botões, cartões ou selos; só abas de pasta (6px) e ferramentas (3px) têm raio.
+- **Don't** arredondar botões, cartões ou selos; só abas e pastas (6px), a gaveta (6px) e ferramentas (3px) têm raio.
+- **Don't** usar o vermelho de carimbo na área logada nem em ações destrutivas.
 - **Don't** pintar erro de formulário de vermelho; a mensagem é a caixa neutra de tinta.
 - **Don't** renderizar tokens ocultos na visão dos jogadores.
 - **Don't** adicionar um segundo momento animado a uma superfície, nem animar a entrada de painéis, seções ou cartões.
