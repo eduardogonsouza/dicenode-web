@@ -10,6 +10,10 @@ const SIGN_BATCH = 500;
 
 const assetIdByImage = new Map<string, string>();
 
+export function knownAssetId(image: string): string | undefined {
+  return assetIdByImage.get(image);
+}
+
 export class MissingAssetsError extends Error {
   constructor(count: number) {
     super(`${count} imagem(ns) desta mesa não puderam ser baixadas.`);
