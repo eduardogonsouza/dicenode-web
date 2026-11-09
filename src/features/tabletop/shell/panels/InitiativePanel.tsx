@@ -11,7 +11,7 @@ import {
   updateInitiative,
 } from "@/features/tabletop/model/initiative";
 import type { InitiativeState } from "@/types/tabletop";
-import { ActionLink, inputClass } from "../controls";
+import { ActionLink, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
 

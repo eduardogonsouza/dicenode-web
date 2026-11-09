@@ -18,7 +18,7 @@ import { LIBRARY_MIME } from "@/features/tabletop/stage/Board";
 import { initials } from "@/features/tabletop/stage/shapes";
 import type { LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
-import { ActionLink, Choice, inputClass } from "../controls";
+import { ActionLink, Choice, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
 

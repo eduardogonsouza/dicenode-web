@@ -11,7 +11,7 @@ import { storeAudio } from "@/features/tabletop/editor/persistence";
 import { addAudioItem, removeAudioItem } from "@/features/tabletop/model/library";
 import { patchSceneSection } from "@/features/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
-import { ActionLink, Choice, RangeRow, SwitchRow, inputClass } from "../controls";
+import { ActionLink, Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
 
