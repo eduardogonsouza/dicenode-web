@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { readStored, writeStored } from "@/lib/storage";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { loadAudio } from "./persistence";
 
@@ -13,10 +14,22 @@ const storedPreferences = z
 
 type Preferences = z.output<typeof storedPreferences>;
 
+interface Channel {
+  element: HTMLAudioElement;
+  gain: AudioParam | null;
+  release: () => void;
+  timer?: ReturnType<typeof setInterval>;
+}
+
 interface Playing {
   key: string;
-  element: HTMLAudioElement;
+  channel: Channel;
   volume: number;
+}
+
+interface Source {
+  url: string;
+  sameOrigin: boolean;
 }
 
 const blobUrls = new Map<string, string>();
@@ -24,29 +37,26 @@ const listeners = new Set<() => void>();
 let preferences: Preferences = readPreferences();
 let soundtrack: Playing | null = null;
 let blocked: (() => void) | null = null;
+let context: AudioContext | null = null;
 
 function readPreferences(): Preferences {
-  try {
-    return storedPreferences.parse(JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? "{}"));
-  } catch {
-    return storedPreferences.parse({});
-  }
+  return readStored(PREFERENCES_KEY, storedPreferences) ?? storedPreferences.parse({});
 }
 
 function gain(volume: number) {
   return preferences.muted ? 0 : volume * preferences.volume;
 }
 
-async function sourceOf(item: AudioLibraryItem): Promise<string | null> {
+async function sourceOf(item: AudioLibraryItem): Promise<Source | null> {
   if (item.url) {
-    return item.url;
+    return { url: item.url, sameOrigin: false };
   }
   if (!item.blobId) {
     return null;
   }
   const cached = blobUrls.get(item.blobId);
   if (cached) {
-    return cached;
+    return { url: cached, sameOrigin: true };
   }
   const blob = await loadAudio(item.blobId);
   if (!blob) {
@@ -54,28 +64,63 @@ async function sourceOf(item: AudioLibraryItem): Promise<string | null> {
   }
   const url = URL.createObjectURL(blob);
   blobUrls.set(item.blobId, url);
-  return url;
+  return { url, sameOrigin: true };
 }
 
-function fade(element: HTMLAudioElement, to: number, onDone?: () => void) {
+function openChannel(source: Source): Channel {
+  const element = new Audio(source.url);
+  if (!source.sameOrigin) {
+    return { element, gain: null, release: () => undefined };
+  }
+  context ??= new AudioContext();
+  const node = context.createGain();
+  const input = context.createMediaElementSource(element);
+  input.connect(node).connect(context.destination);
+  return { element, gain: node.gain, release: () => input.disconnect() };
+}
+
+function setLevel(channel: Channel, level: number, fadeMs = 0, onDone?: () => void) {
+  clearInterval(channel.timer);
+  if (channel.gain && context) {
+    const now = context.currentTime;
+    channel.gain.cancelScheduledValues(now);
+    channel.gain.setValueAtTime(channel.gain.value, now);
+    channel.gain.linearRampToValueAtTime(level, now + fadeMs / 1_000);
+    if (onDone) {
+      setTimeout(onDone, fadeMs);
+    }
+    return;
+  }
+  const { element } = channel;
+  if (fadeMs <= 0) {
+    element.volume = level;
+    onDone?.();
+    return;
+  }
   const from = element.volume;
-  const steps = Math.max(1, FADE_MS / FADE_STEP_MS);
+  const steps = Math.max(1, Math.round(fadeMs / FADE_STEP_MS));
   let step = 0;
-  const timer = setInterval(() => {
+  channel.timer = setInterval(() => {
     step += 1;
-    element.volume = Math.min(1, Math.max(0, from + ((to - from) * step) / steps));
+    element.volume = Math.min(1, Math.max(0, from + ((level - from) * step) / steps));
     if (step >= steps) {
-      clearInterval(timer);
+      clearInterval(channel.timer);
       onDone?.();
     }
   }, FADE_STEP_MS);
 }
 
+function resumeOutput() {
+  void context?.resume().catch(() => undefined);
+}
+
 function start(element: HTMLAudioElement) {
+  resumeOutput();
   element.play().catch(() => {
     const retry = () => {
       window.removeEventListener("pointerdown", retry);
       blocked = null;
+      resumeOutput();
       void element.play().catch(() => undefined);
     };
     if (blocked) {
@@ -86,36 +131,42 @@ function start(element: HTMLAudioElement) {
   });
 }
 
+function stop(channel: Channel) {
+  channel.element.pause();
+  channel.release();
+}
+
 export async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   const key = item ? `${item.id}:${item.url ?? item.blobId}` : "";
   if (soundtrack?.key === key) {
-    soundtrack.volume = volume;
-    soundtrack.element.volume = gain(volume * (item?.volume ?? 1));
+    soundtrack.volume = volume * (item?.volume ?? 1);
+    setLevel(soundtrack.channel, gain(soundtrack.volume));
     return;
   }
   const previous = soundtrack;
   soundtrack = null;
   if (previous) {
-    fade(previous.element, 0, () => previous.element.pause());
+    setLevel(previous.channel, 0, FADE_MS, () => stop(previous.channel));
   }
   const source = item && (await sourceOf(item));
   if (!item || !source) {
     return;
   }
-  const element = new Audio(source);
-  element.loop = item.loop;
-  element.volume = 0;
-  soundtrack = { key, element, volume: volume * item.volume };
-  start(element);
-  fade(element, gain(volume * item.volume));
+  const channel = openChannel(source);
+  channel.element.loop = item.loop;
+  setLevel(channel, 0);
+  soundtrack = { key, channel, volume: volume * item.volume };
+  start(channel.element);
+  setLevel(channel, gain(soundtrack.volume), FADE_MS);
 }
 
 export async function playEffect(item: AudioLibraryItem) {
   const source = await sourceOf(item);
   if (source) {
-    const element = new Audio(source);
-    element.volume = gain(item.volume);
-    start(element);
+    const channel = openChannel(source);
+    channel.element.addEventListener("ended", channel.release, { once: true });
+    setLevel(channel, gain(item.volume));
+    start(channel.element);
   }
 }
 
@@ -125,16 +176,11 @@ export function stopSoundtrack() {
 
 function applyPreferences(next: Preferences) {
   preferences = next;
-  try {
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(next));
-  } catch {
-    return;
-  } finally {
-    if (soundtrack) {
-      soundtrack.element.volume = gain(soundtrack.volume);
-    }
-    listeners.forEach((listener) => listener());
+  writeStored(PREFERENCES_KEY, next);
+  if (soundtrack) {
+    setLevel(soundtrack.channel, gain(soundtrack.volume));
   }
+  listeners.forEach((listener) => listener());
 }
 
 export function setMasterVolume(volume: number) {
