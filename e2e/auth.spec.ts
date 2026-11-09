@@ -1,71 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
-import { FAKE_API } from "../playwright.config";
-
-const profile = {
-  id: "user-1",
-  email: "mestre@example.com",
-  displayName: "Mestre",
-  createdAt: "2026-11-01T00:00:00Z",
-  updatedAt: "2026-11-01T00:00:00Z",
-};
-
-function tokens(suffix: string, expiresInMs = 60 * 60 * 1_000) {
-  return {
-    accessToken: `access-${suffix}`,
-    refreshToken: `refresh-${suffix}`,
-    expiresAt: new Date(Date.now() + expiresInMs).toISOString(),
-    profile,
-  };
-}
-
-const corsHeaders = {
-  "access-control-allow-origin": "*",
-  "access-control-allow-headers": "*",
-  "access-control-allow-methods": "*",
-};
-
-type Handler = (route: Route) => { status: number; body?: unknown };
-
-async function mockApi(page: Page, handlers: Record<string, Handler>) {
-  const calls: { path: string; body: unknown; auth: string | null }[] = [];
-  await page.route(`${FAKE_API}/**`, async (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS") {
-      await route.fulfill({ status: 204, headers: corsHeaders });
-      return;
-    }
-    const path = new URL(request.url()).pathname;
-    const key = `${request.method()} ${path}`;
-    calls.push({
-      path: key,
-      body: request.postDataJSON(),
-      auth: request.headers().authorization ?? null,
-    });
-    const handler = handlers[key];
-    const { status, body } = handler
-      ? handler(route)
-      : { status: 500, body: { error: { code: "internal_error", message: "sem mock" } } };
-    await route.fulfill({
-      status,
-      headers: corsHeaders,
-      contentType: "application/json",
-      body: body === undefined ? "" : JSON.stringify(body),
-    });
-  });
-  return calls;
-}
-
-async function storeSession(page: Page, session: unknown) {
-  await page.addInitScript((value) => {
-    window.localStorage.setItem("dicenode-session", JSON.stringify(value));
-  }, session);
-}
-
-const ok = (body: unknown) => () => ({ status: 200, body });
-const failure = (status: number, code: string) => () => ({
-  status,
-  body: { error: { code, message: code } },
-});
+import { expect, test } from "@playwright/test";
+import { failure, mockApi, ok, profile, storeSession, tokens } from "./support";
 
 test("the landing page offers sign-in and the quick table in its panel", async ({ page }) => {
   await page.goto("/");
@@ -85,6 +19,7 @@ test("signing in lands on the account and signing out returns to the entry", asy
   const calls = await mockApi(page, {
     "POST /auth/login": ok(tokens("a")),
     "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
     "POST /auth/logout": () => ({ status: 204 }),
   });
 
@@ -94,7 +29,7 @@ test("signing in lands on the account and signing out returns to the entry", asy
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
   await expect(page).toHaveURL(/\/campanhas$/);
-  await expect(page.getByRole("heading", { name: "Olá, Mestre" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Campanhas" })).toBeVisible();
 
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -138,11 +73,12 @@ test("an expired access token is refreshed once before talking to the API", asyn
   const calls = await mockApi(page, {
     "POST /auth/refresh": ok(tokens("new")),
     "GET /profile": ok({ ...profile, displayName: "Mestre renovado" }),
+    "GET /campaigns": ok({ campaigns: [] }),
   });
 
   await page.goto("/campanhas");
 
-  await expect(page.getByRole("heading", { name: "Olá, Mestre renovado" })).toBeVisible();
+  await expect(page.getByText("Mestre renovado")).toBeVisible();
   expect(calls.filter(({ path }) => path === "POST /auth/refresh")).toHaveLength(1);
   expect(calls.find(({ path }) => path === "GET /profile")?.auth).toBe("Bearer access-new");
 });
@@ -166,6 +102,7 @@ test("protected pages send visitors to the entry", async ({ page }) => {
 test("the OAuth callback exchanges the code and follows the redirect", async ({ page }) => {
   const calls = await mockApi(page, {
     "POST /auth/oauth/exchange": ok(tokens("oauth")),
+    "GET /campaigns": ok({ campaigns: [] }),
     "GET /profile": ok(profile),
   });
 
@@ -184,6 +121,7 @@ test("the OAuth callback explains a cancelled login", async ({ page }) => {
 test("the e-mail link confirms the account and signs in", async ({ page }) => {
   await mockApi(page, {
     "POST /auth/verify": ok(tokens("verified")),
+    "GET /campaigns": ok({ campaigns: [] }),
     "GET /profile": ok(profile),
   });
 
