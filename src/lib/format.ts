@@ -1,0 +1,37 @@
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+const dateFormat = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+const dateTimeFormat = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const relativeFormat = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+
+const STEPS: readonly { unit: Intl.RelativeTimeFormatUnit; ms: number }[] = [
+  { unit: "year", ms: 365 * DAY_MS },
+  { unit: "month", ms: 30 * DAY_MS },
+  { unit: "week", ms: 7 * DAY_MS },
+  { unit: "day", ms: DAY_MS },
+  { unit: "hour", ms: 60 * 60 * 1_000 },
+  { unit: "minute", ms: 60 * 1_000 },
+];
+
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}
+
+export function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso));
+}
+
+export function formatRelative(iso: string, now = Date.now()): string {
+  const elapsed = Date.parse(iso) - now;
+  const step = STEPS.find(({ ms }) => Math.abs(elapsed) >= ms);
+  return step ? relativeFormat.format(Math.round(elapsed / step.ms), step.unit) : "agora há pouco";
+}

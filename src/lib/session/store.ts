@@ -57,7 +57,7 @@ export function clearSession() {
   publish(null);
 }
 
-function subscribe(listener: () => void) {
+export function onSessionChange(listener: () => void) {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -71,5 +71,5 @@ window.addEventListener("storage", (event) => {
 });
 
 export function useSession(): Session | null {
-  return useSyncExternalStore(subscribe, getSession, () => null);
+  return useSyncExternalStore(onSessionChange, getSession, () => null);
 }

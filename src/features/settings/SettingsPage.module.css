@@ -1,0 +1,14 @@
+.sheet {
+  max-width: 640px;
+  box-shadow: var(--shadow-card);
+}
+
+.section {
+  display: grid;
+  gap: 13px;
+}
+
+.section form button[type="submit"],
+.section > div > button {
+  justify-self: start;
+}

@@ -24,6 +24,13 @@
   transition: background-color var(--duration-state) var(--ease-out);
 }
 
+textarea.input {
+  min-height: auto;
+  padding: 8px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
 .input:focus {
   background: var(--color-paper-field-focus);
 }

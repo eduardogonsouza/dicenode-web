@@ -1,0 +1,155 @@
+import { Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { Button } from "@/components/Button";
+import { PageHeader } from "@/features/shell/PageHeader";
+import { describeError } from "@/lib/api/describeError";
+import { formatRelative } from "@/lib/format";
+import sheet from "@/styles/sheet.module.css";
+import type { Campaign } from "@/types/campaigns";
+import { CampaignFolder } from "./CampaignFolder";
+import { CampaignForm } from "./CampaignForm";
+import { useCampaigns } from "./queries";
+import styles from "./Campaigns.module.css";
+
+function summary(campaign: Campaign) {
+  const table = campaign.tabletopId
+    ? campaign.tabletopUpdatedAt
+      ? `mesa salva ${formatRelative(campaign.tabletopUpdatedAt)}`
+      : "mesa vazia"
+    : "sem mesa";
+  return `${table} · mexida ${formatRelative(campaign.updatedAt)}`;
+}
+
+function caseNumber(index: number) {
+  return String(index + 1).padStart(2, "0");
+}
+
+function DrawerTab({
+  campaign,
+  index,
+  open,
+}: {
+  campaign: Campaign;
+  index: number;
+  open: boolean;
+}) {
+  return (
+    <Link
+      to={open ? "/campanhas" : `/campanhas/${campaign.id}`}
+      className={styles.tab}
+      aria-expanded={open}
+      aria-controls={open ? `pasta-${campaign.id}` : undefined}
+      preventScrollReset
+    >
+      <span className={styles.ear}>
+        <span className={styles.caseNumber}>{caseNumber(index)}</span>
+        <span className={styles.tabName}>{campaign.name}</span>
+        <span className={styles.tabMeta}>{summary(campaign)}</span>
+      </span>
+      <span className={styles.lip} aria-hidden="true" />
+    </Link>
+  );
+}
+
+function NewCampaignFolder({ onDone }: { onDone: () => void }) {
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const form = formRef.current;
+    form?.scrollIntoView({ block: "center", behavior: "smooth" });
+    form?.querySelector("input")?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <>
+      <div className={styles.tab} data-active>
+        <span className={styles.ear}>
+          <span className={styles.tabName}>Nova campanha</span>
+        </span>
+        <span className={styles.lip} aria-hidden="true" />
+      </div>
+      <div className={styles.folder}>
+        <div className={sheet.paper}>
+          <CampaignForm formRef={formRef} onDone={onDone} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function NewFolderTab({ onCreate }: { onCreate: () => void }) {
+  return (
+    <button type="button" className={styles.newTab} onClick={onCreate}>
+      <Plus aria-hidden="true" strokeWidth={1.8} />
+      Nova campanha
+    </button>
+  );
+}
+
+export function CampaignsPage() {
+  const { campaignId = null } = useParams();
+  const campaigns = useCampaigns();
+  const [creating, setCreating] = useState(false);
+  const list = campaigns.data;
+  const missing = campaignId !== null && list?.every(({ id }) => id !== campaignId) === true;
+
+  return (
+    <>
+      <PageHeader
+        title="Campanhas"
+        action={
+          <Button onClick={() => setCreating(true)} disabled={creating}>
+            <Plus aria-hidden="true" />
+            Nova campanha
+          </Button>
+        }
+      />
+      {missing && (
+        <p className={sheet.notice} role="status">
+          Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
+        </p>
+      )}
+      {list?.length === 0 && !creating && (
+        <p className={sheet.notice}>
+          A gaveta está vazia. Crie uma campanha para guardar a mesa dela e chamar os jogadores por
+          convite.
+        </p>
+      )}
+      {campaigns.isError && (
+        <div className={sheet.notice} role="alert">
+          <p>{describeError(campaigns.error)}</p>
+          <Button onClick={() => void campaigns.refetch()}>Tentar de novo</Button>
+        </div>
+      )}
+      <div className={styles.well}>
+        <ol
+          className={styles.drawer}
+          aria-label="Gaveta de campanhas"
+          aria-busy={campaigns.isPending || undefined}
+        >
+          {campaigns.isPending &&
+            [0, 1, 2].map((slot) => <li key={slot} className={styles.placeholder} />)}
+          {list?.map((campaign, index) => {
+            const open = campaign.id === campaignId;
+            return (
+              <li key={campaign.id} className={styles.drawerItem} data-open={open || undefined}>
+                <DrawerTab campaign={campaign} index={index} open={open} />
+                {open && <CampaignFolder campaign={campaign} />}
+              </li>
+            );
+          })}
+          {list && (
+            <li className={styles.drawerItem} data-open={creating || undefined}>
+              {creating ? (
+                <NewCampaignFolder onDone={() => setCreating(false)} />
+              ) : (
+                <NewFolderTab onCreate={() => setCreating(true)} />
+              )}
+            </li>
+          )}
+        </ol>
+      </div>
+    </>
+  );
+}

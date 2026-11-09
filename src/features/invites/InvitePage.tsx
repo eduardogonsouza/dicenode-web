@@ -1,0 +1,179 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { Button, buttonClass } from "@/components/Button";
+import { signOut } from "@/features/auth/api";
+import { AuthSheet } from "@/features/auth/components/AuthSheet";
+import { FormMessage } from "@/features/auth/components/FormMessage";
+import { OAuthButtons } from "@/features/auth/components/OAuthButtons";
+import formStyles from "@/features/auth/components/forms.module.css";
+import { forgetPendingInvite, invitePath, rememberPendingInvite } from "@/features/auth/returnPath";
+import { acceptInvite, previewInvite } from "@/features/campaigns/api";
+import { describeError } from "@/lib/api/describeError";
+import { matchesEmailHint } from "./emailHint";
+import { formatDate } from "@/lib/format";
+import { useSession } from "@/lib/session/store";
+import type { InvitePreview } from "@/types/campaigns";
+import styles from "./InvitePage.module.css";
+
+const CLOSED_MESSAGES: Record<Exclude<InvitePreview["status"], "pending">, string> = {
+  accepted: "Este convite já foi usado. Cada link serve para uma pessoa só.",
+  revoked: "Este convite foi cancelado, ou a campanha não existe mais.",
+  expired: "Este convite expirou. Peça um link novo para quem mestra a campanha.",
+};
+
+const ACCEPT_MESSAGES = {
+  forbidden: "Este convite foi enviado para outro e-mail. Entre com essa conta para aceitar.",
+  email_not_confirmed: "Confirme o seu e-mail antes de aceitar o convite.",
+  conflict: "Este convite deixou de valer agora mesmo. Peça um link novo.",
+  not_found: CLOSED_MESSAGES.revoked,
+};
+
+const LOOKUP_MESSAGES = {
+  not_found: "Este convite não existe. Confira se o link chegou inteiro.",
+  validation_error: "Este convite não existe. Confira se o link chegou inteiro.",
+};
+
+function InviteDetails({ preview }: { preview: InvitePreview }) {
+  return (
+    <dl className={styles.details}>
+      <div>
+        <dt>Campanha</dt>
+        <dd className={styles.campaign}>{preview.campaignName}</dd>
+      </div>
+      {preview.invitedBy && (
+        <div>
+          <dt>Quem convidou</dt>
+          <dd>{preview.invitedBy}</dd>
+        </div>
+      )}
+      {preview.expiresAt && (
+        <div>
+          <dt>Vale até</dt>
+          <dd>{formatDate(preview.expiresAt)}</dd>
+        </div>
+      )}
+      {preview.emailHint && (
+        <div>
+          <dt>Enviado para</dt>
+          <dd>{preview.emailHint}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+function SignedOutActions({ token }: { token: string }) {
+  const path = invitePath(token);
+  return (
+    <div className={formStyles.form}>
+      <Link to="/" state={{ from: path }} className={buttonClass("ink")}>
+        Entrar para aceitar
+      </Link>
+      <Link to="/auth/cadastro" className={buttonClass("outline")}>
+        Criar conta
+      </Link>
+      <p className={formStyles.divider}>ou entre com</p>
+      <OAuthButtons returnTo={path} />
+    </div>
+  );
+}
+
+interface SignedInActionsProps {
+  token: string;
+  email: string;
+  emailHint: string | null;
+}
+
+function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
+  const navigate = useNavigate();
+  const accept = useMutation({
+    mutationFn: () => acceptInvite(token),
+    onSuccess: ({ campaignId }) => {
+      forgetPendingInvite();
+      void navigate(`/campanhas/${campaignId}`);
+    },
+  });
+
+  return (
+    <div className={formStyles.form}>
+      <p className={formStyles.text}>Você está entrando como {email}.</p>
+      {emailHint && !matchesEmailHint(email, emailHint) && (
+        <FormMessage tone="info">
+          <p>
+            Este convite foi enviado para {emailHint}. Se não for você, use a conta desse e-mail.
+          </p>
+        </FormMessage>
+      )}
+      {accept.isError && (
+        <FormMessage tone="error">
+          <p>{describeError(accept.error, ACCEPT_MESSAGES)}</p>
+        </FormMessage>
+      )}
+      <Button tone="ink" disabled={accept.isPending} onClick={() => accept.mutate()}>
+        {accept.isPending ? "Aceitando…" : "Aceitar convite"}
+      </Button>
+      <button type="button" className={styles.switch} onClick={() => void signOut()}>
+        Usar outra conta
+      </button>
+    </div>
+  );
+}
+
+export function InvitePage() {
+  const { token = "" } = useParams();
+  const session = useSession();
+  const preview = useQuery({
+    queryKey: ["invite", token],
+    queryFn: () => previewInvite(token),
+    retry: false,
+  });
+  const pending = preview.data?.status === "pending";
+
+  useEffect(() => {
+    if (pending && !session) {
+      rememberPendingInvite(token);
+    }
+  }, [pending, session, token]);
+
+  return (
+    <AuthSheet title="Convite para campanha">
+      {preview.isPending && <p className={formStyles.text}>Abrindo o convite…</p>}
+      {preview.isError && (
+        <div className={formStyles.form}>
+          <FormMessage tone="error">
+            <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
+          </FormMessage>
+          <Link to="/" className={formStyles.link}>
+            Ir para a entrada
+          </Link>
+        </div>
+      )}
+      {preview.data && (
+        <div className={formStyles.form}>
+          <InviteDetails preview={preview.data} />
+          {preview.data.status === "pending" ? (
+            session ? (
+              <SignedInActions
+                token={token}
+                email={session.profile.email}
+                emailHint={preview.data.emailHint ?? null}
+              />
+            ) : (
+              <SignedOutActions token={token} />
+            )
+          ) : (
+            <>
+              <FormMessage tone="error">
+                <p>{CLOSED_MESSAGES[preview.data.status]}</p>
+              </FormMessage>
+              <Link to={session ? "/campanhas" : "/"} className={formStyles.link}>
+                {session ? "Ir para as suas campanhas" : "Ir para a entrada"}
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </AuthSheet>
+  );
+}

@@ -1,0 +1,279 @@
+.well {
+  padding: 18px 18px 22px;
+  background: color-mix(in srgb, var(--color-desk-deep) 75%, transparent);
+  border-radius: var(--radius-tab);
+  box-shadow: inset 0 3px 14px #00000080;
+}
+
+.drawer {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawerItem {
+  --ear-offset: 0%;
+  display: grid;
+}
+
+.drawerItem:nth-child(3n + 2) {
+  --ear-offset: 18%;
+}
+
+.drawerItem:nth-child(3n) {
+  --ear-offset: 36%;
+}
+
+.drawerItem[data-open] {
+  filter: drop-shadow(0 20px 36px #000000a0);
+}
+
+.tab {
+  display: grid;
+  text-decoration: none;
+  color: var(--color-manila-text);
+}
+
+.ear,
+.lip {
+  background: var(--color-folder);
+  border: 1px solid var(--color-folder-edge);
+  border-bottom: none;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
+}
+
+.ear {
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  max-width: min(100%, 560px);
+  margin-left: var(--ear-offset);
+  padding: 11px 20px 9px;
+  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+}
+
+.lip {
+  height: 12px;
+  margin-top: -1px;
+  border-radius: 0 var(--radius-tab) 0 0;
+}
+
+.tab:hover .ear,
+.tab:hover .lip {
+  color: var(--color-manila);
+  background: var(--color-folder-edge);
+}
+
+.tab[aria-expanded="true"] .ear,
+.tab[aria-expanded="true"] .lip,
+.tab[data-active] .ear,
+.tab[data-active] .lip {
+  color: var(--color-ink);
+  background: var(--color-manila);
+  border-color: var(--color-manila);
+}
+
+.caseNumber {
+  font: 400 15px/1 var(--font-stencil);
+}
+
+.tabName {
+  font: 800 18px/1.25 var(--font-sans);
+  letter-spacing: -0.005em;
+}
+
+.tabMeta {
+  font: 400 12px/1.4 var(--font-type);
+  color: var(--color-manila-muted);
+}
+
+.tab[aria-expanded="true"] .tabMeta {
+  color: var(--color-ink-soft);
+}
+
+.newTab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 13px 20px 12px;
+  font: 700 12px/1.2 var(--font-type);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-manila-muted);
+  background: transparent;
+  border: 1px dashed var(--color-manila-line);
+  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  transition: color var(--duration-state) var(--ease-out);
+}
+
+.newTab:hover {
+  color: var(--color-manila);
+}
+
+.newTab svg {
+  width: 16px;
+  height: 16px;
+}
+
+.placeholder {
+  height: 58px;
+  background: var(--color-folder);
+  border: 1px solid var(--color-folder-edge);
+  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  opacity: 0.6;
+}
+
+.folder {
+  padding: 0 10px 10px;
+  background: var(--color-manila);
+  border-radius: 0 0 var(--radius-tab) var(--radius-tab);
+  animation: pull var(--duration-moment) var(--ease-out) both;
+}
+
+@keyframes pull {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.tableBlock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name actions"
+    "meta meta";
+}
+
+.tableName,
+.tableActions {
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.tableName {
+  grid-area: name;
+  margin: 0;
+  font: 800 22px/26px var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.tableActions {
+  grid-area: actions;
+  display: flex;
+  align-items: flex-end;
+  padding-left: 24px;
+}
+
+.tableMeta {
+  grid-area: meta;
+}
+
+.folderHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 13px 24px;
+}
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 36px;
+}
+
+.section[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.inviteForm {
+  display: grid;
+  justify-items: start;
+  gap: 13px;
+}
+
+.inviteForm > :first-child {
+  justify-self: stretch;
+}
+
+.created {
+  display: grid;
+  gap: 13px;
+  padding: 13px;
+  border: 1px dashed var(--color-ink);
+}
+
+.createdLabel {
+  display: grid;
+  gap: 5px;
+  font: 700 11px/1.2 var(--font-type);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.createdLink {
+  min-height: 40px;
+  padding: 0 10px;
+  font: 400 13px/1 var(--font-type);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-ink);
+  background: var(--color-paper-field);
+  border: 1px solid var(--color-paper-edge);
+}
+
+.createdLink:focus-visible {
+  outline-color: var(--color-ink);
+}
+
+@media (max-width: 760px) {
+  .sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drawerItem:nth-child(3n + 2) {
+    --ear-offset: 6%;
+  }
+
+  .drawerItem:nth-child(3n) {
+    --ear-offset: 12%;
+  }
+
+  .ear {
+    max-width: calc(100% - var(--ear-offset));
+    padding: 10px 14px 8px;
+  }
+
+  .lip {
+    border-radius: 0;
+  }
+
+  .tableBlock {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "meta"
+      "actions";
+  }
+
+  .tableActions {
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .well {
+    padding: 10px 8px 14px;
+  }
+}

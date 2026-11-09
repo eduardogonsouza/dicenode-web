@@ -10,13 +10,18 @@ interface TextFieldProps {
   required?: boolean;
   defaultValue?: string;
   hint?: string;
+  rows?: number;
 }
 
-export function TextField({ label, hint, type = "text", ...input }: TextFieldProps) {
+export function TextField({ label, hint, type = "text", rows, ...input }: TextFieldProps) {
   return (
     <Field.Root className={styles.field}>
       <Field.Label className={styles.label}>{label}</Field.Label>
-      <Field.Control className={styles.input} type={type} {...input} />
+      {rows ? (
+        <Field.Control className={styles.input} render={<textarea rows={rows} />} {...input} />
+      ) : (
+        <Field.Control className={styles.input} type={type} {...input} />
+      )}
       {hint && <Field.Description className={styles.hint}>{hint}</Field.Description>}
     </Field.Root>
   );
