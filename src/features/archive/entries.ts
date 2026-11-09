@@ -1,0 +1,100 @@
+import { elements } from "@/features/ordem/skills";
+import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/archive";
+
+export const LIBRARY_LINK_KEY = "libraryItemId";
+export const ORPHAN_PREFIX = "criatura:";
+export const NO_SHEET_GROUP = "sem-ficha";
+const NO_ELEMENT_GROUP = "sem-elemento";
+
+export function readNumber(data: Record<string, unknown>, key: string): number | null {
+  const value = data[key];
+  if (value === "" || value === null || value === undefined) {
+    return null;
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function readText(data: Record<string, unknown>, key: string): string {
+  const value = data[key];
+  return typeof value === "string" ? value : "";
+}
+
+export function linkedTokenId(creature: Creature): string | null {
+  const link = creature.data[LIBRARY_LINK_KEY];
+  return typeof link === "string" && link ? link : null;
+}
+
+function entryOf(token: TokenItem | null, creature: Creature | null): ArchiveEntry {
+  const data = creature?.data ?? {};
+  const element = readText(data, "elemento");
+  return {
+    key: token ? token.id : `${ORPHAN_PREFIX}${creature?.id ?? ""}`,
+    name: token?.name ?? creature?.name ?? "",
+    token,
+    creature,
+    element: elements.some((entry) => entry.value === element) ? element : null,
+    vd: readNumber(data, "vd"),
+    imageAssetId: token?.imageAssetId ?? creature?.imageAssetId ?? null,
+  };
+}
+
+export function buildEntries(tokens: TokenItem[], creatures: Creature[]): ArchiveEntry[] {
+  const tokenIds = new Set(tokens.map((token) => token.id));
+  const sheetByToken = new Map<string, Creature>();
+  const orphans: Creature[] = [];
+  for (const creature of creatures) {
+    const link = linkedTokenId(creature);
+    if (link && tokenIds.has(link) && !sheetByToken.has(link)) {
+      sheetByToken.set(link, creature);
+    } else {
+      orphans.push(creature);
+    }
+  }
+  return [
+    ...tokens.map((token) => entryOf(token, sheetByToken.get(token.id) ?? null)),
+    ...orphans.map((creature) => entryOf(null, creature)),
+  ];
+}
+
+function normalize(text: string) {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function byChallenge(left: ArchiveEntry, right: ArchiveEntry) {
+  return (right.vd ?? -1) - (left.vd ?? -1) || left.name.localeCompare(right.name, "pt-BR");
+}
+
+export function groupEntries(entries: ArchiveEntry[], query = ""): ArchiveGroup[] {
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const visible = entries.filter((entry) => {
+    const haystack = normalize(`${entry.name} ${entry.element ?? ""}`);
+    return terms.every((term) => haystack.includes(term));
+  });
+  const groups: ArchiveGroup[] = [
+    ...elements.map(({ value, label, color }) => ({
+      key: value,
+      label,
+      color,
+      entries: visible.filter((entry) => entry.creature && entry.element === value),
+    })),
+    {
+      key: NO_ELEMENT_GROUP,
+      label: "Sem elemento",
+      color: null,
+      entries: visible.filter((entry) => entry.creature && entry.element === null),
+    },
+    {
+      key: NO_SHEET_GROUP,
+      label: "Tokens sem ficha",
+      color: null,
+      entries: visible.filter((entry) => !entry.creature),
+    },
+  ];
+  return groups
+    .map((group) => ({ ...group, entries: group.entries.toSorted(byChallenge) }))
+    .filter((group) => group.entries.length > 0);
+}
