@@ -14,7 +14,6 @@ export function PlayerMonitor({ scene, number, plan }: PlayerMonitorProps) {
     <section className={styles.monitor} aria-label="O que os jogadores veem">
       <header>
         <h2>Jogadores veem</h2>
-        <span>prévia</span>
       </header>
       <div key={scene.id} className={styles.screen}>
         <SceneCanvas
