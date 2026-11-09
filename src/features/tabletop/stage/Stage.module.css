@@ -24,6 +24,11 @@
   cursor: crosshair;
 }
 
+.board[data-dropping] {
+  outline: 3px dashed var(--color-manila);
+  outline-offset: -12px;
+}
+
 .canvas {
   display: block;
   width: 100%;

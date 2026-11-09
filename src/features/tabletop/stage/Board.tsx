@@ -1,8 +1,10 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
+  type DragEvent,
   type Dispatch,
   type PointerEvent,
   type ReactNode,
@@ -11,22 +13,26 @@ import {
 import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import { clamp } from "@/lib/schema";
-import type { Draft, ToolId, ToolSettings, Viewport } from "@/types/editor";
-import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
+import type { Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
+import type { EntityRef, Point, TabletopScene } from "@/types/tabletop";
 import { DraftLayer } from "./DraftLayer";
 import {
   beginGesture,
+  findEntity,
   panView,
   type Gesture,
   type GestureContext,
   type PointerSample,
 } from "./gestures";
+import { objectTransform } from "./ObjectMark";
 import { SceneCanvas } from "./SceneCanvas";
+import { tokenTransform, type SelectEntity } from "./TokenMark";
 import { viewBoxOf, zoomAt } from "./viewport";
 import styles from "./Stage.module.css";
 
 const DRAG_THRESHOLD = 4;
 const LINE_HEIGHT = 40;
+export const LIBRARY_MIME = "application/x-dicenode-library";
 
 interface BoardProps {
   scene: TabletopScene;
@@ -34,11 +40,15 @@ interface BoardProps {
   tool: ToolId;
   settings: ToolSettings;
   viewport: Viewport;
-  selectedTokenId: string | null;
+  selection: EntityRef[];
+  objectImages: ReadonlyMap<string, string | null>;
   options?: ReactNode;
   onViewportChange: Dispatch<SetStateAction<Viewport>>;
-  onSelectToken: (tokenId: string | null) => void;
+  onSelect: (refs: EntityRef[]) => void;
+  onSelectEntity: SelectEntity;
   onEdit: GestureContext["edit"];
+  onDropFiles: (files: File[], point: Point) => void;
+  onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
 }
 
@@ -76,8 +86,36 @@ function isControl(target: EventTarget | null) {
   );
 }
 
-function translate({ x, y }: Point) {
-  return `translate(${x}px, ${y}px)`;
+function entityTarget(target: EventTarget): EntityRef | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const node = target.closest("[data-token-id], [data-object-id]");
+  const tokenId = node?.getAttribute("data-token-id");
+  const objectId = node?.getAttribute("data-object-id");
+  if (tokenId) {
+    return { kind: "token", id: tokenId };
+  }
+  return objectId ? { kind: "object", id: objectId } : null;
+}
+
+function readLibraryDrop(event: DragEvent): LibraryDrop | null {
+  try {
+    const parsed: unknown = JSON.parse(event.dataTransfer.getData(LIBRARY_MIME));
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "kind" in parsed &&
+      "id" in parsed &&
+      (parsed.kind === "token" || parsed.kind === "object") &&
+      typeof parsed.id === "string"
+    ) {
+      return { kind: parsed.kind, id: parsed.id };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 function useSpaceHeld() {
@@ -110,11 +148,15 @@ export function Board({
   tool,
   settings,
   viewport,
-  selectedTokenId,
+  selection,
+  objectImages,
   options,
   onViewportChange,
-  onSelectToken,
+  onSelect,
+  onSelectEntity,
   onEdit,
+  onDropFiles,
+  onDropLibrary,
   onGoLive,
 }: BoardProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -123,9 +165,11 @@ export function Board({
   const suppressClick = useRef(false);
   const space = useSpaceHeld();
   const [panning, setPanning] = useState(false);
+  const [dropping, setDropping] = useState(false);
   const owner = `${scene.id}:${tool}`;
   const [owned, setOwned] = useState<OwnedDraft | null>(null);
   const draft = owned?.owner === owner ? owned.draft : null;
+  const selectedIds = useMemo(() => new Set(selection.map((ref) => ref.id)), [selection]);
 
   const setDraft = useCallback(
     (next: Draft | null) => setOwned(next && { owner, draft: next }),
@@ -141,22 +185,31 @@ export function Board({
     return { x: point.x, y: point.y };
   }, []);
 
-  const sample = (event: PointerEvent<HTMLDivElement>): PointerSample => {
-    const world = worldPoint(event.clientX, event.clientY) ?? { x: 0, y: 0 };
-    return {
-      world: { x: clamp(world.x, 0, WORLD_WIDTH), y: clamp(world.y, 0, WORLD_HEIGHT) },
-      screen: { x: event.clientX, y: event.clientY },
-      altKey: event.altKey,
-    };
+  const clampedPoint = (clientX: number, clientY: number): Point => {
+    const world = worldPoint(clientX, clientY) ?? { x: 0, y: 0 };
+    return { x: clamp(world.x, 0, WORLD_WIDTH), y: clamp(world.y, 0, WORLD_HEIGHT) };
   };
 
-  const previewToken = (token: TokenEntity, point: Point | null) => {
+  const sample = (event: PointerEvent<HTMLDivElement>): PointerSample => ({
+    world: clampedPoint(event.clientX, event.clientY),
+    screen: { x: event.clientX, y: event.clientY },
+    altKey: event.altKey,
+  });
+
+  const previewEntity = (ref: EntityRef, point: Point | null) => {
+    const entity = findEntity(scene, ref);
+    const attribute = ref.kind === "token" ? "data-token-id" : "data-object-id";
     const node = svgRef.current?.querySelector<SVGGElement>(
-      `[data-token-id="${CSS.escape(token.id)}"]`,
+      `[${attribute}="${CSS.escape(ref.id)}"]`,
     );
-    if (node) {
-      node.style.transform = translate(point ?? token);
+    if (!entity || !node) {
+      return;
     }
+    const at = point ?? entity;
+    node.style.transform =
+      "rotation" in entity && ref.kind === "object"
+        ? objectTransform(entity, at)
+        : tokenTransform(at);
   };
 
   const finish = useCallback((active: ActiveGesture) => {
@@ -173,6 +226,9 @@ export function Board({
       return;
     }
     const zoom = (event: WheelEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-board-chrome]")) {
+        return;
+      }
       event.preventDefault();
       const focus = worldPoint(event.clientX, event.clientY);
       if (!focus) {
@@ -216,22 +272,22 @@ export function Board({
       settings,
       viewport,
       pixelsPerUnit: svgRef.current?.getScreenCTM()?.a ?? 1,
+      selection,
       edit: onEdit,
-      select: onSelectToken,
+      select: onSelect,
       setDraft,
       setViewport: onViewportChange,
-      previewToken,
+      previewEntity,
     };
-    const tokenId =
-      event.target instanceof Element
-        ? (event.target.closest("[data-token-id]")?.getAttribute("data-token-id") ?? null)
-        : null;
+    const target = entityTarget(event.target);
     activeRef.current = {
-      gesture: pan ? panView(context, start) : beginGesture(tool, context, { ...start, tokenId }),
+      gesture: pan
+        ? panView(context, start)
+        : beginGesture(tool, context, { ...start, target, shiftKey: event.shiftKey }),
       pointerId: event.pointerId,
       origin: start.screen,
       moved: false,
-      panning: pan || tool === "pan" || (tool === "select" && tokenId === null),
+      panning: pan || tool === "pan",
     };
     suppressClick.current = pan || tool !== "select";
     if (pan) {
@@ -278,6 +334,27 @@ export function Board({
     }
   };
 
+  const acceptsDrop = (event: DragEvent) =>
+    event.dataTransfer.types.includes("Files") || event.dataTransfer.types.includes(LIBRARY_MIME);
+
+  const drop = (event: DragEvent<HTMLDivElement>) => {
+    setDropping(false);
+    if (!acceptsDrop(event)) {
+      return;
+    }
+    event.preventDefault();
+    const point = clampedPoint(event.clientX, event.clientY);
+    const library = readLibraryDrop(event);
+    if (library) {
+      onDropLibrary(library, point);
+      return;
+    }
+    const files = [...event.dataTransfer.files];
+    if (files.length > 0) {
+      onDropFiles(files, point);
+    }
+  };
+
   return (
     <div className={styles.folder}>
       <div
@@ -286,6 +363,7 @@ export function Board({
         data-tool={tool}
         data-space={space.active || undefined}
         data-panning={panning || undefined}
+        data-dropping={dropping || undefined}
         onPointerDown={startGesture}
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
@@ -297,6 +375,18 @@ export function Board({
           suppressClick.current = false;
         }}
         onContextMenu={(event) => event.preventDefault()}
+        onDragOver={(event) => {
+          if (acceptsDrop(event)) {
+            event.preventDefault();
+            setDropping(true);
+          }
+        }}
+        onDragLeave={(event) => {
+          if (event.currentTarget === event.target) {
+            setDropping(false);
+          }
+        }}
+        onDrop={drop}
       >
         <SceneCanvas
           ref={svgRef}
@@ -306,13 +396,15 @@ export function Board({
           label={`Mapa da cena ${scene.name}`}
           rulers
           framing={viewBoxOf(viewport)}
-          selectedTokenId={selectedTokenId}
-          onSelectToken={onSelectToken}
+          selection={selectedIds}
+          objectImages={objectImages}
+          onSelect={onSelectEntity}
           overlay={draft && <DraftLayer draft={draft} grid={scene.grid} zoom={viewport.zoom} />}
         />
         {isEmpty(scene) && (
           <div className={styles.empty}>
             <h3>Cena em branco</h3>
+            <p>Solte uma imagem aqui para virar o mapa.</p>
             <p>
               <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
             </p>

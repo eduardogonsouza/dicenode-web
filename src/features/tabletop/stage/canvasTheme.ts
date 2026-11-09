@@ -13,6 +13,7 @@ export const canvasTheme = {
   fogMaster: "#0e1316",
   fogPlayers: "#05080a",
   fogMasterOpacity: 0.78,
+  exploredVeil: "#6b6b6b",
   template: "#9fb4cc",
   measure: "#e9e3cf",
 } as const;

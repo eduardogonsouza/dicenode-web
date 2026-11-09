@@ -1,3 +1,4 @@
+import { moveEntities, type EntityMove } from "@/features/tabletop/model/entities";
 import { MAX_POINTS_PER_STROKE } from "@/features/tabletop/model/limits";
 import { snapToGrid, snapTokenCenter } from "@/features/tabletop/model/geometry";
 import {
@@ -5,7 +6,6 @@ import {
   addDrawStroke,
   addFogStroke,
   addTemplate,
-  moveToken,
   placeToken,
   removeTemplate,
   toggleDoor,
@@ -13,7 +13,9 @@ import {
 import { createId } from "@/lib/id";
 import type { Draft, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type {
+  EntityRef,
   FogStroke,
+  ObjectEntity,
   Point,
   ReversibleDocumentCommand,
   TabletopDocument,
@@ -21,7 +23,7 @@ import type {
   TokenEntity,
 } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
-import { distance, distanceToSegment, pointInTemplate } from "./shapes";
+import { boundsOf, distance, distanceToSegment, pointInTemplate } from "./shapes";
 import { panBy } from "./viewport";
 
 const DOOR_HIT_PIXELS = 16;
@@ -34,7 +36,8 @@ export interface PointerSample {
 }
 
 export interface GestureStart extends PointerSample {
-  tokenId: string | null;
+  target: EntityRef | null;
+  shiftKey: boolean;
 }
 
 export interface GestureContext {
@@ -42,17 +45,31 @@ export interface GestureContext {
   settings: ToolSettings;
   viewport: Viewport;
   pixelsPerUnit: number;
+  selection: readonly EntityRef[];
   edit: (build: (document: TabletopDocument) => ReversibleDocumentCommand | null) => void;
-  select: (tokenId: string | null) => void;
+  select: (refs: EntityRef[]) => void;
   setDraft: (draft: Draft | null) => void;
   setViewport: (viewport: Viewport) => void;
-  previewToken: (token: TokenEntity, point: Point | null) => void;
+  previewEntity: (ref: EntityRef, point: Point | null) => void;
 }
 
 export interface Gesture {
   move: (sample: PointerSample) => void;
   end: (sample: PointerSample, moved: boolean) => void;
   cancel: () => void;
+}
+
+type Entity = TokenEntity | ObjectEntity;
+
+const IDLE: Gesture = { move: () => undefined, end: () => undefined, cancel: () => undefined };
+
+export function findEntity(scene: TabletopScene, ref: EntityRef): Entity | undefined {
+  const list: Entity[] = ref.kind === "token" ? scene.tokens : scene.objects;
+  return list.find((entity) => entity.id === ref.id);
+}
+
+export function sameRef(left: EntityRef, right: EntityRef) {
+  return left.kind === right.kind && left.id === right.id;
 }
 
 function snapping(context: GestureContext, sample: PointerSample) {
@@ -82,51 +99,93 @@ export function panView(context: GestureContext, start: PointerSample): Gesture 
   return { move: follow, end: follow, cancel: () => context.setViewport(origin) };
 }
 
-function dragToken(context: GestureContext, start: PointerSample, token: TokenEntity): Gesture {
-  const offset = { x: token.x - start.world.x, y: token.y - start.world.y };
-  let target: Point = token;
+function dragEntities(context: GestureContext, start: PointerSample, anchor: EntityRef): Gesture {
+  const inSelection = context.selection.some((ref) => sameRef(ref, anchor));
+  const moving = (inSelection ? context.selection : [anchor]).flatMap((ref) => {
+    const entity = findEntity(context.scene, ref);
+    return entity && !entity.locked ? [{ ref, entity }] : [];
+  });
+  let delta: Point = { x: 0, y: 0 };
+  const restore = () => moving.forEach(({ ref }) => context.previewEntity(ref, null));
   return {
     move(sample) {
-      target = { x: sample.world.x + offset.x, y: sample.world.y + offset.y };
-      context.previewToken(token, target);
+      delta = { x: sample.world.x - start.world.x, y: sample.world.y - start.world.y };
+      moving.forEach(({ ref, entity }) =>
+        context.previewEntity(ref, { x: entity.x + delta.x, y: entity.y + delta.y }),
+      );
     },
     end(sample, moved) {
-      context.previewToken(token, null);
-      if (!moved) {
+      restore();
+      const lead = moving.find(({ ref }) => sameRef(ref, anchor)) ?? moving[0];
+      if (!moved || !lead) {
         return;
       }
-      const point = snapping(context, sample)
-        ? snapTokenCenter(target, token.size, context.scene.grid.size)
-        : target;
-      context.edit((document) => moveToken(document, context.scene.id, token.id, point));
+      const target = { x: lead.entity.x + delta.x, y: lead.entity.y + delta.y };
+      const snapped =
+        "size" in lead.entity && snapping(context, sample)
+          ? snapTokenCenter(target, lead.entity.size, context.scene.grid.size)
+          : target;
+      const shift = { x: snapped.x - lead.entity.x, y: snapped.y - lead.entity.y };
+      const moves: EntityMove[] = moving.map(({ ref, entity }) => ({
+        ...ref,
+        x: entity.x + shift.x,
+        y: entity.y + shift.y,
+      }));
+      context.edit((document) => moveEntities(document, context.scene.id, moves));
     },
-    cancel: () => context.previewToken(token, null),
+    cancel: restore,
+  };
+}
+
+function insideBox(box: ReturnType<typeof boundsOf>, { x, y }: Point) {
+  return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+}
+
+function marquee(context: GestureContext, start: GestureStart): Gesture {
+  let to = start.world;
+  return {
+    move(sample) {
+      to = sample.world;
+      context.setDraft({ kind: "marquee", from: start.world, to });
+    },
+    end(_sample, moved) {
+      context.setDraft(null);
+      if (!moved) {
+        if (!start.shiftKey) {
+          context.select([]);
+        }
+        return;
+      }
+      const box = boundsOf(start.world, to);
+      const caught: EntityRef[] = [
+        ...context.scene.tokens.map((entity) => ({ kind: "token" as const, entity })),
+        ...context.scene.objects.map((entity) => ({ kind: "object" as const, entity })),
+      ]
+        .filter(({ entity }) => insideBox(box, entity))
+        .map(({ kind, entity }) => ({ kind, id: entity.id }));
+      const kept = start.shiftKey
+        ? context.selection.filter((ref) => !caught.some((other) => sameRef(ref, other)))
+        : [];
+      context.select([...kept, ...caught]);
+    },
+    cancel: () => context.setDraft(null),
   };
 }
 
 function select(context: GestureContext, start: GestureStart): Gesture {
-  const token = context.scene.tokens.find((candidate) => candidate.id === start.tokenId);
-  if (token && !token.locked) {
-    return dragToken(context, start, token);
+  const entity = start.target && findEntity(context.scene, start.target);
+  if (start.target && entity) {
+    return entity.locked ? IDLE : dragEntities(context, start, start.target);
   }
-  const pan = panView(context, start);
-  return {
-    ...pan,
-    end(sample, moved) {
-      pan.end(sample, moved);
-      if (!moved && !token) {
-        context.select(null);
-      }
-    },
-  };
+  return marquee(context, start);
 }
 
 function placeTokenAt(context: GestureContext, start: GestureStart): Gesture {
   return {
     move: () => undefined,
     end(sample) {
-      if (start.tokenId) {
-        context.select(start.tokenId);
+      if (start.target) {
+        context.select([start.target]);
         return;
       }
       const point = cellCenter(context, sample);
@@ -134,7 +193,7 @@ function placeTokenAt(context: GestureContext, start: GestureStart): Gesture {
       context.edit((document) =>
         placeToken(document, context.scene.id, point, canvasTheme.chalk, tokenId),
       );
-      context.select(tokenId);
+      context.select([{ kind: "token", id: tokenId }]);
     },
     cancel: () => undefined,
   };

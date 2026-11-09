@@ -9,6 +9,7 @@ interface FogLayerProps {
   fog: SceneFog;
   audience: Audience;
   maskId: string;
+  exploredMaskId: string;
   grainId: string;
 }
 
@@ -78,15 +79,30 @@ function HiddenAreaEdges({ strokes }: { strokes: FogStroke[] }) {
   );
 }
 
-export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
+export const FogLayer = memo(function FogLayer({
+  fog,
+  audience,
+  maskId,
+  exploredMaskId,
+  grainId,
+}: FogLayerProps) {
   if (!fog.baseHidden && fog.strokes.length === 0) {
     return null;
   }
   const forPlayers = audience === "players";
   const world = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
+  const remembers = fog.exploration && fog.explored.length > 0;
 
   return (
     <g aria-hidden="true" pointerEvents="none">
+      {remembers && (
+        <mask id={exploredMaskId} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
+          <rect {...world} fill="white" />
+          {fog.explored.map((stroke) => (
+            <FogShape key={stroke.id} stroke={stroke} color={canvasTheme.exploredVeil} />
+          ))}
+        </mask>
+      )}
       <mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
         <rect {...world} fill={fog.baseHidden ? "white" : "black"} />
         {fog.strokes.map((stroke) => (
@@ -97,13 +113,15 @@ export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId 
           />
         ))}
       </mask>
-      <g mask={`url(#${maskId})`}>
-        <rect
-          {...world}
-          fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
-          opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
-        />
-        <rect {...world} filter={`url(#${grainId})`} />
+      <g mask={remembers ? `url(#${exploredMaskId})` : undefined}>
+        <g mask={`url(#${maskId})`}>
+          <rect
+            {...world}
+            fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
+            opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
+          />
+          <rect {...world} filter={`url(#${grainId})`} />
+        </g>
       </g>
       {!forPlayers && <HiddenAreaEdges strokes={fog.strokes} />}
     </g>

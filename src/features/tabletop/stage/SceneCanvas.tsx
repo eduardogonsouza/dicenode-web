@@ -1,21 +1,34 @@
 import { memo, useId, type ReactNode, type Ref } from "react";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
+import { getTabletopStackEntries } from "@/features/tabletop/model/stack";
 import type { Audience } from "@/types/editor";
-import type { TabletopScene } from "@/types/tabletop";
+import type { TabletopScene, TabletopStackEntry } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
 import { FogLayer } from "./FogLayer";
 import { MarkLayer } from "./MarkLayer";
+import { ObjectMark } from "./ObjectMark";
 import { Rulers } from "./Rulers";
-import { TokenMark } from "./TokenMark";
+import { TokenMark, type SelectEntity } from "./TokenMark";
 import { OFF_WORLD_REACH, RULER_SIZE } from "./viewport";
+
+const NO_SELECTION: ReadonlySet<string> = new Set();
+const NO_IMAGES: ReadonlyMap<string, string | null> = new Map();
+const MASTER_DARKNESS = 0.6;
+
+const FIT: Record<TabletopScene["background"]["fit"], string> = {
+  cover: "xMidYMid slice",
+  contain: "xMidYMid meet",
+  stretch: "none",
+};
 
 interface SceneLayersProps {
   scene: TabletopScene;
   audience: Audience;
   plan?: ReactNode;
   rulers: boolean;
-  selectedTokenId: string | null;
-  onSelectToken?: (tokenId: string | null) => void;
+  selection: ReadonlySet<string>;
+  objectImages: ReadonlyMap<string, string | null>;
+  onSelect?: SelectEntity;
 }
 
 interface SceneCanvasProps extends Partial<SceneLayersProps> {
@@ -28,6 +41,7 @@ interface SceneCanvasProps extends Partial<SceneLayersProps> {
   className?: string;
   ref?: Ref<SVGSVGElement>;
 }
+
 function OffWorld({ gridId, gridOpacity }: { gridId: string; gridOpacity: number }) {
   const reach = {
     x: -OFF_WORLD_REACH,
@@ -53,8 +67,9 @@ const SceneLayers = memo(function SceneLayers({
   audience,
   plan,
   rulers,
-  selectedTokenId,
-  onSelectToken,
+  selection,
+  objectImages,
+  onSelect,
 }: SceneLayersProps) {
   const prefix = useId().replace(/[^a-zA-Z0-9-]/g, "");
   const ids = {
@@ -63,32 +78,45 @@ const SceneLayers = memo(function SceneLayers({
     wax: `${prefix}-wax`,
     grain: `${prefix}-grain`,
     fog: `${prefix}-fog`,
+    explored: `${prefix}-explored`,
+    circle: `${prefix}-circle`,
   };
   const forPlayers = audience === "players";
-  const tokens = scene.tokens
-    .map((token, index) => ({ token, number: index + 1 }))
-    .filter(({ token }) => !forPlayers || token.visible);
-  const groundTokens = tokens.filter(({ token }) => token.visible);
-  const hiddenTokens = tokens.filter(({ token }) => !token.visible);
-  const renderToken = ({ token, number }: (typeof tokens)[number]) => (
-    <TokenMark
-      key={token.id}
-      token={token}
-      number={number}
-      selected={token.id === selectedTokenId}
-      showHp={!forPlayers || token.hpHiddenFromPlayers !== true}
-      onSelect={onSelectToken}
-    />
+  const numbers = new Map(scene.tokens.map((token, index) => [token.id, index + 1]));
+  const entries = getTabletopStackEntries(scene).filter(
+    (entry) => !forPlayers || entry.entity.visible,
   );
+  const renderEntry = (entry: TabletopStackEntry) =>
+    entry.kind === "token" ? (
+      <TokenMark
+        key={entry.entity.id}
+        token={entry.entity}
+        number={numbers.get(entry.entity.id) ?? 0}
+        selected={selection.has(entry.entity.id)}
+        showHp={!forPlayers || entry.entity.hpHiddenFromPlayers !== true}
+        circleClip={ids.circle}
+        onSelect={onSelect}
+      />
+    ) : (
+      <ObjectMark
+        key={entry.entity.id}
+        object={entry.entity}
+        image={objectImages.get(entry.entity.libraryId) ?? null}
+        selected={selection.has(entry.entity.id)}
+        onSelect={onSelect}
+      />
+    );
   const world = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
   const cell = scene.grid.size;
+  const { background, lighting } = scene;
+  const darkness = lighting.darkness * (forPlayers ? 1 : MASTER_DARKNESS);
 
   return (
     <>
       <defs>
         <radialGradient id={ids.glow} cx="50%" cy="40%" r="75%">
           <stop offset="0%" stopColor={canvasTheme.boardGlow} />
-          <stop offset="60%" stopColor={scene.background.color} />
+          <stop offset="60%" stopColor={background.color} />
           <stop offset="100%" stopColor={canvasTheme.rulerBand} />
         </radialGradient>
         <pattern id={ids.grid} width={cell} height={cell} patternUnits="userSpaceOnUse">
@@ -99,6 +127,9 @@ const SceneLayers = memo(function SceneLayers({
             strokeWidth={1.5}
           />
         </pattern>
+        <clipPath id={ids.circle} clipPathUnits="objectBoundingBox">
+          <circle cx={0.5} cy={0.5} r={0.5} />
+        </clipPath>
         <filter id={ids.wax}>
           <feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves={2} result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale={7} />
@@ -121,19 +152,36 @@ const SceneLayers = memo(function SceneLayers({
         </>
       )}
       <rect {...world} fill={`url(#${ids.glow})`} />
+      {background.imageDataUrl && (
+        <image
+          href={background.imageDataUrl}
+          {...world}
+          preserveAspectRatio={FIT[background.fit]}
+          aria-hidden="true"
+        />
+      )}
       {plan}
       {scene.grid.visible && (
         <rect {...world} fill={`url(#${ids.grid})`} opacity={scene.grid.opacity} />
       )}
-      {groundTokens.map(renderToken)}
+      {entries.filter((entry) => entry.entity.visible).map(renderEntry)}
       <MarkLayer
         drawings={scene.drawings}
         templates={scene.templates}
         doors={scene.doors}
         waxFilter={ids.wax}
       />
-      <FogLayer fog={scene.fog} audience={audience} maskId={ids.fog} grainId={ids.grain} />
-      {hiddenTokens.map(renderToken)}
+      {darkness > 0 && (
+        <rect {...world} fill={lighting.color} opacity={darkness} pointerEvents="none" />
+      )}
+      <FogLayer
+        fog={scene.fog}
+        audience={audience}
+        maskId={ids.fog}
+        exploredMaskId={ids.explored}
+        grainId={ids.grain}
+      />
+      {entries.filter((entry) => !entry.entity.visible).map(renderEntry)}
     </>
   );
 });
@@ -144,8 +192,9 @@ export function SceneCanvas({
   label,
   plan,
   rulers = false,
-  selectedTokenId = null,
-  onSelectToken,
+  selection = NO_SELECTION,
+  objectImages = NO_IMAGES,
+  onSelect,
   overlay,
   framing,
   cover = false,
@@ -166,8 +215,9 @@ export function SceneCanvas({
         audience={audience}
         plan={plan}
         rulers={rulers}
-        selectedTokenId={selectedTokenId}
-        onSelectToken={onSelectToken}
+        selection={selection}
+        objectImages={objectImages}
+        onSelect={onSelect}
       />
       {overlay}
     </svg>
