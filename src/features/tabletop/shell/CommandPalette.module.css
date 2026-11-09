@@ -111,3 +111,9 @@
 .keyRow {
   display: contents;
 }
+
+@media (pointer: coarse) {
+  .input {
+    font-size: 17px !important;
+  }
+}

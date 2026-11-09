@@ -345,10 +345,3 @@
     left: 10px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .chalk,
-  .ear {
-    transition: none;
-  }
-}

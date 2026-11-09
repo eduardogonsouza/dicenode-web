@@ -106,7 +106,7 @@
 }
 
 .select {
-  min-height: 32px;
+  min-height: var(--control-height, 32px);
   padding: 0 8px;
   font: 700 13px/1 var(--font-type);
   color: var(--color-ink);
