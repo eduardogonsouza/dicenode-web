@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:perf": "playwright test -c playwright.perf.config.ts",
     "check": "tsc -b && eslint . && prettier --check . && vitest run"
   },
   "dependencies": {
