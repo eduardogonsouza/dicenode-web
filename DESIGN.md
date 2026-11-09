@@ -305,6 +305,45 @@ components:
   list-entry-current:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
+  save-status:
+    backgroundColor: "transparent"
+    textColor: "{colors.manila-muted}"
+    rounded: "{rounded.none}"
+    padding: "2px 6px"
+  save-status-action:
+    backgroundColor: "transparent"
+    textColor: "{colors.manila}"
+    rounded: "{rounded.none}"
+    padding: "2px 6px"
+  save-status-action-hover:
+    backgroundColor: "{colors.manila}"
+    textColor: "{colors.ink}"
+  conflict-banner:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "14px 18px"
+    width: "600px"
+  panel-ink-button:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0 10px"
+    height: "26px"
+  panel-ink-button-hover:
+    backgroundColor: "{colors.ink-hover}"
+  figure-box:
+    backgroundColor: "{colors.paper-field}"
+    textColor: "{colors.ink}"
+    typography: "{typography.numeral-big}"
+    rounded: "{rounded.none}"
+    padding: "4px 2px 6px"
+  source-tag:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-soft}"
+    rounded: "{rounded.none}"
+    padding: "0 4px"
 ---
 
 # Design System: DiceNode
@@ -403,10 +442,10 @@ Todas auto-hospedadas via @fontsource em `main.tsx`; nenhuma fonte de sistema fa
 
 ## Layout
 
-Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira e o resto flutua sobre ela em camadas, com respiro de 12px das bordas (`--edge`). A barra superior (54px, desk-deep a 90%) atravessa o topo; a bandeja de ferramentas fica à esquerda logo abaixo dela; as abas de cena penduram da barra entre as duas bandejas; à direita fica a bandeja de painéis, espelho da de ferramentas (Ficha, Biblioteca, Cena, Camadas, Ordem de ação, Dados, Áudio, Jogadores veem), e os painéis abertos empilham numa coluna de 300px ao lado dela, com rolagem própria; vários podem ficar abertos, e quais estão abertos fica guardado no navegador; entre os painéis o mapa continua clicável; a tira de opções da ferramenta fica embaixo, à esquerda. A vista inicial enquadra o mundo no espaço que essas peças deixam livre e se reenquadra quando a coluna de painéis aparece ou some, até o mestre aproximar ou arrastar a vista (`0` volta ao enquadramento). O editor isola a própria pilha de camadas (`isolation: isolate`), para menus, dicas e diálogos, que abrem fora dele, ficarem sempre por cima. Espaçamentos recorrentes 4/8/16px; cartões em pauta de 26px.
+Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira e o resto flutua sobre ela em camadas, com respiro de 12px das bordas (`--edge`). A barra superior (54px, desk-deep a 90%) atravessa o topo; a bandeja de ferramentas fica à esquerda logo abaixo dela; as abas de cena penduram da barra entre as duas bandejas; à direita fica a bandeja de painéis, espelho da de ferramentas (Ficha, Dossiê só nas mesas da nuvem, Biblioteca, Cena, Camadas, Ordem de ação, Dados, Áudio, Jogadores veem), e os painéis abertos empilham numa coluna de 300px ao lado dela, com rolagem própria; vários podem ficar abertos, e quais estão abertos fica guardado no navegador; entre os painéis o mapa continua clicável; a tira de opções da ferramenta fica embaixo, à esquerda. A faixa de conflito de uma mesa na nuvem fica logo abaixo da barra, centrada sobre o mapa no espaço entre a bandeja de ferramentas e a coluna de painéis (`--banner-room`, calculado de `--rail-space`, `--tray-space` e `--dock-card-width`), até 600px; no celular ocupa a largura entre as bordas (`--edge`). A vista inicial enquadra o mundo no espaço que essas peças deixam livre e se reenquadra quando a coluna de painéis aparece ou some, até o mestre aproximar ou arrastar a vista (`0` volta ao enquadramento). O editor isola a própria pilha de camadas (`isolation: isolate`), para menus, dicas e diálogos, que abrem fora dele, ficarem sempre por cima. Espaçamentos recorrentes 4/8/16px; cartões em pauta de 26px.
 
 - **≤1180px:** painéis de 270px, o nome da campanha some, ferramentas de 42px.
-- **≤760px:** a prancheta continua em tela cheia; a bandeja de ferramentas vira uma barra inferior rolável, a tira de opções sobe para cima dela, a bandeja de painéis encolhe para botões de 34px e os painéis começam fechados. Rótulos de botão viram ícone, "Nova cena" e "Mesa" viram só o ícone, e o aviso de salvamento só aparece quando há problema.
+- **≤760px:** a prancheta continua em tela cheia; a bandeja de ferramentas vira uma barra inferior rolável, a tira de opções sobe para cima dela, a bandeja de painéis encolhe para botões de 34px e os painéis começam fechados. Rótulos de botão viram ícone, "Nova cena" e "Mesa" viram só o ícone, a barra aperta o gap para 6px e a marca mostra só o selo (recorte de 27px). O estado de gravação só aparece quando pede algo, com rótulo curto ("enviar", "enviando…", "tentar de novo"); "salva na nuvem" e o conflito somem da barra (o conflito já tem a faixa). Com a faixa de conflito aberta, a coluna de painéis some (`data-blocked` no shell) para nenhum cartão ficar cortado por baixo dela.
 - **Ficha de acesso (telas de conta):** a ficha estreita fica centrada no tampo (`100dvh`, padding 40px 16px), 460px de largura. A ≤560px o padding lateral cai de 32px para 20px. Ritmo de formulário 16px; pilha de botões e par de provedores com 10px.
 - **Entrada (/):** primeira tela de `100svh` com a mesa viva sangrando em tela cheia por baixo; barra superior de 72px (padding 0 32px, gap 44px) com o logo e âncoras das seções, sobre um degradê desk-deep → transparente. Grade `1fr | 380px` (gap 48px, padding 96px 32px 44px): título, lede e seta de rolagem no canto inferior esquerdo (até 640px), painel de papel centrado à direita. Em telas baixas (≤860px de altura, >1100px de largura) o painel aperta o padding para 16px 24px e o gap para 10px. A ≤1100px as âncoras somem, a mesa ocupa 88svh com sombra vertical, o título desce para o fundo dela e o painel empilha logo abaixo, centrado, até 460px.
 - **Seções da entrada:** duas colunas `5fr | 7fr` (gap 64px), máximo 1200px, padding vertical de 88px, alternando o lado do texto; a ≤960px uma coluna com padding 72px 16px; a ≤600px pares de figuras, cartões e botões viram uma coluna. Fechamento em cartão de papel de até 720px; rodapé de até 1200px com filete desk-line no topo. Âncoras rolam suave (`scroll-behavior: smooth`, `auto` com reduced-motion).
@@ -462,7 +501,7 @@ Um selo de arquivo em traço (`currentColor`, sem preenchimento, juntas arredond
 - **Composição:** selo (1.75em da palavra) + "Dice" "Node" em Wordmark, gap 0.45em, alinhados ao centro.
 - **Tom desk** (padrão, sobre o grafite): palavra paper, "Node" e selo manila.
 - **Tom paper** (sobre o papel): palavra e selo ink, "Node" ink-soft.
-- **Usos:** barra da entrada (18px), ficha de acesso (15px, tom paper, link para /), barra do editor e rodapé da entrada (15px).
+- **Usos:** barra da entrada (18px), ficha de acesso (15px, tom paper, link para /), barra do editor (15px, link para /, anel de foco manila de 2px a 4px; no celular só o selo) e rodapé da entrada (15px).
 - **Ícones e compartilhamento:** o favicon SVG é o selo compacto manila sobre o quadrado grafite arredondado; os PNGs (32, apple-touch, 192, 512, maskable 512) e a imagem de compartilhamento (1200×630) são renderizados a partir de SVG/HTML de autoria, com a proveniência embutida. `theme-color` e o fundo do manifesto são desk.
 
 ### App Shell (barra do app)
@@ -475,7 +514,7 @@ As campanhas são pastas num fichário: um rebaixo desk-deep a 75% (raio 6px, so
 
 - **Aba:** cada campanha é uma orelha saliente (até 560px) com número de caso em estêncil 15px, nome em Record Name e resumo datilografado (Courier 12px manila-muted: mesa e última mudança), sobre uma borda de pasta de 12px em largura total. As orelhas escalonam por índice (0 / 18% / 36%; 0 / 6% / 12% no celular).
 - **Estados:** fechada em folder com borda folder-edge; hover em folder-edge; aberta em manila com tinta ink. A aba é um link (`aria-expanded`), e a pasta abre no lugar, sem página de detalhe separada.
-- **Pasta aberta:** manila com padding 0 10px 10px envolvendo a folha pautada: descrição e ações, a mesa como bloco de título (nome em Card Name sobre filete ink de 2px, ações à direita, meta "mesa · salva em …" abaixo; empilha no celular), depois Membros e Convites.
+- **Pasta aberta:** manila com padding 0 10px 10px envolvendo a folha pautada: descrição e ações, a mesa como bloco de título (nome em Card Name sobre filete ink de 2px, ações à direita, meta "mesa · salva em …" abaixo; empilha no celular), depois Membros e Convites. Para o mestre, a primeira ação da mesa é "Abrir a mesa", um link-botão ink (`buttonClass("ink")`) antes dos links de texto Renomear e Mover para a lixeira.
 - **Nova campanha:** uma aba fantasma tracejada (Label manila-muted, contorno manila-line) fecha a gaveta e se abre ali mesmo numa pasta em branco com o formulário; criar campanha não usa diálogo.
 - **Carregando:** três abas folder a 60% de opacidade.
 
@@ -485,7 +524,7 @@ O papel da área logada (`sheet.module.css`): paper com `--paper-ruling`, paddin
 
 ### Dialogs
 
-Papel pautado (460px, padding 26px, sombra de cartão) sobre um véu desk-deep a 72%; título em Card Name, ações alinhadas à direita com gap de 10px. `Dialog` serve a formulários curtos (editar campanha, nome da mesa); `ConfirmDialog` serve a toda ação destrutiva, com cancelar outline e confirmar ink. Abrem e fecham só por opacidade em 180ms.
+Papel pautado (460px, padding 26px, sombra de cartão) sobre um véu desk-deep a 72%; título em Card Name, ações alinhadas à direita com gap de 10px. `Dialog` serve a formulários curtos (editar campanha, nome da mesa, "Guardar na conta" da mesa rápida, com dois `TextField` e cancelar outline / guardar ink); `ConfirmDialog` serve a toda ação destrutiva, com cancelar outline e confirmar ink. Abrem e fecham só por opacidade em 180ms.
 
 ### Convite
 
@@ -543,7 +582,8 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 ### Panels (painéis do editor)
 
 - **Ficha:** muda com a seleção. Um token: nome, tamanho em quadros, cor (amostras de cera mais seletor livre), recursos PV/PE/SAN/PD como atual/máximo, dano e cura, condições como etiquetas de tinta removíveis, chaves "Jogadores veem", "Nome embaixo" e "Travado", imagem e moldura, e Duplicar, Pôr na iniciativa, Apagar. Um objeto: nome, largura e altura em quadros, proporção, rotação de 15 em 15°, opacidade, camada acima ou abaixo dos tokens. Vários: mostrar, ocultar, travar, dano ou cura em todos, pôr na iniciativa, apagar todos. Nada selecionado: uma dica.
-- **Biblioteca:** tokens e objetos em ladrilhos de 3 colunas (arte sobre a prancheta, nome em Courier 11px), virtualizada para mil itens. Clicar põe no centro da vista; arrastar põe onde soltar. A lixeira de cada ladrilho só aparece no hover ou no foco.
+- **Dossiê** (só mesas da nuvem, logo depois da Ficha): a ficha da criatura do token, num cartão de papel com o nome da criatura como título e "VD n" na meta. Embaixo, a bolinha do elemento com o rótulo; caixas de número (miolo paper-field, contorno paper-edge, rótulo Courier 700 10px, valor em estêncil 22px, "—" quando vazio) para PV / Defesa / PE / SAN (ou PD) e para os cinco atributos; seções com título Label sobre filete ink de 2px; ataques em linhas (nome Franklin 800 13px, "bônus · dano" em Courier 12px) com os botões ink de 26px Teste e Dano; perícias treinadas como linhas de tocar para rolar (ícone de dado, total em estêncil 15px, hover paper-field); textos em Courier 13px com `pre-line`; "Editar no Arquivo" como link sublinhado em ink. Sem criatura, uma dica ink-soft dentro do cartão. As rolagens vão para o painel Dados.
+- **Biblioteca:** tokens e objetos em ladrilhos de 3 colunas (arte sobre a prancheta, nome em Courier 11px), virtualizada para mil itens. Clicar põe no centro da vista; arrastar põe onde soltar. A lixeira de cada ladrilho só aparece no hover ou no foco. Ladrilhos que vêm do Arquivo da conta levam a etiqueta "Arquivo" (Courier 700 9px maiúsculo, ink-soft, num filete paper-edge) e não têm lixeira: apagam-se no Arquivo.
 - **Cena:** nome, duplicar, mover, apagar; mapa (miniatura 16:10, encaixe cobrir/conter/esticar, cor do fundo); grade (tamanho, metros por quadro, cor, força); névoa ("começa coberta", "lembrar o que foi revelado"); luz (escuridão e cor).
 - **Camadas:** do topo para o fundo, linhas de 30px na pauta, com olho, cadeado, subir e descer; a linha selecionada tem filete ink de 3px à esquerda e fundo paper-field.
 - **Ordem de ação:** pontuação em estêncil editável, nome, remover; próximo e voltar turno, ordenar, encerrar. A vez atual é marcada pelo mesmo filete ink de 3px, nunca por vermelho.
@@ -552,7 +592,15 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 
 ### Paper Controls (controles sobre papel)
 
-Linhas de 26px na pauta: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px. Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer. Vivem em `components/PaperControls` e servem também à aparência do token no arquivo; o campo de número tem 74px por padrão, e grades que o põem numa coluna o esticam para preenchê-la.
+Linhas de 26px na pauta: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px (hover ink-hover; desabilitados a 40% e sem hover). Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer. Vivem em `components/PaperControls` e servem também à aparência do token no arquivo; o campo de número tem 74px por padrão, e grades que o põem numa coluna o esticam para preenchê-la.
+
+### Estado de gravação (barra do editor)
+
+Uma etiqueta Courier 400 12px entre o caso e Desfazer, que diz onde a mesa vive. Quieta (manila-muted, contorno tracejado manila-line) quando está tudo guardado: "guardada neste navegador" na mesa rápida, "salva na nuvem" numa mesa da conta. Qualquer outro estado troca o tracejado por contorno manila cheio com texto manila: "enviando para a nuvem…", "mudou em outra sessão", "não salvou · tentando de novo". Só vira botão quando há algo a fazer: "esperando envio · enviar agora" e "não subiu · tentar agora" enviam na hora; hover preenche manila com texto ink, foco manila de 2px.
+
+### Faixa de conflito
+
+Quando a nuvem tem uma versão mais nova, uma tira de papel pautado (`--paper-ruling`, sombra de cartão, padding 14px 18px) aparece sob a barra com `role="alert"`: título Franklin 800 18px ("Esta mesa mudou em outra sessão"), explicação em Courier 13px e as duas saídas, "Abrir a da nuvem" (outline) e "Manter a minha" (ink), com o texto do andamento no próprio botão e o erro em `FormMessage`.
 
 ### Command Palette, Menu e Aviso
 
@@ -586,7 +634,7 @@ Campo rotulado sobre Base UI Field, para uso sobre o papel.
 
 ### Ficha de acesso
 
-A ficha estreita das telas de conta (cadastro, recuperação, troca de senha, retorno do login): papel liso sobre o tampo com sombra de cartão, sem animação de entrada. Cabeçalho com o logo em tom paper (link para a entrada) e o título da página em Card Name; picote com recortes; corpo com o formulário.
+A ficha estreita das telas de conta (cadastro, recuperação, troca de senha, retorno do login) e da mesa na nuvem que não abriu ("A mesa não abriu", com o motivo em texto e "Voltar às campanhas" como link): papel liso sobre o tampo com sombra de cartão, sem animação de entrada. Cabeçalho com o logo em tom paper (link para a entrada) e o título da página em Card Name; picote com recortes; corpo com o formulário.
 
 - **Provedores:** "Google" e "Discord" lado a lado, em par de duas colunas de botões outline, sob o divisor "ou entre com".
 
@@ -623,7 +671,9 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 
 **The Neutral Error Rule.** Erros são tinta, nunca vermelho de carimbo, que significa só "no ar": na ficha de acesso, a caixa neutra de tinta com ícone; nas folhas e diálogos da área logada, uma linha Courier 700 13px na pauta com `role="alert"`.
 
-**The Honest Example Rule.** Dados de demonstração sempre se declaram como exemplo (na entrada, o rótulo "mesa de exemplo ao fundo"). A mesa rápida é de verdade e diz onde vive: "guardada neste navegador", e só troca o tom quando não salvou ou quando o navegador não guarda nada.
+**The Honest Example Rule.** Dados de demonstração sempre se declaram como exemplo (na entrada, o rótulo "mesa de exemplo ao fundo"). A mesa rápida é de verdade e diz onde vive: "guardada neste navegador", e só troca o tom quando não salvou ou quando o navegador não guarda nada. A mesa da conta diz "salva na nuvem" no mesmo tom quieto, e só troca de tom quando a nuvem pede algo.
+
+**The Decision Not Alarm Rule.** Um conflito de versões é uma decisão do mestre, não um alarme: papel pautado com duas saídas de tinta (outline e ink), nunca vermelho de carimbo, que significa só "no ar", nem de cera.
 
 ## Do's and Don'ts
 
@@ -649,6 +699,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Do** usar `PaperControls` para os controles sobre o papel, dentro e fora do editor.
 - **Do** marcar com `handle: { wide: true }` as rotas de trabalho que precisam da coluna de 1440px.
 - **Do** mostrar "—" em campo opcional vazio da ficha, nunca um 0 inventado.
+- **Do** deixar o estado de gravação quieto (tracejado) quando está tudo salvo, e torná-lo botão só quando há uma ação a tomar.
 
 ### Don't:
 
@@ -660,6 +711,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Don't** usar cor de elemento como fundo, botão, título, estado ou seleção.
 - **Don't** inclinar nada além dos retratos do mural.
 - **Don't** pintar erro de formulário de vermelho; a mensagem é a caixa neutra de tinta.
+- **Don't** pintar o conflito da nuvem de vermelho; é uma faixa de papel com duas saídas de tinta.
 - **Don't** renderizar tokens ocultos na visão dos jogadores.
 - **Don't** adicionar um segundo momento animado a uma superfície, nem animar a entrada de painéis, seções ou cartões.
 - **Don't** preencher o selo, trocar o d20 por outro desenho ou escrever a marca sem o selo.
