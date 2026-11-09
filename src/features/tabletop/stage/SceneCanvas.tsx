@@ -1,4 +1,4 @@
-import { memo, useId, type ReactNode, type Ref } from "react";
+import { memo, useId, type DOMAttributes, type ReactNode, type Ref } from "react";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import { getTabletopStackEntries } from "@/features/tabletop/model/stack";
 import type { Audience } from "@/types/editor";
@@ -31,7 +31,12 @@ interface SceneLayersProps {
   onSelect?: SelectEntity;
 }
 
-interface SceneCanvasProps extends Partial<SceneLayersProps> {
+type PointerHandlers = Pick<
+  DOMAttributes<SVGSVGElement>,
+  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave"
+>;
+
+interface SceneCanvasProps extends Partial<SceneLayersProps>, PointerHandlers {
   scene: TabletopScene;
   audience: Audience;
   label: string;
@@ -200,10 +205,12 @@ export function SceneCanvas({
   cover = false,
   className,
   ref,
+  ...pointer
 }: SceneCanvasProps) {
   return (
     <svg
       ref={ref}
+      {...pointer}
       className={className}
       viewBox={framing ?? viewBox(rulers)}
       preserveAspectRatio={cover ? "xMidYMid slice" : undefined}

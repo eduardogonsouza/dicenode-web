@@ -17,10 +17,15 @@ export const HOME_VIEWPORT: Viewport = {
   zoom: 1,
 };
 
-export function viewBoxOf({ x, y, zoom }: Viewport): string {
+export function viewRectOf({ x, y, zoom }: Viewport) {
   const width = FRAME_WIDTH / zoom;
   const height = FRAME_HEIGHT / zoom;
-  return `${x - width / 2} ${y - height / 2} ${width} ${height}`;
+  return { x: x - width / 2, y: y - height / 2, width, height };
+}
+
+export function viewBoxOf(viewport: Viewport): string {
+  const { x, y, width, height } = viewRectOf(viewport);
+  return `${x} ${y} ${width} ${height}`;
 }
 
 function clampViewport({ x, y, zoom }: Viewport): Viewport {
