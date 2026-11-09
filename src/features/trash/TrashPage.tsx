@@ -1,0 +1,143 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/Dialog";
+import {
+  deleteCampaign,
+  deleteTabletop,
+  restoreCampaign,
+  restoreTabletop,
+} from "@/features/campaigns/api";
+import {
+  queryKeys,
+  useAction,
+  useTrashedCampaigns,
+  useTrashedTabletops,
+} from "@/features/campaigns/queries";
+import { PageHeader } from "@/features/shell/PageHeader";
+import { describeError } from "@/lib/api/describeError";
+import { formatDate } from "@/lib/format";
+import sheet from "@/styles/sheet.module.css";
+import type { TrashedItem } from "@/types/campaigns";
+import styles from "./TrashPage.module.css";
+
+interface TrashSectionProps<T extends TrashedItem> {
+  title: string;
+  emptyText: string;
+  query: UseQueryResult<T[]>;
+  restore: (id: string) => Promise<unknown>;
+  destroy: (id: string) => Promise<unknown>;
+  restoreMessages?: Record<string, string>;
+}
+
+function TrashSection<T extends TrashedItem>({
+  title,
+  emptyText,
+  query,
+  restore,
+  destroy,
+  restoreMessages,
+}: TrashSectionProps<T>) {
+  const [destroying, setDestroying] = useState<T | null>(null);
+  const affected = [queryKeys.campaigns, queryKeys.trashedCampaigns, queryKeys.trashedTabletops];
+  const restoreAction = useAction(restore, affected);
+  const destroyAction = useAction(destroy, affected);
+
+  return (
+    <section aria-label={title}>
+      <h2 className={sheet.sectionTitle}>{title}</h2>
+      {query.isPending && <p className={sheet.muted}>Abrindo a lixeira…</p>}
+      {query.isError && (
+        <p className={sheet.error} role="alert">
+          {describeError(query.error)}
+        </p>
+      )}
+      {query.data?.length === 0 && <p className={sheet.muted}>{emptyText}</p>}
+      {query.data && query.data.length > 0 && (
+        <ul className={sheet.list}>
+          {query.data.map((item) => (
+            <li key={item.id} className={sheet.row}>
+              <span className={sheet.rowMain}>
+                <span className={sheet.rowName}>{item.name}</span>
+                {item.deletedAt && (
+                  <span className={sheet.muted}>
+                    {" "}
+                    · na lixeira desde {formatDate(item.deletedAt)}
+                  </span>
+                )}
+              </span>
+              <span className={sheet.inlineActions}>
+                <button
+                  type="button"
+                  className={sheet.textButton}
+                  disabled={restoreAction.isPending}
+                  onClick={() => restoreAction.mutate(item.id)}
+                >
+                  Restaurar
+                </button>
+                <button
+                  type="button"
+                  className={sheet.textButton}
+                  onClick={() => setDestroying(item)}
+                >
+                  Excluir de vez
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {restoreAction.isError && (
+        <p className={sheet.error} role="alert">
+          {describeError(restoreAction.error, restoreMessages)}
+        </p>
+      )}
+      <ConfirmDialog
+        open={destroying !== null}
+        onOpenChange={(open) => !open && setDestroying(null)}
+        title="Excluir de vez?"
+        description={destroying ? `"${destroying.name}" some para sempre. Isso não tem volta.` : ""}
+        confirmLabel="Excluir de vez"
+        pending={destroyAction.isPending}
+        error={destroyAction.isError ? describeError(destroyAction.error) : null}
+        onConfirm={() =>
+          destroying &&
+          destroyAction.mutate(destroying.id, { onSuccess: () => setDestroying(null) })
+        }
+      />
+    </section>
+  );
+}
+
+export function TrashPage() {
+  const campaigns = useTrashedCampaigns();
+  const tabletops = useTrashedTabletops();
+  return (
+    <>
+      <PageHeader title="Lixeira" />
+      <p className={styles.lede}>
+        O que vai para a lixeira fica aqui até você restaurar ou excluir de vez.
+      </p>
+      <div className={`${sheet.paper} ${styles.sheet}`}>
+        <TrashSection
+          title="Campanhas"
+          emptyText="Nenhuma campanha na lixeira."
+          query={campaigns}
+          restore={restoreCampaign}
+          destroy={(id) => deleteCampaign(id, true)}
+        />
+        <TrashSection
+          title="Mesas"
+          emptyText="Nenhuma mesa na lixeira."
+          query={tabletops}
+          restore={restoreTabletop}
+          destroy={(id) => deleteTabletop(id, true)}
+          restoreMessages={{
+            conflict:
+              "A campanha dessa mesa já tem outra mesa ativa. Mande a outra para a lixeira antes.",
+            not_found: "A campanha dessa mesa está na lixeira. Restaure a campanha primeiro.",
+          }}
+        />
+      </div>
+    </>
+  );
+}

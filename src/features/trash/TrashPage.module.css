@@ -1,0 +1,10 @@
+.lede {
+  margin: -12px 0 24px;
+  max-width: 62ch;
+  font: 400 15px/1.6 var(--font-type);
+  color: var(--color-manila-text);
+}
+
+.sheet {
+  box-shadow: var(--shadow-card);
+}
