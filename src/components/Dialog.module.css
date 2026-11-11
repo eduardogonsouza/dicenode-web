@@ -45,8 +45,10 @@
   transition: background-color var(--duration-state) var(--ease-out);
 }
 
-.close:hover {
-  background: var(--color-paper-field);
+@media (hover: hover) {
+  .close:hover {
+    background: var(--color-paper-field);
+  }
 }
 
 .close:focus-visible {

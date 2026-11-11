@@ -1,0 +1,25 @@
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 10px 14px;
+  font: 400 14px/1.5 var(--font-type);
+  color: var(--color-manila-text);
+  border: 1px dashed var(--color-manila-line);
+}
+
+.notice p {
+  flex: 1 1 32ch;
+  margin: 0;
+}
+
+.notice a {
+  color: var(--color-manila);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

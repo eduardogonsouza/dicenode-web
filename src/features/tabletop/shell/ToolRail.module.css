@@ -35,9 +35,11 @@
   height: 22px;
 }
 
-.tool:hover {
-  color: var(--color-manila);
-  border-color: var(--color-manila-line);
+@media (hover: hover) {
+  .tool:hover {
+    color: var(--color-manila);
+    border-color: var(--color-manila-line);
+  }
 }
 
 .tool[aria-pressed="true"] {
@@ -50,7 +52,7 @@
   position: absolute;
   right: 4px;
   bottom: 2px;
-  font: 700 9px/1 var(--font-type);
+  font: 700 11px/1 var(--font-type);
   color: var(--color-manila-muted);
 }
 

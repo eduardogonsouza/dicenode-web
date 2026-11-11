@@ -1,4 +1,4 @@
-import { Play, Trash2 } from "lucide-react";
+import { IconPlayerPlay, IconTrash } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { PaperCard } from "@/components/PaperCard";
@@ -12,9 +12,11 @@ import { storeAudio } from "@/features/tabletop/editor/persistence";
 import { addAudioItem, removeAudioItem } from "@/features/tabletop/model/library";
 import { patchSceneSection } from "@/features/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
-import { ActionLink, Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
+import { Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { IconButton } from "@/components/IconButton";
+import { TextButton } from "@/components/TextButton";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
 
@@ -108,7 +110,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                 edit((document) => patchSceneSection(document, scene.id, "audio", { volume }))
               }
             />
-            <ActionLink onClick={() => setTrack(null)}>Tirar a trilha</ActionLink>
+            <TextButton onClick={() => setTrack(null)}>Tirar a trilha</TextButton>
           </>
         )}
 
@@ -129,30 +131,31 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                   className={styles.track}
                   data-current={item.id === scene.audio.trackId || undefined}
                 >
-                  <button
-                    type="button"
-                    className={styles.icon}
-                    aria-label={
+                  <IconButton
+                    label={
                       item.kind === "music" ? `Usar ${item.name} nesta cena` : `Tocar ${item.name}`
                     }
                     onClick={() =>
                       item.kind === "music" ? setTrack(item.id) : void playEffect(item)
                     }
                   >
-                    <Play aria-hidden="true" />
-                  </button>
+                    <IconPlayerPlay aria-hidden="true" />
+                  </IconButton>
                   <span className={styles.trackName}>
                     {item.name}
                     <small>{item.url ? "link" : "arquivo neste navegador"}</small>
                   </span>
-                  <button
-                    type="button"
-                    className={styles.icon}
-                    aria-label={`Tirar ${item.name}`}
-                    onClick={() => edit((document) => removeAudioItem(document, item.id))}
+                  <IconButton
+                    label={`Tirar ${item.name}`}
+                    onClick={() =>
+                      edit(
+                        (document) => removeAudioItem(document, item.id),
+                        `${item.name} saiu do áudio.`,
+                      )
+                    }
                   >
-                    <Trash2 aria-hidden="true" />
-                  </button>
+                    <IconTrash aria-hidden="true" />
+                  </IconButton>
                 </li>
               ))}
             </ul>
@@ -169,7 +172,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               Pôr
             </button>
           </form>
-          <ActionLink onClick={() => fileRef.current?.click()}>Importar arquivo</ActionLink>
+          <TextButton onClick={() => fileRef.current?.click()}>Importar arquivo</TextButton>
           {error && (
             <p className={styles.error} role="alert">
               {error}

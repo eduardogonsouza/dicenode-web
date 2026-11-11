@@ -13,7 +13,8 @@ import type {
   TokenLibraryItem,
 } from "./tabletop";
 
-export type ToolId = "select" | "pan" | "token" | "fog" | "draw" | "measure" | "door" | "template";
+export type ToolId =
+  "select" | "pan" | "token" | "fog" | "draw" | "measure" | "door" | "template" | "stamp";
 
 export type Audience = "master" | "players";
 
@@ -42,6 +43,8 @@ export interface ToolSettings {
   drawColor: string;
   drawSize: number;
   templateShape: AreaTemplate["shape"];
+  stampIcon: string;
+  stampColor: string;
 }
 
 export type DockPanelId =

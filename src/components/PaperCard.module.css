@@ -3,13 +3,16 @@
   padding: 14px 16px 12px;
   color: var(--color-ink);
   background-color: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.card[data-ruled] {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 calc(var(--line) - 1px),
     var(--color-paper-rule) calc(var(--line) - 1px) var(--line)
   );
   background-position: 0 40px;
-  box-shadow: var(--shadow-card);
 }
 
 .head {

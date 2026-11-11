@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Trash2 } from "lucide-react";
+import { IconTrash } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -19,9 +19,10 @@ import { initials } from "@/features/tabletop/stage/shapes";
 import { searchBy } from "@/lib/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
-import { ActionLink, Choice, inputClass } from "@/components/PaperControls";
+import { Choice, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { TextButton } from "@/components/TextButton";
 
 interface LibraryPanelProps {
   document: TabletopDocument;
@@ -118,17 +119,17 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
         <div className={styles.actions}>
-          <ActionLink onClick={() => fileRef.current?.click()} disabled={busy}>
+          <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
             {busy ? "Importando…" : "Importar imagens"}
-          </ActionLink>
+          </TextButton>
           {kind === "token" && (
-            <ActionLink
+            <TextButton
               onClick={() =>
                 edit((current) => addLibraryItems(current, [tokenItemFrom({ name: "Token" })], []))
               }
             >
               Token sem imagem
-            </ActionLink>
+            </TextButton>
           )}
         </div>
         {errors.map((error) => (
@@ -200,10 +201,13 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                             className={styles.tileRemove}
                             aria-label={`Tirar ${entry.name} da biblioteca`}
                             onClick={() =>
-                              edit((current) => removeLibraryItem(current, kind, entry.id))
+                              edit(
+                                (current) => removeLibraryItem(current, kind, entry.id),
+                                `${entry.name} saiu da biblioteca.`,
+                              )
                             }
                           >
-                            <Trash2 aria-hidden="true" />
+                            <IconTrash aria-hidden="true" />
                           </button>
                         )}
                       </div>

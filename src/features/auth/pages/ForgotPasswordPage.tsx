@@ -8,6 +8,7 @@ import { FormMessage } from "@/features/auth/components/FormMessage";
 import styles from "@/features/auth/components/forms.module.css";
 import { describeAuthError } from "@/features/auth/errors";
 import type { AuthFormState } from "@/types/auth";
+import { textButtonClass } from "@/components/TextButton";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -32,7 +33,7 @@ export function ForgotPasswordPage() {
               instantes. Ele vale por 1 hora.
             </p>
           </FormMessage>
-          <Link to="/" className={styles.link}>
+          <Link to="/" className={textButtonClass()}>
             Voltar para a entrada
           </Link>
         </div>
@@ -55,7 +56,7 @@ export function ForgotPasswordPage() {
             </FormMessage>
           )}
           <div className={styles.row}>
-            <Link to="/" className={styles.link}>
+            <Link to="/" className={textButtonClass()}>
               Voltar
             </Link>
             <Button type="submit" tone="ink" disabled={pending}>

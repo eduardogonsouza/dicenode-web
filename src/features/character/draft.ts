@@ -6,6 +6,7 @@ import {
   FIRST_NEX,
   TRAINED_BONUS,
 } from "@/features/ordem/rules";
+import { plural } from "@/lib/plural";
 import { emptyCharacterData } from "./normalize";
 import type { CharacterData, ChoiceSlot, WizardDraft } from "@/types/character";
 import type {
@@ -62,7 +63,7 @@ export function choiceSlots(draft: WizardDraft, catalog: OrdemCatalog): ChoiceSl
       label:
         options.length <= 4
           ? `Origem: escolha ${grant.count} entre ${optionNames(options)}`
-          : `Origem: escolha ${grant.count} ${grant.count === 1 ? "perícia" : "perícias"}`,
+          : `Origem: escolha ${plural(grant.count, "perícia", "perícias")}`,
       options,
       count: grant.count,
     });
@@ -86,7 +87,7 @@ export function choiceSlots(draft: WizardDraft, catalog: OrdemCatalog): ChoiceSl
   if (free > 0) {
     slots.push({
       key: "classe-livres",
-      label: `Classe: escolha ${free} ${free === 1 ? "perícia" : "perícias"}`,
+      label: `Classe: escolha ${plural(free, "perícia", "perícias")}`,
       options: choiceOptions([]),
       count: free,
     });

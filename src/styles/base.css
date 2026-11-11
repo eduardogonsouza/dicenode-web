@@ -2,6 +2,7 @@
 @import "./tokens.css";
 
 :root {
+  --shell-bar: 60px;
   --paper-ruling: repeating-linear-gradient(
     to bottom,
     transparent 0 25px,
@@ -35,6 +36,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+:where(p) {
+  text-wrap: pretty;
+}
+
 ::selection {
   color: var(--color-ink);
   background: var(--color-manila);
@@ -48,6 +57,63 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-manila-line) transparent;
+}
+
+:where(button, a[href], [role="button"]:not(g)):where(
+  :active:not(:disabled, [aria-disabled="true"])
+) {
+  opacity: 0.75;
+}
+
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 26px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-ink) 50%),
+    linear-gradient(135deg, var(--color-ink) 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 9px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+@media (pointer: fine) {
+  @supports (appearance: base-select) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+
+    select:not([multiple]):not([size]) {
+      align-items: center;
+      align-content: center;
+    }
+
+    select:not([multiple]):not([size])::picker-icon {
+      display: none;
+    }
+
+    select:not([multiple]):not([size])::picker(select) {
+      padding: 4px 0;
+      color: var(--color-ink);
+      background: var(--color-paper);
+      border: 1px solid var(--color-ink);
+      box-shadow: var(--shadow-card);
+    }
+
+    option {
+      padding: 6px 12px;
+      font: 400 14px/1.4 var(--font-type);
+    }
+
+    option:hover,
+    option:focus-visible {
+      color: var(--color-paper);
+      background: var(--color-ink);
+      outline: none;
+    }
+  }
 }
 
 button {
@@ -103,5 +169,34 @@ button {
 
   html {
     scroll-behavior: auto;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-manila-muted: var(--color-manila-text);
+    --color-manila-line: var(--color-manila-text);
+    --color-ink-soft: var(--color-ink);
+    --color-chalk-dim: var(--color-chalk);
+    --color-paper-edge: var(--color-ink-soft);
+    --color-desk-line: color-mix(in srgb, var(--color-paper) 30%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  select:not([multiple]):not([size]) {
+    appearance: auto;
+  }
+
+  :is(
+    [aria-pressed="true"],
+    [aria-checked="true"],
+    [aria-selected="true"],
+    [aria-expanded="true"],
+    [aria-current]:not([aria-current="false"]),
+    [data-pressed]
+  ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

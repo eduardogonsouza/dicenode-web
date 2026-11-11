@@ -1,0 +1,55 @@
+.zoom {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--edge);
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
+  border: 1px solid var(--color-desk-line);
+  box-shadow: var(--shadow-card);
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: var(--control-height, 38px);
+  height: var(--control-height, 32px);
+  padding: 0;
+  color: var(--color-manila-muted);
+  background: var(--color-desk-raised);
+  border: 1px solid var(--color-desk-line);
+  border-radius: var(--radius-tool);
+  transition:
+    color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .zoom button:hover {
+    color: var(--color-manila);
+    border-color: var(--color-manila-line);
+  }
+}
+
+.zoom svg {
+  width: 16px;
+  height: 16px;
+}
+
+.level {
+  padding: 2px 0;
+  font: 700 11px/1 var(--font-type);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--color-manila-text);
+}
+
+@media (max-width: 760px), (max-height: 760px) {
+  .zoom {
+    display: none;
+  }
+}

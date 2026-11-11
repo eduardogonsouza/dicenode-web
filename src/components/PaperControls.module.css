@@ -29,8 +29,10 @@
   border-left: 1px solid var(--color-ink);
 }
 
-.choiceItem:hover {
-  background: var(--color-paper-field);
+@media (hover: hover) {
+  .choiceItem:hover {
+    background: var(--color-paper-field);
+  }
 }
 
 .choiceItem[data-pressed] {
@@ -40,7 +42,6 @@
 
 .choiceItem:focus-visible,
 .swatchItem:focus-visible,
-.action:focus-visible,
 .thumb:has(:focus-visible),
 .switch:focus-visible,
 .input:focus-visible,
@@ -72,8 +73,10 @@
   outline-offset: 2px;
 }
 
-.swatchItem:hover .swatch {
-  transform: scale(1.12);
+@media (hover: hover) {
+  .swatchItem:hover .swatch {
+    transform: scale(1.12);
+  }
 }
 
 .slider {
@@ -108,30 +111,6 @@
   border-radius: 50%;
 }
 
-.action {
-  flex: none;
-  padding: 0 4px;
-  font: 700 12px/26px var(--font-type);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  color: var(--color-ink);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.action:hover {
-  color: var(--color-ink-hover);
-  text-decoration-thickness: 2px;
-}
-
-.action:disabled {
-  color: var(--color-ink-soft);
-  text-decoration: none;
-  cursor: not-allowed;
-}
-
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -151,20 +130,16 @@
 }
 
 .input {
+  composes: paperField from "../styles/field.module.css";
   width: 100%;
   height: 26px;
   min-width: 0;
   padding: 0 6px;
   font: 400 14px/1 var(--font-type);
-  color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
-  border-bottom: 2px solid var(--color-ink);
-  border-radius: 0;
 }
 
-.input:focus {
-  background: var(--color-paper-field-focus);
+.numberInput {
+  width: 74px;
 }
 
 .input[type="number"] {
@@ -182,6 +157,7 @@
 
 .switch {
   position: relative;
+  flex: none;
   width: 38px;
   height: 20px;
   padding: 0;
@@ -234,6 +210,12 @@
 }
 
 @media (pointer: coarse) {
+  .switch::before {
+    position: absolute;
+    inset: -14px -6px;
+    content: "";
+  }
+
   .sliderControl {
     height: 44px;
   }

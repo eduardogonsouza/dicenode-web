@@ -1,8 +1,9 @@
-import { Plus } from "lucide-react";
+import { IconPlus } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Button } from "@/components/Button";
-import { PageHeader } from "@/features/shell/PageHeader";
+import { Notice } from "@/components/Notice";
+import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { formatRelative } from "@/lib/format";
 import sheet from "@/styles/sheet.module.css";
@@ -81,7 +82,7 @@ function NewCampaignFolder({ onDone }: { onDone: () => void }) {
 function NewFolderTab({ onCreate }: { onCreate: () => void }) {
   return (
     <button type="button" className={styles.newTab} onClick={onCreate}>
-      <Plus aria-hidden="true" strokeWidth={1.8} />
+      <IconPlus aria-hidden="true" stroke={1.8} />
       Nova campanha
     </button>
   );
@@ -98,57 +99,60 @@ export function CampaignsPage() {
     <>
       <PageHeader
         title="Campanhas"
-        action={
-          <Button onClick={() => setCreating(true)} disabled={creating}>
-            <Plus aria-hidden="true" />
-            Nova campanha
-          </Button>
+        actions={
+          list?.length !== 0 && (
+            <Button onClick={() => setCreating(true)} disabled={creating}>
+              <IconPlus aria-hidden="true" />
+              Nova campanha
+            </Button>
+          )
         }
       />
-      {missing && (
-        <p className={sheet.notice} role="status">
-          Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
-        </p>
-      )}
-      {list?.length === 0 && !creating && (
-        <p className={sheet.notice}>
-          A gaveta está vazia. Crie uma campanha para guardar a mesa dela e chamar os jogadores por
-          convite.
-        </p>
-      )}
-      {campaigns.isError && (
-        <div className={sheet.notice} role="alert">
-          <p>{describeError(campaigns.error)}</p>
-          <Button onClick={() => void campaigns.refetch()}>Tentar de novo</Button>
-        </div>
-      )}
-      <div className={styles.well}>
-        <ol
-          className={styles.drawer}
-          aria-label="Gaveta de campanhas"
-          aria-busy={campaigns.isPending || undefined}
-        >
-          {campaigns.isPending &&
-            [0, 1, 2].map((slot) => <li key={slot} className={styles.placeholder} />)}
-          {list?.map((campaign, index) => {
-            const open = campaign.id === campaignId;
-            return (
-              <li key={campaign.id} className={styles.drawerItem} data-open={open || undefined}>
-                <DrawerTab campaign={campaign} index={index} open={open} />
-                {open && <CampaignFolder campaign={campaign} />}
+      <div className={styles.page}>
+        {missing && (
+          <Notice tone="status">
+            Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
+          </Notice>
+        )}
+        {list?.length === 0 && !creating && (
+          <Notice>
+            A gaveta está vazia. Crie uma campanha para guardar a mesa dela e chamar os jogadores
+            por convite.
+          </Notice>
+        )}
+        {campaigns.isError && (
+          <Notice tone="alert" onRetry={() => void campaigns.refetch()}>
+            {describeError(campaigns.error)}
+          </Notice>
+        )}
+        <div className={styles.well}>
+          <ol
+            className={styles.drawer}
+            aria-label="Gaveta de campanhas"
+            aria-busy={campaigns.isPending || undefined}
+          >
+            {campaigns.isPending &&
+              [0, 1, 2].map((slot) => <li key={slot} className={styles.placeholder} />)}
+            {list?.map((campaign, index) => {
+              const open = campaign.id === campaignId;
+              return (
+                <li key={campaign.id} className={styles.drawerItem} data-open={open || undefined}>
+                  <DrawerTab campaign={campaign} index={index} open={open} />
+                  {open && <CampaignFolder campaign={campaign} />}
+                </li>
+              );
+            })}
+            {list && (
+              <li className={styles.drawerItem} data-open={creating || undefined}>
+                {creating ? (
+                  <NewCampaignFolder onDone={() => setCreating(false)} />
+                ) : (
+                  <NewFolderTab onCreate={() => setCreating(true)} />
+                )}
               </li>
-            );
-          })}
-          {list && (
-            <li className={styles.drawerItem} data-open={creating || undefined}>
-              {creating ? (
-                <NewCampaignFolder onDone={() => setCreating(false)} />
-              ) : (
-                <NewFolderTab onCreate={() => setCreating(true)} />
-              )}
-            </li>
-          )}
-        </ol>
+            )}
+          </ol>
+        </div>
       </div>
     </>
   );

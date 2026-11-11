@@ -1,4 +1,4 @@
-import { CircleAlert, MailCheck } from "lucide-react";
+import { IconAlertCircle, IconMailCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import styles from "./forms.module.css";
 
@@ -8,10 +8,10 @@ interface FormMessageProps {
 }
 
 export function FormMessage({ tone, children }: FormMessageProps) {
-  const Icon = tone === "error" ? CircleAlert : MailCheck;
+  const Icon = tone === "error" ? IconAlertCircle : IconMailCheck;
   return (
     <div className={styles.message} role={tone === "error" ? "alert" : "status"}>
-      <Icon aria-hidden="true" strokeWidth={2} />
+      <Icon aria-hidden="true" stroke={2} />
       <div>{children}</div>
     </div>
   );

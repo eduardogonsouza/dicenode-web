@@ -91,6 +91,15 @@
   border-color: var(--color-manila);
 }
 
+.status:is([data-status="failed"], [data-status="conflict"], [data-status="unavailable"]) {
+  color: var(--color-ink);
+  background: var(--color-manila);
+}
+
+.statusSlot {
+  display: contents;
+}
+
 .statusShort {
   display: none;
 }
@@ -100,9 +109,17 @@ button.status {
   cursor: pointer;
 }
 
-button.status:hover {
-  color: var(--color-ink);
-  background: var(--color-manila);
+@media (hover: hover) {
+  button.status:hover {
+    color: var(--color-ink);
+    background: var(--color-manila);
+  }
+}
+
+@media (hover: hover) {
+  button.status[data-status="failed"]:hover {
+    background: var(--color-manila-text);
+  }
 }
 
 button.status:focus-visible {
@@ -113,6 +130,10 @@ button.status:focus-visible {
 .historyGroup {
   display: flex;
   flex: none;
+}
+
+.historyGroup button[aria-disabled="true"] {
+  border-color: transparent;
 }
 
 .hiddenInput {
@@ -169,7 +190,7 @@ button.status:focus-visible {
   .status {
     white-space: normal;
     max-width: 120px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .history {

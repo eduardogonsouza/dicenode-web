@@ -1,7 +1,8 @@
 import { Menu } from "@base-ui/react/menu";
-import { Menu as MenuIcon } from "lucide-react";
+import { IconMenu2 } from "@tabler/icons-react";
 import { buttonClass } from "@/components/Button";
 import type { MenuExtra } from "@/types/editor";
+import { keyLabel } from "@/lib/keys";
 import styles from "./TableMenu.module.css";
 
 export interface TableMenuActions {
@@ -24,14 +25,14 @@ export function TableMenu({
   return (
     <Menu.Root>
       <Menu.Trigger className={buttonClass("plain", styles.trigger)} aria-label="Menu da mesa">
-        <MenuIcon aria-hidden="true" />
+        <IconMenu2 aria-hidden="true" />
         <span className={styles.label}>Mesa</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6}>
           <Menu.Popup className={styles.popup}>
             <Menu.Item className={styles.item} onClick={onPalette}>
-              Comandos <kbd>Ctrl+K</kbd>
+              Comandos <kbd>{keyLabel("Ctrl+K")}</kbd>
             </Menu.Item>
             <Menu.Item className={styles.item} onClick={onHelp}>
               Atalhos <kbd>?</kbd>

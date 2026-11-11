@@ -1,14 +1,15 @@
 import {
-  CloudFog,
-  Cone,
-  DoorClosed,
-  Hand,
-  MousePointer2,
-  Pencil,
-  Ruler,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+  IconCloudFog,
+  IconCone,
+  IconDoor,
+  IconHandStop,
+  IconMapPin,
+  IconPencil,
+  IconPointer,
+  IconRuler2,
+  IconUser,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { Tooltip } from "@/components/Tooltip";
 import type { ToolId } from "@/types/editor";
 import styles from "./ToolRail.module.css";
@@ -17,18 +18,19 @@ interface ToolDefinition {
   id: ToolId;
   label: string;
   shortcut: string;
-  icon: LucideIcon;
+  icon: TablerIcon;
 }
 
 export const TOOLS: readonly ToolDefinition[] = [
-  { id: "select", label: "Selecionar", shortcut: "V", icon: MousePointer2 },
-  { id: "pan", label: "Mover a vista", shortcut: "H", icon: Hand },
-  { id: "token", label: "Colocar token", shortcut: "T", icon: UserRound },
-  { id: "fog", label: "Névoa", shortcut: "F", icon: CloudFog },
-  { id: "draw", label: "Lápis", shortcut: "P", icon: Pencil },
-  { id: "measure", label: "Medir", shortcut: "M", icon: Ruler },
-  { id: "door", label: "Porta", shortcut: "J", icon: DoorClosed },
-  { id: "template", label: "Área de efeito", shortcut: "E", icon: Cone },
+  { id: "select", label: "Selecionar", shortcut: "V", icon: IconPointer },
+  { id: "pan", label: "Mover a vista", shortcut: "H", icon: IconHandStop },
+  { id: "token", label: "Colocar token", shortcut: "T", icon: IconUser },
+  { id: "fog", label: "Névoa", shortcut: "F", icon: IconCloudFog },
+  { id: "draw", label: "Lápis", shortcut: "P", icon: IconPencil },
+  { id: "measure", label: "Medir", shortcut: "M", icon: IconRuler2 },
+  { id: "door", label: "Porta", shortcut: "J", icon: IconDoor },
+  { id: "template", label: "Área de efeito", shortcut: "E", icon: IconCone },
+  { id: "stamp", label: "Marcar", shortcut: "I", icon: IconMapPin },
 ];
 
 interface ToolRailProps {
@@ -58,7 +60,7 @@ export function ToolRail({ tool, onToolChange }: ToolRailProps) {
             aria-keyshortcuts={shortcut}
             onClick={() => onToolChange(id)}
           >
-            <Icon aria-hidden="true" strokeWidth={1.6} />
+            <Icon aria-hidden="true" stroke={1.6} />
             <span className={styles.key} aria-hidden="true">
               {shortcut}
             </span>

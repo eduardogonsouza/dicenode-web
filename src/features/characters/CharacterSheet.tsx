@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { MAX_NEX, MIN_NEX } from "@/features/character/normalize";
 import { useCampaigns } from "@/features/campaigns/queries";
@@ -19,6 +19,9 @@ import {
 } from "./SheetCards";
 import type { CharacterSheetSession } from "./useCharacterSheet";
 import styles from "./Characters.module.css";
+import { Notice } from "@/components/Notice";
+import { TextButton } from "@/components/TextButton";
+import { Stepper } from "@/components/Stepper";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -83,23 +86,15 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         </div>
         <div className={styles.nex}>
           <span className={styles.nexLabel}>NEX</span>
-          <button
-            type="button"
-            aria-label="Baixar o NEX"
-            disabled={locked || data.progression.nex <= MIN_NEX}
-            onClick={() => setData(setNex(data, data.progression.nex - NEX_STEP))}
+          <Stepper
+            label="o NEX"
+            canLower={!locked && data.progression.nex > MIN_NEX}
+            canRaise={!locked && data.progression.nex < MAX_NEX}
+            onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP))}
+            onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP))}
           >
-            −
-          </button>
-          <span className={styles.nexValue}>{data.progression.nex}%</span>
-          <button
-            type="button"
-            aria-label="Subir o NEX"
-            disabled={locked || data.progression.nex >= MAX_NEX}
-            onClick={() => setData(setNex(data, data.progression.nex + NEX_STEP))}
-          >
-            +
-          </button>
+            <span className={styles.nexValue}>{data.progression.nex}%</span>
+          </Stepper>
         </div>
         <dl className={styles.agentFacts}>
           <div>
@@ -133,7 +128,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       <SheetNotice state={state} onReload={onReload} />
 
       <fieldset className={styles.board} disabled={locked}>
-        <legend className={styles.visuallyHidden}>Ficha de {header.name}</legend>
+        <legend className="visually-hidden">Ficha de {header.name}</legend>
         <VitalsCard data={data} max={max} onChange={setData} />
         <AttributesCard data={data} onChange={setData} />
         <AttacksCard data={data} onChange={setData} onRoll={toss} />
@@ -149,7 +144,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       {roll && (
         <RollReadout roll={roll} className={styles.rollDock}>
           <button type="button" aria-label="Fechar a rolagem" onClick={() => setRoll(null)}>
-            <X aria-hidden="true" />
+            <IconX aria-hidden="true" />
           </button>
         </RollReadout>
       )}
@@ -160,27 +155,25 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 export function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => void }) {
   if (state === "conflict") {
     return (
-      <p className={styles.notice} role="alert">
+      <Notice
+        tone="alert"
+        actions={
+          <TextButton tone="manila" onClick={onReload}>
+            Abrir a versão mais nova
+          </TextButton>
+        }
+      >
         Alguém salvou esta ficha enquanto você editava. Suas mudanças desde então não foram
-        gravadas.{" "}
-        <button type="button" className={styles.textButton} onClick={onReload}>
-          Abrir a versão mais nova
-        </button>
-      </p>
+        gravadas.
+      </Notice>
     );
   }
   if (state === "readonly") {
-    return (
-      <p className={styles.notice}>
-        Só quem criou a ficha e o mestre da campanha podem mudar esta ficha.
-      </p>
-    );
+    return <Notice>Só quem criou a ficha e o mestre da campanha podem mudar esta ficha.</Notice>;
   }
   if (state === "failed") {
     return (
-      <p className={styles.notice} role="alert">
-        Não deu para salvar agora. A próxima mudança tenta de novo.
-      </p>
+      <Notice tone="alert">Não deu para salvar agora. A próxima mudança tenta de novo.</Notice>
     );
   }
   return null;

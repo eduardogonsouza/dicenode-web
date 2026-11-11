@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react";
+import { IconChevronLeft } from "@tabler/icons-react";
 import { PaperCard } from "@/components/PaperCard";
 import type { InitiativeState } from "@/types/tabletop";
 import styles from "./SidePanel.module.css";
@@ -11,7 +11,7 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
   const { combatants, round, currentTurnIndex } = initiative;
 
   return (
-    <PaperCard label="Ordem de ação" meta={`Rodada ${round}`}>
+    <PaperCard ruled label="Ordem de ação" meta={`Rodada ${round}`}>
       {combatants.length === 0 ? (
         <p className={styles.hint}>Ninguém na ordem de ação ainda.</p>
       ) : (
@@ -27,7 +27,7 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
               >
                 <span className={styles.score}>{combatant.score}</span>
                 <span className={styles.combatant}>{combatant.name}</span>
-                {current && <ChevronLeft aria-label="vez atual" strokeWidth={2.4} />}
+                {current && <IconChevronLeft aria-label="vez atual" stroke={2.4} />}
                 {down && <span className={styles.out}>fora</span>}
               </li>
             );

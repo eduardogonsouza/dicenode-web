@@ -1,14 +1,14 @@
 import {
-  BookOpen,
-  Box,
-  Dices,
-  IdCard,
-  Layers,
-  ListOrdered,
-  Map as MapIcon,
-  Music,
-  Tv,
-} from "lucide-react";
+  IconBook2,
+  IconBox,
+  IconDeviceTv,
+  IconDice5,
+  IconId,
+  IconListNumbers,
+  IconMap,
+  IconMusic,
+  IconStack2,
+} from "@tabler/icons-react";
 import { useCallback, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
@@ -27,10 +27,13 @@ import {
   clearDoors,
   clearDrawings,
   coverFog,
+  patchScene,
   patchSceneSection,
 } from "@/features/tabletop/model/operations";
+import { deleteScene } from "@/features/tabletop/model/scenes";
 import { CommandPalette, type PaletteCommand } from "@/features/tabletop/shell/CommandPalette";
 import { PanelDock, type DockEntry } from "@/features/tabletop/shell/PanelDock";
+import { ZoomControls } from "@/features/tabletop/shell/ZoomControls";
 import { AudioPanel } from "@/features/tabletop/shell/panels/AudioPanel";
 import { DicePanel } from "@/features/tabletop/shell/panels/DicePanel";
 import { InitiativePanel } from "@/features/tabletop/shell/panels/InitiativePanel";
@@ -56,6 +59,7 @@ import { Board } from "@/features/tabletop/stage/Board";
 import { findEntity, sameRef } from "@/features/tabletop/stage/gestures";
 import { fitViewport, zoomAt } from "@/features/tabletop/stage/viewport";
 import { createId } from "@/lib/id";
+import { plural } from "@/lib/plural";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type {
   AccountLibrary,
@@ -88,6 +92,7 @@ import { chromeInsets, useCompactLayout, useDock, useWindowSize } from "./layout
 import { useEditorShortcuts } from "./shortcuts";
 import { useEditorSnapshot } from "./store";
 import styles from "@/features/tabletop/shell/Shell.module.css";
+import { toastUndo } from "@/components/Toaster";
 
 interface TabletopEditorProps {
   store: EditorStore;
@@ -107,15 +112,15 @@ type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | 
 const MAX_ROLLS = 20;
 
 const PANELS = {
-  inspector: { label: "Ficha", icon: IdCard },
-  dossier: { label: "Dossiê", icon: BookOpen },
-  library: { label: "Biblioteca", icon: Box },
-  scene: { label: "Cena", icon: MapIcon },
-  layers: { label: "Camadas", icon: Layers },
-  initiative: { label: "Ordem de ação", icon: ListOrdered },
-  dice: { label: "Dados", icon: Dices },
-  audio: { label: "Áudio", icon: Music },
-  monitor: { label: "Jogadores veem", icon: Tv },
+  inspector: { label: "Ficha", icon: IconId },
+  dossier: { label: "Dossiê", icon: IconBook2 },
+  library: { label: "Biblioteca", icon: IconBox },
+  scene: { label: "Cena", icon: IconMap },
+  layers: { label: "Camadas", icon: IconStack2 },
+  initiative: { label: "Ordem de ação", icon: IconListNumbers },
+  dice: { label: "Dados", icon: IconDice5 },
+  audio: { label: "Áudio", icon: IconMusic },
+  monitor: { label: "Jogadores veem", icon: IconDeviceTv },
 } as const satisfies Record<DockPanelId, unknown>;
 
 export function TabletopEditor({
@@ -139,6 +144,8 @@ export function TabletopEditor({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
+  const [removingSceneId, setRemovingSceneId] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
   const dock = useDock();
   const compact = useCompactLayout();
@@ -164,6 +171,7 @@ export function TabletopEditor({
 
   const scene = activeScene(document);
   const liveScene = playerScene(document);
+  const removingScene = document.scenes.find((entry) => entry.id === removingSceneId);
   const objectImages = useMemo(
     () => new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
     [document.objectLibrary],
@@ -179,7 +187,13 @@ export function TabletopEditor({
   );
 
   const edit = useCallback(
-    (build: DocumentEdit) => store.execute(build(store.getSnapshot().document)),
+    (build: DocumentEdit, undoNotice?: string) => {
+      const command = build(store.getSnapshot().document);
+      store.execute(command);
+      if (command && undoNotice) {
+        toastUndo(undoNotice, store.undo);
+      }
+    },
     [store],
   );
 
@@ -326,7 +340,10 @@ export function TabletopEditor({
         return;
       case "delete":
         if (selection.length > 0) {
-          edit((current) => removeEntities(current, scene.id, selection));
+          edit(
+            (current) => removeEntities(current, scene.id, selection),
+            selection.length === 1 ? "Apagado da cena." : `${selection.length} itens apagados.`,
+          );
           setSelection([]);
         }
         return;
@@ -361,11 +378,23 @@ export function TabletopEditor({
     setSelection([]);
   };
 
+  const renameScene = (sceneId: string, name: string) =>
+    edit((current) => patchScene(current, sceneId, () => ({ name })));
+
+  const removeScene = (sceneId: string) =>
+    edit((current) => deleteScene(current, sceneId), "Cena apagada.");
+
+  const requestSceneRemoval = (sceneId: string) =>
+    sceneId === liveScene.id ? setRemovingSceneId(sceneId) : removeScene(sceneId);
+
   const goLive = () =>
     store.navigate((current) => ({ ...current, playerSceneId: current.activeSceneId }));
 
+  const applyFog = (hidden: boolean) => edit((current) => coverFog(current, scene.id, hidden));
+
   const sceneActions: SceneActions = {
-    coverFog: (hidden) => edit((current) => coverFog(current, scene.id, hidden)),
+    coverFog: (hidden) =>
+      !hidden && scene.id === liveScene.id ? setRevealing(true) : applyFog(hidden),
     clearDrawings: () => edit((current) => clearDrawings(current, scene.id)),
     clearDoors: () => edit((current) => clearDoors(current, scene.id)),
   };
@@ -473,7 +502,14 @@ export function TabletopEditor({
     {
       id: "scene",
       ...PANELS.scene,
-      content: <ScenePanel document={document} scene={scene} edit={edit} />,
+      content: (
+        <ScenePanel
+          document={document}
+          scene={scene}
+          edit={edit}
+          onDelete={() => requestSceneRemoval(scene.id)}
+        />
+      ),
     },
     {
       id: "layers",
@@ -540,6 +576,7 @@ export function TabletopEditor({
         menu={menu}
       />
       <ToolRail tool={tool} onToolChange={setTool} />
+      <ZoomControls zoom={viewport.zoom} onAction={runAction} />
       <main className={styles.stage}>
         {banner}
         <SceneTabs
@@ -548,6 +585,8 @@ export function TabletopEditor({
           liveSceneId={liveScene.id}
           onSelect={selectScene}
           onAdd={createScene}
+          onRename={renameScene}
+          onDelete={requestSceneRemoval}
         >
           <Board
             scene={scene}
@@ -597,6 +636,34 @@ export function TabletopEditor({
       />
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
       <ConfirmDialog
+        open={revealing}
+        onOpenChange={setRevealing}
+        title="Limpar a névoa da cena no ar?"
+        description="Os jogadores veem o mapa inteiro na hora. Ctrl+Z devolve a névoa, mas o que eles já viram não volta."
+        confirmLabel="Limpar a névoa"
+        onConfirm={() => {
+          applyFog(false);
+          setRevealing(false);
+        }}
+      />
+      <ConfirmDialog
+        open={removingScene !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRemovingSceneId(null);
+          }
+        }}
+        title={`Apagar ${removingScene?.name ?? "a cena"}?`}
+        description="Esta cena está no ar. Os jogadores passam a ver outra cena assim que ela sumir. Ctrl+Z desfaz."
+        confirmLabel="Apagar a cena"
+        onConfirm={() => {
+          if (removingSceneId) {
+            removeScene(removingSceneId);
+          }
+          setRemovingSceneId(null);
+        }}
+      />
+      <ConfirmDialog
         open={replacement !== null}
         onOpenChange={(open) => {
           if (!open) {
@@ -606,7 +673,7 @@ export function TabletopEditor({
         title="Trocar a mesa inteira?"
         description={
           replacement &&
-          `A mesa atual, com ${document.scenes.length} cena(s), dá lugar a “${replacement.title}”, com ${replacement.scenes.length} cena(s). Isso não se desfaz: exporte antes se quiser guardar a atual.`
+          `A mesa atual, com ${plural(document.scenes.length, "cena", "cenas")}, dá lugar a “${replacement.title}”, com ${plural(replacement.scenes.length, "cena", "cenas")}. Isso não se desfaz: exporte antes se quiser guardar a atual.`
         }
         confirmLabel="Trocar a mesa"
         onConfirm={() => {

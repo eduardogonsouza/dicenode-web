@@ -1,4 +1,4 @@
-import { Redo2, Undo2, type LucideIcon } from "lucide-react";
+import { IconArrowBackUp, IconArrowForwardUp, type TablerIcon } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { Logo, LogoMark } from "@/components/Logo";
@@ -6,7 +6,10 @@ import { Tooltip } from "@/components/Tooltip";
 import type { SyncStatus } from "@/types/cloud";
 import type { CloudControls, SaveStatus } from "@/types/editor";
 import { TableMenu, type TableMenuActions } from "./TableMenu";
+import { keyLabel } from "@/lib/keys";
+import { useOnline } from "@/lib/useOnline";
 import styles from "./Shell.module.css";
+import { PageTitle } from "@/components/PageTitle";
 
 interface TopBarProps {
   title: string;
@@ -26,7 +29,7 @@ interface HistoryButtonProps {
   label: string;
   shortcut: string;
   enabled: boolean;
-  icon: LucideIcon;
+  icon: TablerIcon;
   onClick: () => void;
 }
 
@@ -52,7 +55,10 @@ const CLOUD_SHORT_LABELS: Record<SyncStatus, string> = {
   conflict: "conflito",
 };
 
+const OFFLINE_LABEL = "sem internet · sobe quando voltar";
+
 function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: CloudControls }) {
+  const online = useOnline();
   if (saveStatus !== "ok" || !cloud) {
     return (
       <span className={styles.status} data-status={saveStatus} role="status">
@@ -60,20 +66,35 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
       </span>
     );
   }
-  const state = cloud.status === "synced" ? "ok" : cloud.status;
+  const waiting = cloud.status === "pending" || cloud.status === "failed";
+  const offline = waiting && !online;
+  const state = cloud.status === "synced" ? "ok" : offline ? "pending" : cloud.status;
   const label = (
     <>
-      <span className={styles.statusLong}>{CLOUD_LABELS[cloud.status]}</span>
-      <span className={styles.statusShort}>{CLOUD_SHORT_LABELS[cloud.status]}</span>
+      <span className={styles.statusLong}>
+        {offline ? OFFLINE_LABEL : CLOUD_LABELS[cloud.status]}
+      </span>
+      <span className={styles.statusShort}>
+        {offline ? "sem internet" : CLOUD_SHORT_LABELS[cloud.status]}
+      </span>
     </>
   );
-  return cloud.status === "pending" || cloud.status === "failed" ? (
-    <button type="button" className={styles.status} data-status={state} onClick={cloud.onSyncNow}>
-      {label}
-    </button>
-  ) : (
-    <span className={styles.status} data-status={state} role="status">
-      {label}
+  return (
+    <span className={styles.statusSlot} aria-live="polite">
+      {waiting && !offline ? (
+        <button
+          type="button"
+          className={styles.status}
+          data-status={state}
+          onClick={cloud.onSyncNow}
+        >
+          {label}
+        </button>
+      ) : (
+        <span className={styles.status} data-status={state}>
+          {label}
+        </span>
+      )}
     </span>
   );
 }
@@ -84,7 +105,7 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
       label={
         <>
           {label}
-          <kbd>{shortcut}</kbd>
+          <kbd>{keyLabel(shortcut)}</kbd>
         </>
       }
     >
@@ -117,6 +138,7 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className={styles.top}>
+      <PageTitle title={title} />
       <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">
         <Logo className={styles.brandFull} />
         <LogoMark className={styles.brandMark} />
@@ -131,14 +153,14 @@ export function TopBar({
           label="Desfazer"
           shortcut="Ctrl+Z"
           enabled={canUndo}
-          icon={Undo2}
+          icon={IconArrowBackUp}
           onClick={onUndo}
         />
         <HistoryButton
           label="Refazer"
           shortcut="Ctrl+Shift+Z"
           enabled={canRedo}
-          icon={Redo2}
+          icon={IconArrowForwardUp}
           onClick={onRedo}
         />
       </div>

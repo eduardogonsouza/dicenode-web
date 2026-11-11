@@ -1,17 +1,21 @@
-import { Dices, Plus, X } from "lucide-react";
-import { useId, useState, type ChangeEvent } from "react";
+import { IconDice5, IconPlus, IconX } from "@tabler/icons-react";
+import { useId, useState } from "react";
 import { Choice, inputClass } from "@/components/PaperControls";
 import { newAttack, readAttacks, resolveAttacks, writeAttacks } from "@/features/bestiary/attacks";
 import { RESOURCE_MODE_KEY, readResourceMode } from "@/features/bestiary/resources";
 import { RollReadout } from "@/features/dice/RollReadout";
 import { formatExpression, parseDiceExpression, rollDice } from "@/features/dice/dice";
 import { attributes, elements, skills } from "@/features/ordem/skills";
+import { plural } from "@/lib/plural";
 import type { CreatureAttack, ResourceMode } from "@/types/bestiary";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
 import { creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { readNumber, readText } from "./entries";
 import styles from "./Archive.module.css";
+import { textButtonClass } from "@/components/TextButton";
+import { NumberField } from "@/components/NumberField";
+import { IconButton } from "@/components/IconButton";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
@@ -24,7 +28,6 @@ interface StatProps {
   label: string;
   value: number | null;
   onChange: (value: number | "") => void;
-  wide?: boolean;
 }
 
 interface ProseProps {
@@ -41,22 +44,18 @@ const RESOURCES = [
 
 const TRAINING = [0, 5, 10, 15];
 
-function numberFrom(event: ChangeEvent<HTMLInputElement>): number | "" {
-  return event.currentTarget.value === "" ? "" : event.currentTarget.valueAsNumber;
-}
-
-function Stat({ label, value, onChange, wide }: StatProps) {
+function Stat({ label, value, onChange }: StatProps) {
   const id = useId();
   return (
-    <div className={styles.stat} data-wide={wide || undefined}>
+    <div className={styles.stat}>
       <label htmlFor={id}>{label}</label>
-      <input
+      <NumberField
         id={id}
-        type="number"
-        inputMode="numeric"
+        live
         placeholder="—"
-        value={value ?? ""}
-        onChange={(event) => onChange(numberFrom(event))}
+        value={value}
+        onCommit={onChange}
+        onClear={() => onChange("")}
       />
     </div>
   );
@@ -139,16 +138,6 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           label="Deslocamento (m)"
           value={readNumber(data, "deslocamento")}
           onChange={(value) => set("deslocamento", value)}
-          wide
-        />
-      </div>
-
-      <div className={styles.resourceRow}>
-        <Choice
-          label="Recursos da criatura"
-          value={resource}
-          options={RESOURCES}
-          onChange={(mode: ResourceMode) => set(RESOURCE_MODE_KEY, mode)}
         />
         {resource === "pd" ? (
           <Stat label="PD" value={readNumber(data, "pd")} onChange={(value) => set("pd", value)} />
@@ -166,6 +155,15 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
             />
           </>
         )}
+      </div>
+
+      <div className={styles.resourceRow}>
+        <Choice
+          label="Recursos da criatura"
+          value={resource}
+          options={RESOURCES}
+          onChange={(mode: ResourceMode) => set(RESOURCE_MODE_KEY, mode)}
+        />
       </div>
 
       <section className={styles.section}>
@@ -194,14 +192,12 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               value={attack.name}
               onChange={(event) => changeAttack(index, { name: event.currentTarget.value })}
             />
-            <input
+            <NumberField
               className={inputClass}
-              type="number"
+              live
               aria-label={`Bônus do ataque ${index + 1}`}
               value={attack.bonus}
-              onChange={(event) =>
-                changeAttack(index, { bonus: event.currentTarget.valueAsNumber || 0 })
-              }
+              onCommit={(bonus) => changeAttack(index, { bonus })}
             />
             <input
               className={inputClass}
@@ -237,10 +233,8 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               >
                 Dano
               </button>
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label={`Tirar o ataque ${attack.name}`}
+              <IconButton
+                label={`Tirar o ataque ${attack.name}`}
                 onClick={() =>
                   onData(
                     writeAttacks(
@@ -250,17 +244,17 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
                   )
                 }
               >
-                <X aria-hidden="true" />
-              </button>
+                <IconX aria-hidden="true" />
+              </IconButton>
             </span>
           </div>
         ))}
         {parsed && parsed.attacks.length > 0 && (
           <p className={styles.hint}>
-            Achei {parsed.attacks.length} ataque(s) no texto de ações.{" "}
+            Achei {plural(parsed.attacks.length, "ataque", "ataques")} no texto de ações.{" "}
             <button
               type="button"
-              className={styles.textButton}
+              className={textButtonClass()}
               onClick={() =>
                 onData(
                   writeAttacks(
@@ -276,10 +270,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         )}
         <button
           type="button"
-          className={styles.textButton}
+          className={textButtonClass()}
           onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}
         >
-          <Plus aria-hidden="true" /> Pôr ataque
+          <IconPlus aria-hidden="true" /> Pôr ataque
         </button>
       </section>
 
@@ -289,7 +283,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         {active.map((skill) => (
           <div key={skill.key} className={styles.skill}>
             <button type="button" className={styles.skillRoll} onClick={() => skillTest(skill)}>
-              <Dices aria-hidden="true" />
+              <IconDice5 aria-hidden="true" />
               {skill.label}
               <span className={styles.attribute}>{skill.attribute}</span>
             </button>
@@ -305,23 +299,16 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
                 </option>
               ))}
             </select>
-            <input
+            <NumberField
               className={inputClass}
-              type="number"
+              live
               aria-label={`Outros bônus em ${skill.label}`}
               value={readNumber(data, `sk_${skill.key}_outros`) ?? 0}
-              onChange={(event) =>
-                set(`sk_${skill.key}_outros`, event.currentTarget.valueAsNumber || 0)
-              }
+              onCommit={(bonus) => set(`sk_${skill.key}_outros`, bonus)}
             />
-            <button
-              type="button"
-              className={styles.iconButton}
-              aria-label={`Tirar ${skill.label}`}
-              onClick={() => removeSkill(skill)}
-            >
-              <X aria-hidden="true" />
-            </button>
+            <IconButton label={`Tirar ${skill.label}`} onClick={() => removeSkill(skill)}>
+              <IconX aria-hidden="true" />
+            </IconButton>
           </div>
         ))}
         {inactive.length > 0 && (

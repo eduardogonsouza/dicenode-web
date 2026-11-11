@@ -15,7 +15,7 @@ export function Portrait({ name, url, element, size }: PortraitProps) {
   return (
     <span className={styles.portrait} data-size={size} style={{ "--ring": ring } as CSSProperties}>
       {url ? (
-        <img src={url} alt="" draggable={false} />
+        <img src={url} alt="" loading="lazy" draggable={false} />
       ) : (
         <span className={styles.initials}>{initials(name)}</span>
       )}

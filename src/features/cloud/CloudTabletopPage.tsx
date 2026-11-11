@@ -8,6 +8,7 @@ import { useCampaignCharacters } from "@/features/characters/queries";
 import { useTabletopSession } from "@/features/tabletop/editor/session";
 import { TabletopEditor } from "@/features/tabletop/editor/TabletopEditor";
 import { ApiError } from "@/lib/api/http";
+import { useLeaveWarning } from "@/lib/useLeaveWarning";
 import { describeError } from "@/lib/api/describeError";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { useAccountLibrary } from "./accountLibrary";
@@ -18,6 +19,7 @@ import { writeSyncMemory } from "./memory";
 import { cloudScope } from "@/features/live/scopes";
 import { blankTabletop, loadCloudTabletop } from "./opening";
 import { createCloudSync } from "./sync";
+import { textButtonClass } from "@/components/TextButton";
 
 export { loadCloudTabletop };
 
@@ -62,6 +64,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     [data.tabletopId, members.data, characters.data, revision, sync],
   );
   const account = useAccountLibrary();
+  useLeaveWarning(status !== "synced");
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);
 
@@ -140,7 +143,7 @@ export function CloudTabletopError() {
     <AuthSheet title="A mesa não abriu">
       <div className={forms.form}>
         <p className={forms.text}>{errorText(error)}</p>
-        <Link to="/campanhas" className={forms.link}>
+        <Link to="/campanhas" className={textButtonClass()}>
           Voltar às campanhas
         </Link>
       </div>

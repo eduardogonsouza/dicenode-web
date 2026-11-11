@@ -13,6 +13,7 @@ import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "./mutations";
 import { uploadImage } from "./queries";
 import styles from "./Archive.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -56,7 +57,9 @@ export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
                 >
-                  <span className={styles.objectArt}>{url && <img src={url} alt="" />}</span>
+                  <span className={styles.objectArt}>
+                    {url && <img src={url} alt="" loading="lazy" />}
+                  </span>
                   <span className={styles.pinName}>{item.name}</span>
                   <span className={styles.pinMeta}>
                     {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
@@ -119,9 +122,6 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
 
   return (
     <article className={styles.page} aria-label={`Página de ${item.name}`}>
-      <Link to="/arquivo/objetos" className={styles.back}>
-        ← Objetos
-      </Link>
       <div className={styles.objectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
       <div className={styles.nameLine}>
         <input
@@ -175,12 +175,12 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
       <div className={styles.pageFoot}>
         <button
           type="button"
-          className={styles.textButton}
+          className={textButtonClass()}
           onClick={() => fileRef.current?.click()}
         >
           Trocar a imagem
         </button>
-        <button type="button" className={styles.textButton} onClick={() => setConfirming(true)}>
+        <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
           Apagar do arquivo
         </button>
       </div>
@@ -188,7 +188,7 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={styles.file}
+        className="visually-hidden"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {

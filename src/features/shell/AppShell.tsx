@@ -25,6 +25,9 @@ export function AppShell() {
 
   return (
     <div className={styles.shell}>
+      <a href="#conteudo" className={styles.skip}>
+        Pular para o conteúdo
+      </a>
       <header className={styles.bar}>
         <Link to="/campanhas" className={styles.home} aria-label="DiceNode, suas campanhas">
           <Logo />
@@ -44,7 +47,7 @@ export function AppShell() {
           <Button onClick={() => void signOut()}>Sair</Button>
         </div>
       </header>
-      <main className={styles.main} data-wide={wide || undefined}>
+      <main id="conteudo" tabIndex={-1} className={styles.main} data-wide={wide || undefined}>
         <Outlet />
       </main>
     </div>

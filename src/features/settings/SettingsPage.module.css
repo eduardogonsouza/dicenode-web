@@ -1,5 +1,10 @@
-.sheet {
+.page {
+  width: 100%;
   max-width: 640px;
+  margin-inline: auto;
+}
+
+.sheet {
   box-shadow: var(--shadow-card);
 }
 

@@ -1,4 +1,4 @@
-import { moveEntities, type EntityMove } from "@/features/tabletop/model/entities";
+import { moveEntities, placeStamp, type EntityMove } from "@/features/tabletop/model/entities";
 import { MAX_POINTS_PER_STROKE } from "@/features/tabletop/model/limits";
 import { snapToGrid, snapTokenCenter } from "@/features/tabletop/model/geometry";
 import {
@@ -10,6 +10,11 @@ import {
   removeTemplate,
   toggleDoor,
 } from "@/features/tabletop/model/operations";
+import {
+  createPatchObjectCommand,
+  createPatchTokenCommand,
+} from "@/features/tabletop/model/commands";
+import { stampLabel } from "@/features/tabletop/stamps/catalog";
 import { createId } from "@/lib/id";
 import type { Draft, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type {
@@ -24,6 +29,16 @@ import type {
 } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
 import { boundsOf, distance, distanceToSegment, pointInTemplate } from "./shapes";
+import {
+  entityBox,
+  keepsRatio,
+  patchOf,
+  previewOf,
+  resizeBox,
+  rotateBox,
+  type EntityPreview,
+  type Handle,
+} from "./transform";
 import { panBy } from "./viewport";
 
 const DOOR_HIT_PIXELS = 16;
@@ -37,6 +52,7 @@ export interface PointerSample {
 
 export interface GestureStart extends PointerSample {
   target: EntityRef | null;
+  handle: Handle | null;
   shiftKey: boolean;
 }
 
@@ -50,7 +66,7 @@ export interface GestureContext {
   select: (refs: EntityRef[]) => void;
   setDraft: (draft: Draft | null) => void;
   setViewport: (viewport: Viewport) => void;
-  previewEntity: (ref: EntityRef, point: Point | null) => void;
+  previewEntity: (ref: EntityRef, preview: EntityPreview | null) => void;
 }
 
 export interface Gesture {
@@ -137,6 +153,38 @@ function dragEntities(context: GestureContext, start: PointerSample, anchor: Ent
   };
 }
 
+function transformEntity(context: GestureContext, ref: EntityRef, handle: Handle): Gesture {
+  const entity = findEntity(context.scene, ref);
+  if (!entity || entity.locked) {
+    return IDLE;
+  }
+  const from = entityBox(entity);
+  const step = context.scene.grid.visible ? context.scene.grid.size / 2 : null;
+  let to = from;
+  return {
+    move(sample) {
+      to =
+        handle === "rotate"
+          ? rotateBox(from, sample.world, !sample.altKey)
+          : resizeBox(from, handle, sample.world, keepsRatio(entity), sample.altKey ? null : step);
+      context.previewEntity(ref, previewOf(from, to));
+    },
+    end(_sample, moved) {
+      context.previewEntity(ref, null);
+      if (!moved) {
+        return;
+      }
+      const patch = patchOf(entity, to);
+      context.edit((document) =>
+        ref.kind === "token"
+          ? createPatchTokenCommand(document, context.scene.id, ref.id, patch)
+          : createPatchObjectCommand(document, context.scene.id, ref.id, patch),
+      );
+    },
+    cancel: () => context.previewEntity(ref, null),
+  };
+}
+
 function insideBox(box: ReturnType<typeof boundsOf>, { x, y }: Point) {
   return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
 }
@@ -180,20 +228,32 @@ function select(context: GestureContext, start: GestureStart): Gesture {
   return marquee(context, start);
 }
 
-function placeTokenAt(context: GestureContext, start: GestureStart): Gesture {
+function placeTokenAt(context: GestureContext): Gesture {
   return {
     move: () => undefined,
     end(sample) {
-      if (start.target) {
-        context.select([start.target]);
-        return;
-      }
       const point = cellCenter(context, sample);
       const tokenId = createId("token");
       context.edit((document) =>
         placeToken(document, context.scene.id, point, canvasTheme.chalk, tokenId),
       );
       context.select([{ kind: "token", id: tokenId }]);
+    },
+    cancel: () => undefined,
+  };
+}
+
+function placeStampAt(context: GestureContext): Gesture {
+  return {
+    move: () => undefined,
+    end(sample) {
+      const { stampIcon, stampColor } = context.settings;
+      const objectId = createId("object");
+      const stamp = { icon: stampIcon, label: stampLabel(stampIcon), color: stampColor };
+      context.edit((document) =>
+        placeStamp(document, context.scene.id, stamp, cellCenter(context, sample), objectId),
+      );
+      context.select([{ kind: "object", id: objectId }]);
     },
     cancel: () => undefined,
   };
@@ -320,14 +380,36 @@ function measure(context: GestureContext, start: PointerSample): Gesture {
   };
 }
 
+function selectOnTap(context: GestureContext, start: GestureStart, target: EntityRef): Gesture {
+  const drag = select(context, start);
+  return {
+    ...drag,
+    end(sample, moved) {
+      drag.end(sample, moved);
+      if (!moved) {
+        context.select([target]);
+      }
+    },
+  };
+}
+
 export function beginGesture(tool: ToolId, context: GestureContext, start: GestureStart): Gesture {
+  const [only] = context.selection;
+  if (start.handle && only && context.selection.length === 1) {
+    return transformEntity(context, only, start.handle);
+  }
+  if (start.target && (tool === "token" || tool === "stamp")) {
+    return selectOnTap(context, start, start.target);
+  }
   switch (tool) {
     case "select":
       return select(context, start);
     case "pan":
       return panView(context, start);
     case "token":
-      return placeTokenAt(context, start);
+      return placeTokenAt(context);
+    case "stamp":
+      return placeStampAt(context);
     case "fog":
       return paintFog(context, start);
     case "draw":

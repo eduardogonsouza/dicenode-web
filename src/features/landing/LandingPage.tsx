@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router";
-import { ChevronsDown } from "lucide-react";
+import { IconChevronsDown } from "@tabler/icons-react";
+import { buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { readFromState, returnPathAfterSignIn } from "@/features/auth/returnPath";
 import { createDemoDocument, DEMO_MANSION_SCENE_ID } from "@/features/tabletop/demo/demoTable";
@@ -47,6 +48,9 @@ export function LandingPage() {
           ))}
         </nav>
         <span className={styles.demo}>mesa de exemplo ao fundo</span>
+        <a href="#entrar" className={buttonClass("plain", styles.signIn)}>
+          Entrar
+        </a>
       </header>
       <main>
         <section className={styles.hero} aria-labelledby="titulo">
@@ -61,7 +65,7 @@ export function LandingPage() {
               tokens, e decide o que vai para a tela dos jogadores.
             </p>
             <a href="#mesa-ao-vivo" className={styles.scrollCue}>
-              <ChevronsDown aria-hidden="true" strokeWidth={1.8} />
+              <IconChevronsDown aria-hidden="true" stroke={1.8} />
               Conheça a mesa
             </a>
           </div>

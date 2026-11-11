@@ -1,0 +1,45 @@
+.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: start;
+  padding: 0;
+  font: 700 13px/26px var(--font-type);
+  white-space: nowrap;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.text svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+@media (hover: hover) {
+  .text:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+.text:disabled {
+  cursor: not-allowed;
+  text-decoration: none;
+  opacity: 0.6;
+}
+
+.text:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ink {
+  color: var(--color-ink);
+}
+
+.manila {
+  color: var(--color-manila);
+}

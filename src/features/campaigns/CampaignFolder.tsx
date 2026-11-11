@@ -12,6 +12,7 @@ import { queryKeys, useAction, useMembers } from "./queries";
 import { TabletopSection } from "./TabletopSection";
 import sheet from "@/styles/sheet.module.css";
 import styles from "./Campaigns.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface FolderSectionProps {
   title: string;
@@ -53,12 +54,16 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
           <div className={sheet.inlineActions}>
             {isMaster && (
               <>
-                <button type="button" className={sheet.textButton} onClick={() => setEditing(true)}>
+                <button
+                  type="button"
+                  className={textButtonClass()}
+                  onClick={() => setEditing(true)}
+                >
                   Editar
                 </button>
                 <button
                   type="button"
-                  className={sheet.textButton}
+                  className={textButtonClass()}
                   onClick={() => setLeaving("trash")}
                 >
                   Mover campanha para a lixeira
@@ -68,7 +73,7 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
             {me && !me.creator && (
               <button
                 type="button"
-                className={sheet.textButton}
+                className={textButtonClass()}
                 onClick={() => setLeaving("leave")}
               >
                 Sair da campanha

@@ -25,9 +25,11 @@
   --color-stamp-light: #f2d6cf;
   --color-stamp-bright: #f08a80;
   --color-stamp-ink: #8f1f19;
+  --color-on-stamp: #ffffff;
 
   --color-board: #121a1d;
   --color-board-edge: #0d1416;
+  --color-shade-faint: #00000018;
   --color-rule: #6f8793;
   --color-chalk: #e9e3cf;
   --color-chalk-dim: #a9a593;
@@ -42,6 +44,11 @@
 
   --shadow-folder: 0 24px 60px #000000c0;
   --shadow-card: 0 10px 30px #00000090;
+  --shadow-tooltip: 0 6px 18px #00000080;
+  --shadow-pin: 0 10px 20px #00000099;
+  --shadow-pin-lifted: 0 16px 28px #000000b0;
+  --shadow-well: inset 0 3px 14px #00000080;
+  --shadow-drawer: 0 20px 36px #000000a0;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-state: 180ms;

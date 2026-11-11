@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
-import { ActionLink, SwitchRow } from "@/components/PaperControls";
+import { SwitchRow } from "@/components/PaperControls";
+import { plural } from "@/lib/plural";
 import type { LivePlayer, LiveSettings, LiveStatus } from "@/types/live";
 import styles from "./LiveConsole.module.css";
+import { TextButton } from "@/components/TextButton";
 
 interface LiveConsoleProps {
   status: LiveStatus;
@@ -18,7 +20,16 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
   connecting: "Conectando à transmissão…",
   online: "No ar pela internet e neste computador.",
   offline: "Sem conexão com o servidor. Este computador continua transmitindo.",
+  unauthorized: "Sua sessão expirou. Entre de novo para transmitir pela internet.",
 };
+
+const COPY_LABELS = {
+  idle: "Copiar link",
+  copied: "Link copiado",
+  failed: "Não deu para copiar",
+} as const;
+
+const COPY_FEEDBACK_MS = 2_500;
 
 export function LiveConsole({
   status,
@@ -28,22 +39,29 @@ export function LiveConsole({
   remote,
   onSettings,
 }: LiveConsoleProps) {
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
   const link = `${window.location.origin}${playersPath}`;
 
-  const copy = () => {
+  useEffect(() => {
+    if (copy === "idle") {
+      return;
+    }
+    const timer = setTimeout(() => setCopy("idle"), COPY_FEEDBACK_MS);
+    return () => clearTimeout(timer);
+  }, [copy]);
+
+  const copyLink = () => {
     void navigator.clipboard
       .writeText(link)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
+      .then(() => setCopy("copied"))
+      .catch(() => setCopy("failed"));
   };
 
   return (
-    <PaperCard
-      label="Transmissão"
-      meta={players.length === 1 ? "1 tela" : `${players.length} telas`}
-    >
-      <p className={styles.status}>{STATUS_TEXT[status]}</p>
+    <PaperCard ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
+      <p className={styles.status} role="status">
+        {STATUS_TEXT[status]}
+      </p>
       {players.length > 0 ? (
         <ul className={styles.players} aria-label="Telas conectadas">
           {players.map((player) => (
@@ -66,11 +84,13 @@ export function LiveConsole({
         />
       )}
       <div className={styles.actions}>
-        <ActionLink onClick={() => window.open(playersPath, "dicenode-jogadores")}>
+        <TextButton onClick={() => window.open(playersPath, "dicenode-jogadores")}>
           Abrir tela dos jogadores
-        </ActionLink>
+        </TextButton>
         {remote && (
-          <ActionLink onClick={copy}>{copied ? "Link copiado" : "Copiar link"}</ActionLink>
+          <TextButton onClick={copyLink} aria-live="polite">
+            {COPY_LABELS[copy]}
+          </TextButton>
         )}
       </div>
     </PaperCard>

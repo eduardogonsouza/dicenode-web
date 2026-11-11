@@ -1,8 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
-import { ActionLink, Choice, Range, Swatch } from "@/components/PaperControls";
+import { Choice, Range } from "@/components/PaperControls";
+import { StampOptions } from "./StampOptions";
+import { WAX_OPTIONS } from "./waxOptions";
 import styles from "./ToolOptions.module.css";
+import { TextButton } from "@/components/TextButton";
 
 export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   fogMode: "hide",
@@ -11,6 +14,8 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   drawColor: waxColors[0].value,
   drawSize: 6,
   templateShape: "circle",
+  stampIcon: "x",
+  stampColor: waxColors[1].value,
 };
 
 export interface SceneActions {
@@ -52,12 +57,6 @@ const TEMPLATE_SHAPES = [
   { value: "square", label: "Quadrado" },
 ] as const;
 
-const WAX_OPTIONS = waxColors.map(({ name, value }) => ({
-  value: value as string,
-  name,
-  label: <Swatch color={value} />,
-}));
-
 function Size({ label, value, min, max, onChange }: SizeProps) {
   const [draft, setDraft] = useState(value);
   return (
@@ -71,6 +70,7 @@ function Size({ label, value, min, max, onChange }: SizeProps) {
         onChange={setDraft}
         onCommit={onChange}
       />
+      <span className={styles.sizeValue}>{draft}</span>
     </span>
   );
 }
@@ -111,8 +111,8 @@ function optionsFor(
             />
           )}
           <span className={styles.rule} />
-          <ActionLink onClick={() => actions.coverFog(true)}>Cobrir tudo</ActionLink>
-          <ActionLink onClick={() => actions.coverFog(false)}>Limpar névoa</ActionLink>
+          <TextButton onClick={() => actions.coverFog(true)}>Cobrir tudo</TextButton>
+          <TextButton onClick={() => actions.coverFog(false)}>Limpar névoa</TextButton>
         </>
       );
     case "draw":
@@ -133,7 +133,7 @@ function optionsFor(
             onChange={(drawSize) => onChange({ drawSize })}
           />
           <span className={styles.rule} />
-          <ActionLink onClick={actions.clearDrawings}>Apagar desenhos</ActionLink>
+          <TextButton onClick={actions.clearDrawings}>Apagar desenhos</TextButton>
         </>
       );
     case "template":
@@ -153,13 +153,15 @@ function optionsFor(
         <>
           <Hint>Arraste para traçar · clique na porta para abrir ou fechar.</Hint>
           <span className={styles.rule} />
-          <ActionLink onClick={actions.clearDoors}>Remover portas</ActionLink>
+          <TextButton onClick={actions.clearDoors}>Remover portas</TextButton>
         </>
       );
     case "token":
       return <Hint>Clique no mapa para colocar um token.</Hint>;
     case "measure":
       return <Hint>Arraste para medir · Alt solta da grade.</Hint>;
+    case "stamp":
+      return <StampOptions settings={settings} onChange={onChange} />;
     case "select":
     case "pan":
       return null;

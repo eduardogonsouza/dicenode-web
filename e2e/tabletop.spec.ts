@@ -32,7 +32,7 @@ test("a fresh quick table opens empty and offline", async ({ page }) => {
 
   await openBlankTable(page);
 
-  await expect(page).toHaveTitle("DiceNode");
+  await expect(page).toHaveTitle("Mesa rápida · DiceNode");
   await expect(page.getByRole("heading", { name: "Mesa rápida" })).toBeVisible();
   await expect(page.getByRole("tab", { name: /Cena 1/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Cena em branco")).toBeVisible();
@@ -96,6 +96,7 @@ test("hides part of the map from the players with the fog", async ({ page }) => 
   await expect(board(page).getByText("NÉVOA · OCULTO AOS JOGADORES")).toBeVisible();
 
   await options.getByRole("button", { name: "Limpar névoa" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Limpar a névoa" }).click();
   await expect(monitor.locator("mask")).toHaveCount(0);
 });
 
@@ -181,4 +182,95 @@ test("folds the side panels away and remembers it", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Ordem de ação" })).toBeHidden();
   await initiativeTab.click();
   await expect(page.getByRole("region", { name: "Ordem de ação" })).toBeVisible();
+});
+
+test("stamps icons on the map and finds new ones by their Portuguese name", async ({ page }) => {
+  await openBlankTable(page);
+  const stamps = board(page).locator("[data-object-id]");
+
+  await page.keyboard.press("i");
+  await clickAt(page, 400, 300);
+  await expect(stamps).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Marca: Xis, objeto" })).toBeVisible();
+
+  const options = page.getByRole("group", { name: "Opções da ferramenta" });
+  await options.getByRole("button", { name: "Outro ícone…" }).click();
+  await page.getByLabel("Procurar ícone").fill("espada");
+  await page.getByRole("button", { name: "Espada", exact: true }).click();
+  await expect(options.getByRole("button", { name: "Espada", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await clickAt(page, 600, 300);
+  await expect(stamps).toHaveCount(2);
+  await page.keyboard.press("Delete");
+  await expect(stamps).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(stamps).toHaveCount(2);
+});
+
+test("moves, resizes and turns what is on the map with the same handles", async ({ page }) => {
+  await openBlankTable(page);
+  const stamp = board(page).locator("[data-object-id]");
+  const centerOf = async (selector: string) => {
+    const box = await page.locator(selector).first().boundingBox();
+    if (!box) {
+      throw new Error(`sem caixa para ${selector}`);
+    }
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await page.mouse.up();
+  };
+
+  await page.keyboard.press("i");
+  await clickAt(page, 400, 300);
+  const placed = await stamp.boundingBox();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-board-handles]")).toHaveCount(0);
+  await clickAt(page, 400, 300);
+  await expect(page.locator("[data-board-handles]")).toHaveCount(1);
+  await expect(stamp).toHaveCount(1);
+
+  const middle = await centerOf("[data-object-id]");
+  await drag(middle, { x: middle.x + 120, y: middle.y + 40 });
+  await expect
+    .poll(async () => (await stamp.boundingBox())?.x)
+    .toBeGreaterThan((placed?.x ?? 0) + 80);
+
+  const corner = await centerOf('[data-handle="se"]');
+  await drag(corner, { x: corner.x + 90, y: corner.y + 90 });
+  await expect
+    .poll(async () => (await stamp.boundingBox())?.width)
+    .toBeGreaterThan((placed?.width ?? 0) * 2);
+
+  const knob = await centerOf('[data-handle="rotate"]');
+  const center = await centerOf("[data-object-id]");
+  await drag(knob, { x: center.x + 300, y: center.y });
+  await expect(stamp).toHaveAttribute("style", /rotate\(90deg\)/);
+
+  await page.keyboard.press("Control+z");
+  await expect(stamp).toHaveAttribute("style", /rotate\(0deg\)/);
+});
+
+test("a scene is renamed and deleted from its tab", async ({ page }) => {
+  await openBlankTable(page);
+  await page.getByRole("button", { name: "Nova cena" }).click();
+
+  await page.getByRole("tab", { name: /Cena 1/ }).dblclick();
+  await page.keyboard.type("Porão");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: /Porão/ })).toContainText("no ar");
+
+  await page.getByRole("button", { name: "Apagar Porão" }).click();
+  await page.getByRole("button", { name: "Apagar a cena" }).click();
+  await expect(page.getByRole("tab")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Desfazer", exact: true }).last().click();
+  await expect(page.getByRole("tab")).toHaveCount(2);
 });

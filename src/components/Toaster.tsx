@@ -1,16 +1,24 @@
-import { Toaster as Sonner } from "sonner";
+import { Toaster as Sonner, toast } from "sonner";
 import styles from "./Toaster.module.css";
 
 const BAR_OFFSET = 66;
+const MOBILE_BAR_OFFSET = 104;
+
+export function toastUndo(message: string, onUndo: () => void) {
+  toast(message, { action: { label: "Desfazer", onClick: onUndo } });
+}
 
 export function Toaster() {
   return (
     <Sonner
       position="top-center"
       offset={BAR_OFFSET}
-      mobileOffset={BAR_OFFSET}
+      mobileOffset={MOBILE_BAR_OFFSET}
       duration={5_000}
-      toastOptions={{ unstyled: true, classNames: { toast: styles.toast } }}
+      toastOptions={{
+        unstyled: true,
+        classNames: { toast: styles.toast, actionButton: styles.action },
+      }}
     />
   );
 }

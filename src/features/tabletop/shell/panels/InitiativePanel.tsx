@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { IconX } from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -11,9 +11,12 @@ import {
   updateInitiative,
 } from "@/features/tabletop/model/initiative";
 import type { InitiativeState } from "@/types/tabletop";
-import { ActionLink, inputClass } from "@/components/PaperControls";
+import { inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { NumberField } from "@/components/NumberField";
+import { IconButton } from "@/components/IconButton";
+import { TextButton } from "@/components/TextButton";
 
 interface InitiativePanelProps {
   initiative: InitiativeState;
@@ -37,6 +40,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
 
   return (
     <PaperCard
+      ruled
       label="Ordem de ação"
       meta={
         <>
@@ -57,28 +61,18 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                 className={styles.combatant}
                 aria-current={index === currentTurnIndex ? "step" : undefined}
               >
-                <input
-                  key={combatant.score}
-                  type="number"
+                <NumberField
                   aria-label={`Iniciativa de ${combatant.name}`}
-                  defaultValue={combatant.score}
-                  onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-                  onBlur={(event) => {
-                    const score = event.currentTarget.valueAsNumber;
-                    if (Number.isFinite(score) && score !== combatant.score) {
-                      change((state) => setScore(state, combatant.id, score));
-                    }
-                  }}
+                  value={combatant.score}
+                  onCommit={(score) => change((state) => setScore(state, combatant.id, score))}
                 />
                 <span className={styles.combatantName}>{combatant.name}</span>
-                <button
-                  type="button"
-                  className={styles.icon}
-                  aria-label={`Tirar ${combatant.name} da ordem`}
+                <IconButton
+                  label={`Tirar ${combatant.name} da ordem`}
                   onClick={() => change((state) => removeCombatant(state, combatant.id))}
                 >
-                  <X aria-hidden="true" />
-                </button>
+                  <IconX aria-hidden="true" />
+                </IconButton>
               </li>
             ))}
           </ol>
@@ -97,14 +91,14 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
         </form>
         {combatants.length > 0 && (
           <div className={styles.actions}>
-            <ActionLink onClick={() => change((state) => advanceTurn(state, 1))}>
+            <TextButton onClick={() => change((state) => advanceTurn(state, 1))}>
               Próximo turno
-            </ActionLink>
-            <ActionLink onClick={() => change((state) => advanceTurn(state, -1))}>
+            </TextButton>
+            <TextButton onClick={() => change((state) => advanceTurn(state, -1))}>
               Voltar turno
-            </ActionLink>
-            <ActionLink onClick={() => change(sortByScore)}>Ordenar</ActionLink>
-            <ActionLink onClick={() => change(endCombat)}>Encerrar combate</ActionLink>
+            </TextButton>
+            <TextButton onClick={() => change(sortByScore)}>Ordenar</TextButton>
+            <TextButton onClick={() => change(endCombat)}>Encerrar combate</TextButton>
           </div>
         )}
       </div>

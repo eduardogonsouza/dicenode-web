@@ -29,7 +29,9 @@ import {
 import { objectTransform } from "./ObjectMark";
 import { SceneCanvas } from "./SceneCanvas";
 import { tokenTransform, type SelectEntity } from "./TokenMark";
-import { viewBoxOf, zoomAt } from "./viewport";
+import { TransformHandles } from "./TransformHandles";
+import { CORNERS, entityBox, type EntityPreview, type Handle } from "./transform";
+import { panBy, viewBoxOf, zoomAt } from "./viewport";
 import styles from "./Stage.module.css";
 
 const DRAG_THRESHOLD = 4;
@@ -107,6 +109,14 @@ function entityTarget(target: EventTarget): EntityRef | null {
   return objectId ? { kind: "object", id: objectId } : null;
 }
 
+function handleTarget(target: EventTarget): Handle | null {
+  const value =
+    target instanceof Element && target.closest("[data-handle]")?.getAttribute("data-handle");
+  return value === "rotate" || CORNERS.some((corner) => corner === value)
+    ? (value as Handle)
+    : null;
+}
+
 function readLibraryDrop(event: DragEvent): LibraryDrop | null {
   return parseJson(event.dataTransfer.getData(LIBRARY_MIME), libraryDropSchema);
 }
@@ -157,6 +167,8 @@ export function Board({
   const svgRef = useRef<SVGSVGElement>(null);
   const activeRef = useRef<ActiveGesture | null>(null);
   const suppressClick = useRef(false);
+  const touches = useRef(new Map<number, Point>());
+  const pinch = useRef<{ distance: number; mid: Point } | null>(null);
   const space = useSpaceHeld();
   const [panning, setPanning] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -164,6 +176,8 @@ export function Board({
   const [owned, setOwned] = useState<OwnedDraft | null>(null);
   const draft = owned?.owner === owner ? owned.draft : null;
   const selectedIds = useMemo(() => new Set(selection.map((ref) => ref.id)), [selection]);
+  const [only] = selection;
+  const handled = selection.length === 1 && only ? findEntity(scene, only) : undefined;
 
   const setDraft = useCallback(
     (next: Draft | null) => setOwned(next && { owner, draft: next }),
@@ -190,7 +204,7 @@ export function Board({
     altKey: event.altKey,
   });
 
-  const previewEntity = (ref: EntityRef, point: Point | null) => {
+  const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
     const entity = findEntity(scene, ref);
     const attribute = ref.kind === "token" ? "data-token-id" : "data-object-id";
     const node = svgRef.current?.querySelector<SVGGElement>(
@@ -199,12 +213,16 @@ export function Board({
     if (!entity || !node) {
       return;
     }
-    onPreview?.(scene.id, ref, point);
-    const at = point ?? entity;
-    node.style.transform =
-      "rotation" in entity && ref.kind === "object"
-        ? objectTransform(entity, at)
-        : tokenTransform(at);
+    onPreview?.(scene.id, ref, preview && { x: preview.x, y: preview.y });
+    const at = preview ?? entity;
+    const base = ref.kind === "object" ? objectTransform(entity, at) : tokenTransform(at);
+    const turn = (preview?.rotation ?? entity.rotation) - entity.rotation;
+    const scale = `scale(${preview?.scaleX ?? 1}, ${preview?.scaleY ?? 1})`;
+    node.style.transform = preview ? `${base} rotate(${turn}deg) ${scale}` : base;
+    const handles = svgRef.current?.querySelector<SVGGElement>("[data-board-handles]");
+    if (handles) {
+      handles.style.visibility = preview ? "hidden" : "";
+    }
   };
 
   const finish = useCallback((active: ActiveGesture) => {
@@ -253,7 +271,69 @@ export function Board({
     return () => window.removeEventListener("keydown", escape);
   }, [finish]);
 
+  const spread = () => {
+    const [first, second] = [...touches.current.values()];
+    if (!first || !second) {
+      return null;
+    }
+    return {
+      distance: Math.hypot(first.x - second.x, first.y - second.y),
+      mid: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+    };
+  };
+
+  const startPinch = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") {
+      return false;
+    }
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touches.current.size !== 2) {
+      return pinch.current !== null;
+    }
+    const active = activeRef.current;
+    if (active) {
+      finish(active);
+      active.gesture.cancel();
+    }
+    pinch.current = spread();
+    return true;
+  };
+
+  const movePinch = (event: PointerEvent<HTMLDivElement>) => {
+    if (!touches.current.has(event.pointerId)) {
+      return false;
+    }
+    touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const previous = pinch.current;
+    const next = spread();
+    if (!previous || !next) {
+      return previous !== null;
+    }
+    const before = worldPoint(previous.mid.x, previous.mid.y);
+    const focus = worldPoint(next.mid.x, next.mid.y);
+    if (before && focus && previous.distance > 0) {
+      onViewportChange((current) =>
+        panBy(zoomAt(current, focus, next.distance / previous.distance), {
+          x: focus.x - before.x,
+          y: focus.y - before.y,
+        }),
+      );
+    }
+    pinch.current = next;
+    return true;
+  };
+
+  const endPinch = (event: PointerEvent<HTMLDivElement>) => {
+    touches.current.delete(event.pointerId);
+    if (touches.current.size < 2) {
+      pinch.current = null;
+    }
+  };
+
   const startGesture = (event: PointerEvent<HTMLDivElement>) => {
+    if (startPinch(event)) {
+      return;
+    }
     const pan = event.button === 1 || event.button === 2 || space.held.current;
     if (activeRef.current || !event.isPrimary || (event.button !== 0 && !pan)) {
       return;
@@ -278,7 +358,12 @@ export function Board({
     activeRef.current = {
       gesture: pan
         ? panView(context, start)
-        : beginGesture(tool, context, { ...start, target, shiftKey: event.shiftKey }),
+        : beginGesture(tool, context, {
+            ...start,
+            target,
+            handle: handleTarget(event.target),
+            shiftKey: event.shiftKey,
+          }),
       pointerId: event.pointerId,
       origin: start.screen,
       moved: false,
@@ -291,6 +376,9 @@ export function Board({
   };
 
   const moveGesture = (event: PointerEvent<HTMLDivElement>) => {
+    if (movePinch(event)) {
+      return;
+    }
     const active = activeRef.current;
     if (!active || event.pointerId !== active.pointerId) {
       return;
@@ -313,6 +401,7 @@ export function Board({
   };
 
   const endGesture = (event: PointerEvent<HTMLDivElement>) => {
+    endPinch(event);
     const active = activeRef.current;
     if (!active || event.pointerId !== active.pointerId) {
       return;
@@ -322,6 +411,7 @@ export function Board({
   };
 
   const cancelGesture = (event: PointerEvent<HTMLDivElement>) => {
+    endPinch(event);
     const active = activeRef.current;
     if (active && event.pointerId === active.pointerId) {
       finish(active);
@@ -394,7 +484,14 @@ export function Board({
           selection={selectedIds}
           objectImages={objectImages}
           onSelect={onSelectEntity}
-          overlay={draft && <DraftLayer draft={draft} grid={scene.grid} zoom={viewport.zoom} />}
+          overlay={
+            <>
+              {draft && <DraftLayer draft={draft} grid={scene.grid} zoom={viewport.zoom} />}
+              {handled && !handled.locked && (
+                <TransformHandles box={entityBox(handled)} zoom={viewport.zoom} />
+              )}
+            </>
+          }
         />
         {isEmpty(scene) && (
           <div className={styles.empty}>

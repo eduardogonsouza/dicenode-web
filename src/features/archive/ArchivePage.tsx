@@ -1,6 +1,12 @@
 import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
+import { useNavigate, useParams } from "react-router";
+import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
+import { Notice } from "@/components/Notice";
+import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
+import { SearchField } from "@/components/SearchField";
+import { SplitView } from "@/components/SplitView";
 import {
   IMAGE_ACCEPT,
   ImageFileError,
@@ -114,141 +120,129 @@ export function ArchivePage({ view }: ArchivePageProps) {
     }
   };
 
+  const wall = (
+    <>
+      {loading && <Notice tone="status">Abrindo o arquivo…</Notice>}
+      {failure && (
+        <Notice tone="alert" onRetry={retry}>
+          {describeError(failure)}
+        </Notice>
+      )}
+      {!loading && !failure && view === "creatures" && groups.length === 0 && (
+        <EmptyState title={query ? "Nada com esse nome" : "O mural está vazio"}>
+          {!query &&
+            "Crie uma criatura ou importe retratos. Cada retrato vira um token, e o token pode ganhar ficha de Ordem."}
+        </EmptyState>
+      )}
+      {!loading && !failure && view === "objects" && objectItems.length === 0 && (
+        <EmptyState title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}>
+          {!query && "Importe imagens de móveis, portas e cenário para pôr nas mesas."}
+        </EmptyState>
+      )}
+      {view === "creatures" ? (
+        <CreatureWall groups={groups} selectedKey={shownEntry?.key ?? null} urls={urls} />
+      ) : (
+        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={urls} />
+      )}
+    </>
+  );
+
+  const page = shownEntry ? (
+    <CreaturePage
+      key={shownEntry.key}
+      entry={shownEntry}
+      imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
+    />
+  ) : shownObject ? (
+    <ObjectPage
+      key={shownObject.id}
+      item={shownObject}
+      imageUrl={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
+    />
+  ) : (
+    <EmptyState title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}>
+      {view === "creatures"
+        ? "A página da criatura abre aqui, com a ficha, os ataques para rolar e o token."
+        : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
+    </EmptyState>
+  );
+
   return (
-    <div className={styles.archive}>
-      <header className={styles.head}>
-        <h1 className={styles.title}>Arquivo</h1>
-        <nav className={styles.tabs} aria-label="O que mostrar">
-          <Link
-            to="/arquivo"
-            className={styles.tab}
-            aria-current={view === "creatures" ? "page" : undefined}
-          >
-            Criaturas e tokens
-          </Link>
-          <Link
-            to="/arquivo/objetos"
-            className={styles.tab}
-            aria-current={view === "objects" ? "page" : undefined}
-          >
-            Objetos
-          </Link>
-        </nav>
-        <input
-          type="search"
+    <>
+      <PageHeader
+        title="Arquivo"
+        actions={
+          <>
+            {view === "creatures" && (
+              <Button
+                disabled={createCreature.isPending}
+                onClick={() =>
+                  createCreature.mutate(
+                    { name: "Nova criatura", token: null },
+                    { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+                  )
+                }
+              >
+                Nova criatura
+              </Button>
+            )}
+            <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+              {importing
+                ? "Enviando…"
+                : view === "creatures"
+                  ? "Importar retratos"
+                  : "Importar objetos"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept={IMAGE_ACCEPT}
+              className="visually-hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                void importImages(event.currentTarget.files);
+                event.currentTarget.value = "";
+              }}
+            />
+          </>
+        }
+      >
+        <PageTabs
+          label="O que mostrar"
+          tabs={[
+            { to: "/arquivo", label: "Criaturas e tokens", current: view === "creatures" },
+            { to: "/arquivo/objetos", label: "Objetos", current: view === "objects" },
+          ]}
+        />
+        <SearchField
           className={styles.search}
-          aria-label="Procurar no arquivo"
+          tone="desk"
+          label="Procurar no arquivo"
           placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
           value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
+          onChange={setQuery}
         />
-        <div className={styles.headActions}>
-          {view === "creatures" && (
-            <button
-              type="button"
-              className={buttonClass("plain")}
-              disabled={createCreature.isPending}
-              onClick={() =>
-                createCreature.mutate(
-                  { name: "Nova criatura", token: null },
-                  { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                )
-              }
-            >
-              Nova criatura
-            </button>
-          )}
-          <button
-            type="button"
-            className={buttonClass("plain")}
-            disabled={importing}
-            onClick={() => fileRef.current?.click()}
-          >
-            {importing
-              ? "Enviando…"
-              : view === "creatures"
-                ? "Importar retratos"
-                : "Importar objetos"}
-          </button>
-        </div>
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          accept={IMAGE_ACCEPT}
-          className={styles.file}
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(event) => {
-            void importImages(event.currentTarget.files);
-            event.currentTarget.value = "";
-          }}
+      </PageHeader>
+      <div className={styles.archive}>
+        {errors.map((error) => (
+          <Notice key={error} tone="alert">
+            {error}
+          </Notice>
+        ))}
+        <SplitView
+          layout="wall"
+          open={open}
+          back={
+            view === "creatures"
+              ? { to: "/arquivo", label: "Mural" }
+              : { to: "/arquivo/objetos", label: "Objetos" }
+          }
+          list={wall}
+          detail={page}
         />
-      </header>
-
-      {errors.map((error) => (
-        <p key={error} className={styles.notice} role="alert">
-          {error}
-        </p>
-      ))}
-
-      <div className={styles.layout} data-open={open || undefined}>
-        <div className={styles.wallColumn}>
-          {loading && <p className={styles.notice}>Abrindo o arquivo…</p>}
-          {failure && (
-            <div className={styles.notice} role="alert">
-              <p>{describeError(failure)}</p>
-              <Button onClick={retry}>Tentar de novo</Button>
-            </div>
-          )}
-          {!loading && !failure && view === "creatures" && groups.length === 0 && (
-            <div className={styles.empty}>
-              <h2>{query ? "Nada com esse nome." : "O mural está vazio."}</h2>
-              {!query && (
-                <p>
-                  Crie uma criatura ou importe retratos. Cada retrato vira um token, e o token pode
-                  ganhar ficha de Ordem.
-                </p>
-              )}
-            </div>
-          )}
-          {!loading && !failure && view === "objects" && objectItems.length === 0 && (
-            <div className={styles.empty}>
-              <h2>{query ? "Nada com esse nome." : "Nenhum objeto ainda."}</h2>
-              {!query && <p>Importe imagens de móveis, portas e cenário para pôr nas mesas.</p>}
-            </div>
-          )}
-          {view === "creatures" ? (
-            <CreatureWall groups={groups} selectedKey={shownEntry?.key ?? null} urls={urls} />
-          ) : (
-            <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={urls} />
-          )}
-        </div>
-        <div className={styles.pageColumn}>
-          {shownEntry ? (
-            <CreaturePage
-              key={shownEntry.key}
-              entry={shownEntry}
-              imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
-            />
-          ) : shownObject ? (
-            <ObjectPage
-              key={shownObject.id}
-              item={shownObject}
-              imageUrl={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
-            />
-          ) : (
-            <aside className={styles.placeholder}>
-              <h2>{view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}</h2>
-              <p>
-                {view === "creatures"
-                  ? "A página da criatura abre aqui, com a ficha, os ataques para rolar e o token."
-                  : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
-              </p>
-            </aside>
-          )}
-        </div>
       </div>
-    </div>
+    </>
   );
 }

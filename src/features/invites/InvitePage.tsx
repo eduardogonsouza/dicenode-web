@@ -138,7 +138,11 @@ export function InvitePage() {
 
   return (
     <AuthSheet title="Convite para campanha">
-      {preview.isPending && <p className={formStyles.text}>Abrindo o convite…</p>}
+      {preview.isPending && (
+        <p className={formStyles.text} role="status">
+          Abrindo o convite…
+        </p>
+      )}
       {preview.isError && (
         <div className={formStyles.form}>
           <FormMessage tone="error">

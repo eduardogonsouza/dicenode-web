@@ -63,6 +63,42 @@
   cursor: crosshair;
 }
 
+.fullscreen {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: var(--control-height, 36px);
+  height: var(--control-height, 36px);
+  padding: 0;
+  color: var(--color-manila-muted);
+  background: color-mix(in srgb, var(--color-desk-deep) 88%, transparent);
+  border: 1px solid var(--color-desk-line);
+  opacity: 0.7;
+  transition:
+    opacity var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
+}
+
+.fullscreen:focus-visible {
+  color: var(--color-manila);
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .fullscreen:hover {
+    color: var(--color-manila);
+    opacity: 1;
+  }
+}
+
+.fullscreen svg {
+  width: 18px;
+  height: 18px;
+}
+
 .sceneTag {
   position: absolute;
   top: 0;
@@ -122,11 +158,18 @@
     background-color var(--duration-state) var(--ease-out);
 }
 
-.ear:hover,
 .handSlot .ear {
   color: var(--color-ink);
   background: var(--color-manila);
   border-color: var(--color-manila);
+}
+
+@media (hover: hover) {
+  .ear:hover {
+    color: var(--color-ink);
+    background: var(--color-manila);
+    border-color: var(--color-manila);
+  }
 }
 
 .ear:focus-visible {

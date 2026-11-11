@@ -43,7 +43,7 @@ interface FolderViewProps {
   tab: string;
 }
 
-const EAST_WING_FRAMING = "900 140 660 440";
+const FOG_EDGE_FRAMING = "680 330 660 440";
 
 function FolderView({ scene, audience, tab }: FolderViewProps) {
   return (
@@ -56,7 +56,7 @@ function FolderView({ scene, audience, tab }: FolderViewProps) {
           audience={audience}
           label={tab}
           plan={<MansionPlan />}
-          framing={EAST_WING_FRAMING}
+          framing={FOG_EDGE_FRAMING}
         />
       </div>
     </figure>

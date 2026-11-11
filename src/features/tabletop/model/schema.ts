@@ -96,7 +96,7 @@ export const token = z
     name: text("Token"),
     x: number(WORLD_WIDTH / 2, 0, WORLD_WIDTH),
     y: number(WORLD_HEIGHT / 2, 0, WORLD_HEIGHT),
-    size: number(80, 12, 600),
+    size: number(80, 12, limits.MAX_TOKEN_SIZE),
     rotation,
     color: color(DEFAULT_TOKEN_COLOR),
     imageDataUrl,
@@ -123,6 +123,11 @@ export const token = z
   })
   .transform((value) => ({ ...value, variants: tokenImages(value.imageDataUrl, value.variants) }));
 
+export const STAMP_LIBRARY_ID = "stamp";
+export const STAMP_ICON_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const stampIcon = z.string().max(64).regex(STAMP_ICON_PATTERN).nullable().catch(null);
+
 export const tabletopObject = z.object({
   id: id("object"),
   libraryId: requiredText(),
@@ -140,6 +145,8 @@ export const tabletopObject = z.object({
   lockAspectRatio: flag(true),
   layer: objectLayer,
   stackOrder,
+  icon: stampIcon,
+  color: color("#e9e3cf"),
 });
 
 export const fogStroke = z
@@ -336,7 +343,9 @@ function withKnownReferences(
 
   return {
     ...entry,
-    objects: entry.objects.filter((object) => objectIds.has(object.libraryId)),
+    objects: entry.objects.filter(
+      (object) => object.icon !== null || objectIds.has(object.libraryId),
+    ),
     tokens: entry.tokens.map((tokenEntity) =>
       tokenEntity.libraryId === null || tokenIds.has(tokenEntity.libraryId)
         ? tokenEntity

@@ -1,4 +1,4 @@
-import { Dices } from "lucide-react";
+import { IconDice5 } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { PaperCard } from "@/components/PaperCard";
 import { readResourceMode } from "@/features/bestiary/resources";
@@ -10,6 +10,7 @@ import { linkedTokenId, ORPHAN_PREFIX, readNumber, readText } from "./entries";
 import { useCreatures } from "./queries";
 import panel from "@/features/tabletop/shell/panels/Panel.module.css";
 import styles from "./Dossier.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 const PROSE = [
   { key: "resistencias", label: "Resistências" },
@@ -144,7 +145,7 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
                 return (
                   <li key={skill.key}>
                     <button type="button" onClick={() => onRoll(test)}>
-                      <Dices aria-hidden="true" />
+                      <IconDice5 aria-hidden="true" />
                       {skill.label}
                       <span>
                         {test.modifier && test.modifier > 0 ? `+${test.modifier}` : test.modifier}
@@ -167,7 +168,7 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
           ) : null;
         })}
 
-        <Link to={`/arquivo/${archiveKey}`} target="_blank" className={styles.link}>
+        <Link to={`/arquivo/${archiveKey}`} target="_blank" className={textButtonClass()}>
           Editar no Arquivo
         </Link>
       </div>

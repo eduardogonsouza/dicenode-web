@@ -5,6 +5,7 @@
 .board {
   position: relative;
   height: 100%;
+  touch-action: none;
   container-type: inline-size;
   background: var(--color-board-edge);
 }
@@ -19,7 +20,8 @@
   [data-tool="draw"],
   [data-tool="measure"],
   [data-tool="door"],
-  [data-tool="template"]
+  [data-tool="template"],
+  [data-tool="stamp"]
 ) {
   cursor: crosshair;
 }
@@ -119,4 +121,28 @@
   text-wrap: balance;
   font: 400 14px/1.4 var(--font-type);
   color: var(--color-chalk-dim);
+}
+
+.stampOutline {
+  color: var(--color-board-edge);
+}
+
+.stampOutline * {
+  stroke: currentColor;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.rotateHandle {
+  cursor: grab;
+}
+
+.resizeHandle[data-corner="nw"],
+.resizeHandle[data-corner="se"] {
+  cursor: nwse-resize;
+}
+
+.resizeHandle[data-corner="ne"],
+.resizeHandle[data-corner="sw"] {
+  cursor: nesw-resize;
 }

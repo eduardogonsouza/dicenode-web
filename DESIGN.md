@@ -25,8 +25,10 @@ colors:
   stamp-light: "#f2d6cf"
   stamp-bright: "#f08a80"
   stamp-ink: "#8f1f19"
+  on-stamp: "#ffffff"
   board: "#121a1d"
   board-edge: "#0d1416"
+  shade-faint: "#00000018"
   rule: "#6f8793"
   chalk: "#e9e3cf"
   chalk-dim: "#a9a593"
@@ -403,7 +405,7 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 
 - **Giz** (chalk, chalk-dim): marca clara sobre a prancheta: agentes, portas fechadas, seleção tracejada, títulos do estado vazio. chalk-dim é o giz apagado: rótulos de token, portas abertas, borda da névoa.
 - **Cera Vermelha** (wax-red): a tinta do inimigo e da ameaça no mapa. Distinta do carimbo, mais clara e mais alaranjada; nunca sai da prancheta.
-- **Cores de Elemento** (element-real, element-sangue, element-morte, element-conhecimento, element-energia, element-medo): os seis elementos de Ordem Paranormal, definidos em `features/ordem/skills.ts` (`elements`, `elementColor`), não em `tokens.css`. Marcam só o elemento: a bolinha de 9px e o rótulo do grupo no mural do arquivo, o anel do retrato (giz quando a criatura não tem elemento) e o rótulo do ritual na ficha do agente.
+- **Cores de Elemento** (element-real, element-sangue, element-morte, element-conhecimento, element-energia, element-medo): os seis elementos de Ordem Paranormal, definidos em `features/ordem/skills.ts` (`elements`, `elementColor`), não em `tokens.css`. Marcam só o elemento: a bolinha de 9px e o rótulo do grupo no mural do arquivo, o anel do retrato (giz quando a criatura não tem elemento) e o rótulo do ritual na ficha do agente. Bolinha e anel usam a cor pura; o texto do rótulo recebe a cor por `--element` e mistura 50% em oklab com paper sobre o grafite e com ink sobre o papel, porque a cor pura não passa de 4,5:1 (Energia dá 2,3:1 no grafite, Conhecimento 1,5:1 no papel).
 
 ### Neutral
 
@@ -424,6 +426,8 @@ Paleta de materiais: grafite, pasta, papel, tinta, prancheta e giz, com dois ver
 **The Ink on Paper Rule.** Sobre o papel, os controles são de tinta, não de manila: botões ink e outline, links sublinhados em ink e anel de foco ink (2px). Manila continua sendo o foco e o controle sobre o grafite.
 
 **The Canvas Palette Rule.** As cores da prancheta vivem em `canvasTheme.ts` (prancheta, réguas, giz, névoa, contorno de legibilidade) e o palco é SVG: os mesmos valores servem à prancheta do editor, ao monitor dos jogadores e às figuras da entrada; não espalhe hex de canvas pelos componentes.
+
+**The Stronger Ink Rule.** Com `prefers-contrast: more` (em `base.css`), os tons apagados viram os cheios: manila-muted e manila-line passam a manila-text, ink-soft a ink, chalk-dim a chalk, paper-edge a ink, e desk-line sobe para paper a 30%. Em cores forçadas, os estados marcados só por fundo (pressionado, ligado, escolhido, aberto, atual) ganham contorno `Highlight` de 2px e o select volta à seta nativa.
 
 **The Element Marks Only Rule.** A cor de um elemento só marca o elemento (e, por ele, os rituais): bolinha, rótulo do grupo, anel do retrato, rótulo do ritual. Nunca fundo, botão, título, estado ou seleção. element-sangue é um elemento, não o carimbo nem a cera.
 
@@ -461,6 +465,12 @@ Todas auto-hospedadas via @fontsource em `main.tsx`; nenhuma fonte de sistema fa
 
 **The Name Is the Heading Rule.** Quando um cartão é sobre algo nomeado, o nome é o título; o rótulo genérico ("Ficha do token") vira `aria-label`, não um sobretítulo acima do nome.
 
+**The Eleven Pixel Floor Rule.** Nenhum texto da interface fica abaixo de 11px, nem atalho de teclado nem etiqueta.
+
+**The Ruled Text Rule.** A pauta só vai onde o texto anda em linhas de 26px e cada bloco começa num múltiplo de 26px do topo do papel (padding e espaços de 26px, títulos de 24px + filete de 2px, nomes grandes em 52px). Folha de controles fica lisa.
+
+Títulos (`h1`–`h3`) quebram com `text-wrap: balance` e parágrafos com `text-wrap: pretty`, numa regra de especificidade zero em `base.css`.
+
 ## Layout
 
 Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira e o resto flutua sobre ela em camadas, com respiro de 12px das bordas (`--edge`). A barra superior (54px, desk-deep a 90%) atravessa o topo; a bandeja de ferramentas fica à esquerda logo abaixo dela; as abas de cena penduram da barra entre as duas bandejas; à direita fica a bandeja de painéis, espelho da de ferramentas (Ficha, Dossiê só nas mesas da nuvem, Biblioteca, Cena, Camadas, Ordem de ação, Dados, Áudio, Jogadores veem), e os painéis abertos empilham numa coluna de 300px ao lado dela, com rolagem própria; vários podem ficar abertos, e quais estão abertos fica guardado no navegador; entre os painéis o mapa continua clicável; a tira de opções da ferramenta fica embaixo, à esquerda. A faixa de conflito de uma mesa na nuvem fica logo abaixo da barra, centrada sobre o mapa no espaço entre a bandeja de ferramentas e a coluna de painéis (`--banner-room`, calculado de `--rail-space`, `--tray-space` e `--dock-card-width`), até 600px; no celular ocupa a largura entre as bordas (`--edge`). A vista inicial enquadra o mundo no espaço que essas peças deixam livre e se reenquadra quando a coluna de painéis aparece ou some, até o mestre aproximar ou arrastar a vista (`0` volta ao enquadramento). O editor isola a própria pilha de camadas (`isolation: isolate`), para menus, dicas e diálogos, que abrem fora dele, ficarem sempre por cima. Espaçamentos recorrentes 4/8/16px; cartões em pauta de 26px.
@@ -469,7 +479,7 @@ Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira
 - **≤760px:** a prancheta continua em tela cheia; a bandeja de ferramentas vira uma barra inferior em que as 8 ferramentas dividem a largura (até 46px cada, 44px de altura, sem rolagem), a tira de opções sobe para cima dela, a bandeja de painéis encolhe para botões de 34px e os painéis começam fechados. Rótulos de botão viram ícone, "Nova cena" e "Mesa" viram só o ícone, a barra aperta o gap para 6px e a marca mostra só o selo de 26px (`LogoMark`), sem a palavra. Os nomes de cena nas abas cortam com reticências em 22ch, com o nome inteiro no `title`. A prancheta vazia limita o texto a 44ch e, no celular, recua da bandeja de painéis (`--tray-space`). O estado de gravação só aparece quando pede algo, com rótulo curto ("enviar", "enviando…", "tentar de novo"); "salva na nuvem" e o conflito somem da barra (o conflito já tem a faixa). Com a faixa de conflito aberta, a coluna de painéis some (`data-blocked` no shell) para nenhum cartão ficar cortado por baixo dela.
 - **Ficha de acesso (telas de conta):** a ficha estreita fica centrada no tampo (`100dvh`, padding 40px 16px), 460px de largura. A ≤560px o padding lateral cai de 32px para 20px. Ritmo de formulário 16px; pilha de botões e par de provedores com 10px.
 - **Toque (`pointer: coarse`):** em telas de toque todo controle tem pelo menos 44×44px. Uma regra `:where` de especificidade zero em `base.css` vale para botões (menos os switches), links, selects, `summary`, `[role=button]` e campos de texto; os módulos que fixam altura mínima usam `var(--control-height, <altura de mouse>)`, que vira 44px no toque. Sliders ganham controle de 44px e polegar de 22px; os atributos da ficha passam a 3 por linha para os botões − e + caberem. Campos de texto, selects e textareas sobem para 16px no toque (o iPhone dá zoom em campo menor), e só os campos grandes de propósito mantêm o tamanho: nome do agente, nome e estatísticas da criatura no arquivo, campo da paleta. Dicas de teclado somem no toque: as letras de atalho na bandeja de ferramentas e, na prancheta vazia, a linha "T coloca um token…" vira "O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo." Com mouse nada disso muda.
-- **Entrada (/):** primeira tela de `100svh` com a mesa viva sangrando em tela cheia por baixo; barra superior de 72px (padding 0 32px, gap 44px) com o logo e âncoras das seções, sobre um degradê desk-deep → transparente. Grade `1fr | 380px` (gap 48px, padding 96px 32px 44px): título, lede e seta de rolagem no canto inferior esquerdo (até 640px), painel de papel centrado à direita. Em telas baixas (≤860px de altura, >1100px de largura) o painel aperta o padding para 16px 24px e o gap para 10px. A ≤1100px as âncoras somem, a mesa ocupa 88svh com sombra vertical, o título desce para o fundo dela e o painel empilha logo abaixo, centrado, até 460px.
+- **Entrada (/):** primeira tela de `100svh` com a mesa viva sangrando em tela cheia por baixo, esmaecida por máscara entre 52% e 66% da largura no desktop (a borda da névoa some no tampo em vez de cortar reto; a ≤1100px sem máscara); barra superior de 72px (padding 0 32px, gap 44px) com o logo e âncoras das seções, sobre um degradê desk-deep → transparente. Grade `1fr | 380px` (gap 48px, padding 96px 32px 44px): título, lede e seta de rolagem no canto inferior esquerdo (até 640px), painel de papel centrado à direita. Em telas baixas (≤860px de altura, >1100px de largura) o painel aperta o padding para 16px 24px e o gap para 10px. A ≤1100px as âncoras somem, a mesa ocupa 88svh com sombra vertical, o título desce para o fundo dela e o painel empilha logo abaixo, centrado, até 460px.
 - **Seções da entrada:** duas colunas `5fr | 7fr` (gap 64px), máximo 1200px, padding vertical de 88px, alternando o lado do texto; a ≤960px uma coluna com padding 72px 16px; a ≤600px pares de figuras, cartões e botões viram uma coluna. Fechamento em cartão de papel de até 720px; rodapé de até 1200px com filete desk-line no topo. Âncoras rolam suave (`scroll-behavior: smooth`, `auto` com reduced-motion).
 - **Área logada:** barra fixa no topo (sticky) de 60px (padding 0 24px, gap 36px; links com gap 26px) e coluna de conteúdo de até 1040px centrada (padding 40px 24px 96px); cabeçalho de página com 28px abaixo. Folhas e diálogos andam na pauta: gap e padding de 26px, 13px entre blocos menores. Dentro da pasta aberta, Membros e Convites ficam em duas colunas (gap 26px 36px). A ≤760px a barra quebra em duas linhas (logo e conta em cima, links embaixo com rolagem horizontal), o nome da conta some, o conteúdo cai para padding 28px 16px 72px, as seções da pasta empilham e a folha aperta o padding para 20px.
 - **Telas de trabalho** (rotas com `handle: { wide: true }`): Arquivo, lista de fichas, ficha do agente e Catálogo alargam a coluna para 1440px (`.main[data-wide]`, padding de topo 28px); o assistente de criação continua em 1040px.
@@ -484,6 +494,8 @@ Editor em tela cheia (`100dvh`, sem rolagem): a prancheta cobre a janela inteira
 Profundidade por material empilhado: grafite no fundo, pasta e papel por cima, com sombras pretas longas e difusas como objetos sobre a mesa. Nada de vidro, brilho ou sombra colorida. Ferramentas e monitor são planos (desk-raised com filete desk-line).
 
 ### Shadow Vocabulary
+
+Cada sombra é um token em `tokens.css` (`--shadow-*`).
 
 - **Pasta** (`box-shadow: 0 24px 60px #000000c0`): as pastas de figura e a moldura de tela da entrada.
 - **Cartão** (`box-shadow: 0 10px 30px #00000090`): cartões de papel, a ficha de acesso, o painel de entrada e o cartão de fechamento.
@@ -500,9 +512,28 @@ Diálogos são papel com sombra de cartão sobre um véu desk-deep a 72%. Todo d
 
 ## Shapes
 
-Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de cena (6px só nos cantos inferiores, porque penduram da barra superior), ferramentas (3px), a gaveta de campanhas e suas abas e pastas (6px; a borda da pasta tem 6px só no canto superior direito, retos no celular), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens (inclusive os anéis dos retratos do arquivo, que são o token), o ponto de 7px do "no ar", a bolinha de 9px do elemento e os anéis do selo. Os retratos do mural pendem em ângulos alternados (de −1.2° a 1.2°) e endireitam no hover e quando abertos; nada mais se inclina. Tracejado significa estado provisório ou oculto: botão desabilitado, "Nova cena" e "Nova campanha", rótulo de exemplo, aviso sobre o tampo, a caixa do link recém-criado, o estado de gravação da ficha do agente (contorno cheio quando há problema), o marcador do arquivo vazio, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
+Cantos retos por padrão: botões, cartões, selo e tooltip têm raio 0. Exceções com motivo físico: abas de cena (6px só nos cantos inferiores, porque penduram da barra superior), ferramentas (3px), a gaveta de campanhas e suas abas e pastas (6px; a borda da pasta tem 6px só no canto superior direito, retos no celular), a moldura de tela que representa o monitor dos jogadores (6px) e o quadrado grafite dos ícones do app (12 de 64 no favicon; o ícone da Apple é quadrado cheio e o sistema arredonda). Círculos só para tokens (inclusive os anéis dos retratos do arquivo, que são o token), o ponto de 7px do "no ar", a bolinha de 9px do elemento e os anéis do selo. Os retratos do mural pendem em ângulos alternados (de −1.2° a 1.2°) e endireitam no hover e quando abertos; nada mais se inclina. Tracejado significa estado provisório ou oculto: botão desabilitado (exceto Desfazer e Refazer na barra do editor, que desabilitados perdem o contorno e ficam só em manila-muted, para não somar um terceiro tracejado ao lado da etiqueta de gravação), "Nova cena" e "Nova campanha", rótulo de exemplo, aviso sobre o tampo, a caixa do link recém-criado, o estado de gravação da ficha do agente (contorno cheio quando há problema), o marcador do arquivo vazio, token oculto, borda da névoa, seleção. A exceção é o picote: tracejado manila-line de 2px que divide a ficha em partes destacáveis, com recortes semicirculares reais de 11px nas duas bordas (máscara, não desenho por cima).
 
 ## Components
+
+### Componentes reutilizáveis (`src/components/`)
+
+Cada padrão de interface existe uma vez só. Tela nova usa estes componentes; não recria a cópia local.
+
+- **`PageHeader`** (+ `PageTitle`): título de página (Page Title) com `<title>` "Título · DiceNode" na aba do navegador, um espaço para abas e busca e as ações à direita. Margem de 24px embaixo. `PageTitle` sozinho dá o título da aba em telas sem cabeçalho (mesa, ficha, tela dos jogadores, ficha de acesso).
+- **`PageTabs`:** a escolha segmentada sobre o tampo (abas do Catálogo e do Arquivo), por link com `aria-current`.
+- **`SplitView`:** lista + detalhe. `layout="index"` (`minmax(220px, 300px) | 1fr`, a lista presa) ou `"wall"` (`1.25fr | minmax(400px, 1fr)`, o detalhe preso). A coluna presa fica sticky sob a barra e vai até o fim da tela (`100dvh - var(--shell-bar) - 40px`), com rolagem própria. Abaixo de 860px de largura disponível (container query) vira uma coluna: com `open` troca entre lista e detalhe e mostra o link "← volta" em manila; sem `open` empilha, com a lista limitada a `min(50dvh, 420px)`. `pinned={false}` (assistente) troca a altura de tela por `min(60dvh, 440px)`.
+- **`IndexList`:** a lista de escolha em Courier 14px, linhas de 32px com filete paper-rule, a atual em ink cheio com texto paper. Busca (`SearchField`) e contagem "n itens" quando a lista passa de `searchFrom`; "Nada com esse nome." quando a busca esvazia. ↑ ↓ Home End andam pela lista e a escolhida rola para a vista. Modo link (`getHref`, `aria-current`) ou escolha (`onSelect`, `radiogroup`). `paper` põe a lista num cartão de papel liso (as linhas de 32px já têm o próprio filete).
+- **`SearchField`:** campo de busca com × para limpar e Esc. Tom `paper` (material de campo) ou `desk` (desk-deep com base manila-line de 2px, sobre o tampo).
+- **`Notice`:** a caixa tracejada manila-line com texto manila-text sobre o tampo, com `role` de status ou alerta e "Tentar de novo" (`onRetry`) e outras ações.
+- **`EmptyState`:** a folha vazia: papel pautado com sombra de cartão, título em Card Name, texto e ação; numa coluna flex, cresce até o fim dela.
+- **`TextButton`** (`textButtonClass` para links): o link-botão Courier 700 13px sublinhado, 2px no hover, em ink sobre o papel ou manila sobre o tampo.
+- **`IconButton`:** botão só de ícone (28px, ícone 15px, hover paper-field), sempre com `label`, que vira `aria-label` e dica.
+- **`NumberField`:** número em texto com `inputMode`, algarismos tabulares e alinhado à direita. Guarda o texto enquanto se digita (apagar não vira 0), aceita vírgula, ↑ ↓ somam o passo, Enter confirma, Esc desfaz a digitação. Por padrão grava ao sair do campo (um passo de desfazer); `live` grava a cada número válido dentro dos limites; ao sair, prende nos limites ou volta ao valor anterior.
+- **`Stepper`:** − e + de tinta (30px, 44px no toque), desabilitados em paper-edge, com o valor opcional entre eles (NEX).
+- **`TextField`:** o campo rotulado; `optional` acrescenta "(opcional)" ao rótulo, senha ganha o olho de mostrar/ocultar e o erro do campo aparece embaixo dele.
+- **Material de campo** (`styles/field.module.css`, `paperField`): miolo paper-field, contorno paper-edge, base ink de 2px, foco paper-field-focus com anel ink. Todo campo sobre o papel compõe esta classe e só define o tamanho.
+- **`toastUndo(mensagem, desfazer)`:** o aviso com "Desfazer" sublinhado à direita, para o que se apaga na mesa.
 
 ### Buttons
 
@@ -516,6 +547,8 @@ Etiquetas datilografadas, tensas e retas.
 - **Ink e Outline desabilitados:** opacidade 0.6 e cursor de progresso (envio em andamento). Foco em ink.
 - **Links como botão:** `buttonClass(tone)` aplica as mesmas classes a um `<a>` ou `Link`; não recrie o estilo.
 - **Transição:** cor, fundo e contorno em 180ms ease-out.
+- **Hover só com mouse:** toda regra `:hover` fica dentro de `@media (hover: hover)`, para o toque não deixar o estado preso. O que só aparece no hover (a lixeira do ladrilho da biblioteca) fica sempre visível em tela de toque.
+- **Pressionar:** uma regra só em `base.css`, de especificidade zero, baixa botões e links HTML para opacidade 0.75 enquanto pressionados (desabilitados não); as marcas do mapa (`g` do SVG) ficam fora, para o token não clarear durante o arrasto.
 
 ### Logo (selo de arquivo)
 
@@ -529,7 +562,7 @@ Um selo de arquivo em traço (`currentColor`, sem preenchimento, juntas arredond
 
 ### App Shell (barra do app)
 
-A barra da área logada: logo (link para as campanhas), links Campanhas / Arquivo / Fichas / Catálogo / Lixeira / Configurações em Label manila-text, e à direita "Mesa rápida" (botão plain), o nome da conta (Courier 13px manila-muted, reticências a 220px) e "Sair" (plain). Fundo desk a 94% com filete desk-line embaixo. O link da página atual fica manila com sublinhado manila de 2px na base da barra; hover só clareia a cor. O título de página (Page Title) leva a ação principal à direita, como "Nova campanha".
+A barra da área logada: logo (link para as campanhas), links Campanhas / Arquivo / Fichas / Catálogo / Lixeira / Configurações em Label manila-text, e à direita "Mesa rápida" (botão plain), o nome da conta (Courier 13px manila-muted, reticências a 220px) e "Sair" (plain). Fundo desk opaco (o conteúdo não aparece por baixo ao rolar) com filete desk-line embaixo. O link da página atual fica manila com sublinhado manila de 2px na base da barra; hover só clareia a cor. O título de página (Page Title) leva a ação principal à direita, como "Nova campanha".
 
 ### Gaveta de campanhas
 
@@ -543,7 +576,7 @@ As campanhas são pastas num fichário: um rebaixo desk-deep a 75% (raio 6px, so
 
 ### Folha pautada
 
-O papel da área logada (`sheet.module.css`): paper com `--paper-ruling`, padding e gap de 26px. Títulos de seção em Label sobre filete ink de 2px; linhas de lista com altura mínima de 52px, nome em Franklin 800 15px e meta em Courier ink-soft, ações empurradas para a direita (convites: quem e "vale até" em duas linhas); papel do membro em Label ink-soft, trocado num select nativo do mesmo material do campo (32px). Ações dentro da folha são links-botão sublinhados em ink (Courier 700 13px; 2px no hover). O link de convite criado aparece numa caixa tracejada ink com o campo só leitura e "Copiar". Sobre o tampo, avisos são caixas tracejadas manila-line com texto manila-text; a folha vazia é papel pautado com sombra de cartão e título em Card Name. Lixeira e Configurações são folhas de até 640px com sombra de cartão.
+O papel da área logada (`sheet.module.css`): paper com `--paper-ruling`, padding e gap de 26px. Títulos de seção em Label sobre filete ink de 2px; linhas de lista com altura mínima de 52px, nome em Franklin 800 15px e meta em Courier ink-soft, ações empurradas para a direita (convites: quem e "vale até" em duas linhas); papel do membro em Label ink-soft, trocado num select nativo do mesmo material do campo (32px). Ações dentro da folha são links-botão sublinhados em ink (Courier 700 13px; 2px no hover). O link de convite criado aparece numa caixa tracejada ink com o campo só leitura e "Copiar". Sobre o tampo, avisos são caixas tracejadas manila-line com texto manila-text; a folha vazia é papel pautado com sombra de cartão e título em Card Name. A Lixeira é uma folha na largura da coluna; Configurações é uma coluna de 640px centrada no tampo, com o título alinhado à folha. Ambas com sombra de cartão.
 
 ### Dialogs
 
@@ -567,7 +600,7 @@ O lado esquerdo do arquivo: grupos por elemento (Sangue, Morte, Conhecimento, En
 
 ### Página da criatura
 
-O livro aberto à direita do mural: papel pautado (padding 24px 28px 26px, sombra de cartão), na ordem: o retrato em escala real numa placa de prancheta com a grade do mapa (176px, células de 44px; 200px para objetos), a linha do nome (Sheet Name, meta datilografada "elemento · VD · quadros" e o estado de gravação à direita), estatísticas (rótulo Label sobre campo paper-field com número em estêncil 22px; campo opcional vazio mostra "—"), a escolha de recursos (PE e SAN / PD), atributos, ataques com botões de tinta Teste e Dano e a leitura da rolagem logo acima deles, perícias (o ícone de dado rola), as seções de texto (resistências, ações, habilidades, notas do mestre) e, por último, a aparência do token. Seções com título Label sobre filete ink de 2px. A aparência põe o token numa placa de prancheta com grade de 30px (a grade é um mapa de verdade, não decoração) ao lado dos controles de papel.
+O livro aberto à direita do mural: papel liso (padding 24px 28px 26px, sombra de cartão), na ordem: o retrato em escala real numa placa de prancheta com a grade do mapa (176px, células de 44px; 200px para objetos), a linha do nome (Sheet Name, meta datilografada "elemento · VD · quadros" e o estado de gravação à direita), estatísticas numa grade de quatro colunas (VD, Elemento em duas, PV; Defesa, Deslocamento, PE e SAN ou PD), com rótulo Label sobre campo paper-field, número em estêncil 22px e os campos de uma linha alinhados pela base; campo opcional vazio mostra "—"; logo abaixo, a escolha de recursos (PE e SAN / PD), atributos, ataques com botões de tinta Teste e Dano e a leitura da rolagem logo acima deles, perícias (o ícone de dado rola), as seções de texto (resistências, ações, habilidades, notas do mestre) e, por último, a aparência do token. Seções com título Label sobre filete ink de 2px. A aparência põe o token numa placa de prancheta com grade de 30px (a grade é um mapa de verdade, não decoração) ao lado dos controles de papel.
 
 ### Leitura da rolagem (`RollReadout`)
 
@@ -575,38 +608,56 @@ O resultado de qualquer rolagem fora do editor: faixa ink com texto paper; rótu
 
 ### Ficha do agente
 
-- **Lista:** cartões de papel pautado (padding 18px 20px 16px, altura mínima 156px) com o nome em Franklin 800 20px, linha datilografada da classe e origem e o NEX em estêncil 30px.
+- **Lista:** cartões de papel pautado (padding 26px 20px, altura mínima 156px, seis pautas) com tudo em linhas de 26px: o nome em Franklin 800 20px, linha datilografada da classe e origem, jogador e campanha, e "mexida …" na última; o NEX em estêncil 30px na linha de base do nome.
 - **Faixa do agente:** manila com tinta ink e sombra de cartão (padding 16px 22px): o nome (Sheet Name), "classe · origem" em Courier 700 13px com a trilha num select de contorno ink, o NEX em estêncil 38px entre botões ink de − e +, os fatos Patente / Campanha / Jogador (rótulo Label, valor Courier 14px; os editáveis com base manila-line) e o estado de gravação tracejado.
-- **Cartões:** papel pautado (padding 14px 16px 16px) com título Label sobre filete ink de 2px: Vitais, Atributos, Ataques, Perícias, Poderes, Rituais, Inventário, Identidade (este em largura total). O nome de poder ou ritual vai em Franklin 800 14px; o elemento do ritual é um rótulo Courier 700 11px maiúsculo na cor do elemento.
-- **Vitais:** rótulo, atual/máximo em estêncil 40px/20px e uma fila de −5 −1 +1 +5 em botões paper-field de contorno ink e estêncil 15px (hover em ink cheio). Abaixo de um quarto do máximo o número vira paper sobre ink.
+- **Cartões:** papel liso (padding 14px 16px 16px) com título Label sobre filete ink de 2px: Vitais, Atributos, Ataques, Perícias, Poderes, Rituais, Inventário, Identidade (este em largura total). O nome de poder ou ritual vai em Franklin 800 14px; o elemento do ritual é um rótulo Courier 700 11px maiúsculo na cor do elemento.
+- **Vitais:** rótulo numa coluna de 44px (os números de PV, PE e SAN alinham entre si), atual/máximo em estêncil 40px/20px colados (o campo tem a largura do número por `field-sizing: content`) e uma fila de −5 −1 +1 +5 em botões paper-field de contorno ink e estêncil 15px (hover em ink cheio). Abaixo de um quarto do máximo o número vira paper sobre ink.
 - **Atributos:** caixa de contorno ink com a sigla Label, o valor em estêncil 36px e o passo − / + em ink.
-- **Perícias:** tocar no nome rola; treinamento e bônus em campos paper-field, total em estêncil 16px; as treinadas em Courier 700, as outras em 400. Inventário com crédito, prestígio e carga (carga acima do limite vira ink cheio).
+- **Perícias:** tocar no nome rola; treinamento e bônus em campos paper-field, total em estêncil 16px; as treinadas em Courier 700 com total em ink, as outras em 400 com total em ink-soft, para os "+0" não gritarem. Inventário com crédito, prestígio e carga (carga acima do limite vira ink cheio).
 
 ### Assistente de criação
 
-Abas de pasta numeradas (contador em estêncil, mesmo material das abas de cena: folder, a atual manila) Origem → Classe → Atributos → Perícias → Agente, encaixadas sobre uma folha pautada com borda manila de 4px no topo. As escolhas são uma lista Courier 14px em linhas de 32px (a escolhida é a linha inteira em ink com texto paper) ao lado da leitura (nome em Franklin 800 24px, texto Courier até 68ch). Em Atributos, "pontos sobrando" em estêncil 30px sobre cinco caixas de atributo; em Perícias, etiquetas de tinta (pressionada em ink cheio, indisponível tracejada).
+Abas de pasta numeradas (contador em estêncil, mesmo material das abas de cena: folder, a atual manila) Origem → Classe → Atributos → Perícias → Agente, encaixadas sobre uma folha pautada com borda manila de 4px no topo. As escolhas são um `IndexList` num `SplitView` sem prender (lista de até 440px) ao lado da leitura (nome em Franklin 800 24px, texto Courier até 68ch). Em Atributos, "pontos sobrando" em estêncil 30px sobre cinco caixas de atributo; em Perícias, etiquetas de tinta (pressionada em ink cheio, indisponível tracejada). Ao lado de "Continuar" desabilitado, uma linha Courier 13px ink-soft diz o que falta. O rascunho fica guardado no navegador até a ficha ser criada; "Começar do zero" (manila) o descarta.
 
 ### Catálogo
 
-Abas de tipo sobre o tampo; à esquerda um índice de papel com busca e lista Courier 13px em linhas de 30px, em que a entrada atual é a linha inteira em ink com texto paper; à direita a página de leitura (padding 26px 32px 30px, sombra de cartão) com nome em Sheet Name, fonte em Courier 12px, lede e texto em Courier 15px/26px até 68ch, títulos de seção em Label sobre filete ink, habilidades com nome em Franklin 800 15px e "NEX x%" em estêncil, e campos em lista de definição.
+Abas de tipo (`PageTabs`, com a contagem de cada parte em estêncil 12px) sobre o tampo; à esquerda o índice (`IndexList` em papel) preso e da altura da tela, com a lista rolando dentro do papel. Trilhas e poderes mostram a classe à direita de cada linha (Courier 700 11px maiúsculo), patentes mostram o prestígio e seguem a ordem da carreira, não a alfabética. Quando a parte tem grupos (livro nas origens, classe nas trilhas, tipo nos poderes), um filtro em Label manila-muted fica sobre o índice, com o escolhido em manila e filete de 2px.
+
+À direita, a página de leitura (até 1080px; 860px nas regras; padding 26px 32px, sombra de cartão) escrita na pauta de 26px: nome em Sheet Name (52px), a linha "TIPO · livro, p. x–y" em Courier 12px e um filete ink de 2px fechando o cabeçalho. O texto corre em Courier 15px/26px até 68ch; títulos de seção em Label sobre filete ink.
+
+- **Ficha lateral:** origens, classes e poderes levam à direita uma ficha lisa de 272px (paper-field, contorno paper-edge, topo ink de 2px), que cobre a pauta porque guarda números e etiquetas: vitais da classe em caixas de número (estêncil 30px, atributo e ganho por NEX em Courier), perícias, proficiências em etiquetas de tinta, trilhas e os fatos do poder (tipo, classe, origem, pré-requisito) como links de tinta. Abaixo de 760px de leitura ela sobe para antes do texto.
+- **Classe:** a tabela "Progressão" (NEX em estêncil 15px, habilidades, limite de PE) nas linhas de 26px.
+- **Trilha:** as habilidades numa régua vertical: a marca "NEX 40%" (rótulo Label, número em estêncil 22px) à esquerda de um filete ink de 2px com um traço por habilidade. É a única régua da tela e só existe porque o NEX é uma sequência de verdade.
+- **Patente:** a carreira inteira em cinco caixas-link, cada uma com tantas barras de tinta quanto a ordem da patente; a atual em ink cheio. Abaixo, prestígio mínimo e limite de crédito em caixas de número, a nota do limite e os itens por categoria de I a IV ("—" quando zero).
+- **Regras:** leitura genérica de dados irregulares: cada chave vira uma seção, pares simples viram linhas "rótulo | valor" (210px + texto), listas de registros levam o nome em Franklin 800 15px, e listas com mais de 12 itens ficam recolhidas num `details` ("Abrir a lista") com a contagem no título. O campo `elemento` mostra a bolinha de 9px na cor do elemento.
+
+No celular, lista e leitura se alternam.
 
 ### Navigation (abas de cena)
 
-Abas de pasta penduradas na barra superior, sobre o mapa, com cantos de 6px embaixo e sombra de cartão. Inativa: folder com borda folder-edge e texto manila-text; ativa: manila com tinta ink e 4px a mais de altura em cima. O número da cena vai em estêncil. A cena ao vivo leva a barra stamp de 3px na base e a marca "• no ar". "Nova cena" é uma aba fantasma tracejada.
+Abas de pasta penduradas na barra superior, sobre o mapa, com cantos de 6px embaixo e sombra de cartão. Inativa: folder com borda folder-edge e texto manila-text; ativa: manila com tinta ink e 4px a mais de altura em cima. O número da cena vai em estêncil. A cena ao vivo leva a barra stamp de 3px colada na borda de baixo, de ponta a ponta e recortada pelos cantos da aba, e a marca "• no ar". A aba ativa leva dois botões de ícone de 24px em tinta (lápis para renomear, × para apagar; o × some quando só há uma cena); eles ficam fora do `tablist` no DOM e são presos à aba por CSS anchor positioning, com queda para o lado das abas onde não há suporte. Dois cliques ou F2 numa aba também renomeiam: o nome vira um campo paper-field-focus com base ink, Enter grava e Esc desiste. Apagar mostra o aviso com "Desfazer"; a cena no ar pede confirmação. "Nova cena" é uma aba fantasma tracejada.
 
 ### Tool Rail
 
-Bandeja flutuante desk-deep a 92% com filete desk-line e sombra de cartão. Botões quadrados de 46px (42px e 40px nos breakpoints) em desk-raised, ícone de 22px em manila-muted, atalho de teclado em Courier 9px no canto. Pressionado: manila cheio com ícone ink.
+Bandeja flutuante desk-deep a 92% com filete desk-line e sombra de cartão. Botões quadrados de 46px (42px e 40px nos breakpoints) em desk-raised, ícone de 22px em manila-muted, atalho de teclado em Courier 11px no canto. Pressionado: manila cheio com ícone ink. Os ícones da interface são do Tabler Icons (`@tabler/icons-react`, traço de 2px; 1.6 na barra e nos painéis).
+
+### Alças de transformar
+
+Com uma coisa só selecionada no mapa (token, objeto ou marca, destravada), quatro quadradinhos de 10px nos cantos e um botão redondo numa haste de 30px acima, em contorno escuro com traço de giz, em tamanho constante na tela e girando junto com a caixa. Puxar um canto redimensiona a partir do canto oposto (token sempre quadrado; com grade, em meios quadros); puxar o botão gira de 15 em 15°; Alt solta. As alças somem enquanto algo é arrastado. Cursores: diagonais nos cantos, mão no botão de girar.
+
+### Marcas no mapa (ferramenta Marcar, atalho I)
+
+Para o mestre indicar o que aconteceu na cena (destruído, concluído, explodiu, morreu, pista). A tira de opções mostra os cinco ícones usados há pouco (escolha segmentada, lembrados no navegador), a cor em amostras de cera e, depois de um filete, "Outro ícone…": ao clicar, ele vira ali mesmo o campo de busca e a grade de resultados (papel pautado, 6 colunas, até 60 ícones) abre logo acima, presa àquele canto. Busca por nome em português ou inglês; Enter escolhe o primeiro, Esc fecha. Escolher fecha a busca, zera o texto e põe o ícone na frente dos recentes, já selecionado. Clicar no mapa carimba o ícone do tamanho de um quadro, acima dos tokens, e o seleciona. A marca é um objeto: a Ficha muda a cor (amostras de cera ou cor livre), o tamanho em quadros, a rotação, o espelhamento, a opacidade, a camada e se os jogadores veem; apaga com Delete e volta com Ctrl+Z. No mapa ela tem o contorno de legibilidade em board-edge, e os jogadores a veem igual.
 
 ### Panel Tray (bandeja de painéis)
 
-Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no celular) em desk-raised com ícone de 20px em manila-muted e dica com o nome do painel; aberto, o botão fica manila cheio com ícone ink, e tem `aria-expanded` ligado ao painel. Os painéis são cartões de papel pautado (o rótulo do painel é o `aria-label` da região) empilhados na coluna ao lado da bandeja.
+Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no celular) em desk-raised com ícone de 20px em manila-muted e dica com o nome do painel; aberto, o botão fica manila cheio com ícone ink, e tem `aria-expanded` ligado ao painel. Os painéis são cartões de papel (o rótulo do painel é o `aria-label` da região) empilhados na coluna ao lado da bandeja.
 
 ### Panels (painéis do editor)
 
 - **Ficha:** muda com a seleção. Um token: nome, tamanho em quadros, cor (amostras de cera mais seletor livre), recursos PV/PE/SAN/PD como atual/máximo, dano e cura, condições como etiquetas de tinta removíveis, chaves "Jogadores veem", "Nome embaixo" e "Travado", imagem e moldura, e Duplicar, Pôr na iniciativa, Apagar. Nas mesas da nuvem, uma seção Jogador com "Controlado por": select nativo no material do campo, com "Ninguém" e os membros da campanha; esse dono é o que a tela dos jogadores usa para "Sua vez", "Seu token" e quem pode arrastar. Quando o dono tem fichas na campanha, aparece "Ficha" logo abaixo, no mesmo select, com "A primeira do jogador" e as fichas dele; trocar o dono limpa a ficha. Um objeto: nome, largura e altura em quadros, proporção, rotação de 15 em 15°, opacidade, camada acima ou abaixo dos tokens. Vários: mostrar, ocultar, travar, dano ou cura em todos, pôr na iniciativa, apagar todos. Nada selecionado: uma dica.
-- **Dossiê** (só mesas da nuvem, logo depois da Ficha): a ficha da criatura do token, num cartão de papel com o nome da criatura como título e "VD n" na meta. Embaixo, a bolinha do elemento com o rótulo; caixas de número (miolo paper-field, contorno paper-edge, rótulo Courier 700 10px, valor em estêncil 22px, "—" quando vazio) para PV / Defesa / PE / SAN (ou PD) e para os cinco atributos; seções com título Label sobre filete ink de 2px; ataques em linhas (nome Franklin 800 13px, "bônus · dano" em Courier 12px) com os botões ink de 26px Teste e Dano; perícias treinadas como linhas de tocar para rolar (ícone de dado, total em estêncil 15px, hover paper-field); textos em Courier 13px com `pre-line`; "Editar no Arquivo" como link sublinhado em ink. Sem criatura, uma dica ink-soft dentro do cartão. As rolagens vão para o painel Dados.
-- **Biblioteca:** tokens e objetos em ladrilhos de 3 colunas (arte sobre a prancheta, nome em Courier 11px), virtualizada para mil itens. Clicar põe no centro da vista; arrastar põe onde soltar. A lixeira de cada ladrilho só aparece no hover ou no foco. Ladrilhos que vêm do Arquivo da conta levam a etiqueta "Arquivo" (Courier 700 9px maiúsculo, ink-soft, num filete paper-edge) e não têm lixeira: apagam-se no Arquivo.
+- **Dossiê** (só mesas da nuvem, logo depois da Ficha): a ficha da criatura do token, num cartão de papel com o nome da criatura como título e "VD n" na meta. Embaixo, a bolinha do elemento com o rótulo; caixas de número (miolo paper-field, contorno paper-edge, rótulo Courier 700 11px, valor em estêncil 22px, "—" quando vazio) para PV / Defesa / PE / SAN (ou PD) e para os cinco atributos; seções com título Label sobre filete ink de 2px; ataques em linhas (nome Franklin 800 13px, "bônus · dano" em Courier 12px) com os botões ink de 26px Teste e Dano; perícias treinadas como linhas de tocar para rolar (ícone de dado, total em estêncil 15px, hover paper-field); textos em Courier 13px com `pre-line`; "Editar no Arquivo" como link sublinhado em ink. Sem criatura, uma dica ink-soft dentro do cartão. As rolagens vão para o painel Dados.
+- **Biblioteca:** tokens e objetos em ladrilhos de 3 colunas (arte sobre a prancheta, nome em Courier 11px), virtualizada para mil itens. Clicar põe no centro da vista; arrastar põe onde soltar. A lixeira de cada ladrilho só aparece no hover ou no foco com mouse; no toque fica sempre visível. Foco do ladrilho: anel ink de 2px. Ladrilhos que vêm do Arquivo da conta levam a etiqueta "Arquivo" (Courier 700 11px maiúsculo, ink-soft, num filete paper-edge) e não têm lixeira: apagam-se no Arquivo.
 - **Cena:** nome, duplicar, mover, apagar; mapa (miniatura 16:10, encaixe cobrir/conter/esticar, cor do fundo); grade (tamanho, metros por quadro, cor, força); névoa ("começa coberta", "lembrar o que foi revelado"); luz (escuridão e cor).
 - **Camadas:** do topo para o fundo, linhas de 30px na pauta, com olho, cadeado, subir e descer; a linha selecionada tem filete ink de 3px à esquerda e fundo paper-field.
 - **Ordem de ação:** pontuação em estêncil editável, nome, remover; próximo e voltar turno, ordenar, encerrar. A vez atual é marcada pelo mesmo filete ink de 3px, nunca por vermelho.
@@ -615,11 +666,11 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 
 ### Paper Controls (controles sobre papel)
 
-Linhas de 26px na pauta: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px (hover ink-hover; desabilitados a 40% e sem hover). Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer. Vivem em `components/PaperControls` e servem também à aparência do token no arquivo; o campo de número tem 74px por padrão, e grades que o põem numa coluna o esticam para preenchê-la.
+Linhas de 26px: rótulo Courier 13px ink-soft à esquerda e controle à direita. Campos de texto e número com miolo paper-field, filete paper-edge e base ink de 2px; números alinhados à direita com algarismos tabulares e sem setas. Chave quadrada (38×20, contorno ink de 2px; ligada em ink cheio com o quadradinho em paper). Escolhas segmentadas, amostras e trilho iguais aos da tira de opções. Ações secundárias são links sublinhados em ink; ações primárias pequenas são botões ink de 26px (hover ink-hover; desabilitados a 40% e sem hover). Texto e números gravam ao sair do campo ou no Enter, para cada edição virar um passo de desfazer. Vivem em `components/PaperControls` e servem também à aparência do token no arquivo; o campo de número da linha (`NumberInput`) tem 74px pela classe `numberInput` (o `NumberField` é `type="text"`, então seletor de `type="number"` não o alcança), e grades que o põem numa coluna o esticam para preenchê-la.
 
 ### Estado de gravação (barra do editor)
 
-Uma etiqueta Courier 400 12px entre o caso e Desfazer, que diz onde a mesa vive. Quieta (manila-muted, contorno tracejado manila-line) quando está tudo guardado: "guardada neste navegador" na mesa rápida, "salva na nuvem" numa mesa da conta. Qualquer outro estado troca o tracejado por contorno manila cheio com texto manila: "enviando para a nuvem…", "mudou em outra sessão", "não salvou · tentando de novo". Só vira botão quando há algo a fazer: "esperando envio · enviar agora" e "não subiu · tentar agora" enviam na hora; hover preenche manila com texto ink, foco manila de 2px.
+Uma etiqueta Courier 400 12px entre o caso e Desfazer, que diz onde a mesa vive. Quieta (manila-muted, contorno tracejado manila-line) quando está tudo guardado: "guardada neste navegador" na mesa rápida, "salva na nuvem" numa mesa da conta. Qualquer outro estado troca o tracejado por contorno manila cheio com texto manila: "enviando para a nuvem…", "mudou em outra sessão", "não salvou · tentando de novo". Só vira botão quando há algo a fazer: "esperando envio · enviar agora" e "não subiu · tentar agora" enviam na hora; hover preenche manila com texto ink, foco manila de 2px. Falha e conflito ficam em manila cheio com texto ink. Sem internet, a etiqueta diz "sem internet · sobe quando voltar" e não é botão. A etiqueta fica numa região `aria-live`, e fechar a aba com algo por subir pede confirmação.
 
 ### Faixa de conflito
 
@@ -629,17 +680,17 @@ Quando a nuvem tem uma versão mais nova, uma tira de papel pautado (`--paper-ru
 
 - **Comandos (Ctrl+K):** folha de papel a 14% do topo, campo de 52px com base ink, lista de opções Courier 14px em linhas de 34px com o grupo em rótulo; a opção ativa é ink cheio com texto paper. Acha ferramentas, painéis, cenas e ações da mesa; uma expressão de dados vira "Rolar".
 - **Menu "Mesa":** papel com sombra de cartão, itens Courier 14px de 34px e realce em ink: comandos, atalhos, exportar e importar JSON, começar mesa nova. Trocar a mesa inteira passa por confirmação, porque não se desfaz.
-- **Atalhos (?):** diálogo com teclas em etiquetas de tinta, em dois grupos (teclado e mouse).
-- **Aviso:** tira de papel centralizada sob a barra, Courier 700 13px, que some sozinha em 5 s (por exemplo, "virou o mapa desta cena. Ctrl+Z desfaz.").
+- **Atalhos (?):** diálogo com teclas em etiquetas de tinta, em dois grupos (teclado, e mouse e toque); teclas alternativas da mesma ação aparecem juntas ("Ctrl+Y ou Ctrl+Shift+Z"), e no Mac Ctrl vira ⌘ e Shift vira ⇧.
+- **Aviso:** tira de papel centralizada sob a barra, Courier 700 13px, que some sozinha em 5 s (por exemplo, "virou o mapa desta cena. Ctrl+Z desfaz."). Apagar token, objeto, item da biblioteca ou áudio mostra o aviso com "Desfazer" (`toastUndo`). No celular ele desce para 104px, abaixo da barra de duas linhas.
 
 ### Tool Options (tira de opções)
 
-Tira de papel flutuante, sem animação de entrada, que só existe quando a ferramenta tem algo a ajustar: escolhas segmentadas em tinta (contorno ink de 1px, pressionada em ink cheio com texto paper), amostras de cera redondas de 18px com anel ink na escolhida, tamanho em trilho de 2px com polegar de 14px, ações de cena como links sublinhados em ink depois de um filete paper-edge, e dicas em Courier 13px ink-soft. Selecionar e mover a vista não têm tira. Ações de cena (cobrir ou limpar a névoa, apagar desenhos, remover portas) não pedem confirmação porque o Ctrl+Z desfaz.
+Tira de papel flutuante, sem animação de entrada, que só existe quando a ferramenta tem algo a ajustar: escolhas segmentadas em tinta (contorno ink de 1px, pressionada em ink cheio com texto paper), amostras de cera redondas de 18px com anel ink na escolhida, tamanho em trilho de 2px com polegar de 14px, ações de cena como links sublinhados em ink depois de um filete paper-edge, e dicas em Courier 13px ink-soft. Selecionar e mover a vista não têm tira. O trilho de tamanho mostra o valor em Courier 700 12px ao lado. Ações de cena (cobrir a névoa, apagar desenhos, remover portas) não pedem confirmação porque o Ctrl+Z desfaz; só "Limpar névoa" na cena no ar pede, porque o que os jogadores viram não volta. Apagar a cena no ar também pede.
 
 ### Cards / Containers (cartão de papel)
 
 - **Corner Style:** reto.
-- **Background:** paper com pauta paper-rule a cada 26px, começando a 40px do topo.
+- **Background:** paper liso. Com `ruled`, pauta paper-rule a cada 26px a partir de 40px do topo, só nos cartões de texto em linhas de 26px (Ordem de ação, Transmissão). Cartões de controles (Ficha, Cena, Camadas, Dados, Áudio, Biblioteca, Dossiê, ficha de mão) ficam lisos: controles de 28 a 42px não cabem na pauta e as duas grades brigariam.
 - **Head:** Courier 700 11px em maiúsculas com filete ink de 2px embaixo; meta à direita em ink-soft. Com nome, o título vira Card Name.
 - **Shadow Strategy:** sombra de cartão.
 - **Internal Padding:** 14px 16px 12px.
@@ -654,6 +705,10 @@ Campo rotulado sobre Base UI Field, para uso sobre o papel.
 - **Focus:** o miolo clareia para paper-field-focus e o anel de foco é ink (2px, offset 1px).
 - **Multilinha:** com `rows`, o campo vira textarea no mesmo material, padding 8px 10px, linha 1.5, redimensionável na vertical.
 - **Dica:** Courier 400 12px em ink-soft.
+- **Opcional:** só o campo opcional é marcado, com "(opcional)" em Courier 400 sem maiúsculas no rótulo.
+- **Senha:** um olho de 40px (ink-soft, ink no hover) dentro do campo, à direita, alterna mostrar e ocultar, com `aria-pressed`. Senha nova sai de `NewPasswordFields` (senha, repetição, dica e mínimo de caracteres), conferida antes de enviar para o formulário não se apagar.
+- **Erro do campo:** Courier 700 12px ink logo abaixo do campo.
+- **Select:** sem a seta do sistema; uma seta de tinta desenhada com dois gradientes em `var(--color-ink)` (regra única em `base.css`), com 26px de folga à direita. Com mouse e suporte a `appearance: base-select`, a lista aberta também é papel: Courier 14px, contorno ink, sombra de cartão, opção ativa em ink cheio com texto paper. No toque fica o seletor nativo do sistema (o do iOS é melhor que um menu web). Em cores forçadas volta a seta nativa.
 
 ### Ficha de acesso
 
@@ -663,7 +718,7 @@ A ficha estreita das telas de conta (cadastro, recuperação, troca de senha, re
 
 - **Links no texto:** Courier 700 13px em ink, sublinhado de 1px com offset de 3px; 2px no hover.
 - **Divisor "ou":** rótulo Courier 700 11px em ink-soft entre dois filetes paper-edge.
-- **Mensagem:** caixa neutra de tinta (ink a 5% de fundo, contorno ink a 25%), Courier 700 13px, ícone de 18px: CircleAlert para erro (`role="alert"`), MailCheck para aviso (`role="status"`).
+- **Mensagem:** caixa neutra de tinta (ink a 5% de fundo, contorno ink a 25%), Courier 700 13px, ícone de 18px: IconAlertCircle para erro (`role="alert"`), IconMailCheck para aviso (`role="status"`).
 - **Convite:** a frase do convite no lede leva um filete ink de 1px à esquerda e peso 700.
 
 ### Painel de entrada
@@ -699,11 +754,13 @@ O que a TV ou a segunda janela mostra: a prancheta na visão dos jogadores em te
 - **Orelha:** aba de pasta vertical (`writing-mode: vertical-rl`), Courier 700 13px 0.12em maiúsculo, folder com borda folder-edge e texto manila-text, cantos de 6px só do lado de fora e sombra de cartão; hover e aberta em manila com tinta ink; foco manila de 2px. Lê "Expandir" ou "Recolher", com `aria-expanded` e `aria-controls` na ficha.
 - **Ficha de mão:** um `PaperCard` com "Ficha de mão" como `aria-label` e a situação como título: "Sua vez", "Vez de X", "Fora de combate" (ou "Ordem de ação" sem vez definida), com "Rodada n" na meta e o número em estêncil 15px. Dentro: a ordem de ação numerada em Courier 14px na pauta de 26px, com a vez atual em 700 e sublinhado de tinta de 2px (offset 4px); "Seu token" com título Label sobre filete ink, cada token em Franklin 800 14px com a dica datilografada ink-soft (arrastar, travado pelo mestre ou não liberado); depois, só para jogador com conta, "Sua ficha" com o mesmo título Label: a ficha ligada ao token dele (ou a primeira dele na campanha), nome em Franklin 800 17px ao lado do estado de gravação em Courier 12px (em 700 ink quando não salvou), ou, com mais de uma ficha, o select no lugar do nome; uma linha "Defesa · NEX" com os números em estêncil 16px; os mesmos vitais da ficha do agente (estêncil 40px, quatro botões −5 −1 +1 +5) e um botão "Ficha completa" cheio de ink, 38px, Label 12px. Ele abre a ficha inteira num `<dialog>` modal de tela cheia sobre board-edge, com o mesmo editor da página da ficha e um X manila de 40px fixo no canto de cima à direita; Esc ou o X voltam à mesa. A segunda janela local não tem ficha. Embaixo de tudo, "mesa · número e nome da cena" e o estado de conexão em Courier 13px ink-soft.
 - **Mover:** o mapa tem cursor de mira; o jogador arrasta só os próprios tokens destravados, e só quando o mestre libera.
+- **Tela cheia:** um botão quadrado de 36px no canto de cima à direita, desk-deep a 88% com ícone manila-muted a 70% (inteiro no hover), entra e sai da tela cheia; enquanto a tela está conectada, ela não apaga (wake lock).
+- **Sessão vencida:** a tela diz "Sua sessão expirou" e oferece "Entrar de novo", em vez de tentar reconectar para sempre.
 - **Reduced-motion:** o giz da régua e a orelha perdem a transição.
 
 ### Board (prancheta)
 
-SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o mapa importado (WebP de até 4096px, guardado à parte e encaixado por cobrir, conter ou esticar), grade, planta, objetos e tokens na ordem das camadas, escuridão (a 60% para o mestre, inteira para os jogadores), marcas de cera (filtro de deslocamento), névoa, tokens ocultos e, por cima, o rascunho do gesto em andamento (traço, área, porta ou medida, que mostra "N quadros · M m" em giz com contorno de legibilidade no meio da linha, em tamanho constante na tela). Arrastar um token ou objeto move só o nó do SVG e grava uma vez ao soltar, na grade; se ele estiver selecionado, a seleção inteira vai junto. Arrastar o mapa vazio com Selecionar desenha a caixa de seleção (tracejado de giz; Shift soma); o botão do meio, o direito, Espaço ou a ferramenta de mover movem a vista; soltar uma imagem no mapa troca o mapa da cena; a roda aproxima em volta do cursor. Com a memória de exploração ligada, o que já foi revelado e voltou a ser coberto aparece em penumbra (a névoa a 42%), não em escuro total. Objetos: a imagem esticada na caixa, com contorno tracejado quando ocultos. Tokens: com imagem, a imagem recortada pela moldura (círculo, quadrado ou sem) com anel na cor do token; sem imagem, disco tokenFill com anel e iniciais na cor do token, número em estêncil com contorno de legibilidade, barra de PV na cor do token. Oculto: anel tracejado e opacidade 0.8.
+SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o mapa importado (WebP de até 4096px, guardado à parte e encaixado por cobrir, conter ou esticar), grade, planta, objetos e tokens na ordem das camadas, escuridão (a 60% para o mestre, inteira para os jogadores), marcas de cera (filtro de deslocamento), névoa, tokens ocultos e, por cima, o rascunho do gesto em andamento (traço, área, porta ou medida, que mostra "N quadros · M m" em giz com contorno de legibilidade no meio da linha, em tamanho constante na tela). Arrastar um token ou objeto move só o nó do SVG e grava uma vez ao soltar, na grade; se ele estiver selecionado, a seleção inteira vai junto. Arrastar o mapa vazio com Selecionar desenha a caixa de seleção (tracejado de giz; Shift soma); o botão do meio, o direito, Espaço ou a ferramenta de mover movem a vista; soltar uma imagem no mapa troca o mapa da cena; a roda aproxima em volta do cursor; no toque, a pinça com dois dedos aproxima e move a vista (`touch-action: none` na prancheta). No canto de baixo à esquerda, a bandeja de zoom no material da Tool Rail: −, a porcentagem em Courier 700 12px, + e "Enquadrar o mapa" (some abaixo de 760px). Com a memória de exploração ligada, o que já foi revelado e voltou a ser coberto aparece em penumbra (a névoa a 42%), não em escuro total. Objetos: a imagem esticada na caixa, com contorno tracejado quando ocultos. Tokens: com imagem, a imagem recortada pela moldura (círculo, quadrado ou sem) com anel na cor do token; sem imagem, disco tokenFill com anel e iniciais na cor do token, número em estêncil com contorno de legibilidade, barra de PV na cor do token. Oculto: anel tracejado e opacidade 0.8.
 
 ### Named Rules
 
@@ -739,6 +796,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Do** marcar elemento só com a cor de `elementColor` (bolinha, anel do retrato, rótulo do ritual).
 - **Do** mostrar rolagens fora do editor com `RollReadout` (faixa de tinta, total em estêncil, dado que contou invertido).
 - **Do** usar `PaperControls` para os controles sobre o papel, dentro e fora do editor.
+- **Do** montar telas com os componentes reutilizáveis (`PageHeader`, `SplitView`, `IndexList`, `Notice`, `EmptyState`, `TextButton`, `IconButton`, `NumberField`, `Stepper`) em vez de copiar o estilo para o módulo da tela.
 - **Do** marcar com `handle: { wide: true }` as rotas de trabalho que precisam da coluna de 1440px.
 - **Do** mostrar "—" em campo opcional vazio da ficha, nunca um 0 inventado.
 - **Do** deixar o estado de gravação quieto (tracejado) quando está tudo salvo, e torná-lo botão só quando há uma ação a tomar.

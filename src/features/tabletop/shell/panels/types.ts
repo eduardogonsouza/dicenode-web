@@ -2,4 +2,5 @@ import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tablet
 
 export type EditDocument = (
   build: (document: TabletopDocument) => ReversibleDocumentCommand | null,
+  undoNotice?: string,
 ) => void;

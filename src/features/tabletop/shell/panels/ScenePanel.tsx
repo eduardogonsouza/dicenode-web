@@ -2,10 +2,9 @@ import { useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { IMAGE_ACCEPT, readMapFile } from "@/features/tabletop/editor/imageFiles";
 import { patchScene, patchSceneSection } from "@/features/tabletop/model/operations";
-import { deleteScene, duplicateScene, moveScene } from "@/features/tabletop/model/scenes";
+import { duplicateScene, moveScene } from "@/features/tabletop/model/scenes";
 import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import {
-  ActionLink,
   Choice,
   ColorRow,
   NumberInput,
@@ -15,11 +14,13 @@ import {
 } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { TextButton } from "@/components/TextButton";
 
 interface ScenePanelProps {
   document: TabletopDocument;
   scene: TabletopScene;
   edit: EditDocument;
+  onDelete: () => void;
 }
 
 const FITS = [
@@ -30,7 +31,7 @@ const FITS = [
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-export function ScenePanel({ document, scene, edit }: ScenePanelProps) {
+export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,27 +66,24 @@ export function ScenePanel({ document, scene, edit }: ScenePanelProps) {
           onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
         />
         <div className={styles.actions}>
-          <ActionLink onClick={() => edit((current) => duplicateScene(current, scene.id))}>
+          <TextButton onClick={() => edit((current) => duplicateScene(current, scene.id))}>
             Duplicar
-          </ActionLink>
-          <ActionLink
+          </TextButton>
+          <TextButton
             disabled={index === 0}
             onClick={() => edit((current) => moveScene(current, scene.id, -1))}
           >
             Mover para trás
-          </ActionLink>
-          <ActionLink
+          </TextButton>
+          <TextButton
             disabled={index === document.scenes.length - 1}
             onClick={() => edit((current) => moveScene(current, scene.id, 1))}
           >
             Mover para frente
-          </ActionLink>
-          <ActionLink
-            disabled={document.scenes.length === 1}
-            onClick={() => edit((current) => deleteScene(current, scene.id))}
-          >
+          </TextButton>
+          <TextButton disabled={document.scenes.length === 1} onClick={onDelete}>
             Apagar cena
-          </ActionLink>
+          </TextButton>
         </div>
 
         <section className={styles.section} aria-label="Mapa">
@@ -94,19 +92,19 @@ export function ScenePanel({ document, scene, edit }: ScenePanelProps) {
             <img className={styles.thumb} src={scene.background.imageDataUrl} alt="" />
           )}
           <div className={styles.actions}>
-            <ActionLink onClick={() => fileRef.current?.click()} disabled={loading}>
+            <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
               {loading
                 ? "Abrindo a imagem…"
                 : scene.background.imageDataUrl
                   ? "Trocar o mapa"
                   : "Escolher imagem"}
-            </ActionLink>
+            </TextButton>
             {scene.background.imageDataUrl && (
-              <ActionLink
+              <TextButton
                 onClick={() => section("background", { imageDataUrl: null, imageName: null })}
               >
                 Tirar o mapa
-              </ActionLink>
+              </TextButton>
             )}
           </div>
           {mapError && (
@@ -191,9 +189,9 @@ export function ScenePanel({ document, scene, edit }: ScenePanelProps) {
             onChange={(exploration) => section("fog", { exploration })}
           />
           {scene.fog.explored.length > 0 && (
-            <ActionLink onClick={() => section("fog", { explored: [] })}>
+            <TextButton onClick={() => section("fog", { explored: [] })}>
               Esquecer o explorado
-            </ActionLink>
+            </TextButton>
           )}
         </section>
 

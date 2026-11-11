@@ -130,3 +130,22 @@ describe("normalizeTabletopDocument", () => {
     expect(normalizeTabletopDocument(JSON.parse(JSON.stringify(once)))).toEqual(once);
   });
 });
+
+describe("marcas de ícone", () => {
+  it("mantêm a marca sem item na biblioteca e descartam ícone com nome inválido", () => {
+    const document = normalizeTabletopDocument({
+      scenes: [
+        {
+          id: "s",
+          objects: [
+            { id: "marca", libraryId: "stamp", icon: "skull", color: "#e06a52" },
+            { id: "falso", libraryId: "stamp", icon: "<script>" },
+          ],
+        },
+      ],
+    });
+    const objects = activeScene(document).objects;
+    expect(objects.map((object) => object.id)).toEqual(["marca"]);
+    expect(objects[0]).toMatchObject({ icon: "skull", color: "#e06a52" });
+  });
+});

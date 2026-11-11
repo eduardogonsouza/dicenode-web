@@ -59,9 +59,9 @@ test("the wizard builds an agent from the catalog and opens the sheet", async ({
   });
   await page.goto("/fichas/nova");
 
-  await page.getByRole("radio", { name: "Militar" }).click();
+  await page.getByRole("button", { name: "Militar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
-  await page.getByRole("radio", { name: "Combatente" }).click();
+  await page.getByRole("button", { name: "Combatente" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
 
   for (const attribute of ["Agilidade", "Força", "Vigor", "Presença"]) {

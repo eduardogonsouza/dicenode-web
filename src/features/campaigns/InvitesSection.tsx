@@ -9,6 +9,7 @@ import { createInvite, revokeInvite } from "./api";
 import { queryKeys, useAction, useInvites } from "./queries";
 import sheet from "@/styles/sheet.module.css";
 import styles from "./Campaigns.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 function inviteLink(token: string) {
   return `${window.location.origin}${invitePath(token)}`;
@@ -100,7 +101,7 @@ export function InvitesSection({ campaignId }: { campaignId: string }) {
               </span>
               <button
                 type="button"
-                className={sheet.textButton}
+                className={textButtonClass()}
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(invite.id)}
               >

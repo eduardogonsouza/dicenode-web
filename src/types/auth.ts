@@ -4,6 +4,7 @@ export interface AuthFormState {
   status: "idle" | "error" | "done";
   message?: string;
   email?: string;
+  displayName?: string;
   unconfirmed?: boolean;
 }
 

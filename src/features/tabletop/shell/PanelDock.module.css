@@ -34,9 +34,11 @@
   height: 20px;
 }
 
-.ear:hover {
-  color: var(--color-manila);
-  border-color: var(--color-manila-line);
+@media (hover: hover) {
+  .ear:hover {
+    color: var(--color-manila);
+    border-color: var(--color-manila-line);
+  }
 }
 
 .ear[aria-expanded="true"] {
@@ -56,6 +58,7 @@
   gap: 10px;
   width: var(--dock-card-width);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   scrollbar-width: none;
   pointer-events: none;
 }

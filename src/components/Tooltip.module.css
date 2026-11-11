@@ -4,7 +4,7 @@
   letter-spacing: 0.06em;
   color: var(--color-ink);
   background: var(--color-paper);
-  box-shadow: 0 6px 18px #00000080;
+  box-shadow: var(--shadow-tooltip);
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--duration-state) var(--ease-out),

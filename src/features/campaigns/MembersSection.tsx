@@ -5,6 +5,7 @@ import type { CampaignMember, MemberRole } from "@/types/campaigns";
 import { removeMember, updateMemberRole } from "./api";
 import { queryKeys, useAction } from "./queries";
 import sheet from "@/styles/sheet.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface MembersSectionProps {
   campaignId: string;
@@ -69,7 +70,7 @@ export function MembersSection({ campaignId, members, myId, isMaster }: MembersS
                   </select>
                   <button
                     type="button"
-                    className={sheet.textButton}
+                    className={textButtonClass()}
                     onClick={() => setRemoving(member)}
                   >
                     Remover

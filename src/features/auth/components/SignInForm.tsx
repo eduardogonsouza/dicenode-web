@@ -9,6 +9,7 @@ import { FormMessage } from "./FormMessage";
 import { OAuthButtons } from "./OAuthButtons";
 import { ResendVerification } from "./ResendVerification";
 import styles from "./forms.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -55,7 +56,7 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
         <Button type="submit" tone="ink" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}
         </Button>
-        <Link to="/auth/esqueci" className={styles.link}>
+        <Link to="/auth/esqueci" className={textButtonClass()}>
           Esqueci a senha
         </Link>
       </form>
@@ -63,7 +64,7 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
       <OAuthButtons returnTo={returnTo} />
       <p className={styles.text}>
         Ainda não tem conta?{" "}
-        <Link to="/auth/cadastro" className={styles.link}>
+        <Link to="/auth/cadastro" className={textButtonClass()}>
           Criar conta
         </Link>
       </p>

@@ -1,5 +1,6 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import type { EntityRef, ObjectEntity, Point } from "@/types/tabletop";
+import { IconGlyph } from "@/features/tabletop/stamps/IconGlyph";
 import { canvasTheme } from "./canvasTheme";
 import type { SelectEntity } from "./TokenMark";
 import styles from "./Stage.module.css";
@@ -56,7 +57,13 @@ export const ObjectMark = memo(function ObjectMark({
     >
       {interactive && <rect className={styles.focusRing} {...box} />}
       <g transform={`scale(${object.mirrorX ? -1 : 1} ${object.mirrorY ? -1 : 1})`}>
-        {image ? (
+        {object.icon ? (
+          <>
+            <rect {...box} fill="transparent" />
+            <IconGlyph name={object.icon} {...box} className={styles.stampOutline} />
+            <IconGlyph name={object.icon} {...box} style={{ color: object.color }} />
+          </>
+        ) : image ? (
           <image href={image} {...box} preserveAspectRatio="none" />
         ) : (
           <rect

@@ -54,7 +54,7 @@
 }
 
 .figure dt {
-  font: 700 10px/1.4 var(--font-type);
+  font: 700 11px/1.4 var(--font-type);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-ink-soft);
@@ -123,8 +123,10 @@
   border-bottom: 1px solid var(--color-paper-rule);
 }
 
-.skills button:hover {
-  background: var(--color-paper-field);
+@media (hover: hover) {
+  .skills button:hover {
+    background: var(--color-paper-field);
+  }
 }
 
 .skills svg {
@@ -142,22 +144,7 @@
   white-space: pre-line;
 }
 
-.link {
-  justify-self: start;
-  font: 700 12px/26px var(--font-type);
-  letter-spacing: 0.04em;
-  color: var(--color-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.link:hover {
-  color: var(--color-ink-hover);
-  text-decoration-thickness: 2px;
-}
-
-.skills button:focus-visible,
-.link:focus-visible {
+.skills button:focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }

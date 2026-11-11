@@ -16,6 +16,11 @@ import { narrowFraming } from "./framing";
 import { HandSheet } from "./HandSheet";
 import { useLiveReceiver } from "./useLiveReceiver";
 import styles from "./PlayerScreen.module.css";
+import { PageTitle } from "@/components/PageTitle";
+import { Link, useLocation } from "react-router";
+import { textButtonClass } from "@/components/TextButton";
+import { useWakeLock } from "@/lib/useWakeLock";
+import { FullscreenButton } from "./FullscreenButton";
 
 interface PlayerScreenProps {
   target: LiveTarget;
@@ -41,6 +46,7 @@ const EMPTY_SCENE = parseScene({ id: "aguardando", name: "" });
 const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   connecting: "Conectando à mesa…",
   offline: "Sem conexão com a mesa. Tentando de novo.",
+  unauthorized: "Sua sessão expirou. Entre de novo para ver a mesa.",
 };
 
 function framingOf(view: LiveView, scene: TabletopScene, userId: string | null, aspect: number) {
@@ -230,6 +236,8 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
   const { view, status, point, requestMove } = useLiveReceiver(target, identity);
   const [expanded, setExpanded] = useState(false);
+  const location = useLocation();
+  useWakeLock(status === "online" || status === "local");
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [aspect, setAspect] = useState(0);
   const stageRef = useCallback((node: HTMLDivElement | null) => {
@@ -257,6 +265,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   if (!view || !scene) {
     return (
       <main className={styles.screen} data-waiting>
+        <PageTitle title="Tela dos jogadores" />
         <SceneCanvas
           className={styles.waitingBoard}
           scene={EMPTY_SCENE}
@@ -267,6 +276,11 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
         <div className={styles.waiting} role="status">
           <h1>Aguardando a mesa</h1>
           <p>{STATUS_TEXT[status] ?? "Quando o mestre abrir a mesa, a cena aparece aqui."}</p>
+          {status === "unauthorized" && (
+            <Link to="/" state={{ from: location.pathname }} className={textButtonClass("manila")}>
+              Entrar de novo
+            </Link>
+          )}
         </div>
       </main>
     );
@@ -328,6 +342,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
 
   return (
     <main className={styles.screen} data-expanded={expanded || undefined}>
+      <PageTitle title="Tela dos jogadores" />
       <div ref={stageRef} className={styles.stage}>
         <SceneCanvas
           ref={svgRef}
@@ -343,11 +358,24 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
           onPointerCancel={end}
           onPointerLeave={() => point(null)}
         />
+        <FullscreenButton />
         <p className={styles.sceneTag}>
           <span className={styles.number}>{view.sceneNumber}</span>
           {scene.name}
         </p>
-        {status === "offline" && <p className={styles.offline}>{STATUS_TEXT.offline}</p>}
+        {status === "offline" && (
+          <p className={styles.offline} role="status">
+            {STATUS_TEXT.offline}
+          </p>
+        )}
+        {status === "unauthorized" && (
+          <p className={styles.offline} role="alert">
+            {STATUS_TEXT.unauthorized}{" "}
+            <Link to="/" state={{ from: location.pathname }} className={textButtonClass()}>
+              Entrar de novo
+            </Link>
+          </p>
+        )}
         {!expanded && ear}
       </div>
       {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}

@@ -6,6 +6,7 @@ import { FormMessage } from "@/features/auth/components/FormMessage";
 import styles from "@/features/auth/components/forms.module.css";
 import { describeAuthError } from "@/features/auth/errors";
 import { returnPathAfterSignIn } from "@/features/auth/returnPath";
+import { textButtonClass } from "@/components/TextButton";
 
 const MISSING_TOKEN = "Este link está incompleto. Abra de novo o link do e-mail.";
 
@@ -37,7 +38,7 @@ export function VerifyEmailPage() {
           <p className={styles.text}>
             Para receber um link novo, tente entrar com o seu e-mail e senha.
           </p>
-          <Link to="/" className={styles.link}>
+          <Link to="/" className={textButtonClass()}>
             Ir para a entrada
           </Link>
         </div>

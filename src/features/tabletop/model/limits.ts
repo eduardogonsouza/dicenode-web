@@ -15,6 +15,7 @@ export const MAX_DOORS = 100;
 export const MAX_TOKEN_IMAGE_VARIANTS = 9;
 export const MAX_TOKEN_CONDITIONS = 20;
 export const MAX_TOKEN_HP = 99_999;
+export const MAX_TOKEN_SIZE = 600;
 export const MAX_INITIATIVE_COMBATANTS = 200;
 export const MAX_INITIATIVE_CONDITIONS = 20;
 export const MAX_INITIATIVE_ROUND = 9_999;

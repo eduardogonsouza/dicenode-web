@@ -38,29 +38,6 @@
   gap: 8px 18px;
 }
 
-.textButton {
-  padding: 0;
-  font: 700 13px/26px var(--font-type);
-  color: var(--color-ink);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.textButton:hover {
-  text-decoration-thickness: 2px;
-}
-
-.textButton:focus-visible {
-  outline-color: var(--color-ink);
-}
-
-.textButton:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
 .list {
   margin: 0;
   padding: 0;
@@ -106,18 +83,10 @@
 }
 
 .select {
+  composes: paperField from "./field.module.css";
   min-height: var(--control-height, 32px);
   padding: 0 8px;
   font: 700 13px/1 var(--font-type);
-  color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
-  border-bottom: 2px solid var(--color-ink);
-  border-radius: 0;
-}
-
-.select:focus-visible {
-  outline-color: var(--color-ink);
 }
 
 .stack,
@@ -132,22 +101,6 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 13px;
-}
-
-.notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  font: 400 14px/1.5 var(--font-type);
-  color: var(--color-manila-text);
-  border: 1px dashed var(--color-manila-line);
-}
-
-.notice p {
-  margin: 0;
 }
 
 @media (max-width: 760px) {

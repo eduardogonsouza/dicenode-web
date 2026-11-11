@@ -1,5 +1,26 @@
 .shell {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
+}
+
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 10px 14px;
+  font: 700 12px/1 var(--font-type);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-manila);
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: none;
+  outline-color: var(--color-paper);
 }
 
 .bar {
@@ -9,9 +30,9 @@
   display: flex;
   align-items: center;
   gap: 36px;
-  height: 60px;
+  height: var(--shell-bar);
   padding: 0 24px;
-  background: color-mix(in srgb, var(--color-desk) 94%, transparent);
+  background: var(--color-desk);
   border-bottom: 1px solid var(--color-desk-line);
 }
 
@@ -43,8 +64,10 @@
     border-color var(--duration-state) var(--ease-out);
 }
 
-.navLink:hover {
-  color: var(--color-manila);
+@media (hover: hover) {
+  .navLink:hover {
+    color: var(--color-manila);
+  }
 }
 
 .navLink[aria-current="page"] {
@@ -74,14 +97,27 @@
 }
 
 .main {
+  flex: 1;
+  width: 100%;
   max-width: 1040px;
   margin: 0 auto;
   padding: 40px 24px 96px;
 }
 
+.main:focus {
+  outline: none;
+}
+
 .main[data-wide] {
+  display: flex;
+  flex-direction: column;
   max-width: 1440px;
   padding-top: 28px;
+  padding-bottom: 24px;
+}
+
+.main[data-wide] > :last-child {
+  flex: 1 0 auto;
 }
 
 @media (max-width: 760px) {
@@ -103,6 +139,8 @@
   .nav {
     order: 3;
     flex-basis: 100%;
+    padding-right: 32px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
   }
 
   .navLink {
@@ -111,5 +149,9 @@
 
   .main {
     padding: 28px 16px 72px;
+  }
+
+  .main[data-wide] {
+    padding-bottom: 24px;
   }
 }

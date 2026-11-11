@@ -3,6 +3,7 @@ import { resendVerification } from "@/features/auth/api";
 import { describeAuthError } from "@/features/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import styles from "./forms.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 async function resend(_: AuthFormState, email: string): Promise<AuthFormState> {
   try {
@@ -23,7 +24,7 @@ export function ResendVerification({ email }: { email: string }) {
     <p className={styles.text}>
       <button
         type="button"
-        className={styles.textButton}
+        className={textButtonClass()}
         disabled={pending}
         onClick={() => startTransition(() => send(email))}
       >

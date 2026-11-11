@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { IconX } from "@tabler/icons-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { inputClass } from "@/components/PaperControls";
 import { CharacterSheet, SAVE_LABELS } from "@/features/characters/CharacterSheet";
@@ -13,6 +13,7 @@ import { describeError } from "@/lib/api/describeError";
 import type { CharacterRecord } from "@/types/characters";
 import type { OrdemCatalog } from "@/types/ordem";
 import styles from "./HandSheet.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
@@ -101,7 +102,7 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         <span data-state={state}>{SAVE_LABELS[state]}</span>
       </p>
       {state === "conflict" && (
-        <button type="button" className={styles.link} onClick={onReload}>
+        <button type="button" className={textButtonClass()} onClick={onReload}>
           Abrir a versão mais nova
         </button>
       )}
@@ -145,7 +146,7 @@ function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
         aria-label="Fechar a ficha e voltar à mesa"
         onClick={onClose}
       >
-        <X aria-hidden="true" />
+        <IconX aria-hidden="true" />
       </button>
       <CharacterSheet sheet={sheet} onReload={onReload} />
     </dialog>

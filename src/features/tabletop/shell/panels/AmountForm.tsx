@@ -21,6 +21,7 @@ export function AmountForm({ onApply }: AmountFormProps) {
       <input
         name="amount"
         type="number"
+        inputMode="numeric"
         aria-label="Quantos pontos"
         className={inputClass}
         defaultValue={1}

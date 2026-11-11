@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/features/tabletop/editor/imageFiles";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import { describeError } from "@/lib/api/describeError";
+import { plural } from "@/lib/plural";
 import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import { elementLabel } from "@/features/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
@@ -25,6 +26,7 @@ import { Portrait } from "./Portrait";
 import { uploadImage } from "./queries";
 import { entryPath } from "./CreatureWall";
 import styles from "./Archive.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface CreaturePageProps {
   entry: ArchiveEntry;
@@ -119,7 +121,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
           <div className={styles.actionsRow}>
             <button
               type="button"
-              className={styles.textButton}
+              className={textButtonClass()}
               disabled={uploading}
               onClick={() => fileRef.current?.click()}
             >
@@ -128,7 +130,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             {token.imageAssetId && (
               <button
                 type="button"
-                className={styles.textButton}
+                className={textButtonClass()}
                 onClick={() => save.mutate({ id: token.id, draft: { imageAssetId: null } })}
               >
                 Tirar retrato
@@ -144,7 +146,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             ref={fileRef}
             type="file"
             accept={IMAGE_ACCEPT}
-            className={styles.file}
+            className="visually-hidden"
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -218,7 +220,9 @@ function CreatureEditor({
 
 function metaFor(data: Record<string, unknown>, token: TokenItem | null) {
   const element = elementLabel(data.elemento);
-  const size = token ? `${Math.round((token.defaultSize / CELL) * 2) / 2} quadro(s)` : "sem token";
+  const size = token
+    ? plural(Math.round((token.defaultSize / CELL) * 2) / 2, "quadro", "quadros")
+    : "sem token";
   const vd = readNumber(data, "vd");
   return [element ?? "sem elemento", vd !== null ? `VD ${vd}` : null, size]
     .filter(Boolean)
@@ -284,9 +288,6 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
 
   return (
     <article className={styles.page} aria-label={`Página de ${entry.name}`}>
-      <Link to="/arquivo" className={styles.back}>
-        ← Mural
-      </Link>
       <div className={styles.portraitPlate}>
         <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
       </div>
@@ -321,7 +322,7 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
         {entry.creature && !entry.token && (
           <button
             type="button"
-            className={styles.textButton}
+            className={textButtonClass()}
             disabled={createToken.isPending}
             onClick={() =>
               entry.creature &&
@@ -333,7 +334,7 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
             Criar o token desta criatura
           </button>
         )}
-        <button type="button" className={styles.textButton} onClick={() => setConfirming(true)}>
+        <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
           Apagar do arquivo
         </button>
       </div>

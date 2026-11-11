@@ -2,8 +2,10 @@ import { Slider } from "@base-ui/react/slider";
 import { Switch } from "@base-ui/react/switch";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { isConfirmingEnter } from "@/lib/enterKey";
 import styles from "./PaperControls.module.css";
+import { NumberField } from "./NumberField";
 
 export const inputClass = styles.input;
 
@@ -123,22 +125,6 @@ export function Range({ label, value, min, max, step, onChange, onCommit }: Rang
   );
 }
 
-export function ActionLink({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button type="button" className={styles.action} onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  );
-}
-
 export function Row({ label, children, stack }: RowProps) {
   const id = useId();
   return (
@@ -152,7 +138,7 @@ export function Row({ label, children, stack }: RowProps) {
 }
 
 function commitOnEnter(event: KeyboardEvent<HTMLInputElement>) {
-  if (event.key === "Enter") {
+  if (isConfirmingEnter(event)) {
     event.currentTarget.blur();
   }
 }
@@ -185,25 +171,14 @@ export function NumberInput({ label, value, min, max, step = 1, onCommit }: Numb
   return (
     <Row label={label}>
       {(id) => (
-        <input
-          key={value}
+        <NumberField
           id={id}
-          type="number"
-          inputMode="decimal"
-          className={styles.input}
-          defaultValue={value}
+          className={`${styles.input} ${styles.numberInput}`}
+          value={value}
           min={min}
           max={max}
           step={step}
-          onKeyDown={commitOnEnter}
-          onBlur={(event) => {
-            const next = event.currentTarget.valueAsNumber;
-            if (Number.isFinite(next) && next !== value) {
-              onCommit(next);
-            } else {
-              event.currentTarget.value = String(value);
-            }
-          }}
+          onCommit={onCommit}
         />
       )}
     </Row>
@@ -222,24 +197,45 @@ export function SwitchRow({ label, checked, onChange }: SwitchRowProps) {
   );
 }
 
+function ColorField({ id, value, onCommit }: { id: string } & Omit<ColorRowProps, "label">) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState(value);
+  const [shown, setShown] = useState(value);
+
+  if (value !== shown) {
+    setShown(value);
+    setDraft(value);
+  }
+
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) {
+      return;
+    }
+    const commit = () => {
+      if (input.value !== value) {
+        onCommit(input.value);
+      }
+    };
+    input.addEventListener("change", commit);
+    return () => input.removeEventListener("change", commit);
+  }, [value, onCommit]);
+
+  return (
+    <input
+      ref={ref}
+      id={id}
+      type="color"
+      className={styles.color}
+      value={draft}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+    />
+  );
+}
+
 export function ColorRow({ label, value, onCommit }: ColorRowProps) {
   return (
-    <Row label={label}>
-      {(id) => (
-        <input
-          key={value}
-          id={id}
-          type="color"
-          className={styles.color}
-          defaultValue={value}
-          onBlur={(event) => {
-            if (event.currentTarget.value !== value) {
-              onCommit(event.currentTarget.value);
-            }
-          }}
-        />
-      )}
-    </Row>
+    <Row label={label}>{(id) => <ColorField id={id} value={value} onCommit={onCommit} />}</Row>
   );
 }
 

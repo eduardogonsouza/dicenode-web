@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { IconX } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -15,7 +15,6 @@ import { createId } from "@/lib/id";
 import type { ResourcePool, TokenOwner } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
-  ActionLink,
   Choice,
   ColorRow,
   NumberInput,
@@ -28,6 +27,8 @@ import {
 import { AmountForm } from "./AmountForm";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { NumberField } from "@/components/NumberField";
+import { TextButton } from "@/components/TextButton";
 
 interface TokenInspectorProps {
   scene: TabletopScene;
@@ -78,24 +79,18 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
   return (
     <div className={styles.pool}>
       {label}
-      <input
-        key={`current-${pool?.current}`}
-        type="number"
+      <NumberField
         aria-label={`${label} atual`}
         className={inputClass}
-        defaultValue={pool?.current ?? 0}
-        onBlur={(event) => commit(event.currentTarget.valueAsNumber || 0, pool?.max ?? 0)}
-        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        value={pool?.current ?? 0}
+        onCommit={(current) => commit(current, pool?.max ?? 0)}
       />
       <span>/</span>
-      <input
-        key={`max-${pool?.max}`}
-        type="number"
+      <NumberField
         aria-label={`${label} máximo`}
         className={inputClass}
-        defaultValue={pool?.max ?? 0}
-        onBlur={(event) => commit(pool?.current ?? 0, event.currentTarget.valueAsNumber || 0)}
-        onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        value={pool?.max ?? 0}
+        onCommit={(max) => commit(pool?.current ?? 0, max)}
       />
     </div>
   );
@@ -256,7 +251,7 @@ export function TokenInspector({
                       })
                     }
                   >
-                    <X aria-hidden="true" />
+                    <IconX aria-hidden="true" />
                   </button>
                 </li>
               ))}
@@ -306,13 +301,13 @@ export function TokenInspector({
             />
           )}
           <div className={styles.actions}>
-            <ActionLink onClick={() => fileRef.current?.click()}>
+            <TextButton onClick={() => fileRef.current?.click()}>
               {token.imageDataUrl ? "Trocar imagem" : "Pôr imagem"}
-            </ActionLink>
+            </TextButton>
             {token.imageDataUrl && (
-              <ActionLink onClick={() => patch({ imageDataUrl: null, variants: [] })}>
+              <TextButton onClick={() => patch({ imageDataUrl: null, variants: [] })}>
                 Tirar imagem
-              </ActionLink>
+              </TextButton>
             )}
           </div>
           {imageError && (
@@ -335,24 +330,25 @@ export function TokenInspector({
         </section>
 
         <div className={`${styles.actions} ${styles.section}`}>
-          <ActionLink
+          <TextButton
             onClick={() =>
               edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
             }
           >
             Duplicar
-          </ActionLink>
-          <ActionLink onClick={() => onAddToInitiative([token])}>Pôr na iniciativa</ActionLink>
-          <ActionLink
+          </TextButton>
+          <TextButton onClick={() => onAddToInitiative([token])}>Pôr na iniciativa</TextButton>
+          <TextButton
             onClick={() => {
-              edit((document) =>
-                removeEntities(document, scene.id, [{ kind: "token", id: token.id }]),
+              edit(
+                (document) => removeEntities(document, scene.id, [{ kind: "token", id: token.id }]),
+                `${token.name} apagado.`,
               );
               onDeselect();
             }}
           >
             Apagar
-          </ActionLink>
+          </TextButton>
         </div>
       </div>
     </PaperCard>

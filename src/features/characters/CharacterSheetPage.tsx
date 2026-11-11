@@ -10,6 +10,9 @@ import { CharacterSheet } from "./CharacterSheet";
 import { characterKeys } from "./queries";
 import { useCharacterSheet, useSheetSource } from "./useCharacterSheet";
 import styles from "./Characters.module.css";
+import { textButtonClass } from "@/components/TextButton";
+import { Notice } from "@/components/Notice";
+import { PageTitle } from "@/components/PageTitle";
 
 interface SheetEditorProps {
   record: CharacterRecord;
@@ -25,12 +28,17 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
 
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
+      <PageTitle title={sheet.header.name} />
       <div className={styles.sheetFoot}>
-        <Link to="/fichas" className={styles.textButton}>
+        <Link to="/fichas" className={textButtonClass("manila")}>
           ← Todas as fichas
         </Link>
         {!sheet.locked && (
-          <button type="button" className={styles.textButton} onClick={() => setDeleting(true)}>
+          <button
+            type="button"
+            className={textButtonClass("manila")}
+            onClick={() => setDeleting(true)}
+          >
             Mandar para a lixeira
           </button>
         )}
@@ -59,13 +67,21 @@ export function CharacterSheetPage() {
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
 
   if (character.isPending || catalogPending) {
-    return <p className={styles.notice}>Abrindo a ficha…</p>;
+    return <Notice tone="status">Abrindo a ficha…</Notice>;
   }
   if (character.isError) {
     return (
-      <p className={styles.notice} role="alert">
-        {describeError(character.error)} <Link to="/fichas">Voltar às fichas</Link>
-      </p>
+      <Notice
+        tone="alert"
+        onRetry={() => void character.refetch()}
+        actions={
+          <Link to="/fichas" className={textButtonClass("manila")}>
+            Voltar às fichas
+          </Link>
+        }
+      >
+        {describeError(character.error)}
+      </Notice>
     );
   }
   return <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />;

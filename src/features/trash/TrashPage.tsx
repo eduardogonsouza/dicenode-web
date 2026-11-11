@@ -15,12 +15,14 @@ import {
 } from "@/features/campaigns/queries";
 import { deleteCharacter, restoreCharacter } from "@/features/characters/api";
 import { characterKeys, useTrashedCharacters } from "@/features/characters/queries";
-import { PageHeader } from "@/features/shell/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { formatDate } from "@/lib/format";
 import sheet from "@/styles/sheet.module.css";
 import type { TrashedItem } from "@/types/campaigns";
 import styles from "./TrashPage.module.css";
+import { TextButton } from "@/components/TextButton";
+import { toast } from "sonner";
 
 interface TrashSectionProps<T extends TrashedItem> {
   title: string;
@@ -46,14 +48,20 @@ function TrashSection<T extends TrashedItem>({
   const [destroying, setDestroying] = useState<T | null>(null);
   const restoreAction = useAction(restore, invalidates);
   const destroyAction = useAction(destroy, invalidates);
+  const restoring = (id: string) => restoreAction.isPending && restoreAction.variables === id;
 
   return (
     <section aria-label={title}>
       <h2 className={sheet.sectionTitle}>{title}</h2>
-      {query.isPending && <p className={sheet.muted}>Abrindo a lixeira…</p>}
+      {query.isPending && (
+        <p className={sheet.muted} role="status">
+          Abrindo a lixeira…
+        </p>
+      )}
       {query.isError && (
         <p className={sheet.error} role="alert">
-          {describeError(query.error)}
+          {describeError(query.error)}{" "}
+          <TextButton onClick={() => void query.refetch()}>Tentar de novo</TextButton>
         </p>
       )}
       {query.data?.length === 0 && <p className={sheet.muted}>{emptyText}</p>}
@@ -71,21 +79,17 @@ function TrashSection<T extends TrashedItem>({
                 )}
               </span>
               <span className={sheet.inlineActions}>
-                <button
-                  type="button"
-                  className={sheet.textButton}
-                  disabled={restoreAction.isPending}
-                  onClick={() => restoreAction.mutate(item.id)}
+                <TextButton
+                  disabled={restoring(item.id)}
+                  onClick={() =>
+                    restoreAction.mutate(item.id, {
+                      onSuccess: () => toast(`${item.name} voltou da lixeira.`),
+                    })
+                  }
                 >
-                  Restaurar
-                </button>
-                <button
-                  type="button"
-                  className={sheet.textButton}
-                  onClick={() => setDestroying(item)}
-                >
-                  Excluir de vez
-                </button>
+                  {restoring(item.id) ? "Restaurando…" : "Restaurar"}
+                </TextButton>
+                <TextButton onClick={() => setDestroying(item)}>Excluir de vez</TextButton>
               </span>
             </li>
           ))}

@@ -1,11 +1,11 @@
-import { Dices, Minus, Plus, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { IconDice5, IconPlus, IconX } from "@tabler/icons-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Choice } from "@/components/PaperControls";
 import { newAttack } from "@/features/bestiary/attacks";
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
 import { searchBy } from "@/lib/search";
-import type { CharacterData, CharacterVitals } from "@/types/character";
+import type { CharacterData, CharacterVitals, InventoryItem } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
 import {
@@ -25,6 +25,10 @@ import {
   VITALS,
 } from "./sheet";
 import styles from "./Characters.module.css";
+import { textButtonClass } from "@/components/TextButton";
+import { NumberField } from "@/components/NumberField";
+import { Stepper } from "@/components/Stepper";
+import { IconButton } from "@/components/IconButton";
 
 export interface CardProps {
   data: CharacterData;
@@ -73,7 +77,14 @@ export function VitalMeters({ data, max, onChange }: VitalProps) {
               className={styles.vitalValue}
               aria-label={`${vital?.name}: ${current}${limit ? ` de ${limit}` : ""}`}
             >
-              {current}
+              <NumberField
+                className={styles.vitalInput}
+                aria-label={`${vital?.name} atual`}
+                value={current}
+                min={0}
+                max={limit ?? undefined}
+                onCommit={(next) => onChange(adjustVital(data, key, next - current, limit))}
+              />
               {limit !== null && <small>/{limit}</small>}
             </span>
             <span className={styles.vitalButtons}>
@@ -122,27 +133,16 @@ export function AttributesCard({ data, onChange }: CardProps) {
           <div key={attribute.key} className={styles.sheetAttribute}>
             <span className={styles.attributeShort}>{attribute.short}</span>
             <span className={styles.attributeValue}>{data.attributes[attribute.key]}</span>
-            <span className={styles.stepper}>
-              <button
-                type="button"
-                aria-label={`Baixar ${attribute.label}`}
-                disabled={data.attributes[attribute.key] <= 0}
-                onClick={() =>
-                  onChange(setAttribute(data, attribute.key, data.attributes[attribute.key] - 1))
-                }
-              >
-                <Minus aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Subir ${attribute.label}`}
-                onClick={() =>
-                  onChange(setAttribute(data, attribute.key, data.attributes[attribute.key] + 1))
-                }
-              >
-                <Plus aria-hidden="true" />
-              </button>
-            </span>
+            <Stepper
+              label={attribute.label}
+              canLower={data.attributes[attribute.key] > 0}
+              onLower={() =>
+                onChange(setAttribute(data, attribute.key, data.attributes[attribute.key] - 1))
+              }
+              onRaise={() =>
+                onChange(setAttribute(data, attribute.key, data.attributes[attribute.key] + 1))
+              }
+            />
           </div>
         ))}
       </div>
@@ -170,12 +170,12 @@ export function AttacksCard({ data, onChange, onRoll }: RollingProps) {
               value={attack.name}
               onChange={(event) => change(index, { name: event.currentTarget.value })}
             />
-            <input
+            <NumberField
               className={styles.field}
-              type="number"
+              live
               aria-label={`Bônus de ${attack.name || "ataque"}`}
               value={attack.bonus}
-              onChange={(event) => change(index, { bonus: event.currentTarget.valueAsNumber || 0 })}
+              onCommit={(bonus) => change(index, { bonus })}
             />
             <input
               className={styles.field}
@@ -200,26 +200,24 @@ export function AttacksCard({ data, onChange, onRoll }: RollingProps) {
               >
                 Dano
               </button>
-              <button
-                type="button"
-                className={styles.icon}
-                aria-label={`Tirar ${attack.name || "ataque"}`}
+              <IconButton
+                label={`Tirar ${attack.name || "ataque"}`}
                 onClick={() =>
                   onChange({ ...data, attacks: data.attacks.filter((_, at) => at !== index) })
                 }
               >
-                <X aria-hidden="true" />
-              </button>
+                <IconX aria-hidden="true" />
+              </IconButton>
             </span>
           </div>
         );
       })}
       <button
         type="button"
-        className={styles.textButton}
+        className={textButtonClass()}
         onClick={() => onChange({ ...data, attacks: [...data.attacks, newAttack()] })}
       >
-        <Plus aria-hidden="true" /> Pôr ataque
+        <IconPlus aria-hidden="true" /> Pôr ataque
       </button>
     </Card>
   );
@@ -253,7 +251,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                 className={styles.skillName}
                 onClick={() => onRoll(skillTest(data, skill))}
               >
-                <Dices aria-hidden="true" />
+                <IconDice5 aria-hidden="true" />
                 {skill.label}
                 <small>{skill.attribute}</small>
               </button>
@@ -271,14 +269,12 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                   </option>
                 ))}
               </select>
-              <input
-                type="number"
+              <NumberField
                 className={styles.bonus}
+                live
                 aria-label={`Outros bônus em ${skill.label}`}
                 value={entry.other}
-                onChange={(event) =>
-                  onChange(setSkillBonus(data, skill.key, event.currentTarget.valueAsNumber || 0))
-                }
+                onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
               />
               <span className={styles.skillTotal}>{total >= 0 ? `+${total}` : total}</span>
             </li>
@@ -312,16 +308,14 @@ export function PowersCard({ data, catalog, onChange }: CardProps & { catalog: O
               <b>{power.label}</b>
               <p>{catalog.findPower(power.id)?.description}</p>
             </div>
-            <button
-              type="button"
-              className={styles.icon}
-              aria-label={`Tirar ${power.label}`}
+            <IconButton
+              label={`Tirar ${power.label}`}
               onClick={() =>
                 onChange({ ...data, powers: data.powers.filter((entry) => entry.id !== power.id) })
               }
             >
-              <X aria-hidden="true" />
-            </button>
+              <IconX aria-hidden="true" />
+            </IconButton>
           </li>
         ))}
       </ul>
@@ -366,15 +360,16 @@ export function RitualsCard({ data, onChange }: CardProps) {
               <div>
                 <b>{label}</b>
                 {element && (
-                  <span className={styles.element} style={{ color: element.color }}>
+                  <span
+                    className={styles.element}
+                    style={{ "--element": element.color } as CSSProperties}
+                  >
                     {element.label}
                   </span>
                 )}
               </div>
-              <button
-                type="button"
-                className={styles.icon}
-                aria-label={`Esquecer ${label}`}
+              <IconButton
+                label={`Esquecer ${label}`}
                 onClick={() =>
                   onChange({
                     ...data,
@@ -382,8 +377,8 @@ export function RitualsCard({ data, onChange }: CardProps) {
                   })
                 }
               >
-                <X aria-hidden="true" />
-              </button>
+                <IconX aria-hidden="true" />
+              </IconButton>
             </li>
           );
         })}
@@ -439,43 +434,29 @@ export function InventoryCard({ data, onChange }: CardProps) {
   const limit = carryLimit(data);
   const setItems = (items: CharacterData["inventory"]["items"]) =>
     onChange({ ...data, inventory: { ...inventory, items } });
+  const changeItem = (index: number, patch: Partial<InventoryItem>) =>
+    setItems(inventory.items.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
   return (
     <Card title="Inventário">
       <div className={styles.funds}>
         <label>
           Crédito
-          <input
-            type="number"
+          <NumberField
             className={styles.field}
+            live
             value={inventory.credit}
             min={0}
-            onChange={(event) =>
-              onChange({
-                ...data,
-                inventory: {
-                  ...inventory,
-                  credit: Math.max(0, event.currentTarget.valueAsNumber || 0),
-                },
-              })
-            }
+            onCommit={(credit) => onChange({ ...data, inventory: { ...inventory, credit } })}
           />
         </label>
         <label>
           Prestígio
-          <input
-            type="number"
+          <NumberField
             className={styles.field}
+            live
             value={inventory.prestige}
             min={0}
-            onChange={(event) =>
-              onChange({
-                ...data,
-                inventory: {
-                  ...inventory,
-                  prestige: Math.max(0, event.currentTarget.valueAsNumber || 0),
-                },
-              })
-            }
+            onCommit={(prestige) => onChange({ ...data, inventory: { ...inventory, prestige } })}
           />
         </label>
         <span className={styles.load} data-over={load > limit || undefined}>
@@ -489,54 +470,30 @@ export function InventoryCard({ data, onChange }: CardProps) {
               className={styles.field}
               aria-label={`Item ${index + 1}`}
               value={item.name}
-              onChange={(event) =>
-                setItems(
-                  inventory.items.map((entry, at) =>
-                    at === index ? { ...entry, name: event.currentTarget.value } : entry,
-                  ),
-                )
-              }
+              onChange={(event) => changeItem(index, { name: event.currentTarget.value })}
             />
-            <input
-              type="number"
+            <NumberField
               className={styles.field}
+              live
               aria-label={`Espaços de ${item.name}`}
               value={item.slots}
               min={0}
-              onChange={(event) =>
-                setItems(
-                  inventory.items.map((entry, at) =>
-                    at === index
-                      ? { ...entry, slots: Math.max(0, event.currentTarget.valueAsNumber || 0) }
-                      : entry,
-                  ),
-                )
-              }
+              onCommit={(slots) => changeItem(index, { slots })}
             />
-            <input
-              type="number"
+            <NumberField
               className={styles.field}
+              live
               aria-label={`Quantidade de ${item.name}`}
               value={item.quantity}
               min={1}
-              onChange={(event) =>
-                setItems(
-                  inventory.items.map((entry, at) =>
-                    at === index
-                      ? { ...entry, quantity: Math.max(1, event.currentTarget.valueAsNumber || 1) }
-                      : entry,
-                  ),
-                )
-              }
+              onCommit={(quantity) => changeItem(index, { quantity })}
             />
-            <button
-              type="button"
-              className={styles.icon}
-              aria-label={`Tirar ${item.name}`}
+            <IconButton
+              label={`Tirar ${item.name}`}
               onClick={() => setItems(inventory.items.filter((_, at) => at !== index))}
             >
-              <X aria-hidden="true" />
-            </button>
+              <IconX aria-hidden="true" />
+            </IconButton>
           </li>
         ))}
       </ul>

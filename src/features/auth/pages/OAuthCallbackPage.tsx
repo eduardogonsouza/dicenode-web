@@ -6,6 +6,7 @@ import { FormMessage } from "@/features/auth/components/FormMessage";
 import styles from "@/features/auth/components/forms.module.css";
 import { describeAuthError, describeOAuthError } from "@/features/auth/errors";
 import { returnPathAfterSignIn } from "@/features/auth/returnPath";
+import { textButtonClass } from "@/components/TextButton";
 
 export function OAuthCallbackPage() {
   const [params] = useSearchParams();
@@ -39,7 +40,7 @@ export function OAuthCallbackPage() {
           <FormMessage tone="error">
             <p>{problem}</p>
           </FormMessage>
-          <Link to="/" className={styles.link}>
+          <Link to="/" className={textButtonClass()}>
             Voltar para a entrada
           </Link>
         </div>

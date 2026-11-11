@@ -6,8 +6,9 @@ import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { signOut } from "@/features/auth/api";
 import { FormMessage } from "@/features/auth/components/FormMessage";
+import { NewPasswordFields } from "@/features/auth/components/NewPasswordFields";
 import { describePasswordProblem } from "@/features/auth/password";
-import { PageHeader } from "@/features/shell/PageHeader";
+import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { ApiError } from "@/lib/api/http";
 import { useSession } from "@/lib/session/store";
@@ -63,12 +64,13 @@ function ProfileForm() {
   };
 
   return (
-    <form className={sheet.dialogForm} onSubmit={submit}>
+    <form className={sheet.dialogForm} onSubmit={submit} onChange={() => save.reset()}>
       <p className={sheet.muted}>Conta: {profile?.email}</p>
       <TextField
         label="Como quer ser chamado"
         name="displayName"
         autoComplete="nickname"
+        optional
         defaultValue={profile?.displayName ?? ""}
         hint="É o nome que os jogadores veem nas campanhas."
       />
@@ -126,21 +128,7 @@ function PasswordForm() {
           required
         />
       )}
-      <TextField
-        label="Senha nova"
-        name="newPassword"
-        type="password"
-        autoComplete="new-password"
-        required
-        hint="Pelo menos 12 caracteres, com letras e números."
-      />
-      <TextField
-        label="Repita a senha nova"
-        name="confirmation"
-        type="password"
-        autoComplete="new-password"
-        required
-      />
+      <NewPasswordFields name="newPassword" label="Senha nova" confirmLabel="Repita a senha nova" />
       {(problem || save.isError) && (
         <FormMessage tone="error">
           <p>{problem ?? describeError(save.error, PASSWORD_MESSAGES)}</p>
@@ -177,6 +165,7 @@ function SessionsBlock() {
         description="Você vai precisar entrar de novo em cada aparelho."
         confirmLabel="Sair de todos"
         pending={signOutAll.isPending}
+        error={signOutAll.isError ? describeError(signOutAll.error) : null}
         onConfirm={() => signOutAll.mutate()}
       />
     </div>
@@ -240,7 +229,7 @@ function DeleteAccountBlock() {
 
 export function SettingsPage() {
   return (
-    <>
+    <div className={styles.page}>
       <PageHeader title="Configurações" />
       <div className={`${sheet.paper} ${styles.sheet}`}>
         <SettingsSection title="Perfil">
@@ -256,6 +245,6 @@ export function SettingsPage() {
           <DeleteAccountBlock />
         </SettingsSection>
       </div>
-    </>
+    </div>
   );
 }

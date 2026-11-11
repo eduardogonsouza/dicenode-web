@@ -13,7 +13,7 @@ export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema
 
 export type LiveRole = "master" | "player";
 
-export type LiveStatus = "local" | "connecting" | "online" | "offline";
+export type LiveStatus = "local" | "connecting" | "online" | "offline" | "unauthorized";
 
 export interface LiveTarget {
   scope: string;

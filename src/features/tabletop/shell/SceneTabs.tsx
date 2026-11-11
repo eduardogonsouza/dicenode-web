@@ -1,6 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { IconPencil, IconPlus, IconX } from "@tabler/icons-react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { isConfirmingEnter } from "@/lib/enterKey";
 import type { TabletopScene } from "@/types/tabletop";
 import styles from "./SceneTabs.module.css";
 
@@ -10,11 +11,49 @@ interface SceneTabsProps {
   liveSceneId: string;
   onSelect: (sceneId: string) => void;
   onAdd: () => void;
+  onRename: (sceneId: string, name: string) => void;
+  onDelete: (sceneId: string) => void;
   children: ReactNode;
+}
+
+interface SceneNameFieldProps {
+  name: string;
+  onCommit: (name: string) => void;
+  onClose: () => void;
 }
 
 export function sceneNumber(scenes: TabletopScene[], sceneId: string) {
   return String(scenes.findIndex((scene) => scene.id === sceneId) + 1).padStart(2, "0");
+}
+
+function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
+  const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.currentTarget.value = name;
+      event.currentTarget.blur();
+    } else if (isConfirmingEnter(event)) {
+      event.currentTarget.blur();
+    }
+  };
+
+  return (
+    <input
+      ref={(node) => node?.select()}
+      className={styles.rename}
+      aria-label="Nome da cena"
+      defaultValue={name}
+      size={Math.max(name.length, 6)}
+      onKeyDown={handleKey}
+      onBlur={(event) => {
+        const next = event.currentTarget.value.trim();
+        if (next && next !== name) {
+          onCommit(next);
+        }
+        onClose();
+      }}
+    />
+  );
 }
 
 export function SceneTabs({
@@ -23,15 +62,25 @@ export function SceneTabs({
   liveSceneId,
   onSelect,
   onAdd,
+  onRename,
+  onDelete,
   children,
 }: SceneTabsProps) {
+  const [renaming, setRenaming] = useState(false);
+  const active = scenes.find((scene) => scene.id === activeSceneId);
+
+  const startRenaming = (sceneId: string) => {
+    onSelect(sceneId);
+    setRenaming(true);
+  };
+
   return (
     <Tabs.Root
       className={styles.desk}
       value={activeSceneId}
       onValueChange={(value) => onSelect(String(value))}
     >
-      <div className={styles.strip}>
+      <div className={styles.strip} data-renaming={renaming || undefined}>
         <Tabs.List className={styles.list} aria-label="Cenas">
           {scenes.map((scene) => {
             const live = scene.id === liveSceneId;
@@ -41,6 +90,13 @@ export function SceneTabs({
                 value={scene.id}
                 className={styles.tab}
                 data-live={live || undefined}
+                data-removable={scenes.length > 1 || undefined}
+                onDoubleClick={() => startRenaming(scene.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "F2") {
+                    startRenaming(scene.id);
+                  }
+                }}
               >
                 <span className={styles.number}>{sceneNumber(scenes, scene.id)}</span>
                 <span className={styles.name} title={scene.name}>
@@ -51,8 +107,39 @@ export function SceneTabs({
             );
           })}
         </Tabs.List>
+        {active && renaming && (
+          <SceneNameField
+            name={active.name}
+            onCommit={(name) => onRename(active.id, name)}
+            onClose={() => setRenaming(false)}
+          />
+        )}
+        {active && !renaming && (
+          <span className={styles.actions}>
+            <button
+              type="button"
+              className={styles.action}
+              aria-label={`Renomear ${active.name}`}
+              title="Renomear (F2 ou dois cliques)"
+              onClick={() => setRenaming(true)}
+            >
+              <IconPencil aria-hidden="true" stroke={1.8} />
+            </button>
+            {scenes.length > 1 && (
+              <button
+                type="button"
+                className={styles.action}
+                aria-label={`Apagar ${active.name}`}
+                title="Apagar cena"
+                onClick={() => onDelete(active.id)}
+              >
+                <IconX aria-hidden="true" stroke={1.8} />
+              </button>
+            )}
+          </span>
+        )}
         <button type="button" className={styles.add} onClick={onAdd}>
-          <Plus aria-hidden="true" strokeWidth={1.8} />
+          <IconPlus aria-hidden="true" stroke={1.8} />
           Nova cena
         </button>
       </div>

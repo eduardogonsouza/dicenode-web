@@ -32,7 +32,7 @@ const vital = z.object({
   attributeInGain: flag(false),
 });
 
-const ability = z.object({ name: words, description: prose, rules: wordList });
+const ability = z.object({ name: words, description: prose, rules: wordList, stage: count });
 
 const originData = z.object({ description: prose, grants: list(grant, Number.POSITIVE_INFINITY) });
 

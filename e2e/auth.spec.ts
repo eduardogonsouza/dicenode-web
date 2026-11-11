@@ -25,7 +25,7 @@ test("signing in lands on the account and signing out returns to the entry", asy
 
   await page.goto("/");
   await page.getByLabel("E-mail").fill("mestre@example.com");
-  await page.getByLabel("Senha").fill("mansao-abandonada-7");
+  await page.getByLabel("Senha", { exact: true }).fill("mansao-abandonada-7");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
   await expect(page).toHaveURL(/\/campanhas$/);
@@ -43,7 +43,7 @@ test("wrong credentials show a message and keep the e-mail", async ({ page }) =>
 
   await page.goto("/");
   await page.getByLabel("E-mail").fill("mestre@example.com");
-  await page.getByLabel("Senha").fill("senha-errada-123");
+  await page.getByLabel("Senha", { exact: true }).fill("senha-errada-123");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 
   await expect(page.getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
@@ -58,7 +58,7 @@ test("an unconfirmed account can ask for the e-mail again", async ({ page }) => 
 
   await page.goto("/");
   await page.getByLabel("E-mail").fill("novo@example.com");
-  await page.getByLabel("Senha").fill("mansao-abandonada-7");
+  await page.getByLabel("Senha", { exact: true }).fill("mansao-abandonada-7");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.getByRole("button", { name: "Reenviar o e-mail de confirmação" }).click();
 

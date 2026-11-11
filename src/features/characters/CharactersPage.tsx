@@ -1,71 +1,102 @@
+import { useState } from "react";
 import { Link } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
+import { buttonClass } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
+import { Notice } from "@/components/Notice";
+import { PageHeader } from "@/components/PageHeader";
+import { SearchField } from "@/components/SearchField";
 import { normalizeCharacter } from "@/features/character/normalize";
 import { useCampaigns } from "@/features/campaigns/queries";
 import { describeError } from "@/lib/api/describeError";
 import { formatRelative } from "@/lib/format";
+import { searchBy } from "@/lib/search";
 import { useCharacters } from "./queries";
 import styles from "./Characters.module.css";
 
 export function CharactersPage() {
   const characters = useCharacters();
   const campaigns = useCampaigns();
+  const [query, setQuery] = useState("");
   const campaignName = new Map(
     (campaigns.data ?? []).map((campaign) => [campaign.id, campaign.name]),
   );
+  const records = characters.data ?? [];
+  const visible = searchBy(
+    records.toSorted((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
+    query,
+    ["name", (record) => record.playerName ?? ""],
+  );
 
   return (
-    <div className={styles.listPage}>
-      <header className={styles.listHead}>
-        <h1 className={styles.title}>Fichas</h1>
-        <Link to="/fichas/nova" className={buttonClass("plain")}>
-          Nova ficha
-        </Link>
-      </header>
-      {characters.isPending && <p className={styles.notice}>Abrindo as fichas…</p>}
-      {characters.isError && (
-        <div className={styles.notice} role="alert">
-          <p>{describeError(characters.error)}</p>
-          <Button onClick={() => void characters.refetch()}>Tentar de novo</Button>
-        </div>
-      )}
-      {characters.data?.length === 0 && (
-        <div className={styles.empty}>
-          <h2>Nenhuma ficha ainda.</h2>
-          <p>
-            O wizard monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
-            perícias. As fichas das campanhas em que você joga também aparecem aqui.
-          </p>
-          <Link to="/fichas/nova" className={buttonClass("ink")}>
-            Criar a primeira ficha
+    <>
+      <PageHeader
+        title="Fichas"
+        actions={
+          <Link to="/fichas/nova" className={buttonClass("plain")}>
+            Nova ficha
           </Link>
-        </div>
-      )}
-      <ul className={styles.cards}>
-        {characters.data?.map((record) => {
-          const { data } = normalizeCharacter(record.data);
-          const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
-          return (
-            <li key={record.id}>
-              <Link to={`/fichas/${record.id}`} className={styles.card}>
-                <span className={styles.cardNex}>
-                  {data.progression.nex}
-                  <small>%</small>
-                </span>
-                <span className={styles.cardName}>{record.name}</span>
-                <span className={styles.cardLine}>{role || "sem classe"}</span>
-                <span className={styles.cardLine}>
-                  {record.playerName ? `jogador: ${record.playerName}` : "sem jogador"}
-                  {record.campaignId && campaignName.get(record.campaignId)
-                    ? ` · ${campaignName.get(record.campaignId)}`
-                    : ""}
-                </span>
-                <span className={styles.cardMeta}>mexida {formatRelative(record.updatedAt)}</span>
+        }
+      >
+        {records.length > 0 && (
+          <SearchField
+            className={styles.listSearch}
+            tone="desk"
+            label="Procurar nas fichas"
+            placeholder="Agente ou jogador…"
+            value={query}
+            onChange={setQuery}
+          />
+        )}
+      </PageHeader>
+      <div className={styles.listPage}>
+        {characters.isPending && <Notice tone="status">Abrindo as fichas…</Notice>}
+        {characters.isError && (
+          <Notice tone="alert" onRetry={() => void characters.refetch()}>
+            {describeError(characters.error)}
+          </Notice>
+        )}
+        {characters.data?.length === 0 && (
+          <EmptyState
+            title="Nenhuma ficha ainda"
+            actions={
+              <Link to="/fichas/nova" className={buttonClass("ink")}>
+                Criar a primeira ficha
               </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+            }
+          >
+            O assistente monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
+            perícias. As fichas das campanhas em que você joga também aparecem aqui.
+          </EmptyState>
+        )}
+        {records.length > 0 && visible.length === 0 && (
+          <Notice>Nenhuma ficha com esse nome.</Notice>
+        )}
+        <ul className={styles.cards}>
+          {visible.map((record) => {
+            const { data } = normalizeCharacter(record.data);
+            const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
+            return (
+              <li key={record.id}>
+                <Link to={`/fichas/${record.id}`} className={styles.card}>
+                  <span className={styles.cardNex}>
+                    {data.progression.nex}
+                    <small>%</small>
+                  </span>
+                  <span className={styles.cardName}>{record.name}</span>
+                  <span className={styles.cardLine}>{role || "sem classe"}</span>
+                  <span className={styles.cardLine}>
+                    {record.playerName ? `jogador: ${record.playerName}` : "sem jogador"}
+                    {record.campaignId && campaignName.get(record.campaignId)
+                      ? ` · ${campaignName.get(record.campaignId)}`
+                      : ""}
+                  </span>
+                  <span className={styles.cardMeta}>mexida {formatRelative(record.updatedAt)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
   );
 }

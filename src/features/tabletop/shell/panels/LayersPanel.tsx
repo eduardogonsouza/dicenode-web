@@ -1,15 +1,14 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
-  ArrowDown,
-  ArrowUp,
-  Box,
-  Eye,
-  EyeOff,
-  Lock,
-  LockOpen,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+  IconArrowDown,
+  IconArrowUp,
+  IconBox,
+  IconEye,
+  IconEyeOff,
+  IconLock,
+  IconLockOpen,
+  IconUser,
+} from "@tabler/icons-react";
 import { useRef } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { restack, setEntityFlags } from "@/features/tabletop/model/entities";
@@ -17,6 +16,8 @@ import { getTabletopStackEntries } from "@/features/tabletop/model/stack";
 import type { EntityRef, TabletopScene } from "@/types/tabletop";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { IconButton } from "@/components/IconButton";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 interface LayersPanelProps {
   scene: TabletopScene;
@@ -25,38 +26,17 @@ interface LayersPanelProps {
   onSelect: (refs: EntityRef[]) => void;
 }
 
-interface IconButtonProps {
-  label: string;
-  icon: LucideIcon;
-  disabled?: boolean;
-  pressed?: boolean;
-  onClick: () => void;
-}
-
 const ROW_HEIGHT = 30;
-
-function IconButton({ label, icon: Icon, disabled, pressed, onClick }: IconButtonProps) {
-  return (
-    <button
-      type="button"
-      className={styles.icon}
-      aria-label={label}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
-  );
-}
+const TOUCH_ROW_HEIGHT = 44;
 
 export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const entries = getTabletopStackEntries(scene).toReversed();
+  const rowHeight = useMediaQuery("(pointer: coarse)") ? TOUCH_ROW_HEIGHT : ROW_HEIGHT;
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: 8,
   });
   const selected = new Set(selection.map((ref) => `${ref.kind}:${ref.id}`));
@@ -87,9 +67,9 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   aria-current={selected.has(`${ref.kind}:${ref.id}`) || undefined}
                 >
                   {entry.kind === "token" ? (
-                    <UserRound aria-label="token" />
+                    <IconUser aria-label="token" />
                   ) : (
-                    <Box aria-label="objeto" />
+                    <IconBox aria-label="objeto" />
                   )}
                   <button
                     type="button"
@@ -108,35 +88,43 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   <span className={styles.iconButtons}>
                     <IconButton
                       label={visible ? `Ocultar ${name}` : `Mostrar ${name}`}
-                      icon={visible ? Eye : EyeOff}
                       onClick={() =>
                         edit((document) =>
                           setEntityFlags(document, scene.id, [ref], { visible: !visible }),
                         )
                       }
-                    />
+                    >
+                      {visible ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
+                    </IconButton>
                     <IconButton
                       label={locked ? `Destravar ${name}` : `Travar ${name}`}
-                      icon={locked ? Lock : LockOpen}
-                      pressed={locked}
+                      aria-pressed={locked}
                       onClick={() =>
                         edit((document) =>
                           setEntityFlags(document, scene.id, [ref], { locked: !locked }),
                         )
                       }
-                    />
+                    >
+                      {locked ? (
+                        <IconLock aria-hidden="true" />
+                      ) : (
+                        <IconLockOpen aria-hidden="true" />
+                      )}
+                    </IconButton>
                     <IconButton
                       label={`Subir ${name}`}
-                      icon={ArrowUp}
                       disabled={row.index === 0}
                       onClick={() => edit((document) => restack(document, scene.id, ref, 1))}
-                    />
+                    >
+                      <IconArrowUp aria-hidden="true" />
+                    </IconButton>
                     <IconButton
                       label={`Descer ${name}`}
-                      icon={ArrowDown}
                       disabled={row.index === entries.length - 1}
                       onClick={() => edit((document) => restack(document, scene.id, ref, -1))}
-                    />
+                    >
+                      <IconArrowDown aria-hidden="true" />
+                    </IconButton>
                   </span>
                 </li>
               );

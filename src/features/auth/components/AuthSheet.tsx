@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Logo } from "@/components/Logo";
 import { Perforation } from "@/components/Perforation";
 import styles from "./AuthSheet.module.css";
+import { PageTitle } from "@/components/PageTitle";
 
 interface AuthSheetProps {
   title: string;
@@ -12,6 +13,7 @@ interface AuthSheetProps {
 export function AuthSheet({ title, children }: AuthSheetProps) {
   return (
     <main className={styles.desk}>
+      <PageTitle title={title} />
       <article className={styles.sheet}>
         <header className={styles.header}>
           <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">

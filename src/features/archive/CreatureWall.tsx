@@ -24,7 +24,8 @@ export function CreatureWall({ groups, selectedKey, urls }: CreatureWallProps) {
           <h2
             id={`grupo-${group.key}`}
             className={styles.groupTitle}
-            style={group.color ? { color: group.color } : undefined}
+            data-element={group.color ? "" : undefined}
+            style={group.color ? ({ "--element": group.color } as CSSProperties) : undefined}
           >
             {group.color && <span className={styles.dot} style={{ background: group.color }} />}
             {group.label}

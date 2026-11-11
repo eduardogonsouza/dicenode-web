@@ -44,6 +44,7 @@ export interface ClassAbility {
   name: string;
   description: string;
   rules: string[];
+  stage: number;
 }
 
 export type ClassProgression = "nex" | "stage" | "none";
@@ -63,11 +64,8 @@ export interface ClassDef {
   abilities: ClassAbility[];
 }
 
-export interface TrailAbility {
+export interface TrailAbility extends ClassAbility {
   nex: number;
-  name: string;
-  description: string;
-  rules: string[];
 }
 
 export interface TrailDef {

@@ -51,13 +51,24 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     saveData.mutate(value);
   });
 
+  const saveHeader = useMutation({
+    scope: { id: `character-header:${record.id}` },
+    mutationFn: (value: typeof header) =>
+      updateCharacter(record.id, {
+        name: value.name.trim(),
+        playerName: value.player.trim() || null,
+      }),
+    onSuccess: () => {
+      setState((current) => (current === "failed" ? "saved" : current));
+      void client.invalidateQueries({ queryKey: characterKeys.list });
+    },
+    onError: () => setState("failed"),
+  });
+
   useDebouncedSave(header, savedHeader, (value) => {
     setSavedHeader(value);
     if (!locked && value.name.trim()) {
-      void updateCharacter(record.id, {
-        name: value.name.trim(),
-        playerName: value.player.trim() || null,
-      }).then(() => client.invalidateQueries({ queryKey: characterKeys.list }));
+      saveHeader.mutate(value);
     }
   });
 

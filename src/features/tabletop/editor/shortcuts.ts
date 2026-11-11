@@ -66,6 +66,20 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { key: "0", action: { type: "resetView" }, keys: "0", label: "Enquadrar o mapa" },
 ];
 
+const DIALOGS = '[role="dialog"], [role="alertdialog"]';
+const COMPOSITES =
+  '[role="menu"], [role="tablist"], [role="group"], [role="radiogroup"], [role="listbox"], [role="toolbar"]';
+
+function ownedByWidget(event: KeyboardEvent) {
+  if (event.defaultPrevented || !(event.target instanceof Element)) {
+    return event.defaultPrevented;
+  }
+  if (event.target.closest(DIALOGS)) {
+    return true;
+  }
+  return event.key.startsWith("Arrow") && event.target.closest(COMPOSITES) !== null;
+}
+
 function isTyping(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
@@ -92,7 +106,7 @@ export function matchShortcut(
 
 export function useEditorShortcuts(onAction: (action: EditorAction) => void) {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    if (isTyping(event.target)) {
+    if (isTyping(event.target) || ownedByWidget(event)) {
       return;
     }
     const action = matchShortcut(event);

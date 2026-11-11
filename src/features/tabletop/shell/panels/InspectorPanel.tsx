@@ -5,17 +5,19 @@ import { findEntity } from "@/features/tabletop/stage/gestures";
 import type { TokenOwner } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
-  ActionLink,
   Choice,
+  ColorRow,
   NumberInput,
   RangeRow,
   SwitchRow,
   TextInput,
 } from "@/components/PaperControls";
+import { WAX_OPTIONS } from "@/features/tabletop/shell/waxOptions";
 import { AmountForm } from "./AmountForm";
 import { TokenInspector } from "./TokenInspector";
 import type { EditDocument } from "./types";
 import styles from "./Panel.module.css";
+import { TextButton } from "@/components/TextButton";
 
 interface InspectorPanelProps {
   scene: TabletopScene;
@@ -68,7 +70,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
   };
 
   return (
-    <PaperCard label="Ficha" title={object.name} meta="objeto">
+    <PaperCard label="Ficha" title={object.name} meta={object.icon ? "marca" : "objeto"}>
       <div className={styles.body}>
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         <NumberInput
@@ -108,6 +110,32 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           format={percent}
           onCommit={(opacity) => patch({ opacity })}
         />
+        <SwitchRow
+          label="Espelhar na horizontal"
+          checked={object.mirrorX}
+          onChange={(mirrorX) => patch({ mirrorX })}
+        />
+        <SwitchRow
+          label="Espelhar na vertical"
+          checked={object.mirrorY}
+          onChange={(mirrorY) => patch({ mirrorY })}
+        />
+        {object.icon && (
+          <>
+            <Choice
+              label="Cor da marca"
+              value={object.color}
+              options={WAX_OPTIONS}
+              onChange={(color) => patch({ color })}
+              swatches
+            />
+            <ColorRow
+              label="Outra cor"
+              value={object.color}
+              onCommit={(color) => patch({ color })}
+            />
+          </>
+        )}
         <section className={styles.section} aria-label="Na mesa">
           <h3 className={styles.sectionTitle}>Na mesa</h3>
           <Choice
@@ -128,16 +156,18 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           />
         </section>
         <div className={`${styles.actions} ${styles.section}`}>
-          <ActionLink
+          <TextButton
             onClick={() => {
-              edit((document) =>
-                removeEntities(document, scene.id, [{ kind: "object", id: object.id }]),
+              edit(
+                (document) =>
+                  removeEntities(document, scene.id, [{ kind: "object", id: object.id }]),
+                `${object.name} apagado.`,
               );
               onDeselect();
             }}
           >
             Apagar
-          </ActionLink>
+          </TextButton>
         </div>
       </div>
     </PaperCard>
@@ -161,10 +191,10 @@ function GroupInspector({
     <PaperCard label="Ficha" title={`${selection.length} selecionados`}>
       <div className={styles.body}>
         <div className={styles.actions}>
-          <ActionLink onClick={() => flags({ visible: true })}>Mostrar aos jogadores</ActionLink>
-          <ActionLink onClick={() => flags({ visible: false })}>Ocultar</ActionLink>
-          <ActionLink onClick={() => flags({ locked: true })}>Travar</ActionLink>
-          <ActionLink onClick={() => flags({ locked: false })}>Destravar</ActionLink>
+          <TextButton onClick={() => flags({ visible: true })}>Mostrar aos jogadores</TextButton>
+          <TextButton onClick={() => flags({ visible: false })}>Ocultar</TextButton>
+          <TextButton onClick={() => flags({ locked: true })}>Travar</TextButton>
+          <TextButton onClick={() => flags({ locked: false })}>Destravar</TextButton>
         </div>
         {tokens.some((token) => token.hp) && (
           <section className={styles.section} aria-label="Dano em grupo">
@@ -185,16 +215,19 @@ function GroupInspector({
         )}
         <div className={`${styles.actions} ${styles.section}`}>
           {tokens.length > 0 && (
-            <ActionLink onClick={() => onAddToInitiative(tokens)}>Pôr na iniciativa</ActionLink>
+            <TextButton onClick={() => onAddToInitiative(tokens)}>Pôr na iniciativa</TextButton>
           )}
-          <ActionLink
+          <TextButton
             onClick={() => {
-              edit((document) => removeEntities(document, scene.id, selection));
+              edit(
+                (document) => removeEntities(document, scene.id, selection),
+                `${selection.length} itens apagados.`,
+              );
               onDeselect();
             }}
           >
             Apagar todos
-          </ActionLink>
+          </TextButton>
         </div>
       </div>
     </PaperCard>

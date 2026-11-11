@@ -53,11 +53,11 @@ export function openLiveChannel({
   let attempts = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const reconnect = () => {
+  const reconnect = (status: LiveStatus = "offline") => {
     if (closed) {
       return;
     }
-    onStatus?.("offline");
+    onStatus?.(status);
     clearTimeout(timer);
     timer = setTimeout(() => void connect(), retryDelay(attempts));
     attempts += 1;
@@ -94,7 +94,7 @@ export function openLiveChannel({
       return;
     }
     if (!session) {
-      reconnect();
+      reconnect("unauthorized");
       return;
     }
     onStatus?.("connecting");

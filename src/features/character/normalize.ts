@@ -106,6 +106,19 @@ const characterData = z.object({
   unknownRefs: list(requiredText(80), MAX_CONTENT_REFS),
 });
 
+export const wizardProgressSchema = z.object({
+  draft: z.object({
+    name: freeText(120),
+    attributes: characterData.shape.attributes,
+    originId: z.string().nullable().catch(null),
+    classId: z.string().nullable().catch(null),
+    choices: z.record(z.string(), z.array(z.string())).catch({}),
+    identity: characterData.shape.identity,
+  }),
+  step: z.number().int().min(0).max(4).catch(0),
+  campaignId: z.string().catch(""),
+});
+
 export function emptyCharacterData(): CharacterData {
   return { v: CHARACTER_DATA_VERSION, ...characterData.parse({}) };
 }

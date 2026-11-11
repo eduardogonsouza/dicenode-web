@@ -1,7 +1,7 @@
 import { clamp } from "@/lib/schema";
 import { clampToWorld, uniqueName } from "./geometry";
 import { patchScene } from "./operations";
-import { tabletopObject, token as tokenSchema } from "./schema";
+import { STAMP_LIBRARY_ID, tabletopObject, token as tokenSchema } from "./schema";
 import { getTabletopStackEntries } from "./stack";
 import type {
   EntityRef,
@@ -177,6 +177,38 @@ export function placeObject(
       height: item.defaultHeight,
       layer: item.defaultLayer,
       lockAspectRatio: item.lockAspectRatio,
+    });
+    return { objects: [...scene.objects, created] };
+  });
+}
+
+export interface StampChoice {
+  icon: string;
+  label: string;
+  color: string;
+}
+
+export function placeStamp(
+  document: TabletopDocument,
+  sceneId: string,
+  stamp: StampChoice,
+  point: Point,
+  objectId: string,
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => {
+    const created: ObjectEntity = tabletopObject.parse({
+      id: objectId,
+      libraryId: STAMP_LIBRARY_ID,
+      name: uniqueName(
+        `Marca: ${stamp.label}`,
+        scene.objects.map((entity) => entity.name),
+      ),
+      ...clampToWorld(point),
+      width: scene.grid.size,
+      height: scene.grid.size,
+      layer: "above-tokens",
+      icon: stamp.icon,
+      color: stamp.color,
     });
     return { objects: [...scene.objects, created] };
   });

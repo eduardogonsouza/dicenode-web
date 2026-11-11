@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { TablerIcon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Tooltip } from "@/components/Tooltip";
 import type { DockPanelId } from "@/types/editor";
@@ -7,7 +7,7 @@ import styles from "./PanelDock.module.css";
 export interface DockEntry {
   id: DockPanelId;
   label: string;
-  icon: LucideIcon;
+  icon: TablerIcon;
   content: ReactNode;
 }
 
@@ -35,7 +35,7 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
               aria-controls={isOpen(id) ? panelId(id) : undefined}
               onClick={() => onToggle(id)}
             >
-              <Icon aria-hidden="true" strokeWidth={1.6} />
+              <Icon aria-hidden="true" stroke={1.6} />
             </button>
           </Tooltip>
         ))}

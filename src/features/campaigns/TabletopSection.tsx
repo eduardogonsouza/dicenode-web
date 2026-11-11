@@ -10,6 +10,7 @@ import type { Campaign, Tabletop } from "@/types/campaigns";
 import { createTabletop, deleteTabletop, renameTabletop } from "./api";
 import { queryKeys, useAction, useTabletop } from "./queries";
 import styles from "./Campaigns.module.css";
+import { textButtonClass } from "@/components/TextButton";
 
 interface TabletopSectionProps {
   campaign: Campaign;
@@ -105,10 +106,10 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
               <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
                 Abrir a mesa
               </Link>
-              <button type="button" className={sheet.textButton} onClick={() => setRenaming(true)}>
+              <button type="button" className={textButtonClass()} onClick={() => setRenaming(true)}>
                 Renomear
               </button>
-              <button type="button" className={sheet.textButton} onClick={() => setTrashing(true)}>
+              <button type="button" className={textButtonClass()} onClick={() => setTrashing(true)}>
                 Mover mesa para a lixeira
               </button>
             </span>

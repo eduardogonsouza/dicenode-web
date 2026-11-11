@@ -10,18 +10,23 @@
   color: var(--color-ink-soft);
 }
 
+.optional {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.control {
+  position: relative;
+  display: flex;
+}
+
 .input {
+  composes: paperField from "../styles/field.module.css";
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
   font: 400 15px/1 var(--font-type);
-  color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
-  border-bottom: 2px solid var(--color-ink);
-  border-radius: 0;
-  caret-color: var(--color-ink);
-  transition: background-color var(--duration-state) var(--ease-out);
 }
 
 textarea.input {
@@ -31,13 +36,43 @@ textarea.input {
   resize: vertical;
 }
 
-.input:focus {
-  background: var(--color-paper-field-focus);
+.input[data-secret] {
+  padding-right: 44px;
 }
 
-.input:focus-visible {
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  color: var(--color-ink-soft);
+  background: none;
+  border: none;
+}
+
+@media (hover: hover) {
+  .reveal:hover {
+    color: var(--color-ink);
+  }
+}
+
+.reveal:focus-visible {
   outline: 2px solid var(--color-ink);
-  outline-offset: 1px;
+  outline-offset: -4px;
+}
+
+.reveal svg {
+  width: 18px;
+  height: 18px;
+}
+
+.error {
+  font: 700 12px/1.4 var(--font-type);
+  color: var(--color-ink);
 }
 
 .hint {
