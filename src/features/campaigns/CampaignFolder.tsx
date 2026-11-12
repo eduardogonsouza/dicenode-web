@@ -10,8 +10,8 @@ import { InvitesSection } from "./InvitesSection";
 import { MembersSection } from "./MembersSection";
 import { queryKeys, useAction, useMembers } from "./queries";
 import { TabletopSection } from "./TabletopSection";
-import sheet from "@/styles/sheet.module.css";
-import styles from "./Campaigns.module.css";
+import sheet from "@/components/components.module.scss";
+import styles from "../pages.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface FolderSectionProps {
@@ -21,8 +21,8 @@ interface FolderSectionProps {
 
 function FolderSection({ title, children }: FolderSectionProps) {
   return (
-    <section className={styles.section} aria-label={title}>
-      <h3 className={sheet.sectionTitle}>{title}</h3>
+    <section className={styles.campaignsSection} aria-label={title}>
+      <h3 className={sheet.sheetSectionTitle}>{title}</h3>
       {children}
     </section>
   );
@@ -45,13 +45,13 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
   const action = leaving === "trash" ? trash : leave;
 
   return (
-    <div className={styles.folder} id={`pasta-${campaign.id}`}>
-      <div className={sheet.paper}>
-        <div className={styles.folderHead}>
-          <p className={sheet.description}>
-            {campaign.description ?? <span className={sheet.muted}>Sem descrição.</span>}
+    <div className={styles.campaignsFolder} id={`pasta-${campaign.id}`}>
+      <div className={sheet.sheetPaper}>
+        <div className={styles.campaignsFolderHead}>
+          <p className={sheet.sheetDescription}>
+            {campaign.description ?? <span className={sheet.sheetMuted}>Sem descrição.</span>}
           </p>
-          <div className={sheet.inlineActions}>
+          <div className={sheet.sheetInlineActions}>
             {isMaster && (
               <>
                 <button
@@ -81,14 +81,14 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
             )}
           </div>
         </div>
-        <div className={styles.sections}>
-          <section className={styles.section} data-wide aria-label="Mesa">
+        <div className={styles.campaignsSections}>
+          <section className={styles.campaignsSection} data-wide aria-label="Mesa">
             <TabletopSection campaign={campaign} isMaster={isMaster} />
           </section>
           <FolderSection title="Membros">
-            {members.isPending && <p className={sheet.muted}>Buscando os membros…</p>}
+            {members.isPending && <p className={sheet.sheetMuted}>Buscando os membros…</p>}
             {members.isError && (
-              <p className={sheet.error} role="alert">
+              <p className={sheet.sheetError} role="alert">
                 {describeError(members.error)}
               </p>
             )}

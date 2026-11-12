@@ -5,7 +5,7 @@ import { nextListIndex } from "@/lib/listNavigation";
 import { plural } from "@/lib/plural";
 import { searchBy } from "@/lib/search";
 import { SearchField } from "./SearchField";
-import styles from "./IndexList.module.css";
+import styles from "./components.module.scss";
 
 interface IndexListBase<T> {
   label: string;
@@ -59,8 +59,8 @@ export function IndexList<T>(props: IndexListProps<T>) {
     const meta = getMeta?.(item);
     return (
       <>
-        <span className={styles.entryName}>{getName(item)}</span>
-        {meta && <span className={styles.entryMeta}>{meta}</span>}
+        <span className={styles.indexListEntryName}>{getName(item)}</span>
+        {meta && <span className={styles.indexListEntryMeta}>{meta}</span>}
       </>
     );
   };
@@ -82,35 +82,35 @@ export function IndexList<T>(props: IndexListProps<T>) {
   };
 
   return (
-    <div className={styles.index} data-paper={paper || undefined}>
+    <div className={styles.indexListIndex} data-paper={paper || undefined}>
       {searchable && (
         <>
           <SearchField
-            className={styles.search}
+            className={styles.indexListSearch}
             label={`Procurar em ${label.toLowerCase()}`}
             value={query}
             onChange={setQuery}
           />
-          <p className={styles.count} aria-live="polite">
+          <p className={styles.indexListCount} aria-live="polite">
             {plural(visible.length, "item", "itens")}
           </p>
         </>
       )}
       {visible.length === 0 ? (
-        <p className={styles.empty}>Nada com esse nome.</p>
+        <p className={styles.indexListEmpty}>Nada com esse nome.</p>
       ) : props.getHref ? (
         <ul
           ref={(node) => {
             listRef.current = node;
           }}
-          className={styles.list}
+          className={styles.indexListList}
           aria-label={label}
         >
           {visible.map((item) => (
             <li key={getKey(item)}>
               <Link
                 to={props.getHref(item)}
-                className={styles.entry}
+                className={styles.indexListEntry}
                 data-index-item
                 onKeyDown={moveFocus}
                 aria-current={getKey(item) === selectedKey ? "page" : undefined}
@@ -127,14 +127,14 @@ export function IndexList<T>(props: IndexListProps<T>) {
           }}
           role="radiogroup"
           aria-label={label}
-          className={styles.list}
+          className={styles.indexListList}
         >
           {visible.map((item, index) => (
             <button
               key={getKey(item)}
               type="button"
               role="radio"
-              className={styles.entry}
+              className={styles.indexListEntry}
               data-index-item
               onKeyDown={moveFocus}
               aria-checked={index === checkedIndex}

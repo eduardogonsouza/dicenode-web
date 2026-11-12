@@ -3,7 +3,7 @@ import { IconPencil, IconPlus, IconX } from "@tabler/icons-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { isConfirmingEnter } from "@/lib/enterKey";
 import type { TabletopScene } from "@/types/tabletop";
-import styles from "./SceneTabs.module.css";
+import styles from "../tabletop.module.scss";
 
 interface SceneTabsProps {
   scenes: TabletopScene[];
@@ -40,7 +40,7 @@ function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
   return (
     <input
       ref={(node) => node?.select()}
-      className={styles.rename}
+      className={styles.sceneTabsRename}
       aria-label="Nome da cena"
       defaultValue={name}
       size={Math.max(name.length, 6)}
@@ -76,19 +76,19 @@ export function SceneTabs({
 
   return (
     <Tabs.Root
-      className={styles.desk}
+      className={styles.sceneTabsDesk}
       value={activeSceneId}
       onValueChange={(value) => onSelect(String(value))}
     >
-      <div className={styles.strip} data-renaming={renaming || undefined}>
-        <Tabs.List className={styles.list} aria-label="Cenas">
+      <div className={styles.sceneTabsStrip} data-renaming={renaming || undefined}>
+        <Tabs.List className={styles.sceneTabsList} aria-label="Cenas">
           {scenes.map((scene) => {
             const live = scene.id === liveSceneId;
             return (
               <Tabs.Tab
                 key={scene.id}
                 value={scene.id}
-                className={styles.tab}
+                className={styles.sceneTabsTab}
                 data-live={live || undefined}
                 data-removable={scenes.length > 1 || undefined}
                 onDoubleClick={() => startRenaming(scene.id)}
@@ -98,11 +98,11 @@ export function SceneTabs({
                   }
                 }}
               >
-                <span className={styles.number}>{sceneNumber(scenes, scene.id)}</span>
-                <span className={styles.name} title={scene.name}>
+                <span className={styles.sceneTabsNumber}>{sceneNumber(scenes, scene.id)}</span>
+                <span className={styles.sceneTabsName} title={scene.name}>
                   {scene.name}
                 </span>
-                {live && <span className={styles.liveMark}>no ar</span>}
+                {live && <span className={styles.sceneTabsLiveMark}>no ar</span>}
               </Tabs.Tab>
             );
           })}
@@ -115,10 +115,10 @@ export function SceneTabs({
           />
         )}
         {active && !renaming && (
-          <span className={styles.actions}>
+          <span className={styles.sceneTabsActions}>
             <button
               type="button"
-              className={styles.action}
+              className={styles.sceneTabsAction}
               aria-label={`Renomear ${active.name}`}
               title="Renomear (F2 ou dois cliques)"
               onClick={() => setRenaming(true)}
@@ -128,7 +128,7 @@ export function SceneTabs({
             {scenes.length > 1 && (
               <button
                 type="button"
-                className={styles.action}
+                className={styles.sceneTabsAction}
                 aria-label={`Apagar ${active.name}`}
                 title="Apagar cena"
                 onClick={() => onDelete(active.id)}
@@ -138,12 +138,12 @@ export function SceneTabs({
             )}
           </span>
         )}
-        <button type="button" className={styles.add} onClick={onAdd}>
+        <button type="button" className={styles.sceneTabsAdd} onClick={onAdd}>
           <IconPlus aria-hidden="true" stroke={1.8} />
           Nova cena
         </button>
       </div>
-      <Tabs.Panel value={activeSceneId} className={styles.panel}>
+      <Tabs.Panel value={activeSceneId} className={styles.sceneTabsPanel}>
         {children}
       </Tabs.Panel>
     </Tabs.Root>

@@ -1,6 +1,6 @@
 import { canvasTheme } from "./canvasTheme";
 import { CORNERS, type Box } from "./transform";
-import styles from "./Stage.module.css";
+import styles from "../tabletop.module.scss";
 
 interface TransformHandlesProps {
   box: Box;
@@ -33,12 +33,17 @@ export function TransformHandles({ box, zoom }: TransformHandlesProps) {
       strokeWidth={1.5 * unit}
     >
       <line x1={0} y1={top} x2={0} y2={knob} />
-      <g data-handle="rotate" className={styles.rotateHandle}>
+      <g data-handle="rotate" className={styles.stageRotateHandle}>
         <circle cx={0} cy={knob} r={hit / 2} fill="transparent" stroke="none" />
         <circle cx={0} cy={knob} r={handle / 2 + unit} fill={canvasTheme.outline} />
       </g>
       {CORNERS.map((corner) => (
-        <g key={corner} data-handle={corner} className={styles.resizeHandle} data-corner={corner}>
+        <g
+          key={corner}
+          data-handle={corner}
+          className={styles.stageResizeHandle}
+          data-corner={corner}
+        >
           <rect
             x={corners[corner].x - hit / 2}
             y={corners[corner].y - hit / 2}

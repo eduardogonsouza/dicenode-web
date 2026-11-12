@@ -1,7 +1,7 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { rowLabel } from "./shapes";
-import styles from "./Stage.module.css";
+import styles from "../tabletop.module.scss";
 import { OFF_WORLD_REACH, RULER_SIZE } from "./viewport";
 
 interface RulersProps {
@@ -9,7 +9,7 @@ interface RulersProps {
 }
 
 function labelClass(index: number) {
-  return (index + 1) % 5 === 0 || index === 0 ? undefined : styles.minorLabel;
+  return (index + 1) % 5 === 0 || index === 0 ? undefined : styles.stageMinorLabel;
 }
 
 export function Rulers({ cellSize }: RulersProps) {

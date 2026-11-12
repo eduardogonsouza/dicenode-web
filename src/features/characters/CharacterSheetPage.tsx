@@ -9,7 +9,7 @@ import { deleteCharacter } from "./api";
 import { CharacterSheet } from "./CharacterSheet";
 import { characterKeys } from "./queries";
 import { useCharacterSheet, useSheetSource } from "./useCharacterSheet";
-import styles from "./Characters.module.css";
+import styles from "./characters.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageTitle";
@@ -29,7 +29,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
-      <div className={styles.sheetFoot}>
+      <div className={styles.charactersSheetFoot}>
         <Link to="/fichas" className={textButtonClass("manila")}>
           ← Todas as fichas
         </Link>

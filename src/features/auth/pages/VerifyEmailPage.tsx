@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { verifyEmail } from "@/features/auth/api";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
 import { FormMessage } from "@/features/auth/components/FormMessage";
-import styles from "@/features/auth/components/forms.module.css";
+import styles from "@/features/auth/auth.module.scss";
 import { describeAuthError } from "@/features/auth/errors";
 import { returnPathAfterSignIn } from "@/features/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
@@ -31,11 +31,11 @@ export function VerifyEmailPage() {
   return (
     <AuthSheet title="Confirmar e-mail">
       {problem ? (
-        <div className={styles.form}>
+        <div className={styles.formsForm}>
           <FormMessage tone="error">
             <p>{problem}</p>
           </FormMessage>
-          <p className={styles.text}>
+          <p className={styles.formsText}>
             Para receber um link novo, tente entrar com o seu e-mail e senha.
           </p>
           <Link to="/" className={textButtonClass()}>
@@ -43,7 +43,7 @@ export function VerifyEmailPage() {
           </Link>
         </div>
       ) : (
-        <p className={styles.text} role="status">
+        <p className={styles.formsText} role="status">
           Confirmando o seu e-mail…
         </p>
       )}

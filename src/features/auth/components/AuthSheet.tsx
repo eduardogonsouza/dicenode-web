@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Logo } from "@/components/Logo";
 import { Perforation } from "@/components/Perforation";
-import styles from "./AuthSheet.module.css";
+import styles from "../auth.module.scss";
 import { PageTitle } from "@/components/PageTitle";
 
 interface AuthSheetProps {
@@ -12,17 +12,17 @@ interface AuthSheetProps {
 
 export function AuthSheet({ title, children }: AuthSheetProps) {
   return (
-    <main className={styles.desk}>
+    <main className={styles.authSheetDesk}>
       <PageTitle title={title} />
-      <article className={styles.sheet}>
-        <header className={styles.header}>
-          <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">
+      <article className={styles.authSheetSheet}>
+        <header className={styles.authSheetHeader}>
+          <Link to="/" className={styles.authSheetBrand} aria-label="DiceNode, página inicial">
             <Logo tone="paper" />
           </Link>
-          <h1 className={styles.title}>{title}</h1>
+          <h1 className={styles.authSheetTitle}>{title}</h1>
         </header>
         <Perforation />
-        <div className={styles.body}>{children}</div>
+        <div className={styles.authSheetBody}>{children}</div>
       </article>
     </main>
   );

@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import { CreatureDossier } from "@/features/archive/CreatureDossier";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
-import forms from "@/features/auth/components/forms.module.css";
+import forms from "@/features/auth/auth.module.scss";
 import { useCampaigns, useMembers } from "@/features/campaigns/queries";
 import { useCampaignCharacters } from "@/features/characters/queries";
+import { tokenAssetOf } from "@/features/characters/schema";
 import { useTabletopSession } from "@/features/tabletop/editor/session";
 import { TabletopEditor } from "@/features/tabletop/editor/TabletopEditor";
 import { ApiError } from "@/lib/api/http";
@@ -13,7 +14,13 @@ import { describeError } from "@/lib/api/describeError";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { useAccountLibrary } from "./accountLibrary";
 import { getCloudTabletop, getSnapshot, putSnapshot } from "./api";
-import { knownAssetId, MissingAssetsError, prepareSnapshot, resolveSnapshot } from "./assets";
+import {
+  imageOfAsset,
+  knownAssetId,
+  MissingAssetsError,
+  prepareSnapshot,
+  resolveSnapshot,
+} from "./assets";
 import { ConflictBanner } from "./ConflictBanner";
 import { writeSyncMemory } from "./memory";
 import { cloudScope } from "@/features/live/scopes";
@@ -55,7 +62,14 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         name: member.displayName ?? "Membro sem nome",
         sheets: (characters.data ?? [])
           .filter((character) => character.ownerId === member.userId)
-          .map((character) => ({ id: character.id, name: character.name })),
+          .map((character) => {
+            const assetId = tokenAssetOf(character);
+            return {
+              id: character.id,
+              name: character.name,
+              ...(assetId ? { loadImage: () => imageOfAsset(assetId) } : {}),
+            };
+          }),
       })),
       assetIdOf: knownAssetId,
       assetVersion: revision,
@@ -141,8 +155,8 @@ export function CloudTabletopError() {
   const error = useRouteError();
   return (
     <AuthSheet title="A mesa não abriu">
-      <div className={forms.form}>
-        <p className={forms.text}>{errorText(error)}</p>
+      <div className={forms.formsForm}>
+        <p className={forms.formsText}>{errorText(error)}</p>
         <Link to="/campanhas" className={textButtonClass()}>
           Voltar às campanhas
         </Link>

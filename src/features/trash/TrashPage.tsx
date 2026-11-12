@@ -18,9 +18,9 @@ import { characterKeys, useTrashedCharacters } from "@/features/characters/queri
 import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { formatDate } from "@/lib/format";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import type { TrashedItem } from "@/types/campaigns";
-import styles from "./TrashPage.module.css";
+import styles from "../pages.module.scss";
 import { TextButton } from "@/components/TextButton";
 import { toast } from "sonner";
 
@@ -52,33 +52,33 @@ function TrashSection<T extends TrashedItem>({
 
   return (
     <section aria-label={title}>
-      <h2 className={sheet.sectionTitle}>{title}</h2>
+      <h2 className={sheet.sheetSectionTitle}>{title}</h2>
       {query.isPending && (
-        <p className={sheet.muted} role="status">
+        <p className={sheet.sheetMuted} role="status">
           Abrindo a lixeira…
         </p>
       )}
       {query.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(query.error)}{" "}
           <TextButton onClick={() => void query.refetch()}>Tentar de novo</TextButton>
         </p>
       )}
-      {query.data?.length === 0 && <p className={sheet.muted}>{emptyText}</p>}
+      {query.data?.length === 0 && <p className={sheet.sheetMuted}>{emptyText}</p>}
       {query.data && query.data.length > 0 && (
-        <ul className={sheet.list}>
+        <ul className={sheet.sheetList}>
           {query.data.map((item) => (
-            <li key={item.id} className={sheet.row}>
-              <span className={sheet.rowMain}>
-                <span className={sheet.rowName}>{item.name}</span>
+            <li key={item.id} className={sheet.sheetRow}>
+              <span className={sheet.sheetRowMain}>
+                <span className={sheet.sheetRowName}>{item.name}</span>
                 {item.deletedAt && (
-                  <span className={sheet.muted}>
+                  <span className={sheet.sheetMuted}>
                     {" "}
                     · na lixeira desde {formatDate(item.deletedAt)}
                   </span>
                 )}
               </span>
-              <span className={sheet.inlineActions}>
+              <span className={sheet.sheetInlineActions}>
                 <TextButton
                   disabled={restoring(item.id)}
                   onClick={() =>
@@ -96,7 +96,7 @@ function TrashSection<T extends TrashedItem>({
         </ul>
       )}
       {restoreAction.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(restoreAction.error, restoreMessages)}
         </p>
       )}
@@ -124,10 +124,10 @@ export function TrashPage() {
   return (
     <>
       <PageHeader title="Lixeira" />
-      <p className={styles.lede}>
+      <p className={styles.trashPageLede}>
         O que vai para a lixeira fica aqui até você restaurar ou excluir de vez.
       </p>
-      <div className={`${sheet.paper} ${styles.sheet}`}>
+      <div className={`${sheet.sheetPaper} ${styles.trashPageSheet}`}>
         <TrashSection
           title="Campanhas"
           emptyText="Nenhuma campanha na lixeira."

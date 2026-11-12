@@ -4,7 +4,7 @@ import "@fontsource/courier-prime/400.css";
 import "@fontsource/courier-prime/700.css";
 import "@fontsource-variable/libre-franklin";
 import "@fontsource/saira-stencil-one/400.css";
-import "@/styles/base.css";
+import "@/styles/base.scss";
 import { syncProfile } from "@/features/auth/api";
 import { App } from "./App";
 

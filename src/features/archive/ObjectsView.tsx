@@ -12,7 +12,7 @@ import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "./mutations";
 import { uploadImage } from "./queries";
-import styles from "./Archive.module.css";
+import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface ObjectWallProps {
@@ -40,28 +40,28 @@ export function objectPath(id: string) {
 
 export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
   return (
-    <div className={styles.wall}>
-      <section className={styles.group} aria-labelledby="grupo-objetos">
-        <h2 id="grupo-objetos" className={styles.groupTitle}>
+    <div className={styles.archiveWall}>
+      <section className={styles.archiveGroup} aria-labelledby="grupo-objetos">
+        <h2 id="grupo-objetos" className={styles.archiveGroupTitle}>
           Objetos
-          <span className={styles.count}>{items.length}</span>
+          <span className={styles.archiveCount}>{items.length}</span>
         </h2>
-        <ul className={styles.pins}>
+        <ul className={styles.archivePins}>
           {items.map((item, index) => {
             const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
             return (
               <li key={item.id}>
                 <Link
                   to={objectPath(item.id)}
-                  className={styles.pin}
+                  className={styles.archivePin}
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
                 >
-                  <span className={styles.objectArt}>
+                  <span className={styles.archiveObjectArt}>
                     {url && <img src={url} alt="" loading="lazy" />}
                   </span>
-                  <span className={styles.pinName}>{item.name}</span>
-                  <span className={styles.pinMeta}>
+                  <span className={styles.archivePinName}>{item.name}</span>
+                  <span className={styles.archivePinMeta}>
                     {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
                   </span>
                 </Link>
@@ -121,26 +121,26 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
   };
 
   return (
-    <article className={styles.page} aria-label={`Página de ${item.name}`}>
-      <div className={styles.objectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
-      <div className={styles.nameLine}>
+    <article className={styles.archivePage} aria-label={`Página de ${item.name}`}>
+      <div className={styles.archiveObjectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
+      <div className={styles.archiveNameLine}>
         <input
-          className={styles.nameInput}
+          className={styles.archiveNameInput}
           aria-label="Nome"
           value={name}
           maxLength={160}
           onChange={(event) => setName(event.currentTarget.value)}
         />
-        <p className={styles.meta}>
+        <p className={styles.archiveMeta}>
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
-          <span className={styles.status} role="status">
+          <span className={styles.archiveStatus} role="status">
             {save.isPending ? "salvando…" : name === savedName ? "salvo" : "editando…"}
           </span>
         </p>
       </div>
-      <section className={styles.section} aria-label="Na mesa">
-        <h3 className={styles.sectionTitle}>Na mesa</h3>
+      <section className={styles.archiveSection} aria-label="Na mesa">
+        <h3 className={styles.archiveSectionTitle}>Na mesa</h3>
         <NumberInput
           label="Largura em quadros"
           value={Math.round((item.defaultWidth / CELL) * 10) / 10}
@@ -168,11 +168,11 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
         />
       </section>
       {(error || save.isError) && (
-        <p className={styles.error} role="alert">
+        <p className={styles.archiveError} role="alert">
           {error ?? describeError(save.error)}
         </p>
       )}
-      <div className={styles.pageFoot}>
+      <div className={styles.archivePageFoot}>
         <button
           type="button"
           className={textButtonClass()}

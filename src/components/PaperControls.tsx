@@ -4,10 +4,10 @@ import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isConfirmingEnter } from "@/lib/enterKey";
-import styles from "./PaperControls.module.css";
+import styles from "./components.module.scss";
 import { NumberField } from "./NumberField";
 
-export const inputClass = styles.input;
+export const inputClass = styles.paperControlsInput;
 
 interface ChoiceProps<T extends string> {
   label: string;
@@ -75,7 +75,7 @@ export function Choice<T extends string>({
 }: ChoiceProps<T>) {
   return (
     <ToggleGroup
-      className={styles.choice}
+      className={styles.paperControlsChoice}
       data-swatches={swatches || undefined}
       aria-label={label}
       value={[value]}
@@ -91,7 +91,7 @@ export function Choice<T extends string>({
           key={option.value}
           value={option.value}
           aria-label={option.name}
-          className={swatches ? styles.swatchItem : styles.choiceItem}
+          className={swatches ? styles.paperControlsSwatchItem : styles.paperControlsChoiceItem}
         >
           {option.label}
         </Toggle>
@@ -101,13 +101,13 @@ export function Choice<T extends string>({
 }
 
 export function Swatch({ color }: { color: string }) {
-  return <span className={styles.swatch} style={{ background: color }} />;
+  return <span className={styles.paperControlsSwatch} style={{ background: color }} />;
 }
 
 export function Range({ label, value, min, max, step, onChange, onCommit }: RangeProps) {
   return (
     <Slider.Root
-      className={styles.slider}
+      className={styles.paperControlsSlider}
       value={value}
       min={min}
       max={max}
@@ -115,10 +115,10 @@ export function Range({ label, value, min, max, step, onChange, onCommit }: Rang
       onValueChange={onChange}
       onValueCommitted={onCommit}
     >
-      <Slider.Control className={styles.sliderControl}>
-        <Slider.Track className={styles.track}>
-          <Slider.Indicator className={styles.indicator} />
-          <Slider.Thumb className={styles.thumb} aria-label={label} />
+      <Slider.Control className={styles.paperControlsSliderControl}>
+        <Slider.Track className={styles.paperControlsTrack}>
+          <Slider.Indicator className={styles.paperControlsIndicator} />
+          <Slider.Thumb className={styles.paperControlsThumb} aria-label={label} />
         </Slider.Track>
       </Slider.Control>
     </Slider.Root>
@@ -128,8 +128,8 @@ export function Range({ label, value, min, max, step, onChange, onCommit }: Rang
 export function Row({ label, children, stack }: RowProps) {
   const id = useId();
   return (
-    <div className={styles.row} data-stack={stack || undefined}>
-      <label className={styles.rowLabel} htmlFor={id}>
+    <div className={styles.paperControlsRow} data-stack={stack || undefined}>
+      <label className={styles.paperControlsRowLabel} htmlFor={id}>
         {label}
       </label>
       {children(id)}
@@ -150,7 +150,7 @@ export function TextInput({ label, value, onCommit, stack }: TextInputProps) {
         <input
           key={value}
           id={id}
-          className={styles.input}
+          className={styles.paperControlsInput}
           defaultValue={value}
           onKeyDown={commitOnEnter}
           onBlur={(event) => {
@@ -173,7 +173,7 @@ export function NumberInput({ label, value, min, max, step = 1, onCommit }: Numb
       {(id) => (
         <NumberField
           id={id}
-          className={`${styles.input} ${styles.numberInput}`}
+          className={`${styles.paperControlsInput} ${styles.paperControlsNumberInput}`}
           value={value}
           min={min}
           max={max}
@@ -189,8 +189,13 @@ export function SwitchRow({ label, checked, onChange }: SwitchRowProps) {
   return (
     <Row label={label}>
       {(id) => (
-        <Switch.Root id={id} className={styles.switch} checked={checked} onCheckedChange={onChange}>
-          <Switch.Thumb className={styles.switchThumb} />
+        <Switch.Root
+          id={id}
+          className={styles.paperControlsSwitch}
+          checked={checked}
+          onCheckedChange={onChange}
+        >
+          <Switch.Thumb className={styles.paperControlsSwitchThumb} />
         </Switch.Root>
       )}
     </Row>
@@ -226,7 +231,7 @@ function ColorField({ id, value, onCommit }: { id: string } & Omit<ColorRowProps
       ref={ref}
       id={id}
       type="color"
-      className={styles.color}
+      className={styles.paperControlsColor}
       value={draft}
       onChange={(event) => setDraft(event.currentTarget.value)}
     />
@@ -242,9 +247,9 @@ export function ColorRow({ label, value, onCommit }: ColorRowProps) {
 function LiveRange({ label, value, min, max, step, format, onCommit }: RangeRowProps) {
   const [draft, setDraft] = useState(value);
   return (
-    <div className={styles.row} data-stack>
-      <span className={styles.rowLabel}>{label}</span>
-      <div className={styles.sliderRow}>
+    <div className={styles.paperControlsRow} data-stack>
+      <span className={styles.paperControlsRowLabel}>{label}</span>
+      <div className={styles.paperControlsSliderRow}>
         <Range
           label={label}
           value={draft}
@@ -254,7 +259,7 @@ function LiveRange({ label, value, min, max, step, format, onCommit }: RangeRowP
           onChange={setDraft}
           onCommit={onCommit}
         />
-        <span className={styles.value}>{format(draft)}</span>
+        <span className={styles.paperControlsValue}>{format(draft)}</span>
       </div>
     </div>
   );

@@ -5,11 +5,11 @@ import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { describeError } from "@/lib/api/describeError";
 import { formatDateTime } from "@/lib/format";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import type { Campaign, Tabletop } from "@/types/campaigns";
 import { createTabletop, deleteTabletop, renameTabletop } from "./api";
 import { queryKeys, useAction, useTabletop } from "./queries";
-import styles from "./Campaigns.module.css";
+import styles from "../pages.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface TabletopSectionProps {
@@ -37,10 +37,10 @@ const CREATE_MESSAGES = { conflict: "Esta campanha já tem uma mesa ativa." };
 
 function TableHeading({ title, meta, actions }: TableHeadingProps) {
   return (
-    <div className={styles.tableBlock}>
-      <h3 className={styles.tableName}>{title}</h3>
-      {actions && <div className={styles.tableActions}>{actions}</div>}
-      <p className={`${sheet.muted} ${styles.tableMeta}`}>{meta}</p>
+    <div className={styles.campaignsTableBlock}>
+      <h3 className={styles.campaignsTableName}>{title}</h3>
+      {actions && <div className={styles.campaignsTableActions}>{actions}</div>}
+      <p className={`${sheet.sheetMuted} ${styles.campaignsTableMeta}`}>{meta}</p>
     </div>
   );
 }
@@ -60,14 +60,14 @@ function NameDialog({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
-      <form className={sheet.dialogForm} onSubmit={submit}>
+      <form className={sheet.sheetDialogForm} onSubmit={submit}>
         <TextField label="Nome da mesa" name="name" required defaultValue={defaultName} />
         {error && (
-          <p className={sheet.error} role="alert">
+          <p className={sheet.sheetError} role="alert">
             {error}
           </p>
         )}
-        <div className={sheet.formActions}>
+        <div className={sheet.sheetFormActions}>
           <Button tone="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
@@ -102,7 +102,7 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
         meta={meta}
         actions={
           isMaster && (
-            <span className={sheet.inlineActions}>
+            <span className={sheet.sheetInlineActions}>
               <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
                 Abrir a mesa
               </Link>

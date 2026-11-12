@@ -4,7 +4,7 @@ import { describeError } from "@/lib/api/describeError";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
 import { removeMember, updateMemberRole } from "./api";
 import { queryKeys, useAction } from "./queries";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface MembersSectionProps {
@@ -39,22 +39,22 @@ export function MembersSection({ campaignId, members, myId, isMaster }: MembersS
 
   return (
     <>
-      <ul className={sheet.list}>
+      <ul className={sheet.sheetList}>
         {members.map((member) => {
           const editable = isMaster && !member.creator && member.userId !== myId;
           return (
-            <li key={member.userId} className={sheet.row}>
-              <span className={sheet.rowMain}>
-                <span className={sheet.rowName}>{memberName(member)}</span>
-                <span className={sheet.muted}>
+            <li key={member.userId} className={sheet.sheetRow}>
+              <span className={sheet.sheetRowMain}>
+                <span className={sheet.sheetRowName}>{memberName(member)}</span>
+                <span className={sheet.sheetMuted}>
                   {member.userId === myId ? " · você" : ""}
                   {member.creator ? " · criou a campanha" : ""}
                 </span>
               </span>
               {editable ? (
-                <span className={sheet.inlineActions}>
+                <span className={sheet.sheetInlineActions}>
                   <select
-                    className={sheet.select}
+                    className={sheet.sheetSelect}
                     aria-label={`Papel de ${memberName(member)}`}
                     value={member.role}
                     disabled={changeRole.isPending}
@@ -77,14 +77,14 @@ export function MembersSection({ campaignId, members, myId, isMaster }: MembersS
                   </button>
                 </span>
               ) : (
-                <span className={sheet.role}>{ROLE_LABEL[member.role]}</span>
+                <span className={sheet.sheetRole}>{ROLE_LABEL[member.role]}</span>
               )}
             </li>
           );
         })}
       </ul>
       {changeRole.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(changeRole.error, MESSAGES)}
         </p>
       )}

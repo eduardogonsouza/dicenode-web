@@ -1,7 +1,7 @@
 import { buttonClass } from "@/components/Button";
 import { oauthStartUrl } from "@/features/auth/api";
 import type { OAuthProvider } from "@/types/auth";
-import styles from "./forms.module.css";
+import styles from "../auth.module.scss";
 
 const PROVIDERS: readonly { id: OAuthProvider; label: string }[] = [
   { id: "google", label: "Google" },
@@ -10,7 +10,7 @@ const PROVIDERS: readonly { id: OAuthProvider; label: string }[] = [
 
 export function OAuthButtons({ returnTo }: { returnTo: string }) {
   return (
-    <div className={styles.pair}>
+    <div className={styles.formsPair}>
       {PROVIDERS.map(({ id, label }) => (
         <a
           key={id}

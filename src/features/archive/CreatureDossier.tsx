@@ -8,8 +8,8 @@ import type { DossierContext } from "@/types/editor";
 import { creatureAttacks, creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { linkedTokenId, ORPHAN_PREFIX, readNumber, readText } from "./entries";
 import { useCreatures } from "./queries";
-import panel from "@/features/tabletop/shell/panels/Panel.module.css";
-import styles from "./Dossier.module.css";
+import panel from "@/features/tabletop/tabletop.module.scss";
+import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 const PROSE = [
@@ -20,7 +20,7 @@ const PROSE = [
 
 function Figure({ label, value }: { label: string; value: number | null }) {
   return (
-    <div className={styles.figure}>
+    <div className={styles.dossierFigure}>
       <dt>{label}</dt>
       <dd>{value ?? "—"}</dd>
     </div>
@@ -30,7 +30,7 @@ function Figure({ label, value }: { label: string; value: number | null }) {
 function Empty({ text }: { text: string }) {
   return (
     <PaperCard label="Dossiê">
-      <p className={styles.hint}>{text}</p>
+      <p className={styles.dossierHint}>{text}</p>
     </PaperCard>
   );
 }
@@ -68,18 +68,18 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
 
   return (
     <PaperCard label="Dossiê" title={creature.name} meta={vd !== null ? `VD ${vd}` : undefined}>
-      <div className={styles.body}>
-        <p className={styles.meta}>
+      <div className={styles.dossierBody}>
+        <p className={styles.dossierMeta}>
           {element && (
-            <span className={styles.element}>
-              <span className={styles.dot} style={{ background: element.color }} />
+            <span className={styles.dossierElement}>
+              <span className={styles.dossierDot} style={{ background: element.color }} />
               {element.label}
             </span>
           )}
           {movement !== null && <span>{movement} m</span>}
         </p>
 
-        <dl className={styles.figures}>
+        <dl className={styles.dossierFigures}>
           <Figure label="PV" value={readNumber(data, "pv")} />
           <Figure label="Defesa" value={readNumber(data, "defesa")} />
           {resources.map((resource) => (
@@ -91,7 +91,7 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
           ))}
         </dl>
 
-        <dl className={styles.attributes}>
+        <dl className={styles.dossierAttributes}>
           {attributes.map((attribute) => (
             <Figure
               key={attribute.key}
@@ -102,13 +102,13 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
         </dl>
 
         {attacks.length > 0 && (
-          <section className={styles.section} aria-label="Ataques">
-            <h3 className={styles.sectionTitle}>Ataques</h3>
+          <section className={styles.dossierSection} aria-label="Ataques">
+            <h3 className={styles.dossierSectionTitle}>Ataques</h3>
             {attacks.map((attack) => {
               const damage = damageRoll(attack);
               return (
-                <div key={attack.id} className={styles.attack}>
-                  <span className={styles.attackName}>
+                <div key={attack.id} className={styles.dossierAttack}>
+                  <span className={styles.dossierAttackName}>
                     {attack.name}
                     <small>
                       {attack.bonus >= 0 ? `+${attack.bonus}` : attack.bonus}
@@ -117,14 +117,14 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
                   </span>
                   <button
                     type="button"
-                    className={panel.ink}
+                    className={panel.panelInk}
                     onClick={() => onRoll(attackTest(attack))}
                   >
                     Teste
                   </button>
                   <button
                     type="button"
-                    className={panel.ink}
+                    className={panel.panelInk}
                     disabled={!damage}
                     onClick={() => damage && onRoll(damage)}
                   >
@@ -137,9 +137,9 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
         )}
 
         {trained.length > 0 && (
-          <section className={styles.section} aria-label="Perícias">
-            <h3 className={styles.sectionTitle}>Perícias</h3>
-            <ul className={styles.skills}>
+          <section className={styles.dossierSection} aria-label="Perícias">
+            <h3 className={styles.dossierSectionTitle}>Perícias</h3>
+            <ul className={styles.dossierSkills}>
               {trained.map((skill) => {
                 const test = creatureSkillTest(data, skill);
                 return (
@@ -161,9 +161,9 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
         {PROSE.map(({ key, label }) => {
           const text = readText(data, key).trim();
           return text ? (
-            <section key={key} className={styles.section}>
-              <h3 className={styles.sectionTitle}>{label}</h3>
-              <p className={styles.prose}>{text}</p>
+            <section key={key} className={styles.dossierSection}>
+              <h3 className={styles.dossierSectionTitle}>{label}</h3>
+              <p className={styles.dossierProse}>{text}</p>
             </section>
           ) : null;
         })}

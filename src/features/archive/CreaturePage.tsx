@@ -25,7 +25,7 @@ import {
 import { Portrait } from "./Portrait";
 import { uploadImage } from "./queries";
 import { entryPath } from "./CreatureWall";
-import styles from "./Archive.module.css";
+import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface CreaturePageProps {
@@ -77,19 +77,19 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
   };
 
   return (
-    <section className={styles.section} aria-label="Token">
-      <h3 className={styles.sectionTitle}>Token</h3>
-      <div className={styles.appearance}>
-        <div className={styles.plate} style={{ "--cells": cells } as CSSProperties}>
+    <section className={styles.archiveSection} aria-label="Token">
+      <h3 className={styles.archiveSectionTitle}>Token</h3>
+      <div className={styles.archiveAppearance}>
+        <div className={styles.archivePlate} style={{ "--cells": cells } as CSSProperties}>
           <span
-            className={styles.plateToken}
+            className={styles.archivePlateToken}
             data-frame={token.frame}
             style={token.frame === "none" ? undefined : { borderColor: token.color }}
           >
             {imageUrl ? <img src={imageUrl} alt="" /> : null}
           </span>
         </div>
-        <div className={styles.appearanceControls}>
+        <div className={styles.archiveAppearanceControls}>
           <Choice
             label="Cor do token"
             value={token.color}
@@ -103,13 +103,13 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             options={FRAMES}
             onChange={(frame) => save.mutate({ id: token.id, draft: { frame } })}
           />
-          <div className={styles.cells}>
+          <div className={styles.archiveCells}>
             <span>Tamanho</span>
             {[0.5, 1, 2, 3, 4].map((size) => (
               <button
                 key={size}
                 type="button"
-                className={styles.cell}
+                className={styles.archiveCell}
                 aria-pressed={cells === size}
                 onClick={() => save.mutate({ id: token.id, draft: { defaultSize: size * CELL } })}
               >
@@ -118,7 +118,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             ))}
             <span>quadros</span>
           </div>
-          <div className={styles.actionsRow}>
+          <div className={styles.archiveActionsRow}>
             <button
               type="button"
               className={textButtonClass()}
@@ -138,7 +138,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             )}
           </div>
           {(error || save.isError) && (
-            <p className={styles.error} role="alert">
+            <p className={styles.archiveError} role="alert">
               {error ?? describeError(save.error)}
             </p>
           )}
@@ -241,17 +241,17 @@ function NameLine({
   onChange: (name: string) => void;
 }) {
   return (
-    <div className={styles.nameLine}>
+    <div className={styles.archiveNameLine}>
       <input
-        className={styles.nameInput}
+        className={styles.archiveNameInput}
         aria-label="Nome"
         value={name}
         maxLength={160}
         onChange={(event) => onChange(event.currentTarget.value)}
       />
-      <p className={styles.meta}>
+      <p className={styles.archiveMeta}>
         {meta}
-        <span className={styles.status} role="status">
+        <span className={styles.archiveStatus} role="status">
           {status}
         </span>
       </p>
@@ -287,8 +287,8 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <article className={styles.page} aria-label={`Página de ${entry.name}`}>
-      <div className={styles.portraitPlate}>
+    <article className={styles.archivePage} aria-label={`Página de ${entry.name}`}>
+      <div className={styles.archivePortraitPlate}>
         <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
       </div>
 
@@ -303,12 +303,12 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
         <>
           <TokenOnlyEditor key={entry.token.id} token={entry.token} />
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Ficha</h3>
-            <p className={styles.hint}>Este token ainda não tem ficha de criatura.</p>
+          <section className={styles.archiveSection}>
+            <h3 className={styles.archiveSectionTitle}>Ficha</h3>
+            <p className={styles.archiveHint}>Este token ainda não tem ficha de criatura.</p>
             <button
               type="button"
-              className={styles.inkButton}
+              className={styles.archiveInkButton}
               disabled={createSheet.isPending}
               onClick={() => createSheet.mutate({ name: entry.name, token: entry.token })}
             >
@@ -318,7 +318,7 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
         </>
       ) : null}
 
-      <div className={styles.pageFoot}>
+      <div className={styles.archivePageFoot}>
         {entry.creature && !entry.token && (
           <button
             type="button"

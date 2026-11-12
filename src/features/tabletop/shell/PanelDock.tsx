@@ -2,7 +2,7 @@ import type { TablerIcon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Tooltip } from "@/components/Tooltip";
 import type { DockPanelId } from "@/types/editor";
-import styles from "./PanelDock.module.css";
+import styles from "../tabletop.module.scss";
 
 export interface DockEntry {
   id: DockPanelId;
@@ -24,12 +24,12 @@ function panelId(panel: DockPanelId) {
 export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
   return (
     <>
-      <nav className={styles.tray} aria-label="Painéis">
+      <nav className={styles.panelDockTray} aria-label="Painéis">
         {entries.map(({ id, label, icon: Icon }) => (
           <Tooltip key={id} side="left" label={label}>
             <button
               type="button"
-              className={styles.ear}
+              className={styles.panelDockEar}
               aria-label={label}
               aria-expanded={isOpen(id)}
               aria-controls={isOpen(id) ? panelId(id) : undefined}
@@ -40,11 +40,11 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
           </Tooltip>
         ))}
       </nav>
-      <div className={styles.column}>
+      <div className={styles.panelDockColumn}>
         {entries
           .filter(({ id }) => isOpen(id))
           .map(({ id, content }) => (
-            <div key={id} id={panelId(id)} className={styles.panel}>
+            <div key={id} id={panelId(id)} className={styles.panelDockPanel}>
               {content}
             </div>
           ))}

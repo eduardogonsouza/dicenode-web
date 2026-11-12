@@ -9,7 +9,7 @@ import { findScene } from "@/features/tabletop/model/document";
 import { EntryPanel } from "./EntryPanel";
 import { HeroBoard } from "./HeroBoard";
 import { ClosingSection, LiveSection, OrdemSection, PlacesSection } from "./LandingSections";
-import styles from "./LandingPage.module.css";
+import styles from "./landing.module.scss";
 
 const SECTIONS = [
   { id: "mesa-ao-vivo", label: "A mesa ao vivo" },
@@ -35,36 +35,36 @@ export function LandingPage() {
   const { scene, initiative } = useDemoTable();
 
   return (
-    <div className={styles.page}>
-      <header className={styles.topbar}>
-        <Link to="/" className={styles.home} aria-label="DiceNode, página inicial">
-          <Logo className={styles.logo} />
+    <div className={styles.landingPagePage}>
+      <header className={styles.landingPageTopbar}>
+        <Link to="/" className={styles.landingPageHome} aria-label="DiceNode, página inicial">
+          <Logo className={styles.landingPageLogo} />
         </Link>
-        <nav className={styles.nav} aria-label="Seções">
+        <nav className={styles.landingPageNav} aria-label="Seções">
           {SECTIONS.map(({ id, label }) => (
             <a key={id} href={`#${id}`}>
               {label}
             </a>
           ))}
         </nav>
-        <span className={styles.demo}>mesa de exemplo ao fundo</span>
-        <a href="#entrar" className={buttonClass("plain", styles.signIn)}>
+        <span className={styles.landingPageDemo}>mesa de exemplo ao fundo</span>
+        <a href="#entrar" className={buttonClass("plain", styles.landingPageSignIn)}>
           Entrar
         </a>
       </header>
       <main>
-        <section className={styles.hero} aria-labelledby="titulo">
+        <section className={styles.landingPageHero} aria-labelledby="titulo">
           <HeroBoard scene={scene} />
-          <div className={styles.heroShade} aria-hidden="true" />
-          <div className={styles.heroCopy}>
-            <h1 id="titulo" className={styles.headline}>
+          <div className={styles.landingPageHeroShade} aria-hidden="true" />
+          <div className={styles.landingPageHeroCopy}>
+            <h1 id="titulo" className={styles.landingPageHeadline}>
               A mesa que você conduz. A cena que eles veem.
             </h1>
-            <p className={styles.lede}>
+            <p className={styles.landingPageLede}>
               Uma mesa virtual para RPG presencial ou online: você monta o mapa, a névoa e os
               tokens, e decide o que vai para a tela dos jogadores.
             </p>
-            <a href="#mesa-ao-vivo" className={styles.scrollCue}>
+            <a href="#mesa-ao-vivo" className={styles.landingPageScrollCue}>
               <IconChevronsDown aria-hidden="true" stroke={1.8} />
               Conheça a mesa
             </a>
@@ -76,7 +76,7 @@ export function LandingPage() {
         <OrdemSection scene={scene} initiative={initiative} />
         <ClosingSection />
       </main>
-      <footer className={styles.footer}>
+      <footer className={styles.landingPageFooter}>
         <Logo />
         <p>
           Ordem Paranormal é uma marca de Cellbit e da Jambô Editora. O DiceNode é independente e

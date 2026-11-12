@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
 import type { TabletopScene } from "@/types/tabletop";
-import styles from "./SidePanel.module.css";
+import styles from "../tabletop.module.scss";
 
 interface PlayerMonitorProps {
   scene: TabletopScene;
@@ -13,13 +13,13 @@ interface PlayerMonitorProps {
 
 export function PlayerMonitor({ scene, number, plan, objectImages, overlay }: PlayerMonitorProps) {
   return (
-    <section className={styles.monitor} aria-label="O que os jogadores veem">
+    <section className={styles.sidePanelMonitor} aria-label="O que os jogadores veem">
       <header>
         <h2>Jogadores veem</h2>
       </header>
-      <div key={scene.id} className={styles.screen}>
+      <div key={scene.id} className={styles.sidePanelScreen}>
         <SceneCanvas
-          className={styles.screenCanvas}
+          className={styles.sidePanelScreenCanvas}
           scene={scene}
           audience="players"
           label={`Visão dos jogadores da cena ${scene.name}`}
@@ -28,7 +28,7 @@ export function PlayerMonitor({ scene, number, plan, objectImages, overlay }: Pl
           overlay={overlay}
         />
       </div>
-      <p className={styles.caption}>
+      <p className={styles.sidePanelCaption}>
         <span>{number}</span>
         {scene.name}
       </p>

@@ -6,11 +6,20 @@ import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
 import { SplitView } from "@/components/SplitView";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
+import { elementLabel } from "@/features/ordem/skills";
 import { describeError } from "@/lib/api/describeError";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
-import { bookLabel, powerGroup, trailGroup } from "./details";
+import {
+  bookLabel,
+  conditionGroupLabel,
+  powerGroup,
+  ritualGroup,
+  trailGroup,
+  upgradeGroup,
+  weaponGroup,
+} from "./details";
 import { Reading } from "./Reading";
-import styles from "./Catalog.module.css";
+import styles from "./catalog.module.scss";
 
 interface KindSpec {
   kind: string;
@@ -55,6 +64,43 @@ const KINDS: readonly KindSpec[] = [
     meta: (entry, catalog) => `${catalog.findPatente(entry.slug)?.minPrestige ?? 0} PP`,
     order: (entry, catalog) => catalog.findPatente(entry.slug)?.order ?? 0,
   },
+  {
+    kind: "weapon",
+    path: "armas",
+    label: "Armas",
+    singular: "Arma",
+    group: weaponGroup,
+    meta: (entry, catalog) => catalog.findWeapon(entry.slug)?.damage ?? null,
+  },
+  {
+    kind: "ritual",
+    path: "rituais",
+    label: "Rituais",
+    singular: "Ritual",
+    group: ritualGroup,
+    meta: (entry, catalog) => elementLabel(catalog.findRitual(entry.slug)?.element),
+    order: (entry, catalog) => catalog.findRitual(entry.slug)?.circle ?? 0,
+  },
+  {
+    kind: "upgrade",
+    path: "melhorias",
+    label: "Melhorias",
+    singular: "Melhoria",
+    group: upgradeGroup,
+    meta: (entry, catalog) => {
+      const upgrade = catalog.findUpgrade(entry.slug);
+      return upgrade?.type === "maldicao"
+        ? (elementLabel(upgrade.element) ?? "Varia")
+        : "Modificação";
+    },
+  },
+  {
+    kind: "condition",
+    path: "condicoes",
+    label: "Condições",
+    singular: "Condição",
+    meta: (entry, catalog) => conditionGroupLabel(catalog.findCondition(entry.slug)?.group ?? ""),
+  },
   { kind: "rules", path: "regras", label: "Regras", singular: "Regra" },
 ];
 
@@ -87,17 +133,17 @@ function CatalogIndex({ kind, entries, catalog, selectedKey }: CatalogIndexProps
   return (
     <>
       {groups.length > 1 && (
-        <div className={styles.groups} role="group" aria-label={`Filtrar ${kind.label}`}>
+        <div className={styles.catalogGroups} role="group" aria-label={`Filtrar ${kind.label}`}>
           {[null, ...groups].map((option) => (
             <button
               key={option ?? ""}
               type="button"
-              className={styles.group}
+              className={styles.catalogGroup}
               aria-pressed={option === group}
               onClick={() => setGroup(option)}
             >
               <span>{option ?? "Todos"}</span>
-              <span className={styles.groupCount}>
+              <span className={styles.catalogGroupCount}>
                 {option === null
                   ? entries.length
                   : entries.filter((entry) => groupOf(entry) === option).length}

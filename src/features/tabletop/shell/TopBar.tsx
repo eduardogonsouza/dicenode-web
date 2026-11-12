@@ -8,7 +8,7 @@ import type { CloudControls, SaveStatus } from "@/types/editor";
 import { TableMenu, type TableMenuActions } from "./TableMenu";
 import { keyLabel } from "@/lib/keys";
 import { useOnline } from "@/lib/useOnline";
-import styles from "./Shell.module.css";
+import styles from "../tabletop.module.scss";
 import { PageTitle } from "@/components/PageTitle";
 
 interface TopBarProps {
@@ -61,7 +61,7 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   const online = useOnline();
   if (saveStatus !== "ok" || !cloud) {
     return (
-      <span className={styles.status} data-status={saveStatus} role="status">
+      <span className={styles.shellStatus} data-status={saveStatus} role="status">
         {SAVE_LABELS[saveStatus]}
       </span>
     );
@@ -71,27 +71,27 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   const state = cloud.status === "synced" ? "ok" : offline ? "pending" : cloud.status;
   const label = (
     <>
-      <span className={styles.statusLong}>
+      <span className={styles.shellStatusLong}>
         {offline ? OFFLINE_LABEL : CLOUD_LABELS[cloud.status]}
       </span>
-      <span className={styles.statusShort}>
+      <span className={styles.shellStatusShort}>
         {offline ? "sem internet" : CLOUD_SHORT_LABELS[cloud.status]}
       </span>
     </>
   );
   return (
-    <span className={styles.statusSlot} aria-live="polite">
+    <span className={styles.shellStatusSlot} aria-live="polite">
       {waiting && !offline ? (
         <button
           type="button"
-          className={styles.status}
+          className={styles.shellStatus}
           data-status={state}
           onClick={cloud.onSyncNow}
         >
           {label}
         </button>
       ) : (
-        <span className={styles.status} data-status={state}>
+        <span className={styles.shellStatus} data-status={state}>
           {label}
         </span>
       )}
@@ -110,14 +110,14 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
       }
     >
       <Button
-        className={styles.history}
+        className={styles.shellHistory}
         aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
         onClick={enabled ? onClick : undefined}
       >
         <Icon aria-hidden="true" />
-        <span className={styles.label}>{label}</span>
+        <span className={styles.shellLabel}>{label}</span>
       </Button>
     </Tooltip>
   );
@@ -137,18 +137,18 @@ export function TopBar({
   menu,
 }: TopBarProps) {
   return (
-    <header className={styles.top}>
+    <header className={styles.shellTop}>
       <PageTitle title={title} />
-      <Link to="/" className={styles.brand} aria-label="DiceNode, página inicial">
-        <Logo className={styles.brandFull} />
-        <LogoMark className={styles.brandMark} />
+      <Link to="/" className={styles.shellBrand} aria-label="DiceNode, página inicial">
+        <Logo className={styles.shellBrandFull} />
+        <LogoMark className={styles.shellBrandMark} />
       </Link>
-      <div className={styles.case}>
+      <div className={styles.shellCase}>
         <h1>{title}</h1>
-        <span className={styles.campaign}>{subtitle}</span>
+        <span className={styles.shellCampaign}>{subtitle}</span>
       </div>
       <SaveState saveStatus={saveStatus} cloud={cloud} />
-      <div className={styles.historyGroup}>
+      <div className={styles.shellHistoryGroup}>
         <HistoryButton
           label="Desfazer"
           shortcut="Ctrl+Z"

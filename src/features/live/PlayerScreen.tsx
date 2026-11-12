@@ -15,7 +15,7 @@ import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
 import { narrowFraming } from "./framing";
 import { HandSheet } from "./HandSheet";
 import { useLiveReceiver } from "./useLiveReceiver";
-import styles from "./PlayerScreen.module.css";
+import styles from "./live.module.scss";
 import { PageTitle } from "@/components/PageTitle";
 import { Link, useLocation } from "react-router";
 import { textButtonClass } from "@/components/TextButton";
@@ -97,27 +97,32 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
   const numbers = new Map(scene.tokens.map((token, at) => [token.id, at + 1]));
   return (
     <div
-      className={styles.ruler}
+      className={styles.playerScreenRuler}
       style={{ "--count": initiative.combatants.length, "--turn": index } as CSSProperties}
     >
-      <ol className={styles.marks} aria-label={`Ordem de ação, rodada ${initiative.round}`}>
+      <ol
+        className={styles.playerScreenMarks}
+        aria-label={`Ordem de ação, rodada ${initiative.round}`}
+      >
         {initiative.combatants.map((entry) => {
           const number = entry.tokenId ? numbers.get(entry.tokenId) : undefined;
           return (
             <li
               key={entry.id}
-              className={styles.mark}
+              className={styles.playerScreenMark}
               aria-current={entry.id === initiative.currentId ? "step" : undefined}
             >
-              {number !== undefined && <span className={styles.markNumber}>{number}</span>}
-              <span className={styles.markName}>{entry.name}</span>
+              {number !== undefined && (
+                <span className={styles.playerScreenMarkNumber}>{number}</span>
+              )}
+              <span className={styles.playerScreenMarkName}>{entry.name}</span>
             </li>
           );
         })}
       </ol>
       {index >= 0 && (
         <svg
-          className={styles.chalk}
+          className={styles.playerScreenChalk}
           viewBox="0 0 100 10"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -167,20 +172,20 @@ function HandCard({
         : "Ordem de ação";
 
   return (
-    <aside className={styles.hand} aria-label="Ficha de mão">
+    <aside className={styles.playerScreenHand} aria-label="Ficha de mão">
       <PaperCard
         label="Ficha de mão"
         title={title}
         meta={
           initiative ? (
             <>
-              Rodada <span className={styles.round}>{initiative.round}</span>
+              Rodada <span className={styles.playerScreenRound}>{initiative.round}</span>
             </>
           ) : undefined
         }
       >
         {initiative ? (
-          <ol className={styles.order}>
+          <ol className={styles.playerScreenOrder}>
             {initiative.combatants.map((entry) => (
               <li
                 key={entry.id}
@@ -191,15 +196,19 @@ function HandCard({
             ))}
           </ol>
         ) : (
-          <p className={styles.hint}>A ordem de ação aparece aqui quando o combate começar.</p>
+          <p className={styles.playerScreenHint}>
+            A ordem de ação aparece aqui quando o combate começar.
+          </p>
         )}
         {userId !== null && (
-          <section className={styles.section} aria-label="Seu token">
-            <h3 className={styles.sectionTitle}>Seu token</h3>
+          <section className={styles.playerScreenSection} aria-label="Seu token">
+            <h3 className={styles.playerScreenSectionTitle}>Seu token</h3>
             {mine.length === 0 ? (
-              <p className={styles.hint}>O mestre ainda não te deu um token nesta cena.</p>
+              <p className={styles.playerScreenHint}>
+                O mestre ainda não te deu um token nesta cena.
+              </p>
             ) : (
-              <ul className={styles.mine}>
+              <ul className={styles.playerScreenMine}>
                 {mine.map((token) => (
                   <li key={token.id}>
                     <b>{token.name}</b>
@@ -222,10 +231,10 @@ function HandCard({
             linkedId={mine.find((token) => token.characterId)?.characterId ?? null}
           />
         )}
-        <p className={styles.where}>
+        <p className={styles.playerScreenWhere}>
           {view.title} · {view.sceneNumber} {scene.name}
         </p>
-        {STATUS_TEXT[status] && <p className={styles.hint}>{STATUS_TEXT[status]}</p>}
+        {STATUS_TEXT[status] && <p className={styles.playerScreenHint}>{STATUS_TEXT[status]}</p>}
       </PaperCard>
     </aside>
   );
@@ -264,16 +273,16 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
 
   if (!view || !scene) {
     return (
-      <main className={styles.screen} data-waiting>
+      <main className={styles.playerScreenScreen} data-waiting>
         <PageTitle title="Tela dos jogadores" />
         <SceneCanvas
-          className={styles.waitingBoard}
+          className={styles.playerScreenWaitingBoard}
           scene={EMPTY_SCENE}
           audience="players"
           label="Prancheta vazia"
           cover
         />
-        <div className={styles.waiting} role="status">
+        <div className={styles.playerScreenWaiting} role="status">
           <h1>Aguardando a mesa</h1>
           <p>{STATUS_TEXT[status] ?? "Quando o mestre abrir a mesa, a cena aparece aqui."}</p>
           {status === "unauthorized" && (
@@ -331,7 +340,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   const ear = (
     <button
       type="button"
-      className={styles.ear}
+      className={styles.playerScreenEar}
       aria-expanded={expanded}
       aria-controls="ficha-de-mao"
       onClick={() => setExpanded((open) => !open)}
@@ -341,12 +350,12 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   );
 
   return (
-    <main className={styles.screen} data-expanded={expanded || undefined}>
+    <main className={styles.playerScreenScreen} data-expanded={expanded || undefined}>
       <PageTitle title="Tela dos jogadores" />
-      <div ref={stageRef} className={styles.stage}>
+      <div ref={stageRef} className={styles.playerScreenStage}>
         <SceneCanvas
           ref={svgRef}
-          className={styles.board}
+          className={styles.playerScreenBoard}
           scene={scene}
           audience="players"
           label={`Cena ${view.sceneNumber}, ${scene.name}`}
@@ -359,17 +368,17 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
           onPointerLeave={() => point(null)}
         />
         <FullscreenButton />
-        <p className={styles.sceneTag}>
-          <span className={styles.number}>{view.sceneNumber}</span>
+        <p className={styles.playerScreenSceneTag}>
+          <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
           {scene.name}
         </p>
         {status === "offline" && (
-          <p className={styles.offline} role="status">
+          <p className={styles.playerScreenOffline} role="status">
             {STATUS_TEXT.offline}
           </p>
         )}
         {status === "unauthorized" && (
-          <p className={styles.offline} role="alert">
+          <p className={styles.playerScreenOffline} role="alert">
             {STATUS_TEXT.unauthorized}{" "}
             <Link to="/" state={{ from: location.pathname }} className={textButtonClass()}>
               Entrar de novo
@@ -380,9 +389,9 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
       </div>
       {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
       {expanded && (
-        <div id="ficha-de-mao" className={styles.handSlot}>
+        <div id="ficha-de-mao" className={styles.playerScreenHandSlot}>
           {ear}
-          <div className={styles.handScroll}>
+          <div className={styles.playerScreenHandScroll}>
             <HandCard
               view={view}
               userId={userId}

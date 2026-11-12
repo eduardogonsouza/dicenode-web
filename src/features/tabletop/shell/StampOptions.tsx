@@ -11,7 +11,7 @@ import { useIconSet } from "@/features/tabletop/stamps/iconSet";
 import { useRecentStamps } from "@/features/tabletop/stamps/useRecentStamps";
 import type { ToolSettings } from "@/types/editor";
 import { WAX_OPTIONS } from "./waxOptions";
-import styles from "./ToolOptions.module.css";
+import styles from "../tabletop.module.scss";
 
 interface StampOptionsProps {
   settings: ToolSettings;
@@ -67,7 +67,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   };
 
   return (
-    <div ref={slotRef} className={styles.stampSlot}>
+    <div ref={slotRef} className={styles.toolOptionsStampSlot}>
       {open ? (
         <SearchField
           ref={inputRef}
@@ -87,23 +87,23 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
         createPortal(
           <div
             ref={resultsRef}
-            className={styles.stampResults}
+            className={styles.toolOptionsStampResults}
             data-board-chrome
             style={{
               left: Math.max(RESULTS_GAP, anchor.right - 288),
               bottom: window.innerHeight - anchor.top + RESULTS_GAP,
             }}
           >
-            {!bodies && <p className={styles.hint}>Abrindo os ícones…</p>}
+            {!bodies && <p className={styles.toolOptionsHint}>Abrindo os ícones…</p>}
             {bodies && results.length === 0 && (
-              <p className={styles.hint}>Nenhum ícone com esse nome.</p>
+              <p className={styles.toolOptionsHint}>Nenhum ícone com esse nome.</p>
             )}
-            <div className={styles.stampGrid}>
+            <div className={styles.toolOptionsStampGrid}>
               {results.map((icon) => (
                 <button
                   key={icon}
                   type="button"
-                  className={styles.stampResult}
+                  className={styles.toolOptionsStampResult}
                   aria-label={stampLabel(icon)}
                   title={stampLabel(icon)}
                   onClick={() => pick(icon)}
@@ -112,7 +112,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
                 </button>
               ))}
             </div>
-            <p className={styles.stampKeys}>Enter escolhe o primeiro · Esc fecha</p>
+            <p className={styles.toolOptionsStampKeys}>Enter escolhe o primeiro · Esc fecha</p>
           </div>,
           document.body,
         )}
@@ -143,7 +143,7 @@ export function StampOptions({ settings, onChange }: StampOptionsProps) {
         onChange={(stampColor) => onChange({ stampColor })}
         swatches
       />
-      <span className={styles.rule} />
+      <span className={styles.toolOptionsRule} />
       <StampSearch
         onPick={(stampIcon) => {
           remember(stampIcon);

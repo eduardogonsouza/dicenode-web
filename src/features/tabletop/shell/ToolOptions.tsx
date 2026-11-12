@@ -4,7 +4,7 @@ import type { ToolId, ToolSettings } from "@/types/editor";
 import { Choice, Range } from "@/components/PaperControls";
 import { StampOptions } from "./StampOptions";
 import { WAX_OPTIONS } from "./waxOptions";
-import styles from "./ToolOptions.module.css";
+import styles from "../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
@@ -60,7 +60,7 @@ const TEMPLATE_SHAPES = [
 function Size({ label, value, min, max, onChange }: SizeProps) {
   const [draft, setDraft] = useState(value);
   return (
-    <span className={styles.size}>
+    <span className={styles.toolOptionsSize}>
       <Range
         label={label}
         value={draft}
@@ -70,13 +70,13 @@ function Size({ label, value, min, max, onChange }: SizeProps) {
         onChange={setDraft}
         onCommit={onChange}
       />
-      <span className={styles.sizeValue}>{draft}</span>
+      <span className={styles.toolOptionsSizeValue}>{draft}</span>
     </span>
   );
 }
 
 function Hint({ children }: { children: ReactNode }) {
-  return <p className={styles.hint}>{children}</p>;
+  return <p className={styles.toolOptionsHint}>{children}</p>;
 }
 
 function optionsFor(
@@ -110,7 +110,7 @@ function optionsFor(
               onChange={(fogSize) => onChange({ fogSize })}
             />
           )}
-          <span className={styles.rule} />
+          <span className={styles.toolOptionsRule} />
           <TextButton onClick={() => actions.coverFog(true)}>Cobrir tudo</TextButton>
           <TextButton onClick={() => actions.coverFog(false)}>Limpar névoa</TextButton>
         </>
@@ -132,7 +132,7 @@ function optionsFor(
             max={30}
             onChange={(drawSize) => onChange({ drawSize })}
           />
-          <span className={styles.rule} />
+          <span className={styles.toolOptionsRule} />
           <TextButton onClick={actions.clearDrawings}>Apagar desenhos</TextButton>
         </>
       );
@@ -152,7 +152,7 @@ function optionsFor(
       return (
         <>
           <Hint>Arraste para traçar · clique na porta para abrir ou fechar.</Hint>
-          <span className={styles.rule} />
+          <span className={styles.toolOptionsRule} />
           <TextButton onClick={actions.clearDoors}>Remover portas</TextButton>
         </>
       );
@@ -173,7 +173,7 @@ export function ToolOptions({ tool, settings, onChange, actions }: ToolOptionsPr
   return (
     content && (
       <div
-        className={styles.strip}
+        className={styles.toolOptionsStrip}
         role="group"
         aria-label="Opções da ferramenta"
         data-board-chrome

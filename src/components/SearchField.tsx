@@ -1,7 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import type { KeyboardEvent, Ref } from "react";
-import field from "@/styles/field.module.css";
-import styles from "./SearchField.module.css";
+import field from "@/components/components.module.scss";
 
 interface SearchFieldProps {
   label: string;
@@ -34,11 +33,15 @@ export function SearchField({
   };
 
   return (
-    <div className={[styles.field, className].filter(Boolean).join(" ")} data-tone={tone}>
+    <div className={[field.searchFieldField, className].filter(Boolean).join(" ")} data-tone={tone}>
       <input
         ref={ref}
         type="search"
-        className={tone === "paper" ? `${styles.input} ${field.paperField}` : styles.input}
+        className={
+          tone === "paper"
+            ? `${field.searchFieldInput} ${field.fieldPaperField}`
+            : field.searchFieldInput
+        }
         aria-label={label}
         placeholder={placeholder}
         value={value}
@@ -48,7 +51,7 @@ export function SearchField({
       {value && (
         <button
           type="button"
-          className={styles.clear}
+          className={field.searchFieldClear}
           aria-label="Limpar busca"
           onClick={() => onChange("")}
         >

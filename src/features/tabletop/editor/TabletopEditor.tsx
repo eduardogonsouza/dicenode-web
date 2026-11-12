@@ -91,7 +91,7 @@ import { isImageFile, readMapFile } from "./imageFiles";
 import { chromeInsets, useCompactLayout, useDock, useWindowSize } from "./layout";
 import { useEditorShortcuts } from "./shortcuts";
 import { useEditorSnapshot } from "./store";
-import styles from "@/features/tabletop/shell/Shell.module.css";
+import styles from "@/features/tabletop/tabletop.module.scss";
 import { toastUndo } from "@/components/Toaster";
 
 interface TabletopEditorProps {
@@ -577,7 +577,7 @@ export function TabletopEditor({
       />
       <ToolRail tool={tool} onToolChange={setTool} />
       <ZoomControls zoom={viewport.zoom} onAction={runAction} />
-      <main className={styles.stage}>
+      <main className={styles.shellStage}>
         {banner}
         <SceneTabs
           scenes={document.scenes}
@@ -620,7 +620,7 @@ export function TabletopEditor({
         ref={importRef}
         type="file"
         accept="application/json,.json"
-        className={styles.hiddenInput}
+        className={styles.shellHiddenInput}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {

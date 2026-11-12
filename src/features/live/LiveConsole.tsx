@@ -3,7 +3,7 @@ import { PaperCard } from "@/components/PaperCard";
 import { SwitchRow } from "@/components/PaperControls";
 import { plural } from "@/lib/plural";
 import type { LivePlayer, LiveSettings, LiveStatus } from "@/types/live";
-import styles from "./LiveConsole.module.css";
+import styles from "./live.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 interface LiveConsoleProps {
@@ -59,17 +59,17 @@ export function LiveConsole({
 
   return (
     <PaperCard ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
-      <p className={styles.status} role="status">
+      <p className={styles.liveConsoleStatus} role="status">
         {STATUS_TEXT[status]}
       </p>
       {players.length > 0 ? (
-        <ul className={styles.players} aria-label="Telas conectadas">
+        <ul className={styles.liveConsolePlayers} aria-label="Telas conectadas">
           {players.map((player) => (
             <li key={player.clientId}>{player.name}</li>
           ))}
         </ul>
       ) : (
-        <p className={styles.status}>Nenhuma tela de jogador conectada.</p>
+        <p className={styles.liveConsoleStatus}>Nenhuma tela de jogador conectada.</p>
       )}
       <SwitchRow
         label="Seguir minha vista"
@@ -83,7 +83,7 @@ export function LiveConsole({
           onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
         />
       )}
-      <div className={styles.actions}>
+      <div className={styles.liveConsoleActions}>
         <TextButton onClick={() => window.open(playersPath, "dicenode-jogadores")}>
           Abrir tela dos jogadores
         </TextButton>

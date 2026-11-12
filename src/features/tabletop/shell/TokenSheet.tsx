@@ -1,7 +1,7 @@
 import { PaperCard } from "@/components/PaperCard";
 import type { ResourcePool } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
-import styles from "./SidePanel.module.css";
+import styles from "../tabletop.module.scss";
 
 const POOLS: readonly { key: ResourcePool; label: string }[] = [
   { key: "hp", label: "PV" },
@@ -21,7 +21,7 @@ interface TokenSheetProps {
 
 function PoolRow({ label, current, max }: { label: string; current: number; max: number }) {
   return (
-    <div className={styles.pool}>
+    <div className={styles.sidePanelPool}>
       <dt>{label}</dt>
       <dd>
         <meter min={0} max={max} value={current} aria-label={`${label} ${current} de ${max}`} />
@@ -37,7 +37,7 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
   if (!token) {
     return (
       <PaperCard label="Ficha do token">
-        <p className={styles.hint}>
+        <p className={styles.sidePanelHint}>
           {sceneHasTokens
             ? "Selecione um token no mapa para ler a ficha dele aqui."
             : "Esta cena ainda não tem tokens."}
@@ -53,19 +53,19 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
 
   return (
     <PaperCard label="Ficha do token" title={token.name} meta={`Nº ${number}`}>
-      <dl className={styles.sheet}>
+      <dl className={styles.sidePanelSheet}>
         {pools.map(({ key, label, current, max }) => (
           <PoolRow key={key} label={label} current={current} max={max} />
         ))}
-        <div className={styles.line}>
+        <div className={styles.sidePanelLine}>
           <dt>Tamanho</dt>
           <dd>{cells.format(token.size / cellSize)} quadros</dd>
         </div>
-        <div className={styles.line}>
+        <div className={styles.sidePanelLine}>
           <dt>Condições</dt>
           <dd>{token.conditions?.join(", ") ?? "nenhuma"}</dd>
         </div>
-        <div className={styles.line}>
+        <div className={styles.sidePanelLine}>
           <dt>Jogadores veem</dt>
           <dd>{token.visible ? (token.hpHiddenFromPlayers ? "sem os PV" : "sim") : "não"}</dd>
         </div>

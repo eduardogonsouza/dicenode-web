@@ -6,7 +6,7 @@ import { signOut } from "@/features/auth/api";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
 import { FormMessage } from "@/features/auth/components/FormMessage";
 import { OAuthButtons } from "@/features/auth/components/OAuthButtons";
-import formStyles from "@/features/auth/components/forms.module.css";
+import formStyles from "@/features/auth/auth.module.scss";
 import { forgetPendingInvite, invitePath, rememberPendingInvite } from "@/features/auth/returnPath";
 import { acceptInvite, previewInvite } from "@/features/campaigns/api";
 import { describeError } from "@/lib/api/describeError";
@@ -14,7 +14,7 @@ import { matchesEmailHint } from "./emailHint";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/session/store";
 import type { InvitePreview } from "@/types/campaigns";
-import styles from "./InvitePage.module.css";
+import styles from "../pages.module.scss";
 
 const CLOSED_MESSAGES: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "Este convite já foi usado. Cada link serve para uma pessoa só.",
@@ -36,10 +36,10 @@ const LOOKUP_MESSAGES = {
 
 function InviteDetails({ preview }: { preview: InvitePreview }) {
   return (
-    <dl className={styles.details}>
+    <dl className={styles.invitePageDetails}>
       <div>
         <dt>Campanha</dt>
-        <dd className={styles.campaign}>{preview.campaignName}</dd>
+        <dd className={styles.invitePageCampaign}>{preview.campaignName}</dd>
       </div>
       {preview.invitedBy && (
         <div>
@@ -66,14 +66,14 @@ function InviteDetails({ preview }: { preview: InvitePreview }) {
 function SignedOutActions({ token }: { token: string }) {
   const path = invitePath(token);
   return (
-    <div className={formStyles.form}>
+    <div className={formStyles.formsForm}>
       <Link to="/" state={{ from: path }} className={buttonClass("ink")}>
         Entrar para aceitar
       </Link>
       <Link to="/auth/cadastro" className={buttonClass("outline")}>
         Criar conta
       </Link>
-      <p className={formStyles.divider}>ou entre com</p>
+      <p className={formStyles.formsDivider}>ou entre com</p>
       <OAuthButtons returnTo={path} />
     </div>
   );
@@ -96,8 +96,8 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
   });
 
   return (
-    <div className={formStyles.form}>
-      <p className={formStyles.text}>Você está entrando como {email}.</p>
+    <div className={formStyles.formsForm}>
+      <p className={formStyles.formsText}>Você está entrando como {email}.</p>
       {emailHint && !matchesEmailHint(email, emailHint) && (
         <FormMessage tone="info">
           <p>
@@ -113,7 +113,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
       <Button tone="ink" disabled={accept.isPending} onClick={() => accept.mutate()}>
         {accept.isPending ? "Aceitando…" : "Aceitar convite"}
       </Button>
-      <button type="button" className={styles.switch} onClick={() => void signOut()}>
+      <button type="button" className={styles.invitePageSwitch} onClick={() => void signOut()}>
         Usar outra conta
       </button>
     </div>
@@ -139,12 +139,12 @@ export function InvitePage() {
   return (
     <AuthSheet title="Convite para campanha">
       {preview.isPending && (
-        <p className={formStyles.text} role="status">
+        <p className={formStyles.formsText} role="status">
           Abrindo o convite…
         </p>
       )}
       {preview.isError && (
-        <div className={formStyles.form}>
+        <div className={formStyles.formsForm}>
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
@@ -154,7 +154,7 @@ export function InvitePage() {
         </div>
       )}
       {preview.data && (
-        <div className={formStyles.form}>
+        <div className={formStyles.formsForm}>
           <InviteDetails preview={preview.data} />
           {preview.data.status === "pending" ? (
             session ? (

@@ -1,7 +1,7 @@
 import { IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
 import { Tooltip } from "@/components/Tooltip";
 import type { EditorAction } from "@/types/editor";
-import styles from "./ZoomControls.module.css";
+import styles from "../tabletop.module.scss";
 
 interface ZoomControlsProps {
   zoom: number;
@@ -10,7 +10,12 @@ interface ZoomControlsProps {
 
 export function ZoomControls({ zoom, onAction }: ZoomControlsProps) {
   return (
-    <div className={styles.zoom} role="group" aria-label="Zoom do mapa" data-board-chrome>
+    <div
+      className={styles.zoomControlsZoom}
+      role="group"
+      aria-label="Zoom do mapa"
+      data-board-chrome
+    >
       <Tooltip
         label={
           <>
@@ -27,7 +32,7 @@ export function ZoomControls({ zoom, onAction }: ZoomControlsProps) {
           <IconMinus aria-hidden="true" />
         </button>
       </Tooltip>
-      <span className={styles.level} aria-live="polite">
+      <span className={styles.zoomControlsLevel} aria-live="polite">
         {Math.round(zoom * 100)}%
       </span>
       <Tooltip

@@ -12,7 +12,7 @@ import { applyDamage, duplicateToken, removeEntities } from "@/features/tabletop
 import { MAX_TOKEN_CONDITIONS, MAX_TOKEN_HP } from "@/features/tabletop/model/limits";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import { createId } from "@/lib/id";
-import type { ResourcePool, TokenOwner } from "@/types/editor";
+import type { ResourcePool, TokenOwner, TokenSheet } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   Choice,
@@ -26,7 +26,7 @@ import {
 } from "@/components/PaperControls";
 import { AmountForm } from "./AmountForm";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { NumberField } from "@/components/NumberField";
 import { TextButton } from "@/components/TextButton";
 
@@ -77,7 +77,7 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
         : { current: bounded(current), max: Math.max(0, bounded(max)) },
     );
   return (
-    <div className={styles.pool}>
+    <div className={styles.panelPool}>
       {label}
       <NumberField
         aria-label={`${label} atual`}
@@ -112,6 +112,13 @@ export function TokenInspector({
     edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
   const conditions = token.conditions ?? [];
   const ownerSheets = owners?.find((owner) => owner.id === token.ownerId)?.sheets ?? [];
+  const linkedSheet = ownerSheets.find((sheet) => sheet.id === token.characterId);
+  const applySheetImage = async (sheet: TokenSheet | undefined) => {
+    const image = await sheet?.loadImage?.();
+    if (image) {
+      patch({ imageDataUrl: image, variants: [image] });
+    }
+  };
 
   const addCondition = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -143,7 +150,7 @@ export function TokenInspector({
 
   return (
     <PaperCard label="Ficha" title={token.name} meta={`Nº ${number}`}>
-      <div className={styles.body}>
+      <div className={styles.panelBody}>
         <TextInput label="Nome" value={token.name} onCommit={(name) => patch({ name })} />
         <NumberInput
           label="Tamanho em quadros"
@@ -162,8 +169,8 @@ export function TokenInspector({
         />
         <ColorRow label="Outra cor" value={token.color} onCommit={(color) => patch({ color })} />
 
-        <section className={styles.section} aria-label="Recursos">
-          <h3 className={styles.sectionTitle}>Recursos</h3>
+        <section className={styles.panelSection} aria-label="Recursos">
+          <h3 className={styles.panelSectionTitle}>Recursos</h3>
           {POOLS.map(({ key, label }) => (
             <PoolRow
               key={key}
@@ -187,8 +194,8 @@ export function TokenInspector({
         </section>
 
         {owners && (
-          <section className={styles.section} aria-label="Jogador">
-            <h3 className={styles.sectionTitle}>Jogador</h3>
+          <section className={styles.panelSection} aria-label="Jogador">
+            <h3 className={styles.panelSectionTitle}>Jogador</h3>
             <Row label="Controlado por">
               {(id) => (
                 <select
@@ -218,9 +225,11 @@ export function TokenInspector({
                     id={id}
                     className={inputClass}
                     value={token.characterId ?? ""}
-                    onChange={(event) =>
-                      patch({ characterId: event.currentTarget.value || undefined })
-                    }
+                    onChange={(event) => {
+                      const chosen = event.currentTarget.value || undefined;
+                      patch({ characterId: chosen });
+                      void applySheetImage(ownerSheets.find((sheet) => sheet.id === chosen));
+                    }}
                   >
                     <option value="">A primeira do jogador</option>
                     {ownerSheets.map((sheet) => (
@@ -235,12 +244,12 @@ export function TokenInspector({
           </section>
         )}
 
-        <section className={styles.section} aria-label="Condições">
-          <h3 className={styles.sectionTitle}>Condições</h3>
+        <section className={styles.panelSection} aria-label="Condições">
+          <h3 className={styles.panelSectionTitle}>Condições</h3>
           {conditions.length > 0 && (
-            <ul className={styles.chips} aria-label="Condições do token">
+            <ul className={styles.panelChips} aria-label="Condições do token">
               {conditions.map((condition) => (
-                <li key={condition} className={styles.chip}>
+                <li key={condition} className={styles.panelChip}>
                   {condition}
                   <button
                     type="button"
@@ -257,7 +266,7 @@ export function TokenInspector({
               ))}
             </ul>
           )}
-          <form className={styles.inline} onSubmit={addCondition}>
+          <form className={styles.panelInline} onSubmit={addCondition}>
             <input
               name="condition"
               aria-label="Nova condição"
@@ -265,14 +274,14 @@ export function TokenInspector({
               className={inputClass}
               maxLength={40}
             />
-            <button type="submit" className={styles.ink}>
+            <button type="submit" className={styles.panelInk}>
               Pôr
             </button>
           </form>
         </section>
 
-        <section className={styles.section} aria-label="Mesa">
-          <h3 className={styles.sectionTitle}>Na mesa</h3>
+        <section className={styles.panelSection} aria-label="Mesa">
+          <h3 className={styles.panelSectionTitle}>Na mesa</h3>
           <SwitchRow
             label="Jogadores veem"
             checked={token.visible}
@@ -290,8 +299,8 @@ export function TokenInspector({
           />
         </section>
 
-        <section className={styles.section} aria-label="Imagem">
-          <h3 className={styles.sectionTitle}>Imagem</h3>
+        <section className={styles.panelSection} aria-label="Imagem">
+          <h3 className={styles.panelSectionTitle}>Imagem</h3>
           {token.imageDataUrl && (
             <Choice
               label="Moldura"
@@ -300,7 +309,7 @@ export function TokenInspector({
               onChange={(frame) => patch({ frame })}
             />
           )}
-          <div className={styles.actions}>
+          <div className={styles.panelActions}>
             <TextButton onClick={() => fileRef.current?.click()}>
               {token.imageDataUrl ? "Trocar imagem" : "Pôr imagem"}
             </TextButton>
@@ -309,9 +318,14 @@ export function TokenInspector({
                 Tirar imagem
               </TextButton>
             )}
+            {linkedSheet?.loadImage && (
+              <TextButton onClick={() => void applySheetImage(linkedSheet)}>
+                Usar a imagem da ficha
+              </TextButton>
+            )}
           </div>
           {imageError && (
-            <p className={styles.error} role="alert">
+            <p className={styles.panelError} role="alert">
               {imageError}
             </p>
           )}
@@ -319,7 +333,7 @@ export function TokenInspector({
             ref={fileRef}
             type="file"
             accept={IMAGE_ACCEPT}
-            className={styles.file}
+            className={styles.panelFile}
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -329,7 +343,7 @@ export function TokenInspector({
           />
         </section>
 
-        <div className={`${styles.actions} ${styles.section}`}>
+        <div className={`${styles.panelActions} ${styles.panelSection}`}>
           <TextButton
             onClick={() =>
               edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))

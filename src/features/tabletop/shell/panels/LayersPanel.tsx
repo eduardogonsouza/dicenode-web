@@ -15,7 +15,7 @@ import { restack, setEntityFlags } from "@/features/tabletop/model/entities";
 import { getTabletopStackEntries } from "@/features/tabletop/model/stack";
 import type { EntityRef, TabletopScene } from "@/types/tabletop";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { IconButton } from "@/components/IconButton";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
@@ -44,11 +44,13 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
   return (
     <PaperCard label="Camadas" meta={`${entries.length}`}>
       {entries.length === 0 ? (
-        <p className={styles.hint}>Nada na cena ainda. O que estiver no topo aparece primeiro.</p>
+        <p className={styles.panelHint}>
+          Nada na cena ainda. O que estiver no topo aparece primeiro.
+        </p>
       ) : (
-        <div ref={scrollRef} className={`${styles.scroller} ${styles.body}`}>
+        <div ref={scrollRef} className={`${styles.panelScroller} ${styles.panelBody}`}>
           <ol
-            className={`${styles.virtual} ${styles.combatants}`}
+            className={`${styles.panelVirtual} ${styles.panelCombatants}`}
             style={{ height: virtualizer.getTotalSize() }}
             aria-label="Do topo para o fundo"
           >
@@ -62,7 +64,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
               return (
                 <li
                   key={`${entry.kind}:${entry.entity.id}`}
-                  className={`${styles.virtualRow} ${styles.layer}`}
+                  className={`${styles.panelVirtualRow} ${styles.panelLayer}`}
                   style={{ transform: `translateY(${row.start}px)` }}
                   aria-current={selected.has(`${ref.kind}:${ref.id}`) || undefined}
                 >
@@ -73,7 +75,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   )}
                   <button
                     type="button"
-                    className={styles.layerName}
+                    className={styles.panelLayerName}
                     data-hidden={!visible || undefined}
                     onClick={(event) =>
                       onSelect(
@@ -85,7 +87,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   >
                     {name}
                   </button>
-                  <span className={styles.iconButtons}>
+                  <span className={styles.panelIconButtons}>
                     <IconButton
                       label={visible ? `Ocultar ${name}` : `Mostrar ${name}`}
                       onClick={() =>

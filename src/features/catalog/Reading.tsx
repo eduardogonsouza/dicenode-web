@@ -1,29 +1,41 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { skills } from "@/features/ordem/skills";
+import { elementColor, elementLabel, skills } from "@/features/ordem/skills";
 import type {
   CatalogEntry,
   ClassAbility,
   ClassDef,
+  ConditionDef,
   OrdemCatalog,
   OriginDef,
   PatenteDef,
   PowerDef,
+  RitualDef,
   TrailDef,
+  UpgradeDef,
   VitalFormula,
+  WeaponDef,
 } from "@/types/ordem";
 import {
+  categoryLabel,
+  CIRCLE_COST,
+  circleLabel,
+  conditionGroupLabel,
   creditLabel,
   creditNote,
   grantingOrigin,
+  gripLabel,
+  humanize,
   powerKindLabel,
   proficiencyLabel,
+  purposeLabel,
   readDetails,
   sourceLine,
+  upgradeTypeLabel,
   type EntryDetails,
 } from "./details";
 import { RulesReading } from "./RulesReading";
-import styles from "./Catalog.module.css";
+import styles from "./catalog.module.scss";
 
 interface ReadingProps {
   entry: CatalogEntry;
@@ -39,8 +51,8 @@ const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.l
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={styles.section} aria-label={title}>
-      <h3 className={styles.sectionTitle}>{title}</h3>
+    <section className={styles.catalogSection} aria-label={title}>
+      <h3 className={styles.catalogSectionTitle}>{title}</h3>
       {children}
     </section>
   );
@@ -48,8 +60,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function SlipGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={styles.slipGroup} aria-label={title}>
-      <h3 className={styles.slipTitle}>{title}</h3>
+    <section className={styles.catalogSlipGroup} aria-label={title}>
+      <h3 className={styles.catalogSlipTitle}>{title}</h3>
       {children}
     </section>
   );
@@ -57,7 +69,7 @@ function SlipGroup({ title, children }: { title: string; children: ReactNode }) 
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={styles.fact}>
+    <div className={styles.catalogFact}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -66,7 +78,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function Tags({ items }: { items: string[] }) {
   return (
-    <ul className={styles.tags}>
+    <ul className={styles.catalogTags}>
       {items.map((item) => (
         <li key={item}>{item}</li>
       ))}
@@ -76,7 +88,7 @@ function Tags({ items }: { items: string[] }) {
 
 function Figure({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className={styles.figure}>
+    <div className={styles.catalogFigure}>
       <dt>{label}</dt>{" "}
       <dd>
         <b>{value}</b>
@@ -88,12 +100,12 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note?
 
 function Abilities({ abilities }: { abilities: ClassAbility[] }) {
   return abilities.map((ability) => (
-    <div key={ability.name} className={styles.ability}>
+    <div key={ability.name} className={styles.catalogAbility}>
       <b>
-        {ability.stage > 0 && <span className={styles.nex}>Estágio {ability.stage}</span>}
+        {ability.stage > 0 && <span className={styles.catalogNex}>Estágio {ability.stage}</span>}
         {ability.name}
       </b>
-      <p className={styles.prose}>{ability.description}</p>
+      <p className={styles.catalogProse}>{ability.description}</p>
     </div>
   ));
 }
@@ -131,23 +143,23 @@ function OriginReading({ origin, catalog }: { origin: OriginDef; catalog: OrdemC
     grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
   );
   return (
-    <div className={styles.body}>
-      <div className={styles.main}>
-        <p className={styles.prose}>{origin.description}</p>
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>{origin.description}</p>
         {powers.length > 0 && (
           <Section title="Poder de origem">
             {powers.map((power) => (
-              <div key={power.id} className={styles.ability}>
+              <div key={power.id} className={styles.catalogAbility}>
                 <b>{power.name}</b>
-                <p className={styles.prose}>{power.description}</p>
+                <p className={styles.catalogProse}>{power.description}</p>
               </div>
             ))}
           </Section>
         )}
       </div>
-      <aside className={styles.slip}>
+      <aside className={styles.catalogSlip}>
         <SlipGroup title="Recebe">
-          <ul className={styles.grants}>
+          <ul className={styles.catalogGrants}>
             {origin.grants.map((grant, index) => (
               <li key={index}>
                 {grant.kind === "skill-trained" && `Treino em ${skillLabel(grant.skill)}`}
@@ -181,11 +193,11 @@ function ClassReading({
   const trails = catalog.trailsForClass(klass.id);
   const { trained, choices, freeBase, freeUsesIntellect } = klass.skills;
   return (
-    <div className={styles.body}>
-      <div className={styles.main}>
-        <p className={styles.lede}>{klass.tagline}</p>
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogLede}>{klass.tagline}</p>
         {klass.paragraphs.map((paragraph) => (
-          <p key={paragraph} className={styles.prose}>
+          <p key={paragraph} className={styles.catalogProse}>
             {paragraph}
           </p>
         ))}
@@ -194,8 +206,8 @@ function ClassReading({
         </Section>
         {details.nexTable.length > 0 && (
           <Section title="Progressão">
-            <div className={styles.tableScroll}>
-              <table className={styles.progress}>
+            <div className={styles.catalogTableScroll}>
+              <table className={styles.catalogProgress}>
                 <thead>
                   <tr>
                     <th scope="col">NEX</th>
@@ -218,13 +230,13 @@ function ClassReading({
         )}
         {details.equipment && (
           <Section title="Equipamento">
-            <p className={styles.prose}>{details.equipment}</p>
+            <p className={styles.catalogProse}>{details.equipment}</p>
           </Section>
         )}
       </div>
-      <aside className={styles.slip}>
+      <aside className={styles.catalogSlip}>
         <SlipGroup title="Vitais">
-          <dl className={styles.figures}>
+          <dl className={styles.catalogFigures}>
             <VitalFigure label="PV" vital={klass.pv} gain={gain} />
             <VitalFigure label="PE" vital={klass.pe} gain={gain} />
             <VitalFigure label="SAN" vital={klass.san} gain={gain} />
@@ -233,7 +245,7 @@ function ClassReading({
         </SlipGroup>
         <SlipGroup title="Perícias">
           {trained.length > 0 && <Tags items={trained.map(skillLabel)} />}
-          <ul className={styles.grants}>
+          <ul className={styles.catalogGrants}>
             {choices.map((choice, index) => (
               <li key={index}>
                 {choice.count} entre {choice.from.map(skillLabel).join(", ")}
@@ -252,7 +264,7 @@ function ClassReading({
         )}
         {trails.length > 0 && (
           <SlipGroup title="Trilhas">
-            <ul className={styles.grants}>
+            <ul className={styles.catalogGrants}>
               {trails.map((trail) => (
                 <li key={trail.id}>
                   <Link to={`/catalogo/trilhas/${trail.id}`}>{trail.name}</Link>
@@ -277,23 +289,23 @@ function TrailReading({
 }) {
   const klass = catalog.findClass(trail.classId);
   return (
-    <div className={styles.main}>
+    <div className={styles.catalogMain}>
       {klass && (
-        <p className={styles.source}>
+        <p className={styles.catalogSource}>
           Trilha de <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>
         </p>
       )}
-      <p className={styles.prose}>{trail.description}</p>
+      <p className={styles.catalogProse}>{trail.description}</p>
       {details.requirements && (
         <Section title="Requisitos">
-          <p className={styles.prose}>{details.requirements}</p>
+          <p className={styles.catalogProse}>{details.requirements}</p>
         </Section>
       )}
       <Section title="Habilidades">
-        <ol className={styles.track}>
+        <ol className={styles.catalogTrack}>
           {trail.abilities.map((ability) => (
-            <li key={ability.name} className={styles.step}>
-              <span className={styles.mark}>
+            <li key={ability.name} className={styles.catalogStep}>
+              <span className={styles.catalogMark}>
                 {ability.nex > 0 && (
                   <>
                     <small>NEX</small> <span>{ability.nex}%</span>
@@ -305,9 +317,9 @@ function TrailReading({
                   </>
                 )}
               </span>
-              <div className={styles.stepBody}>
+              <div className={styles.catalogStepBody}>
                 <b>{ability.name}</b>
-                <p className={styles.prose}>{ability.description}</p>
+                <p className={styles.catalogProse}>{ability.description}</p>
               </div>
             </li>
           ))}
@@ -330,12 +342,12 @@ function PowerReading({
   const origin = grantingOrigin(catalog, power.id);
   const { custo_pe: cost, duracao: duration, frequencia: frequency } = details.extra;
   return (
-    <div className={styles.body}>
-      <div className={styles.main}>
-        <p className={styles.prose}>{power.description}</p>
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>{power.description}</p>
       </div>
-      <aside className={styles.slip}>
-        <dl className={styles.facts}>
+      <aside className={styles.catalogSlip}>
+        <dl className={styles.catalogFacts}>
           <Fact label="Tipo">{powerKindLabel(power.kind)}</Fact>
           {klass && (
             <Fact label="Classe">
@@ -371,43 +383,163 @@ function PatenteReading({
 }) {
   const note = creditNote(entries, patente.creditLimit);
   return (
-    <div className={styles.main}>
-      <ol className={styles.ranks} aria-label="Carreira na Ordem">
+    <div className={styles.catalogMain}>
+      <ol className={styles.catalogRanks} aria-label="Carreira na Ordem">
         {catalog.patentes.map((rank) => (
           <li key={rank.id}>
             <Link
               to={`/catalogo/patentes/${rank.id}`}
-              className={styles.rank}
+              className={styles.catalogRank}
               aria-current={rank.id === patente.id ? "true" : undefined}
             >
-              <span className={styles.bars} aria-hidden="true">
+              <span className={styles.catalogBars} aria-hidden="true">
                 {Array.from({ length: rank.order }, (_, bar) => (
                   <i key={bar} />
                 ))}
               </span>
-              <span className={styles.rankName}>{rank.name}</span>
-              <span className={styles.rankPrestige}>
+              <span className={styles.catalogRankName}>{rank.name}</span>
+              <span className={styles.catalogRankPrestige}>
                 <b>{rank.minPrestige}</b> PP
               </span>
             </Link>
           </li>
         ))}
       </ol>
-      <dl className={styles.patente}>
+      <dl className={styles.catalogPatente}>
         <Figure label="Prestígio mínimo" value={patente.minPrestige} />
         <Figure label="Limite de crédito" value={creditLabel(patente.creditLimit)} />
       </dl>
-      {note && <p className={styles.prose}>{note}</p>}
+      {note && <p className={styles.catalogProse}>{note}</p>}
       <Section title="Itens por categoria">
-        <dl className={styles.categories}>
+        <dl className={styles.catalogCategories}>
           {CATEGORIES.map((category) => (
             <Figure key={category} label={category} value={patente.itemLimits[category] || "—"} />
           ))}
         </dl>
         {details.extra.itens_categoria_0 && (
-          <p className={styles.prose}>Categoria 0: {details.extra.itens_categoria_0}</p>
+          <p className={styles.catalogProse}>Categoria 0: {details.extra.itens_categoria_0}</p>
         )}
       </Section>
+    </div>
+  );
+}
+
+function WeaponReading({ weapon }: { weapon: WeaponDef }) {
+  return (
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>
+          {weapon.note ||
+            `${purposeLabel(weapon.purpose)} de ${gripLabel(weapon.grip).toLowerCase()}, ${proficiencyLabel(weapon.proficiency).toLowerCase()}.`}
+        </p>
+      </div>
+      <aside className={styles.catalogSlip}>
+        <dl className={styles.catalogFacts}>
+          <Fact label="Dano">
+            {weapon.damage} {humanize(weapon.damageType)}
+          </Fact>
+          <Fact label="Crítico">{weapon.critical}</Fact>
+          {weapon.range && <Fact label="Alcance">{humanize(weapon.range)}</Fact>}
+          <Fact label="Proficiência">{proficiencyLabel(weapon.proficiency)}</Fact>
+          <Fact label="Empunhadura">{gripLabel(weapon.grip)}</Fact>
+          <Fact label="Uso">{purposeLabel(weapon.purpose)}</Fact>
+          <Fact label="Categoria">{categoryLabel(weapon.category)}</Fact>
+          <Fact label="Espaços">{weapon.slots}</Fact>
+        </dl>
+      </aside>
+    </div>
+  );
+}
+
+function RitualReading({ ritual }: { ritual: RitualDef }) {
+  return (
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>{ritual.description}</p>
+        {ritual.upgrades.length > 0 && (
+          <Section title="Versões">
+            {ritual.upgrades.map((upgrade) => (
+              <p key={upgrade} className={styles.catalogProse}>
+                {upgrade}
+              </p>
+            ))}
+          </Section>
+        )}
+      </div>
+      <aside className={styles.catalogSlip}>
+        <dl className={styles.catalogFacts}>
+          <Fact label="Círculo">
+            {circleLabel(ritual.circle)} · {CIRCLE_COST[ritual.circle] ?? "?"} PE
+          </Fact>
+          <Fact label="Elemento">
+            <span className={styles.catalogElement}>
+              <span
+                className={styles.catalogElementDot}
+                style={{ background: elementColor(ritual.element) }}
+              />
+              {elementLabel(ritual.element) ?? humanize(ritual.element)}
+            </span>
+          </Fact>
+          {ritual.execution && <Fact label="Execução">{ritual.execution}</Fact>}
+          {ritual.range && <Fact label="Alcance">{ritual.range}</Fact>}
+          {ritual.target && <Fact label="Alvo">{ritual.target}</Fact>}
+          {ritual.duration && <Fact label="Duração">{ritual.duration}</Fact>}
+          {ritual.resistance && <Fact label="Resistência">{ritual.resistance}</Fact>}
+        </dl>
+      </aside>
+    </div>
+  );
+}
+
+const UPGRADE_TARGETS: Record<string, string> = {
+  arma: "Armas",
+  municao: "Munições",
+  protecao: "Proteções",
+  acessorio: "Utensílios e vestimentas",
+};
+
+function UpgradeReading({ upgrade }: { upgrade: UpgradeDef }) {
+  return (
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>{upgrade.description}</p>
+      </div>
+      <aside className={styles.catalogSlip}>
+        <dl className={styles.catalogFacts}>
+          <Fact label="Tipo">{upgradeTypeLabel(upgrade.type)}</Fact>
+          <Fact label="Para">{UPGRADE_TARGETS[upgrade.target] ?? upgrade.target}</Fact>
+          {upgrade.type === "maldicao" && (
+            <Fact label="Elemento">
+              <span className={styles.catalogElement}>
+                <span
+                  className={styles.catalogElementDot}
+                  style={{ background: elementColor(upgrade.element) }}
+                />
+                {elementLabel(upgrade.element) ?? "Varia"}
+              </span>
+            </Fact>
+          )}
+          {upgrade.type === "modificacao" && <Fact label="Categoria">+I no item</Fact>}
+        </dl>
+      </aside>
+    </div>
+  );
+}
+
+function ConditionReading({ condition }: { condition: ConditionDef }) {
+  const group = conditionGroupLabel(condition.group);
+  return (
+    <div className={styles.catalogBody}>
+      <div className={styles.catalogMain}>
+        <p className={styles.catalogProse}>{condition.description}</p>
+      </div>
+      {group && (
+        <aside className={styles.catalogSlip}>
+          <dl className={styles.catalogFacts}>
+            <Fact label="Tipo">Condição de {group.toLowerCase()}</Fact>
+          </dl>
+        </aside>
+      )}
     </div>
   );
 }
@@ -419,13 +551,22 @@ export function Reading({ entry, kindLabel, catalog, entries }: ReadingProps) {
   const trail = entry.kind === "trail" ? catalog.findTrail(entry.slug) : null;
   const power = entry.kind === "power" ? catalog.findPower(entry.slug) : null;
   const patente = entry.kind === "patente" ? catalog.findPatente(entry.slug) : null;
-  const typed = origin ?? klass ?? trail ?? power ?? patente;
+  const weapon = entry.kind === "weapon" ? catalog.findWeapon(entry.slug) : null;
+  const ritual = entry.kind === "ritual" ? catalog.findRitual(entry.slug) : null;
+  const upgrade = entry.kind === "upgrade" ? catalog.findUpgrade(entry.slug) : null;
+  const condition = entry.kind === "condition" ? catalog.findCondition(entry.slug) : null;
+  const typed =
+    origin ?? klass ?? trail ?? power ?? patente ?? weapon ?? ritual ?? upgrade ?? condition;
 
   return (
-    <article className={styles.reading} aria-label={entry.name} data-plain={!typed || undefined}>
-      <header className={styles.head}>
-        <h2 className={styles.readingName}>{entry.name}</h2>
-        <p className={styles.source}>
+    <article
+      className={styles.catalogReading}
+      aria-label={entry.name}
+      data-plain={!typed || undefined}
+    >
+      <header className={styles.catalogHead}>
+        <h2 className={styles.catalogReadingName}>{entry.name}</h2>
+        <p className={styles.catalogSource}>
           <b>{kindLabel}</b> · {sourceLine(entry, details)}
         </p>
       </header>
@@ -436,8 +577,12 @@ export function Reading({ entry, kindLabel, catalog, entries }: ReadingProps) {
       {patente && (
         <PatenteReading patente={patente} details={details} catalog={catalog} entries={entries} />
       )}
+      {weapon && <WeaponReading weapon={weapon} />}
+      {ritual && <RitualReading ritual={ritual} />}
+      {upgrade && <UpgradeReading upgrade={upgrade} />}
+      {condition && <ConditionReading condition={condition} />}
       {!typed && (
-        <div className={styles.main}>
+        <div className={styles.catalogMain}>
           <RulesReading data={entry.data} />
         </div>
       )}

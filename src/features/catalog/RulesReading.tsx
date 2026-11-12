@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { elementColor, elementLabel } from "@/features/ordem/skills";
 import { plural } from "@/lib/plural";
 import { humanize } from "./details";
-import styles from "./Catalog.module.css";
+import styles from "./catalog.module.scss";
 
 const HIDDEN_KEYS = new Set([
   "extra",
@@ -47,8 +47,8 @@ function ScalarValue({ name, value }: { name: string; value: Scalar }) {
   const element = name === "elemento" ? elementLabel(value) : null;
   if (element) {
     return (
-      <span className={styles.element}>
-        <span className={styles.elementDot} style={{ background: elementColor(value) }} />
+      <span className={styles.catalogElement}>
+        <span className={styles.catalogElementDot} style={{ background: elementColor(value) }} />
         {element}
       </span>
     );
@@ -69,9 +69,9 @@ function FieldRows({ fields, skip, depth }: { fields: Fields; skip?: string; dep
     return null;
   }
   return (
-    <dl className={styles.rows}>
+    <dl className={styles.catalogRows}>
       {visible.map(([key, value]) => (
-        <div key={key} className={styles.row} data-stacked={!isScalar(value) || undefined}>
+        <div key={key} className={styles.catalogRow} data-stacked={!isScalar(value) || undefined}>
           <dt>{humanize(key)}</dt>
           <dd>
             {isScalar(value) ? (
@@ -88,12 +88,12 @@ function FieldRows({ fields, skip, depth }: { fields: Fields; skip?: string; dep
 
 function Records({ records, depth }: { records: Fields[]; depth: number }) {
   return (
-    <div className={styles.records}>
+    <div className={styles.catalogRecords}>
       {records.map((record, index) => {
         const heading = recordTitle(record);
         return (
-          <div key={index} className={styles.record}>
-            {heading && <b className={styles.recordTitle}>{heading.title}</b>}
+          <div key={index} className={styles.catalogRecord}>
+            {heading && <b className={styles.catalogRecordTitle}>{heading.title}</b>}
             <FieldRows fields={record} skip={heading?.key} depth={depth} />
           </div>
         );
@@ -104,7 +104,7 @@ function Records({ records, depth }: { records: Fields[]; depth: number }) {
 
 function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
   if (isScalar(value)) {
-    return <p className={styles.prose}>{scalarText(value)}</p>;
+    return <p className={styles.catalogProse}>{scalarText(value)}</p>;
   }
   if (depth >= MAX_DEPTH) {
     return null;
@@ -114,7 +114,7 @@ function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
       return <Records records={value} depth={depth} />;
     }
     return (
-      <ul className={styles.list}>
+      <ul className={styles.catalogList}>
         {value.filter(isScalar).map((item, index) => (
           <li key={index}>{scalarText(item)}</li>
         ))}
@@ -127,15 +127,15 @@ function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
 function RuleSection({ name, value }: { name: string; value: unknown }) {
   const long = Array.isArray(value) && value.length > COLLAPSE_FROM;
   return (
-    <section className={styles.section} aria-label={humanize(name)}>
-      <h3 className={styles.sectionTitle}>
+    <section className={styles.catalogSection} aria-label={humanize(name)}>
+      <h3 className={styles.catalogSectionTitle}>
         {humanize(name)}
         {Array.isArray(value) && (
-          <span className={styles.sectionMeta}>{plural(value.length, "item", "itens")}</span>
+          <span className={styles.catalogSectionMeta}>{plural(value.length, "item", "itens")}</span>
         )}
       </h3>
       {long ? (
-        <details className={styles.fold}>
+        <details className={styles.catalogFold}>
           <summary>Abrir a lista</summary>
           <Value value={value} depth={0} />
         </details>

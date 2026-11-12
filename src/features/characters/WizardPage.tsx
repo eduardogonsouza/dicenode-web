@@ -26,7 +26,7 @@ import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "./api";
 import { useOrdemCatalog } from "./queries";
-import styles from "./Characters.module.css";
+import styles from "./characters.module.scss";
 import { PageHeader } from "@/components/PageHeader";
 import { TextButton } from "@/components/TextButton";
 import { wizardProgressSchema } from "@/features/character/normalize";
@@ -44,7 +44,10 @@ const STEPS = ["Origem", "Classe", "Atributos", "Perícias", "Agente"] as const;
 const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
 
 const normalizeText = (text: string) =>
-  text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 function OptionList<T extends { id: string; name: string }>({
   label,
@@ -68,45 +71,47 @@ function OptionList<T extends { id: string; name: string }>({
   const noun = label.toLowerCase();
 
   return (
-    <div className={styles.picker}>
-      <div className={styles.pickerBar}>
+    <div className={styles.charactersPicker}>
+      <div className={styles.charactersPickerBar}>
         <input
           type="search"
-          className={styles.field}
+          className={styles.charactersField}
           aria-label={`Buscar ${noun}`}
           placeholder={`Buscar ${noun}…`}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
-        <span className={styles.pickerCount} aria-live="polite">
+        <span className={styles.charactersPickerCount} aria-live="polite">
           {shown.length} de {items.length}
         </span>
       </div>
-      <div className={styles.pickerLayout}>
-        <ul className={styles.optionGrid} aria-label={label}>
+      <div className={styles.charactersPickerLayout}>
+        <ul className={styles.charactersOptionGrid} aria-label={label}>
           {shown.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
-                className={styles.option}
+                className={styles.charactersOption}
                 aria-pressed={item.id === selectedId}
                 onClick={() => onSelect(item.id)}
               >
-                <span className={styles.optionName}>{item.name}</span>
-                <span className={styles.optionMeta}>{meta(item)}</span>
+                <span className={styles.charactersOptionName}>{item.name}</span>
+                <span className={styles.charactersOptionMeta}>{meta(item)}</span>
               </button>
             </li>
           ))}
-          {shown.length === 0 && <li className={styles.hint}>Nada com “{query.trim()}”.</li>}
+          {shown.length === 0 && (
+            <li className={styles.charactersHint}>Nada com “{query.trim()}”.</li>
+          )}
         </ul>
-        <div className={styles.optionDetail} aria-live="polite">
+        <div className={styles.charactersOptionDetail} aria-live="polite">
           {selected ? (
             <>
-              <h3 className={styles.detailName}>{selected.name}</h3>
+              <h3 className={styles.charactersDetailName}>{selected.name}</h3>
               {describe(selected)}
             </>
           ) : (
-            <p className={styles.hint}>Escolha uma opção para ler os detalhes.</p>
+            <p className={styles.charactersHint}>Escolha uma opção para ler os detalhes.</p>
           )}
         </div>
       </div>
@@ -129,15 +134,15 @@ function OriginStep({ draft, catalog, onChange }: StepProps) {
       meta={(origin) => `Treina ${trainedText(trainedBy(origin))}`}
       describe={(origin) => (
         <>
-          <p className={styles.prose}>{origin.description}</p>
-          <p className={styles.grants}>Treina: {trainedText(trainedBy(origin))}</p>
+          <p className={styles.charactersProse}>{origin.description}</p>
+          <p className={styles.charactersGrants}>Treina: {trainedText(trainedBy(origin))}</p>
           {origin.grants
             .filter((grant) => grant.kind === "power")
             .map((grant) => {
               const power = catalog.findPower(grant.kind === "power" ? grant.powerId : null);
               return (
                 power && (
-                  <p key={power.id} className={styles.grants}>
+                  <p key={power.id} className={styles.charactersGrants}>
                     Poder: <b>{power.name}</b>. {power.description}
                   </p>
                 )
@@ -159,16 +164,16 @@ function ClassStep({ draft, catalog, onChange }: StepProps) {
       meta={(klass) => `PV ${klass.pv.base} · PE ${klass.pe.base} · SAN ${klass.san.base}`}
       describe={(klass) => (
         <>
-          <p className={styles.prose}>{klass.tagline}</p>
+          <p className={styles.charactersProse}>{klass.tagline}</p>
           {klass.paragraphs.slice(0, 2).map((paragraph) => (
-            <p key={paragraph} className={styles.prose}>
+            <p key={paragraph} className={styles.charactersProse}>
               {paragraph}
             </p>
           ))}
-          <p className={styles.grants}>
+          <p className={styles.charactersGrants}>
             PV {klass.pv.base} + VIG · PE {klass.pe.base} + PRE · SAN {klass.san.base}
           </p>
-          <p className={styles.grants}>
+          <p className={styles.charactersGrants}>
             Treina: {klass.skills.trained.map(skillLabel).join(", ") || "à escolha"}
           </p>
         </>
@@ -180,20 +185,22 @@ function ClassStep({ draft, catalog, onChange }: StepProps) {
 function AttributesStep({ draft, onChange }: Omit<StepProps, "catalog">) {
   const left = attributePointsLeft(draft.attributes);
   return (
-    <div className={styles.attributesStep}>
-      <p className={styles.hint}>
+    <div className={styles.charactersAttributesStep}>
+      <p className={styles.charactersHint}>
         Todos começam em 1. Você tem 4 pontos para distribuir, até {ATTRIBUTE_INITIAL_CAP} em cada
         atributo; baixar um atributo para 0 devolve 1 ponto.
       </p>
-      <p className={styles.pointsLeft} aria-live="polite">
+      <p className={styles.charactersPointsLeft} aria-live="polite">
         <span>{left}</span> {left === 1 ? "ponto sobrando" : "pontos sobrando"}
       </p>
-      <div className={styles.attributeRow}>
+      <div className={styles.charactersAttributeRow}>
         {attributes.map((attribute) => (
-          <div key={attribute.key} className={styles.attributeCard}>
-            <span className={styles.attributeShort}>{attribute.short}</span>
-            <span className={styles.attributeValue}>{draft.attributes[attribute.key]}</span>
-            <span className={styles.attributeName}>{attribute.label}</span>
+          <div key={attribute.key} className={styles.charactersAttributeCard}>
+            <span className={styles.charactersAttributeShort}>{attribute.short}</span>
+            <span className={styles.charactersAttributeValue}>
+              {draft.attributes[attribute.key]}
+            </span>
+            <span className={styles.charactersAttributeName}>{attribute.label}</span>
             <Stepper
               label={attribute.label}
               canLower={canLowerAttribute(draft.attributes, attribute.key)}
@@ -215,32 +222,32 @@ function AttributesStep({ draft, onChange }: Omit<StepProps, "catalog">) {
 function SkillsStep({ draft, catalog, onChange }: StepProps) {
   const granted = grantedSkills(draft, catalog);
   return (
-    <div className={styles.skillsStep}>
-      <p className={styles.grants}>
+    <div className={styles.charactersSkillsStep}>
+      <p className={styles.charactersGrants}>
         Já treinadas pela origem e pela classe: {granted.map(skillLabel).join(", ") || "nenhuma"}.
       </p>
       {choiceSlots(draft, catalog).map((slot) => {
         const chosen = draft.choices[slot.key] ?? [];
         return (
-          <fieldset key={slot.key} className={styles.slot}>
+          <fieldset key={slot.key} className={styles.charactersSlot}>
             <legend>
               {slot.label}{" "}
-              <span className={styles.slotCount}>
+              <span className={styles.charactersSlotCount}>
                 {chosen.length}/{slot.count}
               </span>
             </legend>
-            <div className={styles.chips}>
+            <div className={styles.charactersChips}>
               {slot.options.map((skill) => (
                 <button
                   key={skill.key}
                   type="button"
-                  className={styles.chip}
+                  className={styles.charactersChip}
                   aria-pressed={chosen.includes(skill.key)}
                   disabled={granted.includes(skill.key)}
                   onClick={() => onChange(toggleChoice(draft, slot, skill.key))}
                 >
                   {skill.label}
-                  <small className={styles.chipAttribute} aria-hidden="true">
+                  <small className={styles.charactersChipAttribute} aria-hidden="true">
                     {skill.attribute}
                   </small>
                 </button>
@@ -266,30 +273,30 @@ function AgentStep({
     onChange({ ...draft, identity: { ...draft.identity, [key]: value } });
 
   return (
-    <div className={styles.agentStep}>
-      <label className={styles.labelled}>
+    <div className={styles.charactersAgentStep}>
+      <label className={styles.charactersLabelled}>
         <span>Nome do agente</span>
         <input
-          className={styles.field}
+          className={styles.charactersField}
           value={draft.name}
           maxLength={160}
           required
           onChange={(event) => onChange({ ...draft, name: event.currentTarget.value })}
         />
       </label>
-      <label className={styles.labelled}>
+      <label className={styles.charactersLabelled}>
         <span>Jogador</span>
         <input
-          className={styles.field}
+          className={styles.charactersField}
           value={draft.identity.player}
           maxLength={120}
           onChange={(event) => identity("player", event.currentTarget.value)}
         />
       </label>
-      <label className={styles.labelled}>
+      <label className={styles.charactersLabelled}>
         <span>Campanha</span>
         <select
-          className={styles.field}
+          className={styles.charactersField}
           value={campaignId}
           onChange={(event) => onCampaign(event.currentTarget.value)}
         >
@@ -301,12 +308,12 @@ function AgentStep({
           ))}
         </select>
       </label>
-      <p className={styles.summary}>
+      <p className={styles.charactersSummary}>
         Começa com <b>{data.vitals.pv}</b> PV, <b>{data.vitals.pe}</b> PE e <b>{data.vitals.san}</b>{" "}
         SAN, NEX 5%, {Object.keys(data.skills).length} perícias treinadas.
       </p>
       {(["appearance", "personality", "background", "objective"] as const).map((key) => (
-        <label key={key} className={styles.labelled}>
+        <label key={key} className={styles.charactersLabelled}>
           <span>
             {
               {
@@ -318,7 +325,7 @@ function AgentStep({
             }
           </span>
           <textarea
-            className={styles.textarea}
+            className={styles.charactersTextarea}
             rows={2}
             value={draft.identity[key]}
             onChange={(event) => identity(key, event.currentTarget.value)}
@@ -414,8 +421,8 @@ export function WizardPage() {
           )
         }
       />
-      <div className={styles.wizard}>
-        <ol className={styles.rail} aria-label="Etapas">
+      <div className={styles.charactersWizard}>
+        <ol className={styles.charactersRail} aria-label="Etapas">
           {STEPS.map((label, index) => (
             <li key={label} aria-current={index === step ? "step" : undefined}>
               <button
@@ -436,12 +443,12 @@ export function WizardPage() {
         <section
           ref={sheetRef}
           tabIndex={-1}
-          className={styles.wizardSheet}
+          className={styles.charactersWizardSheet}
           aria-label={STEPS[step]}
         >
-          {isPending && <p className={styles.hint}>Abrindo o catálogo de Ordem…</p>}
+          {isPending && <p className={styles.charactersHint}>Abrindo o catálogo de Ordem…</p>}
           {error && (
-            <p className={styles.error} role="alert">
+            <p className={styles.charactersError} role="alert">
               {describeError(error)}
             </p>
           )}
@@ -457,18 +464,18 @@ export function WizardPage() {
             </>
           )}
           {failure && (
-            <p className={styles.error} role="alert">
+            <p className={styles.charactersError} role="alert">
               {failure}
             </p>
           )}
-          <footer className={styles.wizardFoot}>
+          <footer className={styles.charactersWizardFoot}>
             {step > 0 && (
               <Button tone="outline" onClick={() => goTo(step - 1)}>
                 Voltar
               </Button>
             )}
             {blocker && (
-              <p className={styles.blocker} role="status">
+              <p className={styles.charactersBlocker} role="status">
                 {blocker}
               </p>
             )}

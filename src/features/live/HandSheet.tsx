@@ -2,8 +2,8 @@ import { IconX } from "@tabler/icons-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { inputClass } from "@/components/PaperControls";
 import { CharacterSheet, SAVE_LABELS } from "@/features/characters/CharacterSheet";
-import { VitalMeters } from "@/features/characters/SheetCards";
-import { defense } from "@/features/characters/sheet";
+import { VitalMeters } from "@/features/characters/SheetVitals";
+import { defense } from "@/features/characters/defenses";
 import {
   useCharacterSheet,
   useSheetSource,
@@ -12,7 +12,7 @@ import {
 import { describeError } from "@/lib/api/describeError";
 import type { CharacterRecord } from "@/types/characters";
 import type { OrdemCatalog } from "@/types/ordem";
-import styles from "./HandSheet.module.css";
+import styles from "./live.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 interface HandSheetProps {
@@ -27,12 +27,12 @@ export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandShee
   const id = [chosenId, linkedId].find(known) ?? characters?.[0]?.id;
 
   return (
-    <section className={styles.sheet} aria-label="Sua ficha">
-      <h3 className={styles.title}>Sua ficha</h3>
+    <section className={styles.handSheetSheet} aria-label="Sua ficha">
+      <h3 className={styles.handSheetTitle}>Sua ficha</h3>
       {!characters ? (
-        <p className={styles.hint}>Procurando a sua ficha…</p>
+        <p className={styles.handSheetHint}>Procurando a sua ficha…</p>
       ) : !id ? (
-        <p className={styles.hint}>Você ainda não tem ficha nesta campanha.</p>
+        <p className={styles.handSheetHint}>Você ainda não tem ficha nesta campanha.</p>
       ) : (
         <LoadedSheet
           key={id}
@@ -67,10 +67,10 @@ interface LoadedSheetProps {
 function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
   if (character.isPending || catalogPending) {
-    return <p className={styles.hint}>Abrindo a ficha…</p>;
+    return <p className={styles.handSheetHint}>Abrindo a ficha…</p>;
   }
   if (character.isError) {
-    return <p className={styles.hint}>{describeError(character.error)}</p>;
+    return <p className={styles.handSheetHint}>{describeError(character.error)}</p>;
   }
   return (
     <QuickSheet
@@ -97,7 +97,7 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
 
   return (
     <>
-      <p className={styles.agent}>
+      <p className={styles.handSheetAgent}>
         {switcher || <b>{header.name}</b>}
         <span data-state={state}>{SAVE_LABELS[state]}</span>
       </p>
@@ -106,13 +106,13 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
           Abrir a versão mais nova
         </button>
       )}
-      <fieldset className={styles.vitals} disabled={locked}>
-        <legend className={styles.facts}>
+      <fieldset className={styles.handSheetVitals} disabled={locked}>
+        <legend className={styles.handSheetFacts}>
           Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b>
         </legend>
         <VitalMeters data={data} max={sheet.max} onChange={sheet.setData} />
       </fieldset>
-      <button type="button" className={styles.open} onClick={() => setFull(true)}>
+      <button type="button" className={styles.handSheetOpen} onClick={() => setFull(true)}>
         Ficha completa
       </button>
       {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
@@ -136,13 +136,13 @@ function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
   return (
     <dialog
       ref={open}
-      className={styles.full}
+      className={styles.handSheetFull}
       aria-label={`Ficha de ${sheet.header.name}`}
       onClose={onClose}
     >
       <button
         type="button"
-        className={styles.close}
+        className={styles.handSheetClose}
         aria-label="Fechar a ficha e voltar à mesa"
         onClick={onClose}
       >

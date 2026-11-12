@@ -1,6 +1,6 @@
 import { IconAlertCircle, IconMailCheck } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import styles from "./forms.module.css";
+import styles from "../auth.module.scss";
 
 interface FormMessageProps {
   tone: "error" | "info";
@@ -10,7 +10,7 @@ interface FormMessageProps {
 export function FormMessage({ tone, children }: FormMessageProps) {
   const Icon = tone === "error" ? IconAlertCircle : IconMailCheck;
   return (
-    <div className={styles.message} role={tone === "error" ? "alert" : "status"}>
+    <div className={styles.formsMessage} role={tone === "error" ? "alert" : "status"}>
       <Icon aria-hidden="true" stroke={2} />
       <div>{children}</div>
     </div>

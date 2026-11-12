@@ -12,7 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { Tooltip } from "@/components/Tooltip";
 import type { ToolId } from "@/types/editor";
-import styles from "./ToolRail.module.css";
+import styles from "../tabletop.module.scss";
 
 interface ToolDefinition {
   id: ToolId;
@@ -40,7 +40,7 @@ interface ToolRailProps {
 
 export function ToolRail({ tool, onToolChange }: ToolRailProps) {
   return (
-    <nav className={styles.rail} aria-label="Ferramentas">
+    <nav className={styles.toolRailRail} aria-label="Ferramentas">
       {TOOLS.map(({ id, label, shortcut, icon: Icon }) => (
         <Tooltip
           key={id}
@@ -54,14 +54,14 @@ export function ToolRail({ tool, onToolChange }: ToolRailProps) {
         >
           <button
             type="button"
-            className={styles.tool}
+            className={styles.toolRailTool}
             aria-label={label}
             aria-pressed={tool === id}
             aria-keyshortcuts={shortcut}
             onClick={() => onToolChange(id)}
           >
             <Icon aria-hidden="true" stroke={1.6} />
-            <span className={styles.key} aria-hidden="true">
+            <span className={styles.toolRailKey} aria-hidden="true">
               {shortcut}
             </span>
           </button>

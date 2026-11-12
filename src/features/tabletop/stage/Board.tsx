@@ -32,7 +32,7 @@ import { tokenTransform, type SelectEntity } from "./TokenMark";
 import { TransformHandles } from "./TransformHandles";
 import { CORNERS, entityBox, type EntityPreview, type Handle } from "./transform";
 import { panBy, viewBoxOf, zoomAt } from "./viewport";
-import styles from "./Stage.module.css";
+import styles from "../tabletop.module.scss";
 
 const DRAG_THRESHOLD = 4;
 const LINE_HEIGHT = 40;
@@ -441,10 +441,10 @@ export function Board({
   };
 
   return (
-    <div className={styles.folder}>
+    <div className={styles.stageFolder}>
       <div
         ref={surfaceRef}
-        className={styles.board}
+        className={styles.stageBoard}
         data-tool={tool}
         data-space={space.active || undefined}
         data-panning={panning || undefined}
@@ -475,7 +475,7 @@ export function Board({
       >
         <SceneCanvas
           ref={svgRef}
-          className={styles.canvas}
+          className={styles.stageCanvas}
           scene={scene}
           audience="master"
           label={`Mapa da cena ${scene.name}`}
@@ -494,13 +494,13 @@ export function Board({
           }
         />
         {isEmpty(scene) && (
-          <div className={styles.empty}>
+          <div className={styles.stageEmpty}>
             <h3>Cena em branco</h3>
-            <p className={styles.pointerHint}>Solte uma imagem aqui para virar o mapa.</p>
-            <p className={styles.pointerHint}>
+            <p className={styles.stagePointerHint}>Solte uma imagem aqui para virar o mapa.</p>
+            <p className={styles.stagePointerHint}>
               <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
             </p>
-            <p className={styles.touchHint}>
+            <p className={styles.stageTouchHint}>
               O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo.
             </p>
             {!live && (

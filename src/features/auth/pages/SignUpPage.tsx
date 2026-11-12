@@ -9,7 +9,7 @@ import { FormMessage } from "@/features/auth/components/FormMessage";
 import { NewPasswordFields } from "@/features/auth/components/NewPasswordFields";
 import { OAuthButtons } from "@/features/auth/components/OAuthButtons";
 import { ResendVerification } from "@/features/auth/components/ResendVerification";
-import styles from "@/features/auth/components/forms.module.css";
+import styles from "@/features/auth/auth.module.scss";
 import { describeAuthError } from "@/features/auth/errors";
 import { describePasswordProblem } from "@/features/auth/password";
 import { returnPathAfterSignIn } from "@/features/auth/returnPath";
@@ -34,7 +34,7 @@ async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> 
 
 function CheckEmail({ email }: { email: string }) {
   return (
-    <div className={styles.form}>
+    <div className={styles.formsForm}>
       <FormMessage tone="info">
         <p>Mandamos um link de confirmação para {email}. Ele vale por 24 horas.</p>
       </FormMessage>
@@ -61,8 +61,8 @@ export function SignUpPage() {
 
   return (
     <AuthSheet title="Criar conta">
-      <div className={styles.form}>
-        <form action={action} onSubmit={check} className={styles.form}>
+      <div className={styles.formsForm}>
+        <form action={action} onSubmit={check} className={styles.formsForm}>
           <TextField
             label="Como quer ser chamado"
             name="displayName"
@@ -88,9 +88,9 @@ export function SignUpPage() {
             {pending ? "Criando…" : "Criar conta"}
           </Button>
         </form>
-        <p className={styles.divider}>ou crie com</p>
+        <p className={styles.formsDivider}>ou crie com</p>
         <OAuthButtons returnTo={returnPathAfterSignIn(undefined)} />
-        <p className={styles.text}>
+        <p className={styles.formsText}>
           Já tem conta?{" "}
           <Link to="/" className={textButtonClass()}>
             Entrar

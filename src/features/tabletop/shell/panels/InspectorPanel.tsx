@@ -16,7 +16,7 @@ import { WAX_OPTIONS } from "@/features/tabletop/shell/waxOptions";
 import { AmountForm } from "./AmountForm";
 import { TokenInspector } from "./TokenInspector";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 interface InspectorPanelProps {
@@ -71,7 +71,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
 
   return (
     <PaperCard label="Ficha" title={object.name} meta={object.icon ? "marca" : "objeto"}>
-      <div className={styles.body}>
+      <div className={styles.panelBody}>
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         <NumberInput
           label="Largura em quadros"
@@ -136,8 +136,8 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             />
           </>
         )}
-        <section className={styles.section} aria-label="Na mesa">
-          <h3 className={styles.sectionTitle}>Na mesa</h3>
+        <section className={styles.panelSection} aria-label="Na mesa">
+          <h3 className={styles.panelSectionTitle}>Na mesa</h3>
           <Choice
             label="Camada em relação aos tokens"
             value={object.layer}
@@ -155,7 +155,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             onChange={(locked) => patch({ locked })}
           />
         </section>
-        <div className={`${styles.actions} ${styles.section}`}>
+        <div className={`${styles.panelActions} ${styles.panelSection}`}>
           <TextButton
             onClick={() => {
               edit(
@@ -189,16 +189,16 @@ function GroupInspector({
 
   return (
     <PaperCard label="Ficha" title={`${selection.length} selecionados`}>
-      <div className={styles.body}>
-        <div className={styles.actions}>
+      <div className={styles.panelBody}>
+        <div className={styles.panelActions}>
           <TextButton onClick={() => flags({ visible: true })}>Mostrar aos jogadores</TextButton>
           <TextButton onClick={() => flags({ visible: false })}>Ocultar</TextButton>
           <TextButton onClick={() => flags({ locked: true })}>Travar</TextButton>
           <TextButton onClick={() => flags({ locked: false })}>Destravar</TextButton>
         </div>
         {tokens.some((token) => token.hp) && (
-          <section className={styles.section} aria-label="Dano em grupo">
-            <h3 className={styles.sectionTitle}>Dano ou cura em todos</h3>
+          <section className={styles.panelSection} aria-label="Dano em grupo">
+            <h3 className={styles.panelSectionTitle}>Dano ou cura em todos</h3>
             <AmountForm
               onApply={(amount) =>
                 edit((document) =>
@@ -213,7 +213,7 @@ function GroupInspector({
             />
           </section>
         )}
-        <div className={`${styles.actions} ${styles.section}`}>
+        <div className={`${styles.panelActions} ${styles.panelSection}`}>
           {tokens.length > 0 && (
             <TextButton onClick={() => onAddToInitiative(tokens)}>Pôr na iniciativa</TextButton>
           )}
@@ -281,7 +281,7 @@ export function InspectorPanel({
   }
   return (
     <PaperCard label="Ficha">
-      <p className={styles.hint}>
+      <p className={styles.panelHint}>
         {scene.tokens.length + scene.objects.length > 0
           ? "Clique num token ou objeto no mapa. Arraste no mapa vazio para pegar vários."
           : "Esta cena ainda não tem tokens nem objetos."}

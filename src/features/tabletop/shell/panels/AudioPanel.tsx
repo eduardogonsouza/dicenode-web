@@ -14,7 +14,7 @@ import { patchSceneSection } from "@/features/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
 
@@ -92,8 +92,8 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
 
   return (
     <PaperCard label="Áudio">
-      <div className={styles.body}>
-        <p className={styles.hint}>
+      <div className={styles.panelBody}>
+        <p className={styles.panelHint}>
           {current ? `Trilha desta cena: ${current.name}.` : "Esta cena está sem trilha."}
           {liveScene.id !== scene.id && " Toca a trilha da cena que está no ar."}
         </p>
@@ -114,21 +114,21 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
           </>
         )}
 
-        <section className={styles.section} aria-label="Sons">
-          <h3 className={styles.sectionTitle}>Sons</h3>
+        <section className={styles.panelSection} aria-label="Sons">
+          <h3 className={styles.panelSectionTitle}>Sons</h3>
           <Choice label="Tipo de som" value={kind} options={KINDS} onChange={setKind} />
           {tracks.length === 0 ? (
-            <p className={styles.hint}>
+            <p className={styles.panelHint}>
               {kind === "music"
                 ? "Nenhuma trilha ainda. Cole um link ou importe um arquivo."
                 : "Nenhum efeito ainda. Portas rangendo, trovões, gritos."}
             </p>
           ) : (
-            <ul className={styles.combatants}>
+            <ul className={styles.panelCombatants}>
               {tracks.map((item) => (
                 <li
                   key={item.id}
-                  className={styles.track}
+                  className={styles.panelTrack}
                   data-current={item.id === scene.audio.trackId || undefined}
                 >
                   <IconButton
@@ -141,7 +141,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                   >
                     <IconPlayerPlay aria-hidden="true" />
                   </IconButton>
-                  <span className={styles.trackName}>
+                  <span className={styles.panelTrackName}>
                     {item.name}
                     <small>{item.url ? "link" : "arquivo neste navegador"}</small>
                   </span>
@@ -160,7 +160,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               ))}
             </ul>
           )}
-          <form className={styles.inline} onSubmit={addUrl}>
+          <form className={styles.panelInline} onSubmit={addUrl}>
             <input
               name="url"
               type="url"
@@ -168,13 +168,13 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               aria-label="Link do áudio"
               placeholder="https://…"
             />
-            <button type="submit" className={styles.ink}>
+            <button type="submit" className={styles.panelInk}>
               Pôr
             </button>
           </form>
           <TextButton onClick={() => fileRef.current?.click()}>Importar arquivo</TextButton>
           {error && (
-            <p className={styles.error} role="alert">
+            <p className={styles.panelError} role="alert">
               {error}
             </p>
           )}
@@ -182,7 +182,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             ref={fileRef}
             type="file"
             accept="audio/*"
-            className={styles.file}
+            className={styles.panelFile}
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -192,8 +192,8 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
           />
         </section>
 
-        <section className={styles.section} aria-label="Neste computador">
-          <h3 className={styles.sectionTitle}>Neste computador</h3>
+        <section className={styles.panelSection} aria-label="Neste computador">
+          <h3 className={styles.panelSectionTitle}>Neste computador</h3>
           <RangeRow
             label="Volume geral"
             value={preferences.volume}

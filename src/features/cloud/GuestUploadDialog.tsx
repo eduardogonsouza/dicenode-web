@@ -7,7 +7,7 @@ import { TextField } from "@/components/TextField";
 import { queryKeys } from "@/features/campaigns/queries";
 import { describeError } from "@/lib/api/describeError";
 import { getSession } from "@/lib/session/store";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import type { TabletopDocument } from "@/types/tabletop";
 import { uploadGuestCampaign } from "./api";
 import { prepareSnapshot } from "./assets";
@@ -57,19 +57,19 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Guardar na conta">
-      <form className={sheet.dialogForm} onSubmit={submit}>
-        <p className={sheet.muted}>
+      <form className={sheet.sheetDialogForm} onSubmit={submit}>
+        <p className={sheet.sheetMuted}>
           A mesa rápida vira a mesa de uma campanha nova na sua conta, com as imagens. A cópia deste
           navegador continua aqui.
         </p>
         <TextField label="Nome da campanha" name="campaign" required defaultValue={title} />
         <TextField label="Nome da mesa" name="tabletop" required defaultValue={title} />
         {error && (
-          <p className={sheet.error} role="alert">
+          <p className={sheet.sheetError} role="alert">
             {error}
           </p>
         )}
-        <div className={sheet.formActions}>
+        <div className={sheet.sheetFormActions}>
           <Button tone="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import { inputClass } from "@/components/PaperControls";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 
 interface AmountFormProps {
   onApply: (amount: number) => void;
@@ -17,7 +17,7 @@ export function AmountForm({ onApply }: AmountFormProps) {
     }
   };
   return (
-    <form className={styles.inline} onSubmit={submit}>
+    <form className={styles.panelInline} onSubmit={submit}>
       <input
         name="amount"
         type="number"
@@ -27,10 +27,10 @@ export function AmountForm({ onApply }: AmountFormProps) {
         defaultValue={1}
         min={1}
       />
-      <button type="submit" value="damage" className={styles.ink}>
+      <button type="submit" value="damage" className={styles.panelInk}>
         Dano
       </button>
-      <button type="submit" value="heal" className={styles.ink}>
+      <button type="submit" value="heal" className={styles.panelInk}>
         Cura
       </button>
     </form>

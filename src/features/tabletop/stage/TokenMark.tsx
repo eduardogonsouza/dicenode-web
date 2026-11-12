@@ -2,7 +2,7 @@ import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
 import { initials } from "./shapes";
-import styles from "./Stage.module.css";
+import styles from "../tabletop.module.scss";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
 
@@ -114,7 +114,7 @@ export const TokenMark = memo(function TokenMark({
 
   return (
     <g
-      className={interactive ? styles.token : undefined}
+      className={interactive ? styles.stageToken : undefined}
       data-token-id={token.id}
       style={{ transform: tokenTransform(token) }}
       opacity={token.visible ? token.opacity : 0.8}
@@ -131,8 +131,8 @@ export const TokenMark = memo(function TokenMark({
       })}
     >
       <g aria-hidden="true">
-        {interactive && <circle className={styles.focusRing} r={radius + 12} />}
-        {selected && <circle className={styles.selection} r={radius + 14} />}
+        {interactive && <circle className={styles.stageFocusRing} r={radius + 12} />}
+        {selected && <circle className={styles.stageSelection} r={radius + 14} />}
         <Face token={token} radius={radius} circleClip={circleClip} />
         <text
           x={radius * 0.82}

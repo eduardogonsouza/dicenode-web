@@ -5,7 +5,7 @@ import { TextField } from "@/components/TextField";
 import { requestPasswordReset } from "@/features/auth/api";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
 import { FormMessage } from "@/features/auth/components/FormMessage";
-import styles from "@/features/auth/components/forms.module.css";
+import styles from "@/features/auth/auth.module.scss";
 import { describeAuthError } from "@/features/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { textButtonClass } from "@/components/TextButton";
@@ -26,7 +26,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthSheet title="Esqueci a senha">
       {state.status === "done" ? (
-        <div className={styles.form}>
+        <div className={styles.formsForm}>
           <FormMessage tone="info">
             <p>
               Se existir uma conta com {state.email}, o link para criar uma senha nova chega em
@@ -38,8 +38,8 @@ export function ForgotPasswordPage() {
           </Link>
         </div>
       ) : (
-        <form action={action} className={styles.form}>
-          <p className={styles.text}>
+        <form action={action} className={styles.formsForm}>
+          <p className={styles.formsText}>
             Mandamos um link para o seu e-mail para criar uma senha nova.
           </p>
           <TextField
@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
               <p>{state.message}</p>
             </FormMessage>
           )}
-          <div className={styles.row}>
+          <div className={styles.formsRow}>
             <Link to="/" className={textButtonClass()}>
               Voltar
             </Link>

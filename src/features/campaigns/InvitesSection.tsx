@@ -7,8 +7,8 @@ import { formatDate } from "@/lib/format";
 import type { CreatedInvite } from "@/types/campaigns";
 import { createInvite, revokeInvite } from "./api";
 import { queryKeys, useAction, useInvites } from "./queries";
-import sheet from "@/styles/sheet.module.css";
-import styles from "./Campaigns.module.css";
+import sheet from "@/components/components.module.scss";
+import styles from "../pages.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
 function inviteLink(token: string) {
@@ -25,22 +25,22 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
     );
 
   return (
-    <div className={styles.created}>
-      <label className={styles.createdLabel}>
+    <div className={styles.campaignsCreated}>
+      <label className={styles.campaignsCreatedLabel}>
         Link do convite
         <input
-          className={styles.createdLink}
+          className={styles.campaignsCreatedLink}
           readOnly
           value={link}
           onFocus={(e) => e.target.select()}
         />
       </label>
-      <div className={sheet.inlineActions}>
+      <div className={sheet.sheetInlineActions}>
         <Button tone="ink" onClick={copy}>
           {copied ? "Copiado" : "Copiar link"}
         </Button>
       </div>
-      <p className={sheet.muted}>
+      <p className={sheet.sheetMuted}>
         O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)} e serve para uma
         pessoa.
       </p>
@@ -71,8 +71,8 @@ export function InvitesSection({ campaignId }: { campaignId: string }) {
   };
 
   return (
-    <div className={sheet.stack}>
-      <form className={styles.inviteForm} onSubmit={submit}>
+    <div className={sheet.sheetStack}>
+      <form className={styles.campaignsInviteForm} onSubmit={submit}>
         <TextField
           label="E-mail do jogador"
           name="email"
@@ -84,18 +84,18 @@ export function InvitesSection({ campaignId }: { campaignId: string }) {
         </Button>
       </form>
       {create.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(create.error)}
         </p>
       )}
       {created && <CreatedLink invite={created} />}
       {pending.length > 0 && (
-        <ul className={sheet.list} aria-label="Convites esperando resposta">
+        <ul className={sheet.sheetList} aria-label="Convites esperando resposta">
           {pending.map((invite) => (
-            <li key={invite.id} className={sheet.row}>
-              <span className={sheet.rowStack}>
+            <li key={invite.id} className={sheet.sheetRow}>
+              <span className={sheet.sheetRowStack}>
                 <span>{invite.email ?? "Qualquer pessoa com o link"}</span>
-                <span className={`${sheet.muted} ${sheet.nowrap}`}>
+                <span className={`${sheet.sheetMuted} ${sheet.sheetNowrap}`}>
                   vale até {formatDate(invite.expiresAt)}
                 </span>
               </span>
@@ -112,7 +112,7 @@ export function InvitesSection({ campaignId }: { campaignId: string }) {
         </ul>
       )}
       {revoke.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(revoke.error)}
         </p>
       )}

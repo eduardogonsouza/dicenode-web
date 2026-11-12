@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/features/auth/components/FormMessage";
 import { describeError } from "@/lib/api/describeError";
-import styles from "./Cloud.module.css";
+import styles from "../pages.module.scss";
 
 interface ConflictBannerProps {
   onTakeCloud: () => Promise<void>;
@@ -19,8 +19,8 @@ export function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps)
   const error = choice.isError ? describeError(choice.error) : null;
 
   return (
-    <section className={styles.banner} role="alert" aria-label="Conflito na mesa">
-      <div className={styles.bannerText}>
+    <section className={styles.cloudBanner} role="alert" aria-label="Conflito na mesa">
+      <div className={styles.cloudBannerText}>
         <h2>Esta mesa mudou em outra sessão</h2>
         <p>
           Outra aba ou outro computador salvou na nuvem depois da última vez que esta mesa subiu.
@@ -28,7 +28,7 @@ export function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps)
         </p>
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
-      <div className={styles.bannerActions}>
+      <div className={styles.cloudBannerActions}>
         <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>

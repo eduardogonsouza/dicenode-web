@@ -21,7 +21,7 @@ import { buildEntries, groupEntries } from "./entries";
 import { useCreateCreature, useCreateObjects, useCreateTokens } from "./mutations";
 import { ObjectPage, ObjectWall } from "./ObjectsView";
 import { uploadImage, useAssetUrls, useCreatures, useObjectItems, useTokenItems } from "./queries";
-import styles from "./Archive.module.css";
+import styles from "./archive.module.scss";
 
 interface ArchivePageProps {
   view: "creatures" | "objects";
@@ -217,7 +217,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
           ]}
         />
         <SearchField
-          className={styles.search}
+          className={styles.archiveSearch}
           tone="desk"
           label="Procurar no arquivo"
           placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}

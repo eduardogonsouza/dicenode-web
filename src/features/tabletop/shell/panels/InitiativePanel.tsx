@@ -13,7 +13,7 @@ import {
 import type { InitiativeState } from "@/types/tabletop";
 import { inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
@@ -44,21 +44,21 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
       label="Ordem de ação"
       meta={
         <>
-          Rodada <span className={styles.round}>{round}</span>
+          Rodada <span className={styles.panelRound}>{round}</span>
         </>
       }
     >
-      <div className={styles.body}>
+      <div className={styles.panelBody}>
         {combatants.length === 0 ? (
-          <p className={styles.hint}>
+          <p className={styles.panelHint}>
             Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na iniciativa” na ficha.
           </p>
         ) : (
-          <ol className={styles.combatants}>
+          <ol className={styles.panelCombatants}>
             {combatants.map((combatant, index) => (
               <li
                 key={combatant.id}
-                className={styles.combatant}
+                className={styles.panelCombatant}
                 aria-current={index === currentTurnIndex ? "step" : undefined}
               >
                 <NumberField
@@ -66,7 +66,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                   value={combatant.score}
                   onCommit={(score) => change((state) => setScore(state, combatant.id, score))}
                 />
-                <span className={styles.combatantName}>{combatant.name}</span>
+                <span className={styles.panelCombatantName}>{combatant.name}</span>
                 <IconButton
                   label={`Tirar ${combatant.name} da ordem`}
                   onClick={() => change((state) => removeCombatant(state, combatant.id))}
@@ -77,7 +77,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             ))}
           </ol>
         )}
-        <form className={styles.inline} onSubmit={add}>
+        <form className={styles.panelInline} onSubmit={add}>
           <input
             name="combatant"
             className={inputClass}
@@ -85,12 +85,12 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             placeholder="Nome de quem entra"
             maxLength={60}
           />
-          <button type="submit" className={styles.ink}>
+          <button type="submit" className={styles.panelInk}>
             Pôr
           </button>
         </form>
         {combatants.length > 0 && (
-          <div className={styles.actions}>
+          <div className={styles.panelActions}>
             <TextButton onClick={() => change((state) => advanceTurn(state, 1))}>
               Próximo turno
             </TextButton>

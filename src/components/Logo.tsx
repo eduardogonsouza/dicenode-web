@@ -1,4 +1,4 @@
-import styles from "./Logo.module.css";
+import styles from "./components.module.scss";
 
 interface LogoMarkProps {
   className?: string;
@@ -35,8 +35,8 @@ export function LogoMark({ className, compact = false }: LogoMarkProps) {
 export function Logo({ tone = "desk", className }: LogoProps) {
   return (
     <span className={[styles.logo, className].filter(Boolean).join(" ")} data-tone={tone}>
-      <LogoMark className={styles.mark} />
-      <span className={styles.word}>
+      <LogoMark className={styles.logoMark} />
+      <span className={styles.logoWord}>
         Dice<span>Node</span>
       </span>
     </span>

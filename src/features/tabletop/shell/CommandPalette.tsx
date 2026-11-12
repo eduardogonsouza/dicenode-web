@@ -2,7 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { Command } from "cmdk";
 import { useState } from "react";
 import { searchBy } from "@/lib/search";
-import styles from "./CommandPalette.module.css";
+import styles from "../tabletop.module.scss";
 
 export interface PaletteCommand {
   id: string;
@@ -36,22 +36,24 @@ function PaletteBody({ commands, extra, onClose }: PaletteBodyProps) {
   return (
     <Command label="Comandos" shouldFilter={false} loop>
       <Command.Input
-        className={styles.input}
+        className={styles.commandPaletteInput}
         aria-label="Comando"
         placeholder="Ferramenta, painel, cena ou 2d6+3…"
         value={query}
         onValueChange={setQuery}
       />
-      <Command.List className={styles.list} aria-label="Comandos">
-        <Command.Empty className={styles.empty}>Nenhum comando com isso.</Command.Empty>
+      <Command.List className={styles.commandPaletteList} aria-label="Comandos">
+        <Command.Empty className={styles.commandPaletteEmpty}>
+          Nenhum comando com isso.
+        </Command.Empty>
         {matches.map((command) => (
           <Command.Item
             key={command.id}
             value={command.id}
-            className={styles.option}
+            className={styles.commandPaletteOption}
             onSelect={() => run(command)}
           >
-            <span className={styles.group}>{command.group}</span>
+            <span className={styles.commandPaletteGroup}>{command.group}</span>
             {command.label}
           </Command.Item>
         ))}
@@ -64,8 +66,8 @@ export function CommandPalette({ open, onOpenChange, commands, extra }: CommandP
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={styles.backdrop} />
-        <BaseDialog.Popup className={styles.popup} aria-label="Comandos">
+        <BaseDialog.Backdrop className={styles.commandPaletteBackdrop} />
+        <BaseDialog.Popup className={styles.commandPalettePopup} aria-label="Comandos">
           <PaletteBody commands={commands} extra={extra} onClose={() => onOpenChange(false)} />
         </BaseDialog.Popup>
       </BaseDialog.Portal>

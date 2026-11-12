@@ -1,6 +1,6 @@
 import { IconMinus, IconPlus } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import styles from "./Stepper.module.css";
+import styles from "./components.module.scss";
 
 interface StepperProps {
   label: string;

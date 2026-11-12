@@ -9,7 +9,7 @@ import {
 } from "@/features/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, inputClass } from "@/components/PaperControls";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 
 interface DicePanelProps {
   rolls: RollResult[];
@@ -46,20 +46,20 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
 
   return (
     <PaperCard label="Dados">
-      <div className={styles.body}>
-        <div className={styles.dice}>
+      <div className={styles.panelBody}>
+        <div className={styles.panelDice}>
           {DICE_TYPES.map((die) => (
             <button
               key={die}
               type="button"
-              className={styles.die}
+              className={styles.panelDie}
               onClick={() => onRoll({ sides: DIE_SIDES[die], mode, label: `1${die}` })}
             >
               {die}
             </button>
           ))}
         </div>
-        <form className={styles.inline} onSubmit={rollExpression}>
+        <form className={styles.panelInline} onSubmit={rollExpression}>
           <input
             name="expression"
             className={inputClass}
@@ -67,29 +67,29 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
             placeholder="2d6+3"
             autoComplete="off"
           />
-          <button type="submit" className={styles.ink}>
+          <button type="submit" className={styles.panelInk}>
             Rolar
           </button>
         </form>
         {error && (
-          <p className={styles.error} role="alert">
+          <p className={styles.panelError} role="alert">
             {error}
           </p>
         )}
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
-        <p className={styles.hint}>
+        <p className={styles.panelHint}>
           {mode === "keep-highest"
             ? "Maior: fica o melhor dado, como nos testes de Ordem Paranormal."
             : "Somar: todos os dados somados, como no dano."}
         </p>
         {latest && (
-          <div className={styles.rollTotal} aria-live="polite">
+          <div className={styles.panelRollTotal} aria-live="polite">
             <strong>{latest.total}</strong>
             <span>{describe(latest)}</span>
           </div>
         )}
         {rolls.length > 1 && (
-          <ol className={styles.history} aria-label="Rolagens anteriores">
+          <ol className={styles.panelHistory} aria-label="Rolagens anteriores">
             {rolls.slice(1).map((roll) => (
               <li key={roll.id}>
                 <span>{describe(roll)}</span>

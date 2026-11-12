@@ -6,12 +6,12 @@ import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { formatRelative } from "@/lib/format";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import type { Campaign } from "@/types/campaigns";
 import { CampaignFolder } from "./CampaignFolder";
 import { CampaignForm } from "./CampaignForm";
 import { useCampaigns } from "./queries";
-import styles from "./Campaigns.module.css";
+import styles from "../pages.module.scss";
 
 function summary(campaign: Campaign) {
   const table = campaign.tabletopId
@@ -38,17 +38,17 @@ function DrawerTab({
   return (
     <Link
       to={open ? "/campanhas" : `/campanhas/${campaign.id}`}
-      className={styles.tab}
+      className={styles.campaignsTab}
       aria-expanded={open}
       aria-controls={open ? `pasta-${campaign.id}` : undefined}
       preventScrollReset
     >
-      <span className={styles.ear}>
-        <span className={styles.caseNumber}>{caseNumber(index)}</span>
-        <span className={styles.tabName}>{campaign.name}</span>
-        <span className={styles.tabMeta}>{summary(campaign)}</span>
+      <span className={styles.campaignsEar}>
+        <span className={styles.campaignsCaseNumber}>{caseNumber(index)}</span>
+        <span className={styles.campaignsTabName}>{campaign.name}</span>
+        <span className={styles.campaignsTabMeta}>{summary(campaign)}</span>
       </span>
-      <span className={styles.lip} aria-hidden="true" />
+      <span className={styles.campaignsLip} aria-hidden="true" />
     </Link>
   );
 }
@@ -64,14 +64,14 @@ function NewCampaignFolder({ onDone }: { onDone: () => void }) {
 
   return (
     <>
-      <div className={styles.tab} data-active>
-        <span className={styles.ear}>
-          <span className={styles.tabName}>Nova campanha</span>
+      <div className={styles.campaignsTab} data-active>
+        <span className={styles.campaignsEar}>
+          <span className={styles.campaignsTabName}>Nova campanha</span>
         </span>
-        <span className={styles.lip} aria-hidden="true" />
+        <span className={styles.campaignsLip} aria-hidden="true" />
       </div>
-      <div className={styles.folder}>
-        <div className={sheet.paper}>
+      <div className={styles.campaignsFolder}>
+        <div className={sheet.sheetPaper}>
           <CampaignForm formRef={formRef} onDone={onDone} />
         </div>
       </div>
@@ -81,7 +81,7 @@ function NewCampaignFolder({ onDone }: { onDone: () => void }) {
 
 function NewFolderTab({ onCreate }: { onCreate: () => void }) {
   return (
-    <button type="button" className={styles.newTab} onClick={onCreate}>
+    <button type="button" className={styles.campaignsNewTab} onClick={onCreate}>
       <IconPlus aria-hidden="true" stroke={1.8} />
       Nova campanha
     </button>
@@ -108,7 +108,7 @@ export function CampaignsPage() {
           )
         }
       />
-      <div className={styles.page}>
+      <div className={styles.campaignsPage}>
         {missing && (
           <Notice tone="status">
             Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
@@ -125,25 +125,29 @@ export function CampaignsPage() {
             {describeError(campaigns.error)}
           </Notice>
         )}
-        <div className={styles.well}>
+        <div className={styles.campaignsWell}>
           <ol
-            className={styles.drawer}
+            className={styles.campaignsDrawer}
             aria-label="Gaveta de campanhas"
             aria-busy={campaigns.isPending || undefined}
           >
             {campaigns.isPending &&
-              [0, 1, 2].map((slot) => <li key={slot} className={styles.placeholder} />)}
+              [0, 1, 2].map((slot) => <li key={slot} className={styles.campaignsPlaceholder} />)}
             {list?.map((campaign, index) => {
               const open = campaign.id === campaignId;
               return (
-                <li key={campaign.id} className={styles.drawerItem} data-open={open || undefined}>
+                <li
+                  key={campaign.id}
+                  className={styles.campaignsDrawerItem}
+                  data-open={open || undefined}
+                >
                   <DrawerTab campaign={campaign} index={index} open={open} />
                   {open && <CampaignFolder campaign={campaign} />}
                 </li>
               );
             })}
             {list && (
-              <li className={styles.drawerItem} data-open={creating || undefined}>
+              <li className={styles.campaignsDrawerItem} data-open={creating || undefined}>
                 {creating ? (
                   <NewCampaignFolder onDone={() => setCreating(false)} />
                 ) : (

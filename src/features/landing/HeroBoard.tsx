@@ -4,7 +4,7 @@ import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import type { TabletopScene } from "@/types/tabletop";
 import { HERO_RESTING_STEP, HERO_STEP_MS, heroCycle, heroScene, stageHeroScene } from "./heroLoop";
-import styles from "./LandingPage.module.css";
+import styles from "./landing.module.scss";
 
 const WIDE_FRAMING = "0 0 1600 1000";
 const NARROW_FRAMING = "100 0 1100 1000";
@@ -35,10 +35,10 @@ export function HeroBoard({ scene }: { scene: TabletopScene }) {
   const staged = useMemo(() => stageHeroScene(scene), [scene]);
 
   return (
-    <div className={styles.heroBoard} aria-hidden="true">
+    <div className={styles.landingPageHeroBoard} aria-hidden="true">
       <SceneCanvas
         key={heroCycle(step)}
-        className={styles.heroCanvas}
+        className={styles.landingPageHeroCanvas}
         scene={heroScene(staged, step)}
         audience="players"
         label="Mesa de exemplo"

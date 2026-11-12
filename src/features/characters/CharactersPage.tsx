@@ -11,7 +11,7 @@ import { describeError } from "@/lib/api/describeError";
 import { formatRelative } from "@/lib/format";
 import { searchBy } from "@/lib/search";
 import { useCharacters } from "./queries";
-import styles from "./Characters.module.css";
+import styles from "./characters.module.scss";
 
 export function CharactersPage() {
   const characters = useCharacters();
@@ -39,7 +39,7 @@ export function CharactersPage() {
       >
         {records.length > 0 && (
           <SearchField
-            className={styles.listSearch}
+            className={styles.charactersListSearch}
             tone="desk"
             label="Procurar nas fichas"
             placeholder="Agente ou jogador…"
@@ -48,7 +48,7 @@ export function CharactersPage() {
           />
         )}
       </PageHeader>
-      <div className={styles.listPage}>
+      <div className={styles.charactersListPage}>
         {characters.isPending && <Notice tone="status">Abrindo as fichas…</Notice>}
         {characters.isError && (
           <Notice tone="alert" onRetry={() => void characters.refetch()}>
@@ -71,26 +71,28 @@ export function CharactersPage() {
         {records.length > 0 && visible.length === 0 && (
           <Notice>Nenhuma ficha com esse nome.</Notice>
         )}
-        <ul className={styles.cards}>
+        <ul className={styles.charactersCards}>
           {visible.map((record) => {
             const { data } = normalizeCharacter(record.data);
             const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
             return (
               <li key={record.id}>
-                <Link to={`/fichas/${record.id}`} className={styles.card}>
-                  <span className={styles.cardNex}>
+                <Link to={`/fichas/${record.id}`} className={styles.charactersCard}>
+                  <span className={styles.charactersCardNex}>
                     {data.progression.nex}
                     <small>%</small>
                   </span>
-                  <span className={styles.cardName}>{record.name}</span>
-                  <span className={styles.cardLine}>{role || "sem classe"}</span>
-                  <span className={styles.cardLine}>
+                  <span className={styles.charactersCardName}>{record.name}</span>
+                  <span className={styles.charactersCardLine}>{role || "sem classe"}</span>
+                  <span className={styles.charactersCardLine}>
                     {record.playerName ? `jogador: ${record.playerName}` : "sem jogador"}
                     {record.campaignId && campaignName.get(record.campaignId)
                       ? ` · ${campaignName.get(record.campaignId)}`
                       : ""}
                   </span>
-                  <span className={styles.cardMeta}>mexida {formatRelative(record.updatedAt)}</span>
+                  <span className={styles.charactersCardMeta}>
+                    mexida {formatRelative(record.updatedAt)}
+                  </span>
                 </Link>
               </li>
             );

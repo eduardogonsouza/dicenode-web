@@ -1,8 +1,7 @@
 import { useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
 import { isConfirmingEnter } from "@/lib/enterKey";
 import { clampNumber, readNumber, withinBounds } from "@/lib/numberDraft";
-import field from "@/styles/field.module.css";
-import styles from "./NumberField.module.css";
+import field from "@/components/components.module.scss";
 
 type NativeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -97,7 +96,9 @@ export function NumberField({
       type="text"
       inputMode={min !== undefined && min >= 0 ? "numeric" : "text"}
       autoComplete="off"
-      className={[field.paperField, styles.number, className].filter(Boolean).join(" ")}
+      className={[field.fieldPaperField, field.numberFieldNumber, className]
+        .filter(Boolean)
+        .join(" ")}
       value={draft}
       onChange={(event) => change(event.currentTarget.value)}
       onBlur={settle}

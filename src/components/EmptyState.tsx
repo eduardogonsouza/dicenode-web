@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "./EmptyState.module.css";
+import styles from "./components.module.scss";
 
 interface EmptyStateProps {
   title: string;
@@ -9,7 +9,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, children, actions }: EmptyStateProps) {
   return (
-    <section className={styles.empty}>
+    <section className={styles.emptyStateEmpty}>
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {actions}

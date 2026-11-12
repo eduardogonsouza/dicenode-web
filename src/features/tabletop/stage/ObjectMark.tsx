@@ -3,7 +3,7 @@ import type { EntityRef, ObjectEntity, Point } from "@/types/tabletop";
 import { IconGlyph } from "@/features/tabletop/stamps/IconGlyph";
 import { canvasTheme } from "./canvasTheme";
 import type { SelectEntity } from "./TokenMark";
-import styles from "./Stage.module.css";
+import styles from "../tabletop.module.scss";
 
 interface ObjectMarkProps {
   object: ObjectEntity;
@@ -39,7 +39,7 @@ export const ObjectMark = memo(function ObjectMark({
 
   return (
     <g
-      className={interactive ? styles.token : undefined}
+      className={interactive ? styles.stageToken : undefined}
       data-object-id={object.id}
       style={{ transform: objectTransform(object, object) }}
       opacity={object.visible ? object.opacity : 0.6}
@@ -55,12 +55,12 @@ export const ObjectMark = memo(function ObjectMark({
         onKeyDown: selectWithKey,
       })}
     >
-      {interactive && <rect className={styles.focusRing} {...box} />}
+      {interactive && <rect className={styles.stageFocusRing} {...box} />}
       <g transform={`scale(${object.mirrorX ? -1 : 1} ${object.mirrorY ? -1 : 1})`}>
         {object.icon ? (
           <>
             <rect {...box} fill="transparent" />
-            <IconGlyph name={object.icon} {...box} className={styles.stampOutline} />
+            <IconGlyph name={object.icon} {...box} className={styles.stageStampOutline} />
             <IconGlyph name={object.icon} {...box} style={{ color: object.color }} />
           </>
         ) : image ? (
@@ -85,7 +85,7 @@ export const ObjectMark = memo(function ObjectMark({
       )}
       {selected && (
         <rect
-          className={styles.selection}
+          className={styles.stageSelection}
           x={box.x - 8}
           y={box.y - 8}
           width={box.width + 16}

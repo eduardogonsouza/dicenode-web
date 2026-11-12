@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import styles from "./SplitView.module.css";
+import styles from "./components.module.scss";
 
 interface SplitViewProps {
   list: ReactNode;
@@ -21,18 +21,18 @@ export function SplitView({
 }: SplitViewProps) {
   const swaps = open !== undefined;
   return (
-    <div className={styles.frame}>
+    <div className={styles.splitViewFrame}>
       <div
-        className={styles.split}
+        className={styles.splitViewSplit}
         data-layout={layout}
         data-swaps={swaps || undefined}
         data-open={open || undefined}
         data-pinned={pinned || undefined}
       >
-        <div className={styles.list}>{list}</div>
-        <div className={styles.detail}>
+        <div className={styles.splitViewList}>{list}</div>
+        <div className={styles.splitViewDetail}>
           {back && (
-            <Link to={back.to} className={styles.back}>
+            <Link to={back.to} className={styles.splitViewBack}>
               ← {back.label}
             </Link>
           )}

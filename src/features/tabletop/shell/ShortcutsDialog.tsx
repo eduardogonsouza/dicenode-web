@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Dialog } from "@/components/Dialog";
 import { keyLabel } from "@/lib/keys";
 import { SHORTCUTS } from "@/features/tabletop/editor/shortcuts";
-import styles from "./CommandPalette.module.css";
+import styles from "../tabletop.module.scss";
 
 interface ShortcutsDialogProps {
   open: boolean;
@@ -28,10 +28,10 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Atalhos">
-      <h3 className={styles.keyGroup}>Teclado</h3>
-      <dl className={styles.keys}>
+      <h3 className={styles.commandPaletteKeyGroup}>Teclado</h3>
+      <dl className={styles.commandPaletteKeys}>
         {[...shortcuts].map(([label, entries]) => (
-          <div key={label} className={styles.keyRow}>
+          <div key={label} className={styles.commandPaletteKeyRow}>
             <dt>
               {entries.map((keys, index) => (
                 <Fragment key={keys}>
@@ -44,10 +44,10 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
           </div>
         ))}
       </dl>
-      <h3 className={styles.keyGroup}>Mouse e toque</h3>
-      <dl className={styles.keys}>
+      <h3 className={styles.commandPaletteKeyGroup}>Mouse e toque</h3>
+      <dl className={styles.commandPaletteKeys}>
         {GESTURES.map(([gesture, effect]) => (
-          <div key={gesture} className={styles.keyRow}>
+          <div key={gesture} className={styles.commandPaletteKeyRow}>
             <dt>
               <kbd>{gesture}</kbd>
             </dt>

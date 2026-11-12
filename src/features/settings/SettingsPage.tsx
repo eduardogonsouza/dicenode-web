@@ -12,10 +12,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/lib/api/describeError";
 import { ApiError } from "@/lib/api/http";
 import { useSession } from "@/lib/session/store";
-import sheet from "@/styles/sheet.module.css";
+import sheet from "@/components/components.module.scss";
 import type { PasswordChange } from "@/types/auth";
 import { changePassword, deleteAccount, signOutEverywhere, updateDisplayName } from "./api";
-import styles from "./SettingsPage.module.css";
+import styles from "../pages.module.scss";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",
@@ -34,8 +34,8 @@ const needsReauthentication = (error: unknown) =>
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={styles.section} aria-label={title}>
-      <h2 className={sheet.sectionTitle}>{title}</h2>
+    <section className={styles.settingsPageSection} aria-label={title}>
+      <h2 className={sheet.sheetSectionTitle}>{title}</h2>
       {children}
     </section>
   );
@@ -64,8 +64,8 @@ function ProfileForm() {
   };
 
   return (
-    <form className={sheet.dialogForm} onSubmit={submit} onChange={() => save.reset()}>
-      <p className={sheet.muted}>Conta: {profile?.email}</p>
+    <form className={sheet.sheetDialogForm} onSubmit={submit} onChange={() => save.reset()}>
+      <p className={sheet.sheetMuted}>Conta: {profile?.email}</p>
       <TextField
         label="Como quer ser chamado"
         name="displayName"
@@ -75,12 +75,12 @@ function ProfileForm() {
         hint="É o nome que os jogadores veem nas campanhas."
       />
       {save.isError && (
-        <p className={sheet.error} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {describeError(save.error)}
         </p>
       )}
       {save.isSuccess && (
-        <p className={sheet.muted} role="status">
+        <p className={sheet.sheetMuted} role="status">
           Nome salvo.
         </p>
       )}
@@ -113,9 +113,9 @@ function PasswordForm() {
   };
 
   return (
-    <form className={sheet.dialogForm} onSubmit={submit}>
+    <form className={sheet.sheetDialogForm} onSubmit={submit}>
       {!hasPassword && (
-        <p className={sheet.muted}>
+        <p className={sheet.sheetMuted}>
           Você entra com Google ou Discord. Defina uma senha para entrar também com o e-mail.
         </p>
       )}
@@ -136,7 +136,7 @@ function PasswordForm() {
         </FormMessage>
       )}
       {save.isSuccess && (
-        <p className={sheet.muted} role="status">
+        <p className={sheet.sheetMuted} role="status">
           Senha salva. As outras sessões foram encerradas.
         </p>
       )}
@@ -151,8 +151,8 @@ function SessionsBlock() {
   const [confirming, setConfirming] = useState(false);
   const signOutAll = useMutation({ mutationFn: signOutEverywhere });
   return (
-    <div className={sheet.dialogForm}>
-      <p className={sheet.muted}>
+    <div className={sheet.sheetDialogForm}>
+      <p className={sheet.sheetMuted}>
         Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta.
       </p>
       <Button tone="outline" onClick={() => setConfirming(true)}>
@@ -187,8 +187,8 @@ function DeleteAccountBlock() {
   };
 
   return (
-    <form className={sheet.dialogForm} onSubmit={submit}>
-      <p className={sheet.muted}>
+    <form className={sheet.sheetDialogForm} onSubmit={submit}>
+      <p className={sheet.sheetMuted}>
         Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
         volta.
       </p>
@@ -229,9 +229,9 @@ function DeleteAccountBlock() {
 
 export function SettingsPage() {
   return (
-    <div className={styles.page}>
+    <div className={styles.settingsPagePage}>
       <PageHeader title="Configurações" />
-      <div className={`${sheet.paper} ${styles.sheet}`}>
+      <div className={`${sheet.sheetPaper} ${styles.settingsPageSheet}`}>
         <SettingsSection title="Perfil">
           <ProfileForm />
         </SettingsSection>

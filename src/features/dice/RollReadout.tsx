@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { RollResult } from "@/types/dice";
 import { formatModifier, keptDice } from "./dice";
-import styles from "./RollReadout.module.css";
+import styles from "../live/live.module.scss";
 
 interface RollReadoutProps {
   roll: RollResult;
@@ -13,22 +13,26 @@ export function RollReadout({ roll, className, children }: RollReadoutProps) {
   const kept = keptDice(roll);
   const marksKept = kept.includes(false);
   return (
-    <div className={className ? `${styles.readout} ${className}` : styles.readout}>
-      <p className={styles.result} aria-live="polite">
-        {roll.label && <span className={styles.label}>{roll.label}</span>}
-        <strong className={styles.total}>{roll.total}</strong>
-        <span className={styles.dice}>
+    <div
+      className={
+        className ? `${styles.rollReadoutReadout} ${className}` : styles.rollReadoutReadout
+      }
+    >
+      <p className={styles.rollReadoutResult} aria-live="polite">
+        {roll.label && <span className={styles.rollReadoutLabel}>{roll.label}</span>}
+        <strong className={styles.rollReadoutTotal}>{roll.total}</strong>
+        <span className={styles.rollReadoutDice}>
           {roll.rolls.map((value, index) => (
             <span
               key={index}
-              className={styles.die}
+              className={styles.rollReadoutDie}
               data-state={marksKept ? (kept[index] ? "kept" : "dropped") : undefined}
             >
               {value}
             </span>
           ))}
           {roll.modifier !== 0 && (
-            <span className={styles.modifier}>{formatModifier(roll.modifier)}</span>
+            <span className={styles.rollReadoutModifier}>{formatModifier(roll.modifier)}</span>
           )}
         </span>
       </p>

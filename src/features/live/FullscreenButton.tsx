@@ -1,6 +1,6 @@
 import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
-import styles from "./PlayerScreen.module.css";
+import styles from "./live.module.scss";
 
 function subscribe(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
@@ -21,7 +21,7 @@ export function FullscreenButton() {
   return (
     <button
       type="button"
-      className={styles.fullscreen}
+      className={styles.playerScreenFullscreen}
       aria-label={full ? "Sair da tela cheia" : "Tela cheia"}
       onClick={toggle}
     >

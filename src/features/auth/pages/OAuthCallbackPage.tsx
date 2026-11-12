@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { exchangeOAuthCode } from "@/features/auth/api";
 import { AuthSheet } from "@/features/auth/components/AuthSheet";
 import { FormMessage } from "@/features/auth/components/FormMessage";
-import styles from "@/features/auth/components/forms.module.css";
+import styles from "@/features/auth/auth.module.scss";
 import { describeAuthError, describeOAuthError } from "@/features/auth/errors";
 import { returnPathAfterSignIn } from "@/features/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
@@ -36,7 +36,7 @@ export function OAuthCallbackPage() {
   return (
     <AuthSheet title="Entrando">
       {problem ? (
-        <div className={styles.form}>
+        <div className={styles.formsForm}>
           <FormMessage tone="error">
             <p>{problem}</p>
           </FormMessage>
@@ -45,7 +45,7 @@ export function OAuthCallbackPage() {
           </Link>
         </div>
       ) : (
-        <p className={styles.text} role="status">
+        <p className={styles.formsText} role="status">
           Terminando de entrar…
         </p>
       )}

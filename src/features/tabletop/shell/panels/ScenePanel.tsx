@@ -13,7 +13,7 @@ import {
   TextInput,
 } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 interface ScenePanelProps {
@@ -59,13 +59,13 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
 
   return (
     <PaperCard label="Cena" title={scene.name} meta={`${index + 1} de ${document.scenes.length}`}>
-      <div className={styles.body}>
+      <div className={styles.panelBody}>
         <TextInput
           label="Nome"
           value={scene.name}
           onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
         />
-        <div className={styles.actions}>
+        <div className={styles.panelActions}>
           <TextButton onClick={() => edit((current) => duplicateScene(current, scene.id))}>
             Duplicar
           </TextButton>
@@ -86,12 +86,12 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           </TextButton>
         </div>
 
-        <section className={styles.section} aria-label="Mapa">
-          <h3 className={styles.sectionTitle}>Mapa</h3>
+        <section className={styles.panelSection} aria-label="Mapa">
+          <h3 className={styles.panelSectionTitle}>Mapa</h3>
           {scene.background.imageDataUrl && (
-            <img className={styles.thumb} src={scene.background.imageDataUrl} alt="" />
+            <img className={styles.panelThumb} src={scene.background.imageDataUrl} alt="" />
           )}
-          <div className={styles.actions}>
+          <div className={styles.panelActions}>
             <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
               {loading
                 ? "Abrindo a imagem…"
@@ -108,7 +108,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
             )}
           </div>
           {mapError && (
-            <p className={styles.error} role="alert">
+            <p className={styles.panelError} role="alert">
               {mapError}
             </p>
           )}
@@ -116,7 +116,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
             ref={fileRef}
             type="file"
             accept={IMAGE_ACCEPT}
-            className={styles.file}
+            className={styles.panelFile}
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -139,8 +139,8 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           />
         </section>
 
-        <section className={styles.section} aria-label="Grade">
-          <h3 className={styles.sectionTitle}>Grade</h3>
+        <section className={styles.panelSection} aria-label="Grade">
+          <h3 className={styles.panelSectionTitle}>Grade</h3>
           <SwitchRow
             label="Mostrar a grade"
             checked={scene.grid.visible}
@@ -176,8 +176,8 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           />
         </section>
 
-        <section className={styles.section} aria-label="Névoa">
-          <h3 className={styles.sectionTitle}>Névoa</h3>
+        <section className={styles.panelSection} aria-label="Névoa">
+          <h3 className={styles.panelSectionTitle}>Névoa</h3>
           <SwitchRow
             label="Cena começa coberta"
             checked={scene.fog.baseHidden}
@@ -195,8 +195,8 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           )}
         </section>
 
-        <section className={styles.section} aria-label="Luz">
-          <h3 className={styles.sectionTitle}>Luz</h3>
+        <section className={styles.panelSection} aria-label="Luz">
+          <h3 className={styles.panelSectionTitle}>Luz</h3>
           <RangeRow
             label="Escuridão"
             value={scene.lighting.darkness}

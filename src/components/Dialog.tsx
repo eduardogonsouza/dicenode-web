@@ -3,13 +3,15 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
-import styles from "./Dialog.module.css";
+import styles from "./components.module.scss";
 
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
+  side?: boolean;
+  wide?: boolean;
 }
 
 interface ConfirmDialogProps {
@@ -23,15 +25,26 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
 }
 
-export function Dialog({ open, onOpenChange, title, children }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  children,
+  side = false,
+  wide = false,
+}: DialogProps) {
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={styles.backdrop} />
-        <BaseDialog.Popup className={styles.popup}>
-          <BaseDialog.Title className={styles.title}>{title}</BaseDialog.Title>
+        <BaseDialog.Backdrop className={styles.dialogBackdrop} data-side={side || undefined} />
+        <BaseDialog.Popup
+          className={styles.dialogPopup}
+          data-side={side || undefined}
+          data-wide={wide || undefined}
+        >
+          <BaseDialog.Title className={styles.dialogTitle}>{title}</BaseDialog.Title>
           {children}
-          <BaseDialog.Close className={styles.close} aria-label="Fechar">
+          <BaseDialog.Close className={styles.dialogClose} aria-label="Fechar">
             <IconX aria-hidden="true" />
           </BaseDialog.Close>
         </BaseDialog.Popup>
@@ -53,14 +66,14 @@ export function ConfirmDialog({
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className={styles.backdrop} />
-        <AlertDialog.Popup className={styles.popup}>
-          <AlertDialog.Title className={styles.title}>{title}</AlertDialog.Title>
-          <AlertDialog.Description className={styles.description}>
+        <AlertDialog.Backdrop className={styles.dialogBackdrop} />
+        <AlertDialog.Popup className={styles.dialogPopup}>
+          <AlertDialog.Title className={styles.dialogTitle}>{title}</AlertDialog.Title>
+          <AlertDialog.Description className={styles.dialogDescription}>
             {description}
           </AlertDialog.Description>
           {error && (
-            <p className={styles.error} role="alert">
+            <p className={styles.dialogError} role="alert">
               {error}
             </p>
           )}
@@ -77,5 +90,5 @@ export function ConfirmDialog({
 }
 
 export function DialogActions({ children }: { children: ReactNode }) {
-  return <div className={styles.actions}>{children}</div>;
+  return <div className={styles.dialogActions}>{children}</div>;
 }

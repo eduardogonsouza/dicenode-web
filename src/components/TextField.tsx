@@ -1,7 +1,7 @@
 import { Field } from "@base-ui/react/field";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
 import { useState, type HTMLInputAutoCompleteAttribute } from "react";
-import styles from "./TextField.module.css";
+import styles from "./components.module.scss";
 
 interface TextFieldProps {
   label: string;
@@ -28,17 +28,21 @@ export function TextField({
   const secret = type === "password";
 
   return (
-    <Field.Root className={styles.field}>
-      <Field.Label className={styles.label}>
+    <Field.Root className={styles.textFieldField}>
+      <Field.Label className={styles.textFieldLabel}>
         {label}
-        {optional && <span className={styles.optional}> (opcional)</span>}
+        {optional && <span className={styles.textFieldOptional}> (opcional)</span>}
       </Field.Label>
       {rows ? (
-        <Field.Control className={styles.input} render={<textarea rows={rows} />} {...input} />
+        <Field.Control
+          className={styles.textFieldInput}
+          render={<textarea rows={rows} />}
+          {...input}
+        />
       ) : (
-        <div className={styles.control}>
+        <div className={styles.textFieldControl}>
           <Field.Control
-            className={styles.input}
+            className={styles.textFieldInput}
             type={secret && revealed ? "text" : type}
             data-secret={secret || undefined}
             {...input}
@@ -46,7 +50,7 @@ export function TextField({
           {secret && (
             <button
               type="button"
-              className={styles.reveal}
+              className={styles.textFieldReveal}
               aria-label={revealed ? "Ocultar senha" : "Mostrar senha"}
               aria-pressed={revealed}
               onClick={() => setRevealed(!revealed)}
@@ -56,8 +60,8 @@ export function TextField({
           )}
         </div>
       )}
-      {hint && <Field.Description className={styles.hint}>{hint}</Field.Description>}
-      <Field.Error className={styles.error} />
+      {hint && <Field.Description className={styles.textFieldHint}>{hint}</Field.Description>}
+      <Field.Error className={styles.textFieldError} />
     </Field.Root>
   );
 }

@@ -1,5 +1,5 @@
 import { Toaster as Sonner, toast } from "sonner";
-import styles from "./Toaster.module.css";
+import styles from "./components.module.scss";
 
 const BAR_OFFSET = 66;
 const MOBILE_BAR_OFFSET = 104;
@@ -17,7 +17,7 @@ export function Toaster() {
       duration={5_000}
       toastOptions={{
         unstyled: true,
-        classNames: { toast: styles.toast, actionButton: styles.action },
+        classNames: { toast: styles.toasterToast, actionButton: styles.toasterAction },
       }}
     />
   );

@@ -21,7 +21,7 @@ import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
 import { Choice, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
-import styles from "./Panel.module.css";
+import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 interface LibraryPanelProps {
@@ -100,7 +100,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
 
   return (
     <PaperCard label="Biblioteca" meta={`${entries.length} itens`}>
-      <div className={styles.body}>
+      <div className={styles.panelBody}>
         <Choice
           label="Tipo de item"
           value={kind}
@@ -118,7 +118,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
-        <div className={styles.actions}>
+        <div className={styles.panelActions}>
           <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
             {busy ? "Importando…" : "Importar imagens"}
           </TextButton>
@@ -133,7 +133,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           )}
         </div>
         {errors.map((error) => (
-          <p key={error} className={styles.error} role="alert">
+          <p key={error} className={styles.panelError} role="alert">
             {error}
           </p>
         ))}
@@ -142,7 +142,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           type="file"
           multiple
           accept={IMAGE_ACCEPT}
-          className={styles.file}
+          className={styles.panelFile}
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
@@ -151,7 +151,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           }}
         />
         {entries.length === 0 ? (
-          <p className={styles.hint}>
+          <p className={styles.panelHint}>
             {search
               ? "Nada com esse nome."
               : kind === "token"
@@ -159,21 +159,21 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                 : "Importe imagens de móveis, portas e objetos para pôr no mapa."}
           </p>
         ) : (
-          <div ref={scrollRef} className={styles.scroller}>
-            <div className={styles.virtual} style={{ height: virtualizer.getTotalSize() }}>
+          <div ref={scrollRef} className={styles.panelScroller}>
+            <div className={styles.panelVirtual} style={{ height: virtualizer.getTotalSize() }}>
               {virtualizer.getVirtualItems().map((row) => (
                 <div
                   key={row.key}
-                  className={`${styles.virtualRow} ${styles.tiles}`}
+                  className={`${styles.panelVirtualRow} ${styles.panelTiles}`}
                   style={{ transform: `translateY(${row.start}px)`, height: ROW_HEIGHT }}
                 >
                   {entries
                     .slice(row.index * COLUMNS, row.index * COLUMNS + COLUMNS)
                     .map((entry) => (
-                      <div key={entry.id} className={styles.tileWrap}>
+                      <div key={entry.id} className={styles.panelTileWrap}>
                         <button
                           type="button"
-                          className={styles.tile}
+                          className={styles.panelTile}
                           draggable
                           aria-label={`Pôr ${entry.name} no mapa`}
                           onClick={() => onPlace({ kind, id: entry.id })}
@@ -185,20 +185,24 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                             );
                           }}
                         >
-                          <span className={styles.tileArt}>
+                          <span className={styles.panelTileArt}>
                             {entry.image ? (
                               <img src={entry.image} alt="" draggable={false} />
                             ) : (
-                              <span className={styles.tileInitials}>{initials(entry.name)}</span>
+                              <span className={styles.panelTileInitials}>
+                                {initials(entry.name)}
+                              </span>
                             )}
                           </span>
-                          <span className={styles.tileName}>{entry.name}</span>
-                          {entry.fromArchive && <span className={styles.tileSource}>Arquivo</span>}
+                          <span className={styles.panelTileName}>{entry.name}</span>
+                          {entry.fromArchive && (
+                            <span className={styles.panelTileSource}>Arquivo</span>
+                          )}
                         </button>
                         {!entry.fromArchive && (
                           <button
                             type="button"
-                            className={styles.tileRemove}
+                            className={styles.panelTileRemove}
                             aria-label={`Tirar ${entry.name} da biblioteca`}
                             onClick={() =>
                               edit(
