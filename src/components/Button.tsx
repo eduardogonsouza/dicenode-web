@@ -6,9 +6,15 @@ type ButtonTone = "plain" | "live" | "ink" | "outline";
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: ButtonTone;
 }
+const TONE_CLASS = {
+  plain: styles.buttonPlain,
+  live: styles.buttonLive,
+  ink: styles.buttonInk,
+  outline: styles.buttonOutline,
+} satisfies Record<ButtonTone, string | undefined>;
 
 export function buttonClass(tone: ButtonTone = "plain", className?: string) {
-  return [styles.button, styles[tone], className].filter(Boolean).join(" ");
+  return [styles.button, TONE_CLASS[tone], className].filter(Boolean).join(" ");
 }
 
 export function Button({ tone = "plain", className, type = "button", ...props }: ButtonProps) {
