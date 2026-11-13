@@ -11,3 +11,5 @@ test-results/
 playwright-report/
 CLAUDE.md
 .impeccable/
+.superpowers/
+commits.ps1
