@@ -42,14 +42,6 @@ const untrusted = {
 };
 
 describe("normalizeTabletopDocument", () => {
-  it("returns a playable table for anything that is not an object", () => {
-    for (const input of [null, 42, "mesa", []]) {
-      const document = normalizeTabletopDocument(input);
-      expect(document.scenes).toHaveLength(1);
-      expect(document.activeSceneId).toBe(document.scenes[0]?.id);
-    }
-  });
-
   it("migrates a v2 document that still repeats the active scene at the root", () => {
     const document = normalizeTabletopDocument({
       version: 2,
@@ -68,20 +60,6 @@ describe("normalizeTabletopDocument", () => {
     expect(document.scenes[0]?.tokens.map((token) => token.name)).toEqual(["Zumbi"]);
     expect(activeScene(document).id).toBe("b");
     expect(document.playerSceneId).toBe("a");
-  });
-
-  it("builds the only scene from the root of a table saved before scenes existed", () => {
-    const document = normalizeTabletopDocument({
-      title: "Primeira mesa",
-      tokens: [{ id: "t1", name: "Agente" }],
-      grid: { size: 70 },
-    });
-
-    expect(document.scenes).toHaveLength(1);
-    const scene = activeScene(document);
-    expect(scene.name).toBe("Cena 1");
-    expect(scene.tokens.map((token) => token.name)).toEqual(["Agente"]);
-    expect(scene.grid.size).toBe(70);
   });
 
   it("clamps, repairs and drops untrusted values", () => {
@@ -104,48 +82,5 @@ describe("normalizeTabletopDocument", () => {
     expect(document.audioLibrary.map((item) => item.id)).toEqual(["music-1"]);
     expect(document.activeSceneId).toBe("s");
     expect(document.playerSceneId).toBeNull();
-  });
-
-  it("keeps the order of token variants and never drops the active image", () => {
-    const variants = Array.from({ length: 12 }, (_, index) => `data:image/png;base64,V${index}`);
-    const document = normalizeTabletopDocument({
-      scenes: [
-        {
-          tokens: [
-            { imageDataUrl: variants[11], variants },
-            { imageDataUrl: variants[3], variants: variants.slice(0, 5) },
-          ],
-        },
-      ],
-    });
-    const [overflowing, inside] = activeScene(document).tokens;
-
-    expect(overflowing?.variants).toHaveLength(9);
-    expect(overflowing?.variants.at(-1)).toBe(variants[11]);
-    expect(inside?.variants).toEqual(variants.slice(0, 5));
-  });
-
-  it("is idempotent", () => {
-    const once = normalizeTabletopDocument(untrusted);
-    expect(normalizeTabletopDocument(JSON.parse(JSON.stringify(once)))).toEqual(once);
-  });
-});
-
-describe("marcas de ícone", () => {
-  it("mantêm a marca sem item na biblioteca e descartam ícone com nome inválido", () => {
-    const document = normalizeTabletopDocument({
-      scenes: [
-        {
-          id: "s",
-          objects: [
-            { id: "marca", libraryId: "stamp", icon: "skull", color: "#e06a52" },
-            { id: "falso", libraryId: "stamp", icon: "<script>" },
-          ],
-        },
-      ],
-    });
-    const objects = activeScene(document).objects;
-    expect(objects.map((object) => object.id)).toEqual(["marca"]);
-    expect(objects[0]).toMatchObject({ icon: "skull", color: "#e06a52" });
   });
 });

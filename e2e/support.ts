@@ -122,7 +122,3 @@ export async function storeSession(page: Page, session: unknown) {
 }
 
 export const ok = (body: unknown) => () => ({ status: 200, body });
-export const failure = (status: number, code: string) => () => ({
-  status,
-  body: { error: { code, message: code } },
-});

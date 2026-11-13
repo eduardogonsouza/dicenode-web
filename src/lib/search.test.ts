@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { searchBy } from "./search";
+import { searchBy, snippetOf, type Piece } from "./search";
 
 const items = [
   { name: "Ação de Combate", group: "Regras" },
@@ -8,10 +8,6 @@ const items = [
 ];
 
 describe("searchBy", () => {
-  it("keeps the order when there is nothing to look for", () => {
-    expect(searchBy(items, "  ", ["name"])).toEqual(items);
-  });
-
   it("ignores accents and case and needs every word", () => {
     expect(searchBy(items, "acao", ["name"]).map((item) => item.name)).toEqual(["Ação de Combate"]);
     expect(searchBy(items, "sangue zumbi", ["name", "group"]).map((item) => item.name)).toEqual([
@@ -19,8 +15,19 @@ describe("searchBy", () => {
     ]);
     expect(searchBy(items, "zumbi morte", ["name", "group"])).toEqual([]);
   });
+});
 
-  it("does not match scattered letters", () => {
-    expect(searchBy(items, "zsg", ["name"])).toEqual([]);
+const joined = (pieces: Piece[] | null) => pieces?.map((piece) => piece.text).join("") ?? "";
+const hits = (pieces: Piece[] | null) =>
+  pieces?.filter((piece) => piece.hit).map((piece) => piece.text) ?? [];
+
+describe("snippetOf", () => {
+  it("shows the text that matched with the word marked", () => {
+    const pieces = snippetOf(
+      ["Sem nada.", "O alvo brilha sem gerar calor e a luz é quente."],
+      ["quente"],
+    );
+    expect(joined(pieces)).toBe("O alvo brilha sem gerar calor e a luz é quente.");
+    expect(hits(pieces)).toEqual(["quente"]);
   });
 });

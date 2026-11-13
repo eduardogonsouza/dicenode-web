@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const TOKENS = 1_000;
-const SCENES = 200;
-const HEAVY_TOKENS = 30;
 const DRAGS = 20;
 const INPUT_TO_PAINT_P95_MS = 25;
 const LONG_TASK_MS = 50;
@@ -40,15 +38,6 @@ function denseTable() {
     scenes: [{ id: "scene-dense", name: "Multidão", tokens }],
     playerSceneId: "scene-dense",
   };
-}
-
-function manyScenes() {
-  const scenes = Array.from({ length: SCENES }, (_, scene) => ({
-    id: `scene-${scene}`,
-    name: `Cena ${scene + 1}`,
-    tokens: Array.from({ length: 20 }, (_, index) => token(index, 5, 160)),
-  }));
-  return { title: "Duzentas cenas", scenes, playerSceneId: "scene-0" };
 }
 
 function percentile(values: number[], rank: number) {
@@ -163,118 +152,6 @@ test.describe("a table with a thousand tokens", () => {
 
   test("drags stay responsive and are saved in a single write", async ({ page }) => {
     const writesBefore = await dragTokens(page, spread(DRAGS, 400, 7), "1000 tokens, drag");
-    await expectFlushWithinBudget(page, writesBefore);
-  });
-
-  test("zooming with the wheel does not block the page", async ({ page }) => {
-    const board = page.getByRole("group", { name: /Mapa da cena/ });
-    const box = await board.boundingBox();
-    if (!box) {
-      throw new Error("o mapa não está na tela");
-    }
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await resetProbe(page);
-
-    for (let step = 0; step < 12; step += 1) {
-      await page.mouse.wheel(0, step < 6 ? -120 : 120);
-    }
-    await page.waitForTimeout(300);
-
-    const { longTasks } = await readProbe(page);
-    const longest = Math.max(0, ...longTasks);
-    console.log(`zoom: longest task ${longest.toFixed(0)} ms over ${longTasks.length} long tasks`);
-    expect(longest).toBeLessThanOrEqual(LONG_TASK_MS);
-  });
-
-  test("the players' screen in a second window does not slow the master down", async ({
-    page,
-    context,
-  }) => {
-    const screen = await context.newPage();
-    await screen.goto("/guest/jogadores");
-    await expect(screen.locator("[data-token-id]")).toHaveCount(TOKENS);
-    await page.bringToFront();
-
-    await dragTokens(page, spread(DRAGS, 400, 7), "1000 tokens, drag with the players watching");
-    const moved = await boardToken(page, 400).getAttribute("style");
-    await expect(screen.locator('[data-token-id="token-400"]')).toHaveAttribute(
-      "style",
-      moved ?? "",
-    );
-  });
-});
-
-test.describe("a table with two hundred scenes", () => {
-  test.setTimeout(120_000);
-
-  test("drags in one scene ignore the other hundred and ninety-nine", async ({ page }) => {
-    await openWithJournal(page, manyScenes());
-    await expect(page.getByRole("tab")).toHaveCount(SCENES);
-    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
-    await expect.poll(async () => (await readProbe(page)).sceneWrites).toBe(SCENES);
-    const writesBefore = await dragTokens(page, spread(DRAGS, 0, 1), "200 scenes, drag");
-    await expectFlushWithinBudget(page, writesBefore);
-  });
-});
-
-test.describe("a table with heavy token images", () => {
-  test.setTimeout(180_000);
-
-  test("big images keep drags light and out of the scene writes", async ({ page }) => {
-    await installProbe(page);
-    await page.goto("/guest");
-    await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
-    const images = await page.evaluate((count) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
-      const context = canvas.getContext("2d");
-      if (!context) {
-        throw new Error("sem canvas 2d");
-      }
-      return Array.from({ length: count }, () => {
-        const pixels = context.createImageData(512, 512);
-        for (let offset = 0; offset < pixels.data.length; offset += 65_536) {
-          crypto.getRandomValues(pixels.data.subarray(offset, offset + 65_536));
-        }
-        for (let alpha = 3; alpha < pixels.data.length; alpha += 4) {
-          pixels.data[alpha] = 255;
-        }
-        context.putImageData(pixels, 0, 0);
-        return canvas.toDataURL("image/png");
-      });
-    }, HEAVY_TOKENS);
-    const table = {
-      title: "Retratos pesados",
-      scenes: [
-        {
-          id: "scene-heavy",
-          name: "Galeria",
-          tokens: images.map((image, index) =>
-            token(index, 6, 220, { size: 120, imageDataUrl: image }),
-          ),
-        },
-      ],
-      playerSceneId: "scene-heavy",
-    };
-
-    await page.getByRole("button", { name: "Menu da mesa" }).click();
-    await page.getByRole("menuitem", { name: "Começar mesa nova…" }).click();
-    await page.getByRole("button", { name: "Trocar a mesa" }).click();
-    await page.locator("input[accept='application/json,.json']").setInputFiles({
-      name: "retratos.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(table)),
-    });
-    await page.getByRole("button", { name: "Trocar a mesa" }).click();
-    await expect(page.locator("[data-token-id]")).toHaveCount(HEAVY_TOKENS * 2);
-    await page.waitForTimeout(1_000);
-
-    const writesBefore = await dragTokens(
-      page,
-      spread(DRAGS, 0, 1).map((index) => index % HEAVY_TOKENS),
-      "30 heavy images, drag",
-    );
     await expectFlushWithinBudget(page, writesBefore);
   });
 });

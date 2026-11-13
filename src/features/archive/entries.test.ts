@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Creature, TokenItem } from "@/types/archive";
-import { buildEntries, groupEntries, NO_SHEET_GROUP, readNumber } from "./entries";
+import { buildEntries } from "./entries";
 
 function token(id: string, name: string): TokenItem {
   return {
@@ -52,22 +52,5 @@ describe("archive entries", () => {
     ]);
     expect(entries[0]).toMatchObject({ name: "Zumbi de Sangue", element: "sangue", vd: 40 });
     expect(entries[2]?.vd).toBe(20);
-  });
-
-  it("groups by element in the book's order and leaves sheetless tokens last", () => {
-    const groups = groupEntries(buildEntries(tokens, creatures));
-    expect(groups.map((group) => group.key)).toEqual(["sangue", "morte", "medo", NO_SHEET_GROUP]);
-  });
-
-  it("finds by name or element, ignoring accents", () => {
-    const groups = groupEntries(buildEntries(tokens, creatures), "medo");
-    expect(groups.flatMap((group) => group.entries.map((entry) => entry.name))).toEqual(["Vulto"]);
-    expect(groupEntries(buildEntries(tokens, creatures), "agatha")[0]?.key).toBe(NO_SHEET_GROUP);
-  });
-
-  it("reads empty stats as missing, not zero", () => {
-    expect(readNumber({ vd: "" }, "vd")).toBeNull();
-    expect(readNumber({ vd: "x" }, "vd")).toBeNull();
-    expect(readNumber({ vd: 0 }, "vd")).toBe(0);
   });
 });

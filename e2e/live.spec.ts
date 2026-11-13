@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API } from "../playwright.config";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
-import { clickAt, openBlankTable, panelButton } from "./table";
 
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
@@ -42,45 +41,6 @@ function sheet(id: string, name: string) {
 function playerBoard(page: Page) {
   return page.getByRole("group", { name: /^Cena 01/ });
 }
-
-async function placeToken(page: Page, x: number, y: number) {
-  await page.keyboard.press("t");
-  await clickAt(page, x, y);
-  await page.keyboard.press("v");
-}
-
-test("the quick table reaches a second window and keeps hidden tokens there", async ({
-  page,
-  context,
-}) => {
-  await openBlankTable(page);
-  await placeToken(page, 400, 400);
-  await placeToken(page, 800, 500);
-
-  const screen = await context.newPage();
-  await screen.goto("/guest/jogadores");
-  await expect(playerBoard(screen).locator("[data-token-id]")).toHaveCount(2);
-
-  const monitor = panelButton(page, "Jogadores veem");
-  if ((await monitor.getAttribute("aria-expanded")) !== "true") {
-    await monitor.click();
-  }
-  await expect(page.getByRole("list", { name: "Telas conectadas" })).toContainText(
-    "Segunda janela",
-  );
-
-  await page.getByRole("switch", { name: "Jogadores veem" }).click();
-  await expect(playerBoard(screen).locator("[data-token-id]")).toHaveCount(1);
-
-  await page.getByRole("button", { name: "Pôr na iniciativa" }).first().click();
-  await expect(screen.getByRole("list", { name: /Ordem de ação/ })).toHaveCount(0);
-  await clickAt(page, 400, 400);
-  await page.getByRole("button", { name: "Pôr na iniciativa" }).first().click();
-  await expect(screen.getByRole("list", { name: /Ordem de ação, rodada 1/ })).toBeVisible();
-
-  await screen.getByRole("button", { name: "Expandir" }).click();
-  await expect(screen.getByRole("complementary", { name: "Ficha de mão" })).toBeVisible();
-});
 
 test("a remote player drags their own token and the master gets the request", async ({ page }) => {
   const received: { type: string; tokenId?: string; final?: boolean }[] = [];

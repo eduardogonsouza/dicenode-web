@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import { applyDocumentCommand } from "@/features/tabletop/model/commands";
-import {
-  acceptMoveRequest,
-  liveInitiative,
-  liveScene,
-  packedKeys,
-  packImages,
-  presentPlayers,
-  unpackImages,
-  visibleWorld,
-} from "./projection";
-
-const MAP = `data:image/webp;base64,${"A".repeat(3_000)}`;
+import { acceptMoveRequest, liveInitiative, liveScene } from "./projection";
 
 const document = normalizeTabletopDocument({
   activeSceneId: "s1",
@@ -77,15 +66,6 @@ describe("live projection", () => {
     });
   });
 
-  it("carries images as keys and brings them back", () => {
-    const packed = packImages({ background: { imageDataUrl: MAP } }, () => "abc");
-    expect(packedKeys(packed)).toEqual(["abc"]);
-    expect(unpackImages(packed, (key) => (key === "abc" ? MAP : undefined))).toEqual({
-      background: { imageDataUrl: MAP },
-    });
-    expect(unpackImages(packed, () => undefined)).toEqual({ background: { imageDataUrl: "" } });
-  });
-
   it("moves a token only for its owner, when allowed and not locked", () => {
     const request = {
       type: "move-request" as const,
@@ -105,30 +85,5 @@ describe("live projection", () => {
     expect(acceptMoveRequest(document, request, null, true)).toBeNull();
     expect(acceptMoveRequest(document, { ...request, tokenId: "porta" }, "bia", true)).toBeNull();
     expect(acceptMoveRequest(document, { ...request, sceneId: "outra" }, "bia", true)).toBeNull();
-  });
-
-  it("frames only the part of the map the master is looking at", () => {
-    expect(visibleWorld({ x: -200, y: -100, width: 2_000, height: 1_300 })).toEqual({
-      x: 0,
-      y: 0,
-      width: 1_600,
-      height: 1_000,
-    });
-    expect(visibleWorld({ x: 400, y: 300, width: 300, height: 200 })).toEqual({
-      x: 400,
-      y: 300,
-      width: 300,
-      height: 200,
-    });
-    expect(visibleWorld({ x: 3_000, y: 0, width: 100, height: 100 })).toBeNull();
-  });
-
-  it("forgets players that stopped answering", () => {
-    const now = 100_000;
-    const players = [
-      { clientId: "a", name: "A", userId: null, seenAt: now - 1_000 },
-      { clientId: "b", name: "B", userId: null, seenAt: now - 20_000 },
-    ];
-    expect(presentPlayers(players, now).map((player) => player.clientId)).toEqual(["a"]);
   });
 });

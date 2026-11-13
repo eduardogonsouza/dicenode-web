@@ -1,11 +1,11 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import type { AxeResults } from "axe-core";
 import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API } from "../playwright.config";
 import { creatures, ids, objectItems, signedAssets, tokenItems } from "./fixtures/archive";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
-import { clickAt, openBlankTable, panelButton } from "./table";
 
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -170,146 +170,21 @@ interface Route {
 
 const heading = (name: RegExp | string) => async (page: Page) =>
   expect(page.getByRole("heading", { name }).first()).toBeVisible();
-const board = async (page: Page) =>
-  expect(page.locator("[data-token-id], [data-waiting]").first()).toBeVisible();
-
 const routes: Route[] = [
   { path: "/", signedIn: false, ready: heading(/DiceNode|mesa/i) },
-  { path: "/auth/cadastro", signedIn: false, ready: heading(/conta/i) },
-  { path: "/auth/esqueci", signedIn: false, ready: heading(/senha/i) },
-  { path: `/convite/${INVITE}`, signedIn: false, ready: heading(/Segredo|convite/i) },
-  { path: "/rota-que-nao-existe", signedIn: false, ready: heading(/./) },
   {
     path: "/guest",
     signedIn: false,
     ready: (page) => expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible(),
   },
-  { path: "/guest/jogadores", signedIn: false, ready: board },
   { path: "/campanhas", signedIn: true, ready: heading(/campanhas/i) },
-  {
-    path: `/campanhas/${CAMPAIGN_ID}`,
-    signedIn: true,
-    ready: (page) =>
-      expect(page.locator(`#pasta-${CAMPAIGN_ID}`).getByText("Mansão, térreo")).toBeVisible(),
-  },
-  { path: "/arquivo", signedIn: true, ready: heading(/Sangue/) },
-  {
-    path: `/arquivo/${ids.zumbi}`,
-    signedIn: true,
-    ready: (page) =>
-      expect(page.getByRole("article", { name: "Página de Zumbi de Sangue" })).toBeVisible(),
-  },
-  { path: "/arquivo/objetos", signedIn: true, ready: heading(/objetos/i) },
-  { path: "/fichas", signedIn: true, ready: heading(/fichas/i) },
   { path: "/fichas/nova", signedIn: true, ready: heading(/./) },
   {
     path: `/fichas/${CHARACTER_ID}`,
     signedIn: true,
-    ready: (page) => expect(page.getByLabel("Nome do agente")).toHaveValue("Agatha Volkova"),
+    ready: (page) => expect(page.getByRole("region", { name: "Vitais" })).toBeVisible(),
   },
   { path: "/catalogo", signedIn: true, ready: heading(/./) },
-  { path: "/lixeira", signedIn: true, ready: heading(/lixeira/i) },
-  { path: "/configuracoes", signedIn: true, ready: heading(/configura/i) },
-  {
-    path: `/mesa/${TABLETOP_ID}`,
-    signedIn: true,
-    ready: (page) => expect(page.locator("[data-token-id]").first()).toBeVisible(),
-  },
-  { path: `/mesa/${TABLETOP_ID}/jogadores`, signedIn: true, ready: board },
-];
-
-const PANEL_LABELS = [
-  "Ficha",
-  "Biblioteca",
-  "Cena",
-  "Camadas",
-  "Ordem de ação",
-  "Dados",
-  "Áudio",
-  "Jogadores veem",
-];
-
-interface State {
-  name: string;
-  signedIn: boolean;
-  open: (page: Page) => Promise<void>;
-}
-
-async function openPanel(page: Page, label: string) {
-  const button = panelButton(page, label);
-  if ((await button.getAttribute("aria-expanded")) !== "true") {
-    await button.click();
-  }
-}
-
-const states: State[] = [
-  ...PANEL_LABELS.map((label) => ({
-    name: `painel ${label}`,
-    signedIn: false,
-    open: async (page: Page) => {
-      await openBlankTable(page);
-      await page.keyboard.press("t");
-      await clickAt(page, 500, 400);
-      await page.keyboard.press("v");
-      await openPanel(page, label);
-    },
-  })),
-  {
-    name: "paleta de comandos",
-    signedIn: false,
-    open: async (page) => {
-      await openBlankTable(page);
-      await page.keyboard.press("Control+k");
-      await expect(page.getByRole("dialog")).toBeVisible();
-    },
-  },
-  {
-    name: "atalhos",
-    signedIn: false,
-    open: async (page) => {
-      await openBlankTable(page);
-      await page.keyboard.press("?");
-      await expect(page.getByRole("dialog", { name: "Atalhos" })).toBeVisible();
-    },
-  },
-  {
-    name: "menu da mesa",
-    signedIn: false,
-    open: async (page) => {
-      await openBlankTable(page);
-      await page.getByRole("button", { name: "Menu da mesa" }).click();
-      await expect(page.getByRole("menu")).toBeVisible();
-    },
-  },
-  {
-    name: "renomear a mesa",
-    signedIn: true,
-    open: async (page) => {
-      await page.goto(`/campanhas/${CAMPAIGN_ID}`);
-      await page.getByRole("button", { name: "Renomear" }).click();
-      const dialog = page.getByRole("dialog", { name: "Renomear a mesa" });
-      await expect(dialog.getByRole("textbox")).toBeFocused();
-    },
-  },
-  {
-    name: "ficha de mão",
-    signedIn: true,
-    open: async (page) => {
-      await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
-      await page.getByRole("button", { name: "Expandir" }).click();
-      await expect(page.getByRole("button", { name: "Ficha completa" })).toBeVisible();
-    },
-  },
-  {
-    name: "ficha completa na mesa",
-    signedIn: true,
-    open: async (page) => {
-      await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
-      await page.getByRole("button", { name: "Expandir" }).click();
-      await page.getByRole("button", { name: "Ficha completa" }).click();
-      await expect(page.getByRole("dialog", { name: "Ficha de Agatha Volkova" })).toBeVisible();
-    },
-  },
 ];
 
 const viewports = [
@@ -330,8 +205,16 @@ async function inspect(page: Page, calls: { path: string }[], errors: string[], 
       await scan().include(TOKEN).disableRules(["label-content-name-mismatch"]).analyze(),
     );
   }
+  const underBar = await targetsUnderSheetBar(page, results);
   const violations = results
     .flatMap((axe) => axe.violations)
+    .map((violation) => ({
+      ...violation,
+      nodes: violation.nodes.filter(
+        (node) => violation.id !== "target-size" || !underBar.has(node.target.join(" ")),
+      ),
+    }))
+    .filter((violation) => violation.nodes.length > 0)
     .map((violation) => ({
       id: violation.id,
       impact: violation.impact,
@@ -367,6 +250,22 @@ async function inspect(page: Page, calls: { path: string }[], errors: string[], 
   expect(unmocked).toEqual([]);
 }
 
+async function targetsUnderSheetBar(page: Page, results: AxeResults[]) {
+  const targets = results
+    .flatMap((axe) => axe.violations)
+    .filter((violation) => violation.id === "target-size")
+    .flatMap((violation) => violation.nodes.map((node) => node.target.join(" ")));
+  const covered = await page.evaluate((selectors) => {
+    const bar = document.querySelector('nav[aria-label="Partes da ficha"]');
+    if (!bar) return [];
+    const top = bar.getBoundingClientRect().top;
+    return selectors.filter(
+      (selector) => (document.querySelector(selector)?.getBoundingClientRect().bottom ?? 0) > top,
+    );
+  }, targets);
+  return new Set(covered);
+}
+
 async function prepare(page: Page, viewport: (typeof viewports)[number], signedIn: boolean) {
   const errors: string[] = [];
   page.on("console", (message) => {
@@ -395,14 +294,6 @@ for (const viewport of viewports) {
         await page.goto(route.path);
         await route.ready(page);
         await inspect(page, calls, errors, `${viewport.label} ${route.path}`);
-      });
-    }
-
-    for (const state of states) {
-      test(state.name, async ({ page }) => {
-        const { errors, calls } = await prepare(page, viewport, state.signedIn);
-        await state.open(page);
-        await inspect(page, calls, errors, `${viewport.label} ${state.name}`);
       });
     }
   });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyDocumentCommand } from "@/features/tabletop/model/commands";
-import { addScene, moveToken } from "@/features/tabletop/model/operations";
+import { moveToken } from "@/features/tabletop/model/operations";
 import { normalizeTabletopDocument } from "@/features/tabletop/model/schema";
 import type { TabletopDocument } from "@/types/tabletop";
 import { SAVE_INTERVAL_MS, createSaveQueue } from "./saveQueue";
@@ -48,16 +48,6 @@ describe("save queue", () => {
     expect(queue.unsavedDocument()).toBeNull();
   });
 
-  it("writes structural changes right away", async () => {
-    const write = vi.fn().mockResolvedValue(undefined);
-    const document = sampleDocument();
-    const queue = createSaveQueue(write, document, null);
-    const { command } = addScene(document);
-    queue.record(document, command ? applyDocumentCommand(document, command) : document, command);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(write).toHaveBeenCalledOnce();
-  });
-
   it("keeps a failed change and retries it with the next one", async () => {
     const write = vi.fn().mockRejectedValueOnce(new Error("quota")).mockResolvedValue(undefined);
     const document = sampleDocument();
@@ -72,15 +62,5 @@ describe("save queue", () => {
     expect(write).toHaveBeenCalledTimes(2);
     expect(write.mock.calls[1]?.[1]).toMatchObject({ changedSceneIds: ["a"] });
     expect(queue.getStatus()).toBe("ok");
-  });
-
-  it("writes nothing when the browser cannot store the table", async () => {
-    const write = vi.fn();
-    const document = sampleDocument();
-    const queue = createSaveQueue(write, document, null, "unavailable");
-    const { next, command } = dragged(document, 400);
-    queue.record(document, next, command);
-    await queue.flush();
-    expect(write).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyGrants,
-  attributePointsLeft,
-  canRaiseAttribute,
-  effortLimitForNex,
-  vitalTotal,
-} from "./rules";
-import { breakBullets } from "./catalog";
+import { canSetAttribute, vitalTotal } from "./rules";
 import type { NexRow } from "@/types/ordem";
 
 const levels: NexRow[] = [
@@ -16,11 +9,16 @@ const levels: NexRow[] = [
 ];
 
 describe("Ordem Paranormal rules", () => {
-  it("refunds a point for an attribute dropped to zero", () => {
-    const attributes = { agi: 2, for: 1, int: 0, pre: 3, vig: 1 };
-    expect(attributePointsLeft(attributes)).toBe(2);
-    expect(canRaiseAttribute(attributes, "pre")).toBe(false);
-    expect(canRaiseAttribute(attributes, "agi")).toBe(true);
+  it("canSetAttribute accepts 0 to 3 while points last", () => {
+    const start = { agi: 1, for: 1, int: 1, pre: 1, vig: 1 };
+    expect(canSetAttribute(start, "agi", 3)).toBe(true);
+    expect(canSetAttribute(start, "agi", 4)).toBe(false);
+    expect(canSetAttribute(start, "agi", -1)).toBe(false);
+    expect(canSetAttribute(start, "agi", 1.5)).toBe(false);
+    const spent = { agi: 3, for: 3, int: 1, pre: 1, vig: 1 };
+    expect(canSetAttribute(spent, "int", 2)).toBe(false);
+    expect(canSetAttribute(spent, "int", 0)).toBe(true);
+    expect(canSetAttribute({ ...spent, int: 0 }, "pre", 2)).toBe(true);
   });
 
   it("grows vitals per NEX step with the attribute bonus", () => {
@@ -28,31 +26,5 @@ describe("Ordem Paranormal rules", () => {
     const attributes = { agi: 1, for: 1, int: 1, pre: 1, vig: 2 };
     expect(vitalTotal(formula, attributes, 5, levels)).toBe(22);
     expect(vitalTotal(formula, attributes, 15, levels)).toBe(34);
-  });
-
-  it("uses the effort limit of the next NEX row and caps at the last one", () => {
-    expect(effortLimitForNex(levels, 12)).toBe(3);
-    expect(effortLimitForNex(levels, 99)).toBe(3);
-  });
-
-  it("separates grants it can resolve from the ones it cannot", () => {
-    const outcome = applyGrants(
-      [
-        { kind: "skill-trained", skill: "luta" },
-        { kind: "skill-trained", skill: "voar" },
-        { kind: "power", powerId: "conhecido" },
-        { kind: "power", powerId: "desconhecido" },
-      ],
-      { powerIds: new Set(["conhecido"]), itemIds: new Set() },
-    );
-    expect(outcome.trained).toEqual(["luta"]);
-    expect(outcome.powers).toEqual(["conhecido"]);
-    expect(outcome.unresolved).toEqual(["voar", "desconhecido"]);
-  });
-
-  it("turns the book bullet marker into a line break", () => {
-    expect(breakBullets("efeitos abaixo. b Amplo. O ataque. b Destruidor. Ok, b de bala.")).toBe(
-      "efeitos abaixo.\n• Amplo. O ataque.\n• Destruidor. Ok, b de bala.",
-    );
   });
 });

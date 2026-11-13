@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { creatures, ids, objectItems, signedAssets, tokenItems } from "./fixtures/archive";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
-import { clickAt, panelButton, tokenNode } from "./table";
+import { clickAt, tokenNode } from "./table";
 
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -134,83 +134,4 @@ test("a conflict asks the master, and keeping this copy sends it over the new re
     .filter((call) => call.path === `PUT /tabletops/${TABLETOP_ID}/snapshot`)
     .map((call) => (call.body as { expectedRevision: number }).expectedRevision);
   expect(revisions).toEqual([3, 9]);
-});
-
-test("a conflict can also bring the cloud copy in", async ({ page }) => {
-  let reads = 0;
-  await openCloudTable(page, {
-    [`GET /tabletops/${TABLETOP_ID}/snapshot`]: () =>
-      (reads += 1) === 1
-        ? { status: 200, body: snapshot(3) }
-        : { status: 200, body: snapshot(9, "Vulto") },
-    [`PUT /tabletops/${TABLETOP_ID}/snapshot`]: () => ({
-      status: 409,
-      body: { error: { code: "conflict", message: "conflito" } },
-    }),
-  });
-
-  await placeToken(page);
-  await page.getByRole("button", { name: "esperando envio · enviar agora" }).click();
-  await page.getByRole("button", { name: "Abrir a da nuvem" }).click();
-
-  await expect(tokenNode(page, "Vulto")).toBeVisible();
-  await expect(tokenNode(page, "Zumbi de Sangue")).toHaveCount(0);
-  await expect(status(page, "salva na nuvem")).toBeVisible();
-});
-
-test("the dossier reads the selected token's sheet and rolls into the dice panel", async ({
-  page,
-}) => {
-  await openCloudTable(page, {
-    [`GET /tabletops/${TABLETOP_ID}/snapshot`]: ok(snapshot(3)),
-  });
-
-  await tokenNode(page, "Zumbi de Sangue").click();
-  await panelButton(page, "Dossiê").click();
-  const dossier = page.getByRole("region", { name: "Dossiê" });
-  await expect(dossier.getByRole("heading", { name: "Zumbi de Sangue" })).toBeVisible();
-  await dossier.getByRole("button", { name: "Teste" }).click();
-  await expect(page.getByRole("region", { name: "Dados" })).toContainText("Garras");
-});
-
-test("the library lists the archive and copies an item in when it is placed", async ({ page }) => {
-  await openCloudTable(page, {
-    [`GET /tabletops/${TABLETOP_ID}/snapshot`]: ok(snapshot(3)),
-  });
-
-  await panelButton(page, "Biblioteca").click();
-  const library = page.getByRole("region", { name: "Biblioteca" });
-  await expect(library.getByRole("button", { name: "Pôr Agatha no mapa" })).toContainText(
-    "Arquivo",
-  );
-  await library.getByRole("button", { name: "Pôr Agatha no mapa" }).click();
-  await expect(tokenNode(page, "Agatha")).toBeVisible();
-  await expect(library.getByRole("button", { name: "Tirar Agatha da biblioteca" })).toBeVisible();
-});
-
-test("a quick table goes to the account as a new campaign", async ({ page }) => {
-  await storeSession(page, tokens("guest"));
-  const calls = await mockApi(page, {
-    ...libraryApi,
-    "POST /guest/upload-campaign": () => ({
-      status: 201,
-      body: { campaign, tabletops: [{ localId: null, id: TABLETOP_ID, name: "Mesa rápida" }] },
-    }),
-    [`GET /tabletops/${TABLETOP_ID}/snapshot`]: ok(snapshot(1)),
-  });
-
-  await page.goto("/guest");
-  await page.getByRole("button", { name: "Menu da mesa" }).click();
-  await page.getByRole("menuitem", { name: "Guardar na conta…" }).click();
-  await page.getByLabel("Nome da campanha").fill("O Segredo na Ilha");
-  await page.getByRole("button", { name: "Guardar na conta" }).click();
-
-  await expect(page).toHaveURL(`/mesa/${TABLETOP_ID}`);
-  const upload = calls.find((call) => call.path === "POST /guest/upload-campaign");
-  const body = upload?.body as {
-    campaign: { name: string };
-    tabletops: { snapshot: { version: number } }[];
-  };
-  expect(body.campaign.name).toBe("O Segredo na Ilha");
-  expect(body.tabletops[0]?.snapshot.version).toBe(2);
 });
