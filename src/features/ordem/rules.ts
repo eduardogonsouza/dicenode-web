@@ -39,6 +39,15 @@ export function canRaiseAttribute(
   return attributePointsLeft(attributes) > 0;
 }
 
+export function canSetAttribute(
+  attributes: Record<AttributeKey, number>,
+  key: AttributeKey,
+  value: number,
+): boolean {
+  if (!Number.isInteger(value) || value < 0 || value > ATTRIBUTE_INITIAL_CAP) return false;
+  return attributePointsLeft({ ...attributes, [key]: value }) >= 0;
+}
+
 export function canLowerAttribute(
   attributes: Record<AttributeKey, number>,
   key: AttributeKey,
