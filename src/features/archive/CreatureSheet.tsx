@@ -1,4 +1,5 @@
-import { IconDice5, IconPlus, IconX } from "@tabler/icons-react";
+import { AnimatePresence } from "motion/react";
+import { IconX, IconDice5, IconPlus } from "@tabler/icons-react";
 import { useId, useState } from "react";
 import { Choice, inputClass } from "@/components/PaperControls";
 import { newAttack, readAttacks, resolveAttacks, writeAttacks } from "@/features/bestiary/attacks";
@@ -182,7 +183,9 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
 
       <section className={styles.archiveSection} aria-label="Ataques">
         <h3 className={styles.archiveSectionTitle}>Ataques</h3>
-        {roll && <RollReadout roll={roll} className={styles.archiveRoll} />}
+        <AnimatePresence>
+          {roll && <RollReadout key="roll" roll={roll} className={styles.archiveRoll} />}
+        </AnimatePresence>
         {attacks.map((attack, index) => (
           <div key={attack.id} className={styles.archiveAttack}>
             <input

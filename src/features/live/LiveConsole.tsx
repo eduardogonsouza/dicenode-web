@@ -1,3 +1,4 @@
+import { IconCopy, IconExternalLink } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { SwitchRow } from "@/components/PaperControls";
@@ -85,10 +86,12 @@ export function LiveConsole({
       )}
       <div className={styles.liveConsoleActions}>
         <TextButton onClick={() => window.open(playersPath, "dicenode-jogadores")}>
+          <IconExternalLink aria-hidden="true" />
           Abrir tela dos jogadores
         </TextButton>
         {remote && (
           <TextButton onClick={copyLink} aria-live="polite">
+            <IconCopy aria-hidden="true" />
             {COPY_LABELS[copy]}
           </TextButton>
         )}

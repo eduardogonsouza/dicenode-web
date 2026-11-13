@@ -1737,7 +1737,7 @@ button.shellStatus:focus-visible {
 
   * {
     stroke: currentColor;
-    stroke-width: 5px;
+    stroke-width: calc(5px * var(--icon-scale, 1));
     stroke-linejoin: round;
   }
 }

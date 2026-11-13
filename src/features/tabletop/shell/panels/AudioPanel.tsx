@@ -1,4 +1,4 @@
-import { IconPlayerPlay, IconTrash } from "@tabler/icons-react";
+import { IconMusicOff, IconPlayerPlay, IconTrash, IconUpload } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { PaperCard } from "@/components/PaperCard";
@@ -110,7 +110,10 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                 edit((document) => patchSceneSection(document, scene.id, "audio", { volume }))
               }
             />
-            <TextButton onClick={() => setTrack(null)}>Tirar a trilha</TextButton>
+            <TextButton onClick={() => setTrack(null)}>
+              <IconMusicOff aria-hidden="true" />
+              Tirar a trilha
+            </TextButton>
           </>
         )}
 
@@ -172,7 +175,10 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               Pôr
             </button>
           </form>
-          <TextButton onClick={() => fileRef.current?.click()}>Importar arquivo</TextButton>
+          <TextButton onClick={() => fileRef.current?.click()}>
+            <IconUpload aria-hidden="true" />
+            Importar arquivo
+          </TextButton>
           {error && (
             <p className={styles.panelError} role="alert">
               {error}

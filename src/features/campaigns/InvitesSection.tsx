@@ -1,3 +1,4 @@
+import { IconCopy, IconLink } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -37,6 +38,7 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
       </label>
       <div className={sheet.sheetInlineActions}>
         <Button tone="ink" onClick={copy}>
+          <IconCopy aria-hidden="true" />
           {copied ? "Copiado" : "Copiar link"}
         </Button>
       </div>
@@ -80,6 +82,7 @@ export function InvitesSection({ campaignId }: { campaignId: string }) {
           hint="Opcional. Com e-mail, só essa pessoa consegue usar o link."
         />
         <Button type="submit" tone="ink" disabled={create.isPending}>
+          <IconLink aria-hidden="true" />
           {create.isPending ? "Gerando…" : "Gerar link de convite"}
         </Button>
       </form>

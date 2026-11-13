@@ -1,4 +1,12 @@
-import { IconX } from "@tabler/icons-react";
+import {
+  IconCopy,
+  IconId,
+  IconListNumbers,
+  IconPhoto,
+  IconPhotoOff,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -311,15 +319,18 @@ export function TokenInspector({
           )}
           <div className={styles.panelActions}>
             <TextButton onClick={() => fileRef.current?.click()}>
+              <IconPhoto aria-hidden="true" />
               {token.imageDataUrl ? "Trocar imagem" : "Pôr imagem"}
             </TextButton>
             {token.imageDataUrl && (
               <TextButton onClick={() => patch({ imageDataUrl: null, variants: [] })}>
+                <IconPhotoOff aria-hidden="true" />
                 Tirar imagem
               </TextButton>
             )}
             {linkedSheet?.loadImage && (
               <TextButton onClick={() => void applySheetImage(linkedSheet)}>
+                <IconId aria-hidden="true" />
                 Usar a imagem da ficha
               </TextButton>
             )}
@@ -349,9 +360,13 @@ export function TokenInspector({
               edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
             }
           >
+            <IconCopy aria-hidden="true" />
             Duplicar
           </TextButton>
-          <TextButton onClick={() => onAddToInitiative([token])}>Pôr na iniciativa</TextButton>
+          <TextButton onClick={() => onAddToInitiative([token])}>
+            <IconListNumbers aria-hidden="true" />
+            Pôr na iniciativa
+          </TextButton>
           <TextButton
             onClick={() => {
               edit(
@@ -361,6 +376,7 @@ export function TokenInspector({
               onDeselect();
             }}
           >
+            <IconTrash aria-hidden="true" />
             Apagar
           </TextButton>
         </div>

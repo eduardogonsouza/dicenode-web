@@ -1,3 +1,4 @@
+import { IconBroadcast } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
@@ -505,6 +506,7 @@ export function Board({
             </p>
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>
+                <IconBroadcast aria-hidden="true" />
                 Pôr esta cena no ar
               </Button>
             )}

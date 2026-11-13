@@ -1,3 +1,4 @@
+import { IconBox, IconPlus, IconSkull, IconUpload } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
@@ -183,10 +184,12 @@ export function ArchivePage({ view }: ArchivePageProps) {
                   )
                 }
               >
+                <IconPlus aria-hidden="true" />
                 Nova criatura
               </Button>
             )}
             <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+              <IconUpload aria-hidden="true" />
               {importing
                 ? "Enviando…"
                 : view === "creatures"
@@ -212,8 +215,18 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <PageTabs
           label="O que mostrar"
           tabs={[
-            { to: "/arquivo", label: "Criaturas e tokens", current: view === "creatures" },
-            { to: "/arquivo/objetos", label: "Objetos", current: view === "objects" },
+            {
+              to: "/arquivo",
+              label: "Criaturas e tokens",
+              current: view === "creatures",
+              icon: IconSkull,
+            },
+            {
+              to: "/arquivo/objetos",
+              label: "Objetos",
+              current: view === "objects",
+              icon: IconBox,
+            },
           ]}
         />
         <SearchField

@@ -1,4 +1,9 @@
-import { IconArrowBackUp, IconArrowForwardUp, type TablerIcon } from "@tabler/icons-react";
+import {
+  IconArrowBackUp,
+  IconArrowForwardUp,
+  IconBroadcast,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { Logo, LogoMark } from "@/components/Logo";
@@ -169,6 +174,7 @@ export function TopBar({
         aria-disabled={activeIsLive || undefined}
         onClick={activeIsLive ? undefined : onGoLive}
       >
+        <IconBroadcast aria-hidden="true" />
         {activeIsLive ? "No ar" : "Pôr no ar"}
       </Button>
       <TableMenu {...menu} />

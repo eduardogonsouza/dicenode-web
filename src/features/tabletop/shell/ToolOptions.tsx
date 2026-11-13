@@ -1,3 +1,4 @@
+import { IconCloudFog, IconDoorOff, IconEraser, IconSun } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
@@ -111,8 +112,14 @@ function optionsFor(
             />
           )}
           <span className={styles.toolOptionsRule} />
-          <TextButton onClick={() => actions.coverFog(true)}>Cobrir tudo</TextButton>
-          <TextButton onClick={() => actions.coverFog(false)}>Limpar névoa</TextButton>
+          <TextButton onClick={() => actions.coverFog(true)}>
+            <IconCloudFog aria-hidden="true" />
+            Cobrir tudo
+          </TextButton>
+          <TextButton onClick={() => actions.coverFog(false)}>
+            <IconSun aria-hidden="true" />
+            Limpar névoa
+          </TextButton>
         </>
       );
     case "draw":
@@ -133,7 +140,10 @@ function optionsFor(
             onChange={(drawSize) => onChange({ drawSize })}
           />
           <span className={styles.toolOptionsRule} />
-          <TextButton onClick={actions.clearDrawings}>Apagar desenhos</TextButton>
+          <TextButton onClick={actions.clearDrawings}>
+            <IconEraser aria-hidden="true" />
+            Apagar desenhos
+          </TextButton>
         </>
       );
     case "template":
@@ -153,7 +163,10 @@ function optionsFor(
         <>
           <Hint>Arraste para traçar · clique na porta para abrir ou fechar.</Hint>
           <span className={styles.toolOptionsRule} />
-          <TextButton onClick={actions.clearDoors}>Remover portas</TextButton>
+          <TextButton onClick={actions.clearDoors}>
+            <IconDoorOff aria-hidden="true" />
+            Remover portas
+          </TextButton>
         </>
       );
     case "token":

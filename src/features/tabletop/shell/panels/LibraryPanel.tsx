@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -120,6 +120,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
         />
         <div className={styles.panelActions}>
           <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
+            <IconUpload aria-hidden="true" />
             {busy ? "Importando…" : "Importar imagens"}
           </TextButton>
           {kind === "token" && (
@@ -128,6 +129,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                 edit((current) => addLibraryItems(current, [tokenItemFrom({ name: "Token" })], []))
               }
             >
+              <IconPlus aria-hidden="true" />
               Token sem imagem
             </TextButton>
           )}

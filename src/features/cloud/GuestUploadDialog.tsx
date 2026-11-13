@@ -1,3 +1,4 @@
+import { IconCloudUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router";
@@ -74,6 +75,7 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
             Cancelar
           </Button>
           <Button type="submit" tone="ink" disabled={pending}>
+            <IconCloudUpload aria-hidden="true" />
             {pending ? "Enviando…" : "Guardar na conta"}
           </Button>
         </div>

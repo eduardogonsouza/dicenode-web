@@ -1,3 +1,4 @@
+import { IconPlus } from "@tabler/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
@@ -158,6 +159,7 @@ function MissingTabletop({ campaign, isMaster }: TabletopSectionProps) {
         actions={
           isMaster && (
             <Button tone="ink" onClick={() => setCreating(true)}>
+              <IconPlus aria-hidden="true" />
               Criar a mesa
             </Button>
           )

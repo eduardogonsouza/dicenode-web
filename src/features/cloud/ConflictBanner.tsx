@@ -1,3 +1,4 @@
+import { IconCloudDownload, IconCloudUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/features/auth/components/FormMessage";
@@ -30,9 +31,11 @@ export function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps)
       </div>
       <div className={styles.cloudBannerActions}>
         <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
+          <IconCloudDownload aria-hidden="true" />
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>
         <Button tone="ink" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
+          <IconCloudUpload aria-hidden="true" />
           {busy === "mine" ? "Enviando…" : "Manter a minha"}
         </Button>
       </div>

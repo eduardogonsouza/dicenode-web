@@ -1,3 +1,11 @@
+import {
+  IconEye,
+  IconEyeOff,
+  IconListNumbers,
+  IconLock,
+  IconLockOpen,
+  IconTrash,
+} from "@tabler/icons-react";
 import { PaperCard } from "@/components/PaperCard";
 import { createPatchObjectCommand } from "@/features/tabletop/model/commands";
 import { applyDamage, removeEntities, setEntityFlags } from "@/features/tabletop/model/entities";
@@ -166,6 +174,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
               onDeselect();
             }}
           >
+            <IconTrash aria-hidden="true" />
             Apagar
           </TextButton>
         </div>
@@ -191,10 +200,22 @@ function GroupInspector({
     <PaperCard label="Ficha" title={`${selection.length} selecionados`}>
       <div className={styles.panelBody}>
         <div className={styles.panelActions}>
-          <TextButton onClick={() => flags({ visible: true })}>Mostrar aos jogadores</TextButton>
-          <TextButton onClick={() => flags({ visible: false })}>Ocultar</TextButton>
-          <TextButton onClick={() => flags({ locked: true })}>Travar</TextButton>
-          <TextButton onClick={() => flags({ locked: false })}>Destravar</TextButton>
+          <TextButton onClick={() => flags({ visible: true })}>
+            <IconEye aria-hidden="true" />
+            Mostrar aos jogadores
+          </TextButton>
+          <TextButton onClick={() => flags({ visible: false })}>
+            <IconEyeOff aria-hidden="true" />
+            Ocultar
+          </TextButton>
+          <TextButton onClick={() => flags({ locked: true })}>
+            <IconLock aria-hidden="true" />
+            Travar
+          </TextButton>
+          <TextButton onClick={() => flags({ locked: false })}>
+            <IconLockOpen aria-hidden="true" />
+            Destravar
+          </TextButton>
         </div>
         {tokens.some((token) => token.hp) && (
           <section className={styles.panelSection} aria-label="Dano em grupo">
@@ -215,7 +236,10 @@ function GroupInspector({
         )}
         <div className={`${styles.panelActions} ${styles.panelSection}`}>
           {tokens.length > 0 && (
-            <TextButton onClick={() => onAddToInitiative(tokens)}>Pôr na iniciativa</TextButton>
+            <TextButton onClick={() => onAddToInitiative(tokens)}>
+              <IconListNumbers aria-hidden="true" />
+              Pôr na iniciativa
+            </TextButton>
           )}
           <TextButton
             onClick={() => {
@@ -226,6 +250,7 @@ function GroupInspector({
               onDeselect();
             }}
           >
+            <IconTrash aria-hidden="true" />
             Apagar todos
           </TextButton>
         </div>

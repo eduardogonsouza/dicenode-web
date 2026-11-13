@@ -1,3 +1,4 @@
+import { IconCheck } from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -111,6 +112,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
         </FormMessage>
       )}
       <Button tone="ink" disabled={accept.isPending} onClick={() => accept.mutate()}>
+        <IconCheck aria-hidden="true" />
         {accept.isPending ? "Aceitando…" : "Aceitar convite"}
       </Button>
       <button type="button" className={styles.invitePageSwitch} onClick={() => void signOut()}>

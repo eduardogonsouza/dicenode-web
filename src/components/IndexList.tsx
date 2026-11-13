@@ -1,10 +1,7 @@
-import type { KeyOption } from "match-sorter";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { nextListIndex } from "@/lib/listNavigation";
-import { plural } from "@/lib/plural";
-import { searchBy } from "@/lib/search";
-import { SearchField } from "./SearchField";
 import styles from "./components.module.scss";
 
 interface IndexListBase<T> {
@@ -12,10 +9,8 @@ interface IndexListBase<T> {
   items: readonly T[];
   getKey: (item: T) => string;
   getName: (item: T) => string;
-  getMeta?: (item: T) => string | null;
+  getDetail?: (item: T) => ReactNode;
   selectedKey: string | null;
-  searchKeys?: KeyOption<T>[];
-  searchFrom?: number;
   paper?: boolean;
 }
 
@@ -34,36 +29,20 @@ type IndexListProps<T> = LinkMode<T> | ChoiceMode<T>;
 const SELECTED = '[aria-current="page"], [aria-checked="true"]';
 
 export function IndexList<T>(props: IndexListProps<T>) {
-  const {
-    label,
-    items,
-    getKey,
-    getName,
-    getMeta,
-    selectedKey,
-    searchKeys,
-    searchFrom = 0,
-    paper,
-  } = props;
-  const [query, setQuery] = useState("");
+  const { label, items, getKey, getName, getDetail, selectedKey, paper } = props;
   const listRef = useRef<HTMLElement>(null);
-  const visible = searchBy(items, query, searchKeys ?? [getName]);
-  const searchable = items.length > searchFrom;
-  const checkedIndex = visible.findIndex((item) => getKey(item) === selectedKey);
+  const checkedIndex = items.findIndex((item) => getKey(item) === selectedKey);
 
   useEffect(() => {
     listRef.current?.querySelector(SELECTED)?.scrollIntoView({ block: "nearest" });
   }, [selectedKey]);
 
-  const entryContent = (item: T) => {
-    const meta = getMeta?.(item);
-    return (
-      <>
-        <span className={styles.indexListEntryName}>{getName(item)}</span>
-        {meta && <span className={styles.indexListEntryMeta}>{meta}</span>}
-      </>
-    );
-  };
+  const entryContent = (item: T) => (
+    <>
+      <span className={styles.indexListEntryName}>{getName(item)}</span>
+      {getDetail?.(item)}
+    </>
+  );
 
   const moveFocus = (event: KeyboardEvent<HTMLElement>) => {
     const entries = [
@@ -72,7 +51,7 @@ export function IndexList<T>(props: IndexListProps<T>) {
     const focused = entries.indexOf(event.currentTarget);
     const next = nextListIndex(event.key, focused, entries.length);
     const target = next === null ? undefined : entries[next];
-    const item = next === null ? undefined : visible[next];
+    const item = next === null ? undefined : items[next];
     if (!target || item === undefined) {
       return;
     }
@@ -83,22 +62,7 @@ export function IndexList<T>(props: IndexListProps<T>) {
 
   return (
     <div className={styles.indexListIndex} data-paper={paper || undefined}>
-      {searchable && (
-        <>
-          <SearchField
-            className={styles.indexListSearch}
-            label={`Procurar em ${label.toLowerCase()}`}
-            value={query}
-            onChange={setQuery}
-          />
-          <p className={styles.indexListCount} aria-live="polite">
-            {plural(visible.length, "item", "itens")}
-          </p>
-        </>
-      )}
-      {visible.length === 0 ? (
-        <p className={styles.indexListEmpty}>Nada com esse nome.</p>
-      ) : props.getHref ? (
+      {props.getHref ? (
         <ul
           ref={(node) => {
             listRef.current = node;
@@ -106,19 +70,26 @@ export function IndexList<T>(props: IndexListProps<T>) {
           className={styles.indexListList}
           aria-label={label}
         >
-          {visible.map((item) => (
-            <li key={getKey(item)}>
-              <Link
-                to={props.getHref(item)}
-                className={styles.indexListEntry}
-                data-index-item
-                onKeyDown={moveFocus}
-                aria-current={getKey(item) === selectedKey ? "page" : undefined}
+          <AnimatePresence initial={false}>
+            {items.map((item, index) => (
+              <motion.li
+                key={getKey(item)}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.22, delay: Math.min(index, 12) * 0.018 }}
               >
-                {entryContent(item)}
-              </Link>
-            </li>
-          ))}
+                <Link
+                  to={props.getHref(item)}
+                  className={styles.indexListEntry}
+                  data-index-item
+                  onKeyDown={moveFocus}
+                  aria-current={getKey(item) === selectedKey ? "page" : undefined}
+                >
+                  {entryContent(item)}
+                </Link>
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       ) : (
         <div
@@ -129,7 +100,7 @@ export function IndexList<T>(props: IndexListProps<T>) {
           aria-label={label}
           className={styles.indexListList}
         >
-          {visible.map((item, index) => (
+          {items.map((item, index) => (
             <button
               key={getKey(item)}
               type="button"

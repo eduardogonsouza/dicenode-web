@@ -1,3 +1,12 @@
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconCopy,
+  IconPhoto,
+  IconPhotoOff,
+  IconRestore,
+  IconTrash,
+} from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { IMAGE_ACCEPT, readMapFile } from "@/features/tabletop/editor/imageFiles";
@@ -67,21 +76,25 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
         />
         <div className={styles.panelActions}>
           <TextButton onClick={() => edit((current) => duplicateScene(current, scene.id))}>
+            <IconCopy aria-hidden="true" />
             Duplicar
           </TextButton>
           <TextButton
             disabled={index === 0}
             onClick={() => edit((current) => moveScene(current, scene.id, -1))}
           >
+            <IconArrowLeft aria-hidden="true" />
             Mover para trás
           </TextButton>
           <TextButton
             disabled={index === document.scenes.length - 1}
             onClick={() => edit((current) => moveScene(current, scene.id, 1))}
           >
+            <IconArrowRight aria-hidden="true" />
             Mover para frente
           </TextButton>
           <TextButton disabled={document.scenes.length === 1} onClick={onDelete}>
+            <IconTrash aria-hidden="true" />
             Apagar cena
           </TextButton>
         </div>
@@ -93,6 +106,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           )}
           <div className={styles.panelActions}>
             <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
+              <IconPhoto aria-hidden="true" />
               {loading
                 ? "Abrindo a imagem…"
                 : scene.background.imageDataUrl
@@ -103,6 +117,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
               <TextButton
                 onClick={() => section("background", { imageDataUrl: null, imageName: null })}
               >
+                <IconPhotoOff aria-hidden="true" />
                 Tirar o mapa
               </TextButton>
             )}
@@ -190,6 +205,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           />
           {scene.fog.explored.length > 0 && (
             <TextButton onClick={() => section("fog", { explored: [] })}>
+              <IconRestore aria-hidden="true" />
               Esquecer o explorado
             </TextButton>
           )}

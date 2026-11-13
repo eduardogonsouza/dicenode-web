@@ -1,3 +1,4 @@
+import { IconRefresh, IconRestore, IconTrashX } from "@tabler/icons-react";
 import type { QueryKey, UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/Dialog";
@@ -61,7 +62,10 @@ function TrashSection<T extends TrashedItem>({
       {query.isError && (
         <p className={sheet.sheetError} role="alert">
           {describeError(query.error)}{" "}
-          <TextButton onClick={() => void query.refetch()}>Tentar de novo</TextButton>
+          <TextButton onClick={() => void query.refetch()}>
+            <IconRefresh aria-hidden="true" />
+            Tentar de novo
+          </TextButton>
         </p>
       )}
       {query.data?.length === 0 && <p className={sheet.sheetMuted}>{emptyText}</p>}
@@ -87,9 +91,13 @@ function TrashSection<T extends TrashedItem>({
                     })
                   }
                 >
+                  <IconRestore aria-hidden="true" />
                   {restoring(item.id) ? "Restaurando…" : "Restaurar"}
                 </TextButton>
-                <TextButton onClick={() => setDestroying(item)}>Excluir de vez</TextButton>
+                <TextButton onClick={() => setDestroying(item)}>
+                  <IconTrashX aria-hidden="true" />
+                  Excluir de vez
+                </TextButton>
               </span>
             </li>
           ))}

@@ -1,4 +1,10 @@
-import { IconX } from "@tabler/icons-react";
+import {
+  IconFlag,
+  IconPlayerTrackNext,
+  IconPlayerTrackPrev,
+  IconSortDescending,
+  IconX,
+} from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import {
@@ -92,13 +98,21 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
         {combatants.length > 0 && (
           <div className={styles.panelActions}>
             <TextButton onClick={() => change((state) => advanceTurn(state, 1))}>
+              <IconPlayerTrackNext aria-hidden="true" />
               Próximo turno
             </TextButton>
             <TextButton onClick={() => change((state) => advanceTurn(state, -1))}>
+              <IconPlayerTrackPrev aria-hidden="true" />
               Voltar turno
             </TextButton>
-            <TextButton onClick={() => change(sortByScore)}>Ordenar</TextButton>
-            <TextButton onClick={() => change(endCombat)}>Encerrar combate</TextButton>
+            <TextButton onClick={() => change(sortByScore)}>
+              <IconSortDescending aria-hidden="true" />
+              Ordenar
+            </TextButton>
+            <TextButton onClick={() => change(endCombat)}>
+              <IconFlag aria-hidden="true" />
+              Encerrar combate
+            </TextButton>
           </div>
         )}
       </div>

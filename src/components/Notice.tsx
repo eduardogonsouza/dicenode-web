@@ -1,3 +1,4 @@
+import { IconRefresh } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
 import styles from "./components.module.scss";
@@ -15,7 +16,12 @@ export function Notice({ children, tone, onRetry, actions }: NoticeProps) {
       <p>{children}</p>
       {(onRetry || actions) && (
         <div className={styles.noticeActions}>
-          {onRetry && <Button onClick={onRetry}>Tentar de novo</Button>}
+          {onRetry && (
+            <Button onClick={onRetry}>
+              <IconRefresh aria-hidden="true" />
+              Tentar de novo
+            </Button>
+          )}
           {actions}
         </div>
       )}
