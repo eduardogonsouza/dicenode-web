@@ -884,8 +884,11 @@ textarea.textFieldInput {
 
 .paperControlsChoice {
   display: flex;
-  flex: none;
-  border: 1px solid var(--color-ink);
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-top: 1px solid var(--color-ink);
+  border-left: 1px solid var(--color-ink);
 
   &[data-swatches] {
     flex-wrap: wrap;
@@ -902,13 +905,11 @@ textarea.textFieldInput {
   color: var(--color-ink);
   background: transparent;
   border: none;
+  border-right: 1px solid var(--color-ink);
+  border-bottom: 1px solid var(--color-ink);
   transition:
     background-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out);
-
-  + .paperControlsChoiceItem {
-    border-left: 1px solid var(--color-ink);
-  }
 
   @media (hover: hover) {
     &:hover {
@@ -1141,7 +1142,16 @@ textarea.textFieldInput {
 }
 
 .pageTabsTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 8px 13px;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
   @include caps-label(12px, 1, 0.06em);
   text-decoration: none;
   color: var(--color-manila);
@@ -1158,6 +1168,9 @@ textarea.textFieldInput {
 }
 
 .pageTabsTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   + .pageTabsTab {
     border-left: 1px solid var(--color-manila);
   }
@@ -1182,34 +1195,14 @@ textarea.textFieldInput {
 .indexListIndex {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   height: 100%;
   min-height: 0;
   color: var(--color-ink);
 
   &[data-paper] {
-    padding: 14px 0 6px;
     background: var(--color-paper);
     box-shadow: var(--shadow-card);
   }
-
-  &[data-paper] .indexListSearch,
-  &[data-paper] .indexListCount,
-  &[data-paper] .indexListEmpty {
-    margin-inline: 14px;
-  }
-}
-
-.indexListCount {
-  margin: 0;
-  font: 400 12px/1 var(--font-type);
-  color: var(--color-ink-soft);
-}
-
-.indexListEmpty {
-  margin: 0;
-  font: 400 13px/26px var(--font-type);
-  color: var(--color-ink-soft);
 }
 
 .indexListList {
@@ -1228,16 +1221,14 @@ textarea.textFieldInput {
 }
 
 .indexListEntry {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  gap: 3px;
   width: 100%;
-  padding: 0 14px;
-  font: 400 14px/32px var(--font-type);
+  padding: 10px 14px 11px;
+  font: 500 14px/1.4 var(--font-sans);
   text-align: left;
   text-decoration: none;
-  color: var(--color-ink);
+  color: var(--color-ink-soft);
   background: none;
   border: none;
   border-bottom: 1px solid var(--color-paper-rule);
@@ -1245,12 +1236,8 @@ textarea.textFieldInput {
 
 .indexListEntryName {
   min-width: 0;
-}
-
-.indexListEntryMeta {
-  flex: none;
-  @include caps-label(11px, 1, 0.08em);
-  opacity: 0.68;
+  font: 700 16px/1.25 var(--font-sans);
+  color: var(--color-ink);
 }
 
 .indexListEntry {
@@ -1262,9 +1249,13 @@ textarea.textFieldInput {
 
   &[aria-current="page"],
   &[aria-checked="true"] {
-    font-weight: 700;
-    color: var(--color-paper);
+    color: color-mix(in oklab, var(--color-paper) 80%, var(--color-ink));
     background: var(--color-ink);
+  }
+
+  &[aria-current="page"] .indexListEntryName,
+  &[aria-checked="true"] .indexListEntryName {
+    color: var(--color-paper);
   }
 
   &:focus-visible {
@@ -1368,5 +1359,129 @@ textarea.textFieldInput {
 
   .splitViewBack {
     display: inline-block;
+  }
+}
+
+.cabinetDrawers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: var(--color-desk-deep);
+  box-shadow: var(--shadow-well);
+}
+
+.cabinetDrawer,
+.cabinetTrigger {
+  position: relative;
+  color: var(--color-manila);
+  text-decoration: none;
+  background: linear-gradient(var(--color-desk-glow), var(--color-desk-raised));
+  border: 1px solid var(--color-desk-line);
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    0 3px 0 #00000090;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-manila);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-desk-glow);
+    }
+  }
+}
+
+.cabinetDrawer {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 8px 10px;
+
+  &[aria-current] {
+    color: var(--color-ink);
+    background: var(--color-manila);
+    box-shadow: var(--shadow-drawer);
+    translate: 0 -3px;
+
+    .cabinetHandle {
+      background: var(--color-ink);
+    }
+
+    .cabinetCount {
+      color: var(--color-ink-soft);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      translate var(--duration-state) var(--ease-out),
+      background-color var(--duration-state) var(--ease-out);
+  }
+}
+
+.cabinetPlate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 9px 5px;
+  @include caps-label(11px, 1, 0.06em);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow:
+    0 0 0 2px var(--color-manila-line),
+    0 0 0 3px #00000080;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+}
+
+.cabinetCount {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font: 400 13px/1 var(--font-stencil);
+  color: var(--color-manila-muted);
+}
+
+.cabinetHandle {
+  width: 36px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(var(--color-manila), var(--color-manila-line));
+  box-shadow: 0 2px 2px #00000090;
+}
+
+.cabinetTrigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+
+  .cabinetCount {
+    position: static;
+    font-size: 15px;
+  }
+}
+
+.cabinetHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  @include caps-label(11px, 1, 0.08em);
+  color: var(--color-manila-muted);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    color: var(--color-manila);
   }
 }

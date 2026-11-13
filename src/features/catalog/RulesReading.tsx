@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { elementColor, elementLabel } from "@/features/ordem/skills";
+import { elementLabel } from "@/features/ordem/skills";
 import { plural } from "@/lib/plural";
 import { humanize } from "./details";
+import { ElementName } from "./EntryLine";
 import styles from "./catalog.module.scss";
 
 const HIDDEN_KEYS = new Set([
@@ -44,14 +45,8 @@ function recordTitle(record: Fields) {
 }
 
 function ScalarValue({ name, value }: { name: string; value: Scalar }) {
-  const element = name === "elemento" ? elementLabel(value) : null;
-  if (element) {
-    return (
-      <span className={styles.catalogElement}>
-        <span className={styles.catalogElementDot} style={{ background: elementColor(value) }} />
-        {element}
-      </span>
-    );
+  if (name === "elemento" && elementLabel(value)) {
+    return <ElementName value={String(value)} />;
   }
   return scalarText(value);
 }

@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import { IconAlertTriangle, IconArrowRight, IconFolders } from "@tabler/icons-react";
+import { AnimatePresence, motion, type Variants } from "motion/react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { elementColor, elementLabel, skills } from "@/features/ordem/skills";
+import { TextButton } from "@/components/TextButton";
+import { skills } from "@/features/ordem/skills";
 import type {
   CatalogEntry,
-  ClassAbility,
   ClassDef,
   ConditionDef,
   OrdemCatalog,
@@ -18,36 +20,63 @@ import type {
 } from "@/types/ordem";
 import {
   categoryLabel,
-  CIRCLE_COST,
-  circleLabel,
   conditionGroupLabel,
   creditLabel,
   creditNote,
   grantingOrigin,
   gripLabel,
   humanize,
+  parseRitualVersion,
   powerKindLabel,
   proficiencyLabel,
   purposeLabel,
   readDetails,
+  sentence,
+  sentencesOf,
   sourceLine,
+  upgradeTargetLabel,
   upgradeTypeLabel,
   type EntryDetails,
 } from "./details";
+import { ElementName, EntryLine } from "./EntryLine";
+import { costOf, type KindSpec } from "./kinds";
+import { costLabel } from "./powerCost";
 import { RulesReading } from "./RulesReading";
 import styles from "./catalog.module.scss";
 
 interface ReadingProps {
   entry: CatalogEntry;
-  kindLabel: string;
+  kind: KindSpec;
   catalog: OrdemCatalog;
   entries: readonly CatalogEntry[];
 }
+
+type Stat = readonly [label: string, value: ReactNode];
 
 const CATEGORIES = ["I", "II", "III", "IV"];
 const GAIN_LABELS = { nex: "por NEX", stage: "por estágio", none: null } as const;
 
 const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
+
+const isShown = (value: ReactNode) =>
+  value !== null && value !== undefined && value !== "" && value !== false;
+
+function Stats({ items }: { items: readonly Stat[] }) {
+  const shown = items.filter(([, value]) => isShown(value));
+  if (shown.length === 0) {
+    return null;
+  }
+  return (
+    <dl className={styles.catalogStats}>
+      {shown.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -58,59 +87,32 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function SlipGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.catalogSlipGroup} aria-label={title}>
-      <h3 className={styles.catalogSlipTitle}>{title}</h3>
-      {children}
-    </section>
-  );
+function Prose({ children }: { children: ReactNode }) {
+  return <p className={styles.catalogProse}>{children}</p>;
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Block({ title, tag, children }: { title: string; tag?: ReactNode; children: ReactNode }) {
   return (
-    <div className={styles.catalogFact}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
+    <div className={styles.catalogBlock}>
+      <h4>
+        {tag && <span className={styles.catalogNex}>{tag}</span>}
+        {title}
+      </h4>
+      <Prose>{children}</Prose>
     </div>
   );
 }
 
-function Tags({ items }: { items: string[] }) {
-  return (
-    <ul className={styles.catalogTags}>
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
-  return (
-    <div className={styles.catalogFigure}>
-      <dt>{label}</dt>{" "}
-      <dd>
-        <b>{value}</b>
-        {note}
-      </dd>
-    </div>
-  );
-}
-
-function Abilities({ abilities }: { abilities: ClassAbility[] }) {
-  return abilities.map((ability) => (
-    <div key={ability.name} className={styles.catalogAbility}>
-      <b>
-        {ability.stage > 0 && <span className={styles.catalogNex}>Estágio {ability.stage}</span>}
-        {ability.name}
-      </b>
-      <p className={styles.catalogProse}>{ability.description}</p>
-    </div>
+function Links({ items }: { items: ReadonlyArray<{ to: string; label: string }> }) {
+  return items.map((item, index) => (
+    <span key={item.to}>
+      {index > 0 && ", "}
+      <Link to={item.to}>{item.label}</Link>
+    </span>
   ));
 }
 
-function VitalFigure({
+function Vital({
   label,
   vital,
   gain,
@@ -120,21 +122,173 @@ function VitalFigure({
   gain: string | null;
 }) {
   return (
-    <Figure
-      label={label}
-      value={vital.base}
-      note={
-        <>
-          {vital.attribute && <span> + {vital.attribute.toUpperCase()}</span>}
-          {gain && (
-            <small>
-              {" "}
-              (+{vital.perNex} {gain})
-            </small>
-          )}
-        </>
-      }
-    />
+    <div>
+      <dt>{label}</dt>{" "}
+      <dd>
+        <b>{vital.base}</b>
+        {vital.attribute && <span> + {vital.attribute.toUpperCase()}</span>}
+        {gain && (
+          <small>
+            +{vital.perNex} {gain}
+          </small>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+const FOLDER_SPRING = { type: "spring", stiffness: 260, damping: 22 } as const;
+
+const FAN: Variants = {
+  open: { transition: { staggerChildren: 0.07, delayChildren: 0.04 } },
+  closed: { transition: { staggerChildren: 0.035, staggerDirection: -1 } },
+};
+
+const FOLDER: Variants = {
+  closed: (index: number) => ({
+    opacity: 0,
+    x: -36 - (index % 4) * 46,
+    y: -26,
+    rotate: -9 + (index % 4) * 2,
+    scale: 0.9,
+    transition: { duration: 0.18, ease: "easeIn" },
+  }),
+  open: { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, transition: FOLDER_SPRING },
+};
+
+function TrailFolders({ trails, owner }: { trails: readonly TrailDef[]; owner: string }) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const toggled = useRef(false);
+  const listRef = useRef<HTMLUListElement>(null);
+  const stackRef = useRef<HTMLButtonElement>(null);
+  const toggle = (next: boolean) => {
+    toggled.current = true;
+    setOpen(next);
+  };
+  const focusFirst = (definition: unknown) => {
+    if (definition === "open" && toggled.current) {
+      listRef.current?.querySelector("a")?.focus({ preventScroll: true });
+    }
+  };
+  const focusStack = () => {
+    if (toggled.current) {
+      stackRef.current?.focus({ preventScroll: true });
+    }
+  };
+  return (
+    <Section title={`Trilhas · ${trails.length}`}>
+      <AnimatePresence mode="wait" initial={false}>
+        {open ? (
+          <motion.div
+            key="open"
+            className={styles.catalogTrailsOpen}
+            initial="closed"
+            animate="open"
+            exit="closed"
+          >
+            <motion.ul
+              ref={listRef}
+              id={listId}
+              className={styles.catalogTrails}
+              variants={FAN}
+              onAnimationComplete={focusFirst}
+            >
+              {trails.map((trail, index) => {
+                const first = trail.abilities[0];
+                return (
+                  <motion.li key={trail.id} custom={index} variants={FOLDER}>
+                    <Link to={`/catalogo/trilhas/${trail.id}`} className={styles.catalogTrail}>
+                      <span className={styles.catalogTrailTab} aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className={styles.catalogTrailName}>{trail.name}</span>
+                      {first && (
+                        <span className={styles.catalogTrailFirst}>
+                          {first.nex > 0 ? `NEX ${first.nex}%` : "Começa com"} · {first.name}
+                        </span>
+                      )}
+                      <span className={styles.catalogTrailText}>{trail.description}</span>
+                      <span className={styles.catalogTrailOpen}>
+                        Abrir trilha <IconArrowRight aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </motion.li>
+                );
+              })}
+            </motion.ul>
+            <TextButton className={styles.catalogTrailsClose} onClick={() => toggle(false)}>
+              <IconFolders aria-hidden="true" />
+              Guardar as pastas
+            </TextButton>
+          </motion.div>
+        ) : (
+          <motion.button
+            key="stack"
+            type="button"
+            ref={stackRef}
+            className={styles.catalogTrailStack}
+            aria-expanded={false}
+            aria-controls={listId}
+            onClick={() => toggle(true)}
+            initial={{ opacity: 0, y: -10, scale: 0.94, rotate: -2 }}
+            animate={{ opacity: 1, y: 0, scale: 1, rotate: 0, transition: FOLDER_SPRING }}
+            exit={{ opacity: 0, y: -8, scale: 0.96, rotate: 2, transition: { duration: 0.14 } }}
+            whileTap={{ scale: 0.97 }}
+            onAnimationComplete={focusStack}
+          >
+            <span className={styles.catalogTrailStackTab}>Trilhas</span>
+            <span className={styles.catalogTrailStackCount}>{trails.length}</span>
+            <span className={styles.catalogTrailStackLabel}>
+              {trails.length === 1 ? "trilha" : "trilhas"} de {owner}
+            </span>
+            <span className={styles.catalogTrailOpen}>
+              Abrir as pastas <IconArrowRight aria-hidden="true" />
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </Section>
+  );
+}
+
+const MEMO: Variants = {
+  hidden: {},
+  shown: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
+};
+
+const MEMO_LINE: Variants = {
+  hidden: { opacity: 0, x: -10 },
+  shown: { opacity: 1, x: 0, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
+};
+
+function Requirements({ text }: { text: string }) {
+  const sentences = sentencesOf(text);
+  return (
+    <section className={styles.catalogMemo} aria-label="Antes de escolher">
+      <h3 className={styles.catalogMemoTitle}>
+        <motion.span
+          className={styles.catalogMemoIcon}
+          animate={{ rotate: [0, -14, 11, -7, 4, 0] }}
+          transition={{ duration: 0.7, delay: 0.1 }}
+        >
+          <IconAlertTriangle aria-hidden="true" />
+        </motion.span>
+        Antes de escolher
+      </h3>
+      <motion.ol
+        className={styles.catalogMemoList}
+        variants={MEMO}
+        initial="hidden"
+        animate="shown"
+      >
+        {sentences.map((line) => (
+          <motion.li key={line} variants={MEMO_LINE}>
+            {line}
+          </motion.li>
+        ))}
+      </motion.ol>
+    </section>
   );
 }
 
@@ -142,41 +296,46 @@ function OriginReading({ origin, catalog }: { origin: OriginDef; catalog: OrdemC
   const powers = origin.grants.flatMap((grant) =>
     grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
   );
+  const trained = origin.grants.flatMap((grant) =>
+    grant.kind === "skill-trained" ? [skillLabel(grant.skill)] : [],
+  );
+  const choices = origin.grants.flatMap((grant) =>
+    grant.kind === "skill-choice"
+      ? [`${grant.count} entre ${grant.from.map(skillLabel).join(", ") || "qualquer perícia"}`]
+      : [],
+  );
+  const items = origin.grants.flatMap((grant) => (grant.kind === "item" ? [grant.itemId] : []));
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>{origin.description}</p>
-        {powers.length > 0 && (
-          <Section title="Poder de origem">
-            {powers.map((power) => (
-              <div key={power.id} className={styles.catalogAbility}>
-                <b>{power.name}</b>
-                <p className={styles.catalogProse}>{power.description}</p>
-              </div>
-            ))}
-          </Section>
-        )}
-      </div>
-      <aside className={styles.catalogSlip}>
-        <SlipGroup title="Recebe">
-          <ul className={styles.catalogGrants}>
-            {origin.grants.map((grant, index) => (
-              <li key={index}>
-                {grant.kind === "skill-trained" && `Treino em ${skillLabel(grant.skill)}`}
-                {grant.kind === "skill-choice" &&
-                  `Escolha ${grant.count} entre ${grant.from.map(skillLabel).join(", ") || "qualquer perícia"}`}
-                {grant.kind === "power" && (
-                  <Link to={`/catalogo/poderes/${grant.powerId}`}>
-                    Poder: {catalog.findPower(grant.powerId)?.name ?? grant.powerId}
-                  </Link>
-                )}
-                {grant.kind === "item" && `Item: ${grant.itemId}`}
-              </li>
-            ))}
-          </ul>
-        </SlipGroup>
-      </aside>
-    </div>
+    <>
+      <Stats
+        items={[
+          ["Perícias treinadas", trained.join(", ")],
+          ["Escolha", choices.join("; ")],
+          [
+            "Poder",
+            powers.length > 0 && (
+              <Links
+                items={powers.map((power) => ({
+                  to: `/catalogo/poderes/${power.id}`,
+                  label: `Poder: ${power.name}`,
+                }))}
+              />
+            ),
+          ],
+          ["Itens", items.join(", ")],
+        ]}
+      />
+      <Prose>{origin.description}</Prose>
+      {powers.length > 0 && (
+        <Section title="Poder de origem">
+          {powers.map((power) => (
+            <Block key={power.id} title={power.name}>
+              {power.description}
+            </Block>
+          ))}
+        </Section>
+      )}
+    </>
   );
 }
 
@@ -193,88 +352,71 @@ function ClassReading({
   const trails = catalog.trailsForClass(klass.id);
   const { trained, choices, freeBase, freeUsesIntellect } = klass.skills;
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogLede}>{klass.tagline}</p>
-        {klass.paragraphs.map((paragraph) => (
-          <p key={paragraph} className={styles.catalogProse}>
-            {paragraph}
-          </p>
+    <>
+      <dl className={styles.catalogVitals}>
+        <Vital label="PV" vital={klass.pv} gain={gain} />
+        <Vital label="PE" vital={klass.pe} gain={gain} />
+        <Vital label="SAN" vital={klass.san} gain={gain} />
+        {klass.pd && <Vital label="PD" vital={klass.pd} gain={gain} />}
+      </dl>
+      <Stats
+        items={[
+          ["Perícias treinadas", trained.map(skillLabel).join(", ")],
+          ...choices.map((choice, index): Stat => [
+            choices.length > 1 ? `Escolha ${index + 1}` : "Escolha",
+            `${choice.count} entre ${choice.from.map(skillLabel).join(", ")}`,
+          ]),
+          ["Perícias livres", `${freeBase}${freeUsesIntellect ? " + INT" : ""} à escolha`],
+          ["Proficiências", klass.proficiencies.map(proficiencyLabel).join(", ")],
+        ]}
+      />
+      {klass.tagline && <p className={styles.catalogLede}>{klass.tagline}</p>}
+      {klass.paragraphs.map((paragraph) => (
+        <Prose key={paragraph}>{paragraph}</Prose>
+      ))}
+      <Section title="Habilidades">
+        {klass.abilities.map((ability) => (
+          <Block
+            key={ability.name}
+            title={ability.name}
+            tag={ability.stage > 0 && `Estágio ${ability.stage}`}
+          >
+            {ability.description}
+          </Block>
         ))}
-        <Section title="Habilidades">
-          <Abilities abilities={klass.abilities} />
-        </Section>
-        {details.nexTable.length > 0 && (
-          <Section title="Progressão">
-            <div className={styles.catalogTableScroll}>
-              <table className={styles.catalogProgress}>
-                <thead>
-                  <tr>
-                    <th scope="col">NEX</th>
-                    <th scope="col">Habilidades</th>
-                    <th scope="col">Limite de PE</th>
+      </Section>
+      {trails.length > 0 && <TrailFolders trails={trails} owner={klass.name} />}
+      {details.nexTable.length > 0 && (
+        <details className={styles.catalogFold}>
+          <summary>Progressão por NEX</summary>
+          <div className={styles.catalogTableScroll}>
+            <table className={styles.catalogProgress}>
+              <thead>
+                <tr>
+                  <th scope="col">NEX</th>
+                  <th scope="col">Habilidades</th>
+                  <th scope="col">Limite de PE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {details.nexTable.map((row) => (
+                  <tr key={row.nex_percentual}>
+                    <th scope="row">{row.nex_percentual}%</th>
+                    <td>{row.habilidades.join(", ")}</td>
+                    <td>{row.limite_pe}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {details.nexTable.map((row) => (
-                    <tr key={row.nex_percentual}>
-                      <th scope="row">{row.nex_percentual}%</th>
-                      <td>{row.habilidades.join(", ")}</td>
-                      <td>{row.limite_pe}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Section>
-        )}
-        {details.equipment && (
-          <Section title="Equipamento">
-            <p className={styles.catalogProse}>{details.equipment}</p>
-          </Section>
-        )}
-      </div>
-      <aside className={styles.catalogSlip}>
-        <SlipGroup title="Vitais">
-          <dl className={styles.catalogFigures}>
-            <VitalFigure label="PV" vital={klass.pv} gain={gain} />
-            <VitalFigure label="PE" vital={klass.pe} gain={gain} />
-            <VitalFigure label="SAN" vital={klass.san} gain={gain} />
-            {klass.pd && <VitalFigure label="PD" vital={klass.pd} gain={gain} />}
-          </dl>
-        </SlipGroup>
-        <SlipGroup title="Perícias">
-          {trained.length > 0 && <Tags items={trained.map(skillLabel)} />}
-          <ul className={styles.catalogGrants}>
-            {choices.map((choice, index) => (
-              <li key={index}>
-                {choice.count} entre {choice.from.map(skillLabel).join(", ")}
-              </li>
-            ))}
-            <li>
-              {freeBase}
-              {freeUsesIntellect && " + INT"} à escolha
-            </li>
-          </ul>
-        </SlipGroup>
-        {klass.proficiencies.length > 0 && (
-          <SlipGroup title="Proficiências">
-            <Tags items={klass.proficiencies.map(proficiencyLabel)} />
-          </SlipGroup>
-        )}
-        {trails.length > 0 && (
-          <SlipGroup title="Trilhas">
-            <ul className={styles.catalogGrants}>
-              {trails.map((trail) => (
-                <li key={trail.id}>
-                  <Link to={`/catalogo/trilhas/${trail.id}`}>{trail.name}</Link>
-                </li>
-              ))}
-            </ul>
-          </SlipGroup>
-        )}
-      </aside>
-    </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {details.equipment && (
+        <Section title="Equipamento">
+          <Prose>{details.equipment}</Prose>
+        </Section>
+      )}
+    </>
   );
 }
 
@@ -289,18 +431,14 @@ function TrailReading({
 }) {
   const klass = catalog.findClass(trail.classId);
   return (
-    <div className={styles.catalogMain}>
-      {klass && (
-        <p className={styles.catalogSource}>
-          Trilha de <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>
-        </p>
-      )}
-      <p className={styles.catalogProse}>{trail.description}</p>
-      {details.requirements && (
-        <Section title="Requisitos">
-          <p className={styles.catalogProse}>{details.requirements}</p>
-        </Section>
-      )}
+    <>
+      <Stats
+        items={[
+          ["Classe", klass && <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>],
+        ]}
+      />
+      {details.requirements && <Requirements text={details.requirements} />}
+      <Prose>{trail.description}</Prose>
       <Section title="Habilidades">
         <ol className={styles.catalogTrack}>
           {trail.abilities.map((ability) => (
@@ -318,55 +456,47 @@ function TrailReading({
                 )}
               </span>
               <div className={styles.catalogStepBody}>
-                <b>{ability.name}</b>
-                <p className={styles.catalogProse}>{ability.description}</p>
+                <h4>{ability.name}</h4>
+                <Prose>{ability.description}</Prose>
               </div>
             </li>
           ))}
         </ol>
       </Section>
-    </div>
+    </>
   );
 }
 
 function PowerReading({
+  entry,
   power,
   details,
   catalog,
 }: {
+  entry: CatalogEntry;
   power: PowerDef;
   details: EntryDetails;
   catalog: OrdemCatalog;
 }) {
   const klass = catalog.findClass(power.classId);
   const origin = grantingOrigin(catalog, power.id);
-  const { custo_pe: cost, duracao: duration, frequencia: frequency } = details.extra;
+  const cost = costOf(entry, catalog);
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>{power.description}</p>
-      </div>
-      <aside className={styles.catalogSlip}>
-        <dl className={styles.catalogFacts}>
-          <Fact label="Tipo">{powerKindLabel(power.kind)}</Fact>
-          {klass && (
-            <Fact label="Classe">
-              <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>
-            </Fact>
-          )}
-          {origin && (
-            <Fact label="Origem">
-              <Link to={`/catalogo/origens/${origin.id}`}>{origin.name}</Link>
-            </Fact>
-          )}
-          {power.prerequisites && <Fact label="Pré-requisito">{power.prerequisites}</Fact>}
-          {cost !== null && <Fact label="Custo">{cost} PE</Fact>}
-          {duration && <Fact label="Duração">{duration}</Fact>}
-          {frequency && <Fact label="Frequência">{frequency}</Fact>}
-          {power.repeatable && <Fact label="Repetível">Sim</Fact>}
-        </dl>
-      </aside>
-    </div>
+    <>
+      <Stats
+        items={[
+          ["Tipo", powerKindLabel(power.kind)],
+          ["Classe", klass && <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>],
+          ["Origem", origin && <Link to={`/catalogo/origens/${origin.id}`}>{origin.name}</Link>],
+          ["Custo", cost ? costLabel(cost) : "Sem custo"],
+          ["Pré-requisito", power.prerequisites],
+          ["Duração", details.extra.duracao],
+          ["Frequência", details.extra.frequencia],
+          ["Repetível", power.repeatable && "Sim"],
+        ]}
+      />
+      <Prose>{power.description}</Prose>
+    </>
   );
 }
 
@@ -383,7 +513,7 @@ function PatenteReading({
 }) {
   const note = creditNote(entries, patente.creditLimit);
   return (
-    <div className={styles.catalogMain}>
+    <>
       <ol className={styles.catalogRanks} aria-label="Carreira na Ordem">
         {catalog.patentes.map((rank) => (
           <li key={rank.id}>
@@ -405,187 +535,198 @@ function PatenteReading({
           </li>
         ))}
       </ol>
-      <dl className={styles.catalogPatente}>
-        <Figure label="Prestígio mínimo" value={patente.minPrestige} />
-        <Figure label="Limite de crédito" value={creditLabel(patente.creditLimit)} />
-      </dl>
-      {note && <p className={styles.catalogProse}>{note}</p>}
+      <Stats
+        items={[
+          ["Prestígio mínimo", `${patente.minPrestige} PP`],
+          ["Limite de crédito", creditLabel(patente.creditLimit)],
+        ]}
+      />
+      {note && <Prose>{note}</Prose>}
       <Section title="Itens por categoria">
-        <dl className={styles.catalogCategories}>
-          {CATEGORIES.map((category) => (
-            <Figure key={category} label={category} value={patente.itemLimits[category] || "—"} />
-          ))}
-        </dl>
+        <Stats
+          items={CATEGORIES.map((category): Stat => [
+            category,
+            patente.itemLimits[category] || "—",
+          ])}
+        />
         {details.extra.itens_categoria_0 && (
-          <p className={styles.catalogProse}>Categoria 0: {details.extra.itens_categoria_0}</p>
+          <Prose>Categoria 0: {details.extra.itens_categoria_0}</Prose>
         )}
       </Section>
-    </div>
+    </>
   );
 }
 
 function WeaponReading({ weapon }: { weapon: WeaponDef }) {
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>
-          {weapon.note ||
-            `${purposeLabel(weapon.purpose)} de ${gripLabel(weapon.grip).toLowerCase()}, ${proficiencyLabel(weapon.proficiency).toLowerCase()}.`}
-        </p>
+    <>
+      <Stats
+        items={[
+          ["Dano", `${weapon.damage} ${humanize(weapon.damageType)}`],
+          ["Crítico", weapon.critical],
+          ["Alcance", weapon.range && sentence(humanize(weapon.range))],
+          ["Proficiência", proficiencyLabel(weapon.proficiency)],
+          ["Empunhadura", gripLabel(weapon.grip)],
+          ["Uso", purposeLabel(weapon.purpose)],
+          ["Categoria", categoryLabel(weapon.category)],
+          ["Espaços", weapon.slots],
+        ]}
+      />
+      <Prose>
+        {weapon.note ||
+          `${purposeLabel(weapon.purpose)} de ${gripLabel(weapon.grip).toLowerCase()}, ${proficiencyLabel(weapon.proficiency).toLowerCase()}.`}
+      </Prose>
+    </>
+  );
+}
+
+function RitualVersions({ versions }: { versions: readonly string[] }) {
+  return (
+    <Section title="Versões">
+      <div className={styles.catalogVersions}>
+        {versions.map((text) => {
+          const version = parseRitualVersion(text);
+          if (!version) {
+            return <Prose key={text}>{text}</Prose>;
+          }
+          return (
+            <div key={text} className={styles.catalogVersion}>
+              <h4>
+                {version.name}
+                <span className={styles.catalogVersionCost}>{version.cost}</span>
+              </h4>
+              <Prose>{sentence(version.effect)}</Prose>
+              {version.requirement && (
+                <p className={styles.catalogVersionNeed}>{version.requirement}</p>
+              )}
+            </div>
+          );
+        })}
       </div>
-      <aside className={styles.catalogSlip}>
-        <dl className={styles.catalogFacts}>
-          <Fact label="Dano">
-            {weapon.damage} {humanize(weapon.damageType)}
-          </Fact>
-          <Fact label="Crítico">{weapon.critical}</Fact>
-          {weapon.range && <Fact label="Alcance">{humanize(weapon.range)}</Fact>}
-          <Fact label="Proficiência">{proficiencyLabel(weapon.proficiency)}</Fact>
-          <Fact label="Empunhadura">{gripLabel(weapon.grip)}</Fact>
-          <Fact label="Uso">{purposeLabel(weapon.purpose)}</Fact>
-          <Fact label="Categoria">{categoryLabel(weapon.category)}</Fact>
-          <Fact label="Espaços">{weapon.slots}</Fact>
-        </dl>
-      </aside>
-    </div>
+    </Section>
   );
 }
 
 function RitualReading({ ritual }: { ritual: RitualDef }) {
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>{ritual.description}</p>
-        {ritual.upgrades.length > 0 && (
-          <Section title="Versões">
-            {ritual.upgrades.map((upgrade) => (
-              <p key={upgrade} className={styles.catalogProse}>
-                {upgrade}
-              </p>
-            ))}
-          </Section>
-        )}
-      </div>
-      <aside className={styles.catalogSlip}>
-        <dl className={styles.catalogFacts}>
-          <Fact label="Círculo">
-            {circleLabel(ritual.circle)} · {CIRCLE_COST[ritual.circle] ?? "?"} PE
-          </Fact>
-          <Fact label="Elemento">
-            <span className={styles.catalogElement}>
-              <span
-                className={styles.catalogElementDot}
-                style={{ background: elementColor(ritual.element) }}
-              />
-              {elementLabel(ritual.element) ?? humanize(ritual.element)}
-            </span>
-          </Fact>
-          {ritual.execution && <Fact label="Execução">{ritual.execution}</Fact>}
-          {ritual.range && <Fact label="Alcance">{ritual.range}</Fact>}
-          {ritual.target && <Fact label="Alvo">{ritual.target}</Fact>}
-          {ritual.duration && <Fact label="Duração">{ritual.duration}</Fact>}
-          {ritual.resistance && <Fact label="Resistência">{ritual.resistance}</Fact>}
-        </dl>
-      </aside>
-    </div>
+    <>
+      <Stats
+        items={[
+          ["Execução", sentence(ritual.execution)],
+          ["Alcance", sentence(ritual.range)],
+          ["Alvo", sentence(ritual.target)],
+          ["Duração", sentence(ritual.duration)],
+          ["Resistência", sentence(ritual.resistance)],
+        ]}
+      />
+      <Prose>{ritual.description}</Prose>
+      {ritual.upgrades.length > 0 && <RitualVersions versions={ritual.upgrades} />}
+    </>
   );
 }
 
-const UPGRADE_TARGETS: Record<string, string> = {
-  arma: "Armas",
-  municao: "Munições",
-  protecao: "Proteções",
-  acessorio: "Utensílios e vestimentas",
-};
-
 function UpgradeReading({ upgrade }: { upgrade: UpgradeDef }) {
+  const curse = upgrade.type === "maldicao";
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>{upgrade.description}</p>
-      </div>
-      <aside className={styles.catalogSlip}>
-        <dl className={styles.catalogFacts}>
-          <Fact label="Tipo">{upgradeTypeLabel(upgrade.type)}</Fact>
-          <Fact label="Para">{UPGRADE_TARGETS[upgrade.target] ?? upgrade.target}</Fact>
-          {upgrade.type === "maldicao" && (
-            <Fact label="Elemento">
-              <span className={styles.catalogElement}>
-                <span
-                  className={styles.catalogElementDot}
-                  style={{ background: elementColor(upgrade.element) }}
-                />
-                {elementLabel(upgrade.element) ?? "Varia"}
-              </span>
-            </Fact>
-          )}
-          {upgrade.type === "modificacao" && <Fact label="Categoria">+I no item</Fact>}
-        </dl>
-      </aside>
-    </div>
+    <>
+      <Stats
+        items={[
+          ["Tipo", upgradeTypeLabel(upgrade.type)],
+          ["Para", upgradeTargetLabel(upgrade.target)],
+          ["Elemento", curse && <ElementName value={upgrade.element || "varia"} />],
+          ["Categoria", !curse && "+I no item"],
+        ]}
+      />
+      <Prose>{upgrade.description}</Prose>
+    </>
   );
 }
 
 function ConditionReading({ condition }: { condition: ConditionDef }) {
   const group = conditionGroupLabel(condition.group);
   return (
-    <div className={styles.catalogBody}>
-      <div className={styles.catalogMain}>
-        <p className={styles.catalogProse}>{condition.description}</p>
-      </div>
-      {group && (
-        <aside className={styles.catalogSlip}>
-          <dl className={styles.catalogFacts}>
-            <Fact label="Tipo">Condição de {group.toLowerCase()}</Fact>
-          </dl>
-        </aside>
-      )}
-    </div>
+    <>
+      <Stats items={[["Tipo", group && `Condição de ${group.toLowerCase()}`]]} />
+      <Prose>{condition.description}</Prose>
+    </>
   );
 }
 
-export function Reading({ entry, kindLabel, catalog, entries }: ReadingProps) {
-  const details = readDetails(entry);
-  const origin = entry.kind === "origin" ? catalog.findOrigin(entry.slug) : null;
-  const klass = entry.kind === "class" ? catalog.findClass(entry.slug) : null;
-  const trail = entry.kind === "trail" ? catalog.findTrail(entry.slug) : null;
-  const power = entry.kind === "power" ? catalog.findPower(entry.slug) : null;
-  const patente = entry.kind === "patente" ? catalog.findPatente(entry.slug) : null;
-  const weapon = entry.kind === "weapon" ? catalog.findWeapon(entry.slug) : null;
-  const ritual = entry.kind === "ritual" ? catalog.findRitual(entry.slug) : null;
-  const upgrade = entry.kind === "upgrade" ? catalog.findUpgrade(entry.slug) : null;
-  const condition = entry.kind === "condition" ? catalog.findCondition(entry.slug) : null;
-  const typed =
-    origin ?? klass ?? trail ?? power ?? patente ?? weapon ?? ritual ?? upgrade ?? condition;
+function ReadingBody({
+  entry,
+  details,
+  catalog,
+  entries,
+}: Omit<ReadingProps, "kind"> & { details: EntryDetails }) {
+  const slug = entry.slug;
+  switch (entry.kind) {
+    case "origin": {
+      const origin = catalog.findOrigin(slug);
+      return origin && <OriginReading origin={origin} catalog={catalog} />;
+    }
+    case "class": {
+      const klass = catalog.findClass(slug);
+      return klass && <ClassReading klass={klass} details={details} catalog={catalog} />;
+    }
+    case "trail": {
+      const trail = catalog.findTrail(slug);
+      return trail && <TrailReading trail={trail} details={details} catalog={catalog} />;
+    }
+    case "power": {
+      const power = catalog.findPower(slug);
+      return (
+        power && <PowerReading entry={entry} power={power} details={details} catalog={catalog} />
+      );
+    }
+    case "patente": {
+      const patente = catalog.findPatente(slug);
+      return (
+        patente && (
+          <PatenteReading patente={patente} details={details} catalog={catalog} entries={entries} />
+        )
+      );
+    }
+    case "weapon": {
+      const weapon = catalog.findWeapon(slug);
+      return weapon && <WeaponReading weapon={weapon} />;
+    }
+    case "ritual": {
+      const ritual = catalog.findRitual(slug);
+      return ritual && <RitualReading ritual={ritual} />;
+    }
+    case "upgrade": {
+      const upgrade = catalog.findUpgrade(slug);
+      return upgrade && <UpgradeReading upgrade={upgrade} />;
+    }
+    case "condition": {
+      const condition = catalog.findCondition(slug);
+      return condition && <ConditionReading condition={condition} />;
+    }
+    default:
+      return <RulesReading data={entry.data} />;
+  }
+}
 
+export function Reading({ entry, kind, catalog, entries }: ReadingProps) {
+  const line = kind.line?.(entry, catalog);
+  const details = readDetails(entry);
   return (
-    <article
+    <motion.article
       className={styles.catalogReading}
       aria-label={entry.name}
-      data-plain={!typed || undefined}
+      initial={{ opacity: 0, y: 14, rotate: -0.5 }}
+      animate={{ opacity: 1, y: 0, rotate: 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 30 }}
     >
       <header className={styles.catalogHead}>
         <h2 className={styles.catalogReadingName}>{entry.name}</h2>
-        <p className={styles.catalogSource}>
-          <b>{kindLabel}</b> · {sourceLine(entry, details)}
+        <p className={styles.catalogKind}>
+          <b>{kind.singular}</b>
+          {line && <EntryLine line={line} />}
         </p>
       </header>
-      {origin && <OriginReading origin={origin} catalog={catalog} />}
-      {klass && <ClassReading klass={klass} details={details} catalog={catalog} />}
-      {trail && <TrailReading trail={trail} details={details} catalog={catalog} />}
-      {power && <PowerReading power={power} details={details} catalog={catalog} />}
-      {patente && (
-        <PatenteReading patente={patente} details={details} catalog={catalog} entries={entries} />
-      )}
-      {weapon && <WeaponReading weapon={weapon} />}
-      {ritual && <RitualReading ritual={ritual} />}
-      {upgrade && <UpgradeReading upgrade={upgrade} />}
-      {condition && <ConditionReading condition={condition} />}
-      {!typed && (
-        <div className={styles.catalogMain}>
-          <RulesReading data={entry.data} />
-        </div>
-      )}
-    </article>
+      <ReadingBody entry={entry} details={details} catalog={catalog} entries={entries} />
+      <p className={styles.catalogSource}>{sourceLine(entry, details)}</p>
+    </motion.article>
   );
 }

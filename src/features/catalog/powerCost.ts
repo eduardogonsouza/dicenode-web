@@ -1,0 +1,67 @@
+export interface PowerCost {
+  amount: number | null;
+  unit: "PE" | "PD";
+}
+
+export type CostChoice = { kind: "any" } | { kind: "none" } | { kind: "max"; max: number };
+
+export const COST_LIMITS = { min: 1, max: 10, start: 2 } as const;
+
+const SPENDING = /\b(?:[Gg]ast|[Pp]ag|[Cc]ust)\w*[^.;:]{0,40}?\bP[ED]\b/g;
+const FIXED = /(?:^|\s)\+?(\d+)\s*P[ED]$/;
+
+function costIn(text: string): PowerCost | null {
+  for (const [clause] of text.matchAll(SPENDING)) {
+    const unit = clause.endsWith("PD") ? "PD" : "PE";
+    const fixed = FIXED.exec(clause);
+    if (fixed) {
+      return { amount: Number(fixed[1]), unit };
+    }
+    if (!/\d/.test(clause)) {
+      return { amount: null, unit };
+    }
+  }
+  return null;
+}
+
+export function powerCost(texts: readonly string[]): PowerCost | null {
+  for (const text of texts) {
+    const cost = costIn(text);
+    if (cost) {
+      return cost;
+    }
+  }
+  return null;
+}
+
+export function costLabel(cost: PowerCost): string {
+  return cost.amount === null ? `${cost.unit} variável` : `${cost.amount} ${cost.unit}`;
+}
+
+export function matchesCost(cost: PowerCost | null, choice: CostChoice): boolean {
+  if (choice.kind === "any") {
+    return true;
+  }
+  if (choice.kind === "none") {
+    return cost === null;
+  }
+  return cost !== null && (cost.amount === null || cost.amount <= choice.max);
+}
+
+export function parseCostChoice(value: string | null): CostChoice {
+  if (value === "sem") {
+    return { kind: "none" };
+  }
+  if (value && /^\d+$/.test(value)) {
+    const max = Math.min(COST_LIMITS.max, Math.max(COST_LIMITS.min, Number(value)));
+    return { kind: "max", max };
+  }
+  return { kind: "any" };
+}
+
+export function costParam(choice: CostChoice): string | null {
+  if (choice.kind === "none") {
+    return "sem";
+  }
+  return choice.kind === "max" ? String(choice.max) : null;
+}

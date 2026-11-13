@@ -45,6 +45,7 @@ export interface ClassAbility {
   description: string;
   rules: string[];
   stage: number;
+  nex: number;
 }
 
 export type ClassProgression = "nex" | "stage" | "none";
@@ -62,10 +63,12 @@ export interface ClassDef {
   skills: ClassSkillRule;
   proficiencies: string[];
   abilities: ClassAbility[];
+  steps: ClassStep[];
 }
 
-export interface TrailAbility extends ClassAbility {
+export interface ClassStep {
   nex: number;
+  gains: string[];
 }
 
 export interface TrailDef {
@@ -73,7 +76,7 @@ export interface TrailDef {
   name: string;
   classId: string | null;
   description: string;
-  abilities: TrailAbility[];
+  abilities: ClassAbility[];
 }
 
 export interface PowerDef {
@@ -97,6 +100,41 @@ export interface RitualDef {
   range: string;
   target: string;
   duration: string;
+  resistance: string;
+  description: string;
+  upgrades: string[];
+}
+
+export interface WeaponDef {
+  id: string;
+  name: string;
+  proficiency: string;
+  grip: string;
+  purpose: string;
+  category: number;
+  damage: string;
+  critical: string;
+  range: string;
+  damageType: string;
+  slots: number;
+  note: string;
+}
+
+export type UpgradeTarget = "arma" | "municao" | "protecao" | "acessorio";
+
+export interface UpgradeDef {
+  id: string;
+  name: string;
+  type: "modificacao" | "maldicao";
+  target: UpgradeTarget;
+  element: string;
+  description: string;
+}
+
+export interface ConditionDef {
+  id: string;
+  name: string;
+  group: string;
   description: string;
 }
 
@@ -155,6 +193,10 @@ export interface OrdemCatalog {
   powers: PowerDef[];
   trails: TrailDef[];
   patentes: PatenteDef[];
+  weapons: WeaponDef[];
+  rituals: RitualDef[];
+  upgrades: UpgradeDef[];
+  conditions: ConditionDef[];
   nexLevels: NexRow[];
   powerIds: Set<string>;
   itemIds: Set<string>;
@@ -163,5 +205,9 @@ export interface OrdemCatalog {
   findPower: (id: string | null | undefined) => PowerDef | null;
   findTrail: (id: string | null | undefined) => TrailDef | null;
   findPatente: (id: string | null | undefined) => PatenteDef | null;
+  findWeapon: (id: string | null | undefined) => WeaponDef | null;
+  findRitual: (id: string | null | undefined) => RitualDef | null;
+  findUpgrade: (id: string | null | undefined) => UpgradeDef | null;
+  findCondition: (id: string | null | undefined) => ConditionDef | null;
   trailsForClass: (classId: string | null | undefined) => TrailDef[];
 }

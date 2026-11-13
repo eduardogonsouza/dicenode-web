@@ -1,110 +1,39 @@
-import { useState } from "react";
-import { useParams } from "react-router";
+import { IconAdjustmentsHorizontal, IconX } from "@tabler/icons-react";
+import { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router";
+import { Button } from "@/components/Button";
+import { Dialog, DialogActions } from "@/components/Dialog";
 import { IndexList } from "@/components/IndexList";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
-import { PageTabs } from "@/components/PageTabs";
+import { SearchField } from "@/components/SearchField";
 import { SplitView } from "@/components/SplitView";
+import { TextButton } from "@/components/TextButton";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
-import { elementLabel } from "@/features/ordem/skills";
 import { describeError } from "@/lib/api/describeError";
+import { plural } from "@/lib/plural";
+import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/lib/search";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import { CatalogFilters, type FilterGroup } from "./CatalogFilters";
+import { EntryLine } from "./EntryLine";
+import { KindPicker } from "./KindPicker";
 import {
-  bookLabel,
-  conditionGroupLabel,
-  powerGroup,
-  ritualGroup,
-  trailGroup,
-  upgradeGroup,
-  weaponGroup,
-} from "./details";
+  activeCount,
+  facetValues,
+  optionCounts,
+  passesFacets,
+  readSelection,
+  withoutFilters,
+  withToggled,
+  type Selection,
+} from "./facets";
+import { costOf, kindOf, type CatalogFacet, type KindSpec } from "./kinds";
+import { costParam, matchesCost, parseCostChoice, type CostChoice } from "./powerCost";
 import { Reading } from "./Reading";
 import styles from "./catalog.module.scss";
 
-interface KindSpec {
-  kind: string;
-  path: string;
-  label: string;
-  singular: string;
-  group?: (entry: CatalogEntry, catalog: OrdemCatalog) => string | null;
-  meta?: (entry: CatalogEntry, catalog: OrdemCatalog) => string | null;
-  order?: (entry: CatalogEntry, catalog: OrdemCatalog) => number;
-}
-
-const KINDS: readonly KindSpec[] = [
-  {
-    kind: "origin",
-    path: "origens",
-    label: "Origens",
-    singular: "Origem",
-    group: (entry) => bookLabel(entry.source),
-  },
-  { kind: "class", path: "classes", label: "Classes", singular: "Classe" },
-  {
-    kind: "trail",
-    path: "trilhas",
-    label: "Trilhas",
-    singular: "Trilha",
-    group: trailGroup,
-    meta: trailGroup,
-  },
-  {
-    kind: "power",
-    path: "poderes",
-    label: "Poderes",
-    singular: "Poder",
-    group: powerGroup,
-    meta: powerGroup,
-  },
-  {
-    kind: "patente",
-    path: "patentes",
-    label: "Patentes",
-    singular: "Patente",
-    meta: (entry, catalog) => `${catalog.findPatente(entry.slug)?.minPrestige ?? 0} PP`,
-    order: (entry, catalog) => catalog.findPatente(entry.slug)?.order ?? 0,
-  },
-  {
-    kind: "weapon",
-    path: "armas",
-    label: "Armas",
-    singular: "Arma",
-    group: weaponGroup,
-    meta: (entry, catalog) => catalog.findWeapon(entry.slug)?.damage ?? null,
-  },
-  {
-    kind: "ritual",
-    path: "rituais",
-    label: "Rituais",
-    singular: "Ritual",
-    group: ritualGroup,
-    meta: (entry, catalog) => elementLabel(catalog.findRitual(entry.slug)?.element),
-    order: (entry, catalog) => catalog.findRitual(entry.slug)?.circle ?? 0,
-  },
-  {
-    kind: "upgrade",
-    path: "melhorias",
-    label: "Melhorias",
-    singular: "Melhoria",
-    group: upgradeGroup,
-    meta: (entry, catalog) => {
-      const upgrade = catalog.findUpgrade(entry.slug);
-      return upgrade?.type === "maldicao"
-        ? (elementLabel(upgrade.element) ?? "Varia")
-        : "Modificação";
-    },
-  },
-  {
-    kind: "condition",
-    path: "condicoes",
-    label: "Condições",
-    singular: "Condição",
-    meta: (entry, catalog) => conditionGroupLabel(catalog.findCondition(entry.slug)?.group ?? ""),
-  },
-  { kind: "rules", path: "regras", label: "Regras", singular: "Regra" },
-];
-
-const DEFAULT_KIND = KINDS[0] as KindSpec;
+const SEARCH = "q";
+const COST = "custo";
 
 function sortEntries(entries: CatalogEntry[], kind: KindSpec, catalog: OrdemCatalog) {
   const order = kind.order;
@@ -115,82 +44,241 @@ function sortEntries(entries: CatalogEntry[], kind: KindSpec, catalog: OrdemCata
   );
 }
 
-interface CatalogIndexProps {
-  kind: KindSpec;
-  entries: CatalogEntry[];
-  catalog: OrdemCatalog;
-  selectedKey: string | null;
+function withParam(params: URLSearchParams, key: string, value: string | null) {
+  const next = new URLSearchParams(params);
+  if (value) {
+    next.set(key, value);
+  } else {
+    next.delete(key);
+  }
+  return next;
 }
 
-function CatalogIndex({ kind, entries, catalog, selectedKey }: CatalogIndexProps) {
-  const [group, setGroup] = useState<string | null>(null);
-  const groupOf = (entry: CatalogEntry) => kind.group?.(entry, catalog) ?? null;
-  const groups = [...new Set(entries.flatMap((entry) => groupOf(entry) ?? []))].toSorted((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  );
-  const visible = group ? entries.filter((entry) => groupOf(entry) === group) : entries;
+function costName(cost: CostChoice | null) {
+  if (cost?.kind === "none") {
+    return "Sem custo";
+  }
+  return cost?.kind === "max" ? `Até ${cost.max} PE` : null;
+}
 
+function chosenLabels(facets: readonly CatalogFacet[], selection: Selection) {
+  return facets.flatMap((facet) => (selection[facet.key] ?? []).map(facet.labelOf));
+}
+
+function Snippet({ pieces }: { pieces: Piece[] }) {
   return (
-    <>
-      {groups.length > 1 && (
-        <div className={styles.catalogGroups} role="group" aria-label={`Filtrar ${kind.label}`}>
-          {[null, ...groups].map((option) => (
-            <button
-              key={option ?? ""}
-              type="button"
-              className={styles.catalogGroup}
-              aria-pressed={option === group}
-              onClick={() => setGroup(option)}
+    <span className={styles.catalogSnippet}>
+      {pieces.map((piece, index) =>
+        piece.hit ? <mark key={index}>{piece.text}</mark> : piece.text,
+      )}
+    </span>
+  );
+}
+
+function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: OrdemCatalog) {
+  const [params, setParams] = useSearchParams();
+  const ofKind = useMemo(
+    () =>
+      sortEntries(
+        entries.filter((entry) => entry.kind === kind.kind),
+        kind,
+        catalog,
+      ),
+    [entries, kind, catalog],
+  );
+  const facets = useMemo(() => kind.facets?.(catalog) ?? [], [kind, catalog]);
+  const known = useMemo(
+    () => Object.fromEntries(facets.map((facet) => [facet.key, facetValues(ofKind, facet)])),
+    [facets, ofKind],
+  );
+  const [query, setQueryText] = useState(() => params.get(SEARCH) ?? "");
+  const textsOf = (entry: CatalogEntry) => kind.texts?.(entry, catalog) ?? [];
+  const selection = readSelection(params, known);
+  const cost = kind.cost ? parseCostChoice(params.get(COST)) : null;
+  const found = searchBy(ofKind, query, [(entry) => entry.name, textsOf]).filter(
+    (entry) => !cost || matchesCost(costOf(entry, catalog), cost),
+  );
+  const visible = found.filter((entry) => passesFacets(entry, facets, selection));
+  const groups: FilterGroup[] = facets.map((facet) => {
+    const counts = optionCounts(found, facets, selection, facet);
+    return {
+      facet,
+      options: (known[facet.key] ?? []).map((value) => ({
+        value,
+        label: facet.labelOf(value),
+        count: counts.get(value) ?? 0,
+      })),
+    };
+  });
+  const costLabel = costName(cost);
+  const chosen = [...chosenLabels(facets, selection), ...(costLabel ? [costLabel] : [])];
+  const terms = searchTerms(query);
+  const update = (next: URLSearchParams) => setParams(next, { replace: true, flushSync: true });
+  const filterKeys = [...facets.map((facet) => facet.key), COST];
+  const suffix = params.toString() ? `?${params.toString()}` : "";
+
+  return {
+    ofKind,
+    visible,
+    groups,
+    selection,
+    cost,
+    query,
+    chosen,
+    suffix,
+    activeFilters: activeCount(selection) + (costLabel ? 1 : 0),
+    snippetFor: (entry: CatalogEntry) => {
+      const missing = terms.filter((term) => findTerm(entry.name, term) < 0);
+      return missing.length > 0 ? snippetOf(textsOf(entry), missing) : null;
+    },
+    setQuery: (value: string) => {
+      setQueryText(value);
+      update(withParam(params, SEARCH, value.trim() ? value : null));
+    },
+    toggle: (key: string, value: string) => update(withToggled(params, key, value)),
+    setCost: (choice: CostChoice) => update(withParam(params, COST, costParam(choice))),
+    clearFilters: () => update(withoutFilters(params, filterKeys)),
+    clearAll: () => {
+      setQueryText("");
+      update(withoutFilters(params, [...filterKeys, SEARCH]));
+    },
+  };
+}
+
+interface CatalogBrowserProps {
+  kind: KindSpec;
+  slug: string | undefined;
+  entries: CatalogEntry[];
+  catalog: OrdemCatalog;
+}
+
+function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
+  const browse = useCatalogBrowse(kind, entries, catalog);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const hasFilters = browse.groups.length > 0 || browse.cost !== null;
+  const selected = slug ? browse.ofKind.find((entry) => entry.slug === slug) : browse.visible[0];
+  const countLine = [
+    plural(browse.visible.length, kind.singular.toLowerCase(), kind.label.toLowerCase()),
+    ...browse.chosen,
+  ].join(" · ");
+  const filters = (
+    <CatalogFilters
+      groups={browse.groups}
+      selection={browse.selection}
+      cost={browse.cost}
+      active={browse.activeFilters > 0}
+      onToggle={browse.toggle}
+      onCost={browse.setCost}
+      onClear={browse.clearFilters}
+    />
+  );
+
+  const results = (
+    <div className={styles.catalogResults}>
+      <div className={styles.catalogResultsHead}>
+        <div className={styles.catalogSearchRow}>
+          <SearchField
+            className={styles.catalogSearch}
+            label={`Procurar em ${kind.label.toLowerCase()}`}
+            placeholder="Nome ou o que faz…"
+            value={browse.query}
+            onChange={browse.setQuery}
+          />
+          {hasFilters && (
+            <Button
+              tone="outline"
+              className={styles.catalogFiltersButton}
+              onClick={() => setFiltersOpen(true)}
             >
-              <span>{option ?? "Todos"}</span>
-              <span className={styles.catalogGroupCount}>
-                {option === null
-                  ? entries.length
-                  : entries.filter((entry) => groupOf(entry) === option).length}
-              </span>
-            </button>
-          ))}
+              <IconAdjustmentsHorizontal aria-hidden="true" />
+              {browse.activeFilters > 0 ? `Filtros · ${browse.activeFilters}` : "Filtros"}
+            </Button>
+          )}
+        </div>
+        <p className={styles.catalogResultCount} aria-live="polite">
+          {countLine}
+        </p>
+      </div>
+      {browse.visible.length > 0 ? (
+        <IndexList
+          label={kind.label}
+          items={browse.visible}
+          getKey={(entry) => entry.slug}
+          getName={(entry) => entry.name}
+          getDetail={(entry) => {
+            const snippet = browse.snippetFor(entry);
+            return (
+              <>
+                <EntryLine
+                  line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }}
+                  className={styles.catalogResultLine}
+                />
+                {snippet && <Snippet pieces={snippet} />}
+              </>
+            );
+          }}
+          getHref={(entry) => `/catalogo/${kind.path}/${entry.slug}${browse.suffix}`}
+          selectedKey={selected?.slug ?? null}
+        />
+      ) : (
+        <div className={styles.catalogNothing}>
+          <p>{browse.activeFilters > 0 ? "Nada com esses filtros." : "Nada com essa busca."}</p>
+          <TextButton onClick={browse.clearAll}>
+            <IconX aria-hidden="true" />
+            Limpar
+          </TextButton>
         </div>
       )}
-      <IndexList
-        paper
-        label={kind.label}
-        items={visible}
-        getKey={(entry) => entry.slug}
-        getName={(entry) => entry.name}
-        getMeta={kind.meta && !group ? (entry) => kind.meta?.(entry, catalog) ?? null : undefined}
-        getHref={(entry) => `/catalogo/${kind.path}/${entry.slug}`}
-        selectedKey={selectedKey}
-      />
-    </>
+    </div>
+  );
+
+  return (
+    <div className={styles.catalogFrame}>
+      <div className={styles.catalogBrowse} data-filters={hasFilters || undefined}>
+        {hasFilters && <div className={styles.catalogFilterColumn}>{filters}</div>}
+        <SplitView
+          open={Boolean(slug)}
+          back={{ to: `/catalogo/${kind.path}${browse.suffix}`, label: kind.label }}
+          list={results}
+          detail={
+            selected ? (
+              <Reading
+                key={selected.slug}
+                entry={selected}
+                kind={kind}
+                catalog={catalog}
+                entries={entries}
+              />
+            ) : (
+              slug && <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
+            )
+          }
+        />
+      </div>
+      {hasFilters && (
+        <Dialog open={filtersOpen} onOpenChange={setFiltersOpen} title="Filtros" side>
+          {filters}
+          <DialogActions>
+            <Button tone="ink" onClick={() => setFiltersOpen(false)}>
+              Ver {plural(browse.visible.length, "resultado", "resultados")}
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+    </div>
   );
 }
 
 export function CatalogPage() {
-  const { kindPath = "origens", slug } = useParams();
+  const { kindPath, slug } = useParams();
   const entries = useCatalogEntries();
   const { catalog } = useOrdemCatalog();
-  const kind = KINDS.find((entry) => entry.path === kindPath) ?? DEFAULT_KIND;
-  const all = entries.data ?? [];
-  const ofKind = sortEntries(
-    all.filter((entry) => entry.kind === kind.kind),
-    kind,
-    catalog,
-  );
-  const selected = slug ? ofKind.find((entry) => entry.slug === slug) : ofKind[0];
+  const kind = kindOf(kindPath);
 
   return (
     <>
       <PageHeader title="Catálogo">
-        <PageTabs
-          label="Partes do catálogo"
-          tabs={KINDS.map((entry) => ({
-            to: `/catalogo/${entry.path}`,
-            label: entry.label,
-            current: entry.kind === kind.kind,
-            count: entries.data?.filter((item) => item.kind === entry.kind).length,
-          }))}
-        />
+        <KindPicker kind={kind} entries={entries.data} />
       </PageHeader>
       {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
@@ -199,25 +287,12 @@ export function CatalogPage() {
         </Notice>
       )}
       {entries.data && (
-        <SplitView
-          open={Boolean(slug)}
-          back={{ to: `/catalogo/${kind.path}`, label: kind.label }}
-          list={
-            <CatalogIndex
-              key={kind.kind}
-              kind={kind}
-              entries={ofKind}
-              catalog={catalog}
-              selectedKey={selected?.slug ?? null}
-            />
-          }
-          detail={
-            selected ? (
-              <Reading entry={selected} kindLabel={kind.singular} catalog={catalog} entries={all} />
-            ) : (
-              <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
-            )
-          }
+        <CatalogBrowser
+          key={kind.kind}
+          kind={kind}
+          slug={slug}
+          entries={entries.data}
+          catalog={catalog}
         />
       )}
     </>

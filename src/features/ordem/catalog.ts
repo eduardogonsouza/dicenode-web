@@ -4,12 +4,17 @@ import { ATTRIBUTE_KEYS } from "./skills";
 import type {
   CatalogEntry,
   ClassDef,
+  ClassStep,
+  ConditionDef,
   NexRow,
   OrdemCatalog,
   OriginDef,
   PatenteDef,
   PowerDef,
+  RitualDef,
   TrailDef,
+  UpgradeDef,
+  WeaponDef,
 } from "@/types/ordem";
 
 const words = z.string().catch("");
@@ -34,27 +39,44 @@ const vital = z.object({
 
 const ability = z.object({ name: words, description: prose, rules: wordList, stage: count });
 
+const nexStep = z
+  .object({ habilidades: wordList, nex_percentual: count })
+  .transform(({ habilidades, nex_percentual }) => ({ nex: nex_percentual, gains: habilidades }));
+
 const originData = z.object({ description: prose, grants: list(grant, Number.POSITIVE_INFINITY) });
 
-const classData = z.object({
-  tagline: words,
-  paragraphs: wordList,
-  progression: z.enum(["nex", "stage", "none"]).catch("none"),
-  pv: vital,
-  pe: vital,
-  san: vital,
-  pd: vital.nullable().catch(null),
-  skills: z
-    .object({
-      trained: wordList,
-      choices: list(z.object({ from: wordList, count }), Number.POSITIVE_INFINITY),
-      freeBase: count,
-      freeUsesIntellect: flag(false),
-    })
-    .catch({ trained: [], choices: [], freeBase: 0, freeUsesIntellect: false }),
-  proficiencies: wordList,
-  abilities: list(ability, Number.POSITIVE_INFINITY),
-});
+export const leadWord = (name: string) =>
+  name.trim().split(/\s+/)[0]?.toLocaleLowerCase("pt-BR") ?? "";
+
+const unlockNex = (steps: ClassStep[], name: string) =>
+  steps.find((step) => step.gains.some((gain) => leadWord(gain) === leadWord(name)))?.nex ?? 0;
+
+const classData = z
+  .object({
+    tagline: words,
+    paragraphs: wordList,
+    progression: z.enum(["nex", "stage", "none"]).catch("none"),
+    pv: vital,
+    pe: vital,
+    san: vital,
+    pd: vital.nullable().catch(null),
+    skills: z
+      .object({
+        trained: wordList,
+        choices: list(z.object({ from: wordList, count }), Number.POSITIVE_INFINITY),
+        freeBase: count,
+        freeUsesIntellect: flag(false),
+      })
+      .catch({ trained: [], choices: [], freeBase: 0, freeUsesIntellect: false }),
+    proficiencies: wordList,
+    abilities: list(ability, Number.POSITIVE_INFINITY),
+    nexTable: list(nexStep, Number.POSITIVE_INFINITY),
+  })
+  .transform(({ nexTable, abilities, ...klass }) => ({
+    ...klass,
+    abilities: abilities.map((entry) => ({ ...entry, nex: unlockNex(nexTable, entry.name) })),
+    steps: nexTable.sort((a, b) => a.nex - b.nex),
+  }));
 
 const powerData = z.object({
   classId: optionalId,
@@ -80,6 +102,40 @@ const patenteData = z.object({
 });
 
 const nexData = z.object({ nex: count, level: count, effortLimit: count });
+
+const weaponData = z.object({
+  proficiency: words,
+  grip: words,
+  purpose: words,
+  category: count,
+  damage: words,
+  critical: words,
+  range: words,
+  damageType: words,
+  slots: count,
+  note: words,
+});
+
+const upgradeData = z.object({
+  type: z.enum(["modificacao", "maldicao"]).catch("modificacao"),
+  target: z.enum(["arma", "municao", "protecao", "acessorio"]).catch("arma"),
+  element: words,
+  description: prose,
+});
+
+const conditionData = z.object({ group: words, description: prose });
+
+const ritualData = z.object({
+  circle: count,
+  element: words,
+  execution: words,
+  range: words,
+  target: words,
+  duration: words,
+  resistance: words,
+  description: prose,
+  upgrades: wordList,
+});
 
 function definitions<T extends z.ZodType<object>>(entries: CatalogEntry[], kind: string, data: T) {
   return entries.flatMap((entry) => {
@@ -107,12 +163,26 @@ export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {
     (a, b) => a.order - b.order,
   );
   const nexLevels: NexRow[] = definitions(entries, "nex", nexData).sort((a, b) => a.nex - b.nex);
+  const weapons: WeaponDef[] = definitions(entries, "weapon", weaponData);
+  const upgrades: UpgradeDef[] = definitions(entries, "upgrade", upgradeData).sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR"),
+  );
+  const conditions: ConditionDef[] = definitions(entries, "condition", conditionData).sort((a, b) =>
+    a.name.localeCompare(b.name, "pt-BR"),
+  );
+  const rituals: RitualDef[] = definitions(entries, "ritual", ritualData).sort(
+    (a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"),
+  );
 
   const originIndex = index(origins);
   const classIndex = index(classes);
   const powerIndex = index(powers);
   const trailIndex = index(trails);
   const patenteIndex = index(patentes);
+  const weaponIndex = index(weapons);
+  const ritualIndex = index(rituals);
+  const upgradeIndex = index(upgrades);
+  const conditionIndex = index(conditions);
 
   return {
     origins,
@@ -120,6 +190,10 @@ export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {
     powers,
     trails,
     patentes,
+    weapons,
+    rituals,
+    upgrades,
+    conditions,
     nexLevels,
     powerIds: new Set(powerIndex.keys()),
     itemIds: new Set<string>(),
@@ -128,6 +202,10 @@ export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {
     findPower: (id) => (id ? (powerIndex.get(id) ?? null) : null),
     findTrail: (id) => (id ? (trailIndex.get(id) ?? null) : null),
     findPatente: (id) => (id ? (patenteIndex.get(id) ?? null) : null),
+    findWeapon: (id) => (id ? (weaponIndex.get(id) ?? null) : null),
+    findRitual: (id) => (id ? (ritualIndex.get(id) ?? null) : null),
+    findUpgrade: (id) => (id ? (upgradeIndex.get(id) ?? null) : null),
+    findCondition: (id) => (id ? (conditionIndex.get(id) ?? null) : null),
     trailsForClass: (classId) =>
       classId ? trails.filter((trail) => trail.classId === classId) : [],
   };
