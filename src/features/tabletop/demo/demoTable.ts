@@ -3,7 +3,7 @@ import { canvasTheme } from "@/features/tabletop/stage/canvasTheme";
 import type { Point, TabletopDocument } from "@/types/tabletop";
 
 export const DEMO_MANSION_SCENE_ID = "scene-mansao";
-export const DEMO_SELECTED_TOKEN_ID = "token-agatha";
+export const DEMO_SELECTED_TOKEN_ID = "token-marina";
 
 const AGENT_COLOR = canvasTheme.chalk;
 const ENEMY_COLOR = canvasTheme.waxRed;
@@ -44,11 +44,11 @@ const mansionScene = {
   ...blankScene(DEMO_MANSION_SCENE_ID, "Mansão, térreo"),
   tokens: [
     {
-      ...agent(DEMO_SELECTED_TOKEN_ID, "Agatha", 430, 360, [24, 30]),
+      ...agent(DEMO_SELECTED_TOKEN_ID, "Marina", 430, 360, [24, 30]),
       pe: { current: 6, max: 12 },
       san: { current: 16, max: 24 },
     },
-    { ...agent("token-thiago", "Thiago", 560, 560, [22, 40]), pe: { current: 9, max: 9 } },
+    { ...agent("token-otavio", "Otávio", 560, 560, [22, 40]), pe: { current: 9, max: 9 } },
     { ...agent("token-luiza", "Luíza", 330, 680, [28, 28]), conditions: ["Abalada"] },
     {
       ...agent("token-zumbi", "Zumbi de Sangue", 850, 720, [35, 100]),
@@ -165,9 +165,9 @@ export function createDemoDocument(): TabletopDocument {
       round: 3,
       currentTurnIndex: 0,
       combatants: [
-        { id: "init-agatha", tokenId: DEMO_SELECTED_TOKEN_ID, name: "Agatha", score: 18 },
+        { id: "init-marina", tokenId: DEMO_SELECTED_TOKEN_ID, name: "Marina", score: 18 },
         { id: "init-zumbi", tokenId: "token-zumbi", name: "Zumbi de Sangue", score: 15 },
-        { id: "init-thiago", tokenId: "token-thiago", name: "Thiago", score: 12 },
+        { id: "init-otavio", tokenId: "token-otavio", name: "Otávio", score: 12 },
         { id: "init-cultista", name: "Cultista", score: 9, hp: { current: 0, max: 12 } },
         { id: "init-luiza", tokenId: "token-luiza", name: "Luíza", score: 7 },
       ],

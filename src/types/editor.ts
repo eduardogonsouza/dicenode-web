@@ -87,6 +87,7 @@ export interface CloudControls {
 export interface TokenSheet {
   id: string;
   name: string;
+  loadImage?: () => Promise<string | null>;
 }
 
 export interface TokenOwner {

@@ -27,8 +27,13 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   const resultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const open = anchor !== null;
-  const bodies = useIconSet(open);
-  const icons = useMemo(() => (bodies ? stampIcons(bodies.keys()) : []), [bodies]);
+  const tabler = useIconSet("tabler", open);
+  const game = useIconSet("game", open);
+  const ready = tabler !== null && game !== null;
+  const icons = useMemo(
+    () => (tabler && game ? stampIcons([...tabler.keys(), ...game.keys()]) : []),
+    [tabler, game],
+  );
   const results = searchStamps(icons, query);
 
   const close = () => {
@@ -94,8 +99,8 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
               bottom: window.innerHeight - anchor.top + RESULTS_GAP,
             }}
           >
-            {!bodies && <p className={styles.toolOptionsHint}>Abrindo os ícones…</p>}
-            {bodies && results.length === 0 && (
+            {!ready && <p className={styles.toolOptionsHint}>Abrindo os ícones…</p>}
+            {ready && results.length === 0 && (
               <p className={styles.toolOptionsHint}>Nenhum ícone com esse nome.</p>
             )}
             <div className={styles.toolOptionsStampGrid}>
