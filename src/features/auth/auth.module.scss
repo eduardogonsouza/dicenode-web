@@ -16,6 +16,18 @@
   font: 400 14px/1.55 var(--font-type);
 }
 
+.formsFine {
+  margin: 0;
+  font: 400 12px/1.55 var(--font-type);
+  color: var(--color-ink-soft);
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 .formsRow {
   display: flex;
   flex-wrap: wrap;
@@ -86,6 +98,10 @@
   width: min(100%, 460px);
   color: var(--color-ink);
   box-shadow: var(--shadow-card);
+
+  &[data-wide] {
+    width: min(100%, 760px);
+  }
 }
 
 .authSheetHeader,
@@ -110,6 +126,10 @@
   margin: 14px 0 0;
   font: 800 22px/1.2 var(--font-sans);
   letter-spacing: -0.01em;
+
+  &:first-child {
+    margin-top: 0;
+  }
 }
 
 .authSheetBody {

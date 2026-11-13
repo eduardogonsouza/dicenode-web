@@ -22,6 +22,14 @@ import { RouteFallback } from "./RouteFallback";
 
 const WIDE = { wide: true };
 
+function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage" | "CreditsPage") {
+  return {
+    path,
+    HydrateFallback: () => <RouteFallback label="Abrindo…" />,
+    lazy: async () => ({ Component: (await import("@/features/legal/LegalPages"))[page] }),
+  };
+}
+
 export const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
@@ -50,6 +58,10 @@ export const router = createBrowserRouter([
           return { Component: page.GuestPlayersPage };
         },
       },
+      legalRoute("/sobre", "AboutPage"),
+      legalRoute("/termos", "TermsPage"),
+      legalRoute("/privacidade", "PrivacyPage"),
+      legalRoute("/creditos", "CreditsPage"),
       {
         element: <RequireRemote />,
         children: [

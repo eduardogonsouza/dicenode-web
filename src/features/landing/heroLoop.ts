@@ -1,6 +1,6 @@
 import type { FogStroke, Point, TabletopScene } from "@/types/tabletop";
 
-export const HERO_WALKER_ID = "token-thiago";
+export const HERO_WALKER_ID = "token-otavio";
 export const HERO_STEP_MS = 1_100;
 
 const ROUTE: readonly Point[] = [

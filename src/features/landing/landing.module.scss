@@ -177,25 +177,6 @@
   border-left: 1px solid var(--color-ink);
 }
 
-.landingPageFooter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 36px 32px 48px;
-  border-top: 1px solid var(--color-desk-line);
-
-  p {
-    margin: 0;
-    max-width: 64ch;
-    font: 400 12px/1.6 var(--font-type);
-    color: var(--color-manila-muted);
-  }
-}
-
 @media (max-height: 860px) and (min-width: 1101px) {
   .landingPageHero {
     padding-top: 80px;

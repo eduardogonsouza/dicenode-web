@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { IconChevronsDown } from "@tabler/icons-react";
 import { buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { readFromState, returnPathAfterSignIn } from "@/features/auth/returnPath";
+import { SiteFooter } from "@/features/legal/SiteFooter";
 import { createDemoDocument, DEMO_MANSION_SCENE_ID } from "@/features/tabletop/demo/demoTable";
 import { findScene } from "@/features/tabletop/model/document";
 import { EntryPanel } from "./EntryPanel";
@@ -33,6 +34,10 @@ export function LandingPage() {
   const location = useLocation();
   const returnTo = returnPathAfterSignIn(readFromState(location.state));
   const { scene, initiative } = useDemoTable();
+
+  useEffect(() => {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "nearest" });
+  }, [location.hash]);
 
   return (
     <div className={styles.landingPagePage}>
@@ -76,13 +81,7 @@ export function LandingPage() {
         <OrdemSection scene={scene} initiative={initiative} />
         <ClosingSection />
       </main>
-      <footer className={styles.landingPageFooter}>
-        <Logo />
-        <p>
-          Ordem Paranormal é uma marca de Cellbit e da Jambô Editora. O DiceNode é independente e
-          não tem relação com elas.
-        </p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

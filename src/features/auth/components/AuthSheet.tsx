@@ -8,17 +8,21 @@ import { PageTitle } from "@/components/PageTitle";
 interface AuthSheetProps {
   title: string;
   children: ReactNode;
+  wide?: boolean;
+  brand?: boolean;
 }
 
-export function AuthSheet({ title, children }: AuthSheetProps) {
+export function AuthSheet({ title, children, wide = false, brand = true }: AuthSheetProps) {
   return (
     <main className={styles.authSheetDesk}>
       <PageTitle title={title} />
-      <article className={styles.authSheetSheet}>
+      <article className={styles.authSheetSheet} data-wide={wide || undefined}>
         <header className={styles.authSheetHeader}>
-          <Link to="/" className={styles.authSheetBrand} aria-label="DiceNode, página inicial">
-            <Logo tone="paper" />
-          </Link>
+          {brand && (
+            <Link to="/" className={styles.authSheetBrand} aria-label="DiceNode, página inicial">
+              <Logo tone="paper" />
+            </Link>
+          )}
           <h1 className={styles.authSheetTitle}>{title}</h1>
         </header>
         <Perforation />

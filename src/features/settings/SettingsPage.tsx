@@ -1,9 +1,12 @@
+import { IconDevices, IconLogin, IconUserX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
+import { textButtonClass } from "@/components/TextButton";
 import { TextField } from "@/components/TextField";
+import { CONTACT_EMAIL, LEGAL_LINKS } from "@/features/legal/links";
 import { signOut } from "@/features/auth/api";
 import { FormMessage } from "@/features/auth/components/FormMessage";
 import { NewPasswordFields } from "@/features/auth/components/NewPasswordFields";
@@ -49,6 +52,7 @@ function ReauthenticateButton() {
   };
   return (
     <Button tone="outline" onClick={() => void reauthenticate()}>
+      <IconLogin aria-hidden="true" />
       Entrar de novo
     </Button>
   );
@@ -156,6 +160,7 @@ function SessionsBlock() {
         Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta.
       </p>
       <Button tone="outline" onClick={() => setConfirming(true)}>
+        <IconDevices aria-hidden="true" />
         Sair de todos os aparelhos
       </Button>
       <ConfirmDialog
@@ -212,6 +217,7 @@ function DeleteAccountBlock() {
         </FormMessage>
       )}
       <Button type="submit" tone="outline">
+        <IconUserX aria-hidden="true" />
         Excluir minha conta
       </Button>
       <ConfirmDialog
@@ -243,6 +249,20 @@ export function SettingsPage() {
         </SettingsSection>
         <SettingsSection title="Excluir a conta">
           <DeleteAccountBlock />
+        </SettingsSection>
+        <SettingsSection title="Termos e créditos">
+          <nav className={sheet.sheetInlineActions} aria-label="Termos e créditos">
+            {LEGAL_LINKS.map(({ to, label }) => (
+              <Link key={to} to={to} className={textButtonClass()}>
+                {label}
+              </Link>
+            ))}
+            {CONTACT_EMAIL && (
+              <a href={`mailto:${CONTACT_EMAIL}`} className={textButtonClass()}>
+                Entre em contato
+              </a>
+            )}
+          </nav>
         </SettingsSection>
       </div>
     </div>

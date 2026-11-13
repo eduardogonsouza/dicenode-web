@@ -156,7 +156,8 @@ export function OrdemSection({ scene, initiative }: OrdemSectionProps) {
         ao lado do mapa, com a rodada e quem está fora de combate.
       </p>
       <p className={styles.landingSectionsText}>
-        A mesa continua servindo para qualquer outro sistema.
+        A mesa já serve para qualquer outro sistema, e vêm aí fichas prontas de outros jogos e a
+        criação do seu próprio sistema.
       </p>
     </Section>
   );
