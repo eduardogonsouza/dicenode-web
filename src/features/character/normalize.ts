@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { readAttacks } from "@/features/bestiary/attacks";
-import { skills } from "@/features/ordem/skills";
+import { MAX_ATTACKS } from "@/features/bestiary/attacks";
+import { ATTRIBUTE_KEYS, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
 import {
   asObject,
@@ -9,6 +9,7 @@ import {
   list,
   looseInteger,
   looseNumber,
+  optionalText,
   requiredText,
   text,
   withDefaults,
@@ -28,11 +29,83 @@ const KNOWN_SKILLS = new Set(skills.map((skill) => skill.key));
 
 const attribute = looseInteger(1, MIN_ATTRIBUTE, MAX_ATTRIBUTE);
 const vital = looseInteger(0, 0, 9_999);
+const vitalBonus = looseInteger(0, -999, 999);
 const funds = looseInteger(0, 0, 999_999);
 
+const imageOf = (imageAssetId: string | null) => (imageAssetId ? { imageAssetId } : {});
+
 const contentRef = z
-  .object({ id: requiredText(80), label: text("", 160) })
-  .transform(({ id, label }) => ({ id, label: label || id }));
+  .object({
+    id: requiredText(80),
+    label: text("", 160),
+    description: freeText(4_000),
+    imageAssetId: optionalText,
+  })
+  .transform(({ id, label, description, imageAssetId }) => ({
+    id,
+    label: label || id,
+    ...(description ? { description } : {}),
+    ...imageOf(imageAssetId),
+  }));
+
+const omitEmpty = <T extends Record<string, unknown>>(entry: T) =>
+  Object.fromEntries(
+    Object.entries(entry).filter(([, value]) => value !== "" && value !== 0 && value !== null),
+  ) as Partial<T>;
+
+const ritualRef = z
+  .object({
+    id: requiredText(80),
+    label: text("", 160),
+    description: freeText(4_000),
+    circle: looseInteger(0, 0, 4),
+    execution: text("", 60),
+    range: text("", 60),
+    area: text("", 80),
+    target: text("", 80),
+    duration: text("", 60),
+    resistance: text("", 80),
+    dice: text("", 40),
+    diceDiscente: text("", 40),
+    diceTrue: text("", 40),
+    imageAssetId: optionalText,
+  })
+  .transform(({ id, label, imageAssetId, ...details }) => ({
+    id,
+    label: label || id,
+    ...omitEmpty(details),
+    ...imageOf(imageAssetId),
+  }));
+
+const sheetAttack = z
+  .object({
+    id: optionalText,
+    name: text("", 120),
+    bonus: looseInteger(0, -99, 99),
+    damage: text("", 120),
+    notes: freeText(2_000),
+    critical: looseInteger(20, 2, 20),
+    multiplier: looseInteger(2, 1, 10),
+    damageType: text("", 40),
+    range: text("", 40),
+    skill: text("", 30),
+    damageAttribute: z.enum(ATTRIBUTE_KEYS).optional().catch(undefined),
+    extraDamage: text("", 60),
+    imageAssetId: optionalText,
+  })
+  .transform(({ id, imageAssetId, ...attack }) => ({
+    ...attack,
+    id: id ?? createId("atk"),
+    ...imageOf(imageAssetId),
+  }));
+
+const itemUpgrade = z.object({
+  id: optionalText,
+  name: requiredText(80),
+  description: freeText(2_000),
+});
+
+const resistance = z.object({ type: requiredText(40), value: looseInteger(0, 0, 999) });
 
 const skillPoints = z.object({
   trained: looseInteger(0, 0, 15),
@@ -59,16 +132,23 @@ const inventorySource = z
   ])
   .catch({ kind: "free" });
 
-const inventoryItem = z.object({
-  uid: text("", 60).transform((value) => value || createId("item")),
-  source: inventorySource,
-  name: requiredText(),
-  slots: looseNumber(0, 0, 999),
-  quantity: looseInteger(1, 1, 9_999),
-  category: text("", 60),
-  notes: freeText(2_000),
-  equipped: flag(false),
-});
+const inventoryItem = z
+  .object({
+    uid: text("", 60).transform((value) => value || createId("item")),
+    source: inventorySource,
+    name: requiredText(),
+    slots: looseNumber(0, 0, 999),
+    quantity: looseInteger(1, 1, 9_999),
+    category: text("", 60),
+    notes: freeText(2_000),
+    equipped: flag(false),
+    kind: z.enum(["geral", "arma", "protecao", "municao", "amaldicoado"]).catch("geral"),
+    defense: looseInteger(0, 0, 99),
+    element: text("", 30),
+    upgrades: list(itemUpgrade, 20),
+    imageAssetId: optionalText,
+  })
+  .transform(({ imageAssetId, ...item }) => ({ ...item, ...imageOf(imageAssetId) }));
 
 const characterData = z.object({
   identity: withDefaults(
@@ -88,21 +168,39 @@ const characterData = z.object({
   trail: contentRef.nullable().catch(null),
   progression: withDefaults(z.object({ nex: looseInteger(MIN_NEX, MIN_NEX, MAX_NEX) })),
   skills: characterSkills,
+  skillAttributes: z
+    .record(z.string(), z.unknown())
+    .catch({})
+    .transform(
+      (entries) =>
+        Object.fromEntries(
+          Object.entries(entries).filter(
+            ([key, value]) =>
+              KNOWN_SKILLS.has(key) && (ATTRIBUTE_KEYS as readonly unknown[]).includes(value),
+          ),
+        ) as Partial<Record<string, (typeof ATTRIBUTE_KEYS)[number]>>,
+    ),
+  conditions: list(requiredText(80), 40),
+  proficiencies: list(requiredText(40), 10),
   vitals: withDefaults(z.object({ pv: vital, pe: vital, san: vital, pd: vital })),
+  vitalBonus: withDefaults(
+    z.object({ pv: vitalBonus, pe: vitalBonus, san: vitalBonus, pd: vitalBonus }),
+  ),
+  tempVitals: withDefaults(z.object({ pv: vital, pe: vital, san: vital, pd: vital })),
   resource: z.enum(["pe-san", "pd"]).catch("pe-san"),
   powers: list(contentRef, MAX_CONTENT_REFS),
-  rituals: list(contentRef, MAX_CONTENT_REFS),
+  rituals: list(ritualRef, MAX_CONTENT_REFS),
+  defenses: withDefaults(z.object({ resistances: list(resistance, 30) })),
+  tokenAssetId: optionalText,
   inventory: withDefaults(
     z.object({
       credit: funds,
       prestige: funds,
+      rank: optionalText,
       items: list(inventoryItem, MAX_INVENTORY_ITEMS),
     }),
   ),
-  attacks: z
-    .unknown()
-    .optional()
-    .transform((attacks) => readAttacks({ attacks })),
+  attacks: list(sheetAttack, MAX_ATTACKS),
   unknownRefs: list(requiredText(80), MAX_CONTENT_REFS),
 });
 
@@ -114,6 +212,7 @@ export const wizardProgressSchema = z.object({
     classId: z.string().nullable().catch(null),
     choices: z.record(z.string(), z.array(z.string())).catch({}),
     identity: characterData.shape.identity,
+    imageAssetId: z.string().nullable().catch(null),
   }),
   step: z.number().int().min(0).max(4).catch(0),
   campaignId: z.string().catch(""),

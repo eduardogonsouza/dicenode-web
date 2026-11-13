@@ -1,12 +1,27 @@
 import { parseDiceExpression, formatExpression } from "@/features/dice/dice";
+import { PROFICIENCY_OPTIONS } from "@/features/catalog/details";
 import { MAX_NEX, MIN_NEX } from "@/features/character/normalize";
 import { classVitals, patenteForPrestige, TRAINED_BONUS } from "@/features/ordem/rules";
-import { attributes, skills } from "@/features/ordem/skills";
+import { attributes, elements, skills } from "@/features/ordem/skills";
+import { createId } from "@/lib/id";
 import { clamp } from "@/lib/schema";
 import type { CreatureAttack } from "@/types/bestiary";
-import type { CharacterData, CharacterVitals } from "@/types/character";
+import type {
+  CharacterData,
+  CharacterVitals,
+  ContentRef,
+  InventoryItem,
+  SheetAttack,
+} from "@/types/character";
 import type { RollRequest } from "@/types/dice";
-import type { AttributeKey, OrdemCatalog, PatenteDef, SkillSpec } from "@/types/ordem";
+import type {
+  AttributeKey,
+  OrdemCatalog,
+  PatenteDef,
+  PowerDef,
+  SkillSpec,
+  WeaponDef,
+} from "@/types/ordem";
 
 export type VitalKey = keyof CharacterVitals;
 
@@ -20,20 +35,33 @@ export const VITALS: readonly { key: VitalKey; label: string; name: string }[] =
 export const TRAINING_LEVELS = [0, TRAINED_BONUS, TRAINED_BONUS * 2, TRAINED_BONUS * 3] as const;
 
 const MAX_VITAL = 9_999;
-const BASE_DEFENSE = 10;
 
 export function shownVitals(data: CharacterData): VitalKey[] {
   return data.resource === "pd" ? ["pv", "pd"] : ["pv", "pe", "san"];
 }
 
+const MAX_BONUS = 999;
+const NO_VITALS: CharacterVitals = { pv: 0, pe: 0, san: 0, pd: 0 };
+
 export function maxVitals(data: CharacterData, catalog: OrdemCatalog): CharacterVitals | null {
   const klass = catalog.findClass(data.klass?.id);
-  if (!klass) {
+  const bonus = data.vitalBonus;
+  if (!klass && Object.values(bonus).every((value) => value === 0)) {
     return null;
   }
-  const totals = classVitals(klass, data.attributes, data.progression.nex, catalog.nexLevels);
-  return { pv: totals.pv, pe: totals.pe, san: totals.san, pd: totals.pd ?? 0 };
+  const totals = klass
+    ? classVitals(klass, data.attributes, data.progression.nex, catalog.nexLevels)
+    : NO_VITALS;
+  return {
+    pv: Math.max(0, totals.pv + bonus.pv),
+    pe: Math.max(0, totals.pe + bonus.pe),
+    san: Math.max(0, totals.san + bonus.san),
+    pd: Math.max(0, (totals.pd ?? 0) + bonus.pd),
+  };
 }
+
+const clampVital = (value: number, max: number | null) =>
+  clamp(Math.round(value), 0, max ?? MAX_VITAL);
 
 export function adjustVital(
   data: CharacterData,
@@ -41,16 +69,92 @@ export function adjustVital(
   delta: number,
   max: number | null,
 ): CharacterData {
-  const next = clamp(data.vitals[key] + delta, 0, max ?? MAX_VITAL);
-  return next === data.vitals[key] ? data : { ...data, vitals: { ...data.vitals, [key]: next } };
+  const temp = data.tempVitals[key];
+  const absorbed = delta < 0 ? Math.min(temp, -delta) : 0;
+  const next = clampVital(data.vitals[key] + delta + absorbed, max);
+  if (absorbed === 0 && next === data.vitals[key]) {
+    return data;
+  }
+  return {
+    ...data,
+    vitals: { ...data.vitals, [key]: next },
+    tempVitals: { ...data.tempVitals, [key]: temp - absorbed },
+  };
 }
 
-export function setAttribute(data: CharacterData, key: AttributeKey, value: number): CharacterData {
-  return { ...data, attributes: { ...data.attributes, [key]: clamp(Math.round(value), 0, 10) } };
+export function setVital(
+  data: CharacterData,
+  key: VitalKey,
+  value: number,
+  max: number | null,
+): CharacterData {
+  return adjustVital(data, key, clampVital(value, max) - data.vitals[key], max);
 }
 
-export function setNex(data: CharacterData, nex: number): CharacterData {
-  return { ...data, progression: { nex: clamp(Math.round(nex), MIN_NEX, MAX_NEX) } };
+export function setVitalMax(
+  data: CharacterData,
+  key: VitalKey,
+  next: number,
+  max: number | null,
+): CharacterData {
+  const bonus = clamp(data.vitalBonus[key] + next - (max ?? 0), -MAX_BONUS, MAX_BONUS);
+  const current = Math.min(data.vitals[key], Math.max(0, next));
+  return {
+    ...data,
+    vitalBonus: { ...data.vitalBonus, [key]: bonus },
+    vitals: { ...data.vitals, [key]: current },
+  };
+}
+
+export function setTempVital(data: CharacterData, key: VitalKey, value: number): CharacterData {
+  return {
+    ...data,
+    tempVitals: { ...data.tempVitals, [key]: clamp(Math.round(value), 0, MAX_VITAL) },
+  };
+}
+
+export function hasTempVitals(data: CharacterData): boolean {
+  return Object.values(data.tempVitals).some((value) => value > 0);
+}
+
+export function clearTempVitals(data: CharacterData): CharacterData {
+  return { ...data, tempVitals: NO_VITALS };
+}
+
+function followMaximums(
+  before: CharacterData,
+  after: CharacterData,
+  catalog: OrdemCatalog,
+): CharacterData {
+  const was = maxVitals(before, catalog);
+  const now = maxVitals(after, catalog);
+  if (!was || !now) {
+    return after;
+  }
+  const follow = (key: VitalKey) => clamp(after.vitals[key] + now[key] - was[key], 0, now[key]);
+  return {
+    ...after,
+    vitals: { pv: follow("pv"), pe: follow("pe"), san: follow("san"), pd: follow("pd") },
+  };
+}
+
+export function setAttribute(
+  data: CharacterData,
+  key: AttributeKey,
+  value: number,
+  catalog: OrdemCatalog,
+): CharacterData {
+  const next = clamp(Math.round(value), 0, 10);
+  return followMaximums(
+    data,
+    { ...data, attributes: { ...data.attributes, [key]: next } },
+    catalog,
+  );
+}
+
+export function setNex(data: CharacterData, nex: number, catalog: OrdemCatalog): CharacterData {
+  const next = clamp(Math.round(nex), MIN_NEX, MAX_NEX);
+  return followMaximums(data, { ...data, progression: { nex: next } }, catalog);
 }
 
 export function setTraining(data: CharacterData, skill: string, trained: number): CharacterData {
@@ -77,43 +181,213 @@ export function attributeOf(skill: SkillSpec): AttributeKey {
   return attributes.find((entry) => entry.short === skill.attribute)?.key ?? "agi";
 }
 
+export function skillAttribute(data: CharacterData, skill: SkillSpec): AttributeKey {
+  return data.skillAttributes[skill.key] ?? attributeOf(skill);
+}
+
+export function setSkillAttribute(
+  data: CharacterData,
+  skill: SkillSpec,
+  attribute: AttributeKey,
+): CharacterData {
+  const rest = Object.fromEntries(
+    Object.entries(data.skillAttributes).filter(([key]) => key !== skill.key),
+  );
+  return {
+    ...data,
+    skillAttributes: attribute === attributeOf(skill) ? rest : { ...rest, [skill.key]: attribute },
+  };
+}
+
 export function skillBonus(data: CharacterData, skill: SkillSpec): number {
   const entry = data.skills[skill.key];
   return entry ? entry.trained + entry.other : 0;
 }
 
-export function skillTest(data: CharacterData, skill: SkillSpec): RollRequest {
-  const dice = data.attributes[attributeOf(skill)];
+export function skillTest(
+  data: CharacterData,
+  skill: SkillSpec,
+  attribute: AttributeKey = skillAttribute(data, skill),
+): RollRequest {
+  const dice = data.attributes[attribute];
+  const borrowed = attribute !== attributeOf(skill);
+  const short = attributes.find((entry) => entry.key === attribute)?.short ?? attribute;
   return {
     sides: 20,
     count: dice > 0 ? dice : 2,
     modifier: skillBonus(data, skill),
     mode: dice > 0 ? "keep-highest" : "keep-lowest",
-    label: skill.label,
+    label: borrowed ? `${skill.label} com ${short}` : skill.label,
   };
+}
+
+export const ATTACK_SKILLS = ["luta", "pontaria"] as const;
+
+const DEFAULT_THREAT = 20;
+const DEFAULT_MULTIPLIER = 2;
+
+export function readCritical(text: string): { critical: number; multiplier: number } {
+  const threat = /^(\d{1,2})/.exec(text.trim());
+  const multiplier = /x\s*(\d)/i.exec(text);
+  return {
+    critical: threat ? Number(threat[1]) : DEFAULT_THREAT,
+    multiplier: multiplier ? Number(multiplier[1]) : DEFAULT_MULTIPLIER,
+  };
+}
+
+export function criticalText(attack: SheetAttack): string {
+  const threat = attack.critical ?? DEFAULT_THREAT;
+  const multiplier = attack.multiplier ?? DEFAULT_MULTIPLIER;
+  return `${threat < DEFAULT_THREAT ? `${threat}/` : ""}x${multiplier}`;
 }
 
 export function attackTest(attack: CreatureAttack): RollRequest {
   return { sides: 20, count: 1, modifier: attack.bonus, mode: "keep-highest", label: attack.name };
 }
 
-export function damageRoll(attack: CreatureAttack): RollRequest | null {
+export function sheetAttackTest(data: CharacterData, attack: SheetAttack): RollRequest {
+  const skill = skills.find((entry) => entry.key === attack.skill);
+  if (!skill) {
+    return attackTest(attack);
+  }
+  const test = skillTest(data, skill);
+  return {
+    ...test,
+    modifier: (test.modifier ?? 0) + attack.bonus,
+    label: `${attack.name} · ${skill.label}`,
+  };
+}
+
+export function damageRoll(
+  attack: SheetAttack,
+  attributeValues?: Record<AttributeKey, number>,
+): RollRequest | null {
   const expression = parseDiceExpression(attack.damage);
+  if (!expression) {
+    return null;
+  }
+  const bonus =
+    attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
+  const total = { ...expression, modifier: expression.modifier + bonus };
+  return { ...total, mode: "sum", label: `${attack.name} · ${formatExpression(total)}` };
+}
+
+export function extraDamageRoll(attack: SheetAttack): RollRequest | null {
+  const expression = parseDiceExpression(attack.extraDamage ?? "");
   return expression
-    ? { ...expression, mode: "sum", label: `${attack.name} · ${formatExpression(expression)}` }
+    ? {
+        ...expression,
+        mode: "sum",
+        label: `${attack.name} · extra ${formatExpression(expression)}`,
+      }
     : null;
 }
 
-export function defense(data: CharacterData): number {
-  return BASE_DEFENSE + data.attributes.agi;
+export const ITEM_CATEGORIES = ["I", "II", "III", "IV"] as const;
+
+export function itemsByCategory(data: CharacterData): Record<string, number> {
+  return Object.fromEntries(
+    ITEM_CATEGORIES.map((label, index) => [
+      label,
+      data.inventory.items
+        .filter((item) => item.category === String(index + 1) || item.category === label)
+        .reduce((total, item) => total + item.quantity, 0),
+    ]),
+  );
 }
 
 export function patente(data: CharacterData, catalog: OrdemCatalog): PatenteDef | null {
-  return patenteForPrestige(catalog.patentes, data.inventory.prestige);
+  return (
+    catalog.patentes.find((rank) => rank.id === data.inventory.rank) ??
+    patenteForPrestige(catalog.patentes, data.inventory.prestige)
+  );
 }
 
 export function trainedSkills(data: CharacterData): SkillSpec[] {
   return skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0);
+}
+
+export function attackFromWeapon(weapon: WeaponDef): SheetAttack {
+  const melee = weapon.purpose === "corpo-a-corpo";
+  return {
+    id: createId("atk"),
+    name: weapon.name,
+    bonus: 0,
+    damage: weapon.damage,
+    notes: weapon.note,
+    ...readCritical(weapon.critical),
+    damageType: weapon.damageType,
+    range: weapon.range,
+    skill: melee ? "luta" : "pontaria",
+    ...(melee ? { damageAttribute: "for" as const } : {}),
+  };
+}
+
+export function weaponItem(weapon: WeaponDef): InventoryItem {
+  return {
+    uid: createId("item"),
+    source: { kind: "catalog", id: weapon.id },
+    name: weapon.name,
+    slots: weapon.slots,
+    quantity: 1,
+    category: String(weapon.category),
+    notes: "",
+    equipped: true,
+    kind: "arma",
+  };
+}
+
+export function ritualElement(ritual: ContentRef, catalog: OrdemCatalog): string | null {
+  const known = catalog.findRitual(ritual.id);
+  if (known) {
+    return known.element;
+  }
+  const prefix = ritual.id.split(":")[0] ?? "";
+  return elements.some((entry) => entry.value === prefix) ? prefix : null;
+}
+
+export const RITUAL_CIRCLE_NEX: Record<number, number> = { 1: 0, 2: 25, 3: 55, 4: 85 };
+
+export function isGeneralPower(power: PowerDef): boolean {
+  return power.kind !== "origem" && (power.classId === null || power.classId === "todas");
+}
+
+export function powerChoices(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {
+  const owned = new Set(data.powers.map((power) => power.id));
+  return catalog.powers.filter(
+    (power) =>
+      (power.repeatable || !owned.has(power.id)) &&
+      (isGeneralPower(power) || (power.kind !== "origem" && power.classId === data.klass?.id)),
+  );
+}
+
+export function originPowers(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {
+  return (
+    catalog
+      .findOrigin(data.origin?.id)
+      ?.grants.flatMap((grant) =>
+        grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
+      ) ?? []
+  );
+}
+
+const TAUGHT_PROFICIENCY = /profici[eê]ncia com ([^.,;]+)/i;
+
+function taughtBy(power: PowerDef | null): string[] {
+  const taught = power?.description.match(TAUGHT_PROFICIENCY)?.[1]?.trim().toLowerCase();
+  return PROFICIENCY_OPTIONS.filter((option) => option.label.toLowerCase() === taught).map(
+    (option) => option.value,
+  );
+}
+
+export function proficienciesOf(data: CharacterData, catalog: OrdemCatalog): string[] {
+  const fromClass = catalog.findClass(data.klass?.id)?.proficiencies ?? [];
+  const fromPowers = data.powers.flatMap((ref) => taughtBy(catalog.findPower(ref.id)));
+  return [...new Set([...fromClass, ...fromPowers, ...data.proficiencies])];
+}
+
+export function isProficient(data: CharacterData, catalog: OrdemCatalog, weapon: WeaponDef) {
+  return proficienciesOf(data, catalog).includes(weapon.proficiency);
 }
 
 export function inventoryLoad(data: CharacterData): number {

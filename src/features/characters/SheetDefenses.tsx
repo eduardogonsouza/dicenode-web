@@ -1,4 +1,4 @@
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconX, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
@@ -107,7 +107,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
               <li key={`${entry.type}-${index}`} data-written>
                 <b>{entry.type}</b> {entry.value}
                 <IconButton
-                  label={`Tirar resistência a ${entry.type}`}
+                  label={`Remover resistência a ${entry.type}`}
                   onClick={() => setWritten(written.filter((_, at) => at !== index))}
                 >
                   <IconX aria-hidden="true" />

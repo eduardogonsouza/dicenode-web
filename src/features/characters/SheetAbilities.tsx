@@ -1,21 +1,35 @@
+import { IconCheck, IconRoute } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { TextButton } from "@/components/TextButton";
 import { createId } from "@/lib/id";
 import type { CharacterData, ContentRef } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
-import { CreateDialog, type CreateVariant } from "./CreateDialog";
+import { CreateDialog, type CreatedValues, type CreateVariant } from "./CreateDialog";
 import { EntryCard } from "./EntryCard";
 import { progression, trailNex, type Gain } from "./progression";
-import { AddBar, Card, useAdding } from "./SheetCards";
+import {
+  AddBar,
+  Card,
+  removeWithUndo,
+  useAdding,
+  type EntryLens,
+  type SheetUpdate,
+} from "./SheetCards";
+import { IMAGE_FIELD, imageOf } from "./sheetForms";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
 
 interface AbilitiesProps {
   data: CharacterData;
   catalog: OrdemCatalog;
-  onChange: (data: CharacterData) => void;
+  onChange: SheetUpdate;
 }
+
+const POWERS: EntryLens<ContentRef> = {
+  read: (data) => data.powers,
+  write: (data, powers) => ({ ...data, powers }),
+};
 
 const POWER_VARIANTS: CreateVariant[] = [
   {
@@ -24,9 +38,28 @@ const POWER_VARIANTS: CreateVariant[] = [
     fields: [
       { name: "name", label: "Nome", required: true },
       { name: "description", label: "O que o poder faz", long: true },
+      IMAGE_FIELD,
     ],
   },
 ];
+
+function toPower(values: CreatedValues, id = createId("poder"), bookText = ""): ContentRef {
+  const description = values.description ?? "";
+  return {
+    id,
+    label: values.name ?? "",
+    ...(description && description !== bookText ? { description } : {}),
+    ...imageOf(values),
+  };
+}
+
+function fromPower(power: ContentRef, bookText: string): CreatedValues {
+  return {
+    name: power.label,
+    description: power.description ?? bookText,
+    imageAssetId: power.imageAssetId ?? "",
+  };
+}
 
 function stepLabel(gain: Gain) {
   if (gain.nex === null) {
@@ -50,10 +83,12 @@ function byStep(gains: Gain[]) {
 function GainRow({
   gain,
   onChoose,
+  onEdit,
   onRemove,
 }: {
   gain: Gain;
   onChoose: (what: "trilha" | "poder") => void;
+  onEdit: (index: number) => void;
   onRemove: (index: number) => void;
 }) {
   const { choose, powerIndex } = gain;
@@ -62,6 +97,7 @@ function GainRow({
       <EntryCard
         kind={gain.kind}
         name={gain.name}
+        imageAssetId={gain.imageAssetId}
         pending={Boolean(choose)}
         quick={
           choose && (
@@ -70,21 +106,13 @@ function GainRow({
               aria-label={`Escolher ${choose} do NEX ${gain.nex}%`}
               onClick={() => onChoose(choose)}
             >
+              <IconCheck aria-hidden="true" />
               Escolher {choose}
             </Button>
           )
         }
-        actions={
-          powerIndex !== undefined && (
-            <Button
-              tone="outline"
-              aria-label={`Tirar ${gain.name}`}
-              onClick={() => onRemove(powerIndex)}
-            >
-              Tirar
-            </Button>
-          )
-        }
+        onEdit={powerIndex === undefined ? undefined : () => onEdit(powerIndex)}
+        onRemove={powerIndex === undefined ? undefined : () => onRemove(powerIndex)}
       >
         {choose ? null : gain.detail || "Sem descrição."}
       </EntryCard>
@@ -95,6 +123,9 @@ function GainRow({
 export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
   const adding = useAdding();
   const [choosingTrail, setChoosingTrail] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null);
+  const edited = editing === null ? undefined : data.powers[editing];
+  const editedBookText = catalog.findPower(edited?.id)?.description ?? "";
   const klass = catalog.findClass(data.klass?.id);
   const trail = catalog.findTrail(data.trail?.id);
   const opensTrail = trailNex(catalog, klass?.id);
@@ -116,7 +147,10 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
           {trail ? (
             <>
               Trilha <b>{trail.name}</b>
-              <TextButton onClick={() => setChoosingTrail(true)}>Trocar trilha</TextButton>
+              <TextButton onClick={() => setChoosingTrail(true)}>
+                <IconRoute aria-hidden="true" />
+                Trocar trilha
+              </TextButton>
             </>
           ) : data.progression.nex < opensTrail ? (
             <Locked>A trilha abre no NEX {opensTrail}%</Locked>
@@ -143,9 +177,8 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
                     key={gain.key}
                     gain={gain}
                     onChoose={choose}
-                    onRemove={(index) =>
-                      onChange({ ...data, powers: data.powers.filter((_, at) => at !== index) })
-                    }
+                    onEdit={setEditing}
+                    onRemove={(index) => removeWithUndo(onChange, POWERS, index, gain.name)}
                   />
                 ))}
               </ul>
@@ -168,11 +201,21 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
         {...adding.control("create")}
         title="Criar poder"
         variants={POWER_VARIANTS}
+        onCreate={(values) => addPower(toPower(values))}
+      />
+      <CreateDialog
+        open={edited !== undefined}
+        onOpenChange={(open) => !open && setEditing(null)}
+        title="Editar poder"
+        submitLabel="Salvar"
+        variants={POWER_VARIANTS}
+        values={edited && fromPower(edited, editedBookText)}
         onCreate={(values) =>
-          addPower({
-            id: createId("poder"),
-            label: values.name ?? "",
-            ...(values.description ? { description: values.description } : {}),
+          onChange({
+            ...data,
+            powers: data.powers.map((power, at) =>
+              at === editing ? toPower(values, power.id, editedBookText) : power,
+            ),
           })
         }
       />

@@ -1,14 +1,9 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { IconX } from "@tabler/icons-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { IconButton } from "@/components/IconButton";
-import { uploadImage, useAssetUrls } from "@/features/archive/queries";
-import {
-  IMAGE_ACCEPT,
-  ImageFileError,
-  TOKEN_IMAGE_SIZE,
-} from "@/features/tabletop/editor/imageFiles";
-import { describeError } from "@/lib/api/describeError";
+import { useAssetUrls } from "@/features/archive/queries";
+import { useImageUpload } from "./ImageField";
 import styles from "./characters.module.scss";
 
 type View = "retrato" | "token";
@@ -41,29 +36,11 @@ const initials = (name: string) =>
     .join("");
 
 function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }: ImageSlotProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { uploading, error, input, pick } = useImageUpload(onChange);
   const urls = useAssetUrls([assetId, fallbackId]);
   const own = urls.get(assetId ?? "");
   const url = own ?? urls.get(fallbackId ?? "");
   const action = own ? `Trocar ${noun}` : `Pôr ${noun}`;
-
-  const replace = async (file: File | undefined) => {
-    if (!file) {
-      return;
-    }
-    setUploading(true);
-    try {
-      const image = await uploadImage(file, TOKEN_IMAGE_SIZE);
-      onChange(image.assetId);
-      setError(null);
-    } catch (failure) {
-      setError(failure instanceof ImageFileError ? failure.message : describeError(failure));
-    } finally {
-      setUploading(false);
-    }
-  };
 
   return (
     <div className={styles.charactersPortraitSlot}>
@@ -77,13 +54,13 @@ function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }:
         disabled={locked || uploading}
         data-busy={uploading || undefined}
         data-initials={url ? undefined : initials(name) || "?"}
-        onClick={() => fileRef.current?.click()}
+        onClick={pick}
       >
         {url && <img src={url} alt="" />}
       </button>
       {assetId && !locked && (
         <IconButton
-          label={`Tirar ${noun}`}
+          label={`Remover ${noun}`}
           className={styles.charactersPortraitRemove}
           onClick={() => onChange(null)}
         >
@@ -93,16 +70,7 @@ function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }:
       <small className={styles.charactersPortraitNote}>
         {noun === "token" && !own ? "usa o retrato" : ""}
       </small>
-      <input
-        ref={fileRef}
-        type="file"
-        accept={IMAGE_ACCEPT}
-        hidden
-        onChange={(event) => {
-          void replace(event.currentTarget.files?.[0]);
-          event.currentTarget.value = "";
-        }}
-      />
+      {input}
       {error && (
         <p className={styles.charactersPortraitError} role="alert">
           {error}

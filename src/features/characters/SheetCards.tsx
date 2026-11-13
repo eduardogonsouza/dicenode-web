@@ -1,9 +1,9 @@
-import { IconBook, IconDice5, IconLock, IconPlus, IconBarbell } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { IconBook, IconLock, IconBarbell, IconDice5, IconPlus } from "@tabler/icons-react";
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Button } from "@/components/Button";
+import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
-import { Stepper } from "@/components/Stepper";
-import { proficiencyLabel } from "@/features/catalog/details";
+import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/features/character/normalize";
 import { attributes, skills } from "@/features/ordem/skills";
 import type { CharacterData } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -19,11 +19,45 @@ import {
   skillTest,
   TRAINING_LEVELS,
 } from "./sheet";
+import { AttributeStar } from "./AttributeStar";
 import styles from "./characters.module.scss";
+
+export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
 export interface CardProps {
   data: CharacterData;
-  onChange: (data: CharacterData) => void;
+  onChange: SheetUpdate;
+}
+
+export interface EntryLens<T> {
+  read: (data: CharacterData) => T[];
+  write: (data: CharacterData, entries: T[]) => CharacterData;
+}
+
+export function removeWithUndo<T>(
+  update: SheetUpdate,
+  lens: EntryLens<T>,
+  index: number,
+  name: string,
+) {
+  let removed: T | undefined;
+  update((current) => {
+    const entries = lens.read(current);
+    removed = entries[index];
+    return lens.write(
+      current,
+      entries.filter((_, at) => at !== index),
+    );
+  });
+  toastUndo(`${name} saiu da ficha.`, () =>
+    update((current) => {
+      if (removed === undefined) {
+        return current;
+      }
+      const entries = lens.read(current);
+      return lens.write(current, [...entries.slice(0, index), removed, ...entries.slice(index)]);
+    }),
+  );
 }
 
 export interface RollingProps extends CardProps {
@@ -98,44 +132,22 @@ export function AddBar({
 export function AttributesCard({ data, catalog, onChange }: CatalogProps) {
   return (
     <Card title="Atributos">
-      <div className={styles.charactersPentagon}>
-        <svg
-          className={styles.charactersPentagonLines}
-          viewBox="0 0 300 300"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <polygon points="150,50 250,150 250,250 50,250 50,150" />
-          <path d="M150 50 L150 150 M50 150 L150 150 M250 150 L150 150 M50 250 L150 150 M250 250 L150 150" />
-        </svg>
-        {attributes.map((attribute) => (
-          <div
-            key={attribute.key}
-            className={styles.charactersSheetAttribute}
-            style={{ gridArea: attribute.key }}
-          >
-            <span className={styles.charactersAttributeShort}>{attribute.short}</span>
-            <span className={styles.charactersAttributeValue}>
-              {data.attributes[attribute.key]}
-            </span>
-            <span className={styles.charactersAttributeName}>{attribute.label}</span>
-            <Stepper
-              label={attribute.label}
-              canLower={data.attributes[attribute.key] > 0}
-              onLower={() =>
-                onChange(
-                  setAttribute(data, attribute.key, data.attributes[attribute.key] - 1, catalog),
-                )
-              }
-              onRaise={() =>
-                onChange(
-                  setAttribute(data, attribute.key, data.attributes[attribute.key] + 1, catalog),
-                )
-              }
-            />
-          </div>
-        ))}
-      </div>
+      <AttributeStar
+        values={data.attributes}
+        controls={(key, label) => (
+          <NumberField
+            aria-label={label}
+            title={`${label}: toque para mudar`}
+            className={styles.charactersAttributeInput}
+            live
+            value={data.attributes[key]}
+            min={MIN_ATTRIBUTE}
+            max={MAX_ATTRIBUTE}
+            onFocus={(event) => event.currentTarget.select()}
+            onCommit={(value) => onChange(setAttribute(data, key, value, catalog))}
+          />
+        )}
+      />
     </Card>
   );
 }
@@ -271,22 +283,6 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
         </tbody>
       </table>
       {shown.length === 0 && <Empty>Nenhuma perícia treinada ainda.</Empty>}
-    </Card>
-  );
-}
-
-export function ProficienciesCard({ data, catalog }: CatalogProps) {
-  const klass = catalog.findClass(data.klass?.id);
-  if (!klass) {
-    return null;
-  }
-  return (
-    <Card title="Proficiências" meta="o que a classe sabe usar">
-      <ul className={styles.charactersTags}>
-        {klass.proficiencies.map((key) => (
-          <li key={key}>{proficiencyLabel(key)}</li>
-        ))}
-      </ul>
     </Card>
   );
 }

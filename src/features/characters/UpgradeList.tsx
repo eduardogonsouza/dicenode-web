@@ -1,4 +1,4 @@
-import { IconBook, IconPlus, IconX } from "@tabler/icons-react";
+import { IconBook, IconX, IconPlus } from "@tabler/icons-react";
 import { useState, type CSSProperties } from "react";
 import { Button } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
@@ -75,7 +75,7 @@ export function UpgradeList({ name, initial, targets, catalog }: UpgradeListProp
                   </div>
                 )}
                 <IconButton
-                  label={`Tirar ${upgrade.name || "melhoria"}`}
+                  label={`Remover ${upgrade.name || "melhoria"}`}
                   onClick={() => remove(index)}
                 >
                   <IconX aria-hidden="true" />

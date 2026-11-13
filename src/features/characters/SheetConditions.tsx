@@ -40,15 +40,14 @@ function Condition({
   onRemove?: () => void;
 }) {
   const known: ConditionDef | null = catalog.findCondition(id);
-  const remove = onRemove && (
-    <Button tone="outline" aria-label={`Tirar ${known?.name ?? id}`} onClick={onRemove}>
-      Tirar
-    </Button>
-  );
   return known ? (
-    <ConditionEntry condition={known} actions={remove ?? <small>{note}</small>} />
+    <ConditionEntry
+      condition={known}
+      actions={onRemove ? undefined : <small>{note}</small>}
+      onRemove={onRemove}
+    />
   ) : (
-    <EntryCard kind="condicao" name={id} summary={note} actions={remove} />
+    <EntryCard kind="condicao" name={id} summary={note} onRemove={onRemove} />
   );
 }
 

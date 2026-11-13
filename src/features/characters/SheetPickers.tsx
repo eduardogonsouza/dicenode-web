@@ -1,4 +1,13 @@
-import { IconLock } from "@tabler/icons-react";
+import {
+  IconBackpack,
+  IconCheck,
+  IconLock,
+  IconPentagram,
+  IconPlus,
+  IconRoute,
+  IconX,
+} from "@tabler/icons-react";
+import type { Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { TextButton } from "@/components/TextButton";
@@ -7,6 +16,7 @@ import {
   CIRCLE_COST,
   conditionGroupLabel,
   gripLabel,
+  parseRitualVersion,
   powerKindLabel,
   proficiencyLabel,
   purposeLabel,
@@ -42,6 +52,8 @@ interface EntrySlots {
   quick?: ReactNode;
   actions?: ReactNode;
   defaultOpen?: boolean;
+  onEdit?: () => void;
+  onRemove?: () => void;
 }
 
 export interface RitualView {
@@ -56,6 +68,7 @@ export interface RitualView {
   resistance?: string;
   description?: string;
   versions?: string[];
+  imageAssetId?: string;
 }
 
 const nameKey = <T extends { name: string }>(item: T) => item.name;
@@ -72,6 +85,34 @@ export function Locked({ children }: { children: ReactNode }) {
     <span className={styles.traitsLocked}>
       <IconLock aria-hidden="true" />
       {children}
+    </span>
+  );
+}
+
+interface PickButtonProps {
+  verb: string;
+  name: string;
+  icon: Icon;
+  blocked?: string | null;
+  onPick: () => void;
+}
+
+function PickButton({ verb, name, icon: PickIcon, blocked, onPick }: PickButtonProps) {
+  if (!blocked) {
+    return (
+      <Button tone="ink" aria-label={`${verb} ${name}`} onClick={onPick}>
+        <PickIcon aria-hidden="true" />
+        {verb}
+      </Button>
+    );
+  }
+  return (
+    <span className={styles.traitsBlocked}>
+      <Locked>{blocked}</Locked>
+      <Button tone="outline" aria-label={`${verb} ${name} mesmo assim`} onClick={onPick}>
+        <PickIcon aria-hidden="true" />
+        {verb} mesmo assim
+      </Button>
     </span>
   );
 }
@@ -112,25 +153,26 @@ export function ritualOf(ritual: RitualDef): RitualView {
   };
 }
 
-const VERSION = /^(Discente|Verdadeiro)\s*\(([^)]*)\)\s*:\s*([\s\S]*)$/;
-
 function RitualVersion({ text }: { text: string }) {
-  const match = VERSION.exec(text.trim());
-  if (!match) {
+  const version = parseRitualVersion(text);
+  if (!version) {
     return (
       <li className={styles.traitsVersion}>
         <p>{text}</p>
       </li>
     );
   }
-  const [, name = "", cost = "", effect = ""] = match;
+  const { name, cost, effect, requirement } = version;
   return (
     <li className={styles.traitsVersion} data-version={name.toLowerCase()}>
       <span className={styles.traitsVersionTag}>
         {name}
         <b>{cost}</b>
       </span>
-      <p>{effect.charAt(0).toUpperCase() + effect.slice(1)}</p>
+      <p>
+        {effect.charAt(0).toUpperCase() + effect.slice(1)}
+        {requirement && ` ${requirement}.`}
+      </p>
     </li>
   );
 }
@@ -144,7 +186,8 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
       kind="ritual"
       element={ritual.element}
       name={ritual.name}
-      summary={[circle, elementLabel(ritual.element)].filter(Boolean).join(" · ")}
+      imageAssetId={ritual.imageAssetId}
+      summary={circle ?? undefined}
       facts={[
         ["Execução", ritual.execution],
         ["Alcance", ritual.range],
@@ -220,6 +263,36 @@ export function ConditionEntry({ condition, ...slots }: { condition: ConditionDe
   );
 }
 
+function powerOwner(power: PowerDef, catalog: OrdemCatalog) {
+  if (power.kind === "origem") {
+    return "Poder de origem";
+  }
+  return `Poder de ${catalog.findClass(power.classId)?.name ?? "outra classe"}`;
+}
+
+const GENERAL_GROUP = "geral";
+const ORIGIN_GROUP = "origem";
+
+function powerGroup(power: PowerDef) {
+  if (power.kind === "origem") {
+    return ORIGIN_GROUP;
+  }
+  return isGeneralPower(power) ? GENERAL_GROUP : (power.classId ?? GENERAL_GROUP);
+}
+
+function powerGroups(catalog: OrdemCatalog, ownClassId: string | undefined) {
+  const [own, ...others] = [...catalog.classes]
+    .sort((a, b) => Number(b.id === ownClassId) - Number(a.id === ownClassId))
+    .map((entry) => ({ value: entry.id, label: `De ${entry.name}` }));
+  const used = new Set(catalog.powers.map(powerGroup));
+  return [
+    ...(own ? [own] : []),
+    { value: GENERAL_GROUP, label: "Gerais" },
+    ...others,
+    { value: ORIGIN_GROUP, label: "De origem" },
+  ].filter((option) => used.has(option.value));
+}
+
 function emptyCatalogHint(count: number, ready: string) {
   return count > 0
     ? ready
@@ -250,9 +323,7 @@ export function UpgradePicker({
         catalog.upgrades.length,
         "Cada modificação soma I na categoria do item, e modificações iguais não se acumulam. Maldições cobram um preço do elemento delas.",
       )}
-      items={catalog.upgrades.filter(
-        (upgrade) => targets.includes(upgrade.target) && !taken.has(upgrade.id),
-      )}
+      items={catalog.upgrades.filter((upgrade) => !taken.has(upgrade.id))}
       keys={[nameKey, (upgrade) => upgrade.description]}
       idOf={(upgrade) => upgrade.id}
       filter={{
@@ -267,9 +338,17 @@ export function UpgradePicker({
         <UpgradeEntry
           upgrade={upgrade}
           quick={
-            <Button tone="ink" aria-label={`Pôr ${upgrade.name}`} onClick={() => onPick(upgrade)}>
-              Pôr
-            </Button>
+            <PickButton
+              verb="Pôr"
+              name={upgrade.name}
+              icon={IconPlus}
+              blocked={
+                targets.includes(upgrade.target)
+                  ? null
+                  : `Feita para ${UPGRADE_TARGET[upgrade.target]}`
+              }
+              onPick={() => onPick(upgrade)}
+            />
           }
         />
       )}
@@ -306,13 +385,12 @@ export function ConditionPicker({
         <ConditionEntry
           condition={condition}
           quick={
-            <Button
-              tone="ink"
-              aria-label={`Pôr ${condition.name}`}
-              onClick={() => onPick(condition)}
-            >
-              Pôr
-            </Button>
+            <PickButton
+              verb="Pôr"
+              name={condition.name}
+              icon={IconPlus}
+              onPick={() => onPick(condition)}
+            />
           }
         />
       )}
@@ -351,14 +429,13 @@ export function WeaponPicker({
         <WeaponEntry
           weapon={weapon}
           quick={
-            <Button tone="ink" aria-label={`Pegar ${weapon.name}`} onClick={() => onPick(weapon)}>
-              Pegar
-            </Button>
-          }
-          actions={
-            !isProficient(data, catalog, weapon) && (
-              <Locked>Fora das proficiências da classe</Locked>
-            )
+            <PickButton
+              verb="Pegar"
+              name={weapon.name}
+              icon={IconBackpack}
+              blocked={isProficient(data, catalog, weapon) ? null : "Sem a proficiência"}
+              onPick={() => onPick(weapon)}
+            />
           }
         />
       )}
@@ -395,17 +472,13 @@ export function RitualPicker({
           <RitualEntry
             ritual={ritualOf(ritual)}
             quick={
-              nex >= opens ? (
-                <Button
-                  tone="ink"
-                  aria-label={`Aprender ${ritual.name}`}
-                  onClick={() => onPick(ritual)}
-                >
-                  Aprender
-                </Button>
-              ) : (
-                <Locked>NEX {opens}%</Locked>
-              )
+              <PickButton
+                verb="Aprender"
+                name={ritual.name}
+                icon={IconPentagram}
+                blocked={nex >= opens ? null : `Abre no NEX ${opens}%`}
+                onPick={() => onPick(ritual)}
+              />
             }
           />
         );
@@ -417,6 +490,8 @@ export function RitualPicker({
 export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: PickerProps<PowerDef>) {
   const klass = catalog.findClass(data.klass?.id);
   const free = powerSlots(klass, data.progression.nex) - chosenPowers(data, catalog).length;
+  const owned = new Set(data.powers.map((power) => power.id));
+  const allowed = new Set(powerChoices(data, catalog).map((power) => power.id));
   return (
     <CatalogDrawer
       open={open}
@@ -427,24 +502,25 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
           ? `Você tem ${plural(free, "escolha livre", "escolhas livres")} neste NEX. Confira o pré-requisito de cada poder.`
           : "Nenhuma escolha livre neste NEX. Pegue um poder só se o mestre deixar."
       }
-      items={powerChoices(data, catalog)}
+      items={catalog.powers.filter((power) => power.repeatable || !owned.has(power.id))}
       keys={[nameKey]}
       idOf={(power) => power.id}
       filter={{
         label: "Origem do poder",
-        of: (power) => (isGeneralPower(power) ? "geral" : "classe"),
-        options: [
-          { value: "classe", label: klass ? `De ${klass.name}` : "Da classe" },
-          { value: "geral", label: "Gerais" },
-        ],
+        of: powerGroup,
+        options: powerGroups(catalog, klass?.id),
       }}
       render={(power) => (
         <PowerEntry
           power={power}
           quick={
-            <Button tone="ink" aria-label={`Escolher ${power.name}`} onClick={() => onPick(power)}>
-              Escolher
-            </Button>
+            <PickButton
+              verb="Escolher"
+              name={power.name}
+              icon={IconCheck}
+              blocked={allowed.has(power.id) ? null : powerOwner(power, catalog)}
+              onPick={() => onPick(power)}
+            />
           }
         />
       )}
@@ -465,7 +541,9 @@ export function TrailPicker({
       onOpenChange={onOpenChange}
       title="Escolher trilha"
       hint="A trilha é a especialização da classe. Toque no nome para ver o que cada NEX dá."
-      items={catalog.trailsForClass(data.klass?.id)}
+      items={[...catalog.trails].sort(
+        (a, b) => Number(b.classId === data.klass?.id) - Number(a.classId === data.klass?.id),
+      )}
       keys={[nameKey]}
       idOf={(trail) => trail.id}
       render={(trail) => (
@@ -477,13 +555,17 @@ export function TrailPicker({
             trail.id === data.trail?.id ? (
               <Locked>Atual</Locked>
             ) : (
-              <Button
-                tone="ink"
-                aria-label={`Seguir esta trilha: ${trail.name}`}
-                onClick={() => onPick(trail)}
-              >
-                Seguir
-              </Button>
+              <PickButton
+                verb="Seguir"
+                name={`esta trilha: ${trail.name}`}
+                icon={IconRoute}
+                blocked={
+                  trail.classId === data.klass?.id
+                    ? null
+                    : `Trilha de ${catalog.findClass(trail.classId)?.name ?? "outra classe"}`
+                }
+                onPick={() => onPick(trail)}
+              />
             )
           }
         >
@@ -501,6 +583,7 @@ export function TrailPicker({
       footer={
         data.trail && (
           <TextButton tone="manila" onClick={() => onPick(null)}>
+            <IconX aria-hidden="true" />
             Deixar sem trilha
           </TextButton>
         )

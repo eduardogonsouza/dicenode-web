@@ -1,6 +1,5 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
-import { Button } from "@/components/Button";
 import { attributes, skills } from "@/features/ordem/skills";
 import type { CharacterData, SheetAttack } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -16,14 +15,27 @@ import {
   weaponItem,
 } from "./sheet";
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "./sheetForms";
-import { AddBar, Card, Empty, useAdding } from "./SheetCards";
+import {
+  AddBar,
+  Card,
+  Empty,
+  removeWithUndo,
+  useAdding,
+  type EntryLens,
+  type SheetUpdate,
+} from "./SheetCards";
 import { WeaponPicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
+
+const ATTACKS: EntryLens<SheetAttack> = {
+  read: (data) => data.attacks,
+  write: (data, attacks) => ({ ...data, attacks }),
+};
 
 interface AttacksProps {
   data: CharacterData;
   catalog: OrdemCatalog;
-  onChange: (data: CharacterData) => void;
+  onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
 }
 
@@ -43,24 +55,30 @@ function attackNote(attack: SheetAttack) {
 }
 
 function RollButton({
-  label,
+  caption,
+  subject,
   request,
   onRoll,
 }: {
-  label: string;
+  caption: string;
+  subject: string;
   request: RollRequest | null;
   onRoll: (request: RollRequest) => void;
 }) {
+  const value = request ? rollText(request) : "sem dano";
   return (
     <button
       type="button"
       className={styles.charactersRollCell}
-      aria-label={`${label}: ${request ? rollText(request) : "sem dano"}`}
+      aria-label={`${caption} ${value} de ${subject}`}
       disabled={!request}
       onClick={() => request && onRoll(request)}
     >
-      <IconDice5 aria-hidden="true" />
-      {request ? rollText(request) : "sem dano"}
+      <small>{caption}</small>{" "}
+      <span>
+        <IconDice5 aria-hidden="true" />
+        {value}
+      </span>
     </button>
   );
 }
@@ -95,22 +113,26 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
                 <EntryCard
                   kind="ataque"
                   name={attack.name}
+                  imageAssetId={attack.imageAssetId}
                   summary={attackNote(attack)}
                   quick={
                     <>
                       <RollButton
-                        label={`Testar ${attack.name}`}
+                        caption="Teste"
+                        subject={attack.name}
                         request={sheetAttackTest(data, attack)}
                         onRoll={onRoll}
                       />
                       <RollButton
-                        label={`Dano de ${attack.name}`}
+                        caption="Dano"
+                        subject={attack.name}
                         request={damageRoll(attack, data.attributes)}
                         onRoll={onRoll}
                       />
                       {extra && (
                         <RollButton
-                          label={`Dano extra de ${attack.name}`}
+                          caption="Extra"
+                          subject={attack.name}
                           request={extra}
                           onRoll={onRoll}
                         />
@@ -128,20 +150,8 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
                     ["Alcance", attack.range],
                     ["Extra", attack.extraDamage],
                   ]}
-                  actions={
-                    <>
-                      <Button tone="outline" onClick={() => setEditing(index)}>
-                        Editar
-                      </Button>
-                      <Button
-                        tone="outline"
-                        aria-label={`Tirar ${attack.name}`}
-                        onClick={() => setAttacks(data.attacks.filter((_, at) => at !== index))}
-                      >
-                        Tirar
-                      </Button>
-                    </>
-                  }
+                  onEdit={() => setEditing(index)}
+                  onRemove={() => removeWithUndo(onChange, ATTACKS, index, attack.name)}
                 >
                   {attack.notes}
                 </EntryCard>

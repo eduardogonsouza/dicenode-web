@@ -1,6 +1,8 @@
+import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { describeError } from "@/lib/api/describeError";
 import type { CharacterRecord } from "@/types/characters";
@@ -29,18 +31,16 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
-      <div className={styles.charactersSheetFoot}>
-        <Link to="/fichas" className={textButtonClass("manila")}>
-          ← Todas as fichas
+      <div className={styles.charactersSheetTools}>
+        <Link to="/fichas" className={buttonClass("plain")}>
+          <IconArrowLeft aria-hidden="true" />
+          <span className={styles.charactersToolsLong}>Todas as </span>fichas
         </Link>
         {!sheet.locked && (
-          <button
-            type="button"
-            className={textButtonClass("manila")}
-            onClick={() => setDeleting(true)}
-          >
-            Mandar para a lixeira
-          </button>
+          <Button onClick={() => setDeleting(true)}>
+            <IconTrash aria-hidden="true" />
+            <span className={styles.charactersToolsLong}>Para a </span>lixeira
+          </Button>
         )}
       </div>
 

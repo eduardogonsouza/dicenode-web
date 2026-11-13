@@ -9,6 +9,7 @@ export interface CharacterDraft {
   campaignId: string | null;
   playerName: string | null;
   system: string;
+  imageAssetId?: string | null;
   data: CharacterData;
 }
 

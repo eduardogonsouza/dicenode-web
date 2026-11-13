@@ -16,6 +16,13 @@ export const characterSchema = z.object({
   updatedAt: z.string(),
 });
 
+const tokenImage = z.object({ tokenAssetId: z.string().min(1) });
+
+export function tokenAssetOf(character: z.output<typeof characterSchema>): string | null {
+  const parsed = tokenImage.safeParse(character.data);
+  return parsed.success ? parsed.data.tokenAssetId : character.imageAssetId;
+}
+
 export const characterListSchema = z.object({ characters: z.array(characterSchema) });
 
 export const catalogEntrySchema = z.object({

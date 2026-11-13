@@ -1,22 +1,29 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
-import { Button } from "@/components/Button";
 import { parseDiceExpression } from "@/features/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
-import { CreateDialog } from "./CreateDialog";
+import { CreateDialog, type CreatedValues } from "./CreateDialog";
 import { EntryList } from "./EntryCard";
 import { ritualElement } from "./sheet";
-import { fromRitual, RITUAL_VARIANTS, toRitual } from "./sheetForms";
-import { AddBar, Card, Empty, useAdding } from "./SheetCards";
+import { CATALOG_RITUAL_VARIANTS, fromRitual, RITUAL_VARIANTS, toRitual } from "./sheetForms";
+import {
+  AddBar,
+  Card,
+  Empty,
+  removeWithUndo,
+  useAdding,
+  type EntryLens,
+  type SheetUpdate,
+} from "./SheetCards";
 import { RitualEntry, RitualPicker, ritualOf, type RitualView } from "./SheetPickers";
 import styles from "./characters.module.scss";
 
 interface RitualsProps {
   data: CharacterData;
   catalog: OrdemCatalog;
-  onChange: (data: CharacterData) => void;
+  onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
 }
 
@@ -26,11 +33,43 @@ const VERSIONS = [
   ["diceTrue", "Verdadeiro"],
 ] as const;
 
-function viewOf(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
-  const known = catalog.findRitual(ritual.id);
-  if (known) {
-    return ritualOf(known);
-  }
+const RITUALS: EntryLens<RitualRef> = {
+  read: (data) => data.rituals,
+  write: (data, rituals) => ({ ...data, rituals }),
+};
+
+const filled = <T extends object>(entry: T) =>
+  Object.fromEntries(
+    Object.entries(entry).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
+  ) as Partial<T>;
+
+function catalogRef(known: RitualDef, id: string): RitualRef {
+  const view = ritualOf(known);
+  return {
+    id,
+    label: view.name,
+    ...filled({
+      circle: view.circle ?? undefined,
+      execution: view.execution,
+      range: view.range,
+      target: view.target,
+      duration: view.duration,
+      resistance: view.resistance,
+      description: view.description,
+    }),
+  };
+}
+
+function overridesOf(saved: RitualRef, base: RitualRef): RitualRef {
+  const changed = Object.entries(saved).filter(
+    ([key, value]) => value !== base[key as keyof RitualRef],
+  );
+  return { ...Object.fromEntries(changed), id: base.id, label: saved.label };
+}
+
+function ownView(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
   return {
     name: ritual.label,
     element: ritualElement(ritual, catalog),
@@ -42,7 +81,14 @@ function viewOf(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
     duration: ritual.duration,
     resistance: ritual.resistance,
     description: ritual.description,
+    imageAssetId: ritual.imageAssetId,
   };
+}
+
+function viewOf(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
+  const known = catalog.findRitual(ritual.id);
+  const own = ownView(ritual, catalog);
+  return known ? { ...ritualOf(known), ...filled(own) } : own;
 }
 
 function DiceButtons({
@@ -56,25 +102,36 @@ function DiceButtons({
     const expression = parseDiceExpression(ritual[key] ?? "");
     return expression ? [{ key, label, expression }] : [];
   });
-  return versions.map(({ key, label, expression }) => (
-    <button
-      key={key}
-      type="button"
-      className={styles.charactersRollCell}
-      aria-label={`Rolar ${ritual.label}: ${ritual[key]}${label === "Normal" ? "" : ` ${label.toLowerCase()}`}`}
-      onClick={() => onRoll({ ...expression, mode: "sum", label: `${ritual.label} · ${label}` })}
-    >
-      <IconDice5 aria-hidden="true" />
-      {ritual[key]}
-      {label !== "Normal" && <small> {label.toLowerCase()}</small>}
-    </button>
-  ));
+  return versions.map(({ key, label, expression }) => {
+    const caption = versions.length === 1 ? "Dados" : label;
+    return (
+      <button
+        key={key}
+        type="button"
+        className={styles.charactersRollCell}
+        aria-label={`${caption} ${ritual[key]} de ${ritual.label}`}
+        onClick={() => onRoll({ ...expression, mode: "sum", label: `${ritual.label} · ${label}` })}
+      >
+        <small>{caption}</small>{" "}
+        <span>
+          <IconDice5 aria-hidden="true" />
+          {ritual[key]}
+        </span>
+      </button>
+    );
+  });
 }
 
 export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
   const edited = editing === null ? undefined : data.rituals[editing];
+  const editedKnown = catalog.findRitual(edited?.id);
+  const editedBase = edited && editedKnown ? catalogRef(editedKnown, edited.id) : undefined;
+  const save = (ritual: RitualRef, values: CreatedValues) => {
+    const saved = toRitual(values, ritual.id);
+    return editedBase ? overridesOf({ ...saved, id: ritual.id }, editedBase) : saved;
+  };
   const setRituals = (rituals: RitualRef[]) => onChange({ ...data, rituals });
   const learn = (ritual: RitualDef) => {
     setRituals([...data.rituals, { id: ritual.id, label: ritual.name }]);
@@ -88,33 +145,16 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
         <Empty>Nenhum ritual conhecido.</Empty>
       ) : (
         <EntryList label="Rituais conhecidos">
-          {data.rituals.map((ritual, index) => {
-            const known = catalog.findRitual(ritual.id);
-            return (
-              <li key={ritual.id}>
-                <RitualEntry
-                  ritual={viewOf(ritual, catalog)}
-                  quick={<DiceButtons ritual={ritual} onRoll={onRoll} />}
-                  actions={
-                    <>
-                      {!known && (
-                        <Button tone="outline" onClick={() => setEditing(index)}>
-                          Editar
-                        </Button>
-                      )}
-                      <Button
-                        tone="outline"
-                        aria-label={`Esquecer ${ritual.label}`}
-                        onClick={() => setRituals(data.rituals.filter((_, at) => at !== index))}
-                      >
-                        Esquecer
-                      </Button>
-                    </>
-                  }
-                />
-              </li>
-            );
-          })}
+          {data.rituals.map((ritual, index) => (
+            <li key={ritual.id}>
+              <RitualEntry
+                ritual={viewOf(ritual, catalog)}
+                quick={<DiceButtons ritual={ritual} onRoll={onRoll} />}
+                onEdit={() => setEditing(index)}
+                onRemove={() => removeWithUndo(onChange, RITUALS, index, ritual.label)}
+              />
+            </li>
+          ))}
         </EntryList>
       )}
       <RitualPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={learn} />
@@ -129,13 +169,11 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
         onOpenChange={(open) => !open && setEditing(null)}
         title="Editar ritual"
         submitLabel="Salvar"
-        variants={RITUAL_VARIANTS}
-        values={edited && fromRitual(edited, ritualElement(edited, catalog))}
+        variants={editedBase ? CATALOG_RITUAL_VARIANTS : RITUAL_VARIANTS}
+        values={edited && fromRitual({ ...editedBase, ...edited }, ritualElement(edited, catalog))}
         onCreate={(values) =>
           setRituals(
-            data.rituals.map((ritual, at) =>
-              at === editing ? toRitual(values, ritual.id) : ritual,
-            ),
+            data.rituals.map((ritual, at) => (at === editing ? save(ritual, values) : ritual)),
           )
         }
       />

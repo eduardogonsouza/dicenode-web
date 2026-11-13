@@ -1,11 +1,10 @@
-import { IconInfoCircle } from "@tabler/icons-react";
+import { IconMilitaryRank, IconTool } from "@tabler/icons-react";
 import { useState, type CSSProperties } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/IconButton";
+import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { categoryLabel, creditLabel } from "@/features/catalog/details";
-import { elementLabel } from "@/features/ordem/skills";
 import type { CharacterData, InventoryItem, ItemKind } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget, WeaponDef } from "@/types/ordem";
 import { CreateDialog, VARIANT_KEY } from "./CreateDialog";
@@ -19,14 +18,27 @@ import {
   weaponItem,
 } from "./sheet";
 import { fromItem, ITEM_VARIANTS, toItem, weaponAttack } from "./sheetForms";
-import { AddBar, Card, Empty, useAdding } from "./SheetCards";
+import {
+  AddBar,
+  Card,
+  Empty,
+  removeWithUndo,
+  useAdding,
+  type EntryLens,
+  type SheetUpdate,
+} from "./SheetCards";
 import { UpgradePicker, WeaponPicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
+
+const ITEMS: EntryLens<InventoryItem> = {
+  read: (data) => data.inventory.items,
+  write: (data, items) => ({ ...data, inventory: { ...data.inventory, items } }),
+};
 
 interface InventoryProps {
   data: CharacterData;
   catalog: OrdemCatalog;
-  onChange: (data: CharacterData) => void;
+  onChange: SheetUpdate;
 }
 
 const UPGRADE_TARGETS: Record<ItemKind, UpgradeTarget[]> = {
@@ -36,6 +48,8 @@ const UPGRADE_TARGETS: Record<ItemKind, UpgradeTarget[]> = {
   municao: ["municao"],
   amaldicoado: ["arma", "protecao", "acessorio"],
 };
+
+const AUTO_RANK = "auto";
 
 const wears = (item: InventoryItem) => item.kind === "protecao" || (item.upgrades?.length ?? 0) > 0;
 
@@ -103,8 +117,8 @@ function RankDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Patente e limites" wide>
       <p className={styles.charactersHint}>
-        A patente vem do prestígio e decide quanto crédito você pede e quantos itens de cada
-        categoria pode levar numa missão.
+        A patente decide quanto crédito você pede e quantos itens de cada categoria pode levar numa
+        missão. Ela sai do prestígio, mas o mestre pode dar outra.
       </p>
       <div className={styles.charactersRankGrid}>
         <label className={styles.charactersRankField}>
@@ -117,10 +131,6 @@ function RankDialog({
             onCommit={(prestige) => set({ prestige })}
           />
         </label>
-        <p className={styles.charactersRankField}>
-          <span>Patente</span>
-          <b>{rank?.name ?? "—"}</b>
-        </p>
         <label className={styles.charactersRankField}>
           <span>Crédito</span>
           <NumberField
@@ -135,6 +145,23 @@ function RankDialog({
           <span>Limite de crédito</span>
           <b>{rank ? creditLabel(rank.creditLimit) : "—"}</b>
         </p>
+      </div>
+      <div className={styles.charactersRankPick}>
+        <span>Patente</span>
+        <Choice
+          label="Patente"
+          value={inventory.rank ?? AUTO_RANK}
+          options={[
+            { value: AUTO_RANK, label: "Pelo prestígio" },
+            ...catalog.patentes.map((entry) => ({ value: entry.id, label: entry.name })),
+          ]}
+          onChange={(value) => set({ rank: value === AUTO_RANK ? null : value })}
+        />
+        <small>
+          {inventory.rank
+            ? `Escolhida à mão: ${rank?.name ?? "—"}.`
+            : `Pelo prestígio: ${rank?.name ?? "—"}.`}
+        </small>
       </div>
       <CategoryLimits data={data} catalog={catalog} />
     </Dialog>
@@ -181,9 +208,10 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
     <Card title="Inventário" meta={inventory.items.length || undefined}>
       <div className={styles.charactersAddRow}>
         <AddBar catalogLabel="Item do catálogo" createLabel="Criar item" onAdd={adding.start} />
-        <IconButton label="Patente e limites" onClick={() => setRankOpen(true)}>
-          <IconInfoCircle aria-hidden="true" />
-        </IconButton>
+        <Button tone="outline" onClick={() => setRankOpen(true)}>
+          <IconMilitaryRank aria-hidden="true" />
+          Patente: {patente(data, catalog)?.name ?? "—"}
+        </Button>
       </div>
       <LoadMeter data={data} />
       {inventory.items.length === 0 ? (
@@ -198,6 +226,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                   kind={kind}
                   element={kind === "amaldicoado" ? item.element || null : null}
                   name={item.name}
+                  imageAssetId={item.imageAssetId}
                   summary={itemSummary(item)}
                   quick={
                     wears(item) && (
@@ -214,27 +243,17 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                   facts={[
                     ["Categoria", categoryLabel(Number(item.category) || 0)],
                     ["Espaços", String(item.slots)],
-                    ["Quantidade", String(item.quantity)],
+                    ["Quantidade", item.quantity > 1 ? String(item.quantity) : ""],
                     ["Defesa", kind === "protecao" ? `+${item.defense ?? 0}` : ""],
-                    ["Elemento", kind === "amaldicoado" ? (elementLabel(item.element) ?? "") : ""],
                   ]}
                   actions={
-                    <>
-                      <Button tone="outline" onClick={() => setUpgrading(index)}>
-                        Pôr melhoria
-                      </Button>
-                      <Button tone="outline" onClick={() => setEditing(index)}>
-                        Editar
-                      </Button>
-                      <Button
-                        tone="outline"
-                        aria-label={`Tirar ${item.name}`}
-                        onClick={() => setItems(inventory.items.filter((_, at) => at !== index))}
-                      >
-                        Tirar
-                      </Button>
-                    </>
+                    <Button tone="outline" onClick={() => setUpgrading(index)}>
+                      <IconTool aria-hidden="true" />
+                      Pôr melhoria
+                    </Button>
                   }
+                  onEdit={() => setEditing(index)}
+                  onRemove={() => removeWithUndo(onChange, ITEMS, index, item.name)}
                 >
                   {(item.upgrades?.length ?? 0) > 0 && (
                     <ul className={styles.charactersItemUpgrades}>

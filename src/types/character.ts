@@ -4,10 +4,20 @@ import type { AttributeKey, SkillSpec } from "./ordem";
 export interface ContentRef {
   id: string;
   label: string;
+  description?: string;
+  imageAssetId?: string;
 }
 
 export type InventorySource =
   { kind: "catalog"; id: string } | { kind: "campaign"; id: string } | { kind: "free" };
+
+export type ItemKind = "geral" | "arma" | "protecao" | "municao" | "amaldicoado";
+
+export interface ItemUpgrade {
+  id?: string | null;
+  name: string;
+  description: string;
+}
 
 export interface InventoryItem {
   uid: string;
@@ -18,6 +28,39 @@ export interface InventoryItem {
   category: string;
   notes: string;
   equipped: boolean;
+  kind?: ItemKind;
+  defense?: number;
+  element?: string;
+  upgrades?: ItemUpgrade[];
+  imageAssetId?: string;
+}
+
+export interface RitualRef extends ContentRef {
+  circle?: number;
+  execution?: string;
+  range?: string;
+  area?: string;
+  target?: string;
+  duration?: string;
+  resistance?: string;
+  dice?: string;
+  diceDiscente?: string;
+  diceTrue?: string;
+}
+
+export interface SheetAttack extends CreatureAttack {
+  critical?: number;
+  multiplier?: number;
+  damageType?: string;
+  range?: string;
+  skill?: string;
+  damageAttribute?: AttributeKey;
+  extraDamage?: string;
+  imageAssetId?: string;
+}
+
+export interface CharacterDefenses {
+  resistances: Array<{ type: string; value: number }>;
 }
 
 export interface CharacterIdentity {
@@ -49,12 +92,19 @@ export interface CharacterData {
   trail: ContentRef | null;
   progression: { nex: number };
   skills: Record<string, CharacterSkill>;
+  skillAttributes: Partial<Record<string, AttributeKey>>;
+  conditions: string[];
+  proficiencies: string[];
   vitals: CharacterVitals;
+  vitalBonus: CharacterVitals;
+  tokenAssetId: string | null;
+  tempVitals: CharacterVitals;
   resource: ResourceMode;
   powers: ContentRef[];
-  rituals: ContentRef[];
-  inventory: { credit: number; prestige: number; items: InventoryItem[] };
-  attacks: CreatureAttack[];
+  rituals: RitualRef[];
+  defenses: CharacterDefenses;
+  inventory: { credit: number; prestige: number; rank: string | null; items: InventoryItem[] };
+  attacks: SheetAttack[];
   unknownRefs: string[];
 }
 
@@ -65,6 +115,7 @@ export interface WizardDraft {
   classId: string | null;
   choices: Record<string, string[]>;
   identity: CharacterIdentity;
+  imageAssetId: string | null;
 }
 
 export interface ChoiceSlot {

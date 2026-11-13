@@ -13,9 +13,15 @@ import {
   IconSword,
   IconTool,
   type Icon,
+  IconPencil,
+  IconTrash,
 } from "@tabler/icons-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { elementColor } from "@/features/ordem/skills";
+import { Button } from "@/components/Button";
+import { Dialog } from "@/components/Dialog";
+import { elementColor, elementLabel } from "@/features/ordem/skills";
+import { useAssetUrl } from "./ImageField";
 import styles from "./characters.module.scss";
 
 export type EntryKind =
@@ -65,6 +71,78 @@ interface EntryCardProps {
   element?: string | null;
   defaultOpen?: boolean;
   pending?: boolean;
+  imageAssetId?: string;
+  onEdit?: () => void;
+  onRemove?: () => void;
+}
+
+function EntrySeal({ icon: Glyph, imageUrl }: { icon: Icon; imageUrl: string | undefined }) {
+  return (
+    <span
+      className={styles.traitsEntrySeal}
+      data-photo={imageUrl ? "" : undefined}
+      aria-hidden="true"
+    >
+      {imageUrl ? <img src={imageUrl} alt="" /> : <Glyph aria-hidden="true" />}
+    </span>
+  );
+}
+
+function PaperClip() {
+  return (
+    <svg className={styles.traitsEntryClip} viewBox="0 0 16 40" aria-hidden="true">
+      <path d="M5 12v17a3 3 0 0 0 6 0V8a4.5 4.5 0 0 0-9 0v22a6 6 0 0 0 12 0V14" />
+    </svg>
+  );
+}
+
+function EntryPhoto({ url, name }: { url: string; name: string }) {
+  const [viewing, setViewing] = useState(false);
+  return (
+    <figure className={styles.traitsEntryPhoto}>
+      <PaperClip />
+      <button
+        type="button"
+        className={styles.traitsEntryPhotoButton}
+        aria-label={`Ver a imagem de ${name}`}
+        onClick={() => setViewing(true)}
+      >
+        <img src={url} alt="" />
+      </button>
+      <Dialog open={viewing} onOpenChange={setViewing} title={name} wide>
+        <img className={styles.traitsEntryPhotoFull} src={url} alt={name} />
+      </Dialog>
+    </figure>
+  );
+}
+
+function EntryFooter({
+  name,
+  actions,
+  onEdit,
+  onRemove,
+}: Pick<EntryCardProps, "name" | "actions" | "onEdit" | "onRemove">) {
+  return (
+    <div className={styles.traitsEntryActions}>
+      {actions}
+      {(onEdit || onRemove) && (
+        <span className={styles.traitsEntryManage}>
+          {onEdit && (
+            <Button tone="outline" aria-label={`Editar ${name}`} onClick={onEdit}>
+              <IconPencil aria-hidden="true" />
+              Editar
+            </Button>
+          )}
+          {onRemove && (
+            <Button tone="ink" aria-label={`Remover ${name}`} onClick={onRemove}>
+              <IconTrash aria-hidden="true" />
+              Remover
+            </Button>
+          )}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function EntryCard({
@@ -79,22 +157,30 @@ export function EntryCard({
   element,
   defaultOpen = false,
   pending = false,
+  imageAssetId,
+  onEdit,
+  onRemove,
 }: EntryCardProps) {
   const [open, setOpen] = useState(defaultOpen);
-  const { label, icon: Glyph } = KINDS[kind];
+  const imageUrl = useAssetUrl(imageAssetId);
+  const { label, icon } = KINDS[kind];
   const shownFacts = facts.filter(
     ([, value]) => value !== "" && value !== null && value !== undefined,
   );
-  const hasBody = shownFacts.length > 0 || Boolean(children) || Boolean(actions);
+  const elementName = element ? elementLabel(element) : null;
+  const hasDetails = shownFacts.length > 0 || Boolean(children) || Boolean(imageUrl);
+  const hasFooter = Boolean(actions) || Boolean(onEdit) || Boolean(onRemove);
+  const hasBody = hasDetails || hasFooter;
   const head = (
     <>
-      <span className={styles.traitsEntryChip}>
-        <Glyph aria-hidden="true" />
-        {tag ?? label}
-      </span>
+      <EntrySeal icon={icon} imageUrl={imageUrl} />
       <span className={styles.traitsEntryName}>
-        {name}
-        {summary && <small>{summary}</small>}
+        <span className={styles.traitsEntryTitle}>{name}</span>
+        <span className={styles.traitsEntryMeta}>
+          <b>{tag ?? label}</b>
+          {elementName && <span className={styles.traitsEntryElement}>{elementName}</span>}
+          {summary && <span>{summary}</span>}
+        </span>
       </span>
     </>
   );
@@ -103,6 +189,7 @@ export function EntryCard({
     <article
       className={styles.traitsEntry}
       data-kind={kind}
+      data-open={(hasBody && open) || undefined}
       data-pending={pending || undefined}
       aria-label={name}
       style={element ? ({ "--element": elementColor(element) } as CSSProperties) : undefined}
@@ -123,22 +210,40 @@ export function EntryCard({
         )}
         {quick && <div className={styles.traitsEntryQuick}>{quick}</div>}
       </div>
-      {hasBody && open && (
-        <div className={styles.traitsEntryBody}>
-          {shownFacts.length > 0 && (
-            <dl className={styles.traitsEntryFacts}>
-              {shownFacts.map(([factLabel, value]) => (
-                <div key={factLabel}>
-                  <dt>{factLabel}</dt>
-                  <dd>{value}</dd>
+      <AnimatePresence initial={false}>
+        {hasBody && open && (
+          <motion.div
+            key="body"
+            className={styles.traitsEntryReveal}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className={styles.traitsEntryBody}>
+              {hasDetails && (
+                <div className={styles.traitsEntryDetails} data-photo={imageUrl ? "" : undefined}>
+                  {shownFacts.length > 0 && (
+                    <dl className={styles.traitsEntryFacts}>
+                      {shownFacts.map(([factLabel, value]) => (
+                        <div key={factLabel}>
+                          <dt>{factLabel}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {children && <div className={styles.traitsEntryText}>{children}</div>}
+                  {imageUrl && <EntryPhoto url={imageUrl} name={name} />}
                 </div>
-              ))}
-            </dl>
-          )}
-          {children && <div className={styles.traitsEntryText}>{children}</div>}
-          {actions && <div className={styles.traitsEntryActions}>{actions}</div>}
-        </div>
-      )}
+              )}
+              {hasFooter && (
+                <EntryFooter name={name} actions={actions} onEdit={onEdit} onRemove={onRemove} />
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </article>
   );
 }

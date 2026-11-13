@@ -6,6 +6,7 @@ import { TextField } from "@/components/TextField";
 import field from "@/components/components.module.scss";
 import type { ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
+import { ImageField } from "./ImageField";
 import { UpgradeList } from "./UpgradeList";
 import styles from "./characters.module.scss";
 
@@ -18,6 +19,7 @@ export interface CreateField {
   initial?: string;
   options?: ReadonlyArray<{ value: string; label: string }>;
   upgrades?: readonly UpgradeTarget[];
+  image?: boolean;
 }
 
 export interface CreateVariant {
@@ -71,6 +73,9 @@ function FieldInput({
   catalog: OrdemCatalog | undefined;
 }) {
   const initial = value ?? entry.initial;
+  if (entry.image) {
+    return <ImageField name={entry.name} label={entry.label} initial={initial} />;
+  }
   if (entry.upgrades) {
     return (
       <UpgradeList
@@ -107,7 +112,7 @@ function FieldInput({
 }
 
 function sizeOf(entry: CreateField) {
-  return entry.long || entry.upgrades ? "full" : (entry.size ?? "half");
+  return entry.long || entry.upgrades || entry.image ? "full" : (entry.size ?? "half");
 }
 
 export function CreateDialog({

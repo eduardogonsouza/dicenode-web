@@ -1,4 +1,5 @@
-import { IconX } from "@tabler/icons-react";
+import { AnimatePresence } from "motion/react";
+import { IconCloudDownload, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { updateCharacter } from "./api";
@@ -15,12 +16,14 @@ import { AttributesCard, SkillsCard } from "./SheetCards";
 import { ConditionsCard } from "./SheetConditions";
 import { DefensesCard } from "./SheetDefenses";
 import { VitalsCard } from "./SheetVitals";
-import { SheetTabs } from "./SheetTabs";
+import { SheetBar, SheetMore, type SheetSection } from "./SheetBar";
+import { isPart, SheetTabs, type Part } from "./SheetTabs";
 import type { CharacterSheetSession } from "./useCharacterSheet";
 import styles from "./characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -58,9 +61,24 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     setPortraitId(imageAssetId);
     savePortrait.mutate(imageAssetId);
   };
+  const narrow = useMediaQuery("(max-width: 760px)");
+  const [part, setPart] = useState<Part>("combate");
+  const [section, setSection] = useState<SheetSection>("status");
+  const shows = (target: SheetSection) => !narrow || target === section;
+  const pickSection = (next: SheetSection) => {
+    setSection(next);
+    if (isPart(next)) setPart(next);
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <div className={styles.charactersSheetPage} data-rolling={roll ? "" : undefined}>
+    <div
+      className={styles.charactersSheetPage}
+      data-rolling={roll ? "" : undefined}
+      data-sections={narrow || undefined}
+    >
+      {children}
+
       <AgentHeader
         name={header.name}
         portraitId={portraitId}
@@ -124,25 +142,41 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 
       <fieldset className={styles.charactersBoard} disabled={locked}>
         <legend className="visually-hidden">Ficha de {header.name}</legend>
-        <div className={styles.charactersStatus}>
-          <AttributesCard data={data} catalog={catalog} onChange={setData} />
-          <VitalsCard data={data} max={max} onChange={setData} />
-          <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
-          <DefensesCard data={data} onChange={setData} />
-        </div>
-        <SkillsCard data={data} onChange={setData} onRoll={toss} />
-        <SheetTabs data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+        {shows("status") && (
+          <div className={styles.charactersStatus}>
+            <AttributesCard data={data} catalog={catalog} onChange={setData} />
+            <VitalsCard data={data} max={max} onChange={setData} />
+            <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
+            <DefensesCard data={data} onChange={setData} />
+          </div>
+        )}
+        {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
+        {narrow && section === "mais" && (
+          <SheetMore data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+        )}
+        {shows(part) && (
+          <SheetTabs
+            data={data}
+            catalog={catalog}
+            onChange={setData}
+            onRoll={toss}
+            part={part}
+            onPartChange={setPart}
+          />
+        )}
       </fieldset>
 
-      {children}
+      {narrow && <SheetBar section={section} onPick={pickSection} />}
 
-      {roll && (
-        <RollReadout roll={roll} className={styles.charactersRollDock}>
-          <button type="button" aria-label="Fechar a rolagem" onClick={() => setRoll(null)}>
-            <IconX aria-hidden="true" />
-          </button>
-        </RollReadout>
-      )}
+      <AnimatePresence>
+        {roll && (
+          <RollReadout key="roll" roll={roll} className={styles.charactersRollDock}>
+            <button type="button" aria-label="Fechar a rolagem" onClick={() => setRoll(null)}>
+              <IconX aria-hidden="true" />
+            </button>
+          </RollReadout>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -154,6 +188,7 @@ export function SheetNotice({ state, onReload }: { state: SaveState; onReload: (
         tone="alert"
         actions={
           <TextButton tone="manila" onClick={onReload}>
+            <IconCloudDownload aria-hidden="true" />
             Abrir a versão mais nova
           </TextButton>
         }
