@@ -4,19 +4,28 @@ import { sendRequest } from "@/lib/api/http";
 import { profileSchema, sessionSchema } from "@/lib/session/schema";
 import { clearSession, getSession, saveSession } from "@/lib/session/store";
 import type { PasswordChange } from "@/types/auth";
+import type { PlayStyle, Profile } from "@/types/session";
 
 const nothing = z.unknown();
 
-export async function updateDisplayName(displayName: string | null) {
-  const profile = await apiFetch("/profile", profileSchema, {
-    method: "PATCH",
-    body: { displayName },
-  });
+function keepProfile(profile: Profile) {
   const session = getSession();
   if (session) {
     saveSession({ ...session, profile: { ...session.profile, ...profile } });
   }
   return profile;
+}
+
+export async function updateDisplayName(displayName: string | null) {
+  return keepProfile(
+    await apiFetch("/profile", profileSchema, { method: "PATCH", body: { displayName } }),
+  );
+}
+
+export async function setPlayStyle(playStyle: PlayStyle) {
+  return keepProfile(
+    await apiFetch("/profile/play-style", profileSchema, { method: "PUT", body: { playStyle } }),
+  );
 }
 
 export async function changePassword({ currentPassword, newPassword }: PasswordChange) {

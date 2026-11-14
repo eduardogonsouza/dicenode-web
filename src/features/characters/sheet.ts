@@ -1,6 +1,7 @@
 import { parseDiceExpression, formatExpression } from "@/features/dice/dice";
 import { PROFICIENCY_OPTIONS } from "@/features/catalog/details";
 import { MAX_NEX, MIN_NEX } from "@/features/character/normalize";
+import { CAMPAIGN_SOURCE } from "@/features/ordem/catalog";
 import { classVitals, patenteForPrestige, TRAINED_BONUS } from "@/features/ordem/rules";
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
@@ -19,6 +20,7 @@ import type {
   OrdemCatalog,
   PatenteDef,
   PowerDef,
+  ItemDef,
   SkillSpec,
   WeaponDef,
 } from "@/types/ordem";
@@ -307,9 +309,13 @@ export function trainedSkills(data: CharacterData): SkillSpec[] {
   return skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0);
 }
 
+const imageOf = (def: { imageAssetId: string | null }) =>
+  def.imageAssetId ? { imageAssetId: def.imageAssetId } : {};
+
 export function attackFromWeapon(weapon: WeaponDef): SheetAttack {
   const melee = weapon.purpose === "corpo-a-corpo";
   return {
+    ...imageOf(weapon),
     id: createId("atk"),
     name: weapon.name,
     bonus: 0,
@@ -334,7 +340,39 @@ export function weaponItem(weapon: WeaponDef): InventoryItem {
     notes: "",
     equipped: true,
     kind: "arma",
+    ...imageOf(weapon),
   };
+}
+
+export function catalogItem(item: ItemDef): InventoryItem {
+  return {
+    uid: createId("item"),
+    source: { kind: "catalog", id: item.id },
+    name: item.name,
+    slots: item.slots,
+    quantity: 1,
+    category: String(item.category),
+    notes: item.description,
+    equipped: item.itemKind === "protecao",
+    kind: item.itemKind,
+    defense: item.defense,
+    element: item.element,
+    ...imageOf(item),
+  };
+}
+
+interface PickedDef {
+  id: string;
+  name: string;
+  imageAssetId: string | null;
+  source: string;
+  description: string;
+}
+
+export function pickedRef(def: PickedDef) {
+  const kept =
+    def.source === CAMPAIGN_SOURCE && def.description ? { description: def.description } : {};
+  return { id: def.id, label: def.name, ...imageOf(def), ...kept };
 }
 
 export function ritualElement(ritual: ContentRef, catalog: OrdemCatalog): string | null {

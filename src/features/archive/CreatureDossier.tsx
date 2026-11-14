@@ -41,14 +41,14 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
     return <Empty text="Selecione um token com ficha para ler o dossiê dele aqui." />;
   }
   if (!creatureId) {
-    return <Empty text={`${tokenName} não tem ficha. Ligue um token a uma ficha no Arquivo.`} />;
+    return <Empty text={`${tokenName} não tem ficha. Ligue um token a uma ficha no Bestiário.`} />;
   }
   if (creatures.isPending) {
     return <Empty text="Abrindo o dossiê…" />;
   }
   const creature = creatures.data?.find((entry) => entry.id === creatureId);
   if (!creature) {
-    return <Empty text="A ficha deste token não está mais no Arquivo." />;
+    return <Empty text="A ficha deste token não está mais no Bestiário." />;
   }
 
   const { data } = creature;
@@ -169,7 +169,7 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
         })}
 
         <Link to={`/arquivo/${archiveKey}`} target="_blank" className={textButtonClass()}>
-          Editar no Arquivo
+          Editar no Bestiário
         </Link>
       </div>
     </PaperCard>

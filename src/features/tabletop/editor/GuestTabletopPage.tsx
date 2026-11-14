@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useLoaderData } from "react-router";
+import { CreatureDossier } from "@/features/archive/CreatureDossier";
+import { useAccountLibrary } from "@/features/cloud/accountLibrary";
 import { GuestUploadDialog } from "@/features/cloud/GuestUploadDialog";
 import { env } from "@/lib/env";
 import { useSession } from "@/lib/session/store";
@@ -32,7 +34,8 @@ export function GuestTabletopPage() {
   const { store, saveStatus } = useTabletopSession(GUEST_SCOPE, loaded);
   const session = useSession();
   const [uploading, setUploading] = useState(false);
-  const canUpload = env.remoteEnabled && session !== null;
+  const signedIn = env.remoteEnabled && session !== null;
+  const account = useAccountLibrary(signedIn);
   return (
     <>
       <TabletopEditor
@@ -41,9 +44,9 @@ export function GuestTabletopPage() {
         subtitle="sem conta, só neste navegador"
         createBlankDocument={createGuestDocument}
         live={GUEST_LIVE}
-        menuExtras={
-          canUpload ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []
-        }
+        account={signedIn ? account : undefined}
+        renderDossier={signedIn ? (context) => <CreatureDossier {...context} /> : undefined}
+        menuExtras={signedIn ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []}
       />
       {uploading && (
         <GuestUploadDialog

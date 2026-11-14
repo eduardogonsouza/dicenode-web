@@ -247,7 +247,7 @@ export function TabletopEditor({
           );
           setSelection([{ kind: drop.kind, id }]);
         })
-        .catch(() => toast("Não deu para trazer esse item do Arquivo. Tente de novo."));
+        .catch(() => toast("Não deu para trazer esse item da conta. Tente de novo."));
     },
     [store, libraryItem],
   );

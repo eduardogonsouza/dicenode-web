@@ -6,6 +6,7 @@ import type {
   ClassDef,
   ClassStep,
   ConditionDef,
+  ItemDef,
   NexRow,
   OrdemCatalog,
   OriginDef,
@@ -16,6 +17,8 @@ import type {
   UpgradeDef,
   WeaponDef,
 } from "@/types/ordem";
+
+export const CAMPAIGN_SOURCE = "campanha";
 
 const words = z.string().catch("");
 const prose = words.transform(breakBullets);
@@ -86,6 +89,7 @@ const powerData = z.object({
   prerequisites: words,
   repeatable: flag(false),
   referencePowerId: optionalId,
+  imageAssetId: optionalId,
 });
 
 const trailData = z.object({
@@ -114,6 +118,16 @@ const weaponData = z.object({
   damageType: words,
   slots: count,
   note: words,
+  imageAssetId: optionalId,
+});
+const itemData = z.object({
+  itemKind: z.enum(["geral", "protecao", "municao", "amaldicoado"]).catch("geral"),
+  category: count,
+  slots: count,
+  defense: count,
+  element: words,
+  description: prose,
+  imageAssetId: optionalId,
 });
 
 const upgradeData = z.object({
@@ -135,6 +149,7 @@ const ritualData = z.object({
   resistance: words,
   description: prose,
   upgrades: wordList,
+  imageAssetId: optionalId,
 });
 
 function definitions<T extends z.ZodType<object>>(entries: CatalogEntry[], kind: string, data: T) {
@@ -164,6 +179,7 @@ export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {
   );
   const nexLevels: NexRow[] = definitions(entries, "nex", nexData).sort((a, b) => a.nex - b.nex);
   const weapons: WeaponDef[] = definitions(entries, "weapon", weaponData);
+  const items: ItemDef[] = definitions(entries, "item", itemData);
   const upgrades: UpgradeDef[] = definitions(entries, "upgrade", upgradeData).sort((a, b) =>
     a.name.localeCompare(b.name, "pt-BR"),
   );
@@ -191,6 +207,7 @@ export function buildOrdemCatalog(entries: CatalogEntry[]): OrdemCatalog {
     trails,
     patentes,
     weapons,
+    items,
     rituals,
     upgrades,
     conditions,

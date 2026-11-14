@@ -23,6 +23,7 @@ const campaign = {
   deletedAt: null,
   tabletopId: TABLETOP_ID,
   tabletopUpdatedAt: now,
+  role: "master",
   createdAt: now,
   updatedAt: now,
 };
@@ -104,6 +105,7 @@ const api = {
   [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({ characters: [character] }),
   [`GET /characters/${CHARACTER_ID}`]: ok(character),
   "GET /catalog": ok(catalog),
+  [`GET /catalog?campaignId=${CAMPAIGN_ID}`]: ok(catalog),
   [`GET /invites/${INVITE}`]: ok({
     status: "pending",
     campaignName: "O Segredo na Ilha",

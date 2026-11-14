@@ -6,6 +6,13 @@ const assetIds = z
   .catch(null)
   .transform((ids) => ids ?? []);
 
+const scopeId = z
+  .string()
+  .nullable()
+  .optional()
+  .catch(null)
+  .transform((id) => id ?? null);
+
 export const tokenItemSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -19,6 +26,7 @@ export const tokenItemSchema = z.object({
   showLabel: z.boolean(),
   imageAssetId: z.string().nullable(),
   variantAssetIds: assetIds,
+  campaignId: scopeId,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -33,6 +41,8 @@ export const objectItemSchema = z.object({
   defaultLayer: z.enum(["below-tokens", "above-tokens"]).catch("below-tokens"),
   lockAspectRatio: z.boolean(),
   imageAssetId: z.string().nullable(),
+  campaignId: scopeId,
+  sourceId: scopeId,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -50,11 +60,27 @@ export const creatureSchema = z.object({
     .catch({})
     .transform((data) => data ?? {}),
   notes: z.string().nullable(),
+  campaignId: scopeId,
+  sourceId: scopeId,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 
 export const creatureListSchema = z.object({ creatures: z.array(creatureSchema) });
+
+const linked = { linked: z.boolean().catch(false) };
+
+export const campaignBestiarySchema = z.object({
+  creatures: z.array(creatureSchema.extend(linked)),
+  tokens: z.array(tokenItemSchema),
+  objects: z.array(objectItemSchema.extend(linked)),
+});
+
+export const campaignEntryCopySchema = z.object({
+  creature: creatureSchema.optional(),
+  token: tokenItemSchema.optional(),
+  object: objectItemSchema.optional(),
+});
 
 export const assetSchema = z.object({
   id: z.string(),

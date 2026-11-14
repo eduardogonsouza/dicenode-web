@@ -21,11 +21,13 @@ import {
   proficiencyLabel,
   purposeLabel,
 } from "@/features/catalog/details";
+import { CAMPAIGN_SOURCE } from "@/features/ordem/catalog";
 import { elementLabel } from "@/features/ordem/skills";
 import { plural } from "@/lib/plural";
-import type { CharacterData } from "@/types/character";
+import type { CharacterData, InventoryItem } from "@/types/character";
 import type {
   ConditionDef,
+  ItemDef,
   OrdemCatalog,
   PowerDef,
   RitualDef,
@@ -37,7 +39,14 @@ import type {
 import { CatalogDrawer } from "./CatalogDrawer";
 import { EntryCard } from "./EntryCard";
 import { chosenPowers, powerSlots } from "./progression";
-import { isGeneralPower, isProficient, powerChoices, RITUAL_CIRCLE_NEX } from "./sheet";
+import {
+  catalogItem,
+  isGeneralPower,
+  isProficient,
+  powerChoices,
+  RITUAL_CIRCLE_NEX,
+  weaponItem,
+} from "./sheet";
 import styles from "./characters.module.scss";
 
 interface PickerProps<T> {
@@ -69,7 +78,13 @@ export interface RitualView {
   description?: string;
   versions?: string[];
   imageAssetId?: string;
+  tag?: string;
 }
+
+const campaignTag = (def: { source: string }, label: string) =>
+  def.source === CAMPAIGN_SOURCE ? `${label} da campanha` : undefined;
+
+const imageProp = (def: { imageAssetId: string | null }) => def.imageAssetId ?? undefined;
 
 const nameKey = <T extends { name: string }>(item: T) => item.name;
 
@@ -122,6 +137,8 @@ export function WeaponEntry({ weapon, ...slots }: { weapon: WeaponDef } & EntryS
     <EntryCard
       kind="arma"
       name={weapon.name}
+      tag={campaignTag(weapon, "Arma")}
+      imageAssetId={imageProp(weapon)}
       summary={`${weapon.damage} ${weapon.damageType} · crítico ${weapon.critical}`}
       facts={[
         ["Proficiência", proficiencyLabel(weapon.proficiency)],
@@ -150,6 +167,8 @@ export function ritualOf(ritual: RitualDef): RitualView {
     resistance: ritual.resistance,
     description: ritual.description,
     versions: ritual.upgrades,
+    imageAssetId: imageProp(ritual),
+    tag: campaignTag(ritual, "Ritual"),
   };
 }
 
@@ -186,6 +205,7 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
       kind="ritual"
       element={ritual.element}
       name={ritual.name}
+      tag={ritual.tag}
       imageAssetId={ritual.imageAssetId}
       summary={circle ?? undefined}
       facts={[
@@ -219,6 +239,8 @@ export function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots
     <EntryCard
       kind={power.kind === "origem" ? "origem" : "poder"}
       name={power.name}
+      tag={campaignTag(power, "Poder")}
+      imageAssetId={imageProp(power)}
       summary={powerKindLabel(power.kind)}
       facts={[
         ["Pré-requisito", power.prerequisites],
@@ -227,6 +249,35 @@ export function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots
       {...slots}
     >
       {power.description}
+    </EntryCard>
+  );
+}
+
+const ITEM_KIND_NAME: Record<ItemDef["itemKind"], string> = {
+  geral: "Item",
+  protecao: "Proteção",
+  municao: "Munição",
+  amaldicoado: "Amaldiçoado",
+};
+
+export function ItemEntry({ item, ...slots }: { item: ItemDef } & EntrySlots) {
+  return (
+    <EntryCard
+      kind={item.itemKind}
+      name={item.name}
+      tag={campaignTag(item, ITEM_KIND_NAME[item.itemKind])}
+      element={item.itemKind === "amaldicoado" ? item.element || null : null}
+      imageAssetId={imageProp(item)}
+      summary={[
+        `categoria ${categoryLabel(item.category)}`,
+        plural(item.slots, "espaço", "espaços"),
+        item.itemKind === "protecao" ? `Defesa +${item.defense}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      {...slots}
+    >
+      {item.description}
     </EntryCard>
   );
 }
@@ -404,19 +455,14 @@ export function WeaponPicker({
   data,
   catalog,
   onPick,
-  onlyItem = false,
-}: PickerProps<WeaponDef> & { onlyItem?: boolean }) {
+}: PickerProps<WeaponDef>) {
   const proficiencies = [...new Set(catalog.weapons.map((weapon) => weapon.proficiency))];
   return (
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title={onlyItem ? "Item do catálogo" : "Arma do catálogo"}
-      hint={
-        onlyItem
-          ? "O item entra só no inventário. Para atacar com ele, pegue pela aba Combate."
-          : "A arma entra nos ataques com dano, crítico e bônus de Luta ou Pontaria, e vai para o inventário."
-      }
+      title="Arma do catálogo"
+      hint="A arma entra nos ataques com dano, crítico e bônus de Luta ou Pontaria, e vai para o inventário."
       items={catalog.weapons}
       keys={[nameKey]}
       idOf={(weapon) => weapon.id}
@@ -439,6 +485,76 @@ export function WeaponPicker({
           }
         />
       )}
+    />
+  );
+}
+
+type InventoryChoice =
+  | { id: string; name: string; kind: string; weapon: WeaponDef; item?: never }
+  | { id: string; name: string; kind: string; item: ItemDef; weapon?: never };
+
+export function InventoryPicker({
+  open,
+  onOpenChange,
+  data,
+  catalog,
+  onPick,
+}: PickerProps<InventoryItem>) {
+  const choices: InventoryChoice[] = [
+    ...catalog.weapons.map((weapon) => ({
+      id: weapon.id,
+      name: weapon.name,
+      kind: "arma",
+      weapon,
+    })),
+    ...catalog.items.map((item) => ({ id: item.id, name: item.name, kind: item.itemKind, item })),
+  ];
+  const kinds = [...new Set(choices.map((choice) => choice.kind))];
+  return (
+    <CatalogDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Item do catálogo"
+      hint="O item entra só no inventário. Para atacar com uma arma, pegue pela aba Combate."
+      items={choices}
+      keys={[nameKey]}
+      idOf={(choice) => choice.id}
+      filter={{
+        label: "Tipo",
+        of: (choice) => choice.kind,
+        options: kinds.map((kind) => ({
+          value: kind,
+          label: kind === "arma" ? "Arma" : ITEM_KIND_NAME[kind as ItemDef["itemKind"]],
+        })),
+      }}
+      render={(choice) =>
+        choice.weapon ? (
+          <WeaponEntry
+            weapon={choice.weapon}
+            quick={
+              <PickButton
+                verb="Pegar"
+                name={choice.name}
+                icon={IconBackpack}
+                blocked={isProficient(data, catalog, choice.weapon) ? null : "Sem a proficiência"}
+                onPick={() => onPick(weaponItem(choice.weapon))}
+              />
+            }
+          />
+        ) : (
+          <ItemEntry
+            item={choice.item}
+            quick={
+              <PickButton
+                verb="Pegar"
+                name={choice.name}
+                icon={IconBackpack}
+                onPick={() => onPick(catalogItem(choice.item))}
+              />
+            }
+          />
+        )
+      }
     />
   );
 }

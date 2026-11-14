@@ -16,6 +16,7 @@ function token(id: string, name: string): TokenItem {
     showLabel: false,
     imageAssetId: `img-${id}`,
     variantAssetIds: [],
+    campaignId: null,
     createdAt: "2026-11-01T00:00:00Z",
     updatedAt: "2026-11-01T00:00:00Z",
   };
@@ -29,6 +30,8 @@ function creature(id: string, name: string, data: Record<string, unknown>): Crea
     imageAssetId: null,
     data,
     notes: null,
+    campaignId: null,
+    sourceId: null,
     createdAt: "2026-11-01T00:00:00Z",
     updatedAt: "2026-11-01T00:00:00Z",
   };

@@ -1,6 +1,8 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { encodeImageFile, extensionOf } from "@/features/tabletop/editor/imageFiles";
 import { listCreatures, listObjectItems, listTokenItems, signAssets, uploadAsset } from "./api";
+import { useAssetScope } from "./assetScope";
+import { campaignArchiveKey } from "./cacheKey";
 
 const SIGN_MARGIN_SECONDS = 60;
 
@@ -8,29 +10,31 @@ export const archiveKeys = {
   tokens: ["archive", "tokens"],
   objects: ["archive", "objects"],
   creatures: ["archive", "creatures"],
-  assets: (ids: string[]) => ["assets", ...ids],
+  campaign: campaignArchiveKey,
+  assets: (scope: string | null, ids: string[]) => ["assets", scope ?? "own", ...ids],
 } as const;
 
-export function useTokenItems() {
-  return useQuery({ queryKey: archiveKeys.tokens, queryFn: listTokenItems });
+export function useTokenItems(enabled = true) {
+  return useQuery({ queryKey: archiveKeys.tokens, queryFn: listTokenItems, enabled });
 }
 
-export function useObjectItems() {
-  return useQuery({ queryKey: archiveKeys.objects, queryFn: listObjectItems });
+export function useObjectItems(enabled = true) {
+  return useQuery({ queryKey: archiveKeys.objects, queryFn: listObjectItems, enabled });
 }
 
-export function useCreatures() {
-  return useQuery({ queryKey: archiveKeys.creatures, queryFn: listCreatures });
+export function useCreatures(enabled = true) {
+  return useQuery({ queryKey: archiveKeys.creatures, queryFn: listCreatures, enabled });
 }
 
 export function useAssetUrls(assetIds: (string | null)[]) {
+  const scope = useAssetScope();
   const ids = [...new Set(assetIds.filter((id): id is string => Boolean(id)))].sort();
   const signed = useQuery({
-    queryKey: archiveKeys.assets(ids),
+    queryKey: archiveKeys.assets(scope, ids),
     queryFn:
       ids.length > 0
         ? async () => {
-            const { assets, expiresInSeconds } = await signAssets(ids);
+            const { assets, expiresInSeconds } = await signAssets(ids, scope);
             return {
               urls: new Map(assets.flatMap((asset) => (asset.url ? [[asset.id, asset.url]] : []))),
               freshFor: Math.max(30, expiresInSeconds - SIGN_MARGIN_SECONDS) * 1000,

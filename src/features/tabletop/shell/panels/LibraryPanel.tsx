@@ -35,7 +35,7 @@ interface LibraryEntry {
   id: string;
   name: string;
   image: string | null;
-  fromArchive: boolean;
+  source: string | null;
 }
 
 const COLUMNS = 3;
@@ -52,12 +52,12 @@ function entriesOf(
   account: AccountLibraryEntry[],
 ): LibraryEntry[] {
   const own = (kind === "token" ? document.tokenLibrary : document.objectLibrary).map(
-    ({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl, fromArchive: false }),
+    ({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl, source: null }),
   );
   const ownIds = new Set(own.map((entry) => entry.id));
   const archived = account
     .filter((entry) => entry.kind === kind && !ownIds.has(entry.id))
-    .map(({ id, name, image }) => ({ id, name, image, fromArchive: true }));
+    .map(({ id, name, image, source }) => ({ id, name, image, source }));
   return [...own, ...archived];
 }
 
@@ -197,11 +197,11 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                             )}
                           </span>
                           <span className={styles.panelTileName}>{entry.name}</span>
-                          {entry.fromArchive && (
-                            <span className={styles.panelTileSource}>Arquivo</span>
+                          {entry.source && (
+                            <span className={styles.panelTileSource}>{entry.source}</span>
                           )}
                         </button>
-                        {!entry.fromArchive && (
+                        {!entry.source && (
                           <button
                             type="button"
                             className={styles.panelTileRemove}

@@ -7,11 +7,11 @@ export const characterKeys = {
   trash: ["trash", "characters"],
   one: (id: string) => ["characters", id],
   campaign: (campaignId: string | null) => ["characters", "campaign", campaignId],
-  catalog: ["catalog"],
+  catalog: (campaignId: string | null = null) => ["catalog", campaignId ?? "base"],
 } as const;
 
-export function useCharacters() {
-  return useQuery({ queryKey: characterKeys.list, queryFn: () => listCharacters() });
+export function useCharacters(enabled = true) {
+  return useQuery({ queryKey: characterKeys.list, queryFn: () => listCharacters(), enabled });
 }
 
 export function useTrashedCharacters() {
@@ -29,10 +29,10 @@ export function useCharacter(id: string) {
   return useQuery({ queryKey: characterKeys.one(id), queryFn: () => getCharacter(id) });
 }
 
-export function useOrdemCatalog() {
+export function useOrdemCatalog(campaignId: string | null = null, enabled = true) {
   const query = useQuery({
-    queryKey: characterKeys.catalog,
-    queryFn: listCatalog,
+    queryKey: characterKeys.catalog(campaignId),
+    queryFn: enabled ? () => listCatalog(campaignId) : skipToken,
     staleTime: Number.POSITIVE_INFINITY,
     select: buildOrdemCatalog,
   });
@@ -41,8 +41,8 @@ export function useOrdemCatalog() {
 
 export function useCatalogEntries() {
   return useQuery({
-    queryKey: characterKeys.catalog,
-    queryFn: listCatalog,
+    queryKey: characterKeys.catalog(),
+    queryFn: () => listCatalog(),
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

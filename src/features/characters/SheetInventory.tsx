@@ -6,17 +6,10 @@ import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { categoryLabel, creditLabel } from "@/features/catalog/details";
 import type { CharacterData, InventoryItem, ItemKind } from "@/types/character";
-import type { OrdemCatalog, UpgradeTarget, WeaponDef } from "@/types/ordem";
+import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { CreateDialog, VARIANT_KEY } from "./CreateDialog";
 import { EntryCard, EntryList } from "./EntryCard";
-import {
-  carryLimit,
-  inventoryLoad,
-  ITEM_CATEGORIES,
-  itemsByCategory,
-  patente,
-  weaponItem,
-} from "./sheet";
+import { carryLimit, inventoryLoad, ITEM_CATEGORIES, itemsByCategory, patente } from "./sheet";
 import { fromItem, ITEM_VARIANTS, toItem, weaponAttack } from "./sheetForms";
 import {
   AddBar,
@@ -27,7 +20,7 @@ import {
   type EntryLens,
   type SheetUpdate,
 } from "./SheetCards";
-import { UpgradePicker, WeaponPicker } from "./SheetPickers";
+import { InventoryPicker, UpgradePicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
 
 const ITEMS: EntryLens<InventoryItem> = {
@@ -199,8 +192,8 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
     onChange({ ...data, inventory: { ...inventory, items } });
   const changeItem = (index: number, patch: Partial<InventoryItem>) =>
     setItems(inventory.items.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
-  const take = (weapon: WeaponDef) => {
-    setItems([...inventory.items, weaponItem(weapon)]);
+  const take = (item: InventoryItem) => {
+    setItems([...inventory.items, item]);
     adding.stop();
   };
 
@@ -279,13 +272,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
         catalog={catalog}
         onChange={onChange}
       />
-      <WeaponPicker
-        {...adding.control("catalog")}
-        onlyItem
-        data={data}
-        catalog={catalog}
-        onPick={take}
-      />
+      <InventoryPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={take} />
       <UpgradePicker
         open={upgraded !== undefined}
         onOpenChange={(open) => !open && setUpgrading(null)}

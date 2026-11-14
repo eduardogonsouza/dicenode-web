@@ -4,11 +4,14 @@ function epochMs(timestamp: string): number {
   return Date.parse(timestamp.replace(/(\.\d{3})\d+/, "$1"));
 }
 
+export const playStyleSchema = z.enum(["play", "master", "both"]);
+
 export const profileSchema = z.object({
   id: z.string().min(1),
   email: z.string(),
   displayName: z.string().nullable(),
   hasPassword: z.boolean().optional(),
+  playStyle: playStyleSchema.nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

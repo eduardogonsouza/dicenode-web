@@ -6,15 +6,17 @@ interface PageHeaderProps {
   title: string;
   actions?: ReactNode;
   children?: ReactNode;
+  hint?: ReactNode;
 }
 
-export function PageHeader({ title, actions, children }: PageHeaderProps) {
+export function PageHeader({ title, actions, children, hint }: PageHeaderProps) {
   return (
     <header className={styles.pageHeaderHeader}>
       <PageTitle title={title} />
       <h1 className={styles.pageHeaderTitle}>{title}</h1>
       {children}
       {actions && <div className={styles.pageHeaderActions}>{actions}</div>}
+      {hint && <p className={styles.pageHeaderHint}>{hint}</p>}
     </header>
   );
 }

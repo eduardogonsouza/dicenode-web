@@ -19,11 +19,13 @@ interface ObjectWallProps {
   items: ObjectItem[];
   selectedId: string | null;
   urls: ReadonlyMap<string, string>;
+  pathOf?: (id: string) => string;
 }
 
 interface ObjectPageProps {
   item: ObjectItem;
   imageUrl: string | undefined;
+  onCampaignRemoved?: () => void;
 }
 
 const CELL = 50;
@@ -38,7 +40,7 @@ export function objectPath(id: string) {
   return `/arquivo/objetos/${encodeURIComponent(id)}`;
 }
 
-export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
+export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: ObjectWallProps) {
   return (
     <div className={styles.archiveWall}>
       <section className={styles.archiveGroup} aria-labelledby="grupo-objetos">
@@ -52,7 +54,7 @@ export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
             return (
               <li key={item.id}>
                 <Link
-                  to={objectPath(item.id)}
+                  to={pathOf(item.id)}
                   className={styles.archivePin}
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
@@ -74,7 +76,7 @@ export function ObjectWall({ items, selectedId, urls }: ObjectWallProps) {
   );
 }
 
-export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
+export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProps) {
   const navigate = useNavigate();
   const save = useSaveObject();
   const remove = useDeleteObject();
@@ -181,7 +183,7 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
           Trocar a imagem
         </button>
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          Apagar do arquivo
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}
         </button>
       </div>
       <input
@@ -199,16 +201,24 @@ export function ObjectPage({ item, imageUrl }: ObjectPageProps) {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Apagar ${item.name}?`}
-        description="O objeto sai do arquivo da conta. As mesas que já usam este objeto continuam com a cópia delas."
-        confirmLabel="Apagar"
+        title={onCampaignRemoved ? `Tirar ${item.name} da campanha?` : `Apagar ${item.name}?`}
+        description={
+          onCampaignRemoved
+            ? "Esta cópia é só da campanha e será apagada. A sua coleção não muda."
+            : "O objeto sai do arquivo da conta. As mesas que já usam este objeto continuam com a cópia delas."
+        }
+        confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
         pending={remove.isPending}
         error={remove.isError ? describeError(remove.error) : null}
         onConfirm={() =>
           remove.mutate(item.id, {
             onSuccess: () => {
               setConfirming(false);
-              void navigate("/arquivo/objetos");
+              if (onCampaignRemoved) {
+                onCampaignRemoved();
+              } else {
+                void navigate("/arquivo/objetos");
+              }
             },
           })
         }

@@ -89,7 +89,10 @@ export type CharacterSheetSession = ReturnType<typeof useCharacterSheet>;
 
 export function useSheetSource(characterId: string) {
   const character = useCharacter(characterId);
-  const { catalog, isPending: catalogPending } = useOrdemCatalog();
+  const { catalog, isPending: catalogPending } = useOrdemCatalog(
+    character.data?.campaignId ?? null,
+    character.isSuccess,
+  );
   const [generation, setGeneration] = useState(0);
   return {
     character,

@@ -1135,6 +1135,17 @@ textarea.textFieldInput {
   margin-left: auto;
 }
 
+.pageHeaderHint {
+  flex-basis: 100%;
+  margin: -6px 0 0;
+  font: 400 15px/1.4 var(--font-sans);
+  color: var(--color-manila-muted);
+
+  a {
+    color: var(--color-manila);
+  }
+}
+
 .pageTabsTabs {
   display: flex;
   flex-wrap: wrap;
@@ -1326,6 +1337,10 @@ textarea.textFieldInput {
   text-decoration: underline;
   text-underline-offset: 4px;
   color: var(--color-manila);
+
+  &[data-tone="paper"] {
+    color: var(--color-ink);
+  }
 
   @media (hover: hover) {
     &:hover {

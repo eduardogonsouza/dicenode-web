@@ -44,6 +44,7 @@ export async function deleteCharacter(id: string, permanent = false) {
   });
 }
 
-export async function listCatalog() {
-  return (await apiFetch("/catalog", catalogListSchema)).entries;
+export async function listCatalog(campaignId: string | null = null) {
+  const query = campaignId ? `?campaignId=${campaignId}` : "";
+  return (await apiFetch(`/catalog${query}`, catalogListSchema)).entries;
 }

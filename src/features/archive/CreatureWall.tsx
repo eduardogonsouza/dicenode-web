@@ -8,6 +8,7 @@ interface CreatureWallProps {
   groups: ArchiveGroup[];
   selectedKey: string | null;
   urls: ReadonlyMap<string, string>;
+  pathOf?: (key: string) => string;
 }
 
 const TILTS = [-1.2, 0.8, -0.4, 1.1, -0.9, 0.5];
@@ -16,7 +17,7 @@ export function entryPath(key: string) {
   return `/arquivo/${encodeURIComponent(key)}`;
 }
 
-export function CreatureWall({ groups, selectedKey, urls }: CreatureWallProps) {
+export function CreatureWall({ groups, selectedKey, urls, pathOf = entryPath }: CreatureWallProps) {
   return (
     <div className={styles.archiveWall}>
       {groups.map((group) => (
@@ -41,7 +42,7 @@ export function CreatureWall({ groups, selectedKey, urls }: CreatureWallProps) {
             {group.entries.map((entry, index) => (
               <li key={entry.key}>
                 <Link
-                  to={entryPath(entry.key)}
+                  to={pathOf(entry.key)}
                   className={styles.archivePin}
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={entry.key === selectedKey ? "page" : undefined}

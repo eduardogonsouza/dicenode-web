@@ -9,6 +9,7 @@ interface SplitViewProps {
   open?: boolean;
   back?: { to: string; label: string };
   pinned?: boolean;
+  tone?: "desk" | "paper";
 }
 
 export function SplitView({
@@ -18,6 +19,7 @@ export function SplitView({
   open,
   back,
   pinned = true,
+  tone = "desk",
 }: SplitViewProps) {
   const swaps = open !== undefined;
   return (
@@ -32,7 +34,7 @@ export function SplitView({
         <div className={styles.splitViewList}>{list}</div>
         <div className={styles.splitViewDetail}>
           {back && (
-            <Link to={back.to} className={styles.splitViewBack}>
+            <Link to={back.to} className={styles.splitViewBack} data-tone={tone}>
               ← {back.label}
             </Link>
           )}

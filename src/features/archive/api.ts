@@ -68,6 +68,7 @@ export function uploadAsset(blob: Blob, fileName: string) {
   return apiFetch("/assets/upload", assetSchema, { method: "POST", body: form });
 }
 
-export function signAssets(assetIds: string[]) {
-  return apiFetch("/assets/sign", signedAssetsSchema, { method: "POST", body: { assetIds } });
+export function signAssets(assetIds: string[], campaignId: string | null = null) {
+  const path = campaignId ? `/campaigns/${campaignId}/assets/sign` : "/assets/sign";
+  return apiFetch(path, signedAssetsSchema, { method: "POST", body: { assetIds } });
 }

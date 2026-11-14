@@ -18,6 +18,7 @@ import {
   updateObjectItem,
   updateTokenItem,
 } from "./api";
+import { cacheKeyFor } from "./cacheKey";
 import { LIBRARY_LINK_KEY } from "./entries";
 import { archiveKeys } from "./queries";
 
@@ -26,7 +27,12 @@ type Keyed = { id: string };
 function useCacheWriter() {
   const client = useQueryClient();
   return {
-    put<T extends Keyed>(key: readonly unknown[], item: T) {
+    put<T extends Keyed & { campaignId?: string | null }>(key: readonly unknown[], item: T) {
+      const target = cacheKeyFor(item, key);
+      if (target !== key) {
+        void client.invalidateQueries({ queryKey: target });
+        return;
+      }
       client.setQueryData<T[]>(key, (items) =>
         items?.some((entry) => entry.id === item.id)
           ? items.map((entry) => (entry.id === item.id ? item : entry))

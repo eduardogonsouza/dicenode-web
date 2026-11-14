@@ -14,6 +14,7 @@ const campaign = {
   deletedAt: null,
   tabletopId: TABLETOP_ID,
   tabletopUpdatedAt: now,
+  role: "master",
   createdAt: now,
   updatedAt: now,
 };

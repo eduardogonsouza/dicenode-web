@@ -69,6 +69,7 @@ export interface AccountLibraryEntry {
   kind: EntityKind;
   name: string;
   image: string | null;
+  source: string;
 }
 
 export interface AccountLibrary {

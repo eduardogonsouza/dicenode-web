@@ -19,11 +19,19 @@ import { signOut } from "@/features/auth/api";
 import { useSession } from "@/lib/session/store";
 import { readStored, writeStored } from "@/lib/storage";
 import styles from "../pages.module.scss";
+import { useAudiences, type Audience } from "./playStyle";
+import { PlayStyleDialog } from "./PlayStyleDialog";
 
-const NAV = [
+const NAV: {
+  to: string;
+  label: string;
+  icon: typeof IconMap;
+  color: string;
+  audience?: Audience;
+}[] = [
   { to: "/campanhas", label: "Campanhas", icon: IconMap, color: "yellow" },
-  { to: "/arquivo", label: "Arquivo", icon: IconArchive, color: "rose" },
-  { to: "/fichas", label: "Fichas", icon: IconId, color: "green" },
+  { to: "/fichas", label: "Agentes", icon: IconId, color: "green", audience: "play" },
+  { to: "/arquivo", label: "Bestiário", icon: IconArchive, color: "rose", audience: "master" },
   { to: "/catalogo", label: "Catálogo", icon: IconBooks, color: "blue" },
   { to: "/lixeira", label: "Lixeira", icon: IconTrash, color: "lilac" },
   { to: "/configuracoes", label: "Configurações", icon: IconSettings, color: "sand" },
@@ -87,6 +95,8 @@ function ScrollTrack({ size, offset }: ScrollShare) {
 export function AppShell() {
   const session = useSession();
   const name = session?.profile.displayName ?? session?.profile.email;
+  const audiences = useAudiences();
+  const notes = NAV.filter(({ audience }) => !audience || audiences.has(audience));
   const wide = useMatches().some((match) => isWide(match.handle));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
   const [notesRef, share] = useScrollShare();
@@ -104,7 +114,7 @@ export function AppShell() {
         </Link>
         <div className={styles.appShellNotesFrame}>
           <nav ref={notesRef} className={styles.appShellNotes} aria-label="Principal">
-            {NAV.map(({ to, label, icon: Icon, color }) => (
+            {notes.map(({ to, label, icon: Icon, color }) => (
               <NavLink key={to} to={to} className={styles.appShellNote} data-color={color}>
                 <Icon aria-hidden="true" />
                 <span className={styles.appShellLabel}>{label}</span>
@@ -139,6 +149,7 @@ export function AppShell() {
       >
         <Outlet />
       </main>
+      <PlayStyleDialog />
     </div>
   );
 }
