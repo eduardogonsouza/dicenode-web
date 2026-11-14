@@ -1,5 +1,5 @@
 import { IconCheck } from "@tabler/icons-react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
@@ -10,6 +10,8 @@ import { OAuthButtons } from "@/features/auth/components/OAuthButtons";
 import formStyles from "@/features/auth/auth.module.scss";
 import { forgetPendingInvite, invitePath, rememberPendingInvite } from "@/features/auth/returnPath";
 import { acceptInvite, previewInvite } from "@/features/campaigns/api";
+import { queryKeys } from "@/features/campaigns/queries";
+import { withCampaign } from "@/features/campaigns/scope";
 import { describeError } from "@/lib/api/describeError";
 import { matchesEmailHint } from "./emailHint";
 import { formatDate } from "@/lib/format";
@@ -88,11 +90,13 @@ interface SignedInActionsProps {
 
 function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
   const navigate = useNavigate();
+  const client = useQueryClient();
   const accept = useMutation({
     mutationFn: () => acceptInvite(token),
     onSuccess: ({ campaignId }) => {
       forgetPendingInvite();
-      void navigate(`/campanhas/${campaignId}/meu-agente`);
+      client.removeQueries({ queryKey: queryKeys.campaigns });
+      void navigate(withCampaign("/fichas", campaignId));
     },
   });
 
