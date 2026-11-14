@@ -58,6 +58,7 @@
 }
 
 .archivePin {
+  position: relative;
   display: grid;
   gap: 3px;
   width: 116px;
@@ -102,6 +103,18 @@
 .archivePinMeta {
   font: 400 12px/1 var(--font-stencil);
   color: var(--color-ink-soft);
+}
+
+.archivePinBadge {
+  position: absolute;
+  top: 8px;
+  right: -6px;
+  padding: 3px 6px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 700 11px/1 var(--font-type);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .archivePortrait {
