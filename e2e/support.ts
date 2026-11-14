@@ -39,7 +39,7 @@ interface MockReply {
   body?: unknown;
 }
 
-export type MockHandler = (request: { body: unknown }) => MockReply;
+export type MockHandler = (request: { body: unknown }) => MockReply | Promise<MockReply>;
 
 interface ApiCall {
   path: string;
@@ -75,7 +75,7 @@ function routeHandler(key: string, handler: MockHandler, calls: ApiCall[]): Http
     }
     const body = await bodyOf(request.clone());
     calls.push({ path: key, body, auth: request.headers.get("authorization") });
-    return reply(handler({ body }));
+    return reply(await handler({ body }));
   });
 }
 

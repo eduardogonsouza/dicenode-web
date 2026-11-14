@@ -1,17 +1,11 @@
 import {
-  IconArchive,
   IconBolt,
-  IconBooks,
-  IconId,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconLogout,
-  IconMap,
-  IconSettings,
-  IconTrash,
 } from "@tabler/icons-react";
 import { useCallback, useState, type CSSProperties } from "react";
-import { Link, NavLink, Outlet, useMatches } from "react-router";
+import { Link, Outlet, useLocation, useMatches } from "react-router";
 import { z } from "zod";
 import { Button, buttonClass } from "@/components/Button";
 import { Logo, LogoMark } from "@/components/Logo";
@@ -19,23 +13,11 @@ import { signOut } from "@/features/auth/api";
 import { useSession } from "@/lib/session/store";
 import { readStored, writeStored } from "@/lib/storage";
 import styles from "../pages.module.scss";
-import { useAudiences, type Audience } from "./playStyle";
+import { campaignNotes, currentNote, generalNotes, type NavNote } from "./campaignNav";
+import { CampaignSwitcher } from "./CampaignSwitcher";
+import { useAudiences } from "./playStyle";
 import { PlayStyleDialog } from "./PlayStyleDialog";
-
-const NAV: {
-  to: string;
-  label: string;
-  icon: typeof IconMap;
-  color: string;
-  audience?: Audience;
-}[] = [
-  { to: "/campanhas", label: "Campanhas", icon: IconMap, color: "yellow" },
-  { to: "/fichas", label: "Agentes", icon: IconId, color: "green", audience: "play" },
-  { to: "/arquivo", label: "Bestiário", icon: IconArchive, color: "rose", audience: "master" },
-  { to: "/catalogo", label: "Catálogo", icon: IconBooks, color: "blue" },
-  { to: "/lixeira", label: "Lixeira", icon: IconTrash, color: "lilac" },
-  { to: "/configuracoes", label: "Configurações", icon: IconSettings, color: "sand" },
-];
+import { useOpenCampaign } from "./useOpenCampaign";
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 
@@ -82,6 +64,21 @@ function useScrollShare() {
   return [ref, share] as const;
 }
 
+function NoteLink({ note, current }: { note: NavNote; current: boolean }) {
+  const Icon = note.icon;
+  return (
+    <Link
+      to={note.to}
+      className={styles.appShellNote}
+      data-color={note.color}
+      aria-current={current ? "page" : undefined}
+    >
+      <Icon aria-hidden="true" />
+      <span className={styles.appShellLabel}>{note.label}</span>
+    </Link>
+  );
+}
+
 function ScrollTrack({ size, offset }: ScrollShare) {
   return (
     <span
@@ -96,7 +93,13 @@ export function AppShell() {
   const session = useSession();
   const name = session?.profile.displayName ?? session?.profile.email;
   const audiences = useAudiences();
-  const notes = NAV.filter(({ audience }) => !audience || audiences.has(audience));
+  const { pathname, search } = useLocation();
+  const { campaign, close } = useOpenCampaign();
+  const parts = campaign ? campaignNotes(campaign) : [];
+  const general = generalNotes(campaign).filter(
+    ({ audience }) => !audience || audiences.has(audience),
+  );
+  const current = currentNote([...parts, ...general], pathname, search);
   const wide = useMatches().some((match) => isWide(match.handle));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
   const [notesRef, share] = useScrollShare();
@@ -114,11 +117,13 @@ export function AppShell() {
         </Link>
         <div className={styles.appShellNotesFrame}>
           <nav ref={notesRef} className={styles.appShellNotes} aria-label="Principal">
-            {notes.map(({ to, label, icon: Icon, color }) => (
-              <NavLink key={to} to={to} className={styles.appShellNote} data-color={color}>
-                <Icon aria-hidden="true" />
-                <span className={styles.appShellLabel}>{label}</span>
-              </NavLink>
+            {campaign && <CampaignSwitcher campaign={campaign} onClose={close} />}
+            {parts.map((note) => (
+              <NoteLink key={note.key} note={note} current={current === note.key} />
+            ))}
+            {campaign && <hr className={styles.appShellCut} />}
+            {general.map((note) => (
+              <NoteLink key={note.key} note={note} current={current === note.key} />
             ))}
           </nav>
           {share.size < 1 && <ScrollTrack {...share} />}
