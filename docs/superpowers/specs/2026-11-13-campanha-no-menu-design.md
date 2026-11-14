@@ -15,14 +15,14 @@ A pasta da campanha virou um segundo menu: abas Agentes, Bestiário e Homebrew d
 
 As telas foram escolhidas entre 60 variações (6 telas × 10). As maquetes estão em `scratchpad/telas/.superpowers/brainstorm/*/content/campanha-integrada.html`, fora do repositório.
 
-| Tela | Escolha |
-|---|---|
-| Menu | 2 |
-| Página da campanha | 5 |
-| Agentes | 4 |
-| Bestiário | 1 |
-| Homebrew | 7 + post-it de atalho |
-| Criar homebrew | 3 + 4 + 5 + 10 |
+| Tela               | Escolha               |
+| ------------------ | --------------------- |
+| Menu               | 2                     |
+| Página da campanha | 5                     |
+| Agentes            | 4                     |
+| Bestiário          | 1                     |
+| Homebrew           | 7 + post-it de atalho |
+| Criar homebrew     | 3 + 4 + 5 + 10        |
 
 ## Objetivos
 
@@ -51,7 +51,7 @@ O trabalho falha, mesmo funcionando, se:
 
 Onde mora "qual campanha está aberta":
 
-1. **No endereço da página, e o menu lembra a última** *(escolhida)*. As páginas leem a campanha de `?campanha=<id>` (ou de `/campanhas/:id`). Recarregar, voltar e copiar o link funcionam. O menu guarda a última campanha aberta para continuar aberta em Catálogo, Lixeira e Configurações.
+1. **No endereço da página, e o menu lembra a última** _(escolhida)_. As páginas leem a campanha de `?campanha=<id>` (ou de `/campanhas/:id`). Recarregar, voltar e copiar o link funcionam. O menu guarda a última campanha aberta para continuar aberta em Catálogo, Lixeira e Configurações.
 2. **Só no navegador.** O menu guarda a campanha e todas as páginas leem dali. Muda menos endereço, mas o botão voltar não troca de campanha e um link copiado mostra outra coisa noutro computador.
 3. **Tudo debaixo de `/campanhas/:id/…`.** Cada página ganha uma segunda rota dentro da campanha. Endereços bonitos, mas são rotas duplicadas, e Lixeira e Configurações ficam sem lugar com a campanha aberta.
 
@@ -76,15 +76,15 @@ O dono escolheu a 1.
 - **Sem campanha aberta:** o menu de hoje, com o mesmo filtro por estilo de jogo.
 - **Com campanha aberta,** de cima para baixo:
   - **Post-it largo** (ocupa a linha toda), manila, com uma linha pequena "campanha aberta" e o nome da campanha em Kalam. Tocar abre uma lista com as outras campanhas (trocar), "Todas as campanhas" (`/campanhas`) e "Fechar campanha".
-  - **As partes da campanha,** conforme o papel *nela* (`campaign.role`), não o estilo de jogo da conta:
+  - **As partes da campanha,** conforme o papel _nela_ (`campaign.role`), não o estilo de jogo da conta:
 
-    | Parte | Mestre | Jogador | Leva para |
-    |---|---|---|---|
-    | Mesa | sim | sim | `/campanhas/:id` |
-    | Agentes | sim | sim | `/fichas?campanha=:id` |
-    | Bestiário | sim | não | `/arquivo?campanha=:id` |
-    | Homebrew | sim | sim | `/catalogo?campanha=:id&fonte=homebrew` |
-    | Membros | sim | sim | `/campanhas/:id/membros` |
+    | Parte     | Mestre | Jogador | Leva para                               |
+    | --------- | ------ | ------- | --------------------------------------- |
+    | Mesa      | sim    | sim     | `/campanhas/:id`                        |
+    | Agentes   | sim    | sim     | `/fichas?campanha=:id`                  |
+    | Bestiário | sim    | não     | `/arquivo?campanha=:id`                 |
+    | Homebrew  | sim    | sim     | `/catalogo?campanha=:id&fonte=homebrew` |
+    | Membros   | sim    | sim     | `/campanhas/:id/membros`                |
 
   - **Um tracejado** (sem título).
   - **Catálogo** (`/catalogo?campanha=:id`), **Lixeira** e **Configurações**.
@@ -132,7 +132,7 @@ Uma folha pautada com os blocos Membros e Convites (só o mestre), os mesmos com
   - "Meus agentes" é a grade de hoje;
   - "Das minhas mesas" agrupa por campanha, com o nome dela como título do grupo e o nome do jogador em cada cartão.
 - **Com `?campanha=`:**
-  - as duas abas mostram só aquela campanha, e uma linha sob o título diz "de *O Segredo na Ilha* · ver todos" (o link tira o parâmetro);
+  - as duas abas mostram só aquela campanha, e uma linha sob o título diz "de _O Segredo na Ilha_ · ver todos" (o link tira o parâmetro);
   - se a conta joga nela e não tem agente lá, "Meus agentes" mostra o estado vazio de hoje (`MyAgentPart`): "Criar agente" (assistente com a campanha) e "Trazer um agente meu".
 - O post-it Agentes do menu geral segue o filtro de estilo de jogo de hoje. Quem só mestra chega aos agentes do grupo pela campanha aberta.
 - **O convite aceito** leva a `/fichas?campanha=:id`, em vez de `/campanhas/:id/meu-agente`.
@@ -151,7 +151,7 @@ Uma folha pautada com os blocos Membros e Convites (só o mestre), os mesmos com
 
 ### 8. Homebrew no Catálogo (variação 7 + atalho)
 
-- **Com `?campanha=`:** o Catálogo busca `GET /catalog?campaignId=:id`, que já devolve livro mais homebrew. As entradas de homebrew (`campaignId` preenchido) entram nas mesmas listas, ordenadas junto, com uma marca manila "HB · *nome da campanha*" na linha e na página de leitura.
+- **Com `?campanha=`:** o Catálogo busca `GET /catalog?campaignId=:id`, que já devolve livro mais homebrew. As entradas de homebrew (`campaignId` preenchido) entram nas mesmas listas, ordenadas junto, com uma marca manila "HB · _nome da campanha_" na linha e na página de leitura.
 - **Escolha "Mostrar":** com campanha, o Catálogo ganha "Tudo / Livro / Homebrew", gravada em `?fonte=` (`livro` ou `homebrew`; sem parâmetro é Tudo).
 - **Post-it Homebrew:** abre o Catálogo com `fonte=homebrew`, na aba Armas. Se não houver arma, abre na primeira aba que tiver homebrew.
 - **Aba Itens:** o livro não tem itens, mas o homebrew tem (geral, proteção, munição, amaldiçoado). Com campanha no escopo, o Catálogo ganha a aba **Itens**, depois de Armas. Sem campanha, ela não aparece.
@@ -163,7 +163,7 @@ Uma folha pautada com os blocos Membros e Convites (só o mestre), os mesmos com
 
 **O painel (4).** Existe um formulário só: o painel lateral (`Dialog` com `side`), com os campos de hoje (`homebrewForms.ts`, `ImageField`).
 
-- **Título:** "Novo homebrew" ou "Editar *nome*".
+- **Título:** "Novo homebrew" ou "Editar _nome_".
 - **No topo:** a escolha de tipo (Arma, Item, Poder, Ritual; item com o subtipo em campo próprio).
 - **Rodapé:** "Criar"/"Salvar" (ink) e "Cancelar" (outline).
 - **Ao salvar:** invalida o catálogo da campanha e abre a entrada criada.
@@ -179,7 +179,7 @@ Uma folha pautada com os blocos Membros e Convites (só o mestre), os mesmos com
   - Na página de leitura de uma entrada do livro de tipo arma, poder ou ritual, aparece "Copiar e ajustar".
   - Abre o painel com os campos preenchidos a partir da entrada (`homebrewValues(entry)`, que já existe para editar) e o mesmo nome, para o mestre mudar.
 - **(10) Da gaveta da ficha.**
-  - Na gaveta do catálogo da ficha (`CatalogDrawer`), quando a busca não acha nada e a conta é mestre da campanha do agente, o rodapé da gaveta mostra "Criar '*busca*' como *arma* desta campanha", com o tipo da gaveta.
+  - Na gaveta do catálogo da ficha (`CatalogDrawer`), quando a busca não acha nada e a conta é mestre da campanha do agente, o rodapé da gaveta mostra "Criar '_busca_' como _arma_ desta campanha", com o tipo da gaveta.
   - O botão abre o painel com nome e tipo preenchidos.
   - Ao criar, a gaveta volta à lista com a nova entrada visível, pronta para "Pegar".
 - **Editar.** Na página de leitura de um homebrew, o mestre vê "Editar" (abre o painel com os valores) e "Apagar" (`ConfirmDialog`, tinta, como toda ação destrutiva). Apagar não quebra fichas, como já é hoje.

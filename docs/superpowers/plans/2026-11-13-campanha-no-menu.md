@@ -58,31 +58,51 @@ describe("withCampaign", () => {
   it("adds the campaign to a bare path", () =>
     expect(withCampaign("/arquivo", "c1")).toBe("/arquivo?campanha=c1"));
   it("joins an existing query", () =>
-    expect(withCampaign("/catalogo?fonte=homebrew", "c1")).toBe("/catalogo?fonte=homebrew&campanha=c1"));
-  it("keeps the path without a campaign", () => expect(withCampaign("/lixeira", null)).toBe("/lixeira"));
+    expect(withCampaign("/catalogo?fonte=homebrew", "c1")).toBe(
+      "/catalogo?fonte=homebrew&campanha=c1",
+    ));
+  it("keeps the path without a campaign", () =>
+    expect(withCampaign("/lixeira", null)).toBe("/lixeira"));
 });
 
 describe("scopeCampaign", () => {
   it("finds the campaign the account belongs to", () =>
     expect(scopeCampaign("c1", [ilha])).toBe(ilha));
-  it("ignores an id the account does not have", () => expect(scopeCampaign("zz", [ilha])).toBeNull());
+  it("ignores an id the account does not have", () =>
+    expect(scopeCampaign("zz", [ilha])).toBeNull());
   it("is empty while campaigns load", () => expect(scopeCampaign("c1", undefined)).toBeNull());
 });
 
 describe("resolveOpenCampaign", () => {
   const base = { search: "", stored: null, campaigns: [ilha, porto] };
   it("opens the campaign in the path and remembers it", () =>
-    expect(resolveOpenCampaign({ ...base, pathname: "/campanhas/c1" })).toEqual({ campaign: ilha, remember: "c1" }));
+    expect(resolveOpenCampaign({ ...base, pathname: "/campanhas/c1" })).toEqual({
+      campaign: ilha,
+      remember: "c1",
+    }));
   it("opens the campaign in the query", () =>
-    expect(resolveOpenCampaign({ ...base, pathname: "/fichas", search: "?campanha=c2" }).campaign).toBe(porto));
+    expect(
+      resolveOpenCampaign({ ...base, pathname: "/fichas", search: "?campanha=c2" }).campaign,
+    ).toBe(porto));
   it("keeps the remembered campaign on pages without one", () =>
-    expect(resolveOpenCampaign({ ...base, pathname: "/lixeira", stored: "c1" })).toEqual({ campaign: ilha, remember: "c1" }));
+    expect(resolveOpenCampaign({ ...base, pathname: "/lixeira", stored: "c1" })).toEqual({
+      campaign: ilha,
+      remember: "c1",
+    }));
   it("closes on the campaign list", () =>
-    expect(resolveOpenCampaign({ ...base, pathname: "/campanhas", stored: "c1" })).toEqual({ campaign: null, remember: null }));
+    expect(resolveOpenCampaign({ ...base, pathname: "/campanhas", stored: "c1" })).toEqual({
+      campaign: null,
+      remember: null,
+    }));
   it("forgets a campaign that is gone", () =>
-    expect(resolveOpenCampaign({ ...base, pathname: "/fichas", stored: "gone" })).toEqual({ campaign: null, remember: null }));
+    expect(resolveOpenCampaign({ ...base, pathname: "/fichas", stored: "gone" })).toEqual({
+      campaign: null,
+      remember: null,
+    }));
   it("keeps the memory while campaigns load", () =>
-    expect(resolveOpenCampaign({ ...base, campaigns: undefined, pathname: "/fichas", stored: "c1" })).toEqual({ campaign: null, remember: "c1" }));
+    expect(
+      resolveOpenCampaign({ ...base, campaigns: undefined, pathname: "/fichas", stored: "c1" }),
+    ).toEqual({ campaign: null, remember: "c1" }));
 });
 ```
 
@@ -151,7 +171,7 @@ it("shows the tables tab only to who masters", () => {
 - [ ] **Step 4: Run to verify it passes** → PASS.
 - [ ] **Step 5: Wire `CharactersPage`**
   - `PageTabs` com "Meus agentes" e "Das minhas mesas" (só se `showsTablesTab`), links que preservam `campanha` e trocam `aba`.
-  - Com escopo: linha sob o título "de *nome* · ver todos" (link para `/fichas`).
+  - Com escopo: linha sob o título "de _nome_ · ver todos" (link para `/fichas`).
   - "Das minhas mesas" sem escopo: um bloco por campanha com o nome dela como título; cartões com `playerName`.
   - Escopo de campanha jogada e `mine` vazio: `<CampaignAgentEmpty campaign={scope} />`.
 - [ ] **Step 6: e2e** — reescreve `"a signed-in player accepts an invite and lands on their agent"`: espera `toHaveURL(/\/fichas\?campanha=<id>$/)`, o texto "Você ainda não tem agente nesta campanha" e o link "Criar agente" com `href` `/fichas/nova?campanha=<id>`. Adiciona `"the master sees the players' agents under Das minhas mesas"`: mock de `GET /characters` com um agente de outro dono em campanha mestre; abre `/fichas?aba=mesas` e espera o título da campanha e o nome do jogador.
@@ -213,7 +233,7 @@ Run: `npx playwright test e2e/campaigns.spec.ts e2e/archive.spec.ts` → PASS.
   - `kinds.ts`: `ITEM_KIND: KindSpec` (`kind: "item"`, `path: "itens"`, `label: "Itens"`, `singular: "Item"`, linha com subtipo, categoria, espaços e Defesa); `kindsFor(withCampaign: boolean): readonly KindSpec[]` (Itens logo depois de Armas só com campanha); `kindOf(path, withCampaign = false)`.
   - `homebrew.ts`: `homebrewKindOf(catalogKind: string): HomebrewKind | null`.
   - `HomebrewPanel({ campaignId, start, onClose, onSaved }: { campaignId: string; start: HomebrewStart | null; onClose: () => void; onSaved?: (entry: CatalogEntry) => void })` com `type HomebrewStart = { kind: HomebrewKind; values?: CreatedValues; entry?: CatalogEntry }` — `Dialog side`; título "Novo homebrew" ou `Editar ${entry.name}`; sem `entry`, `Choice` "Tipo" (Arma, Item, Poder, Ritual) acima do `CreateForm` com `variantsForKind(kind)`; salva com `create`/`update`; "Criar"/"Salvar" e "Cancelar".
-  - `Reading` ganha `actions?: ReactNode` (rodapé da leitura) e mostra "HB · *nome da campanha*" quando `entry.campaignId` (nome vindo de nova prop `campaignName?: string`).
+  - `Reading` ganha `actions?: ReactNode` (rodapé da leitura) e mostra "HB · _nome da campanha_" quando `entry.campaignId` (nome vindo de nova prop `campaignName?: string`).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -275,7 +295,7 @@ Run: `npx playwright test e2e/campaigns.spec.ts -g "catalog"` → PASS.
 - Produces:
   - `NewHomebrewRow({ kindLabel, onContinue, onCancel }: { kindLabel: string; onContinue: (name: string) => void; onCancel: () => void })` — campo "Nome" com foco; Enter com nome não vazio → `onContinue(name.trim())`; Enter vazio, Esc ou sair do campo vazio → `onCancel()`; botão "Continuar".
   - `CatalogDrawer` ganha `missing?: (query: string) => ReactNode`, mostrado no lugar de "Nada com esse nome aqui." quando a busca tem texto e nada aparece.
-  - `homebrewCreator.tsx`: `HomebrewCreatorProvider({ campaign, children }: { campaign: Campaign | null; children: ReactNode })` (provê só se `campaign?.role === "master"` e renderiza o `HomebrewPanel`); `useHomebrewCreator(): ((kind: HomebrewKind, name: string) => void) | null`; `CreateMissing({ kind, query }: { kind: HomebrewKind; query: string })` — botão "Criar '*query*' como *arma/item/poder/ritual* desta campanha".
+  - `homebrewCreator.tsx`: `HomebrewCreatorProvider({ campaign, children }: { campaign: Campaign | null; children: ReactNode })` (provê só se `campaign?.role === "master"` e renderiza o `HomebrewPanel`); `useHomebrewCreator(): ((kind: HomebrewKind, name: string) => void) | null`; `CreateMissing({ kind, query }: { kind: HomebrewKind; query: string })` — botão "Criar '_query_' como _arma/item/poder/ritual_ desta campanha".
 
 - [ ] **Step 1: (5) Linha nova** — no `CatalogPage`, com escopo mestre e `homebrewKindOf(kind.kind)` não nulo, "+ Criar homebrew" no `PageHeader` põe `NewHomebrewRow` no topo da lista; `onContinue(name)` abre `HomebrewPanel` com `{ kind, values: { name } }`.
 - [ ] **Step 2: (3) Copiar e ajustar** — na leitura de entrada do livro (`campaignId === null`) de tipo arma, poder ou ritual, com escopo mestre: botão "Copiar e ajustar" em `actions`, abrindo o painel com `{ kind, values: homebrewValues(entry) }`.
@@ -342,14 +362,24 @@ Run: `npx playwright test e2e/campaigns.spec.ts` → PASS; `npx vitest run` → 
 
 ```ts
 it("lists the master's campaign notes in order", () =>
-  expect(campaignNotes(ilha).map((n) => n.key)).toEqual(["mesa", "agentes", "bestiario", "homebrew", "membros"]));
+  expect(campaignNotes(ilha).map((n) => n.key)).toEqual([
+    "mesa",
+    "agentes",
+    "bestiario",
+    "homebrew",
+    "membros",
+  ]));
 it("hides the bestiary from a player", () =>
   expect(campaignNotes(porto).map((n) => n.key)).not.toContain("bestiario"));
 it("points the homebrew note at the catalog's homebrew", () =>
-  expect(campaignNotes(ilha).find((n) => n.key === "homebrew")?.to).toBe("/catalogo?campanha=c1&fonte=homebrew"));
+  expect(campaignNotes(ilha).find((n) => n.key === "homebrew")?.to).toBe(
+    "/catalogo?campanha=c1&fonte=homebrew",
+  ));
 it("marks homebrew, not catalog, on a homebrew reading", () => {
   const notes = [...campaignNotes(ilha), ...generalNotes(ilha)];
-  expect(currentNote(notes, "/catalogo/armas/lanca", "?campanha=c1&fonte=homebrew")).toBe("homebrew");
+  expect(currentNote(notes, "/catalogo/armas/lanca", "?campanha=c1&fonte=homebrew")).toBe(
+    "homebrew",
+  );
   expect(currentNote(notes, "/catalogo/armas/faca", "?campanha=c1")).toBe("catalogo");
   expect(currentNote(notes, "/campanhas/c1/membros", "")).toBe("membros");
   expect(currentNote(notes, "/arquivo/abc", "?campanha=c1")).toBe("bestiario");
