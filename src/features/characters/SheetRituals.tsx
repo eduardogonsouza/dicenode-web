@@ -6,7 +6,7 @@ import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
 import { CreateDialog, type CreatedValues } from "./CreateDialog";
 import { EntryList } from "./EntryCard";
-import { ritualElement } from "./sheet";
+import { pickedRef, ritualElement } from "./sheet";
 import { CATALOG_RITUAL_VARIANTS, fromRitual, RITUAL_VARIANTS, toRitual } from "./sheetForms";
 import {
   AddBar,
@@ -134,7 +134,7 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
   };
   const setRituals = (rituals: RitualRef[]) => onChange({ ...data, rituals });
   const learn = (ritual: RitualDef) => {
-    setRituals([...data.rituals, { id: ritual.id, label: ritual.name }]);
+    setRituals([...data.rituals, pickedRef(ritual)]);
     adding.stop();
   };
 

@@ -6,6 +6,7 @@ import { TextField } from "@/components/TextField";
 import field from "@/components/components.module.scss";
 import type { ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
+import { VARIANT_KEY, type CreatedValues } from "./createdValues";
 import { ImageField } from "./ImageField";
 import { UpgradeList } from "./UpgradeList";
 import styles from "./characters.module.scss";
@@ -28,7 +29,7 @@ export interface CreateVariant {
   fields: readonly CreateField[];
 }
 
-export type CreatedValues = Record<string, string>;
+export type { CreatedValues } from "./createdValues";
 
 interface CreateDialogProps {
   open: boolean;
@@ -42,7 +43,7 @@ interface CreateDialogProps {
 }
 
 const LONG_ROWS = 4;
-export const VARIANT_KEY = "variant";
+export { VARIANT_KEY } from "./createdValues";
 
 export function readCount(value: string | undefined, fallback: number) {
   const parsed = Number.parseInt(value ?? "", 10);

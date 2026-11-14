@@ -113,6 +113,7 @@ export const router = createBrowserRouter([
             children: [
               { path: "/campanhas", element: <CampaignsPage /> },
               { path: "/campanhas/:campaignId", element: <CampaignsPage /> },
+              { path: "/campanhas/:campaignId/:part/*", element: <CampaignsPage /> },
               { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
               { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
               {

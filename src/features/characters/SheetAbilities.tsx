@@ -8,6 +8,7 @@ import type { OrdemCatalog } from "@/types/ordem";
 import { CreateDialog, type CreatedValues, type CreateVariant } from "./CreateDialog";
 import { EntryCard } from "./EntryCard";
 import { progression, trailNex, type Gain } from "./progression";
+import { pickedRef } from "./sheet";
 import {
   AddBar,
   Card,
@@ -195,7 +196,7 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
         {...adding.control("catalog")}
         data={data}
         catalog={catalog}
-        onPick={(power) => addPower({ id: power.id, label: power.name })}
+        onPick={(power) => addPower(pickedRef(power))}
       />
       <CreateDialog
         {...adding.control("create")}

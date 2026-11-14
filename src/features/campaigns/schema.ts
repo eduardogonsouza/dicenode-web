@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const memberRoleSchema = z.enum(["master", "player"]);
+
 export const campaignSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -7,6 +9,7 @@ export const campaignSchema = z.object({
   deletedAt: z.string().nullable(),
   tabletopId: z.string().nullable(),
   tabletopUpdatedAt: z.string().nullable(),
+  role: memberRoleSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -24,8 +27,6 @@ export const tabletopSchema = z.object({
 });
 
 export const tabletopListSchema = z.object({ tabletops: z.array(tabletopSchema) });
-
-export const memberRoleSchema = z.enum(["master", "player"]);
 
 export const memberSchema = z.object({
   userId: z.string(),

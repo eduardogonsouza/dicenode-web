@@ -17,7 +17,15 @@ import { ApiError } from "@/lib/api/http";
 import { useSession } from "@/lib/session/store";
 import sheet from "@/components/components.module.scss";
 import type { PasswordChange } from "@/types/auth";
-import { changePassword, deleteAccount, signOutEverywhere, updateDisplayName } from "./api";
+import { Choice } from "@/components/PaperControls";
+import { PLAY_STYLES } from "@/features/shell/playStyle";
+import {
+  changePassword,
+  deleteAccount,
+  setPlayStyle,
+  signOutEverywhere,
+  updateDisplayName,
+} from "./api";
 import styles from "../pages.module.scss";
 
 const PASSWORD_MESSAGES = {
@@ -92,6 +100,29 @@ function ProfileForm() {
         {save.isPending ? "Salvando…" : "Salvar nome"}
       </Button>
     </form>
+  );
+}
+
+function PlayStyleForm() {
+  const current = useSession()?.profile.playStyle ?? "both";
+  const save = useMutation({ mutationFn: setPlayStyle });
+  const shown = PLAY_STYLES.find((style) => style.value === (save.variables ?? current));
+
+  return (
+    <div className={sheet.sheetDialogForm}>
+      <Choice
+        label="Como você usa o DiceNode"
+        value={save.variables ?? current}
+        options={PLAY_STYLES}
+        onChange={(value) => save.mutate(value)}
+      />
+      <p className={sheet.sheetMuted}>{shown?.hint} O menu mostra só o que serve para isso.</p>
+      {save.isError && (
+        <p className={sheet.sheetError} role="alert">
+          {describeError(save.error)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -240,6 +271,9 @@ export function SettingsPage() {
       <div className={`${sheet.sheetPaper} ${styles.settingsPageSheet}`}>
         <SettingsSection title="Perfil">
           <ProfileForm />
+        </SettingsSection>
+        <SettingsSection title="Jogar ou mestrar">
+          <PlayStyleForm />
         </SettingsSection>
         <SettingsSection title="Senha">
           <PasswordForm />

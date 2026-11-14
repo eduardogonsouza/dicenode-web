@@ -5,6 +5,7 @@ import type { CatalogEntry } from "@/types/ordem";
 import {
   adjustVital,
   maxVitals,
+  pickedRef,
   proficienciesOf,
   setTempVital,
   setVital,
@@ -151,5 +152,17 @@ describe("character sheet rules", () => {
     expect(setVitalMax(agent(), "pv", 10, 22).vitals.pv).toBe(10);
     const typedDown = setVital(shielded, "pv", 19, 22);
     expect([typedDown.vitals.pv, typedDown.tempVitals.pv]).toEqual([22, 2]);
+  });
+});
+
+describe("picking from the catalog", () => {
+  it("keeps the text of campaign homebrew so the sheet survives its deletion", () => {
+    const base = { id: "p1", name: "Faro", imageAssetId: null, description: "Sente sangue." };
+    expect(pickedRef({ ...base, source: "campanha" })).toEqual({
+      id: "p1",
+      label: "Faro",
+      description: "Sente sangue.",
+    });
+    expect(pickedRef({ ...base, source: "base" })).toEqual({ id: "p1", label: "Faro" });
   });
 });

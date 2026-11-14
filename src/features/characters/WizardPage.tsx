@@ -1,6 +1,6 @@
 import { IconArrowLeft, IconArrowRight, IconCheck } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { TextButton } from "@/components/TextButton";
@@ -66,11 +66,11 @@ function StepDots({ step, reachable, onGo }: StepDotsProps) {
   );
 }
 
-function useWizardProgress() {
+function useWizardProgress(presetCampaignId: string | null) {
   const [saved] = useState(() => readStored(PROGRESS_KEY, wizardProgressSchema));
   const [draft, setDraft] = useState<WizardDraft>(() => saved?.draft ?? emptyWizardDraft());
   const [step, setStep] = useState(saved?.step ?? 0);
-  const [campaignId, setCampaignId] = useState(saved?.campaignId ?? "");
+  const [campaignId, setCampaignId] = useState(presetCampaignId ?? saved?.campaignId ?? "");
 
   useEffect(() => {
     writeStored(PROGRESS_KEY, { draft, step, campaignId });
@@ -88,7 +88,10 @@ function useWizardProgress() {
 export function WizardPage() {
   const navigate = useNavigate();
   const { catalog, isPending, error } = useOrdemCatalog();
-  const { draft, setDraft, step, setStep, campaignId, setCampaignId, reset } = useWizardProgress();
+  const [search] = useSearchParams();
+  const { draft, setDraft, step, setStep, campaignId, setCampaignId, reset } = useWizardProgress(
+    search.get("campanha"),
+  );
   const [creating, setCreating] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -134,7 +137,7 @@ export function WizardPage() {
   return (
     <>
       <PageHeader
-        title="Nova ficha"
+        title="Novo agente"
         actions={
           draft.originId !== null && (
             <TextButton

@@ -92,7 +92,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
     mutationFn: () => acceptInvite(token),
     onSuccess: ({ campaignId }) => {
       forgetPendingInvite();
-      void navigate(`/campanhas/${campaignId}`);
+      void navigate(`/campanhas/${campaignId}/meu-agente`);
     },
   });
 

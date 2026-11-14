@@ -1,6 +1,6 @@
 import { IconBox, IconPlus, IconSkull, IconUpload } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
@@ -23,6 +23,7 @@ import { useCreateCreature, useCreateObjects, useCreateTokens } from "./mutation
 import { ObjectPage, ObjectWall } from "./ObjectsView";
 import { uploadImage, useAssetUrls, useCreatures, useObjectItems, useTokenItems } from "./queries";
 import styles from "./archive.module.scss";
+import { useAudiences } from "@/features/shell/playStyle";
 
 interface ArchivePageProps {
   view: "creatures" | "objects";
@@ -50,6 +51,7 @@ async function uploadAll(files: FileList, maxSize: number) {
 export function ArchivePage({ view }: ArchivePageProps) {
   const { entryKey = null } = useParams();
   const navigate = useNavigate();
+  const audiences = useAudiences();
   const [query, setQuery] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
@@ -171,7 +173,15 @@ export function ArchivePage({ view }: ArchivePageProps) {
   return (
     <>
       <PageHeader
-        title="Arquivo"
+        title="Bestiário"
+        hint={
+          audiences.has("play") && (
+            <>
+              Criaturas, tokens e objetos do mestre. Personagem de um jogador?{" "}
+              <Link to="/fichas">Fica em Agentes</Link>.
+            </>
+          )
+        }
         actions={
           <>
             {view === "creatures" && (

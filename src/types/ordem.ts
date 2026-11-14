@@ -89,6 +89,8 @@ export interface PowerDef {
   prerequisites: string;
   repeatable: boolean;
   referencePowerId: string | null;
+  source: string;
+  imageAssetId: string | null;
 }
 
 export interface RitualDef {
@@ -103,6 +105,8 @@ export interface RitualDef {
   resistance: string;
   description: string;
   upgrades: string[];
+  source: string;
+  imageAssetId: string | null;
 }
 
 export interface WeaponDef {
@@ -118,6 +122,21 @@ export interface WeaponDef {
   damageType: string;
   slots: number;
   note: string;
+  source: string;
+  imageAssetId: string | null;
+}
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  itemKind: "geral" | "protecao" | "municao" | "amaldicoado";
+  category: number;
+  slots: number;
+  defense: number;
+  element: string;
+  description: string;
+  source: string;
+  imageAssetId: string | null;
 }
 
 export type UpgradeTarget = "arma" | "municao" | "protecao" | "acessorio";
@@ -135,14 +154,6 @@ export interface ConditionDef {
   id: string;
   name: string;
   group: string;
-  description: string;
-}
-
-export interface ItemDef {
-  id: string;
-  name: string;
-  category: string;
-  slots: number;
   description: string;
 }
 
@@ -194,6 +205,7 @@ export interface OrdemCatalog {
   trails: TrailDef[];
   patentes: PatenteDef[];
   weapons: WeaponDef[];
+  items: ItemDef[];
   rituals: RitualDef[];
   upgrades: UpgradeDef[];
   conditions: ConditionDef[];

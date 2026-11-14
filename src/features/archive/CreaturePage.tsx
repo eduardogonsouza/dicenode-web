@@ -31,6 +31,7 @@ import { textButtonClass } from "@/components/TextButton";
 interface CreaturePageProps {
   entry: ArchiveEntry;
   imageUrl: string | undefined;
+  onCampaignRemoved?: () => void;
 }
 
 interface CreatureDraftState {
@@ -279,7 +280,7 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
   );
 }
 
-export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
+export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePageProps) {
   const navigate = useNavigate();
   const createSheet = useCreateCreature();
   const createToken = useCreateTokenFor();
@@ -335,16 +336,20 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
           </button>
         )}
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          Apagar do arquivo
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}
         </button>
       </div>
 
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Apagar ${entry.name}?`}
-        description="O token e a ficha saem do arquivo da conta. As mesas que já usam este token continuam com a cópia delas."
-        confirmLabel="Apagar"
+        title={onCampaignRemoved ? `Tirar ${entry.name} da campanha?` : `Apagar ${entry.name}?`}
+        description={
+          onCampaignRemoved
+            ? "Esta cópia é só da campanha e será apagada, com o token dela. A sua coleção não muda."
+            : "O token e a ficha saem do arquivo da conta. As mesas que já usam este token continuam com a cópia delas."
+        }
+        confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
         pending={remove.isPending}
         error={remove.isError ? describeError(remove.error) : null}
         onConfirm={() =>
@@ -353,7 +358,11 @@ export function CreaturePage({ entry, imageUrl }: CreaturePageProps) {
             {
               onSuccess: () => {
                 setConfirming(false);
-                void navigate("/arquivo");
+                if (onCampaignRemoved) {
+                  onCampaignRemoved();
+                } else {
+                  void navigate("/arquivo");
+                }
               },
             },
           )

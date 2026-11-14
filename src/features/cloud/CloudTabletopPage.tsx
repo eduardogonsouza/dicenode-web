@@ -77,7 +77,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     }),
     [data.tabletopId, members.data, characters.data, revision, sync],
   );
-  const account = useAccountLibrary();
+  const account = useAccountLibrary(true, data.campaignId);
   useLeaveWarning(status !== "synced");
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);

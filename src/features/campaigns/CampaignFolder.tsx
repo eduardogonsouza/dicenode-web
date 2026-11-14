@@ -1,25 +1,31 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
+import { textButtonClass } from "@/components/TextButton";
+import { AssetScope } from "@/features/archive/assetScope";
 import { describeError } from "@/lib/api/describeError";
 import { useSession } from "@/lib/session/store";
 import type { Campaign } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "./api";
 import { CampaignForm } from "./CampaignForm";
+import { partPath, partsFor, resolvePart, type FolderPart } from "./folderParts";
 import { InvitesSection } from "./InvitesSection";
 import { MembersSection } from "./MembersSection";
+import { BestiaryPart } from "./parts/BestiaryPart";
+import { GroupPart } from "./parts/GroupPart";
+import { HomebrewPart } from "./parts/HomebrewPart";
+import { MyAgentPart } from "./parts/MyAgentPart";
 import { queryKeys, useAction, useMembers } from "./queries";
 import { TabletopSection } from "./TabletopSection";
 import sheet from "@/components/components.module.scss";
 import styles from "../pages.module.scss";
-import { textButtonClass } from "@/components/TextButton";
 
 interface FolderSectionProps {
   title: string;
   children: ReactNode;
 }
 
-function FolderSection({ title, children }: FolderSectionProps) {
+export function FolderSection({ title, children }: FolderSectionProps) {
   return (
     <section className={styles.campaignsSection} aria-label={title}>
       <h3 className={sheet.sheetSectionTitle}>{title}</h3>
@@ -28,12 +34,87 @@ function FolderSection({ title, children }: FolderSectionProps) {
   );
 }
 
-export function CampaignFolder({ campaign }: { campaign: Campaign }) {
+interface MembersBlockProps {
+  campaignId: string;
+  members: ReturnType<typeof useMembers>;
+  myId: string;
+  isMaster: boolean;
+}
+
+function MembersBlock({ campaignId, members, myId, isMaster }: MembersBlockProps) {
+  return (
+    <FolderSection title="Membros">
+      {members.isPending && <p className={sheet.sheetMuted}>Buscando os membros…</p>}
+      {members.isError && (
+        <p className={sheet.sheetError} role="alert">
+          {describeError(members.error)}
+        </p>
+      )}
+      {members.data && (
+        <MembersSection
+          campaignId={campaignId}
+          members={members.data}
+          myId={myId}
+          isMaster={isMaster}
+        />
+      )}
+    </FolderSection>
+  );
+}
+
+interface PartContentProps {
+  part: FolderPart;
+  campaign: Campaign;
+  rest: string;
+  members: ReturnType<typeof useMembers>;
+  myId: string;
+}
+
+function PartContent({ part, campaign, rest, members, myId }: PartContentProps) {
+  const isMaster = campaign.role === "master";
+  const membersBlock = (
+    <MembersBlock campaignId={campaign.id} members={members} myId={myId} isMaster={isMaster} />
+  );
+  switch (part) {
+    case "mesa":
+      return <TabletopSection campaign={campaign} isMaster={isMaster} />;
+    case "meu-agente":
+      return <MyAgentPart campaign={campaign} />;
+    case "grupo":
+      return <GroupPart campaign={campaign} after={membersBlock} />;
+    case "agentes":
+      return <GroupPart campaign={campaign} />;
+    case "bestiario":
+      return <BestiaryPart campaign={campaign} rest={rest} />;
+    case "homebrew":
+      return <HomebrewPart campaign={campaign} />;
+    case "membros":
+      return (
+        <div className={styles.campaignsSections}>
+          {membersBlock}
+          {isMaster && (
+            <FolderSection title="Convites">
+              <InvitesSection campaignId={campaign.id} />
+            </FolderSection>
+          )}
+        </div>
+      );
+  }
+}
+
+interface CampaignFolderProps {
+  campaign: Campaign;
+  requestedPart: string | undefined;
+  rest: string;
+}
+
+export function CampaignFolder({ campaign, requestedPart, rest }: CampaignFolderProps) {
   const navigate = useNavigate();
   const myId = useSession()?.profile.id ?? "";
   const members = useMembers(campaign.id);
   const me = members.data?.find(({ userId }) => userId === myId);
-  const isMaster = me?.role === "master";
+  const isMaster = campaign.role === "master";
+  const part = resolvePart(isMaster, requestedPart);
   const [editing, setEditing] = useState(false);
   const [leaving, setLeaving] = useState<"trash" | "leave" | null>(null);
   const close = () => void navigate("/campanhas");
@@ -46,6 +127,19 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
 
   return (
     <div className={styles.campaignsFolder} id={`pasta-${campaign.id}`}>
+      <nav className={styles.campaignsParts} aria-label={`Partes de ${campaign.name}`}>
+        {partsFor(isMaster).map((tab) => (
+          <Link
+            key={tab.part}
+            to={partPath(campaign.id, tab.part)}
+            className={styles.campaignsPart}
+            aria-current={tab.part === part ? "page" : undefined}
+            preventScrollReset
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
       <div className={sheet.sheetPaper}>
         <div className={styles.campaignsFolderHead}>
           <p className={sheet.sheetDescription}>
@@ -81,32 +175,9 @@ export function CampaignFolder({ campaign }: { campaign: Campaign }) {
             )}
           </div>
         </div>
-        <div className={styles.campaignsSections}>
-          <section className={styles.campaignsSection} data-wide aria-label="Mesa">
-            <TabletopSection campaign={campaign} isMaster={isMaster} />
-          </section>
-          <FolderSection title="Membros">
-            {members.isPending && <p className={sheet.sheetMuted}>Buscando os membros…</p>}
-            {members.isError && (
-              <p className={sheet.sheetError} role="alert">
-                {describeError(members.error)}
-              </p>
-            )}
-            {members.data && (
-              <MembersSection
-                campaignId={campaign.id}
-                members={members.data}
-                myId={myId}
-                isMaster={isMaster}
-              />
-            )}
-          </FolderSection>
-          {isMaster && (
-            <FolderSection title="Convites">
-              <InvitesSection campaignId={campaign.id} />
-            </FolderSection>
-          )}
-        </div>
+        <AssetScope campaignId={campaign.id}>
+          <PartContent part={part} campaign={campaign} rest={rest} members={members} myId={myId} />
+        </AssetScope>
       </div>
       <Dialog open={editing} onOpenChange={setEditing} title="Editar campanha">
         <CampaignForm campaign={campaign} onDone={() => setEditing(false)} />

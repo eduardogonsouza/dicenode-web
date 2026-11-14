@@ -89,7 +89,7 @@ function NewFolderTab({ onCreate }: { onCreate: () => void }) {
 }
 
 export function CampaignsPage() {
-  const { campaignId = null } = useParams();
+  const { campaignId = null, part, "*": rest = "" } = useParams();
   const campaigns = useCampaigns();
   const [creating, setCreating] = useState(false);
   const list = campaigns.data;
@@ -142,7 +142,7 @@ export function CampaignsPage() {
                   data-open={open || undefined}
                 >
                   <DrawerTab campaign={campaign} index={index} open={open} />
-                  {open && <CampaignFolder campaign={campaign} />}
+                  {open && <CampaignFolder campaign={campaign} requestedPart={part} rest={rest} />}
                 </li>
               );
             })}

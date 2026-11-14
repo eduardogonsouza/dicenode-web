@@ -1,3 +1,4 @@
+import { AssetScope } from "@/features/archive/assetScope";
 import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -84,5 +85,9 @@ export function CharacterSheetPage() {
       </Notice>
     );
   }
-  return <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />;
+  return (
+    <AssetScope campaignId={character.data.campaignId}>
+      <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />
+    </AssetScope>
+  );
 }
