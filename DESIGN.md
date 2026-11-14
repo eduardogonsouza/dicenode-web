@@ -576,6 +576,9 @@ As campanhas são pastas num fichário: um rebaixo desk-deep a 75% (raio 6px, so
 - **Pasta aberta:** manila com padding 0 10px 10px envolvendo a folha pautada: descrição e ações, a mesa como bloco de título (nome em Card Name sobre filete ink de 2px, ações à direita, meta "mesa · salva em …" abaixo; empilha no celular), depois Membros e Convites. Para o mestre, a primeira ação da mesa é "Abrir a mesa", um link-botão ink (`buttonClass("ink")`) antes dos links de texto Renomear e Mover para a lixeira.
 - **Nova campanha:** uma aba fantasma tracejada (Label manila-muted, contorno manila-line) fecha a gaveta e se abre ali mesmo numa pasta em branco com o formulário; criar campanha não usa diálogo.
 - **Carregando:** três abas folder a 60% de opacidade.
+- **Abas da pasta:** em cima da folha, as partes da campanha como abas de papel iguais às da ficha (Courier caixa-alta 11px ink-soft sobre paper-field, contorno paper-edge; a atual em paper com contorno ink, colada à folha); rolam de lado no celular. Jogador: Meu agente, Mesa, Grupo, Homebrew. Mestre: Mesa, Agentes do grupo, Bestiário, Homebrew, Membros e convites.
+- **Bestiário da campanha:** dentro da folha, o mesmo mural e a mesma página do Arquivo (`SplitView` com `tone="paper"` para o "← Mural" em ink). Criatura ou objeto ligado à coleção mostra só retrato, nome em 26px, "VD · da sua coleção" e as ações "Editar só nesta campanha" (ink), "Tirar da campanha" (outline) e "Abrir na coleção" (link).
+- **Homebrew:** o texto do que é aquilo, "Criar homebrew" (ink, só mestre), o `Choice` Mostrar (Tudo, Armas, Itens, Poderes, Rituais) e a lista no cartão único, com a etiqueta do tipo "… da campanha"; o mesmo rótulo marca o homebrew nas gavetas da ficha.
 
 ### Folha pautada
 
