@@ -511,6 +511,65 @@
   color: var(--color-ink-soft);
 }
 
+.catalogHomebrew {
+  justify-self: start;
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 6px;
+  background: var(--color-manila);
+  color: var(--color-ink);
+  font: 700 11px/1.2 var(--font-type);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.catalogCreate {
+  justify-self: start;
+}
+
+.catalogNewRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 8px 14px;
+  padding: 8px 10px;
+  border: 1px dashed var(--color-ink);
+}
+
+.catalogNewRowKind {
+  grid-column: 1 / -1;
+  font: 700 11px/1 var(--font-type);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.catalogNewRowName {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 2px solid var(--color-ink);
+  background: var(--color-paper-field);
+  color: var(--color-ink);
+  font: 800 15px/1.3 var(--font-sans);
+
+  &:focus {
+    background: var(--color-paper-field-focus);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.catalogReadingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .catalogSource {
   margin: 0;
   padding-top: 10px;
@@ -998,4 +1057,32 @@
 
 .catalogKindTrigger {
   width: 100%;
+}
+
+.catalogHomebrewEmpty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 62vh;
+  text-align: center;
+}
+
+.catalogHomebrewEmptyTitle {
+  margin: 0;
+  font: 800 28px/1.2 var(--font-sans);
+}
+
+.catalogHomebrewEmptyText {
+  max-width: 52ch;
+  margin: 0;
+  font: 400 15px/26px var(--font-type);
+  color: var(--color-ink-soft);
+}
+
+.catalogHomebrewShortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { list } from "@/lib/schema";
-import type { CatalogEntry, OrdemCatalog, PowerDef } from "@/types/ordem";
+import type { CatalogEntry, ItemDef, OrdemCatalog, PowerDef } from "@/types/ordem";
 
 const text = z.string().catch("");
 const pages = list(z.number(), Number.POSITIVE_INFINITY);
@@ -95,6 +95,15 @@ export const gripLabel = (grip: string) => GRIPS[grip] ?? humanize(grip);
 export const purposeLabel = (purpose: string) => PURPOSES[purpose] ?? humanize(purpose);
 
 export const categoryLabel = (category: number) => ["0", "I", "II", "III", "IV"][category] ?? "0";
+
+const ITEM_KIND_LABEL: Record<ItemDef["itemKind"], string> = {
+  geral: "Item",
+  protecao: "Proteção",
+  municao: "Munição",
+  amaldicoado: "Amaldiçoado",
+};
+
+export const itemKindLabel = (kind: ItemDef["itemKind"]) => ITEM_KIND_LABEL[kind];
 
 export const circleLabel = (circle: number) => `${circle}º círculo`;
 

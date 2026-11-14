@@ -1,6 +1,6 @@
-import { IconAdjustmentsHorizontal, IconX } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { IconAdjustmentsHorizontal, IconPlus, IconX } from "@tabler/icons-react";
+import { useMemo, useRef, useState, type RefObject } from "react";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { IndexList } from "@/components/IndexList";
@@ -9,14 +9,19 @@ import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
 import { SplitView } from "@/components/SplitView";
 import { TextButton } from "@/components/TextButton";
+import { AssetScope } from "@/features/archive/assetScope";
+import { useCampaignScope, useScopePending } from "@/features/campaigns/queries";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
+import { HomebrewEmpty } from "./HomebrewEmpty";
 import { describeError } from "@/lib/api/describeError";
 import { plural } from "@/lib/plural";
 import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/lib/search";
+import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { CatalogFilters, type FilterGroup } from "./CatalogFilters";
 import { EntryLine } from "./EntryLine";
 import { KindPicker } from "./KindPicker";
+import { NewHomebrewRow } from "./NewHomebrewRow";
 import {
   activeCount,
   facetValues,
@@ -27,9 +32,11 @@ import {
   withToggled,
   type Selection,
 } from "./facets";
-import { costOf, kindOf, type CatalogFacet, type KindSpec } from "./kinds";
+import { costOf, kindOf, kindsFor, type CatalogFacet, type KindSpec } from "./kinds";
 import { costParam, matchesCost, parseCostChoice, type CostChoice } from "./powerCost";
-import { Reading } from "./Reading";
+import { HomebrewMark, Reading } from "./Reading";
+import { bySource, firstHomebrewKind, homebrewKinds, readSource, scopeSuffix } from "./source";
+import { useCatalogHomebrew } from "./useCatalogHomebrew";
 import styles from "./catalog.module.scss";
 
 const SEARCH = "q";
@@ -150,9 +157,22 @@ interface CatalogBrowserProps {
   slug: string | undefined;
   entries: CatalogEntry[];
   catalog: OrdemCatalog;
+  campaign: Campaign | null;
+  homebrewOnly: boolean;
+  homebrew: ReturnType<typeof useCatalogHomebrew>;
+  createRef: RefObject<HTMLButtonElement | null>;
 }
 
-function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
+function CatalogBrowser({
+  kind,
+  slug,
+  entries,
+  catalog,
+  campaign,
+  homebrewOnly,
+  homebrew,
+  createRef,
+}: CatalogBrowserProps) {
   const browse = useCatalogBrowse(kind, entries, catalog);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const hasFilters = browse.groups.length > 0 || browse.cost !== null;
@@ -195,11 +215,36 @@ function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
             </Button>
           )}
         </div>
+        {homebrew.canCreate && !homebrewOnly && (
+          <Button
+            ref={createRef}
+            tone="outline"
+            className={styles.catalogCreate}
+            onClick={homebrew.startAdding}
+          >
+            <IconPlus aria-hidden="true" />
+            Criar homebrew
+          </Button>
+        )}
         <p className={styles.catalogResultCount} aria-live="polite">
           {countLine}
         </p>
       </div>
-      {browse.visible.length > 0 ? (
+      {homebrew.adding && (
+        <NewHomebrewRow
+          kindLabel={kind.singular}
+          onContinue={homebrew.startNamed}
+          onCancel={(refocus) => {
+            homebrew.stopAdding();
+            if (refocus) createRef.current?.focus();
+          }}
+        />
+      )}
+      {homebrewOnly && browse.ofKind.length === 0 ? (
+        <div className={styles.catalogNothing}>
+          <p>Nenhum homebrew deste tipo ainda.</p>
+        </div>
+      ) : browse.visible.length > 0 ? (
         <IndexList
           label={kind.label}
           items={browse.visible}
@@ -209,6 +254,7 @@ function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
             const snippet = browse.snippetFor(entry);
             return (
               <>
+                {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 <EntryLine
                   line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }}
                   className={styles.catalogResultLine}
@@ -248,6 +294,8 @@ function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
                 kind={kind}
                 catalog={catalog}
                 entries={entries}
+                campaignName={campaign?.name}
+                actions={homebrew.readingActions(selected)}
               />
             ) : (
               slug && <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
@@ -271,14 +319,52 @@ function CatalogBrowser({ kind, slug, entries, catalog }: CatalogBrowserProps) {
 
 export function CatalogPage() {
   const { kindPath, slug } = useParams();
-  const entries = useCatalogEntries();
-  const { catalog } = useOrdemCatalog();
-  const kind = kindOf(kindPath);
+  const [params] = useSearchParams();
+  const scope = useCampaignScope();
+  const scopePending = useScopePending();
+  const entries = useCatalogEntries(scope?.id ?? null);
+  const { catalog } = useOrdemCatalog(scope?.id ?? null);
+  const kind = kindOf(kindPath, Boolean(scope));
+  const source = scope ? readSource(params) : "tudo";
+  const suffix = scopeSuffix(params);
+  const shown = entries.data && bySource(entries.data, source);
+  const homebrewOnly = source === "homebrew";
+  const homebrew = useCatalogHomebrew(scope, kind);
+  const createRef = useRef<HTMLButtonElement>(null);
+  const noHomebrew = homebrewOnly && shown?.length === 0;
+
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+
+  if (!kindPath && source === "homebrew" && entries.data) {
+    return <Navigate replace to={`/catalogo/${firstHomebrewKind(entries.data).path}${suffix}`} />;
+  }
 
   return (
     <>
-      <PageHeader title="Catálogo">
-        <KindPicker kind={kind} entries={entries.data} />
+      <PageHeader
+        title={homebrewOnly ? "Homebrew" : "Catálogo"}
+        hint={homebrewOnly ? scope?.name : undefined}
+        actions={
+          homebrewOnly &&
+          homebrew.canCreate && (
+            <Button
+              ref={createRef}
+              onClick={() => (noHomebrew ? homebrew.openKind("weapon") : homebrew.startAdding())}
+            >
+              <IconPlus aria-hidden="true" />
+              Criar homebrew
+            </Button>
+          )
+        }
+      >
+        {!noHomebrew && (
+          <KindPicker
+            kind={kind}
+            kinds={homebrewOnly ? homebrewKinds() : kindsFor(Boolean(scope))}
+            entries={shown}
+            suffix={suffix}
+          />
+        )}
       </PageHeader>
       {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
@@ -286,15 +372,23 @@ export function CatalogPage() {
           {describeError(entries.error)}
         </Notice>
       )}
-      {entries.data && (
-        <CatalogBrowser
-          key={kind.kind}
-          kind={kind}
-          slug={slug}
-          entries={entries.data}
-          catalog={catalog}
-        />
+      {noHomebrew && <HomebrewEmpty master={homebrew.canCreate} onCreate={homebrew.openKind} />}
+      {shown && !noHomebrew && (
+        <AssetScope campaignId={scope?.id ?? null}>
+          <CatalogBrowser
+            key={kind.kind}
+            kind={kind}
+            slug={slug}
+            entries={shown}
+            catalog={catalog}
+            campaign={scope}
+            homebrewOnly={homebrewOnly}
+            homebrew={homebrew}
+            createRef={createRef}
+          />
+        </AssetScope>
       )}
+      {homebrew.dialogs}
     </>
   );
 }

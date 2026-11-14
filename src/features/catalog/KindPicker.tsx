@@ -3,20 +3,22 @@ import { Cabinet, CabinetDrawer, CabinetTrigger } from "@/components/Cabinet";
 import { PageTabs } from "@/components/PageTabs";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import type { CatalogEntry } from "@/types/ordem";
-import { KINDS, type KindSpec } from "./kinds";
+import type { KindSpec } from "./kinds";
 import styles from "./catalog.module.scss";
 
 interface KindPickerProps {
   kind: KindSpec;
+  kinds: readonly KindSpec[];
   entries: CatalogEntry[] | undefined;
+  suffix: string;
 }
 
-export function KindPicker({ kind, entries }: KindPickerProps) {
+export function KindPicker({ kind, kinds: specs, entries, suffix }: KindPickerProps) {
   const narrow = useMediaQuery("(max-width: 760px)");
   const [open, setOpen] = useState(false);
   const countOf = (spec: KindSpec) => entries?.filter((item) => item.kind === spec.kind).length;
-  const kinds = KINDS.map((entry) => ({
-    to: `/catalogo/${entry.path}`,
+  const kinds = specs.map((entry) => ({
+    to: `/catalogo/${entry.path}${suffix}`,
     label: entry.label,
     icon: entry.icon,
     current: entry.kind === kind.kind,

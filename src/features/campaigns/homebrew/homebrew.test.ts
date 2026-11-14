@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { buildOrdemCatalog } from "@/features/ordem/catalog";
 import type { CatalogEntry } from "@/types/ordem";
-import { homebrewData, homebrewValues } from "./homebrew";
+import { homebrewData, homebrewKindOf, homebrewValues } from "./homebrew";
 
 function entry(kind: string, name: string, data: Record<string, unknown>): CatalogEntry {
   return { id: "e1", kind, slug: "e1", name, source: "campanha", data } as CatalogEntry;
 }
+
+describe("homebrewKindOf", () => {
+  it("maps catalog kinds to homebrew kinds", () => {
+    expect(homebrewKindOf("weapon")).toBe("weapon");
+    expect(homebrewKindOf("origin")).toBeNull();
+  });
+});
 
 describe("homebrew", () => {
   it("writes a ritual the catalog reads back", () => {

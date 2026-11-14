@@ -1,10 +1,11 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 import styles from "./components.module.scss";
 
 type ButtonTone = "plain" | "live" | "ink" | "outline";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: ButtonTone;
+  ref?: Ref<HTMLButtonElement>;
 }
 const TONE_CLASS = {
   plain: styles.buttonPlain,
