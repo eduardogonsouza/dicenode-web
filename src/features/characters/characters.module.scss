@@ -6,6 +6,17 @@
   gap: 20px;
 }
 
+.charactersTable {
+  display: grid;
+  gap: 12px;
+}
+
+.charactersTableName {
+  margin: 0;
+  font: 800 18px/1.25 var(--font-sans);
+  color: var(--color-paper);
+}
+
 .charactersListSearch {
   flex: 1 1 220px;
   max-width: 300px;
@@ -1647,6 +1658,12 @@
   margin: 0;
   font: 400 13px/1.5 var(--font-type);
   color: var(--color-ink-soft);
+}
+
+.traitsDrawerMissing {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
 }
 
 .traitsDrawerCount {

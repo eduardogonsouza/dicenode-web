@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
-import type { ArchiveGroup } from "@/types/archive";
+import type { ArchiveEntry, ArchiveGroup } from "@/types/archive";
 import { Portrait } from "./Portrait";
 import styles from "./archive.module.scss";
 
@@ -9,6 +9,7 @@ interface CreatureWallProps {
   selectedKey: string | null;
   urls: ReadonlyMap<string, string>;
   pathOf?: (key: string) => string;
+  badgeOf?: (entry: ArchiveEntry) => string | undefined;
 }
 
 const TILTS = [-1.2, 0.8, -0.4, 1.1, -0.9, 0.5];
@@ -17,7 +18,13 @@ export function entryPath(key: string) {
   return `/arquivo/${encodeURIComponent(key)}`;
 }
 
-export function CreatureWall({ groups, selectedKey, urls, pathOf = entryPath }: CreatureWallProps) {
+export function CreatureWall({
+  groups,
+  selectedKey,
+  urls,
+  pathOf = entryPath,
+  badgeOf,
+}: CreatureWallProps) {
   return (
     <div className={styles.archiveWall}>
       {groups.map((group) => (
@@ -57,6 +64,9 @@ export function CreatureWall({ groups, selectedKey, urls, pathOf = entryPath }: 
                   <span className={styles.archivePinMeta}>
                     {entry.creature ? (entry.vd !== null ? `VD ${entry.vd}` : "VD —") : "sem ficha"}
                   </span>
+                  {badgeOf?.(entry) && (
+                    <span className={styles.archivePinBadge}>{badgeOf(entry)}</span>
+                  )}
                 </Link>
               </li>
             ))}

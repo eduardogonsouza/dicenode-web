@@ -9,7 +9,10 @@ import { describeError } from "@/lib/api/describeError";
 import type { CharacterRecord } from "@/types/characters";
 import type { OrdemCatalog } from "@/types/ordem";
 import { deleteCharacter } from "./api";
+import { useCampaigns } from "@/features/campaigns/queries";
+import { scopeCampaign } from "@/features/campaigns/scope";
 import { CharacterSheet } from "./CharacterSheet";
+import { HomebrewCreatorProvider } from "./homebrewCreator";
 import { characterKeys } from "./queries";
 import { useCharacterSheet, useSheetSource } from "./useCharacterSheet";
 import styles from "./characters.module.scss";
@@ -66,6 +69,8 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
 export function CharacterSheetPage() {
   const { characterId = "" } = useParams();
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
+  const campaigns = useCampaigns();
+  const campaign = scopeCampaign(character.data?.campaignId ?? null, campaigns.data);
 
   if (character.isPending || catalogPending) {
     return <Notice tone="status">Abrindo a ficha…</Notice>;
@@ -87,7 +92,9 @@ export function CharacterSheetPage() {
   }
   return (
     <AssetScope campaignId={character.data.campaignId}>
-      <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />
+      <HomebrewCreatorProvider campaign={campaign}>
+        <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />
+      </HomebrewCreatorProvider>
     </AssetScope>
   );
 }

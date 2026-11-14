@@ -1,3 +1,4 @@
+import { useMissingHomebrew } from "./homebrewCreator";
 import {
   IconBackpack,
   IconCheck,
@@ -457,8 +458,10 @@ export function WeaponPicker({
   onPick,
 }: PickerProps<WeaponDef>) {
   const proficiencies = [...new Set(catalog.weapons.map((weapon) => weapon.proficiency))];
+  const missing = useMissingHomebrew("weapon");
   return (
     <CatalogDrawer
+      missing={missing}
       open={open}
       onOpenChange={onOpenChange}
       title="Arma do catálogo"
@@ -510,8 +513,10 @@ export function InventoryPicker({
     ...catalog.items.map((item) => ({ id: item.id, name: item.name, kind: item.itemKind, item })),
   ];
   const kinds = [...new Set(choices.map((choice) => choice.kind))];
+  const missing = useMissingHomebrew("item");
   return (
     <CatalogDrawer
+      missing={missing}
       open={open}
       onOpenChange={onOpenChange}
       title="Item do catálogo"
@@ -568,8 +573,10 @@ export function RitualPicker({
 }: PickerProps<RitualDef>) {
   const known = new Set(data.rituals.map((ritual) => ritual.id));
   const nex = data.progression.nex;
+  const missing = useMissingHomebrew("ritual");
   return (
     <CatalogDrawer
+      missing={missing}
       open={open}
       onOpenChange={onOpenChange}
       title="Ritual do catálogo"
@@ -608,8 +615,10 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
   const free = powerSlots(klass, data.progression.nex) - chosenPowers(data, catalog).length;
   const owned = new Set(data.powers.map((power) => power.id));
   const allowed = new Set(powerChoices(data, catalog).map((power) => power.id));
+  const missing = useMissingHomebrew("power");
   return (
     <CatalogDrawer
+      missing={missing}
       open={open}
       onOpenChange={onOpenChange}
       title="Poder do catálogo"

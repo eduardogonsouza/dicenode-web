@@ -1,6 +1,6 @@
 import { IconPlus } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,7 +8,6 @@ import { describeError } from "@/lib/api/describeError";
 import { formatRelative } from "@/lib/format";
 import sheet from "@/components/components.module.scss";
 import type { Campaign } from "@/types/campaigns";
-import { CampaignFolder } from "./CampaignFolder";
 import { CampaignForm } from "./CampaignForm";
 import { useCampaigns } from "./queries";
 import styles from "../pages.module.scss";
@@ -26,23 +25,9 @@ function caseNumber(index: number) {
   return String(index + 1).padStart(2, "0");
 }
 
-function DrawerTab({
-  campaign,
-  index,
-  open,
-}: {
-  campaign: Campaign;
-  index: number;
-  open: boolean;
-}) {
+function DrawerTab({ campaign, index }: { campaign: Campaign; index: number }) {
   return (
-    <Link
-      to={open ? "/campanhas" : `/campanhas/${campaign.id}`}
-      className={styles.campaignsTab}
-      aria-expanded={open}
-      aria-controls={open ? `pasta-${campaign.id}` : undefined}
-      preventScrollReset
-    >
+    <Link to={`/campanhas/${campaign.id}`} className={styles.campaignsTab}>
       <span className={styles.campaignsEar}>
         <span className={styles.campaignsCaseNumber}>{caseNumber(index)}</span>
         <span className={styles.campaignsTabName}>{campaign.name}</span>
@@ -89,11 +74,9 @@ function NewFolderTab({ onCreate }: { onCreate: () => void }) {
 }
 
 export function CampaignsPage() {
-  const { campaignId = null, part, "*": rest = "" } = useParams();
   const campaigns = useCampaigns();
   const [creating, setCreating] = useState(false);
   const list = campaigns.data;
-  const missing = campaignId !== null && list?.every(({ id }) => id !== campaignId) === true;
 
   return (
     <>
@@ -109,11 +92,6 @@ export function CampaignsPage() {
         }
       />
       <div className={styles.campaignsPage}>
-        {missing && (
-          <Notice tone="status">
-            Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
-          </Notice>
-        )}
         {list?.length === 0 && !creating && (
           <Notice>
             A gaveta está vazia. Crie uma campanha para guardar a mesa dela e chamar os jogadores
@@ -133,19 +111,11 @@ export function CampaignsPage() {
           >
             {campaigns.isPending &&
               [0, 1, 2].map((slot) => <li key={slot} className={styles.campaignsPlaceholder} />)}
-            {list?.map((campaign, index) => {
-              const open = campaign.id === campaignId;
-              return (
-                <li
-                  key={campaign.id}
-                  className={styles.campaignsDrawerItem}
-                  data-open={open || undefined}
-                >
-                  <DrawerTab campaign={campaign} index={index} open={open} />
-                  {open && <CampaignFolder campaign={campaign} requestedPart={part} rest={rest} />}
-                </li>
-              );
-            })}
+            {list?.map((campaign, index) => (
+              <li key={campaign.id} className={styles.campaignsDrawerItem}>
+                <DrawerTab campaign={campaign} index={index} />
+              </li>
+            ))}
             {list && (
               <li className={styles.campaignsDrawerItem} data-open={creating || undefined}>
                 {creating ? (

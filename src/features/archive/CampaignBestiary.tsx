@@ -1,10 +1,11 @@
-import { IconBox, IconFolderDown, IconPlus, IconSkull } from "@tabler/icons-react";
+import { IconFolderDown, IconPlus } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
+import { Notice } from "@/components/Notice";
 import { SearchField } from "@/components/SearchField";
 import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
@@ -24,19 +25,20 @@ import { describeError } from "@/lib/api/describeError";
 import { searchBy } from "@/lib/search";
 import type { CampaignEntryCopy } from "@/types/archive";
 import type { Campaign } from "@/types/campaigns";
-import type { CampaignEntryKind } from "../bestiary/api";
-import { useCampaignBestiary, useCampaignEntryActions } from "../bestiary/queries";
+import type { CampaignEntryKind } from "@/features/campaigns/bestiary/api";
+import {
+  useCampaignBestiary,
+  useCampaignEntryActions,
+} from "@/features/campaigns/bestiary/queries";
+import { withCampaign } from "@/features/campaigns/scope";
 import sheet from "@/components/components.module.scss";
-import archive from "@/features/archive/archive.module.scss";
-import styles from "../../pages.module.scss";
+import archive from "./archive.module.scss";
+import styles from "../pages.module.scss";
 
-const OBJECTS = "objetos";
-
-function readRest(rest: string): { kind: CampaignEntryKind; key: string | null } {
-  if (rest === OBJECTS || rest.startsWith(`${OBJECTS}/`)) {
-    return { kind: "objects", key: rest.slice(OBJECTS.length + 1) || null };
-  }
-  return { kind: "creatures", key: rest ? decodeURIComponent(rest) : null };
+interface CampaignBestiaryProps {
+  campaign: Campaign;
+  view: "creatures" | "objects";
+  entryKey: string | null;
 }
 
 interface LinkedEntryProps {
@@ -144,16 +146,16 @@ function BringDialog({
   );
 }
 
-export function BestiaryPart({ campaign, rest }: { campaign: Campaign; rest: string }) {
+export function CampaignBestiary({ campaign, view, entryKey: key }: CampaignBestiaryProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
-  const { kind, key } = readRest(rest);
+  const kind: CampaignEntryKind = view;
   const bestiary = useCampaignBestiary(campaign.id);
   const actions = useCampaignEntryActions(campaign.id);
   const [bringing, setBringing] = useState(false);
-  const base = `/campanhas/${campaign.id}/bestiario`;
-  const creaturePath = (entryKey: string) => `${base}/${encodeURIComponent(entryKey)}`;
-  const objectHere = (id: string) => `${base}/${OBJECTS}/${id}`;
+  const scoped = (path: string) => withCampaign(path, campaign.id);
+  const creaturePath = (entryKey: string) => scoped(entryPath(entryKey));
+  const objectHere = (id: string) => scoped(objectPath(id));
 
   const creatures = bestiary.data?.creatures ?? [];
   const objects = bestiary.data?.objects ?? [];
@@ -176,7 +178,7 @@ export function BestiaryPart({ campaign, rest }: { campaign: Campaign; rest: str
       ? (objects.find((item) => item.id === key) ?? (key ? undefined : objects[0]))
       : undefined;
 
-  const wallPath = kind === "objects" ? `${base}/${OBJECTS}` : base;
+  const wallPath = scoped(kind === "objects" ? "/arquivo/objetos" : "/arquivo");
   const openCopy = (copy: CampaignEntryCopy) => {
     if (copy.object) void navigate(objectHere(copy.object.id));
     else if (copy.token) void navigate(creaturePath(copy.token.id));
@@ -255,49 +257,29 @@ export function BestiaryPart({ campaign, rest }: { campaign: Campaign; rest: str
   return (
     <section className={styles.campaignsPartBody} aria-label="Bestiário da campanha">
       <div className={styles.campaignsBestiaryBar}>
-        <nav className={styles.campaignsKinds} aria-label="O que mostrar">
-          <Link
-            to={base}
-            className={styles.campaignsPart}
-            aria-current={kind === "creatures" ? "page" : undefined}
-            preventScrollReset
-          >
-            <IconSkull aria-hidden="true" />
-            Criaturas e tokens
-          </Link>
-          <Link
-            to={`${base}/${OBJECTS}`}
-            className={styles.campaignsPart}
-            aria-current={kind === "objects" ? "page" : undefined}
-            preventScrollReset
-          >
-            <IconBox aria-hidden="true" />
-            Objetos
-          </Link>
-        </nav>
         <div className={sheet.sheetInlineActions}>
-          <Button tone="outline" onClick={() => setBringing(true)}>
+          <Button onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
             Trazer da coleção
           </Button>
-          <Button tone="ink" disabled={actions.create.isPending} onClick={create}>
+          <Button disabled={actions.create.isPending} onClick={create}>
             <IconPlus aria-hidden="true" />
             {kind === "objects" ? "Novo objeto" : "Nova criatura"}
           </Button>
         </div>
       </div>
-      {bestiary.isPending && <p className={sheet.sheetMuted}>Abrindo o bestiário da campanha…</p>}
+      {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
       {bestiary.isError && (
-        <p className={sheet.sheetError} role="alert">
+        <Notice tone="alert" onRetry={() => void bestiary.refetch()}>
           {describeError(bestiary.error)}
-        </p>
+        </Notice>
       )}
       {[actions.detach, actions.unlink, actions.create].map(
         (action, index) =>
           action.isError && (
-            <p key={index} className={sheet.sheetError} role="alert">
+            <Notice key={index} tone="alert">
               {describeError(action.error)}
-            </p>
+            </Notice>
           ),
       )}
       {bestiary.isSuccess && empty ? (
@@ -314,7 +296,6 @@ export function BestiaryPart({ campaign, rest }: { campaign: Campaign; rest: str
         bestiary.isSuccess && (
           <SplitView
             layout="wall"
-            tone="paper"
             open={key !== null}
             back={{ to: wallPath, label: "Mural" }}
             list={
@@ -324,6 +305,9 @@ export function BestiaryPart({ campaign, rest }: { campaign: Campaign; rest: str
                   selectedKey={shownEntry?.key ?? null}
                   urls={urls}
                   pathOf={creaturePath}
+                  badgeOf={(entry) =>
+                    entry.creature && linked.has(entry.creature.id) ? undefined : "só aqui"
+                  }
                 />
               ) : (
                 <ObjectWall

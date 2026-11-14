@@ -10,6 +10,7 @@ import sheet from "@/components/components.module.scss";
 import type { Campaign, Tabletop } from "@/types/campaigns";
 import { createTabletop, deleteTabletop, renameTabletop } from "./api";
 import { queryKeys, useAction, useTabletop } from "./queries";
+import { TablePreview } from "./TablePreview";
 import styles from "../pages.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 
@@ -98,11 +99,12 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
 
   return (
     <>
+      <TablePreview tabletopId={tabletop.id} isMaster={isMaster} />
       <TableHeading
         title={tabletop.name}
         meta={meta}
         actions={
-          isMaster && (
+          isMaster ? (
             <span className={sheet.sheetInlineActions}>
               <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
                 Abrir a mesa
@@ -114,6 +116,10 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
                 Mover mesa para a lixeira
               </button>
             </span>
+          ) : (
+            <Link to={`/mesa/${tabletop.id}/jogadores`} className={buttonClass("ink")}>
+              Entrar na mesa
+            </Link>
           )
         }
       />

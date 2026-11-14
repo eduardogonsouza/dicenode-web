@@ -5,7 +5,9 @@ import { SignUpPage } from "@/features/auth/pages/SignUpPage";
 import { UpdatePasswordPage } from "@/features/auth/pages/UpdatePasswordPage";
 import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
 import { ArchivePage } from "@/features/archive/ArchivePage";
+import { CampaignPage } from "@/features/campaigns/CampaignPage";
 import { CampaignsPage } from "@/features/campaigns/CampaignsPage";
+import { MembersPage } from "@/features/campaigns/MembersPage";
 import { CatalogPage } from "@/features/catalog/CatalogPage";
 import { CharacterSheetPage } from "@/features/characters/CharacterSheetPage";
 import { CharactersPage } from "@/features/characters/CharactersPage";
@@ -112,8 +114,8 @@ export const router = createBrowserRouter([
             ),
             children: [
               { path: "/campanhas", element: <CampaignsPage /> },
-              { path: "/campanhas/:campaignId", element: <CampaignsPage /> },
-              { path: "/campanhas/:campaignId/:part/*", element: <CampaignsPage /> },
+              { path: "/campanhas/:campaignId", element: <CampaignPage /> },
+              { path: "/campanhas/:campaignId/membros", element: <MembersPage /> },
               { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
               { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
               {

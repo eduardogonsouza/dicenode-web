@@ -1,6 +1,6 @@
 import { VARIANT_KEY, type CreatedValues } from "@/features/characters/createdValues";
 import { readCritical } from "@/features/characters/sheet";
-import type { HomebrewDraft } from "@/types/homebrew";
+import type { HomebrewDraft, HomebrewKind } from "@/types/homebrew";
 import type { CatalogEntry } from "@/types/ordem";
 
 const ITEM_KINDS = ["geral", "protecao", "municao", "amaldicoado"] as const;
@@ -25,6 +25,12 @@ const image = (values: CreatedValues) =>
 
 const copy = (values: CreatedValues, keys: readonly string[]) =>
   Object.fromEntries(keys.map((key) => [key, values[key] ?? ""]));
+
+const HOMEBREW_KINDS: readonly HomebrewKind[] = ["weapon", "item", "power", "ritual"];
+
+export function homebrewKindOf(catalogKind: string): HomebrewKind | null {
+  return HOMEBREW_KINDS.find((kind) => kind === catalogKind) ?? null;
+}
 
 const isItemKind = (value: string): value is (typeof ITEM_KINDS)[number] =>
   (ITEM_KINDS as readonly string[]).includes(value);

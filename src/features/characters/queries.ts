@@ -39,10 +39,10 @@ export function useOrdemCatalog(campaignId: string | null = null, enabled = true
   return { ...query, catalog: query.data ?? EMPTY_CATALOG };
 }
 
-export function useCatalogEntries() {
+export function useCatalogEntries(campaignId: string | null = null) {
   return useQuery({
-    queryKey: characterKeys.catalog(),
-    queryFn: () => listCatalog(),
+    queryKey: characterKeys.catalog(campaignId),
+    queryFn: () => listCatalog(campaignId),
     staleTime: Number.POSITIVE_INFINITY,
   });
 }

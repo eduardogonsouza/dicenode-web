@@ -1,4 +1,5 @@
 import {
+  IconBackpack,
   IconBolt,
   IconBook,
   IconFingerprint,
@@ -21,6 +22,7 @@ import {
   conditionGroupLabel,
   gripLabel,
   humanize,
+  itemKindLabel,
   powerClassLabel,
   powerClassOf,
   proficiencyLabel,
@@ -374,6 +376,35 @@ export const KINDS: readonly KindSpec[] = [
   { kind: "rules", path: "regras", label: "Regras", icon: IconBook, singular: "Regra" },
 ];
 
-export function kindOf(path: string | undefined): KindSpec {
-  return KINDS.find((kind) => kind.path === path) ?? (KINDS[0] as KindSpec);
+export const ITEM_KIND: KindSpec = {
+  kind: "item",
+  path: "itens",
+  label: "Itens",
+  icon: IconBackpack,
+  singular: "Item",
+  texts: (entry, catalog) => [
+    catalog.items.find((item) => item.id === entry.slug)?.description ?? "",
+  ],
+  line: (entry, catalog) => {
+    const item = catalog.items.find((candidate) => candidate.id === entry.slug);
+    return item
+      ? lineOf([
+          itemKindLabel(item.itemKind),
+          `categoria ${categoryLabel(item.category)}`,
+          `${item.slots} ${item.slots === 1 ? "espaço" : "espaços"}`,
+          item.defense ? `Defesa +${item.defense}` : null,
+        ])
+      : lineOf([]);
+  },
+};
+
+export function kindsFor(withCampaign: boolean): readonly KindSpec[] {
+  if (!withCampaign) return KINDS;
+  const afterWeapons = KINDS.findIndex((kind) => kind.kind === "weapon") + 1;
+  return [...KINDS.slice(0, afterWeapons), ITEM_KIND, ...KINDS.slice(afterWeapons)];
+}
+
+export function kindOf(path: string | undefined, withCampaign = false): KindSpec {
+  const kinds = kindsFor(withCampaign);
+  return kinds.find((kind) => kind.path === path) ?? (kinds[0] as KindSpec);
 }

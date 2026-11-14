@@ -7,6 +7,7 @@ import { skills } from "@/features/ordem/skills";
 import type {
   CatalogEntry,
   ClassDef,
+  ItemDef,
   ConditionDef,
   OrdemCatalog,
   OriginDef,
@@ -26,6 +27,7 @@ import {
   grantingOrigin,
   gripLabel,
   humanize,
+  itemKindLabel,
   parseRitualVersion,
   powerKindLabel,
   proficiencyLabel,
@@ -49,6 +51,8 @@ interface ReadingProps {
   kind: KindSpec;
   catalog: OrdemCatalog;
   entries: readonly CatalogEntry[];
+  campaignName?: string;
+  actions?: ReactNode;
 }
 
 type Stat = readonly [label: string, value: ReactNode];
@@ -580,6 +584,27 @@ function WeaponReading({ weapon }: { weapon: WeaponDef }) {
   );
 }
 
+export function HomebrewMark({ campaignName }: { campaignName: string | undefined }) {
+  return <span className={styles.catalogHomebrew}>HB · {campaignName ?? "campanha"}</span>;
+}
+
+function ItemReading({ item }: { item: ItemDef }) {
+  return (
+    <>
+      <Stats
+        items={[
+          ["Tipo", itemKindLabel(item.itemKind)],
+          ["Categoria", categoryLabel(item.category)],
+          ["Espaços", item.slots],
+          ["Defesa", item.defense ? `+${item.defense}` : ""],
+          ["Elemento", item.element ? humanize(item.element) : ""],
+        ]}
+      />
+      {item.description && <Prose>{item.description}</Prose>}
+    </>
+  );
+}
+
 function RitualVersions({ versions }: { versions: readonly string[] }) {
   return (
     <Section title="Versões">
@@ -657,7 +682,7 @@ function ReadingBody({
   details,
   catalog,
   entries,
-}: Omit<ReadingProps, "kind"> & { details: EntryDetails }) {
+}: Omit<ReadingProps, "kind" | "campaignName" | "actions"> & { details: EntryDetails }) {
   const slug = entry.slug;
   switch (entry.kind) {
     case "origin": {
@@ -694,6 +719,10 @@ function ReadingBody({
       const ritual = catalog.findRitual(slug);
       return ritual && <RitualReading ritual={ritual} />;
     }
+    case "item": {
+      const item = catalog.items.find((candidate) => candidate.id === slug);
+      return item && <ItemReading item={item} />;
+    }
     case "upgrade": {
       const upgrade = catalog.findUpgrade(slug);
       return upgrade && <UpgradeReading upgrade={upgrade} />;
@@ -707,7 +736,7 @@ function ReadingBody({
   }
 }
 
-export function Reading({ entry, kind, catalog, entries }: ReadingProps) {
+export function Reading({ entry, kind, catalog, entries, campaignName, actions }: ReadingProps) {
   const line = kind.line?.(entry, catalog);
   const details = readDetails(entry);
   return (
@@ -724,8 +753,10 @@ export function Reading({ entry, kind, catalog, entries }: ReadingProps) {
           <b>{kind.singular}</b>
           {line && <EntryLine line={line} />}
         </p>
+        {entry.campaignId && <HomebrewMark campaignName={campaignName} />}
       </header>
       <ReadingBody entry={entry} details={details} catalog={catalog} entries={entries} />
+      {actions && <div className={styles.catalogReadingActions}>{actions}</div>}
       <p className={styles.catalogSource}>{sourceLine(entry, details)}</p>
     </motion.article>
   );

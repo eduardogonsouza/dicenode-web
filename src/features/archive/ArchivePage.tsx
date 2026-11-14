@@ -14,8 +14,13 @@ import {
   OBJECT_IMAGE_SIZE,
   TOKEN_IMAGE_SIZE,
 } from "@/features/tabletop/editor/imageFiles";
+import { useCampaignScope, useCampaigns, useScopePending } from "@/features/campaigns/queries";
+import { withCampaign } from "@/features/campaigns/scope";
 import { describeError } from "@/lib/api/describeError";
 import { searchBy } from "@/lib/search";
+import { AssetScope } from "./assetScope";
+import { COLLECTION, masteredScope, scopeOptions } from "./bestiaryScope";
+import { CampaignBestiary } from "./CampaignBestiary";
 import { CreaturePage } from "./CreaturePage";
 import { CreatureWall, entryPath } from "./CreatureWall";
 import { buildEntries, groupEntries } from "./entries";
@@ -52,6 +57,12 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const { entryKey = null } = useParams();
   const navigate = useNavigate();
   const audiences = useAudiences();
+  const campaigns = useCampaigns();
+  const scope = masteredScope(useCampaignScope());
+  const scopePending = useScopePending();
+  const scopes = scopeOptions(campaigns.data ?? []);
+  const viewPath = view === "objects" ? "/arquivo/objetos" : "/arquivo";
+  const scoped = (path: string) => withCampaign(path, scope?.id ?? null);
   const [query, setQuery] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
@@ -170,6 +181,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
     </EmptyState>
   );
 
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+
   return (
     <>
       <PageHeader
@@ -183,89 +196,111 @@ export function ArchivePage({ view }: ArchivePageProps) {
           )
         }
         actions={
-          <>
-            {view === "creatures" && (
-              <Button
-                disabled={createCreature.isPending}
-                onClick={() =>
-                  createCreature.mutate(
-                    { name: "Nova criatura", token: null },
-                    { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                  )
-                }
-              >
-                <IconPlus aria-hidden="true" />
-                Nova criatura
+          !scope && (
+            <>
+              {view === "creatures" && (
+                <Button
+                  disabled={createCreature.isPending}
+                  onClick={() =>
+                    createCreature.mutate(
+                      { name: "Nova criatura", token: null },
+                      { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+                    )
+                  }
+                >
+                  <IconPlus aria-hidden="true" />
+                  Nova criatura
+                </Button>
+              )}
+              <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+                <IconUpload aria-hidden="true" />
+                {importing
+                  ? "Enviando…"
+                  : view === "creatures"
+                    ? "Importar retratos"
+                    : "Importar objetos"}
               </Button>
-            )}
-            <Button disabled={importing} onClick={() => fileRef.current?.click()}>
-              <IconUpload aria-hidden="true" />
-              {importing
-                ? "Enviando…"
-                : view === "creatures"
-                  ? "Importar retratos"
-                  : "Importar objetos"}
-            </Button>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept={IMAGE_ACCEPT}
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void importImages(event.currentTarget.files);
-                event.currentTarget.value = "";
-              }}
-            />
-          </>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={IMAGE_ACCEPT}
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  void importImages(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </>
+          )
         }
       >
+        {scopes.length > 1 && (
+          <PageTabs
+            label="De onde"
+            tabs={scopes.map((option) => ({
+              to: option.value === COLLECTION ? viewPath : withCampaign(viewPath, option.value),
+              label: option.label,
+              current: (scope?.id ?? COLLECTION) === option.value,
+            }))}
+          />
+        )}
         <PageTabs
           label="O que mostrar"
           tabs={[
             {
-              to: "/arquivo",
+              to: scoped("/arquivo"),
               label: "Criaturas e tokens",
               current: view === "creatures",
               icon: IconSkull,
             },
             {
-              to: "/arquivo/objetos",
+              to: scoped("/arquivo/objetos"),
               label: "Objetos",
               current: view === "objects",
               icon: IconBox,
             },
           ]}
         />
-        <SearchField
-          className={styles.archiveSearch}
-          tone="desk"
-          label="Procurar no arquivo"
-          placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
-          value={query}
-          onChange={setQuery}
-        />
+        {!scope && (
+          <SearchField
+            className={styles.archiveSearch}
+            tone="desk"
+            label="Procurar no arquivo"
+            placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
+            value={query}
+            onChange={setQuery}
+          />
+        )}
       </PageHeader>
-      <div className={styles.archive}>
-        {errors.map((error) => (
-          <Notice key={error} tone="alert">
-            {error}
-          </Notice>
-        ))}
-        <SplitView
-          layout="wall"
-          open={open}
-          back={
-            view === "creatures"
-              ? { to: "/arquivo", label: "Mural" }
-              : { to: "/arquivo/objetos", label: "Objetos" }
-          }
-          list={wall}
-          detail={page}
-        />
-      </div>
+      {scope ? (
+        <div className={styles.archive}>
+          <AssetScope campaignId={scope.id}>
+            <CampaignBestiary campaign={scope} view={view} entryKey={entryKey} />
+          </AssetScope>
+        </div>
+      ) : (
+        <div className={styles.archive}>
+          {errors.map((error) => (
+            <Notice key={error} tone="alert">
+              {error}
+            </Notice>
+          ))}
+          <SplitView
+            layout="wall"
+            open={open}
+            back={
+              view === "creatures"
+                ? { to: "/arquivo", label: "Mural" }
+                : { to: "/arquivo/objetos", label: "Objetos" }
+            }
+            list={wall}
+            detail={page}
+          />
+        </div>
+      )}
     </>
   );
 }
