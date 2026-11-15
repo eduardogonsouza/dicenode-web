@@ -17,6 +17,7 @@ import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
 
@@ -93,7 +94,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
   return (
     <PaperCard label="Áudio">
       <div className={styles.panelBody}>
-        <p className={styles.panelHint}>
+        <p className={sheet.sheetMuted}>
           {current ? `Trilha desta cena: ${current.name}.` : "Esta cena está sem trilha."}
           {liveScene.id !== scene.id && " Toca a trilha da cena que está no ar."}
         </p>
@@ -121,7 +122,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
           <h3 className={styles.panelSectionTitle}>Sons</h3>
           <Choice label="Tipo de som" value={kind} options={KINDS} onChange={setKind} />
           {tracks.length === 0 ? (
-            <p className={styles.panelHint}>
+            <p className={sheet.sheetMuted}>
               {kind === "music"
                 ? "Nenhuma trilha ainda. Cole um link ou importe um arquivo."
                 : "Nenhum efeito ainda. Portas rangendo, trovões, gritos."}
@@ -180,7 +181,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             Importar arquivo
           </TextButton>
           {error && (
-            <p className={styles.panelError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {error}
             </p>
           )}

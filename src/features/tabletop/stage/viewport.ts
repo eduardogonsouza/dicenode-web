@@ -5,8 +5,8 @@ import type { Point } from "@/types/tabletop";
 
 export const RULER_SIZE = 40;
 export const OFF_WORLD_REACH = 6_000;
-export const MIN_ZOOM = 0.5;
-export const MAX_ZOOM = 6;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 6;
 
 const FRAME_WIDTH = WORLD_WIDTH + RULER_SIZE;
 const FRAME_HEIGHT = WORLD_HEIGHT + RULER_SIZE;

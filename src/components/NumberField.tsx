@@ -1,7 +1,32 @@
+import { IconMinus, IconPlus } from "@tabler/icons-react";
 import { useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
-import { isConfirmingEnter } from "@/lib/enterKey";
-import { clampNumber, readNumber, withinBounds } from "@/lib/numberDraft";
+import { isConfirmingEnter } from "@/lib/keys";
 import field from "@/components/components.module.scss";
+
+interface NumberBounds {
+  min?: number;
+  max?: number;
+}
+
+function readNumber(text: string): number | null {
+  const trimmed = text.trim().replace(",", ".");
+  if (!trimmed) {
+    return null;
+  }
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : null;
+}
+
+function clampNumber(value: number, { min, max }: NumberBounds): number {
+  return Math.min(
+    max ?? Number.POSITIVE_INFINITY,
+    Math.max(min ?? Number.NEGATIVE_INFINITY, value),
+  );
+}
+
+function withinBounds(value: number, bounds: NumberBounds): boolean {
+  return clampNumber(value, bounds) === value;
+}
 
 type NativeProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -16,6 +41,7 @@ interface NumberFieldProps extends NativeProps {
   max?: number;
   step?: number;
   live?: boolean;
+  stepLabel?: string;
 }
 
 const format = (value: number | null) => (value === null ? "" : String(value));
@@ -28,6 +54,7 @@ export function NumberField({
   max,
   step = 1,
   live = false,
+  stepLabel,
   className,
   ...input
 }: NumberFieldProps) {
@@ -71,10 +98,12 @@ export function NumberField({
     offer(next);
   };
 
-  const nudge = (direction: 1 | -1) => {
-    const next = clampNumber((readNumber(draft) ?? value ?? 0) + direction * step, bounds);
+  const current = readNumber(draft) ?? value ?? 0;
+
+  const nudge = (direction: 1 | -1, commit = live) => {
+    const next = clampNumber(current + direction * step, bounds);
     setDraft(format(next));
-    if (live) {
+    if (commit) {
       offer(next);
     }
   };
@@ -90,7 +119,7 @@ export function NumberField({
     }
   };
 
-  return (
+  const numberInput = (
     <input
       {...input}
       type="text"
@@ -104,5 +133,31 @@ export function NumberField({
       onBlur={settle}
       onKeyDown={handleKey}
     />
+  );
+
+  if (!stepLabel) {
+    return numberInput;
+  }
+
+  return (
+    <span className={[field.stepper, field.numberFieldStepped].join(" ")}>
+      <button
+        type="button"
+        aria-label={`Baixar ${stepLabel}`}
+        disabled={input.disabled || current <= (min ?? Number.NEGATIVE_INFINITY)}
+        onClick={() => nudge(-1, true)}
+      >
+        <IconMinus aria-hidden="true" />
+      </button>
+      {numberInput}
+      <button
+        type="button"
+        aria-label={`Subir ${stepLabel}`}
+        disabled={input.disabled || current >= (max ?? Number.POSITIVE_INFINITY)}
+        onClick={() => nudge(1, true)}
+      >
+        <IconPlus aria-hidden="true" />
+      </button>
+    </span>
   );
 }

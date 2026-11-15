@@ -1,3 +1,4 @@
+import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { buttonClass } from "@/components/Button";
@@ -13,7 +14,7 @@ import { describeError } from "@/lib/api/describeError";
 import { searchBy } from "@/lib/search";
 import { useSession } from "@/lib/session/store";
 import type { Campaign } from "@/types/campaigns";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import { AgentCards } from "./AgentCard";
 import { AGENT_TAB_PARAM, showsTablesTab, splitAgents, TABLES_TAB } from "./agentTabs";
 import { CampaignAgentEmpty } from "./CampaignAgentEmpty";
@@ -125,15 +126,21 @@ export function CharactersPage() {
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
+  const emptyOffersCreate =
+    characters.isSuccess && !onTables && mine.length === 0 && (!scope || scope.role === "player");
+
   return (
     <>
       <PageHeader
         title="Agentes"
         hint={scope ? <ScopeLine scope={scope} /> : audiences.has("master") && <MasterHint />}
         actions={
-          <Link to={scoped("/fichas/nova")} className={buttonClass("plain")}>
-            Novo agente
-          </Link>
+          !emptyOffersCreate && (
+            <Link to={scoped("/fichas/nova")} className={buttonClass("ink")}>
+              <IconPlus aria-hidden="true" />
+              Criar agente
+            </Link>
+          )
         }
       >
         {tablesTab && (

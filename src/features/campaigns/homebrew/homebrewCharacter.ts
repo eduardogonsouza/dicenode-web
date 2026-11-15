@@ -1,12 +1,12 @@
-import type { CreatedValues } from "@/features/characters/createdValues";
-import type { HomebrewDraft } from "@/types/homebrew";
+import type { CreatedValues } from "@/types/character";
+import type { HomebrewDraft } from "@/types/ordem";
 import { readAbilities, readNexTable, readObject, readWords, writeList } from "./homebrewLists";
 
 type Data = Record<string, unknown>;
 
-export const RULE_VARIANTS = ["condition", "upgrade", "origin", "trail", "class"] as const;
+const RULE_VARIANTS = ["condition", "upgrade", "origin", "trail", "class"] as const;
 
-export type RuleVariant = (typeof RULE_VARIANTS)[number];
+type RuleVariant = (typeof RULE_VARIANTS)[number];
 
 export const isRuleVariant = (value: string): value is RuleVariant =>
   (RULE_VARIANTS as readonly string[]).includes(value);

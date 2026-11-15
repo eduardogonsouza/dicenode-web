@@ -12,9 +12,9 @@ import type { SyncStatus } from "@/types/cloud";
 import type { CloudControls, SaveStatus } from "@/types/editor";
 import { TableMenu, type TableMenuActions } from "./TableMenu";
 import { keyLabel } from "@/lib/keys";
-import { useOnline } from "@/lib/useOnline";
+import { useOnline } from "@/lib/browser";
 import styles from "../tabletop.module.scss";
-import { PageTitle } from "@/components/PageTitle";
+import { PageTitle } from "@/components/PageHeader";
 
 interface TopBarProps {
   title: string;

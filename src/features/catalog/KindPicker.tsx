@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Cabinet, CabinetDrawer, CabinetTrigger } from "@/components/Cabinet";
 import { PageTabs } from "@/components/PageTabs";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useMediaQuery } from "@/lib/browser";
 import type { CatalogEntry } from "@/types/ordem";
 import type { KindSpec } from "./kinds";
 import styles from "./catalog.module.scss";

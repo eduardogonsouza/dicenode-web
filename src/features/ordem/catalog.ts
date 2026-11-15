@@ -20,6 +20,10 @@ import type {
 
 export const CAMPAIGN_SOURCE = "campanha";
 
+export const ONLY_HERE = "Só nesta mesa";
+
+export const isOnlyHere = (source: string | undefined) => source === CAMPAIGN_SOURCE;
+
 const words = z.string().catch("");
 const prose = words.transform(breakBullets);
 const wordList = list(z.string(), Number.POSITIVE_INFINITY);
@@ -165,7 +169,7 @@ function index<T extends { id: string }>(entries: T[]): Map<string, T> {
   return new Map(entries.map((entry) => [entry.id, entry]));
 }
 
-export function breakBullets(text: string) {
+function breakBullets(text: string) {
   return text.replace(/\s+b\s+(?=\p{Lu})/gu, "\n• ");
 }
 

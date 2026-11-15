@@ -4,7 +4,7 @@ export function board(page: Page) {
   return page.getByRole("group", { name: /Mapa da cena/ });
 }
 
-export async function screenPoint(page: Page, x: number, y: number) {
+async function screenPoint(page: Page, x: number, y: number) {
   return board(page).evaluate(
     (svg, world) => {
       const matrix = (svg as SVGSVGElement).getScreenCTM();

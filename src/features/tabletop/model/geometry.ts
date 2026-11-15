@@ -2,7 +2,7 @@ import { clamp } from "@/lib/schema";
 import { DOOR_FOG_PADDING, WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
 import type { Point, Segment } from "@/types/tabletop";
 
-export function snapValue(value: number, gridSize: number, shouldSnap = true): number {
+function snapValue(value: number, gridSize: number, shouldSnap = true): number {
   return shouldSnap && gridSize > 0 ? Math.round(value / gridSize) * gridSize : value;
 }
 

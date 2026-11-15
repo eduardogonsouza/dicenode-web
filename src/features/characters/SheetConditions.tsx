@@ -1,10 +1,11 @@
-import { IconPlus } from "@tabler/icons-react";
+import { IconBook } from "@tabler/icons-react";
 import { useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import type { ConditionDef, OrdemCatalog } from "@/types/ordem";
 import { EntryCard, EntryList } from "./EntryCard";
-import { Card, Empty } from "./SheetCards";
+import { Empty } from "./SheetCards";
 import { ConditionEntry, ConditionPicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
 
@@ -57,9 +58,8 @@ export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps
   const chosen = data.conditions.filter((id) => !derived.includes(id));
   const setConditions = (conditions: string[]) => onChange({ ...data, conditions });
   const total = derived.length + chosen.length;
-
   return (
-    <Card title="Condições" meta={total || undefined}>
+    <PaperCard label="Condições" meta={total || undefined}>
       {total === 0 ? (
         <Empty>Nenhuma condição.</Empty>
       ) : (
@@ -82,8 +82,8 @@ export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps
       )}
       <div className={styles.charactersCardFootActions}>
         <Button tone="outline" onClick={() => setPicking(true)}>
-          <IconPlus aria-hidden="true" />
-          Adicionar condição
+          <IconBook aria-hidden="true" />
+          Condição do livro
         </Button>
       </div>
       <ConditionPicker
@@ -96,6 +96,6 @@ export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps
           setPicking(false);
         }}
       />
-    </Card>
+    </PaperCard>
   );
 }

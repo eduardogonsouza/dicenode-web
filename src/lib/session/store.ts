@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { readStored, removeStored, writeStored } from "@/lib/storage";
-import type { Session } from "@/types/session";
+import type { Session } from "@/types/auth";
 import { sessionSchema } from "./schema";
 
 const STORAGE_KEY = "dicenode-session";

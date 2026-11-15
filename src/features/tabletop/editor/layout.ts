@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { readStored, writeStored } from "@/lib/storage";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useMediaQuery } from "@/lib/browser";
 import type { DockPanelId, Insets } from "@/types/editor";
 
 const COMPACT_QUERY = "(max-width: 760px)";

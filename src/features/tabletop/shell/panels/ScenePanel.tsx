@@ -24,6 +24,7 @@ import {
 import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface ScenePanelProps {
   document: TabletopDocument;
@@ -123,7 +124,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
             )}
           </div>
           {mapError && (
-            <p className={styles.panelError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {mapError}
             </p>
           )}

@@ -1,5 +1,4 @@
 import { skills } from "./skills";
-import type { CharacterData, ContentRef } from "@/types/character";
 import type {
   AttributeKey,
   ClassDef,
@@ -12,15 +11,15 @@ import type {
   VitalFormula,
 } from "@/types/ordem";
 
-export const ATTRIBUTE_POINTS = 4;
-export const ATTRIBUTE_START = 1;
-export const ATTRIBUTE_INITIAL_CAP = 3;
-export const ATTRIBUTE_DUMP_REFUND = 1;
+const ATTRIBUTE_POINTS = 4;
+const ATTRIBUTE_START = 1;
+const ATTRIBUTE_INITIAL_CAP = 3;
+const ATTRIBUTE_DUMP_REFUND = 1;
 export const TRAINED_BONUS = 5;
 
 export const FIRST_NEX = 5;
 
-export function attributePointsSpent(attributes: Record<AttributeKey, number>): number {
+function attributePointsSpent(attributes: Record<AttributeKey, number>): number {
   return Object.values(attributes).reduce((total, value) => {
     if (value < ATTRIBUTE_START) return total - ATTRIBUTE_DUMP_REFUND;
     return total + (value - ATTRIBUTE_START);
@@ -29,14 +28,6 @@ export function attributePointsSpent(attributes: Record<AttributeKey, number>): 
 
 export function attributePointsLeft(attributes: Record<AttributeKey, number>): number {
   return ATTRIBUTE_POINTS - attributePointsSpent(attributes);
-}
-
-export function canRaiseAttribute(
-  attributes: Record<AttributeKey, number>,
-  key: AttributeKey,
-): boolean {
-  if (attributes[key] >= ATTRIBUTE_INITIAL_CAP) return false;
-  return attributePointsLeft(attributes) > 0;
 }
 
 export function canSetAttribute(
@@ -48,22 +39,10 @@ export function canSetAttribute(
   return attributePointsLeft({ ...attributes, [key]: value }) >= 0;
 }
 
-export function canLowerAttribute(
-  attributes: Record<AttributeKey, number>,
-  key: AttributeKey,
-): boolean {
-  return attributes[key] > 0;
-}
-
 export function nexStep(levels: NexRow[], nex: number): number {
   if (levels.length === 0) return 1;
   const index = levels.findIndex((entry) => entry.nex >= nex);
   return index < 0 ? levels.length : index + 1;
-}
-
-export function effortLimitForNex(levels: NexRow[], nex: number): number {
-  const found = levels.find((entry) => entry.nex >= nex);
-  return found ? found.effortLimit : (levels[levels.length - 1]?.effortLimit ?? 0);
 }
 
 export function patenteForPrestige(ranks: PatenteDef[], prestige: number): PatenteDef | null {
@@ -152,16 +131,4 @@ export function applyGrants(
   }
 
   return outcome;
-}
-
-export function skillValue(
-  data: CharacterData,
-  skill: SkillSpec,
-): { trained: number; other: number; total: number } {
-  const entry = data.skills[skill.key] ?? { trained: 0, other: 0 };
-  return { ...entry, total: entry.trained + entry.other };
-}
-
-export function toRef(id: string, label: string): ContentRef {
-  return { id, label };
 }

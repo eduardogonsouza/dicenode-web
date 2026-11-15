@@ -1,17 +1,26 @@
 import { IconSearch } from "@tabler/icons-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
-import { isConfirmingEnter } from "@/lib/enterKey";
-import { searchStamps, stampIcons, stampLabel } from "@/features/tabletop/stamps/catalog";
+import { isConfirmingEnter } from "@/lib/keys";
+import {
+  DEFAULT_RECENT,
+  pushRecent,
+  RECENT_LIMIT,
+  searchStamps,
+  stampIcons,
+  stampLabel,
+} from "@/features/tabletop/stamps/catalog";
 import { IconGlyph } from "@/features/tabletop/stamps/IconGlyph";
 import { useIconSet } from "@/features/tabletop/stamps/iconSet";
-import { useRecentStamps } from "@/features/tabletop/stamps/useRecentStamps";
 import type { ToolSettings } from "@/types/editor";
 import { WAX_OPTIONS } from "./waxOptions";
 import styles from "../tabletop.module.scss";
+import { z } from "zod";
+import { STAMP_ICON_PATTERN } from "@/features/tabletop/model/schema";
+import { readStored, writeStored } from "@/lib/storage";
 
 interface StampOptionsProps {
   settings: ToolSettings;
@@ -123,6 +132,21 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
         )}
     </div>
   );
+}
+
+const RECENT_KEY = "dicenode-stamps";
+const recentSchema = z.array(z.string().regex(STAMP_ICON_PATTERN)).max(RECENT_LIMIT);
+
+function useRecentStamps() {
+  const [recent, setRecent] = useState<string[]>(
+    () => readStored(RECENT_KEY, recentSchema) ?? [...DEFAULT_RECENT],
+  );
+  const remember = (icon: string) => {
+    const next = pushRecent(recent, icon);
+    setRecent(next);
+    writeStored(RECENT_KEY, next);
+  };
+  return { recent, remember };
 }
 
 export function StampOptions({ settings, onChange }: StampOptionsProps) {

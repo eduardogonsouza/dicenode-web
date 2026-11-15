@@ -1,10 +1,11 @@
-import { OnlyHere } from "./OnlyHere";
 import { Tabs } from "@base-ui/react/tabs";
 import { IconCheck, IconHandFinger } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { Tag, Tags } from "@/components/Tags";
 import { proficiencyLabel } from "@/features/catalog/details";
 import { selectClass } from "@/features/character/draft";
+import { isOnlyHere, ONLY_HERE } from "@/features/ordem/catalog";
 import { FIRST_NEX } from "@/features/ordem/rules";
 import type { ClassDef, VitalFormula } from "@/types/ordem";
 import { skillLabel } from "./WizardOrigin";
@@ -35,7 +36,7 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
   return (
     <div className={styles.wizardClassPage}>
       <h3 className={styles.wizardClassName}>
-        {klass.name} <OnlyHere source={klass.source} />
+        {klass.name} {isOnlyHere(klass.source) && <Tag>{ONLY_HERE}</Tag>}
       </h3>
       {klass.tagline && <p className={styles.wizardLead}>{klass.tagline}</p>}
       {klass.paragraphs[0] && <p>{klass.paragraphs[0]}</p>}
@@ -56,11 +57,7 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
         ))}
       </dl>
       <h4 className={styles.wizardSubhead}>Perícias</h4>
-      <ul className={styles.wizardChips}>
-        {skillRule(klass).map((rule) => (
-          <li key={rule}>{rule}</li>
-        ))}
-      </ul>
+      <Tags items={skillRule(klass).map((rule) => ({ label: rule }))} />
       <h4 className={styles.wizardSubhead}>Proficiências</h4>
       <p>{klass.proficiencies.map(proficiencyLabel).join(", ") || "Nenhuma"}.</p>
       {firstGains.length > 0 && (
@@ -120,7 +117,7 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
             >
               <span className={styles.wizardClassTabName}>
                 {klass.name}
-                <OnlyHere source={klass.source} below />
+                {isOnlyHere(klass.source) && <Tag>{ONLY_HERE}</Tag>}
                 {chosen && (
                   <>
                     <IconCheck aria-hidden="true" />

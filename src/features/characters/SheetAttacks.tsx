@@ -1,10 +1,11 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { attributes, skills } from "@/features/ordem/skills";
 import type { CharacterData, SheetAttack } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, WeaponDef } from "@/types/ordem";
-import { CreateDialog } from "./CreateDialog";
+import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
 import {
   attackFromWeapon,
@@ -17,7 +18,6 @@ import {
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "./sheetForms";
 import {
   AddBar,
-  Card,
   Empty,
   removeWithUndo,
   useAdding,
@@ -41,7 +41,7 @@ interface AttacksProps {
 
 const signed = (value: number) => (value >= 0 ? `+${value}` : String(value));
 
-export function rollText(request: RollRequest) {
+function rollText(request: RollRequest) {
   const modifier = request.modifier ?? 0;
   const worst = request.mode === "keep-lowest" ? " pior" : "";
   return `${request.count}d${request.sides}${modifier ? signed(modifier) : ""}${worst}`;
@@ -96,12 +96,33 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
     });
     adding.stop();
   };
-
+  const editor = adding.creating ? (
+    <CreateForm
+      title="Criar ataque"
+      variants={ATTACK_VARIANTS}
+      onClose={adding.stop}
+      onSave={(values) => setAttacks([...data.attacks, toAttack(values)])}
+    />
+  ) : (
+    edited && (
+      <CreateForm
+        title="Editar ataque"
+        variants={ATTACK_VARIANTS}
+        values={fromAttack(edited)}
+        onClose={() => setEditing(null)}
+        onSave={(values) =>
+          setAttacks(
+            data.attacks.map((attack, at) => (at === editing ? toAttack(values, attack) : attack)),
+          )
+        }
+      />
+    )
+  );
   return (
-    <Card title="Ataques" meta={data.attacks.length || undefined}>
-      <AddBar catalogLabel="Arma do catálogo" createLabel="Criar ataque" onAdd={adding.start} />
+    <PaperCard label="Ataques" meta={data.attacks.length || undefined} editor={editor}>
+      <AddBar catalogLabel="Arma do livro" createLabel="Criar ataque" onAdd={adding.start} />
       {data.attacks.length === 0 ? (
-        <Empty>Nenhum ataque anotado. Uma arma do catálogo já vem com dano e crítico.</Empty>
+        <Empty>Nenhum ataque anotado. Uma arma do livro já vem com dano e crítico.</Empty>
       ) : (
         <EntryList label="Ataques">
           {data.attacks.map((attack, index) => {
@@ -161,25 +182,6 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
         </EntryList>
       )}
       <WeaponPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={take} />
-      <CreateDialog
-        {...adding.control("create")}
-        title="Criar ataque"
-        variants={ATTACK_VARIANTS}
-        onCreate={(values) => setAttacks([...data.attacks, toAttack(values)])}
-      />
-      <CreateDialog
-        open={edited !== undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-        title="Editar ataque"
-        submitLabel="Salvar"
-        variants={ATTACK_VARIANTS}
-        values={edited && fromAttack(edited)}
-        onCreate={(values) =>
-          setAttacks(
-            data.attacks.map((attack, at) => (at === editing ? toAttack(values, attack) : attack)),
-          )
-        }
-      />
-    </Card>
+    </PaperCard>
   );
 }

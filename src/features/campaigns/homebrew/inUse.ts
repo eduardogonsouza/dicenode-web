@@ -1,5 +1,5 @@
 import { normalizeCharacter } from "@/features/character/normalize";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 
 const SHEET_FIELD = { class: "klass", origin: "origin", trail: "trail" } as const;

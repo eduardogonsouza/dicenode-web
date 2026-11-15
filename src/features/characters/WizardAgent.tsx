@@ -1,12 +1,15 @@
 import { IconCamera } from "@tabler/icons-react";
 import { useCampaigns } from "@/features/campaigns/queries";
+import { Select } from "@/components/FormControls";
 import { buildCharacterData } from "@/features/character/draft";
 import { FIRST_NEX } from "@/features/ordem/rules";
+import { initials } from "@/lib/format";
 import type { WizardDraft } from "@/types/character";
 import { AttributeStar } from "./AttributeStar";
 import { useAssetUrl, useImageUpload } from "./ImageField";
 import type { StepProps } from "./WizardPage";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 interface AgentProps extends StepProps {
   campaignId: string;
@@ -20,14 +23,6 @@ const STORY = [
   ["background", "Histórico"],
   ["objective", "Objetivo"],
 ] as const;
-
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 
 function Preview({ draft, catalog, onPortrait }: Omit<AgentProps, "campaignId" | "onCampaign">) {
   const data = buildCharacterData(draft, catalog);
@@ -61,7 +56,7 @@ function Preview({ draft, catalog, onPortrait }: Omit<AgentProps, "campaignId" |
         {input}
       </div>
       {error && (
-        <p className={styles.charactersError} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {error}
         </p>
       )}
@@ -126,18 +121,17 @@ export function WizardAgent({
         <summary>Campanha</summary>
         <label className={styles.charactersLabelled}>
           <span>Campanha</span>
-          <select
-            className={styles.charactersField}
+          <Select
             value={campaignId}
+            options={[
+              { value: "", label: "Nenhuma por enquanto" },
+              ...(campaigns.data ?? []).map((campaign) => ({
+                value: campaign.id,
+                label: campaign.name,
+              })),
+            ]}
             onChange={(event) => onCampaign(event.currentTarget.value)}
-          >
-            <option value="">Nenhuma por enquanto</option>
-            {campaigns.data?.map((campaign) => (
-              <option key={campaign.id} value={campaign.id}>
-                {campaign.name}
-              </option>
-            ))}
-          </select>
+          />
         </label>
       </details>
       <details className={styles.wizardMore}>

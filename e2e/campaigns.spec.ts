@@ -432,7 +432,7 @@ test("a campaign list that arrives late does not rebuild the sheet", async ({ pa
   });
 
   await page.goto(`/fichas/${CHARACTER_ID}`);
-  const name = page.getByRole("button", { name: "Arma do catálogo" });
+  const name = page.getByRole("button", { name: "Arma do livro" });
   await expect(name).toBeVisible();
   const before = await name.elementHandle();
   await wait(2000);
@@ -588,7 +588,8 @@ test("the homebrew page keeps all nine kinds and asks to create on an empty one"
   const empty = page.getByRole("region", { name: "Nenhum poder nesta campanha" });
   await expect(empty).toContainText("Deseja criar?");
   await empty.getByLabel("Começar de um poder do livro").fill("artista");
-  await empty.getByRole("button", { name: "Artista Marcial" }).click();
+  await empty.getByRole("button", { name: /^Artista Marcial/ }).click();
+  await empty.getByRole("button", { name: "Partir desta" }).click();
 
   await expect(page).toHaveURL(/editar=novo/);
   expect(homebrewCalls(calls, "POST")[0]?.body).toMatchObject({
@@ -798,6 +799,10 @@ test("the master brings a book ability into a class", async ({ page }) => {
   await sheet.getByRole("button", { name: /^10%/ }).click();
   await sheet.getByRole("button", { name: "Trazer de outra classe" }).click();
   await bring.getByLabel("Procurar habilidade").fill("ataque especial");
+  await bring
+    .getByRole("button", { name: /Ataque Especial/ })
+    .first()
+    .click();
   await expect(bring.getByText("Já está no banco.")).toBeVisible();
 });
 

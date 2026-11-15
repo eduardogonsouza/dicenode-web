@@ -1,6 +1,6 @@
-import { resolveAttacks } from "@/features/bestiary/attacks";
+import { resolveAttacks } from "@/features/archive/creatureData";
 import { attributes } from "@/features/ordem/skills";
-import type { CreatureAttack } from "@/types/bestiary";
+import type { CreatureAttack } from "@/types/archive";
 import type { RollRequest } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
 import { readNumber, readText } from "./entries";

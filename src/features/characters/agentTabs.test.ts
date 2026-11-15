@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Campaign } from "@/types/campaigns";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import { showsTablesTab, splitAgents } from "./agentTabs";
 
 const campaign = (id: string, role: Campaign["role"]): Campaign => ({

@@ -91,17 +91,6 @@ export function moveToken(
   return createPatchTokenCommand(document, sceneId, tokenId, { x: point.x, y: point.y });
 }
 
-export function removeToken(
-  document: TabletopDocument,
-  sceneId: string,
-  tokenId: string,
-): ReversibleDocumentCommand | null {
-  return patchScene(document, sceneId, (scene) => {
-    const tokens = scene.tokens.filter((entity) => entity.id !== tokenId);
-    return tokens.length === scene.tokens.length ? {} : { tokens };
-  });
-}
-
 export function addScene(document: TabletopDocument): {
   command: ReversibleDocumentCommand | null;
   sceneId: string;

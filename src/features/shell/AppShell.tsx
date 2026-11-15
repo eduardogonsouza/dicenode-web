@@ -4,20 +4,22 @@ import {
   IconLayoutSidebarLeftExpand,
   IconLogout,
 } from "@tabler/icons-react";
-import { useCallback, useState, type CSSProperties } from "react";
-import { Link, Outlet, useLocation, useMatches } from "react-router";
+import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { z } from "zod";
 import { Button, buttonClass } from "@/components/Button";
 import { Logo, LogoMark } from "@/components/Logo";
 import { signOut } from "@/features/auth/api";
 import { useSession } from "@/lib/session/store";
-import { readStored, writeStored } from "@/lib/storage";
+import { readStored, removeStored, writeStored } from "@/lib/storage";
 import styles from "../pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "./campaignNav";
 import { CampaignSwitcher } from "./CampaignSwitcher";
 import { useAudiences } from "./playStyle";
 import { PlayStyleDialog } from "./PlayStyleDialog";
-import { useOpenCampaign } from "./useOpenCampaign";
+import { useCampaigns } from "@/features/campaigns/queries";
+import { CAMPAIGN_PARAM } from "@/features/campaigns/scope";
+import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "./openCampaign";
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 
@@ -87,6 +89,40 @@ function ScrollTrack({ size, offset }: ScrollShare) {
       style={{ "--thumb-size": size, "--thumb-offset": offset } as CSSProperties}
     />
   );
+}
+
+function withoutCampaign(pathname: string, search: string) {
+  if (pathname.startsWith("/campanhas/")) return "/campanhas";
+  const params = new URLSearchParams(search);
+  params.delete(CAMPAIGN_PARAM);
+  return params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
+}
+
+function useOpenCampaign() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const campaigns = useCampaigns();
+  const [stored, setStored] = useState(() => readStored(OPEN_CAMPAIGN_KEY, z.string()));
+  const { campaign, remember } = resolveOpenCampaign({
+    pathname,
+    search,
+    stored,
+    campaigns: campaigns.data,
+  });
+  if (remember !== stored) setStored(remember);
+
+  useEffect(() => {
+    if (remember) writeStored(OPEN_CAMPAIGN_KEY, remember);
+    else removeStored(OPEN_CAMPAIGN_KEY);
+  }, [remember]);
+
+  const close = () => {
+    setStored(null);
+    removeStored(OPEN_CAMPAIGN_KEY);
+    void navigate(withoutCampaign(pathname, search));
+  };
+
+  return { campaign, close };
 }
 
 export function AppShell() {

@@ -3,8 +3,10 @@ import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { IconButton } from "@/components/IconButton";
 import { useAssetUrls } from "@/features/archive/queries";
+import { initials } from "@/lib/format";
 import { useImageUpload } from "./ImageField";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 type View = "retrato" | "token";
 
@@ -26,14 +28,6 @@ interface PortraitProps {
   onToken: (assetId: string | null) => void;
   children: ReactNode;
 }
-
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 
 function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }: ImageSlotProps) {
   const { uploading, error, input, pick } = useImageUpload(onChange);
@@ -72,7 +66,7 @@ function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }:
       </small>
       {input}
       {error && (
-        <p className={styles.charactersPortraitError} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {error}
         </p>
       )}

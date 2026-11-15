@@ -1,7 +1,9 @@
 import { IconFilterOff } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Fragment, type CSSProperties } from "react";
-import { Stepper } from "@/components/Stepper";
+import { Fragment } from "react";
+import { PickMany } from "@/components/FormControls";
+import { Choice } from "@/components/PaperControls";
+import { NumberField } from "@/components/NumberField";
 import { TextButton } from "@/components/TextButton";
 import { elementColor } from "@/features/ordem/skills";
 import type { Selection } from "./facets";
@@ -9,7 +11,7 @@ import type { CatalogFacet } from "./kinds";
 import { COST_LIMITS, type CostChoice } from "./powerCost";
 import styles from "./catalog.module.scss";
 
-export interface FilterOption {
+interface FilterOption {
   value: string;
   label: string;
   count: number;
@@ -31,9 +33,9 @@ interface CatalogFiltersProps {
 }
 
 const COST_KINDS = [
-  ["any", "Qualquer"],
-  ["none", "Sem custo"],
-  ["max", "Até…"],
+  { value: "any", label: "Qualquer" },
+  { value: "none", label: "Sem custo" },
+  { value: "max", label: "Até…" },
 ] as const;
 
 function Count({ value }: { value: number }) {
@@ -55,35 +57,17 @@ function Count({ value }: { value: number }) {
   );
 }
 
-function Chips({
-  group,
-  chosen,
-  onToggle,
-}: {
-  group: FilterGroup;
-  chosen: readonly string[];
-  onToggle: (value: string) => void;
-}) {
-  return (
-    <div className={styles.catalogChips}>
-      {group.options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className={styles.catalogChip}
-          aria-pressed={chosen.includes(option.value)}
-          data-empty={option.count === 0 || undefined}
-          onClick={() => onToggle(option.value)}
-        >
-          {option.label}
-          <Count value={option.count} />
-        </button>
-      ))}
-    </div>
+function filterDetail(count: number) {
+  return count === 0 ? (
+    "nenhum"
+  ) : (
+    <>
+      <Count value={count} /> {count === 1 ? "resultado" : "resultados"}
+    </>
   );
 }
 
-function Checks({
+function FilterPicks({
   group,
   chosen,
   onToggle,
@@ -93,30 +77,18 @@ function Checks({
   onToggle: (value: string) => void;
 }) {
   return (
-    <div className={styles.catalogOptions}>
-      {group.options.map((option) => (
-        <label
-          key={option.value}
-          className={styles.catalogOption}
-          data-empty={option.count === 0 || undefined}
-        >
-          <input
-            type="checkbox"
-            checked={chosen.includes(option.value)}
-            onChange={() => onToggle(option.value)}
-          />
-          {group.facet.element && (
-            <span
-              className={styles.catalogDot}
-              style={{ "--element": elementColor(option.value) } as CSSProperties}
-              aria-hidden="true"
-            />
-          )}
-          <span className={styles.catalogOptionLabel}>{option.label}</span>
-          <Count value={option.count} />
-        </label>
-      ))}
-    </div>
+    <PickMany
+      label={group.facet.label}
+      chosen={chosen}
+      onToggle={onToggle}
+      options={group.options.map((option) => ({
+        value: option.value,
+        label: option.label,
+        detail: filterDetail(option.count),
+        muted: option.count === 0,
+        color: group.facet.element ? elementColor(option.value) : undefined,
+      }))}
+    />
   );
 }
 
@@ -125,32 +97,23 @@ function CostFilter({ cost, onCost }: { cost: CostChoice; onCost: (choice: CostC
   return (
     <fieldset className={styles.catalogFilterGroup}>
       <legend>Custo em PE ou PD</legend>
-      <div className={styles.catalogChips}>
-        {COST_KINDS.map(([kind, label]) => (
-          <button
-            key={kind}
-            type="button"
-            className={styles.catalogChip}
-            aria-pressed={cost.kind === kind}
-            onClick={() => onCost(kind === "max" ? { kind, max } : { kind })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Choice
+        label="Custo em PE ou PD"
+        value={cost.kind}
+        options={COST_KINDS}
+        onChange={(kind) => onCost(kind === "max" ? { kind, max } : { kind })}
+      />
       {cost.kind === "max" && (
         <div className={styles.catalogCostLimit}>
-          <Stepper
-            label="custo"
-            onLower={() => onCost({ kind: "max", max: max - 1 })}
-            onRaise={() => onCost({ kind: "max", max: max + 1 })}
-            canLower={max > COST_LIMITS.min}
-            canRaise={max < COST_LIMITS.max}
-          >
-            <output className={styles.catalogCostValue} aria-live="polite">
-              {max}
-            </output>
-          </Stepper>
+          <NumberField
+            aria-label="Custo máximo"
+            live
+            stepLabel="custo"
+            value={max}
+            min={COST_LIMITS.min}
+            max={COST_LIMITS.max}
+            onCommit={(next) => onCost({ kind: "max", max: next })}
+          />
           <span>PE ou menos</span>
         </div>
       )}
@@ -176,11 +139,7 @@ export function CatalogFilters({
           <Fragment key={group.facet.key}>
             <fieldset className={styles.catalogFilterGroup}>
               <legend>{group.facet.label}</legend>
-              {group.facet.chips ? (
-                <Chips group={group} chosen={chosen} onToggle={toggle} />
-              ) : (
-                <Checks group={group} chosen={chosen} onToggle={toggle} />
-              )}
+              <FilterPicks group={group} chosen={chosen} onToggle={toggle} />
             </fieldset>
             {index === 0 && cost && <CostFilter cost={cost} onCost={onCost} />}
           </Fragment>

@@ -1,7 +1,7 @@
 import type { ImageDraft } from "@/features/tabletop/model/library";
 import type { EncodedImage } from "@/types/editor";
 
-export const MAP_SIZE = 4_096;
+const MAP_SIZE = 4_096;
 export const TOKEN_IMAGE_SIZE = 512;
 export const OBJECT_IMAGE_SIZE = 1_024;
 

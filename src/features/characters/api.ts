@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "@/lib/api/client";
-import type { CharacterData } from "@/types/character";
-import type { CharacterDraft, CharacterPatch } from "@/types/characters";
+import type { CharacterData, CharacterDraft, CharacterPatch } from "@/types/character";
 import { catalogListSchema, characterListSchema, characterSchema } from "./schema";
 
 const nothing = z.unknown();

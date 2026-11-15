@@ -9,6 +9,7 @@ import {
 } from "@/features/tabletop/editor/imageFiles";
 import { describeError } from "@/lib/api/describeError";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 export function useImageUpload(onUploaded: (assetId: string) => void) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,17 +53,16 @@ export function useAssetUrl(assetId: string | null | undefined) {
 }
 
 export function ImageField({
-  name,
   label,
-  initial,
+  assetId,
+  onChange,
 }: {
-  name: string;
   label: string;
-  initial: string | undefined;
+  assetId: string;
+  onChange: (assetId: string) => void;
 }) {
-  const [assetId, setAssetId] = useState(initial ?? "");
   const url = useAssetUrl(assetId);
-  const { uploading, error, input, pick } = useImageUpload(setAssetId);
+  const { uploading, error, input, pick } = useImageUpload(onChange);
 
   return (
     <div className={styles.traitsImageField}>
@@ -74,16 +74,15 @@ export function ImageField({
           {uploading ? "Enviando…" : assetId ? "Trocar imagem" : "Pôr imagem"}
         </Button>
         {assetId && !uploading && (
-          <Button tone="outline" onClick={() => setAssetId("")}>
+          <Button tone="outline" onClick={() => onChange("")}>
             <IconTrash aria-hidden="true" />
             Remover
           </Button>
         )}
       </div>
-      <input type="hidden" name={name} value={assetId} />
       {input}
       {error && (
-        <p className={styles.charactersPortraitError} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {error}
         </p>
       )}

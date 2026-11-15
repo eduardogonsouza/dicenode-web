@@ -3,8 +3,7 @@ import { apiFetch } from "@/lib/api/client";
 import { sendRequest } from "@/lib/api/http";
 import { profileSchema, sessionSchema } from "@/lib/session/schema";
 import { clearSession, getSession, saveSession } from "@/lib/session/store";
-import type { PasswordChange } from "@/types/auth";
-import type { PlayStyle, Profile } from "@/types/session";
+import type { PasswordChange, PlayStyle, Profile } from "@/types/auth";
 
 const nothing = z.unknown();
 

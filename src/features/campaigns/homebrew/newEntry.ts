@@ -1,6 +1,5 @@
-import type { CreatedValues } from "@/features/characters/createdValues";
-import type { HomebrewKind } from "@/types/homebrew";
-import type { CatalogEntry } from "@/types/ordem";
+import type { CreatedValues } from "@/types/character";
+import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import { homebrewValues } from "./homebrew";
 import { startingValues } from "./homebrewDefaults";
 

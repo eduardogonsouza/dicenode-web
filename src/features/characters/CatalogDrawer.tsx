@@ -5,6 +5,7 @@ import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { searchBy } from "@/lib/search";
 import { EntryList } from "./EntryCard";
+import sheet from "@/components/components.module.scss";
 import styles from "./characters.module.scss";
 
 const EVERY = "todos";
@@ -54,7 +55,7 @@ function DrawerBody<T>({
   return (
     <>
       <div className={styles.traitsDrawerTools}>
-        <p className={styles.traitsDrawerHint}>{hint}</p>
+        <p className={sheet.sheetMuted}>{hint}</p>
         <SearchField label="Procurar no catálogo" value={query} onChange={setQuery} />
         {filter && (
           <Choice
@@ -70,7 +71,9 @@ function DrawerBody<T>({
       </div>
       <div className={styles.traitsDrawerResults}>
         {shown.length === 0 ? (
-          <p className={styles.traitsDrawerHint}>Nada com esse nome aqui.</p>
+          <p className={`${sheet.sheetMuted} ${styles.traitsDrawerEmpty}`}>
+            Nada com esse nome aqui.
+          </p>
         ) : (
           <EntryList label="Opções do catálogo">
             {shown.map((item) => (

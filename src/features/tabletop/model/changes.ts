@@ -4,10 +4,6 @@ export function emptyTabletopChangeSet(): TabletopChangeSet {
   return { changedSceneIds: [], removedSceneIds: [], librariesChanged: false };
 }
 
-export function sceneTabletopChangeSet(sceneId: string): TabletopChangeSet {
-  return { changedSceneIds: [sceneId], removedSceneIds: [], librariesChanged: false };
-}
-
 export function diffTabletopChangeSet(
   before: TabletopDocument,
   after: TabletopDocument,

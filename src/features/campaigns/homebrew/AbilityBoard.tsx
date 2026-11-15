@@ -17,7 +17,7 @@ import {
   unplaced,
 } from "./abilityBank";
 import { BringAbilityDialog } from "./BringAbilityDialog";
-import type { SetValue } from "./HomebrewControls";
+import type { SetValue } from "@/components/FormControls";
 import {
   readAbilities,
   readNexTable,

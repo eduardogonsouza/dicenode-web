@@ -182,7 +182,7 @@ export function placeObject(
   });
 }
 
-export interface StampChoice {
+interface StampChoice {
   icon: string;
   label: string;
   color: string;

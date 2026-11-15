@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { PageTitle } from "./PageTitle";
 import styles from "./components.module.scss";
 
 interface PageHeaderProps {
@@ -19,4 +18,8 @@ export function PageHeader({ title, actions, children, hint }: PageHeaderProps) 
       {hint && <p className={styles.pageHeaderHint}>{hint}</p>}
     </header>
   );
+}
+
+export function PageTitle({ title }: { title?: string }) {
+  return <title>{title ? `${title} · DiceNode` : "DiceNode"}</title>;
 }

@@ -10,6 +10,7 @@ import {
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, inputClass } from "@/components/PaperControls";
 import styles from "../../tabletop.module.scss";
+import sheet from "@/components/components.module.scss";
 
 interface DicePanelProps {
   rolls: RollResult[];
@@ -72,12 +73,12 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
           </button>
         </form>
         {error && (
-          <p className={styles.panelError} role="alert">
+          <p className={sheet.sheetError} role="alert">
             {error}
           </p>
         )}
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
-        <p className={styles.panelHint}>
+        <p className={sheet.sheetMuted}>
           {mode === "keep-highest"
             ? "Maior: fica o melhor dado, como nos testes de Ordem Paranormal."
             : "Somar: todos os dados somados, como no dano."}

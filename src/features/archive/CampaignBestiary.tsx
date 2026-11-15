@@ -6,7 +6,7 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
-import { SearchField } from "@/components/SearchField";
+import { SearchPick } from "@/components/SearchPick";
 import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
 import { CreaturePage } from "@/features/archive/CreaturePage";
@@ -22,7 +22,6 @@ import {
   useTokenItems,
 } from "@/features/archive/queries";
 import { describeError } from "@/lib/api/describeError";
-import { searchBy } from "@/lib/search";
 import type { CampaignEntryCopy } from "@/types/archive";
 import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/features/campaigns/bestiary/api";
@@ -101,7 +100,6 @@ function BringDialog({
   onOpenChange,
   onPick,
 }: BringDialogProps) {
-  const [query, setQuery] = useState("");
   const tokens = useTokenItems(open && kind === "creatures");
   const creatures = useCreatures(open && kind === "creatures");
   const objects = useObjectItems(open && kind === "objects");
@@ -111,11 +109,7 @@ function BringDialog({
           entry.creature ? [{ id: entry.creature.id, name: entry.name }] : [],
         )
       : (objects.data ?? []).map(({ id, name }) => ({ id, name }));
-  const free = searchBy(
-    choices.filter(({ id }) => !linkedIds.has(id)),
-    query,
-    ["name"],
-  );
+  const free = choices.filter(({ id }) => !linkedIds.has(id));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Trazer da coleção">
@@ -125,17 +119,19 @@ function BringDialog({
             ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue a coleção."
             : "Enquanto ninguém editar aqui, o objeto segue a coleção."}
         </p>
-        <SearchField label="Procurar na coleção" value={query} onChange={setQuery} />
-        <ul className={styles.campaignsPickList}>
-          {free.map(({ id, name }) => (
-            <li key={id}>
-              <Button tone="outline" disabled={pending} onClick={() => onPick(id)}>
-                {name}
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {free.length === 0 && <p className={sheet.sheetMuted}>Nada para trazer.</p>}
+        <SearchPick
+          label="Procurar na coleção"
+          items={free}
+          keys={["name"]}
+          idOf={(choice) => choice.id}
+          nameOf={(choice) => choice.name}
+          empty="Nada para trazer."
+          reading={(choice) => (
+            <Button tone="ink" disabled={pending} onClick={() => onPick(choice.id)}>
+              Trazer {choice.name}
+            </Button>
+          )}
+        />
         {error !== null && (
           <p className={sheet.sheetError} role="alert">
             {describeError(error)}
@@ -258,13 +254,13 @@ export function CampaignBestiary({ campaign, view, entryKey: key }: CampaignBest
     <section className={styles.campaignsPartBody} aria-label="Bestiário da campanha">
       <div className={styles.campaignsBestiaryBar}>
         <div className={sheet.sheetInlineActions}>
-          <Button onClick={() => setBringing(true)}>
+          <Button tone="ink" disabled={actions.create.isPending} onClick={create}>
+            <IconPlus aria-hidden="true" />
+            {kind === "objects" ? "Criar objeto" : "Criar criatura"}
+          </Button>
+          <Button tone="outline" onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
             Trazer da coleção
-          </Button>
-          <Button disabled={actions.create.isPending} onClick={create}>
-            <IconPlus aria-hidden="true" />
-            {kind === "objects" ? "Novo objeto" : "Nova criatura"}
           </Button>
         </div>
       </div>

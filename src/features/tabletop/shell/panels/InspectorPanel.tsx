@@ -26,6 +26,7 @@ import { TokenInspector } from "./TokenInspector";
 import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface InspectorPanelProps {
   scene: TabletopScene;
@@ -306,7 +307,7 @@ export function InspectorPanel({
   }
   return (
     <PaperCard label="Ficha">
-      <p className={styles.panelHint}>
+      <p className={sheet.sheetMuted}>
         {scene.tokens.length + scene.objects.length > 0
           ? "Clique num token ou objeto no mapa. Arraste no mapa vazio para pegar vários."
           : "Esta cena ainda não tem tokens nem objetos."}

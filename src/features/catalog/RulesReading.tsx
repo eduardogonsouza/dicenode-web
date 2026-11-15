@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { elementLabel } from "@/features/ordem/skills";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { humanize } from "./details";
 import { ElementName } from "./EntryLine";
 import styles from "./catalog.module.scss";

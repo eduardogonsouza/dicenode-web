@@ -1,13 +1,12 @@
 import { IconBook } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import type { CreatedValues } from "@/features/characters/createdValues";
+import { SearchPick } from "@/components/SearchPick";
+import type { CreatedValues } from "@/types/character";
 import { describeError } from "@/lib/api/describeError";
 import { useDebouncedSave } from "@/lib/useDebouncedSave";
-import type { HomebrewKind } from "@/types/homebrew";
-import type { CatalogEntry } from "@/types/ordem";
-import { BookSearch } from "./BookSearch";
+import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import { homebrewData, homebrewValues } from "./homebrew";
 import { startingValues } from "./homebrewDefaults";
 import { HomebrewFormBody } from "./HomebrewForm";
@@ -16,12 +15,50 @@ import { useHomebrewActions } from "./queries";
 import sheet from "@/components/components.module.scss";
 import styles from "../../pages.module.scss";
 
+interface BookPickProps {
+  label: string;
+  entries: readonly CatalogEntry[];
+  lineOf: (entry: CatalogEntry) => ReactNode;
+  limit?: number;
+  onPick: (entry: CatalogEntry) => void;
+}
+
+const descriptionOf = (entry: CatalogEntry) => {
+  const text = entry.data.description ?? entry.data.note;
+  return typeof text === "string" ? text : "";
+};
+
+export function BookPick({ label, entries, lineOf, limit, onPick }: BookPickProps) {
+  return (
+    <SearchPick
+      label={label}
+      placeholder="Buscar no livro…"
+      items={entries}
+      keys={["name"]}
+      idOf={(entry) => entry.slug}
+      nameOf={(entry) => entry.name}
+      detailOf={lineOf}
+      limit={limit}
+      empty="Nada com esse nome no livro."
+      reading={(entry) => (
+        <>
+          {descriptionOf(entry) && <p>{descriptionOf(entry)}</p>}
+          <Button tone="ink" onClick={() => onPick(entry)}>
+            Partir desta
+          </Button>
+        </>
+      )}
+    />
+  );
+}
+
 interface HomebrewSheetEditorProps {
   campaignId: string;
   kind: HomebrewKind;
   entry: CatalogEntry;
   fresh: boolean;
   bookEntries: readonly CatalogEntry[];
+  bookLine: (entry: CatalogEntry) => ReactNode;
   onDone: () => void;
   onDiscarded: () => void;
 }
@@ -34,6 +71,7 @@ export function HomebrewSheetEditor({
   entry,
   fresh,
   bookEntries,
+  bookLine,
   onDone,
   onDiscarded,
 }: HomebrewSheetEditorProps) {
@@ -101,9 +139,10 @@ export function HomebrewSheetEditor({
         onOpenChange={setChoosing}
         title={`Partir de ${withArticle(kind)} do livro`}
       >
-        <BookSearch
+        <BookPick
           label={`Escolher ${withArticle(kind)} do livro`}
           entries={bookEntries}
+          lineOf={bookLine}
           onPick={(book) => {
             setValues(firstValues(kind, book));
             setChoosing(false);

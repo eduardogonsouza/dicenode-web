@@ -2,6 +2,7 @@ import { PaperCard } from "@/components/PaperCard";
 import type { ResourcePool } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
 import styles from "../tabletop.module.scss";
+import sheet from "@/components/components.module.scss";
 
 const POOLS: readonly { key: ResourcePool; label: string }[] = [
   { key: "hp", label: "PV" },
@@ -37,7 +38,7 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
   if (!token) {
     return (
       <PaperCard label="Ficha do token">
-        <p className={styles.sidePanelHint}>
+        <p className={sheet.sheetMuted}>
           {sceneHasTokens
             ? "Selecione um token no mapa para ler a ficha dele aqui."
             : "Esta cena ainda não tem tokens."}

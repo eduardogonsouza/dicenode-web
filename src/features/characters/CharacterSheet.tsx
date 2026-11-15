@@ -9,7 +9,7 @@ import { MAX_NEX, MIN_NEX } from "@/features/character/normalize";
 import { useCampaigns } from "@/features/campaigns/queries";
 import { RollReadout } from "@/features/dice/RollReadout";
 import { rollDice } from "@/features/dice/dice";
-import type { SaveState } from "@/types/characters";
+import type { SaveState } from "@/types/character";
 import type { RollRequest, RollResult } from "@/types/dice";
 import { patente, setNex } from "./sheet";
 import { AttributesCard, SkillsCard } from "./SheetCards";
@@ -23,7 +23,7 @@ import styles from "./characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useMediaQuery } from "@/lib/browser";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -181,7 +181,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   );
 }
 
-export function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => void }) {
+function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => void }) {
   if (state === "conflict") {
     return (
       <Notice

@@ -4,7 +4,7 @@ import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/ar
 
 export const LIBRARY_LINK_KEY = "libraryItemId";
 export const ORPHAN_PREFIX = "criatura:";
-export const NO_SHEET_GROUP = "sem-ficha";
+const NO_SHEET_GROUP = "sem-ficha";
 const NO_ELEMENT_GROUP = "sem-elemento";
 
 export function readNumber(data: Record<string, unknown>, key: string): number | null {

@@ -1,5 +1,6 @@
 import { IconX, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
 import type { CharacterData } from "@/types/character";
@@ -12,9 +13,10 @@ import {
   reflexBonus,
   RESISTANCE_TYPES,
 } from "./defenses";
-import { CreateDialog, readCount, type CreateVariant } from "./CreateDialog";
-import { Card } from "./SheetCards";
+import { CreateForm, readCount, type CreateVariant } from "./CreateForm";
+
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 interface DefensesProps {
   data: CharacterData;
@@ -56,7 +58,7 @@ const RESISTANCE_VARIANTS: CreateVariant[] = [
         options: RESISTANCE_TYPES.map((type) => ({ value: type, label: type })),
         initial: RESISTANCE_TYPES[0],
       },
-      { name: "value", label: "Valor", size: "short", required: true, initial: "5" },
+      { name: "value", label: "Valor", initial: "5", count: { min: 1, max: 50 } },
     ],
   },
 ];
@@ -73,9 +75,21 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
       index === 0 ? `${part.value} ${part.label}` : `${signed(part.value)} ${part.label}`,
     )
     .join(" ");
-
+  const editor = adding && (
+    <CreateForm
+      title="Anotar resistência"
+      variants={RESISTANCE_VARIANTS}
+      onClose={() => setAdding(false)}
+      onSave={(values) => {
+        const value = readCount(values.value, 0);
+        if (value > 0) {
+          setWritten([...written, { type: values.type ?? RESISTANCE_TYPES[0], value }]);
+        }
+      }}
+    />
+  );
   return (
-    <Card title="Defesas" meta="calculadas pela ficha">
+    <PaperCard label="Defesas" meta="calculadas pela ficha" editor={editor}>
       <dl className={styles.charactersLedger}>
         <LedgerRow strong label="Defesa" value={String(total)} parts={defenseText} />
         <LedgerRow
@@ -92,7 +106,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
       <section className={styles.charactersResistances} aria-label="Resistências">
         <h3>Resistências</h3>
         {fromItems.length + written.length === 0 ? (
-          <p className={styles.charactersHint}>
+          <p className={sheet.sheetMuted}>
             Nenhuma. As de proteções e itens em uso aparecem sozinhas.
           </p>
         ) : (
@@ -119,23 +133,10 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
         <div className={styles.charactersCardFootActions}>
           <Button tone="outline" onClick={() => setAdding(true)}>
             <IconPlus aria-hidden="true" />
-            Adicionar resistência
+            Anotar resistência
           </Button>
         </div>
-        <CreateDialog
-          open={adding}
-          onOpenChange={setAdding}
-          title="Adicionar resistência"
-          submitLabel="Adicionar"
-          variants={RESISTANCE_VARIANTS}
-          onCreate={(values) => {
-            const value = readCount(values.value, 0);
-            if (value > 0) {
-              setWritten([...written, { type: values.type ?? RESISTANCE_TYPES[0], value }]);
-            }
-          }}
-        />
       </section>
-    </Card>
+    </PaperCard>
   );
 }

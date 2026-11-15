@@ -1,12 +1,8 @@
-import { normalizeTabletopDocument, parseScene } from "./schema";
+import { parseScene } from "./schema";
 import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 
 export function createBlankScene(name = "Nova cena"): TabletopScene {
   return parseScene({ name });
-}
-
-export function createInitialDocument(): TabletopDocument {
-  return normalizeTabletopDocument({});
 }
 
 export function findScene(document: TabletopDocument, sceneId: string): TabletopScene | undefined {

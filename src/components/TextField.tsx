@@ -60,8 +60,8 @@ export function TextField({
           )}
         </div>
       )}
-      {hint && <Field.Description className={styles.textFieldHint}>{hint}</Field.Description>}
-      <Field.Error className={styles.textFieldError} />
+      {hint && <Field.Description className={styles.sheetMuted}>{hint}</Field.Description>}
+      <Field.Error className={styles.sheetError} />
     </Field.Root>
   );
 }

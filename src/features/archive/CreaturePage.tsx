@@ -9,7 +9,7 @@ import {
 } from "@/features/tabletop/editor/imageFiles";
 import { waxColors } from "@/features/tabletop/stage/canvasTheme";
 import { describeError } from "@/lib/api/describeError";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { useDebouncedSave } from "@/lib/useDebouncedSave";
 import { elementLabel } from "@/features/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
@@ -27,6 +27,7 @@ import { uploadImage } from "./queries";
 import { entryPath } from "./CreatureWall";
 import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface CreaturePageProps {
   entry: ArchiveEntry;
@@ -41,6 +42,10 @@ interface CreatureDraftState {
 }
 
 const CELL = 50;
+const SIZES = [0.5, 1, 2, 3, 4].map((size) => ({
+  value: String(size),
+  label: size === 0.5 ? "½" : String(size),
+}));
 
 const FRAMES = [
   { value: "circle", label: "Círculo" },
@@ -105,19 +110,15 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             onChange={(frame) => save.mutate({ id: token.id, draft: { frame } })}
           />
           <div className={styles.archiveCells}>
-            <span>Tamanho</span>
-            {[0.5, 1, 2, 3, 4].map((size) => (
-              <button
-                key={size}
-                type="button"
-                className={styles.archiveCell}
-                aria-pressed={cells === size}
-                onClick={() => save.mutate({ id: token.id, draft: { defaultSize: size * CELL } })}
-              >
-                {size === 0.5 ? "½" : size}
-              </button>
-            ))}
-            <span>quadros</span>
+            <span>Tamanho em quadros</span>
+            <Choice
+              label="Tamanho em quadros"
+              value={String(cells)}
+              options={SIZES}
+              onChange={(size) =>
+                save.mutate({ id: token.id, draft: { defaultSize: Number(size) * CELL } })
+              }
+            />
           </div>
           <div className={styles.archiveActionsRow}>
             <button
@@ -139,7 +140,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             )}
           </div>
           {(error || save.isError) && (
-            <p className={styles.archiveError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {error ?? describeError(save.error)}
             </p>
           )}
@@ -306,7 +307,7 @@ export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePag
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
           <section className={styles.archiveSection}>
             <h3 className={styles.archiveSectionTitle}>Ficha</h3>
-            <p className={styles.archiveHint}>Este token ainda não tem ficha de criatura.</p>
+            <p className={sheet.sheetMuted}>Este token ainda não tem ficha de criatura.</p>
             <button
               type="button"
               className={styles.archiveInkButton}

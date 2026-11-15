@@ -94,15 +94,15 @@ test("the wizard builds an agent from the catalog and opens the sheet", async ({
 
   await expect(page.getByText("Faltam 4 perícias. Pode escolher depois na ficha.")).toBeVisible();
   const melee = page.getByRole("group", { name: /Luta, Pontaria/ });
-  await expect(melee.getByRole("button", { name: "Pontaria" })).toBeDisabled();
-  await melee.getByRole("button", { name: "Luta" }).click();
+  await expect(melee.getByRole("button", { name: "Pontaria AGI" })).toBeDisabled();
+  await melee.getByRole("button", { name: "Luta FOR" }).click();
   await page
     .getByRole("group", { name: /Fortitude, Reflexos/ })
-    .getByRole("button", { name: "Fortitude" })
+    .getByRole("button", { name: "Fortitude VIG" })
     .click();
   const free = page.getByRole("group", { name: /Livres/ });
-  await free.getByRole("button", { name: "Investigação" }).click();
-  await free.getByRole("button", { name: "Percepção" }).click();
+  await free.getByRole("button", { name: "Investigação INT" }).click();
+  await free.getByRole("button", { name: "Percepção PRE" }).click();
   await expect(page.getByText("Pronto", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
 
@@ -200,40 +200,43 @@ test("every tab adds from the catalog or from scratch", async ({ page }) => {
   const attacks = page.getByRole("region", { name: "Ataques" });
   await expect(attacks.getByRole("article", { name: "Faca" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Arma do catálogo" }).click();
-  const weapons = page.getByRole("dialog", { name: "Arma do catálogo" });
+  await page.getByRole("button", { name: "Arma do livro" }).click();
+  const weapons = page.getByRole("dialog", { name: "Arma do livro" });
   await expect(weapons.getByRole("article", { name: "Katana" })).toContainText("crítico");
   await weapons.getByRole("button", { name: "Pegar Katana" }).click();
   await expect(weapons).toBeHidden();
   await expect(attacks.getByRole("article", { name: "Katana" })).toContainText("Luta");
 
   await page.getByRole("button", { name: "Criar ataque" }).click();
-  const attack = page.getByRole("dialog", { name: "Criar ataque" });
+  const attack = page.getByRole("form", { name: "Criar ataque" });
   await attack.getByLabel("Nome").fill("Soco inglês");
   await attack.getByLabel("Dano", { exact: true }).fill("1d4");
-  await attack.getByRole("button", { name: "Criar" }).click();
+  await attack.getByRole("button", { name: "Salvar" }).click();
   const punch = attacks.getByRole("article", { name: "Soco inglês" });
   await punch.getByRole("button", { name: /^Soco inglês/ }).click();
   await punch.getByRole("button", { name: "Editar" }).click();
-  const editing = page.getByRole("dialog", { name: "Editar ataque" });
-  await editing.getByLabel("Crítico").fill("19");
+  const editing = page.getByRole("form", { name: "Editar ataque" });
+  await editing.getByLabel("Crítico", { exact: true }).fill("19");
   await editing.getByLabel("Multiplicador").fill("3");
   await editing.getByRole("button", { name: "Salvar" }).click();
   await expect(punch).toContainText("crítico 19/x3");
 
   await parts.getByRole("tab", { name: "Rituais" }).click();
-  await page.getByRole("button", { name: "Ritual do catálogo" }).click();
+  await page.getByRole("button", { name: "Ritual do livro" }).click();
   await page
-    .getByRole("dialog", { name: "Ritual do catálogo" })
+    .getByRole("dialog", { name: "Ritual do livro" })
     .getByRole("button", { name: "Aprender Luz" })
     .click();
   await page.getByRole("button", { name: "Criar ritual" }).click();
-  const ritual = page.getByRole("dialog", { name: "Criar ritual" });
+  const ritual = page.getByRole("form", { name: "Criar ritual" });
   await ritual.getByLabel("Nome").fill("Sussurro");
-  await ritual.getByLabel("Elemento").selectOption("medo");
+  await ritual
+    .getByRole("group", { name: "Elemento" })
+    .getByRole("button", { name: "Medo" })
+    .click();
   await ritual.getByLabel("Dados", { exact: true }).fill("2d6");
   await ritual.getByLabel("Efeito e descrição").fill("Uma voz chama o alvo pelo nome.");
-  await ritual.getByRole("button", { name: "Criar" }).click();
+  await ritual.getByRole("button", { name: "Salvar" }).click();
   const known = page.getByRole("list", { name: "Rituais conhecidos" });
   await expect(known.getByRole("article", { name: "Sussurro" })).toBeVisible();
   await expect(known.getByRole("button", { name: "Dados 2d6 de Sussurro" })).toHaveText(
@@ -257,18 +260,18 @@ test("every tab adds from the catalog or from scratch", async ({ page }) => {
   await timeline.getByText("Ataque Especial (2 PE, +5)").click();
   await expect(timeline.getByText(/gasta 2 PE/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Poder do catálogo" }).click();
+  await page.getByRole("button", { name: "Poder do livro" }).click();
   await page
-    .getByRole("dialog", { name: "Poder do catálogo" })
+    .getByRole("dialog", { name: "Poder do livro" })
     .getByRole("button", { name: "Escolher Artista Marcial" })
     .click();
   await expect(timeline).toContainText("Artista Marcial");
 
   await page.getByRole("button", { name: "Criar poder" }).click();
-  const power = page.getByRole("dialog", { name: "Criar poder" });
+  const power = page.getByRole("form", { name: "Criar poder" });
   await power.getByLabel("Nome").fill("Golpe Sujo");
   await power.getByLabel("O que o poder faz").fill("Ataca pelas costas.");
-  await power.getByRole("button", { name: "Criar" }).click();
+  await power.getByRole("button", { name: "Salvar" }).click();
   await timeline.getByText("Golpe Sujo").click();
   await expect(timeline.getByText("Ataca pelas costas.")).toBeVisible();
 
@@ -277,31 +280,34 @@ test("every tab adds from the catalog or from scratch", async ({ page }) => {
   await expect(inventory.getByRole("article", { name: "Katana" })).toBeVisible();
   await expect(inventory).toContainText("Carga");
   await inventory.getByRole("button", { name: /^Patente/ }).click();
-  await expect(page.getByRole("dialog", { name: "Patente e limites" })).toContainText("Recruta");
+  const rank = page.getByRole("form", { name: "Patente e limites" });
+  await expect(rank).toContainText("Recruta");
   await page.keyboard.press("Escape");
+  await expect(rank).toBeHidden();
 
   await page.getByRole("button", { name: "Criar item" }).click();
-  const armor = page.getByRole("dialog", { name: "Criar item" });
+  const armor = page.getByRole("form", { name: "Criar item" });
   await armor.getByRole("button", { name: "Proteção" }).click();
   await armor.getByLabel("Nome").fill("Colete");
-  await armor.getByLabel("Defesa").fill("2");
+  await armor.getByLabel("Defesa", { exact: true }).fill("2");
+  await armor.getByText("Mais detalhes").click();
   await armor.getByRole("button", { name: "Escolher do livro" }).click();
   const book = page.getByRole("dialog", { name: "Melhorias do livro" });
   await expect(book.getByRole("button", { name: "Pôr Certeira mesmo assim" })).toBeVisible();
   await book.getByRole("button", { name: "Pôr Cinética" }).click();
   await expect(book).toBeHidden();
   await expect(armor.getByRole("listitem").filter({ hasText: "Cinética" })).toBeVisible();
-  await armor.getByRole("button", { name: "Criar" }).click();
+  await armor.getByRole("button", { name: "Salvar" }).click();
   await expect(inventory.getByRole("article", { name: "Colete" })).toContainText("Defesa +2");
   const defenses = page.getByRole("region", { name: "Defesas" });
   await expect(defenses.getByRole("definition").first()).toHaveText("16");
   await expect(defenses.getByRole("region", { name: "Resistências" })).toContainText("Dano 2");
 
   await page.getByRole("button", { name: "Criar item" }).click();
-  const weapon = page.getByRole("dialog", { name: "Criar item" });
+  const weapon = page.getByRole("form", { name: "Criar item" });
   await weapon.getByRole("button", { name: "Arma" }).click();
   await weapon.getByLabel("Nome").fill("Machadinha");
-  await weapon.getByRole("button", { name: "Criar" }).click();
+  await weapon.getByRole("button", { name: "Salvar" }).click();
   await expect(inventory.getByRole("article", { name: "Machadinha" })).toBeVisible();
   await parts.getByRole("tab", { name: /Combate/ }).click();
   await expect(attacks.getByRole("article", { name: "Machadinha" })).toBeVisible();
@@ -324,17 +330,17 @@ test("the catalog finds a power by what it does and keeps filters in the address
   await expect(results.getByRole("link", { name: /^Artista Marcial/ })).toHaveCount(0);
 
   await search.fill("");
-  await filters.getByRole("checkbox", { name: /Combatente/ }).check();
+  await filters.getByRole("button", { name: /^Combatente/ }).click();
   await expect(results.getByRole("link")).toHaveCount(2);
   await expect(page.getByText("2 poderes · Combatente")).toBeVisible();
 
   await results.getByRole("link", { name: /^Armamento Pesado/ }).click();
   await expect(page).toHaveURL(/classe=combatente/);
-  await filters.getByRole("checkbox", { name: /Origem/ }).check();
-  await filters.getByRole("checkbox", { name: /Combatente/ }).uncheck();
+  await filters.getByRole("button", { name: /Origem/ }).click();
+  await filters.getByRole("button", { name: /^Combatente/ }).click();
   await expect(page.getByRole("article", { name: "Armamento Pesado" })).toBeVisible();
 
-  await filters.getByRole("checkbox", { name: /Origem/ }).uncheck();
+  await filters.getByRole("button", { name: /Origem/ }).click();
   await filters.getByRole("button", { name: "Até…" }).click();
   await expect(results.getByRole("link")).toHaveCount(1);
   await expect(page).toHaveURL(/custo=2/);
@@ -347,7 +353,10 @@ test("the catalog finds a power by what it does and keeps filters in the address
   await page.setViewportSize({ width: 390, height: 900 });
   await page.getByRole("button", { name: "Filtros · 1" }).click();
   const dialog = page.getByRole("dialog", { name: "Filtros" });
-  await expect(dialog.getByRole("checkbox", { name: /Energia/ })).toBeChecked();
+  await expect(dialog.getByRole("button", { name: /^Energia/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await dialog.getByRole("button", { name: "Ver 1 resultado" }).click();
   await expect(dialog).toBeHidden();
 });

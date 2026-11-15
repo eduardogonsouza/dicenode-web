@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/Dialog";
+import { Select } from "@/components/FormControls";
 import { describeError } from "@/lib/api/describeError";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
 import { removeMember, updateMemberRole } from "./api";
@@ -20,8 +21,12 @@ const MESSAGES = {
 };
 
 const ROLE_LABEL: Record<MemberRole, string> = { master: "mestre", player: "jogador" };
+const ROLE_OPTIONS = (Object.keys(ROLE_LABEL) as MemberRole[]).map((role) => ({
+  value: role,
+  label: ROLE_LABEL[role],
+}));
 
-export function memberName(member: CampaignMember) {
+function memberName(member: CampaignMember) {
   return member.displayName ?? "Sem nome";
 }
 
@@ -53,10 +58,11 @@ export function MembersSection({ campaignId, members, myId, isMaster }: MembersS
               </span>
               {editable ? (
                 <span className={sheet.sheetInlineActions}>
-                  <select
-                    className={sheet.sheetSelect}
+                  <Select
+                    compact
                     aria-label={`Papel de ${memberName(member)}`}
                     value={member.role}
+                    options={ROLE_OPTIONS}
                     disabled={changeRole.isPending}
                     onChange={(event) =>
                       changeRole.mutate({
@@ -64,10 +70,7 @@ export function MembersSection({ campaignId, members, myId, isMaster }: MembersS
                         role: event.target.value as MemberRole,
                       })
                     }
-                  >
-                    <option value="master">mestre</option>
-                    <option value="player">jogador</option>
-                  </select>
+                  />
                   <button
                     type="button"
                     className={textButtonClass()}

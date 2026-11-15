@@ -12,7 +12,7 @@ interface OpenCampaignInput {
   campaigns: readonly Campaign[] | undefined;
 }
 
-export function campaignIdInUrl(pathname: string, search: string) {
+function campaignIdInUrl(pathname: string, search: string) {
   return CAMPAIGN_PATH.exec(pathname)?.[1] ?? new URLSearchParams(search).get(CAMPAIGN_PARAM);
 }
 

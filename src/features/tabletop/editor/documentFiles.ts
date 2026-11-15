@@ -5,7 +5,7 @@ const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 
 export class DocumentFileError extends Error {}
 
-export function exportFileName(title: string): string {
+function exportFileName(title: string): string {
   const slug = title
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

@@ -1,7 +1,12 @@
-import { VARIANT_KEY, type CreatedValues } from "@/features/characters/createdValues";
-import type { HomebrewKind } from "@/types/homebrew";
+import { elements } from "@/features/ordem/skills";
+import type { CreatedValues } from "@/types/character";
+import type { HomebrewKind } from "@/types/ordem";
 
-export type ItemVariant = "geral" | "protecao" | "municao" | "amaldicoado";
+export const VARIANT_KEY = "variant";
+
+export const ELEMENTS = elements.map(({ value, label, color }) => ({ value, label, color }));
+
+type ItemVariant = "geral" | "protecao" | "municao" | "amaldicoado";
 
 const BY_VARIANT: Record<string, CreatedValues> = {
   weapon: {
@@ -63,7 +68,7 @@ const FIRST_VARIANT: Record<HomebrewKind, string> = {
   trail: "trail",
 };
 
-export function variantOf(kind: HomebrewKind, values: CreatedValues) {
+function variantOf(kind: HomebrewKind, values: CreatedValues) {
   const chosen = values[VARIANT_KEY];
   if (kind === "item") {
     return chosen && (ITEM_VARIANTS as { value: string }[]).some((item) => item.value === chosen)

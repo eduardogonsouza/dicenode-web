@@ -4,11 +4,8 @@ import type { TabletopScene } from "./tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
 export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
-export type LiveCombatant = z.output<typeof schema.liveCombatantSchema>;
 export type SnapshotMessage = z.output<typeof schema.snapshotMessageSchema>;
 export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
-export type DownMessage = z.output<typeof schema.downMessageSchema>;
-export type UpMessage = z.output<typeof schema.upMessageSchema>;
 export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema>;
 
 export type LiveRole = "master" | "player";
@@ -48,9 +45,4 @@ export interface LiveView {
   initiative: LiveInitiative | null;
   camera: LiveCamera | null;
   ownTokensMovable: boolean;
-}
-
-export interface Received<T> {
-  message: T;
-  from: string | null;
 }

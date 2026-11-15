@@ -1,7 +1,7 @@
 import { ApiError } from "@/lib/api/http";
 import type { CloudSyncOptions, Opening, OpeningFacts, SyncState, SyncStatus } from "@/types/cloud";
 
-export const SYNC_INTERVAL_MS = 300_000;
+const SYNC_INTERVAL_MS = 300_000;
 const BASE_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 60_000;
 

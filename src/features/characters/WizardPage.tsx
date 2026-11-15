@@ -16,7 +16,7 @@ import { readStored, removeStored, writeStored } from "@/lib/storage";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "./api";
-import { isOnlyHere } from "./OnlyHere";
+import { isOnlyHere } from "@/features/ordem/catalog";
 import { useOrdemCatalog } from "./queries";
 import { WizardAgent } from "./WizardAgent";
 import { WizardAttributes } from "./WizardAttributes";
@@ -24,6 +24,7 @@ import { WizardClass } from "./WizardClass";
 import { WizardOrigin } from "./WizardOrigin";
 import { WizardSkills } from "./WizardSkills";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 export interface StepProps {
   draft: WizardDraft;
@@ -172,7 +173,7 @@ export function WizardPage() {
         >
           {isPending && <p className={styles.wizardEmpty}>Abrindo o catálogo de Ordem…</p>}
           {error && (
-            <p className={styles.charactersError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {describeError(error)}
             </p>
           )}
@@ -189,7 +190,7 @@ export function WizardPage() {
             />
           )}
           {failure && (
-            <p className={styles.charactersError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {failure}
             </p>
           )}

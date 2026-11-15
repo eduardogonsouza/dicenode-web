@@ -18,9 +18,7 @@ import { SettingsPage } from "@/features/settings/SettingsPage";
 import { AppShell } from "@/features/shell/AppShell";
 import { TrashPage } from "@/features/trash/TrashPage";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
-import { NotFoundPage } from "./NotFoundPage";
-import { RouteError } from "./RouteError";
-import { RouteFallback } from "./RouteFallback";
+import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
 

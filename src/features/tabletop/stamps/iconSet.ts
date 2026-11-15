@@ -1,13 +1,13 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { GAME_ICON_PREFIX } from "./catalog";
 
-export interface IconShape {
+interface IconShape {
   body: string;
   size: number;
 }
 
-export type IconBodies = ReadonlyMap<string, IconShape>;
-export type IconSetId = "tabler" | "game";
+type IconBodies = ReadonlyMap<string, IconShape>;
+type IconSetId = "tabler" | "game";
 
 type IconSetData = (typeof import("@iconify-json/tabler"))["icons"];
 

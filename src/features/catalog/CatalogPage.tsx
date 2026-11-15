@@ -15,7 +15,7 @@ import { homebrewKindOf } from "@/features/campaigns/homebrew/homebrew";
 import { KIND_NAME } from "@/features/campaigns/homebrew/newEntry";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
 import { describeError } from "@/lib/api/describeError";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/lib/search";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";

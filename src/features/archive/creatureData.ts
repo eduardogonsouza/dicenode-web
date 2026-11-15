@@ -2,7 +2,7 @@ import { z } from "zod";
 import { formatExpression, parseDiceExpression } from "@/features/dice/dice";
 import { createId } from "@/lib/id";
 import { list, looseInteger, optionalText, text } from "@/lib/schema";
-import type { CreatureAttack } from "@/types/bestiary";
+import type { CreatureAttack, ResourceMode } from "@/types/archive";
 
 export const MAX_ATTACKS = 20;
 
@@ -45,7 +45,7 @@ export function newAttack(): CreatureAttack {
 const SENTENCE_SPLIT = /\n+|(?<=[.;])\s+(?=[A-ZÀ-Ú])/;
 const BONUS = /([+-])\s*(\d{1,2})(?!\s*d)/i;
 
-export function parseActionsText(text: string): CreatureAttack[] {
+function parseActionsText(text: string): CreatureAttack[] {
   if (!text.trim()) return [];
 
   return text
@@ -97,4 +97,10 @@ export function resolveAttacks(
   if (parsed.length > 0) return { attacks: parsed, source: "parsed" };
 
   return { attacks: [], source: "none" };
+}
+
+export const RESOURCE_MODE_KEY = "recurso";
+
+export function readResourceMode(data: Record<string, unknown>): ResourceMode {
+  return data[RESOURCE_MODE_KEY] === "pd" ? "pd" : "pe-san";
 }

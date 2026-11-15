@@ -36,11 +36,6 @@
   gap: 12px;
 }
 
-.formsStack {
-  display: grid;
-  gap: 10px;
-}
-
 .formsPair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

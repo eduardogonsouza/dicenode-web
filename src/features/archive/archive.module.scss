@@ -282,17 +282,6 @@
   border-bottom: 2px solid var(--color-ink);
 }
 
-.archiveHint {
-  margin: 0;
-  font: 400 13px/1.5 var(--font-type);
-  color: var(--color-ink-soft);
-}
-
-.archiveError {
-  margin: 0;
-  font: 700 13px/1.4 var(--font-type);
-}
-
 .archiveInkButton {
   justify-self: start;
   height: 28px;
@@ -316,11 +305,6 @@
 
 .archiveInkButton:focus-visible,
 .archiveSkillRoll:focus-visible,
-.archiveCell:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
 .archivePageFoot {
   display: flex;
   flex-wrap: wrap;
@@ -393,20 +377,6 @@
   color: var(--color-ink-soft);
 }
 
-.archiveCell {
-  min-width: 28px;
-  height: 28px;
-  font: 400 14px/1 var(--font-stencil);
-  color: var(--color-ink);
-  background: transparent;
-  border: 1px solid var(--color-ink);
-
-  &[aria-pressed="true"] {
-    color: var(--color-paper);
-    background: var(--color-ink);
-  }
-}
-
 .archiveActionsRow {
   display: flex;
   flex-wrap: wrap;
@@ -455,11 +425,8 @@
 }
 
 .archiveSelect {
-  composes: fieldPaperField from "../../components/components.module.scss";
-  height: 34px;
-  min-width: 0;
-  padding: 0 6px;
-  font: 400 14px/1 var(--font-type);
+  --field-height: 34px;
+  --field-pad: 6px;
 }
 
 .archiveResourceRow {
@@ -606,13 +573,6 @@
 .dossierBody {
   display: grid;
   gap: 10px;
-  margin-top: 6px;
-}
-
-.dossierHint {
-  margin: 8px 0 0;
-  font: 400 13px/1.45 var(--font-type);
-  color: var(--color-ink-soft);
 }
 
 .dossierMeta {

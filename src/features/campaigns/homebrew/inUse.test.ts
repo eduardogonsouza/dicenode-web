@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 import { agentsUsing } from "./inUse";
 

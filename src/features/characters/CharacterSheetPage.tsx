@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { describeError } from "@/lib/api/describeError";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { deleteCharacter } from "./api";
 import { CharacterSheet } from "./CharacterSheet";
@@ -15,7 +15,7 @@ import { useCharacterSheet, useSheetSource } from "./useCharacterSheet";
 import styles from "./characters.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
-import { PageTitle } from "@/components/PageTitle";
+import { PageTitle } from "@/components/PageHeader";
 
 interface SheetEditorProps {
   record: CharacterRecord;

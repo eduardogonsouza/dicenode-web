@@ -283,7 +283,7 @@ function metadataStructuralCost(metadata: Partial<DocumentMetadata>): number {
   );
 }
 
-export function documentCommandCost(command: ReversibleDocumentCommand): number {
+function documentCommandCost(command: ReversibleDocumentCommand): number {
   if (command.kind === "append-fog-stroke" || command.kind === "append-draw-stroke") {
     return 1 + command.stroke.points.length;
   }

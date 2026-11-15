@@ -56,7 +56,7 @@ function settingsKey(scope: string) {
   return `dicenode-live:${scope}`;
 }
 
-export function useLiveSettings(scope: string) {
+function useLiveSettings(scope: string) {
   const [settings, setSettings] = useState<LiveSettings>(
     () => readStored(settingsKey(scope), settingsSchema) ?? DEFAULT_SETTINGS,
   );

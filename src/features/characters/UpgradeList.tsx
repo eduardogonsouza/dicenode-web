@@ -10,24 +10,22 @@ import { UpgradePicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
 
 interface UpgradeListProps {
-  name: string;
-  initial: ItemUpgrade[];
+  upgrades: ItemUpgrade[];
+  onChange: (upgrades: ItemUpgrade[]) => void;
   targets: readonly UpgradeTarget[];
   catalog: OrdemCatalog | undefined;
 }
 
-export function UpgradeList({ name, initial, targets, catalog }: UpgradeListProps) {
-  const [upgrades, setUpgrades] = useState(initial);
+export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeListProps) {
   const [picking, setPicking] = useState(false);
   const taken = new Set(upgrades.flatMap((upgrade) => (upgrade.id ? [upgrade.id] : [])));
   const change = (index: number, patch: Partial<ItemUpgrade>) =>
-    setUpgrades(upgrades.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
-  const remove = (index: number) => setUpgrades(upgrades.filter((_, at) => at !== index));
+    onChange(upgrades.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
+  const remove = (index: number) => onChange(upgrades.filter((_, at) => at !== index));
 
   return (
     <fieldset className={styles.traitsUpgrades}>
       <legend>Melhorias</legend>
-      <input type="hidden" name={name} value={JSON.stringify(upgrades)} />
       {upgrades.length === 0 && (
         <p className={styles.traitsNote}>
           Nenhuma. Modificações e maldições do livro mudam o item.
@@ -94,7 +92,7 @@ export function UpgradeList({ name, initial, targets, catalog }: UpgradeListProp
         )}
         <Button
           tone="outline"
-          onClick={() => setUpgrades([...upgrades, { name: "", description: "" }])}
+          onClick={() => onChange([...upgrades, { name: "", description: "" }])}
         >
           <IconPlus aria-hidden="true" />
           Melhoria em branco
@@ -108,7 +106,7 @@ export function UpgradeList({ name, initial, targets, catalog }: UpgradeListProp
           targets={targets}
           taken={taken}
           onPick={(upgrade) => {
-            setUpgrades([
+            onChange([
               ...upgrades,
               { id: upgrade.id, name: upgrade.name, description: upgrade.description },
             ]);

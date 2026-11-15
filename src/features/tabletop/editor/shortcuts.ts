@@ -87,7 +87,7 @@ function isTyping(target: EventTarget | null) {
   );
 }
 
-export function matchShortcut(
+function matchShortcut(
   event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">,
 ) {
   if (event.altKey) {

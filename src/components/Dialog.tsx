@@ -73,7 +73,7 @@ export function ConfirmDialog({
             {description}
           </AlertDialog.Description>
           {error && (
-            <p className={styles.dialogError} role="alert">
+            <p className={styles.sheetError} role="alert">
               {error}
             </p>
           )}

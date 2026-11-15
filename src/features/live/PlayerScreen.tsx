@@ -9,18 +9,21 @@ import {
 import { PaperCard } from "@/components/PaperCard";
 import { parseScene } from "@/features/tabletop/model/schema";
 import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
-import type { CharacterRecord } from "@/types/characters";
-import type { LiveInitiative, LiveStatus, LiveTarget, LiveView } from "@/types/live";
+import type { CharacterRecord } from "@/types/character";
+import type { LiveCamera, LiveInitiative, LiveStatus, LiveTarget, LiveView } from "@/types/live";
 import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
-import { narrowFraming } from "./framing";
 import { HandSheet } from "./HandSheet";
 import { useLiveReceiver } from "./useLiveReceiver";
 import styles from "./live.module.scss";
-import { PageTitle } from "@/components/PageTitle";
+import { PageTitle } from "@/components/PageHeader";
 import { Link, useLocation } from "react-router";
 import { textButtonClass } from "@/components/TextButton";
-import { useWakeLock } from "@/lib/useWakeLock";
-import { FullscreenButton } from "./FullscreenButton";
+import { useWakeLock } from "@/lib/browser";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
+import { clamp } from "@/lib/schema";
+import { IconMaximize, IconMinimize } from "@tabler/icons-react";
+import { useSyncExternalStore } from "react";
+import sheet from "@/components/components.module.scss";
 
 interface PlayerScreenProps {
   target: LiveTarget;
@@ -196,17 +199,13 @@ function HandCard({
             ))}
           </ol>
         ) : (
-          <p className={styles.playerScreenHint}>
-            A ordem de ação aparece aqui quando o combate começar.
-          </p>
+          <p className={sheet.sheetMuted}>A ordem de ação aparece aqui quando o combate começar.</p>
         )}
         {userId !== null && (
           <section className={styles.playerScreenSection} aria-label="Seu token">
             <h3 className={styles.playerScreenSectionTitle}>Seu token</h3>
             {mine.length === 0 ? (
-              <p className={styles.playerScreenHint}>
-                O mestre ainda não te deu um token nesta cena.
-              </p>
+              <p className={sheet.sheetMuted}>O mestre ainda não te deu um token nesta cena.</p>
             ) : (
               <ul className={styles.playerScreenMine}>
                 {mine.map((token) => (
@@ -234,9 +233,51 @@ function HandCard({
         <p className={styles.playerScreenWhere}>
           {view.title} · {view.sceneNumber} {scene.name}
         </p>
-        {STATUS_TEXT[status] && <p className={styles.playerScreenHint}>{STATUS_TEXT[status]}</p>}
+        {STATUS_TEXT[status] && <p className={sheet.sheetMuted}>{STATUS_TEXT[status]}</p>}
       </PaperCard>
     </aside>
+  );
+}
+
+const WHOLE_MAP: LiveCamera = { x: 0, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT };
+
+function narrowFraming(camera: LiveCamera | null, aspect: number, focus: Point | null): LiveCamera {
+  const base = camera ?? WHOLE_MAP;
+  if (aspect <= 0 || base.width / base.height <= aspect) {
+    return base;
+  }
+  const width = base.height * aspect;
+  const center = focus
+    ? clamp(focus.x, base.x + width / 2, base.x + base.width - width / 2)
+    : base.x + base.width / 2;
+  return { x: center - width / 2, y: base.y, width, height: base.height };
+}
+
+function subscribe(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
+function FullscreenButton() {
+  const full = useSyncExternalStore(
+    subscribe,
+    () => document.fullscreenElement !== null,
+    () => false,
+  );
+  if (!document.fullscreenEnabled) {
+    return null;
+  }
+  const toggle = () =>
+    void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+  return (
+    <button
+      type="button"
+      className={styles.playerScreenFullscreen}
+      aria-label={full ? "Sair da tela cheia" : "Tela cheia"}
+      onClick={toggle}
+    >
+      {full ? <IconMinimize aria-hidden="true" /> : <IconMaximize aria-hidden="true" />}
+    </button>
   );
 }
 

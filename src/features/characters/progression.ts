@@ -3,7 +3,7 @@ import type { CharacterData, ContentRef } from "@/types/character";
 import type { ClassDef, ClassStep, OrdemCatalog, TrailDef } from "@/types/ordem";
 import { originPowers } from "./sheet";
 
-export type GainKind = "classe" | "trilha" | "origem" | "poder";
+type GainKind = "classe" | "trilha" | "origem" | "poder";
 
 export interface Gain {
   key: string;
@@ -16,7 +16,7 @@ export interface Gain {
   imageAssetId?: string;
 }
 
-export interface Progression {
+interface Progression {
   gains: Gain[];
   next: { nex: number; names: string[] } | null;
 }

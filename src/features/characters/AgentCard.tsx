@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { normalizeCharacter } from "@/features/character/normalize";
 import { formatRelative } from "@/lib/format";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import styles from "./characters.module.scss";
 
 interface AgentCardProps {

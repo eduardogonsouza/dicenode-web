@@ -1,5 +1,5 @@
 import type { Campaign } from "@/types/campaigns";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 
 export const AGENT_TAB_PARAM = "aba";
 export const TABLES_TAB = "mesas";

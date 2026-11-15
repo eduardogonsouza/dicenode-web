@@ -23,6 +23,7 @@ import styles from "../../tabletop.module.scss";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface InitiativePanelProps {
   initiative: InitiativeState;
@@ -56,7 +57,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
     >
       <div className={styles.panelBody}>
         {combatants.length === 0 ? (
-          <p className={styles.panelHint}>
+          <p className={sheet.sheetMuted}>
             Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na iniciativa” na ficha.
           </p>
         ) : (

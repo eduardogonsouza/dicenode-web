@@ -17,7 +17,8 @@ import type { EntityRef, TabletopScene } from "@/types/tabletop";
 import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { IconButton } from "@/components/IconButton";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useMediaQuery } from "@/lib/browser";
+import sheet from "@/components/components.module.scss";
 
 interface LayersPanelProps {
   scene: TabletopScene;
@@ -44,7 +45,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
   return (
     <PaperCard label="Camadas" meta={`${entries.length}`}>
       {entries.length === 0 ? (
-        <p className={styles.panelHint}>
+        <p className={sheet.sheetMuted}>
           Nada na cena ainda. O que estiver no topo aparece primeiro.
         </p>
       ) : (

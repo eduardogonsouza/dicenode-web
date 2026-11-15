@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { MansionPlan } from "@/features/tabletop/demo/MansionPlan";
 import { SceneCanvas } from "@/features/tabletop/stage/SceneCanvas";
-import { useMediaQuery } from "@/lib/useMediaQuery";
+import { useMediaQuery } from "@/lib/browser";
 import type { TabletopScene } from "@/types/tabletop";
 import { HERO_RESTING_STEP, HERO_STEP_MS, heroCycle, heroScene, stageHeroScene } from "./heroLoop";
 import styles from "./landing.module.scss";

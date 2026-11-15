@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export const SAVE_DELAY_MS = 600;
+const SAVE_DELAY_MS = 600;
 
 export function useDebouncedSave<T>(
   value: T,

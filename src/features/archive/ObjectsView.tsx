@@ -14,6 +14,7 @@ import { useDeleteObject, useSaveObject } from "./mutations";
 import { uploadImage } from "./queries";
 import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -170,7 +171,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         />
       </section>
       {(error || save.isError) && (
-        <p className={styles.archiveError} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {error ?? describeError(save.error)}
         </p>
       )}

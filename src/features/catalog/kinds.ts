@@ -43,7 +43,6 @@ export interface ResultLine {
 
 export type CatalogFacet = Facet<CatalogEntry> & {
   label: string;
-  chips?: boolean;
   element?: boolean;
 };
 
@@ -228,7 +227,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "tipo",
         label: "Tipo",
-        chips: true,
         valueOf: (entry) => catalog.findWeapon(entry.slug)?.purpose ?? null,
         labelOf: purposeLabel,
         order: valuesOf(WEAPON_OPTIONS.purpose),
@@ -236,7 +234,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "mao",
         label: "Empunhadura",
-        chips: true,
         valueOf: (entry) => catalog.findWeapon(entry.slug)?.grip ?? null,
         labelOf: gripLabel,
         order: valuesOf(WEAPON_OPTIONS.grip),
@@ -244,7 +241,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "cat",
         label: "Categoria",
-        chips: true,
         valueOf: (entry) => {
           const weapon = catalog.findWeapon(entry.slug);
           return weapon ? String(weapon.category) : null;
@@ -289,7 +285,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "circulo",
         label: "Círculo",
-        chips: true,
         valueOf: (entry) => {
           const ritual = catalog.findRitual(entry.slug);
           return ritual ? String(ritual.circle) : null;
@@ -300,7 +295,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "exec",
         label: "Execução",
-        chips: true,
         valueOf: (entry) => catalog.findRitual(entry.slug)?.execution || null,
         labelOf: sentence,
       },
@@ -326,7 +320,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "tipo",
         label: "Tipo",
-        chips: true,
         valueOf: (entry) => catalog.findUpgrade(entry.slug)?.type ?? null,
         labelOf: upgradeTypeLabel,
         order: ["modificacao", "maldicao"],
@@ -334,7 +327,6 @@ export const KINDS: readonly KindSpec[] = [
       {
         key: "para",
         label: "Para",
-        chips: true,
         valueOf: (entry) => catalog.findUpgrade(entry.slug)?.target ?? null,
         labelOf: upgradeTargetLabel,
         order: ["arma", "municao", "protecao", "acessorio"],
@@ -376,7 +368,7 @@ export const KINDS: readonly KindSpec[] = [
   { kind: "rules", path: "regras", label: "Regras", icon: IconBook, singular: "Regra" },
 ];
 
-export const ITEM_KIND: KindSpec = {
+const ITEM_KIND: KindSpec = {
   kind: "item",
   path: "itens",
   label: "Itens",

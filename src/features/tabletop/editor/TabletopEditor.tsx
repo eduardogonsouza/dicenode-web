@@ -59,7 +59,7 @@ import { Board } from "@/features/tabletop/stage/Board";
 import { findEntity, sameRef } from "@/features/tabletop/stage/gestures";
 import { fitViewport, zoomAt } from "@/features/tabletop/stage/viewport";
 import { createId } from "@/lib/id";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type {
   AccountLibrary,
