@@ -1,14 +1,16 @@
 import type { ButtonHTMLAttributes } from "react";
 import styles from "./components.module.scss";
 
-type TextTone = "ink" | "manila";
+const TONES = { ink: styles.textButtonInk, manila: styles.textButtonManila };
+
+type TextTone = keyof typeof TONES;
 
 interface TextButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: TextTone;
 }
 
 export function textButtonClass(tone: TextTone = "ink", className?: string) {
-  return [styles.textButtonText, styles[tone], className].filter(Boolean).join(" ");
+  return [styles.textButtonText, TONES[tone], className].filter(Boolean).join(" ");
 }
 
 export function TextButton({ tone, className, type = "button", ...props }: TextButtonProps) {
