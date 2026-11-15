@@ -1,7 +1,7 @@
 import { Field } from "@base-ui/react/field";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
 import { useState, type HTMLInputAutoCompleteAttribute } from "react";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface TextFieldProps {
   label: string;

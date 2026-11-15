@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface PaperCardProps {
   label: string;

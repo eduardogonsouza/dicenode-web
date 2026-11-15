@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
-import { nextListIndex } from "@/lib/keys";
-import styles from "./components.module.scss";
+import { nextListIndex } from "@/utils/keys";
+import styles from "@/styles/components.module.scss";
 
 interface IndexListBase<T> {
   label: string;

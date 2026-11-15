@@ -6,7 +6,7 @@ import "@fontsource-variable/libre-franklin";
 import "@fontsource/kalam/700.css";
 import "@fontsource/saira-stencil-one/400.css";
 import "@/styles/base.scss";
-import { syncProfile } from "@/features/auth/api";
+import { syncProfile } from "@/api/auth";
 import { App } from "./App";
 
 const root = document.getElementById("root");

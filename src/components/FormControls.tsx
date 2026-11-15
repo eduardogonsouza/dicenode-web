@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
 import { NumberField } from "./NumberField";
 import { Choice } from "./PaperControls";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 export type FormValues = Record<string, string>;
 export type SetValue = (key: string, value: string) => void;

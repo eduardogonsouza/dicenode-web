@@ -1,7 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { IconButton } from "./IconButton";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface TagItem {
   label: string;

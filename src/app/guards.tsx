@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { readFromState, returnPathAfterSignIn } from "@/features/auth/returnPath";
-import { env } from "@/lib/env";
-import { useSession } from "@/lib/session/store";
+import { readFromState, returnPathAfterSignIn } from "@/utils/auth/returnPath";
+import { env } from "@/utils/env";
+import { useSession } from "@/utils/session/store";
 
 interface GuardProps {
   children: ReactNode;

@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { PageTitle } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
-import { AuthSheet } from "@/features/auth/components/AuthSheet";
-import styles from "@/features/auth/auth.module.scss";
-import pages from "../features/pages.module.scss";
+import { AuthSheet } from "@/components/auth/components/AuthSheet";
+import styles from "@/styles/auth.module.scss";
+import pages from "@/styles/pages.module.scss";
 
 export function NotFoundPage() {
   return (

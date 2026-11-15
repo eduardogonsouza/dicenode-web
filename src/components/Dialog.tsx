@@ -3,7 +3,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Button } from "./Button";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface DialogProps {
   open: boolean;
