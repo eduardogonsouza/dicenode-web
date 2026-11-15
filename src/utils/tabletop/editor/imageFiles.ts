@@ -1,0 +1,116 @@
+import type { ImageDraft } from "@/utils/tabletop/model/library";
+import type { EncodedImage } from "@/types/editor";
+
+const MAP_SIZE = 4_096;
+export const TOKEN_IMAGE_SIZE = 512;
+export const OBJECT_IMAGE_SIZE = 1_024;
+
+const MAX_FILE_BYTES = 40 * 1024 * 1024;
+const ACCEPTED = /^image\/(png|jpe?g|webp|gif)$/;
+
+export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
+
+type FallbackType = "image/png" | "image/jpeg";
+
+export class ImageFileError extends Error {}
+
+function nameOf(file: File) {
+  return (
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .trim()
+      .slice(0, 48) || "Imagem"
+  );
+}
+
+async function naturalSize(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return { width: image.naturalWidth, height: image.naturalHeight };
+}
+
+export function toDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+export function extensionOf(blob: Blob) {
+  return blob.type.split("/")[1] ?? "png";
+}
+
+export function isImageFile(file: File) {
+  return ACCEPTED.test(file.type);
+}
+
+async function encodeCanvas(canvas: OffscreenCanvas, fallbackType: FallbackType) {
+  const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
+  if (webp.type === "image/webp" || fallbackType === "image/png") {
+    return webp;
+  }
+  return canvas.convertToBlob({ type: fallbackType, quality: 0.86 });
+}
+
+export async function encodeImageFile(
+  file: File,
+  maxSize: number,
+  fallbackType: FallbackType = "image/png",
+): Promise<EncodedImage> {
+  if (!isImageFile(file)) {
+    throw new ImageFileError(`${file.name} não é uma imagem PNG, JPEG, WebP ou GIF.`);
+  }
+  if (file.size > MAX_FILE_BYTES) {
+    throw new ImageFileError(`${file.name} passa de 40 MB.`);
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const natural = await naturalSize(url).catch(() => {
+      throw new ImageFileError(`Não deu para abrir ${file.name}.`);
+    });
+    const scale = Math.min(1, maxSize / Math.max(natural.width, natural.height));
+    const width = Math.max(1, Math.round(natural.width * scale));
+    const height = Math.max(1, Math.round(natural.height * scale));
+    const bitmap = await createImageBitmap(file, {
+      resizeWidth: width,
+      resizeHeight: height,
+      resizeQuality: "high",
+    });
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const blob = await encodeCanvas(canvas, fallbackType);
+    return { name: nameOf(file), blob, width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function readImageFile(
+  file: File,
+  maxSize: number,
+  fallbackType?: FallbackType,
+): Promise<ImageDraft> {
+  const { blob, ...image } = await encodeImageFile(file, maxSize, fallbackType);
+  return { ...image, imageDataUrl: await toDataUrl(blob) };
+}
+
+export function readMapFile(file: File) {
+  return readImageFile(file, MAP_SIZE, "image/jpeg");
+}
+
+export async function readImageFiles(files: Iterable<File>, maxSize: number) {
+  const drafts: ImageDraft[] = [];
+  const errors: string[] = [];
+  for (const file of files) {
+    try {
+      drafts.push(await readImageFile(file, maxSize));
+    } catch (error) {
+      errors.push(error instanceof ImageFileError ? error.message : `Falhou: ${file.name}.`);
+    }
+  }
+  return { drafts, errors };
+}

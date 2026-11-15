@@ -1,0 +1,301 @@
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
+import { playerScene } from "@/utils/tabletop/model/document";
+import { findEntity } from "@/utils/tabletop/stage/gestures";
+import { viewRectOf } from "@/utils/tabletop/stage/viewport";
+import { readStored, writeStored } from "@/utils/storage";
+import type { Viewport } from "@/types/editor";
+import type {
+  LiveCamera,
+  LivePlayer,
+  LivePointer,
+  LiveSettings,
+  LiveStatus,
+  LiveTarget,
+  MoveRequestMessage,
+} from "@/types/live";
+import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
+import { z } from "zod";
+import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
+import {
+  liveInitiative,
+  liveObjectImages,
+  liveScene,
+  packImages,
+  presentPlayers,
+  PRESENCE_TIMEOUT_MS,
+  visibleWorld,
+} from "@/utils/live/projection";
+import { upMessageSchema } from "@/utils/live/protocol";
+
+const settingsSchema = z.object({ followMaster: z.boolean(), ownTokensMovable: z.boolean() });
+const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: false };
+const PRUNE_MS = 5_000;
+
+const keyByImage = new Map<string, string>();
+
+async function keyAll(images: string[]) {
+  await Promise.all(
+    images
+      .filter((image) => !keyByImage.has(image))
+      .map(async (image) => keyByImage.set(image, await imageKey(image))),
+  );
+}
+
+interface BroadcasterOptions {
+  target: LiveTarget;
+  document: TabletopDocument;
+  viewport: Viewport;
+  assetIdOf?: (image: string) => string | undefined;
+  assetVersion?: number;
+  onMissingAssets?: () => void;
+  onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
+}
+
+function settingsKey(scope: string) {
+  return `dicenode-live:${scope}`;
+}
+
+function useLiveSettings(scope: string) {
+  const [settings, setSettings] = useState<LiveSettings>(
+    () => readStored(settingsKey(scope), settingsSchema) ?? DEFAULT_SETTINGS,
+  );
+  const update = useCallback(
+    (patch: Partial<LiveSettings>) =>
+      setSettings((current) => {
+        const next = { ...current, ...patch };
+        writeStored(settingsKey(scope), next);
+        return next;
+      }),
+    [scope],
+  );
+  return [settings, update] as const;
+}
+
+export function useLiveBroadcaster({
+  target,
+  document,
+  viewport,
+  assetIdOf,
+  assetVersion = 0,
+  onMissingAssets,
+  onMoveRequest,
+}: BroadcasterOptions) {
+  const [settings, updateSettings] = useLiveSettings(target.scope);
+  const [status, setStatus] = useState<LiveStatus>("local");
+  const [players, setPlayers] = useState<LivePlayer[]>([]);
+  const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
+  const [greetings, setGreetings] = useState(0);
+  const channelRef = useRef<LiveChannel | null>(null);
+  const revision = useRef(0);
+  const documentRef = useRef(document);
+  const sentImages = useRef(new Set<string>());
+  const build = useRef(0);
+  const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point }>());
+  const frame = useRef<number | null>(null);
+
+  const scene = playerScene(document);
+  const camera: LiveCamera | null = settings.followMaster
+    ? visibleWorld(viewRectOf(viewport))
+    : null;
+
+  const receive = useEffectEvent((data: unknown, from: string | null) => {
+    const parsed = upMessageSchema.safeParse(data);
+    if (!parsed.success) {
+      return;
+    }
+    const message = parsed.data;
+    const now = Date.now();
+    if (message.type === "move-request") {
+      onMoveRequest(message, from, settings.ownTokensMovable);
+      return;
+    }
+    setPlayers((current) => {
+      const others = current.filter((player) => player.clientId !== message.clientId);
+      if (message.type === "presence" && message.leaving) {
+        return others;
+      }
+      const known = current.find((player) => player.clientId === message.clientId);
+      return known && now - known.seenAt < PRUNE_MS
+        ? current
+        : [
+            ...others,
+            { clientId: message.clientId, name: message.name, userId: from, seenAt: now },
+          ];
+    });
+    if (message.type === "presence" && message.leaving) {
+      setPointers((current) => {
+        const next = new Map(current);
+        next.delete(message.clientId);
+        return next;
+      });
+      return;
+    }
+    if (message.type === "pointer") {
+      setPointers((current) => {
+        const next = new Map(current);
+        if (message.point) {
+          next.set(message.clientId, {
+            clientId: message.clientId,
+            name: message.name,
+            ...message.point,
+          });
+        } else {
+          next.delete(message.clientId);
+        }
+        return next;
+      });
+      return;
+    }
+    if (message.type === "hello") {
+      sentImages.current.clear();
+      setGreetings((count) => count + 1);
+    }
+  });
+
+  useEffect(() => {
+    const channel = openLiveChannel({
+      target,
+      role: "master",
+      onMessage: receive,
+      onStatus: setStatus,
+    });
+    channelRef.current = channel;
+    return () => {
+      channel.close();
+      channelRef.current = null;
+    };
+  }, [target]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setPlayers((current) => {
+        const present = presentPlayers(current, now);
+        return present.length === current.length ? current : present;
+      });
+      setPointers((current) => {
+        const present = new Map(
+          [...current].filter(([clientId]) =>
+            players.some(
+              (player) => player.clientId === clientId && now - player.seenAt < PRESENCE_TIMEOUT_MS,
+            ),
+          ),
+        );
+        return present.size === current.size ? current : present;
+      });
+    }, PRUNE_MS);
+    return () => clearInterval(timer);
+  }, [players]);
+
+  const send = useEffectEvent(async () => {
+    const id = ++build.current;
+    const raw = {
+      scene: liveScene(scene),
+      objectImages: liveObjectImages(document, scene),
+    };
+    const images = collectImages(raw);
+    await keyAll(images);
+    if (id !== build.current || !channelRef.current) {
+      return;
+    }
+    const keyOf = (image: string) => keyByImage.get(image);
+    const packed = packImages(raw, keyOf) as typeof raw;
+    const fresh: Record<string, string> = {};
+    const assets: Record<string, string> = {};
+    let missing = false;
+    for (const image of images) {
+      const key = keyOf(image);
+      if (!key) {
+        continue;
+      }
+      if (!sentImages.current.has(key)) {
+        fresh[key] = image;
+        sentImages.current.add(key);
+      }
+      const assetId = assetIdOf?.(image);
+      if (assetId) {
+        assets[key] = assetId;
+      } else {
+        missing = true;
+      }
+    }
+    const index = document.scenes.findIndex((entry) => entry.id === scene.id);
+    revision.current = Math.max(revision.current + 1, Date.now());
+    const message = {
+      type: "snapshot",
+      revision: revision.current,
+      title: document.title,
+      sceneNumber: String(index + 1).padStart(2, "0"),
+      scene: packed.scene,
+      objectImages: packed.objectImages,
+      images: fresh,
+      assets: {},
+      initiative: liveInitiative(document, scene),
+      camera,
+      ownTokensMovable: settings.ownTokensMovable,
+    };
+    channelRef.current.send(message, { ...message, images: {}, assets });
+    if (missing && target.tabletopId !== null) {
+      onMissingAssets?.();
+    }
+  });
+
+  useEffect(() => {
+    void send();
+  }, [
+    scene,
+    document.initiative,
+    document.objectLibrary,
+    document.title,
+    settings.ownTokensMovable,
+    settings.followMaster,
+    assetVersion,
+    greetings,
+    status,
+  ]);
+
+  const cameraKey = camera ? `${camera.x} ${camera.y} ${camera.width} ${camera.height}` : "";
+  const sendCamera = useEffectEvent(() => channelRef.current?.send({ type: "camera", camera }));
+  useEffect(() => {
+    sendCamera();
+  }, [cameraKey]);
+
+  useEffect(() => {
+    documentRef.current = document;
+  }, [document]);
+
+  const preview = useCallback((sceneId: string, ref: EntityRef, point: Point | null) => {
+    const live = playerScene(documentRef.current);
+    const entity = findEntity(live, ref);
+    if (sceneId !== live.id || !entity?.visible) {
+      return;
+    }
+    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point: point ?? entity });
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      const sceneNow = playerScene(documentRef.current);
+      for (const move of pendingMoves.current.values()) {
+        channelRef.current?.send({
+          type: "move",
+          sceneId: sceneNow.id,
+          kind: move.ref.kind,
+          id: move.ref.id,
+          ...move.point,
+        });
+      }
+      pendingMoves.current.clear();
+    });
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (frame.current !== null) {
+        cancelAnimationFrame(frame.current);
+      }
+    },
+    [],
+  );
+
+  return { status, players, pointers, settings, updateSettings, preview };
+}

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/archive/schema";
+import type * as schema from "@/utils/archive/schema";
 
 export type TokenItem = z.output<typeof schema.tokenItemSchema>;
 export type ObjectItem = z.output<typeof schema.objectItemSchema>;

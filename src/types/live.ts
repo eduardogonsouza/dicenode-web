@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/live/protocol";
+import type * as schema from "@/utils/live/protocol";
 import type { TabletopScene } from "./tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
