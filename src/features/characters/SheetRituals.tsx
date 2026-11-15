@@ -1,16 +1,17 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { parseDiceExpression } from "@/features/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
-import { CreateDialog, type CreatedValues } from "./CreateDialog";
+import type { CreatedValues } from "@/types/character";
+import { CreateForm } from "./CreateForm";
 import { EntryList } from "./EntryCard";
 import { pickedRef, ritualElement } from "./sheet";
 import { CATALOG_RITUAL_VARIANTS, fromRitual, RITUAL_VARIANTS, toRitual } from "./sheetForms";
 import {
   AddBar,
-  Card,
   Empty,
   removeWithUndo,
   useAdding,
@@ -137,10 +138,31 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
     setRituals([...data.rituals, pickedRef(ritual)]);
     adding.stop();
   };
-
+  const editor = adding.creating ? (
+    <CreateForm
+      title="Criar ritual"
+      variants={RITUAL_VARIANTS}
+      onClose={adding.stop}
+      onSave={(values) => setRituals([...data.rituals, toRitual(values)])}
+    />
+  ) : (
+    edited && (
+      <CreateForm
+        title="Editar ritual"
+        variants={editedBase ? CATALOG_RITUAL_VARIANTS : RITUAL_VARIANTS}
+        values={fromRitual({ ...editedBase, ...edited }, ritualElement(edited, catalog))}
+        onClose={() => setEditing(null)}
+        onSave={(values) =>
+          setRituals(
+            data.rituals.map((ritual, at) => (at === editing ? save(ritual, values) : ritual)),
+          )
+        }
+      />
+    )
+  );
   return (
-    <Card title="Rituais" meta={data.rituals.length || undefined}>
-      <AddBar catalogLabel="Ritual do catálogo" createLabel="Criar ritual" onAdd={adding.start} />
+    <PaperCard label="Rituais" meta={data.rituals.length || undefined} editor={editor}>
+      <AddBar catalogLabel="Ritual do livro" createLabel="Criar ritual" onAdd={adding.start} />
       {data.rituals.length === 0 ? (
         <Empty>Nenhum ritual conhecido.</Empty>
       ) : (
@@ -158,25 +180,6 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
         </EntryList>
       )}
       <RitualPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={learn} />
-      <CreateDialog
-        {...adding.control("create")}
-        title="Criar ritual"
-        variants={RITUAL_VARIANTS}
-        onCreate={(values) => setRituals([...data.rituals, toRitual(values)])}
-      />
-      <CreateDialog
-        open={edited !== undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-        title="Editar ritual"
-        submitLabel="Salvar"
-        variants={editedBase ? CATALOG_RITUAL_VARIANTS : RITUAL_VARIANTS}
-        values={edited && fromRitual({ ...editedBase, ...edited }, ritualElement(edited, catalog))}
-        onCreate={(values) =>
-          setRituals(
-            data.rituals.map((ritual, at) => (at === editing ? save(ritual, values) : ritual)),
-          )
-        }
-      />
-    </Card>
+    </PaperCard>
   );
 }

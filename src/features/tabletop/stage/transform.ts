@@ -1,7 +1,7 @@
 import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/features/tabletop/model/limits";
 import type { ObjectEntity, Point, TokenEntity } from "@/types/tabletop";
 
-export type Corner = "nw" | "ne" | "se" | "sw";
+type Corner = "nw" | "ne" | "se" | "sw";
 export type Handle = Corner | "rotate";
 
 export interface Box {
@@ -19,7 +19,7 @@ export interface EntityPreview extends Point {
 }
 
 export const CORNERS: readonly Corner[] = ["nw", "ne", "se", "sw"];
-export const MIN_SIZE = 12;
+const MIN_SIZE = 12;
 const ROTATION_STEP = 15;
 
 const SIGNS: Record<Corner, Point> = {
@@ -102,7 +102,7 @@ export function previewOf(from: Box, to: Box): EntityPreview {
   };
 }
 
-export interface EntityPatch extends Point {
+interface EntityPatch extends Point {
   rotation: number;
   size?: number;
   width?: number;

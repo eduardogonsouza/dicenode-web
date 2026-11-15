@@ -13,7 +13,6 @@ import { acceptInvite, previewInvite } from "@/features/campaigns/api";
 import { queryKeys } from "@/features/campaigns/queries";
 import { withCampaign } from "@/features/campaigns/scope";
 import { describeError } from "@/lib/api/describeError";
-import { matchesEmailHint } from "./emailHint";
 import { formatDate } from "@/lib/format";
 import { useSession } from "@/lib/session/store";
 import type { InvitePreview } from "@/types/campaigns";
@@ -124,6 +123,20 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
       </button>
     </div>
   );
+}
+
+const MASK = "***";
+
+function matchesEmailHint(email: string, hint: string): boolean {
+  const maskAt = hint.indexOf(MASK);
+  if (maskAt < 0 || !hint.includes("@")) {
+    return true;
+  }
+  const normalized = email.trim().toLowerCase();
+  const prefix = hint.slice(0, maskAt).toLowerCase();
+  const domain = hint.slice(maskAt + MASK.length).toLowerCase();
+  const at = normalized.lastIndexOf("@");
+  return at > 0 && normalized.slice(0, at).startsWith(prefix) && normalized.slice(at) === domain;
 }
 
 export function InvitePage() {

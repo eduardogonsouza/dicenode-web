@@ -1,14 +1,55 @@
 import { useState } from "react";
+import { Choice } from "@/components/PaperControls";
 import { CONDITION_GROUP_OPTIONS, PROFICIENCY_OPTIONS } from "@/features/catalog/details";
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import { CAMPAIGN_SOURCE } from "@/features/ordem/catalog";
 import type { OrdemCatalog } from "@/types/ordem";
 import { AbilityBoard } from "./AbilityBoard";
-import { Count, Drop, Pick, PickMany, Write, type SetValue } from "./HomebrewControls";
+import {
+  Count,
+  Drop,
+  Pick,
+  PickMany as PickManyCards,
+  Write,
+  type FormValues,
+  type SetValue,
+} from "@/components/FormControls";
+import { readWords, writeList } from "./homebrewLists";
 import { UPGRADE_TARGETS, UPGRADE_TYPES } from "./homebrewDefaults";
 import styles from "../../pages.module.scss";
+import sheet from "@/components/components.module.scss";
 
-export interface RuleFieldsProps {
+interface PickManyProps {
+  label: string;
+  field: string;
+  values: FormValues;
+  options: readonly { value: string; label: string; detail?: string }[];
+  onSet: SetValue;
+}
+
+function PickMany({ label, field, values, options, onSet }: PickManyProps) {
+  const chosen = readWords(values[field]);
+  const toggle = (value: string) =>
+    onSet(
+      field,
+      writeList(
+        chosen.includes(value) ? chosen.filter((entry) => entry !== value) : [...chosen, value],
+      ),
+    );
+  return (
+    <div className={sheet.formControlsField}>
+      <div className={styles.homebrewPickHead}>
+        <span className={sheet.formControlsLabel}>{label}</span>
+        <span className={styles.homebrewPickCount}>
+          {chosen.length === 1 ? "1 escolhida" : `${chosen.length} escolhidas`} · toque para marcar
+        </span>
+      </div>
+      <PickManyCards label={label} options={options} chosen={chosen} onToggle={toggle} />
+    </div>
+  );
+}
+
+interface RuleFieldsProps {
   values: Record<string, string>;
   onSet: SetValue;
   catalog: OrdemCatalog;
@@ -103,7 +144,7 @@ export function OriginFields({ values, onSet, catalog }: RuleFieldsProps) {
         ]}
         onSet={onSet}
       />
-      <p className={styles.homebrewHint}>
+      <p className={sheet.sheetMuted}>
         Para um poder novo, crie antes um poder homebrew e escolha aqui.
       </p>
     </>
@@ -148,20 +189,9 @@ const VITALS_OF: Record<Resource, { label: string; prefix: string }[]> = {
 function Vitals({ values, onSet }: Omit<RuleFieldsProps, "catalog">) {
   const [resource, setResource] = useState<Resource>("pe-san");
   return (
-    <div className={styles.homebrewField}>
-      <div className={styles.homebrewResource} role="group" aria-label="Recurso">
-        {RESOURCES.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={resource === option.value}
-            onClick={() => setResource(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <p className={styles.homebrewHint}>
+    <div className={sheet.formControlsField}>
+      <Choice label="Recurso" value={resource} options={RESOURCES} onChange={setResource} />
+      <p className={sheet.sheetMuted}>
         Com a regra de Determinação, o PD substitui PE e SAN. O agente escolhe na ficha.
       </p>
       <div className={styles.homebrewVitals} role="group" aria-label="Vida">

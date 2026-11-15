@@ -16,7 +16,7 @@ export default defineConfig([
       jsxA11y.flatConfigs.recommended,
     ],
     languageOptions: { globals: globals.browser },
-    settings: { "jsx-a11y": { components: { NumberField: "input" } } },
+    settings: { "jsx-a11y": { components: { NumberField: "input", Select: "select" } } },
   },
   {
     files: ["*.{js,ts}", "e2e/**/*.ts"],

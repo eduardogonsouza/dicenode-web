@@ -3,7 +3,7 @@ import { isStoredImage, mapStrings } from "@/features/tabletop/editor/images";
 const ASSET_PREFIX = "asset://";
 const ASSET_REF = /^asset:\/\/([0-9a-f-]{36})$/i;
 
-export function assetIdOfRef(text: string): string | null {
+function assetIdOfRef(text: string): string | null {
   return ASSET_REF.exec(text)?.[1]?.toLowerCase() ?? null;
 }
 

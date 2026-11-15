@@ -20,7 +20,7 @@ interface MeasureProps {
 
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
-export function measureLabel(from: Point, to: Point, grid: TabletopScene["grid"]): string {
+function measureLabel(from: Point, to: Point, grid: TabletopScene["grid"]): string {
   const cells = distance(from, to) / grid.size;
   return `${decimal.format(cells)} quadros · ${decimal.format(cells * grid.metersPerCell)} m`;
 }

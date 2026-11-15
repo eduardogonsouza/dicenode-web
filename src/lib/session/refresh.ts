@@ -1,5 +1,5 @@
 import { ApiError, sendRequest } from "@/lib/api/http";
-import type { Session } from "@/types/session";
+import type { Session } from "@/types/auth";
 import { sessionSchema } from "./schema";
 import { clearSession, getSession, reloadSession, saveSession } from "./store";
 
@@ -8,7 +8,7 @@ const EXPIRY_MARGIN_MS = 60_000;
 
 let pending: Promise<Session | null> | null = null;
 
-export function isFresh(session: Session, now = Date.now()): boolean {
+function isFresh(session: Session, now = Date.now()): boolean {
   return session.expiresAt - EXPIRY_MARGIN_MS > now;
 }
 

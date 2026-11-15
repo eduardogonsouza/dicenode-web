@@ -1,5 +1,7 @@
 import { IconBook, IconLock, IconBarbell, IconDice5, IconPlus } from "@tabler/icons-react";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { PaperCard } from "@/components/PaperCard";
+import { Select } from "@/components/FormControls";
 import { Button } from "@/components/Button";
 import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
@@ -21,10 +23,11 @@ import {
 } from "./sheet";
 import { AttributeStar } from "./AttributeStar";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
-export interface CardProps {
+interface CardProps {
   data: CharacterData;
   onChange: SheetUpdate;
 }
@@ -60,36 +63,20 @@ export function removeWithUndo<T>(
   );
 }
 
-export interface RollingProps extends CardProps {
+interface RollingProps extends CardProps {
   onRoll: (request: RollRequest) => void;
 }
 
 export type CatalogProps = CardProps & { catalog: OrdemCatalog };
 
 const signed = (value: number) => (value >= 0 ? `+${value}` : String(value));
-
-export function Card({
-  title,
-  children,
-  meta,
-}: {
-  title: string;
-  children: ReactNode;
-  meta?: ReactNode;
-}) {
-  return (
-    <section className={styles.charactersSheetCard} aria-label={title}>
-      <h2 className={styles.charactersCardTitle}>
-        {title}
-        {meta && <span className={styles.charactersCardMeta}>{meta}</span>}
-      </h2>
-      {children}
-    </section>
-  );
-}
+const TRAINING_OPTIONS = TRAINING_LEVELS.map((level) => ({
+  value: level,
+  label: level === 0 ? "—" : `+${level}`,
+}));
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className={styles.charactersHint}>{children}</p>;
+  return <p className={sheet.sheetMuted}>{children}</p>;
 }
 
 type AddingWay = "catalog" | "create";
@@ -97,6 +84,7 @@ type AddingWay = "catalog" | "create";
 export function useAdding() {
   const [adding, setAdding] = useState<AddingWay | null>(null);
   return {
+    creating: adding === "create",
     start: setAdding,
     stop: () => setAdding(null),
     control: (way: AddingWay) => ({
@@ -117,13 +105,13 @@ export function AddBar({
 }) {
   return (
     <div className={styles.charactersAddBar}>
-      <Button tone="ink" onClick={() => onAdd("catalog")}>
-        <IconBook aria-hidden="true" />
-        {catalogLabel}
-      </Button>
-      <Button tone="outline" onClick={() => onAdd("create")}>
+      <Button tone="ink" onClick={() => onAdd("create")}>
         <IconPlus aria-hidden="true" />
         {createLabel}
+      </Button>
+      <Button tone="outline" onClick={() => onAdd("catalog")}>
+        <IconBook aria-hidden="true" />
+        {catalogLabel}
       </Button>
     </div>
   );
@@ -131,7 +119,7 @@ export function AddBar({
 
 export function AttributesCard({ data, catalog, onChange }: CatalogProps) {
   return (
-    <Card title="Atributos">
+    <PaperCard label="Atributos">
       <AttributeStar
         values={data.attributes}
         controls={(key, label) => (
@@ -148,7 +136,7 @@ export function AttributesCard({ data, catalog, onChange }: CatalogProps) {
           />
         )}
       />
-    </Card>
+    </PaperCard>
   );
 }
 
@@ -181,7 +169,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const shown = onlyTrained ? skills.filter((skill) => data.skills[skill.key]) : skills;
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
-    <Card title="Perícias" meta={`${trainedCount} treinadas`}>
+    <PaperCard label="Perícias" meta={`${trainedCount} treinadas`}>
       <div className={styles.charactersTableBar}>
         <button
           type="button"
@@ -252,20 +240,15 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                 </th>
                 <td className={styles.charactersDice}>{diceText(data, attribute)}</td>
                 <td>
-                  <select
+                  <Select
                     className={styles.charactersTraining}
                     aria-label={`Treino em ${skill.label}`}
                     value={entry.trained}
+                    options={TRAINING_OPTIONS}
                     onChange={(event) =>
                       onChange(setTraining(data, skill.key, Number(event.currentTarget.value)))
                     }
-                  >
-                    {TRAINING_LEVELS.map((level) => (
-                      <option key={level} value={level}>
-                        {level === 0 ? "—" : `+${level}`}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </td>
                 <td>
                   <NumberField
@@ -283,7 +266,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
         </tbody>
       </table>
       {shown.length === 0 && <Empty>Nenhuma perícia treinada ainda.</Empty>}
-    </Card>
+    </PaperCard>
   );
 }
 
@@ -295,7 +278,7 @@ export function IdentityCard({ data, onChange }: CardProps) {
     ["objective", "Objetivo"],
   ] as const;
   return (
-    <Card title="Descrição">
+    <PaperCard label="Descrição">
       <div className={styles.charactersIdentity}>
         {fields.map(([key, label]) => (
           <label key={key} className={styles.charactersLabelled}>
@@ -314,6 +297,6 @@ export function IdentityCard({ data, onChange }: CardProps) {
           </label>
         ))}
       </div>
-    </Card>
+    </PaperCard>
   );
 }

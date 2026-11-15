@@ -1,5 +1,6 @@
 import { IconEraser, IconPlus } from "@tabler/icons-react";
 import { useId, useState, type CSSProperties, type FocusEvent } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
 import { NumberField } from "@/components/NumberField";
 import { Choice } from "@/components/PaperControls";
@@ -15,8 +16,8 @@ import {
   VITALS,
   type VitalKey,
 } from "./sheet";
-import { CreateDialog, readCount, type CreateVariant } from "./CreateDialog";
-import { Card } from "./SheetCards";
+import { CreateForm, readCount, type CreateVariant } from "./CreateForm";
+
 import styles from "./characters.module.scss";
 
 interface VitalProps {
@@ -73,7 +74,6 @@ function VitalMeter({
   const scale = limit ? Math.max(limit, current + temp) : 0;
   const share = (value: number) => (scale ? Math.min(1, value / scale) : 0);
   const step = (delta: number) => () => onChange(adjustVital(data, vital, delta, limit));
-
   return (
     <div
       className={styles.charactersVital}
@@ -150,16 +150,14 @@ function VitalMeter({
   );
 }
 
-function TemporaryDialog({
-  open,
-  onOpenChange,
+function TemporaryForm({
   data,
   onChange,
+  onClose,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   data: CharacterData;
   onChange: (data: CharacterData) => void;
+  onClose: () => void;
 }) {
   const shown = shownVitals(data);
   const variants: CreateVariant[] = [
@@ -169,19 +167,17 @@ function TemporaryDialog({
       fields: shown.map((key) => ({
         name: key,
         label: `${VITALS.find((entry) => entry.key === key)?.label ?? key} temporários`,
-        size: "short" as const,
         initial: String(data.tempVitals[key]),
+        count: { min: 0, max: 99 },
       })),
     },
   ];
   return (
-    <CreateDialog
-      open={open}
-      onOpenChange={onOpenChange}
+    <CreateForm
       title="Pontos temporários"
-      submitLabel="Salvar"
       variants={variants}
-      onCreate={(values) =>
+      onClose={onClose}
+      onSave={(values) =>
         onChange(
           shown.reduce(
             (next, key) => setTempVital(next, key, Math.max(0, readCount(values[key], 0))),
@@ -195,54 +191,54 @@ function TemporaryDialog({
 
 export function VitalMeters({ data, max, onChange }: VitalProps) {
   const [editingTemps, setEditingTemps] = useState(false);
+  const onEditTemps = () => setEditingTemps(true);
   const sceneEndHint = useId();
   return (
-    <div className={styles.charactersVitals}>
-      {shownVitals(data).map((key) => (
-        <VitalMeter
-          key={key}
-          vital={key}
-          data={data}
-          limit={max ? max[key] : null}
-          onChange={onChange}
-          onEditTemps={() => setEditingTemps(true)}
-        />
-      ))}
-      <div className={styles.charactersTempActions}>
-        <Button tone="outline" onClick={() => setEditingTemps(true)}>
-          <IconPlus aria-hidden="true" />
-          Temporários
-        </Button>
-        {hasTempVitals(data) && (
-          <>
-            <Button
-              tone="outline"
-              aria-describedby={sceneEndHint}
-              onClick={() => onChange(clearTempVitals(data))}
-              style={{ flexDirection: "column" }}
-            >
-              <IconEraser aria-hidden="true" />
-              Fim da cena
-              <small id={sceneEndHint} className={styles.charactersTempHint}>
-                Zera os temporários
-              </small>
-            </Button>
-          </>
-        )}
+    <>
+      <div className={styles.charactersVitals} hidden={editingTemps || undefined}>
+        {shownVitals(data).map((key) => (
+          <VitalMeter
+            key={key}
+            vital={key}
+            data={data}
+            limit={max ? max[key] : null}
+            onChange={onChange}
+            onEditTemps={onEditTemps}
+          />
+        ))}
+        <div className={styles.charactersTempActions}>
+          <Button tone="outline" onClick={onEditTemps}>
+            <IconPlus aria-hidden="true" />
+            Temporários
+          </Button>
+          {hasTempVitals(data) && (
+            <>
+              <Button
+                tone="outline"
+                aria-describedby={sceneEndHint}
+                onClick={() => onChange(clearTempVitals(data))}
+                style={{ flexDirection: "column" }}
+              >
+                <IconEraser aria-hidden="true" />
+                Fim da cena
+                <small id={sceneEndHint} className={styles.charactersTempHint}>
+                  Zera os temporários
+                </small>
+              </Button>
+            </>
+          )}
+        </div>
       </div>
-      <TemporaryDialog
-        open={editingTemps}
-        onOpenChange={setEditingTemps}
-        data={data}
-        onChange={onChange}
-      />
-    </div>
+      {editingTemps && (
+        <TemporaryForm data={data} onChange={onChange} onClose={() => setEditingTemps(false)} />
+      )}
+    </>
   );
 }
 
 export function VitalsCard({ data, max, onChange }: VitalProps) {
   return (
-    <Card title="Vitais">
+    <PaperCard label="Vitais">
       <VitalMeters data={data} max={max} onChange={onChange} />
       <div className={styles.charactersCardFoot}>
         <span>Recursos</span>
@@ -253,6 +249,6 @@ export function VitalsCard({ data, max, onChange }: VitalProps) {
           onChange={(resource) => onChange({ ...data, resource })}
         />
       </div>
-    </Card>
+    </PaperCard>
   );
 }

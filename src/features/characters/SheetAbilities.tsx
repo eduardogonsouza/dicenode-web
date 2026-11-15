@@ -1,22 +1,17 @@
 import { IconCheck, IconRoute } from "@tabler/icons-react";
 import { useState } from "react";
+import { PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
 import { TextButton } from "@/components/TextButton";
 import { createId } from "@/lib/id";
 import type { CharacterData, ContentRef } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
-import { CreateDialog, type CreatedValues, type CreateVariant } from "./CreateDialog";
+import type { CreatedValues } from "@/types/character";
+import { CreateForm, type CreateVariant } from "./CreateForm";
 import { EntryCard } from "./EntryCard";
 import { progression, trailNex, type Gain } from "./progression";
 import { pickedRef } from "./sheet";
-import {
-  AddBar,
-  Card,
-  removeWithUndo,
-  useAdding,
-  type EntryLens,
-  type SheetUpdate,
-} from "./SheetCards";
+import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "./sheetForms";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
@@ -132,17 +127,40 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
   const opensTrail = trailNex(catalog, klass?.id);
   const { gains, next } = progression(data, catalog);
   const owned = gains.filter((gain) => !gain.choose).length;
-
   const addPower = (power: ContentRef) => {
     onChange({ ...data, powers: [...data.powers, power] });
     adding.stop();
   };
   const choose = (what: "trilha" | "poder") =>
     what === "trilha" ? setChoosingTrail(true) : adding.start("catalog");
-
+  const editor = adding.creating ? (
+    <CreateForm
+      title="Criar poder"
+      variants={POWER_VARIANTS}
+      onClose={adding.stop}
+      onSave={(values) => addPower(toPower(values))}
+    />
+  ) : (
+    edited && (
+      <CreateForm
+        title="Editar poder"
+        variants={POWER_VARIANTS}
+        values={fromPower(edited, editedBookText)}
+        onClose={() => setEditing(null)}
+        onSave={(values) =>
+          onChange({
+            ...data,
+            powers: data.powers.map((power, at) =>
+              at === editing ? toPower(values, power.id, editedBookText) : power,
+            ),
+          })
+        }
+      />
+    )
+  );
   return (
-    <Card title="Habilidades" meta={`${owned} em uso`}>
-      <AddBar catalogLabel="Poder do catálogo" createLabel="Criar poder" onAdd={adding.start} />
+    <PaperCard label="Habilidades" meta={`${owned} em uso`} editor={editor}>
+      <AddBar catalogLabel="Poder do livro" createLabel="Criar poder" onAdd={adding.start} />
       {klass ? (
         <p className={styles.traitsTrailLine}>
           {trail ? (
@@ -198,28 +216,6 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
         catalog={catalog}
         onPick={(power) => addPower(pickedRef(power))}
       />
-      <CreateDialog
-        {...adding.control("create")}
-        title="Criar poder"
-        variants={POWER_VARIANTS}
-        onCreate={(values) => addPower(toPower(values))}
-      />
-      <CreateDialog
-        open={edited !== undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-        title="Editar poder"
-        submitLabel="Salvar"
-        variants={POWER_VARIANTS}
-        values={edited && fromPower(edited, editedBookText)}
-        onCreate={(values) =>
-          onChange({
-            ...data,
-            powers: data.powers.map((power, at) =>
-              at === editing ? toPower(values, power.id, editedBookText) : power,
-            ),
-          })
-        }
-      />
       <TrailPicker
         open={choosingTrail}
         onOpenChange={setChoosingTrail}
@@ -230,6 +226,6 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
           setChoosingTrail(false);
         }}
       />
-    </Card>
+    </PaperCard>
   );
 }

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { elementColor } from "@/features/ordem/skills";
-import { initials } from "@/features/tabletop/stage/shapes";
+import { initials } from "@/lib/format";
 import styles from "./archive.module.scss";
 
 interface PortraitProps {

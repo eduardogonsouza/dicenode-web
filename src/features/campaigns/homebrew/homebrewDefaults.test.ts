@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VARIANT_KEY } from "@/features/characters/createdValues";
 import { homebrewData } from "./homebrew";
-import { startingValues } from "./homebrewDefaults";
+import { startingValues, VARIANT_KEY } from "./homebrewDefaults";
 
 describe("startingValues", () => {
   it("fills a new weapon with playable defaults and keeps what was given", () => {

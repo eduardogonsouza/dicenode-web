@@ -7,10 +7,9 @@ import { agentsUsing } from "@/features/campaigns/homebrew/inUse";
 import { firstValues } from "@/features/campaigns/homebrew/newEntry";
 import { useHomebrewActions } from "@/features/campaigns/homebrew/queries";
 import { useCampaignCharacters } from "@/features/characters/queries";
-import type { HomebrewKind } from "@/types/homebrew";
+import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import { describeError } from "@/lib/api/describeError";
 import type { Campaign } from "@/types/campaigns";
-import type { CatalogEntry } from "@/types/ordem";
 import { kindsFor, type KindSpec } from "./kinds";
 import { homebrewPath, type EditMode } from "./source";
 

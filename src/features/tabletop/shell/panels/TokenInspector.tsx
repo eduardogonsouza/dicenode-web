@@ -5,10 +5,11 @@ import {
   IconPhoto,
   IconPhotoOff,
   IconTrash,
-  IconX,
 } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
+import { Select } from "@/components/FormControls";
+import { Tags } from "@/components/Tags";
 import {
   readImageFile,
   ImageFileError,
@@ -37,6 +38,7 @@ import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { NumberField } from "@/components/NumberField";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface TokenInspectorProps {
   scene: TabletopScene;
@@ -206,46 +208,40 @@ export function TokenInspector({
             <h3 className={styles.panelSectionTitle}>Jogador</h3>
             <Row label="Controlado por">
               {(id) => (
-                <select
+                <Select
+                  compact
                   id={id}
-                  className={inputClass}
                   value={token.ownerId ?? ""}
+                  options={[
+                    { value: "", label: "Ninguém" },
+                    ...owners.map((owner) => ({ value: owner.id, label: owner.name })),
+                  ]}
                   onChange={(event) =>
                     patch({
                       ownerId: event.currentTarget.value || undefined,
                       characterId: undefined,
                     })
                   }
-                >
-                  <option value="">Ninguém</option>
-                  {owners.map((owner) => (
-                    <option key={owner.id} value={owner.id}>
-                      {owner.name}
-                    </option>
-                  ))}
-                </select>
+                />
               )}
             </Row>
             {ownerSheets.length > 0 && (
               <Row label="Ficha">
                 {(id) => (
-                  <select
+                  <Select
+                    compact
                     id={id}
-                    className={inputClass}
                     value={token.characterId ?? ""}
+                    options={[
+                      { value: "", label: "A primeira do jogador" },
+                      ...ownerSheets.map((entry) => ({ value: entry.id, label: entry.name })),
+                    ]}
                     onChange={(event) => {
                       const chosen = event.currentTarget.value || undefined;
                       patch({ characterId: chosen });
-                      void applySheetImage(ownerSheets.find((sheet) => sheet.id === chosen));
+                      void applySheetImage(ownerSheets.find((entry) => entry.id === chosen));
                     }}
-                  >
-                    <option value="">A primeira do jogador</option>
-                    {ownerSheets.map((sheet) => (
-                      <option key={sheet.id} value={sheet.id}>
-                        {sheet.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 )}
               </Row>
             )}
@@ -255,24 +251,14 @@ export function TokenInspector({
         <section className={styles.panelSection} aria-label="Condições">
           <h3 className={styles.panelSectionTitle}>Condições</h3>
           {conditions.length > 0 && (
-            <ul className={styles.panelChips} aria-label="Condições do token">
-              {conditions.map((condition) => (
-                <li key={condition} className={styles.panelChip}>
-                  {condition}
-                  <button
-                    type="button"
-                    aria-label={`Tirar ${condition}`}
-                    onClick={() =>
-                      patch({
-                        conditions: conditions.filter((entry) => entry !== condition),
-                      })
-                    }
-                  >
-                    <IconX aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <Tags
+              label="Condições do token"
+              items={conditions.map((condition) => ({
+                label: condition,
+                onRemove: () =>
+                  patch({ conditions: conditions.filter((entry) => entry !== condition) }),
+              }))}
+            />
           )}
           <form className={styles.panelInline} onSubmit={addCondition}>
             <input
@@ -336,7 +322,7 @@ export function TokenInspector({
             )}
           </div>
           {imageError && (
-            <p className={styles.panelError} role="alert">
+            <p className={sheet.sheetError} role="alert">
               {imageError}
             </p>
           )}

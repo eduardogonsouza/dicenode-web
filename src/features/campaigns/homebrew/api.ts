@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { catalogEntrySchema } from "@/features/characters/schema";
 import { apiFetch } from "@/lib/api/client";
-import type { HomebrewDraft } from "@/types/homebrew";
+import type { HomebrewDraft } from "@/types/ordem";
 
 const nothing = z.unknown();
 const base = (campaignId: string) => `/campaigns/${campaignId}/homebrew`;

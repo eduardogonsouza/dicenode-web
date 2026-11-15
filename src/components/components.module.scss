@@ -1,9 +1,10 @@
 @use "../styles/type" as *;
 
 .fieldPaperField {
+  font: 500 15px/1.5 var(--font-sans);
   color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  background-color: var(--color-paper-field);
+  border: 0;
   border-bottom: 2px solid var(--color-ink);
   border-radius: 0;
   caret-color: var(--color-ink);
@@ -14,7 +15,7 @@
   }
 
   &:focus {
-    background: var(--color-paper-field-focus);
+    background-color: var(--color-paper-field-focus);
   }
 
   &:focus-visible {
@@ -42,12 +43,6 @@
   background: var(--paper-ruling), var(--color-paper);
 }
 
-.sheetDescription {
-  margin: 0;
-  max-width: 62ch;
-  font: 400 14px/26px var(--font-type);
-}
-
 .sheetSectionTitle {
   margin: 0 0 13px;
   @include caps-label(11px, 24px);
@@ -56,13 +51,32 @@
 
 .sheetMuted {
   margin: 0;
-  font: 400 13px/26px var(--font-type);
+  max-width: 64ch;
+  font: 500 15px/1.5 var(--font-sans);
   color: var(--color-ink-soft);
 }
 
 .sheetError {
+  display: flex;
+  flex-basis: 100%;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
-  font: 700 13px/26px var(--font-type);
+  font: 700 15px/1.45 var(--font-sans);
+  color: var(--color-ink);
+
+  &::before {
+    content: "!" / "";
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    font: 800 12px/1 var(--font-sans);
+    color: var(--color-paper);
+    background: var(--color-ink);
+    transform: translateY(2px);
+  }
 }
 
 .sheetInlineActions {
@@ -112,13 +126,6 @@
 .sheetRole {
   @include caps-label(12px, 26px, 0.08em);
   color: var(--color-ink-soft);
-}
-
-.sheetSelect {
-  composes: fieldPaperField;
-  min-height: var(--control-height, 32px);
-  padding: 0 8px;
-  font: 700 13px/1 var(--font-type);
 }
 
 .sheetStack,
@@ -610,11 +617,6 @@
   font: 400 14px/26px var(--font-type);
 }
 
-.dialogError {
-  margin: 0;
-  font: 700 13px/26px var(--font-type);
-}
-
 .dialogActions {
   display: flex;
   flex-wrap: wrap;
@@ -644,12 +646,203 @@
   display: flex;
 }
 
+.formControlsSelect {
+  composes: fieldPaperField;
+  max-width: 100%;
+  min-width: 0;
+  height: var(--field-height, 40px);
+  padding-left: var(--field-pad, 10px);
+  color-scheme: light;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    color: var(--color-ink-soft);
+  }
+}
+
+.formControlsPicks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+  gap: 6px;
+}
+
+.formControlsPick {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  justify-items: center;
+  min-height: 44px;
+  padding: 9px 6px;
+  border: 1px solid var(--color-ink);
+  background: var(--color-paper-field);
+  color: var(--color-ink);
+  text-align: center;
+  cursor: pointer;
+
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 800 14px/1.2 var(--font-sans);
+  }
+
+  small {
+    @include caps-label(10px);
+    color: var(--color-ink-soft);
+  }
+
+  &[data-muted]:not([aria-pressed="true"]) {
+    color: var(--color-ink-soft);
+    border-color: var(--color-paper-edge);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+
+    small {
+      color: var(--color-paper-edge);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--color-ink-soft);
+    background: transparent;
+    border-style: dashed;
+    border-color: var(--color-paper-edge);
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-pressed="true"]):not(:disabled) {
+      background: var(--color-paper-field-focus);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.formControlsDot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.formControlsCompact {
+  --field-height: 30px;
+  --field-pad: 6px;
+}
+
+.formControlsField {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.formControlsLabel {
+  @include caps-label(11px);
+  color: var(--color-ink-soft);
+}
+
+.formControlsInput {
+  composes: fieldPaperField;
+  width: 100%;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.formControlsColored {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.formControlsHelpers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.formControlsHelper {
+  padding: 3px 8px;
+  border: 1px solid var(--color-paper-edge);
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+  @include caps-label(11px);
+
+  &[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.formControlsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 18px;
+
+  > [data-wide] {
+    grid-column: 1 / -1;
+  }
+}
+
+.formControlsMore {
+  border-top: 1px solid var(--color-paper-edge);
+
+  > summary {
+    padding: 12px 0;
+    cursor: pointer;
+    @include caps-label(12px);
+  }
+}
+
+.formControlsMoreBody {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 8px;
+}
+
+.paperCardBody {
+  display: contents;
+}
+
+.inlineEditorRoot {
+  display: grid;
+  gap: 16px;
+
+  > h3 {
+    margin: 0;
+    font: 800 20px/1.2 var(--font-sans);
+  }
+}
+
+.inlineEditorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--color-ink);
+}
+
 .textFieldInput {
   composes: fieldPaperField;
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
-  font: 400 15px/1 var(--font-type);
 }
 
 textarea.textFieldInput {
@@ -693,20 +886,132 @@ textarea.textFieldInput {
   }
 }
 
-.textFieldError {
-  font: 700 12px/1.4 var(--font-type);
-  color: var(--color-ink);
-}
-
-.textFieldHint {
-  font: 400 12px/1.4 var(--font-type);
-  color: var(--color-ink-soft);
-}
-
 .numberFieldNumber {
   min-width: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.numberFieldStepped input {
+  width: 7ch;
+  height: var(--control-height, 30px);
+  padding: 0 4px;
+  text-align: center;
+}
+
+.searchPickRoot {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.searchPickList {
+  display: grid;
+  max-height: min(55dvh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border-top: 1px solid var(--color-paper-rule);
+
+  li {
+    border-bottom: 1px solid var(--color-paper-rule);
+  }
+}
+
+.searchPickRow {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--color-ink);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+
+  b {
+    font: 700 16px/1.2 var(--font-sans);
+  }
+
+  small {
+    font: 500 14px/1.3 var(--font-sans);
+    color: var(--color-ink-soft);
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-expanded="true"]) {
+      background: var(--color-paper-field);
+    }
+  }
+
+  &[aria-expanded="true"] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+
+    small {
+      color: var(--color-paper-edge);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+  }
+}
+
+.searchPickReading {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  background: var(--color-paper-field);
+
+  p {
+    margin: 0;
+    font: 500 15px/1.5 var(--font-sans);
+    white-space: pre-line;
+  }
+}
+
+.tagsRoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tagsItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px 2px;
+  font: 600 14px/1.3 var(--font-sans);
+  color: var(--color-ink);
+  vertical-align: middle;
+  background-color: var(--color-paper-field);
+  border-bottom: 2px solid var(--color-ink);
+
+  &[data-removable] {
+    padding-right: 0;
+    border-bottom-style: dashed;
+  }
+
+  button {
+    --control-height: 24px;
+
+    &:hover:not(:disabled) {
+      background: var(--color-paper-field-focus);
+    }
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
 }
 
 .searchFieldField {
@@ -719,7 +1024,7 @@ textarea.textFieldInput {
   width: 100%;
   height: var(--control-height, 34px);
   padding: 0 34px 0 10px;
-  font: 400 14px/1 var(--font-type);
+  font: 500 15px/1.5 var(--font-sans);
   border-radius: 0;
 
   &::-webkit-search-cancel-button {
@@ -835,6 +1140,10 @@ textarea.textFieldInput {
 
 .paperCardCard {
   --line: 26px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
   padding: 14px 16px 12px;
   color: var(--color-ink);
   background-color: var(--color-paper);
@@ -847,6 +1156,10 @@ textarea.textFieldInput {
       var(--color-paper-rule) calc(var(--line) - 1px) var(--line)
     );
     background-position: 0 40px;
+
+    .sheetMuted {
+      line-height: var(--line);
+    }
   }
 }
 
@@ -1014,10 +1327,9 @@ textarea.textFieldInput {
 .paperControlsInput {
   composes: fieldPaperField;
   width: 100%;
-  height: 26px;
+  height: 30px;
   min-width: 0;
   padding: 0 6px;
-  font: 400 14px/1 var(--font-type);
 }
 
 .paperControlsNumberInput {

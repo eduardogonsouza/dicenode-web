@@ -40,7 +40,7 @@ export const memberListSchema = z.object({ members: z.array(memberSchema) });
 
 const inviteStatusSchema = z.enum(["pending", "accepted", "revoked", "expired"]);
 
-export const inviteSchema = z.object({
+const inviteSchema = z.object({
   id: z.string(),
   email: z.string().nullable(),
   status: inviteStatusSchema,

@@ -7,7 +7,7 @@ import {
   FIRST_NEX,
   TRAINED_BONUS,
 } from "@/features/ordem/rules";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { emptyCharacterData } from "./normalize";
 import type { CharacterData, ChoiceSlot, WizardDraft } from "@/types/character";
 import type {
@@ -111,12 +111,6 @@ export function toggleChoice(draft: WizardDraft, slot: ChoiceSlot, skillKey: str
     : [...current, skillKey].slice(-slot.count);
 
   return { ...draft, choices: { ...draft.choices, [slot.key]: next } };
-}
-
-export function choicesComplete(draft: WizardDraft, catalog: OrdemCatalog): boolean {
-  return choiceSlots(draft, catalog).every(
-    (slot) => (draft.choices[slot.key] ?? []).length === slot.count,
-  );
 }
 
 export function missingChoices(draft: WizardDraft, catalog: OrdemCatalog): number {

@@ -50,7 +50,7 @@ export interface PointerSample {
   altKey: boolean;
 }
 
-export interface GestureStart extends PointerSample {
+interface GestureStart extends PointerSample {
   target: EntityRef | null;
   handle: Handle | null;
   shiftKey: boolean;

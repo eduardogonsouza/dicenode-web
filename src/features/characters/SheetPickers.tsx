@@ -1,4 +1,3 @@
-import { isOnlyHere, ONLY_HERE } from "./OnlyHere";
 import {
   IconBackpack,
   IconCheck,
@@ -11,6 +10,7 @@ import {
 import type { Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { isOnlyHere, ONLY_HERE } from "@/features/ordem/catalog";
 import { TextButton } from "@/components/TextButton";
 import {
   categoryLabel,
@@ -24,7 +24,7 @@ import {
 } from "@/features/catalog/details";
 import { CAMPAIGN_SOURCE } from "@/features/ordem/catalog";
 import { elementLabel } from "@/features/ordem/skills";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import type { CharacterData, InventoryItem } from "@/types/character";
 import type {
   ConditionDef,
@@ -133,7 +133,7 @@ function PickButton({ verb, name, icon: PickIcon, blocked, onPick }: PickButtonP
   );
 }
 
-export function WeaponEntry({ weapon, ...slots }: { weapon: WeaponDef } & EntrySlots) {
+function WeaponEntry({ weapon, ...slots }: { weapon: WeaponDef } & EntrySlots) {
   return (
     <EntryCard
       kind="arma"
@@ -235,7 +235,7 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
   );
 }
 
-export function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots) {
+function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots) {
   return (
     <EntryCard
       kind={power.kind === "origem" ? "origem" : "poder"}
@@ -261,7 +261,7 @@ const ITEM_KIND_NAME: Record<ItemDef["itemKind"], string> = {
   amaldicoado: "Amaldiçoado",
 };
 
-export function ItemEntry({ item, ...slots }: { item: ItemDef } & EntrySlots) {
+function ItemEntry({ item, ...slots }: { item: ItemDef } & EntrySlots) {
   return (
     <EntryCard
       kind={item.itemKind}
@@ -283,7 +283,7 @@ export function ItemEntry({ item, ...slots }: { item: ItemDef } & EntrySlots) {
   );
 }
 
-export function UpgradeEntry({ upgrade, ...slots }: { upgrade: UpgradeDef } & EntrySlots) {
+function UpgradeEntry({ upgrade, ...slots }: { upgrade: UpgradeDef } & EntrySlots) {
   const curse = upgrade.type === "maldicao";
   return (
     <EntryCard
@@ -462,7 +462,7 @@ export function WeaponPicker({
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Arma do catálogo"
+      title="Arma do livro"
       hint="A arma entra nos ataques com dano, crítico e bônus de Luta ou Pontaria, e vai para o inventário."
       items={catalog.weapons}
       keys={[nameKey]}
@@ -515,7 +515,7 @@ export function InventoryPicker({
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Item do catálogo"
+      title="Item do livro"
       hint="O item entra só no inventário. Para atacar com uma arma, pegue pela aba Combate."
       items={choices}
       keys={[nameKey]}
@@ -573,7 +573,7 @@ export function RitualPicker({
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Ritual do catálogo"
+      title="Ritual do livro"
       hint="Cada círculo abre num NEX: 2º no 25%, 3º no 55%, 4º no 85%. Toque no nome para ler o ritual."
       items={catalog.rituals.filter((ritual) => !known.has(ritual.id))}
       keys={[nameKey, (ritual) => elementLabel(ritual.element) ?? ""]}
@@ -613,7 +613,7 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
-      title="Poder do catálogo"
+      title="Poder do livro"
       hint={
         free > 0
           ? `Você tem ${plural(free, "escolha livre", "escolhas livres")} neste NEX. Confira o pré-requisito de cada poder.`

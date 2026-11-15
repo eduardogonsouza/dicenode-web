@@ -2,6 +2,7 @@ import { IconChevronLeft } from "@tabler/icons-react";
 import { PaperCard } from "@/components/PaperCard";
 import type { InitiativeState } from "@/types/tabletop";
 import styles from "../tabletop.module.scss";
+import sheet from "@/components/components.module.scss";
 
 interface InitiativeListProps {
   initiative: InitiativeState;
@@ -13,7 +14,7 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
   return (
     <PaperCard ruled label="Ordem de ação" meta={`Rodada ${round}`}>
       {combatants.length === 0 ? (
-        <p className={styles.sidePanelHint}>Ninguém na ordem de ação ainda.</p>
+        <p className={sheet.sheetMuted}>Ninguém na ordem de ação ainda.</p>
       ) : (
         <ol className={styles.sidePanelInitiative}>
           {combatants.map((combatant, index) => {

@@ -13,7 +13,7 @@ import { objectLibraryItem, tokenLibraryItem } from "@/features/tabletop/model/s
 import type { AccountLibrary, AccountLibraryEntry } from "@/types/editor";
 import { imageOfAsset } from "./assets";
 
-export const ACCOUNT_PREFIX = "account:";
+const ACCOUNT_PREFIX = "account:";
 
 const accountId = (id: string) => `${ACCOUNT_PREFIX}${id}`;
 const upstreamId = (id: string) => id.slice(ACCOUNT_PREFIX.length);

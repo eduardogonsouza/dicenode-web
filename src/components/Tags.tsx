@@ -1,0 +1,36 @@
+import { IconX } from "@tabler/icons-react";
+import type { ReactNode } from "react";
+import { IconButton } from "./IconButton";
+import styles from "./components.module.scss";
+
+interface TagItem {
+  label: string;
+  onRemove?: () => void;
+}
+
+interface TagsProps {
+  items: readonly TagItem[];
+  label?: string;
+  removeVerb?: string;
+}
+
+export function Tag({ children }: { children: ReactNode }) {
+  return <span className={styles.tagsItem}>{children}</span>;
+}
+
+export function Tags({ items, label, removeVerb = "Tirar" }: TagsProps) {
+  return (
+    <ul className={styles.tagsRoot} aria-label={label}>
+      {items.map(({ label: text, onRemove }) => (
+        <li key={text} className={styles.tagsItem} data-removable={onRemove ? "" : undefined}>
+          {text}
+          {onRemove && (
+            <IconButton label={`${removeVerb} ${text}`} onClick={onRemove}>
+              <IconX aria-hidden="true" />
+            </IconButton>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}

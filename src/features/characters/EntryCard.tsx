@@ -24,7 +24,7 @@ import { elementColor, elementLabel } from "@/features/ordem/skills";
 import { useAssetUrl } from "./ImageField";
 import styles from "./characters.module.scss";
 
-export type EntryKind =
+type EntryKind =
   | "classe"
   | "trilha"
   | "origem"
@@ -57,7 +57,7 @@ const KINDS: Record<EntryKind, { label: string; icon: Icon }> = {
   condicao: { label: "Condição", icon: IconAlertTriangle },
 };
 
-export type Facts = ReadonlyArray<readonly [string, ReactNode]>;
+type Facts = ReadonlyArray<readonly [string, ReactNode]>;
 
 interface EntryCardProps {
   kind: EntryKind;

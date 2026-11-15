@@ -200,6 +200,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             <>
               {view === "creatures" && (
                 <Button
+                  tone="ink"
                   disabled={createCreature.isPending}
                   onClick={() =>
                     createCreature.mutate(
@@ -209,7 +210,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
                   }
                 >
                   <IconPlus aria-hidden="true" />
-                  Nova criatura
+                  Criar criatura
                 </Button>
               )}
               <Button disabled={importing} onClick={() => fileRef.current?.click()}>

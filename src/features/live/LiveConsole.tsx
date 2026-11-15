@@ -2,7 +2,7 @@ import { IconCopy, IconExternalLink } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { SwitchRow } from "@/components/PaperControls";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import type { LivePlayer, LiveSettings, LiveStatus } from "@/types/live";
 import styles from "./live.module.scss";
 import { TextButton } from "@/components/TextButton";

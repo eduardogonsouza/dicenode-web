@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Logo } from "@/components/Logo";
 import { Perforation } from "@/components/Perforation";
 import styles from "../auth.module.scss";
-import { PageTitle } from "@/components/PageTitle";
+import { PageTitle } from "@/components/PageHeader";
 
 interface AuthSheetProps {
   title: string;

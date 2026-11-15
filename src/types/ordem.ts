@@ -33,14 +33,14 @@ export interface OriginDef {
   grants: Grant[];
 }
 
-export interface ClassSkillRule {
+interface ClassSkillRule {
   trained: string[];
   choices: Array<{ from: string[]; count: number }>;
   freeBase: number;
   freeUsesIntellect: boolean;
 }
 
-export interface ClassAbility {
+interface ClassAbility {
   name: string;
   description: string;
   rules: string[];
@@ -48,7 +48,7 @@ export interface ClassAbility {
   nex: number;
 }
 
-export type ClassProgression = "nex" | "stage" | "none";
+type ClassProgression = "nex" | "stage" | "none";
 
 export interface ClassDef {
   id: string;
@@ -224,4 +224,12 @@ export interface OrdemCatalog {
   findUpgrade: (id: string | null | undefined) => UpgradeDef | null;
   findCondition: (id: string | null | undefined) => ConditionDef | null;
   trailsForClass: (classId: string | null | undefined) => TrailDef[];
+}
+export type HomebrewKind =
+  "weapon" | "item" | "power" | "ritual" | "condition" | "upgrade" | "origin" | "class" | "trail";
+
+export interface HomebrewDraft {
+  kind: HomebrewKind;
+  name: string;
+  data: Record<string, unknown>;
 }

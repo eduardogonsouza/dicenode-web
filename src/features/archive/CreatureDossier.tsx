@@ -1,7 +1,7 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { PaperCard } from "@/components/PaperCard";
-import { readResourceMode } from "@/features/bestiary/resources";
+import { readResourceMode } from "@/features/archive/creatureData";
 import { attackTest, damageRoll } from "@/features/characters/sheet";
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import type { DossierContext } from "@/types/editor";
@@ -11,6 +11,7 @@ import { useCreatures } from "./queries";
 import panel from "@/features/tabletop/tabletop.module.scss";
 import styles from "./archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 const PROSE = [
   { key: "resistencias", label: "Resistências" },
@@ -30,7 +31,7 @@ function Figure({ label, value }: { label: string; value: number | null }) {
 function Empty({ text }: { text: string }) {
   return (
     <PaperCard label="Dossiê">
-      <p className={styles.dossierHint}>{text}</p>
+      <p className={sheet.sheetMuted}>{text}</p>
     </PaperCard>
   );
 }

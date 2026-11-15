@@ -2,13 +2,14 @@ import { IconPhoto, IconTrash } from "@tabler/icons-react";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
-import { VARIANT_KEY, type CreatedValues } from "@/features/characters/createdValues";
+import type { CreatedValues } from "@/types/character";
 import { useImageUpload } from "@/features/characters/ImageField";
 import { useOrdemCatalog } from "@/features/characters/queries";
-import type { HomebrewKind } from "@/types/homebrew";
+import type { HomebrewKind } from "@/types/ordem";
 import { Details, Essentials } from "./HomebrewFields";
-import { ITEM_VARIANTS, startingValues } from "./homebrewDefaults";
+import { ITEM_VARIANTS, startingValues, VARIANT_KEY } from "./homebrewDefaults";
 import styles from "../../pages.module.scss";
+import sheet from "@/components/components.module.scss";
 
 const WITH_IMAGE: readonly HomebrewKind[] = ["weapon", "item", "power", "ritual"];
 const WITH_DETAILS: readonly HomebrewKind[] = ["weapon", "ritual"];
@@ -29,7 +30,7 @@ function ImagePick({ assetId, onImage }: { assetId: string; onImage: (assetId: s
       )}
       {input}
       {error && (
-        <p className={styles.homebrewImageError} role="alert">
+        <p className={sheet.sheetError} role="alert">
           {error}
         </p>
       )}
@@ -52,7 +53,7 @@ export function HomebrewFormBody({ campaignId, kind, values, onValues }: Homebre
     <div className={styles.homebrewForm}>
       <div className={styles.homebrewHead}>
         <label className={styles.homebrewName}>
-          <span className={styles.homebrewFieldLabel}>Nome</span>
+          <span className={sheet.formControlsLabel}>Nome</span>
           <input
             className={styles.homebrewNameInput}
             value={values.name ?? ""}
@@ -80,9 +81,9 @@ export function HomebrewFormBody({ campaignId, kind, values, onValues }: Homebre
       )}
       <Essentials kind={kind} values={values} onSet={set} catalog={catalog} />
       {WITH_DETAILS.includes(kind) && (
-        <details className={styles.homebrewMore}>
+        <details className={sheet.formControlsMore}>
           <summary>Mais detalhes</summary>
-          <div className={styles.homebrewMoreBody}>
+          <div className={sheet.formControlsMoreBody}>
             <Details kind={kind} values={values} onSet={set} catalog={catalog} />
           </div>
         </details>

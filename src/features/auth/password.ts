@@ -1,5 +1,5 @@
 export const MIN_PASSWORD_LENGTH = 12;
-export const MAX_PASSWORD_BYTES = 72;
+const MAX_PASSWORD_BYTES = 72;
 
 export function describePasswordProblem(password: string, confirmation?: string): string | null {
   if ([...password].length < MIN_PASSWORD_LENGTH) {

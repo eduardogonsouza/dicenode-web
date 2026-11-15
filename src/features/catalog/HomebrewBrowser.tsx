@@ -5,8 +5,7 @@ import { Notice } from "@/components/Notice";
 import { SplitView } from "@/components/SplitView";
 import { HomebrewSheetEditor } from "@/features/campaigns/homebrew/HomebrewSheetEditor";
 import type { Campaign } from "@/types/campaigns";
-import type { HomebrewKind } from "@/types/homebrew";
-import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
 import { EntryLine } from "./EntryLine";
 import { HomebrewEmpty } from "./HomebrewEmpty";
 import type { KindSpec } from "./kinds";
@@ -59,6 +58,9 @@ export function HomebrewBrowser({
   const edit = params.get(EDIT_PARAM);
   const listPath = `/catalogo/${kind.path}${suffix}`;
   const Icon = kind.icon;
+  const bookLine = (entry: CatalogEntry) => (
+    <EntryLine line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }} />
+  );
 
   if (ofKind.length === 0) {
     return (
@@ -66,6 +68,7 @@ export function HomebrewBrowser({
         kind={homebrewKind}
         master={homebrew.master}
         bookEntries={bookEntries}
+        bookLine={bookLine}
         creating={homebrew.creating}
         onCreate={() => homebrew.create(homebrewKind)}
         onPick={(book) => homebrew.create(homebrewKind, book)}
@@ -83,6 +86,7 @@ export function HomebrewBrowser({
       entry={selected}
       fresh={edit === "novo"}
       bookEntries={bookEntries}
+      bookLine={bookLine}
       onDone={() => void navigate(`/catalogo/${kind.path}/${selected.slug}${suffix}`)}
       onDiscarded={() => void navigate(listPath, { replace: true })}
     />

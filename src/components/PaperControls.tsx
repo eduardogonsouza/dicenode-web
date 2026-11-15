@@ -3,7 +3,7 @@ import { Switch } from "@base-ui/react/switch";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { isConfirmingEnter } from "@/lib/enterKey";
+import { isConfirmingEnter } from "@/lib/keys";
 import styles from "./components.module.scss";
 import { NumberField } from "./NumberField";
 

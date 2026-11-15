@@ -1,8 +1,6 @@
 import type { ComponentType } from "react";
 import { WEAPON_OPTIONS } from "@/features/catalog/details";
-import { elements } from "@/features/ordem/skills";
-import type { HomebrewKind } from "@/types/homebrew";
-import type { OrdemCatalog } from "@/types/ordem";
+import type { HomebrewKind, OrdemCatalog } from "@/types/ordem";
 import {
   ClassFields,
   classOptions,
@@ -11,12 +9,13 @@ import {
   TrailFields,
   UpgradeFields,
 } from "./RuleFields";
-import { Count, Drop, Pick, Typed, Write, type SetValue } from "./HomebrewControls";
+import { Count, Drop, Pick, Typed, Write, type SetValue } from "@/components/FormControls";
 import {
   CATEGORIES,
   CIRCLES,
   DAMAGE_TYPES,
   DICE,
+  ELEMENTS,
   EXECUTIONS,
   MULTIPLIERS,
   RITUAL_RANGES,
@@ -28,16 +27,6 @@ interface FieldsProps {
   onSet: SetValue;
   catalog: OrdemCatalog;
 }
-
-const ELEMENTS = elements.map((element) => ({
-  value: element.value,
-  label: (
-    <span className={styles.homebrewElement}>
-      <span style={{ background: element.color }} aria-hidden="true" />
-      {element.label}
-    </span>
-  ),
-}));
 
 const multiplierLabel = (value: string) => `x${value}`;
 
@@ -123,15 +112,7 @@ function ItemEssentials({ values, onSet }: FieldsProps) {
   return (
     <>
       {values.variant === "protecao" && (
-        <Count
-          label="Defesa"
-          field="defense"
-          values={values}
-          min={0}
-          max={20}
-          onSet={onSet}
-          format={(value) => `+${value}`}
-        />
+        <Count label="Defesa" field="defense" values={values} min={0} max={20} onSet={onSet} />
       )}
       {values.variant === "amaldicoado" && (
         <Pick label="Elemento" field="element" values={values} options={ELEMENTS} onSet={onSet} />

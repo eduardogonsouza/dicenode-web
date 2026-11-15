@@ -1,6 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import { useCallback, useState, type ReactNode } from "react";
-import { inputClass } from "@/components/PaperControls";
+import { Select } from "@/components/FormControls";
 import { CharacterSheet, SAVE_LABELS } from "@/features/characters/CharacterSheet";
 import { VitalMeters } from "@/features/characters/SheetVitals";
 import { defense } from "@/features/characters/defenses";
@@ -10,10 +10,11 @@ import {
   type CharacterSheetSession,
 } from "@/features/characters/useCharacterSheet";
 import { describeError } from "@/lib/api/describeError";
-import type { CharacterRecord } from "@/types/characters";
+import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import styles from "./live.module.scss";
 import { textButtonClass } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
@@ -30,27 +31,25 @@ export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandShee
     <section className={styles.handSheetSheet} aria-label="Sua ficha">
       <h3 className={styles.handSheetTitle}>Sua ficha</h3>
       {!characters ? (
-        <p className={styles.handSheetHint}>Procurando a sua ficha…</p>
+        <p className={sheet.sheetMuted}>Procurando a sua ficha…</p>
       ) : !id ? (
-        <p className={styles.handSheetHint}>Você ainda não tem ficha nesta campanha.</p>
+        <p className={sheet.sheetMuted}>Você ainda não tem ficha nesta campanha.</p>
       ) : (
         <LoadedSheet
           key={id}
           characterId={id}
           switcher={
             characters.length > 1 && (
-              <select
+              <Select
+                compact
                 aria-label="Trocar de ficha"
-                className={inputClass}
                 value={id}
+                options={characters.map((character) => ({
+                  value: character.id,
+                  label: character.name,
+                }))}
                 onChange={(event) => onChoose(event.currentTarget.value)}
-              >
-                {characters.map((character) => (
-                  <option key={character.id} value={character.id}>
-                    {character.name}
-                  </option>
-                ))}
-              </select>
+              />
             )
           }
         />
@@ -67,10 +66,10 @@ interface LoadedSheetProps {
 function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
   if (character.isPending || catalogPending) {
-    return <p className={styles.handSheetHint}>Abrindo a ficha…</p>;
+    return <p className={sheet.sheetMuted}>Abrindo a ficha…</p>;
   }
   if (character.isError) {
-    return <p className={styles.handSheetHint}>{describeError(character.error)}</p>;
+    return <p className={sheet.sheetMuted}>{describeError(character.error)}</p>;
   }
   return (
     <QuickSheet

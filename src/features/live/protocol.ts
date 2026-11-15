@@ -6,7 +6,7 @@ const finite = z.number().finite();
 const text = z.string().max(200);
 const clientId = z.string().min(1).max(80);
 
-export const pointSchema = z.object({ x: finite, y: finite });
+const pointSchema = z.object({ x: finite, y: finite });
 
 export const cameraSchema = z.object({
   x: finite,
@@ -15,7 +15,7 @@ export const cameraSchema = z.object({
   height: finite.positive(),
 });
 
-export const liveCombatantSchema = z.object({
+const liveCombatantSchema = z.object({
   id: z.string(),
   name: text,
   tokenId: z.string().nullable(),
@@ -51,7 +51,7 @@ export const moveMessageSchema = z.object({
   y: finite,
 });
 
-export const cameraMessageSchema = z.object({
+const cameraMessageSchema = z.object({
   type: z.literal("camera"),
   camera: cameraSchema.nullable(),
 });
@@ -62,20 +62,20 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   cameraMessageSchema,
 ]);
 
-export const helloMessageSchema = z.object({
+const helloMessageSchema = z.object({
   type: z.literal("hello"),
   clientId,
   name: text,
 });
 
-export const presenceMessageSchema = z.object({
+const presenceMessageSchema = z.object({
   type: z.literal("presence"),
   clientId,
   name: text,
   leaving: z.boolean().optional(),
 });
 
-export const pointerMessageSchema = z.object({
+const pointerMessageSchema = z.object({
   type: z.literal("pointer"),
   clientId,
   name: text,

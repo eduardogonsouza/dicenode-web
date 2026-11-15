@@ -13,7 +13,7 @@ export const DIE_SIDES: Record<DieType, number> = {
 
 export const DICE_TYPES = Object.keys(DIE_SIDES) as DieType[];
 
-export const MAX_DICE = 20;
+const MAX_DICE = 20;
 
 const EXPRESSION = /(\d{0,2})\s*d\s*(\d{1,3})\s*(?:([+-])\s*(\d{1,3}))?/i;
 

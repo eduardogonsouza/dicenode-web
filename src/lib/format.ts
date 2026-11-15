@@ -1,3 +1,4 @@
+const numbers = new Intl.NumberFormat("pt-BR");
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -34,4 +35,16 @@ export function formatRelative(iso: string, now = Date.now()): string {
   const elapsed = Date.parse(iso) - now;
   const step = STEPS.find(({ ms }) => Math.abs(elapsed) >= ms);
   return step ? relativeFormat.format(Math.round(elapsed / step.ms), step.unit) : "agora há pouco";
+}
+
+export function plural(count: number, one: string, other: string): string {
+  return `${numbers.format(count)} ${count >= 1 && count < 2 ? one : other}`;
+}
+
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0] ?? "";
+  const last = words.length > 1 ? words[words.length - 1] : undefined;
+  const letters = last ? `${first[0] ?? ""}${last[0] ?? ""}` : first.slice(0, 2);
+  return letters.toUpperCase();
 }

@@ -1,19 +1,19 @@
 import { IconMilitaryRank, IconTool } from "@tabler/icons-react";
 import { useState, type CSSProperties } from "react";
+import { InlineEditor, PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
-import { Dialog } from "@/components/Dialog";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { categoryLabel, creditLabel } from "@/features/catalog/details";
 import type { CharacterData, InventoryItem, ItemKind } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
-import { CreateDialog, VARIANT_KEY } from "./CreateDialog";
+import { VARIANT_KEY } from "@/features/campaigns/homebrew/homebrewDefaults";
+import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
 import { carryLimit, inventoryLoad, ITEM_CATEGORIES, itemsByCategory, patente } from "./sheet";
 import { fromItem, ITEM_VARIANTS, toItem, weaponAttack } from "./sheetForms";
 import {
   AddBar,
-  Card,
   Empty,
   removeWithUndo,
   useAdding,
@@ -22,6 +22,7 @@ import {
 } from "./SheetCards";
 import { InventoryPicker, UpgradePicker } from "./SheetPickers";
 import styles from "./characters.module.scss";
+import sheet from "@/components/components.module.scss";
 
 const ITEMS: EntryLens<InventoryItem> = {
   read: (data) => data.inventory.items,
@@ -96,44 +97,45 @@ function CategoryLimits({ data, catalog }: { data: CharacterData; catalog: Ordem
   );
 }
 
-function RankDialog({
-  open,
-  onOpenChange,
+function RankEditor({
   data,
   catalog,
   onChange,
-}: InventoryProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  onClose,
+}: InventoryProps & { onClose: () => void }) {
   const rank = patente(data, catalog);
   const inventory = data.inventory;
   const set = (patch: Partial<CharacterData["inventory"]>) =>
     onChange({ ...data, inventory: { ...inventory, ...patch } });
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Patente e limites" wide>
-      <p className={styles.charactersHint}>
+    <InlineEditor title="Patente e limites" onCancel={onClose}>
+      <p className={sheet.sheetMuted}>
         A patente decide quanto crédito você pede e quantos itens de cada categoria pode levar numa
         missão. Ela sai do prestígio, mas o mestre pode dar outra.
       </p>
       <div className={styles.charactersRankGrid}>
-        <label className={styles.charactersRankField}>
+        <div className={styles.charactersRankField}>
           <span>Prestígio</span>
           <NumberField
-            className={styles.charactersField}
+            aria-label="Prestígio"
             live
+            stepLabel="prestígio"
             value={inventory.prestige}
             min={0}
             onCommit={(prestige) => set({ prestige })}
           />
-        </label>
-        <label className={styles.charactersRankField}>
+        </div>
+        <div className={styles.charactersRankField}>
           <span>Crédito</span>
           <NumberField
-            className={styles.charactersField}
+            aria-label="Crédito"
             live
+            stepLabel="crédito"
             value={inventory.credit}
             min={0}
             onCommit={(credit) => set({ credit })}
           />
-        </label>
+        </div>
         <p className={styles.charactersRankField}>
           <span>Limite de crédito</span>
           <b>{rank ? creditLabel(rank.creditLimit) : "—"}</b>
@@ -157,7 +159,7 @@ function RankDialog({
         </small>
       </div>
       <CategoryLimits data={data} catalog={catalog} />
-    </Dialog>
+    </InlineEditor>
   );
 }
 
@@ -196,11 +198,47 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
     setItems([...inventory.items, item]);
     adding.stop();
   };
-
+  const editor = adding.creating ? (
+    <CreateForm
+      title="Criar item"
+      variants={ITEM_VARIANTS}
+      catalog={catalog}
+      onClose={adding.stop}
+      onSave={(values) => {
+        const item = toItem(values);
+        onChange({
+          ...data,
+          inventory: { ...inventory, items: [...inventory.items, item] },
+          attacks:
+            values[VARIANT_KEY] === "arma" ? [...data.attacks, weaponAttack(values)] : data.attacks,
+        });
+      }}
+    />
+  ) : edited ? (
+    <CreateForm
+      title="Editar item"
+      variants={ITEM_VARIANTS}
+      catalog={catalog}
+      values={fromItem(edited)}
+      onClose={() => setEditing(null)}
+      onSave={(values) =>
+        setItems(inventory.items.map((item, at) => (at === editing ? toItem(values, item) : item)))
+      }
+    />
+  ) : (
+    rankOpen && (
+      <RankEditor
+        data={data}
+        catalog={catalog}
+        onChange={onChange}
+        onClose={() => setRankOpen(false)}
+      />
+    )
+  );
   return (
-    <Card title="Inventário" meta={inventory.items.length || undefined}>
+    <PaperCard label="Inventário" meta={inventory.items.length || undefined} editor={editor}>
       <div className={styles.charactersAddRow}>
-        <AddBar catalogLabel="Item do catálogo" createLabel="Criar item" onAdd={adding.start} />
+        <AddBar catalogLabel="Item do livro" createLabel="Criar item" onAdd={adding.start} />
         <Button tone="outline" onClick={() => setRankOpen(true)}>
           <IconMilitaryRank aria-hidden="true" />
           Patente: {patente(data, catalog)?.name ?? "—"}
@@ -265,13 +303,6 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
           })}
         </EntryList>
       )}
-      <RankDialog
-        open={rankOpen}
-        onOpenChange={setRankOpen}
-        data={data}
-        catalog={catalog}
-        onChange={onChange}
-      />
       <InventoryPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={take} />
       <UpgradePicker
         open={upgraded !== undefined}
@@ -291,37 +322,6 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
           setUpgrading(null);
         }}
       />
-      <CreateDialog
-        {...adding.control("create")}
-        title="Criar item"
-        variants={ITEM_VARIANTS}
-        catalog={catalog}
-        onCreate={(values) => {
-          const item = toItem(values);
-          onChange({
-            ...data,
-            inventory: { ...inventory, items: [...inventory.items, item] },
-            attacks:
-              values[VARIANT_KEY] === "arma"
-                ? [...data.attacks, weaponAttack(values)]
-                : data.attacks,
-          });
-        }}
-      />
-      <CreateDialog
-        open={edited !== undefined}
-        onOpenChange={(open) => !open && setEditing(null)}
-        title="Editar item"
-        submitLabel="Salvar"
-        variants={ITEM_VARIANTS}
-        catalog={catalog}
-        values={edited && fromItem(edited)}
-        onCreate={(values) =>
-          setItems(
-            inventory.items.map((item, at) => (at === editing ? toItem(values, item) : item)),
-          )
-        }
-      />
-    </Card>
+    </PaperCard>
   );
 }

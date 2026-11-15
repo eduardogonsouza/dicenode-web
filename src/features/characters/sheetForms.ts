@@ -1,30 +1,28 @@
-import { newAttack } from "@/features/bestiary/attacks";
-import { WEAPON_OPTIONS } from "@/features/catalog/details";
-import { attributes, elements, skills } from "@/features/ordem/skills";
-import { createId } from "@/lib/id";
-import type { InventoryItem, ItemKind, RitualRef, SheetAttack } from "@/types/character";
-import type { AttributeKey, UpgradeTarget } from "@/types/ordem";
+import { newAttack } from "@/features/archive/creatureData";
 import {
-  readCount,
-  readUpgrades,
+  CATEGORIES,
+  CIRCLES,
+  DAMAGE_TYPES,
+  DICE,
+  ELEMENTS,
+  EXECUTIONS,
+  MULTIPLIERS,
+  RITUAL_RANGES,
   VARIANT_KEY,
-  type CreatedValues,
-  type CreateField,
-  type CreateVariant,
-} from "./CreateDialog";
-import { ATTACK_SKILLS, ITEM_CATEGORIES } from "./sheet";
-
-const ELEMENT_OPTIONS = elements.map((entry) => ({ value: entry.value, label: entry.label }));
-
-const CATEGORY_OPTIONS = [
-  { value: "0", label: "0" },
-  ...ITEM_CATEGORIES.map((label, index) => ({ value: String(index + 1), label })),
-];
-
-const CIRCLE_OPTIONS = [1, 2, 3, 4].map((circle) => ({
-  value: String(circle),
-  label: `${circle}º círculo`,
-}));
+} from "@/features/campaigns/homebrew/homebrewDefaults";
+import { WEAPON_OPTIONS } from "@/features/catalog/details";
+import { attributes, skills } from "@/features/ordem/skills";
+import { createId } from "@/lib/id";
+import type {
+  CreatedValues,
+  InventoryItem,
+  ItemKind,
+  RitualRef,
+  SheetAttack,
+} from "@/types/character";
+import type { AttributeKey, UpgradeTarget } from "@/types/ordem";
+import { readCount, readUpgrades, type CreateField, type CreateVariant } from "./CreateForm";
+import { ATTACK_SKILLS } from "./sheet";
 
 const SKILL_OPTIONS = [
   { value: "", label: "Nenhuma" },
@@ -41,23 +39,40 @@ const ATTRIBUTE_OPTIONS = [
 const isAttribute = (value: string | undefined): value is AttributeKey =>
   attributes.some((attribute) => attribute.key === value);
 
+const valuesOf = (options: readonly { value: string }[]) => options.map(({ value }) => value);
+
 const name: CreateField = { name: "name", label: "Nome", required: true };
 const category: CreateField = {
   name: "category",
   label: "Categoria",
-  size: "short",
   initial: "0",
-  options: CATEGORY_OPTIONS,
+  choices: CATEGORIES,
 };
-const slots: CreateField = { name: "slots", label: "Espaços", size: "short", initial: "1" };
+const slots: CreateField = {
+  name: "slots",
+  label: "Espaços",
+  initial: "1",
+  count: { min: 0, max: 10 },
+};
 const quantity: CreateField = {
   name: "quantity",
   label: "Quantidade",
-  size: "short",
   initial: "1",
+  count: { min: 1, max: 999 },
 };
 const notes: CreateField = { name: "notes", label: "Descrição", long: true };
-export const IMAGE_FIELD: CreateField = { name: "imageAssetId", label: "Imagem", image: true };
+const element: CreateField = {
+  name: "element",
+  label: "Elemento",
+  initial: "conhecimento",
+  choices: ELEMENTS,
+};
+export const IMAGE_FIELD: CreateField = {
+  name: "imageAssetId",
+  label: "Imagem",
+  image: true,
+  more: true,
+};
 
 export const imageOf = (values: CreatedValues) =>
   values.imageAssetId ? { imageAssetId: values.imageAssetId } : {};
@@ -65,14 +80,26 @@ const upgradesFor = (...targets: UpgradeTarget[]): CreateField => ({
   name: "upgrades",
   label: "Melhorias",
   upgrades: targets,
+  more: true,
 });
 
 const attackStats: CreateField[] = [
-  { name: "damage", label: "Dano", size: "short", required: true, initial: "1d6" },
-  { name: "critical", label: "Crítico", size: "short", initial: "20" },
-  { name: "multiplier", label: "Multiplicador", size: "short", initial: "2" },
-  { name: "damageType", label: "Tipo de dano", size: "short" },
-  { name: "range", label: "Alcance", size: "short" },
+  { name: "damage", label: "Dano", required: true, initial: "1d6", helpers: DICE },
+  { name: "critical", label: "Crítico", initial: "20", count: { min: 2, max: 20 } },
+  {
+    name: "multiplier",
+    label: "Multiplicador",
+    initial: "2",
+    helpers: MULTIPLIERS,
+    helperLabel: (value) => `x${value}`,
+  },
+  {
+    name: "damageType",
+    label: "Tipo de dano",
+    helpers: DAMAGE_TYPES.map(({ label }) => label),
+    more: true,
+  },
+  { name: "range", label: "Alcance", more: true },
 ];
 
 export const ATTACK_VARIANTS: CreateVariant[] = [
@@ -82,11 +109,16 @@ export const ATTACK_VARIANTS: CreateVariant[] = [
     fields: [
       name,
       ...attackStats,
-      { name: "bonus", label: "Bônus no teste", size: "short", initial: "0" },
       { name: "skill", label: "Perícia do teste", options: SKILL_OPTIONS, initial: "luta" },
-      { name: "damageAttribute", label: "Atributo no dano", options: ATTRIBUTE_OPTIONS },
-      { name: "extraDamage", label: "Dano extra", initial: "" },
-      { name: "notes", label: "Anotações", long: true },
+      { name: "bonus", label: "Bônus no teste", initial: "0", count: { min: -20, max: 50 } },
+      {
+        name: "damageAttribute",
+        label: "Atributo no dano",
+        options: ATTRIBUTE_OPTIONS,
+        more: true,
+      },
+      { name: "extraDamage", label: "Dano extra", initial: "", more: true },
+      { name: "notes", label: "Anotações", long: true, more: true },
       IMAGE_FIELD,
     ],
   },
@@ -134,18 +166,18 @@ export const RITUAL_VARIANTS: CreateVariant[] = [
     label: "Ritual",
     fields: [
       name,
-      { name: "element", label: "Elemento", options: ELEMENT_OPTIONS, initial: "conhecimento" },
-      { name: "circle", label: "Círculo", options: CIRCLE_OPTIONS, initial: "1" },
-      { name: "execution", label: "Execução", size: "short", initial: "Padrão" },
-      { name: "range", label: "Alcance", size: "short", initial: "Pessoal" },
-      { name: "area", label: "Área", size: "short" },
-      { name: "target", label: "Alvo", size: "short" },
-      { name: "duration", label: "Duração", size: "short" },
-      { name: "resistance", label: "Resistência", size: "short" },
-      { name: "dice", label: "Dados", size: "short" },
-      { name: "diceDiscente", label: "Dados discente", size: "short" },
-      { name: "diceTrue", label: "Dados verdadeiro", size: "short" },
+      element,
+      { name: "circle", label: "Círculo", initial: "1", choices: CIRCLES },
+      { name: "execution", label: "Execução", initial: "Padrão", helpers: valuesOf(EXECUTIONS) },
+      { name: "range", label: "Alcance", initial: "Pessoal", helpers: valuesOf(RITUAL_RANGES) },
+      { name: "dice", label: "Dados", placeholder: "2d6" },
       { name: "description", label: "Efeito e descrição", long: true },
+      { name: "area", label: "Área", more: true },
+      { name: "target", label: "Alvo", more: true },
+      { name: "duration", label: "Duração", more: true },
+      { name: "resistance", label: "Resistência", more: true },
+      { name: "diceDiscente", label: "Dados discente", more: true },
+      { name: "diceTrue", label: "Dados verdadeiro", more: true },
       IMAGE_FIELD,
     ],
   },
@@ -193,7 +225,7 @@ export function fromRitual(ritual: RitualRef, element: string | null): CreatedVa
   };
 }
 
-export const ITEM_KIND_LABEL: Record<ItemKind, string> = {
+const ITEM_KIND_LABEL: Record<ItemKind, string> = {
   geral: "Item",
   arma: "Arma",
   protecao: "Proteção",
@@ -205,21 +237,21 @@ export const ITEM_VARIANTS: CreateVariant[] = [
   {
     value: "geral",
     label: "Item",
-    fields: [name, category, slots, quantity, upgradesFor("acessorio"), notes, IMAGE_FIELD],
+    fields: [name, category, slots, quantity, notes, upgradesFor("acessorio"), IMAGE_FIELD],
   },
   {
     value: "arma",
     label: "Arma",
     fields: [
       name,
-      { name: "proficiency", label: "Proficiência", options: WEAPON_OPTIONS.proficiency },
-      { name: "purpose", label: "Tipo", options: WEAPON_OPTIONS.purpose },
-      { name: "grip", label: "Empunhadura", options: WEAPON_OPTIONS.grip },
       ...attackStats,
+      { name: "proficiency", label: "Proficiência", options: WEAPON_OPTIONS.proficiency },
+      { name: "purpose", label: "Uso", options: WEAPON_OPTIONS.purpose },
+      { name: "grip", label: "Empunhadura", options: WEAPON_OPTIONS.grip },
       category,
       slots,
+      { ...notes, more: true },
       upgradesFor("arma"),
-      notes,
       IMAGE_FIELD,
     ],
   },
@@ -228,29 +260,29 @@ export const ITEM_VARIANTS: CreateVariant[] = [
     label: "Proteção",
     fields: [
       name,
-      { name: "defense", label: "Defesa", size: "short", required: true, initial: "5" },
+      { name: "defense", label: "Defesa", initial: "5", count: { min: 0, max: 20 } },
       category,
       slots,
-      upgradesFor("protecao"),
       notes,
+      upgradesFor("protecao"),
       IMAGE_FIELD,
     ],
   },
   {
     value: "municao",
     label: "Munição",
-    fields: [name, category, slots, quantity, upgradesFor("municao"), notes, IMAGE_FIELD],
+    fields: [name, category, slots, quantity, notes, upgradesFor("municao"), IMAGE_FIELD],
   },
   {
     value: "amaldicoado",
     label: "Amaldiçoado",
     fields: [
       name,
-      { name: "element", label: "Elemento", options: ELEMENT_OPTIONS, initial: "conhecimento" },
+      element,
       { ...category, initial: "2" },
       slots,
-      upgradesFor("arma", "protecao", "acessorio"),
       notes,
+      upgradesFor("arma", "protecao", "acessorio"),
       IMAGE_FIELD,
     ],
   },

@@ -1,7 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { IconPencil, IconPlus, IconX } from "@tabler/icons-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { isConfirmingEnter } from "@/lib/enterKey";
+import { isConfirmingEnter } from "@/lib/keys";
 import type { TabletopScene } from "@/types/tabletop";
 import styles from "../tabletop.module.scss";
 

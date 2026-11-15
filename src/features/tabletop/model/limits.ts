@@ -24,4 +24,3 @@ export const MIN_STACK_ORDER = -1_000_000_000;
 export const MAX_STACK_ORDER = 1_000_000_000;
 
 export const DOOR_FOG_PADDING = 24;
-export const NIGHT_DARKNESS = 0.72;

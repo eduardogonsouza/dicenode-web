@@ -62,7 +62,7 @@
 }
 
 .liveConsoleStatus {
-  margin: 8px 0 0;
+  margin: 0;
   font: 400 13px/1.45 var(--font-type);
   color: var(--color-ink-soft);
 }
@@ -84,7 +84,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  margin-top: 6px;
 }
 
 .handSheetSheet {
@@ -97,12 +96,6 @@
   margin: 0;
   @include caps-label(11px, 24px);
   border-bottom: 2px solid var(--color-ink);
-}
-
-.handSheetHint {
-  margin: 0;
-  font: 400 13px/1.5 var(--font-type);
-  color: var(--color-ink-soft);
 }
 
 .handSheetAgent {
@@ -504,7 +497,7 @@
 
 .playerScreenOrder {
   display: grid;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0 0 0 22px;
   font: 400 14px/26px var(--font-type);
 
@@ -519,7 +512,7 @@
 .playerScreenSection {
   display: grid;
   gap: 4px;
-  margin-top: 14px;
+  margin-top: 6px;
 }
 
 .playerScreenSectionTitle {
@@ -546,7 +539,6 @@
 }
 
 .playerScreenMine span,
-.playerScreenHint,
 .playerScreenWhere {
   margin: 0;
   font: 400 13px/1.5 var(--font-type);

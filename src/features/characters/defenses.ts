@@ -2,12 +2,12 @@ import { skills } from "@/features/ordem/skills";
 import type { CharacterData, InventoryItem } from "@/types/character";
 import { skillBonus } from "./sheet";
 
-export interface DefensePart {
+interface DefensePart {
   label: string;
   value: number;
 }
 
-export interface Resistance {
+interface Resistance {
   type: string;
   value: number;
   source?: string;

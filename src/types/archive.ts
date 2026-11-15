@@ -4,10 +4,7 @@ import type * as schema from "@/features/archive/schema";
 export type TokenItem = z.output<typeof schema.tokenItemSchema>;
 export type ObjectItem = z.output<typeof schema.objectItemSchema>;
 export type Creature = z.output<typeof schema.creatureSchema>;
-export type Asset = z.output<typeof schema.assetSchema>;
 export type CampaignBestiary = z.output<typeof schema.campaignBestiarySchema>;
-export type CampaignCreature = CampaignBestiary["creatures"][number];
-export type CampaignObject = CampaignBestiary["objects"][number];
 export type CampaignEntryCopy = z.output<typeof schema.campaignEntryCopySchema>;
 
 export type TokenItemDraft = Partial<
@@ -44,3 +41,13 @@ export interface ArchiveGroup {
   color: string | null;
   entries: ArchiveEntry[];
 }
+
+export interface CreatureAttack {
+  id: string;
+  name: string;
+  bonus: number;
+  damage: string;
+  notes: string;
+}
+
+export type ResourceMode = "pe-san" | "pd";

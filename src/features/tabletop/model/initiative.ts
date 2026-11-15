@@ -9,7 +9,7 @@ import type {
   TabletopDocument,
 } from "@/types/tabletop";
 
-export interface CombatantDraft {
+interface CombatantDraft {
   name: string;
   tokenId?: string;
   color?: string;

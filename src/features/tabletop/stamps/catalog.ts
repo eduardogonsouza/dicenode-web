@@ -1,7 +1,7 @@
 import { searchBy } from "@/lib/search";
 
 export const GAME_ICON_PREFIX = "gi-";
-export const STAMP_RESULTS_LIMIT = 60;
+const STAMP_RESULTS_LIMIT = 60;
 export const RECENT_LIMIT = 5;
 export const DEFAULT_RECENT = ["x", "check", "skull", "bomb", "file-text"] as const;
 
@@ -119,7 +119,7 @@ const PORTUGUESE: Record<string, string> = {
   "gi-hole": "buraco",
 };
 
-export interface StampIcon {
+interface StampIcon {
   name: string;
   terms: string;
 }

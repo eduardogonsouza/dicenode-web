@@ -1,6 +1,6 @@
 import type { FogStroke, Point, TabletopScene } from "@/types/tabletop";
 
-export const HERO_WALKER_ID = "token-otavio";
+const HERO_WALKER_ID = "token-otavio";
 export const HERO_STEP_MS = 1_100;
 
 const ROUTE: readonly Point[] = [
@@ -18,7 +18,7 @@ const HOLD_STEPS = 3;
 const FOG_LINE = 1_000;
 const REVEAL_SIZE = 320;
 
-export const HERO_LOOP_LENGTH = ROUTE.length + HOLD_STEPS;
+const HERO_LOOP_LENGTH = ROUTE.length + HOLD_STEPS;
 export const HERO_RESTING_STEP = ROUTE.length - 1;
 
 function revealsUpTo(index: number): FogStroke[] {

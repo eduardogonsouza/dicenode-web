@@ -1,8 +1,6 @@
 import type { z } from "zod";
 import type * as schema from "@/features/cloud/schema";
 import type { LoadedTabletop } from "./editor";
-
-export type CloudTabletop = z.output<typeof schema.cloudTabletopSchema>;
 export type SyncMemory = z.output<typeof schema.syncMemorySchema>;
 
 export type SyncStatus = "synced" | "pending" | "syncing" | "failed" | "conflict";

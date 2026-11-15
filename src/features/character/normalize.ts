@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_ATTACKS } from "@/features/bestiary/attacks";
+import { MAX_ATTACKS } from "@/features/archive/creatureData";
 import { ATTRIBUTE_KEYS, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
 import {
@@ -16,14 +16,14 @@ import {
 } from "@/lib/schema";
 import type { CharacterData, NormalizedCharacter } from "@/types/character";
 
-export const CHARACTER_DATA_VERSION = 1;
+const CHARACTER_DATA_VERSION = 1;
 
 export const MIN_ATTRIBUTE = 0;
 export const MAX_ATTRIBUTE = 10;
 export const MIN_NEX = 5;
 export const MAX_NEX = 99;
-export const MAX_INVENTORY_ITEMS = 200;
-export const MAX_CONTENT_REFS = 100;
+const MAX_INVENTORY_ITEMS = 200;
+const MAX_CONTENT_REFS = 100;
 
 const KNOWN_SKILLS = new Set(skills.map((skill) => skill.key));
 

@@ -136,7 +136,7 @@ function stop(channel: Channel) {
   channel.release();
 }
 
-export async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
+async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   const key = item ? `${item.id}:${item.url ?? item.blobId}` : "";
   if (soundtrack?.key === key) {
     soundtrack.volume = volume * (item?.volume ?? 1);
@@ -170,7 +170,7 @@ export async function playEffect(item: AudioLibraryItem) {
   }
 }
 
-export function stopSoundtrack() {
+function stopSoundtrack() {
   void playSoundtrack(null, 0);
 }
 

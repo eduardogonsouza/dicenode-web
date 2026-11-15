@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { characterKeys } from "@/features/characters/queries";
-import type { HomebrewDraft } from "@/types/homebrew";
+import type { HomebrewDraft } from "@/types/ordem";
 import { createHomebrew, deleteHomebrew, updateHomebrew } from "./api";
 
 export function useHomebrewActions(campaignId: string) {

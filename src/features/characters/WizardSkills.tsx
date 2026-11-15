@@ -1,5 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import { useState } from "react";
+import { PickMany } from "@/components/FormControls";
 import { SearchField } from "@/components/SearchField";
 import {
   choiceSlots,
@@ -7,7 +8,7 @@ import {
   missingChoices,
   toggleChoice,
 } from "@/features/character/draft";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { searchBy } from "@/lib/search";
 import type { ChoiceSlot } from "@/types/character";
 import { skillLabel } from "./WizardOrigin";
@@ -25,21 +26,17 @@ interface SlotProps {
 
 function SkillOptions({ slot, chosen, taken, onToggle }: SlotProps) {
   return (
-    <ul className={styles.wizardSkillOptions}>
-      {slot.options.map((skill) => (
-        <li key={skill.key}>
-          <button
-            type="button"
-            aria-pressed={chosen.includes(skill.key)}
-            disabled={taken.has(skill.key)}
-            onClick={() => onToggle(skill.key)}
-          >
-            {skill.label}
-            <small aria-hidden="true">{skill.attribute}</small>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <PickMany
+      label={slot.label}
+      chosen={chosen}
+      onToggle={onToggle}
+      options={slot.options.map((skill) => ({
+        value: skill.key,
+        label: skill.label,
+        detail: skill.attribute,
+        disabled: taken.has(skill.key),
+      }))}
+    />
   );
 }
 

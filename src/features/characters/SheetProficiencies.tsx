@@ -1,12 +1,13 @@
-import { IconSchool, IconX } from "@tabler/icons-react";
+import { IconSchool } from "@tabler/icons-react";
 import { useState } from "react";
+import { InlineEditor, PaperCard } from "@/components/PaperCard";
 import { Button } from "@/components/Button";
-import { Dialog } from "@/components/Dialog";
-import { IconButton } from "@/components/IconButton";
+import { PickMany } from "@/components/FormControls";
+import { Tags } from "@/components/Tags";
 import { PROFICIENCY_OPTIONS, proficiencyLabel } from "@/features/catalog/details";
 import { proficienciesOf } from "./sheet";
-import { Card, type CatalogProps } from "./SheetCards";
-import styles from "./characters.module.scss";
+import { type CatalogProps } from "./SheetCards";
+import sheet from "@/components/components.module.scss";
 
 export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
   const [open, setOpen] = useState(false);
@@ -15,24 +16,45 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
   const learned = new Set(data.proficiencies);
   const setLearned = (proficiencies: string[]) =>
     onChange((sheet) => ({ ...sheet, proficiencies }));
-
+  const toggleLearned = (key: string) =>
+    setLearned(
+      learned.has(key)
+        ? data.proficiencies.filter((entry) => entry !== key)
+        : [...data.proficiencies, key],
+    );
+  const editor = open && (
+    <InlineEditor title="Aprender proficiência" onCancel={() => setOpen(false)}>
+      <p className={sheet.sheetMuted}>
+        A classe dá as primeiras. Outras vêm de poderes, como Armamento Pesado e Proteção Pesada,
+        que já contam sozinhos quando estão na ficha, ou de quando o mestre libera.
+      </p>
+      <PickMany
+        label="Proficiências aprendidas"
+        chosen={data.proficiencies}
+        onToggle={toggleLearned}
+        options={PROFICIENCY_OPTIONS.map((option) => {
+          const fromClass = known.includes(option.value) && !learned.has(option.value);
+          return {
+            value: option.value,
+            label: option.label,
+            detail: fromClass ? "já sabe" : undefined,
+            disabled: fromClass,
+          };
+        })}
+      />
+    </InlineEditor>
+  );
   return (
-    <Card title="Proficiências" meta="o que o agente sabe usar">
-      <ul className={styles.charactersTags}>
-        {known.map((key) => (
-          <li key={key} data-learned={learned.has(key) || undefined}>
-            {proficiencyLabel(key)}
-            {learned.has(key) && (
-              <IconButton
-                label={`Esquecer ${proficiencyLabel(key)}`}
-                onClick={() => setLearned(data.proficiencies.filter((entry) => entry !== key))}
-              >
-                <IconX aria-hidden="true" />
-              </IconButton>
-            )}
-          </li>
-        ))}
-      </ul>
+    <PaperCard label="Proficiências" meta="o que o agente sabe usar" editor={editor}>
+      <Tags
+        removeVerb="Esquecer"
+        items={known.map((key) => ({
+          label: proficiencyLabel(key),
+          onRemove: learned.has(key)
+            ? () => setLearned(data.proficiencies.filter((entry) => entry !== key))
+            : undefined,
+        }))}
+      />
       {missing.length > 0 && (
         <div>
           <Button tone="outline" onClick={() => setOpen(true)}>
@@ -41,27 +63,6 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
           </Button>
         </div>
       )}
-      <Dialog open={open} onOpenChange={setOpen} title="Aprender proficiência">
-        <p className={styles.charactersHint}>
-          A classe dá as primeiras. Outras vêm de poderes, como Armamento Pesado e Proteção Pesada,
-          que já contam sozinhos quando estão na ficha, ou de quando o mestre libera.
-        </p>
-        <ul className={styles.charactersLearnList}>
-          {missing.map((option) => (
-            <li key={option.value}>
-              <span>{option.label}</span>
-              <Button
-                tone="ink"
-                aria-label={`Aprender ${option.label}`}
-                onClick={() => setLearned([...data.proficiencies, option.value])}
-              >
-                <IconSchool aria-hidden="true" />
-                Aprender
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
-    </Card>
+    </PaperCard>
   );
 }

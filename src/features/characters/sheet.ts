@@ -6,7 +6,7 @@ import { classVitals, patenteForPrestige, TRAINED_BONUS } from "@/features/ordem
 import { attributes, elements, skills } from "@/features/ordem/skills";
 import { createId } from "@/lib/id";
 import { clamp } from "@/lib/schema";
-import type { CreatureAttack } from "@/types/bestiary";
+import type { CreatureAttack } from "@/types/archive";
 import type {
   CharacterData,
   CharacterVitals,
@@ -303,10 +303,6 @@ export function patente(data: CharacterData, catalog: OrdemCatalog): PatenteDef 
     catalog.patentes.find((rank) => rank.id === data.inventory.rank) ??
     patenteForPrestige(catalog.patentes, data.inventory.prestige)
   );
-}
-
-export function trainedSkills(data: CharacterData): SkillSpec[] {
-  return skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0);
 }
 
 const imageOf = (def: { imageAssetId: string | null }) =>

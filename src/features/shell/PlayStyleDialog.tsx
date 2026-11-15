@@ -7,7 +7,7 @@ import sheet from "@/components/components.module.scss";
 import { setPlayStyle } from "@/features/settings/api";
 import { describeError } from "@/lib/api/describeError";
 import { useSession } from "@/lib/session/store";
-import type { PlayStyle } from "@/types/session";
+import type { PlayStyle } from "@/types/auth";
 import styles from "../pages.module.scss";
 import { PLAY_STYLES } from "./playStyle";
 
@@ -29,7 +29,6 @@ export function PlayStyleDialog() {
       open={unanswered && !dismissed}
       onOpenChange={(open) => setDismissed(!open)}
       title="Como você vai usar o DiceNode?"
-      wide
     >
       <p className={styles.playStyleLead}>
         Escolha uma opção. O menu passa a mostrar só o que serve para ela.

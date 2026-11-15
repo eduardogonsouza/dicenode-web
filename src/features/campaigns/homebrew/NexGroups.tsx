@@ -1,6 +1,7 @@
 import { IconChevronDown, IconMinus, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
 import { IconButton } from "@/components/IconButton";
 import styles from "../../pages.module.scss";
+import field from "@/components/components.module.scss";
 
 export interface GroupItem {
   key: string;
@@ -73,13 +74,13 @@ function Item({ item }: { item: GroupItem }) {
         <div className={styles.homebrewGroupEdit}>
           <input
             aria-label={`Nome de ${item.name}`}
-            className={styles.homebrewInput}
+            className={field.formControlsInput}
             value={item.name}
             onChange={(event) => item.edit?.onName(event.target.value)}
           />
           <textarea
             aria-label={`O que ${item.name} faz`}
-            className={styles.homebrewInput}
+            className={field.formControlsInput}
             rows={3}
             placeholder="O que faz"
             value={item.edit.description}
@@ -94,7 +95,7 @@ function Item({ item }: { item: GroupItem }) {
 export function NexGroups({ title, groups, open, onOpen }: NexGroupsProps) {
   return (
     <section className={styles.homebrewGroups} aria-label={title}>
-      <span className={styles.homebrewFieldLabel}>{title}</span>
+      <span className={field.formControlsLabel}>{title}</span>
       <ol className={styles.homebrewGroupList}>
         {groups.map((group) => {
           const isOpen = group.key === open;
@@ -125,9 +126,7 @@ export function NexGroups({ title, groups, open, onOpen }: NexGroupsProps) {
                   )}
                   {group.adders.length > 0 && (
                     <>
-                      <span className={styles.homebrewFieldLabel}>
-                        Acrescentar no {group.title}
-                      </span>
+                      <span className={field.formControlsLabel}>Acrescentar no {group.title}</span>
                       <div className={styles.homebrewGroupAdders}>
                         {group.adders.map((adder) => (
                           <button

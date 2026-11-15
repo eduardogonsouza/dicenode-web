@@ -1,11 +1,12 @@
-import { OnlyHere } from "./OnlyHere";
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { SearchField } from "@/components/SearchField";
+import { Tag, Tags } from "@/components/Tags";
 import { selectOrigin } from "@/features/character/draft";
+import { isOnlyHere, ONLY_HERE } from "@/features/ordem/catalog";
 import { skills } from "@/features/ordem/skills";
-import { plural } from "@/lib/plural";
+import { plural } from "@/lib/format";
 import { searchBy } from "@/lib/search";
 import type { OrdemCatalog, OriginDef } from "@/types/ordem";
 import type { ChoiceStepProps } from "./WizardPage";
@@ -35,11 +36,7 @@ function OriginDetail({
   );
   return (
     <div className={styles.wizardOriginDetail}>
-      <ul className={styles.wizardChips} aria-label="Perícias treinadas">
-        {trainedBy(origin).map((label) => (
-          <li key={label}>{label}</li>
-        ))}
-      </ul>
+      <Tags label="Perícias treinadas" items={trainedBy(origin).map((label) => ({ label }))} />
       <p>{origin.description}</p>
       {powers.map((power) => (
         <p key={power.id}>
@@ -93,7 +90,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
               >
                 <span className={styles.wizardOriginName}>
                   {origin.name}
-                  <OnlyHere source={origin.source} />
+                  {isOnlyHere(origin.source) && <Tag>{ONLY_HERE}</Tag>}
                   {chosen && <IconCheck aria-hidden="true" />}
                 </span>
                 <span className={styles.wizardOriginSkills}>

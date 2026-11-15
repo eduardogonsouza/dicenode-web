@@ -1,7 +1,7 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "./canvasTheme";
-import { initials } from "./shapes";
+import { initials } from "@/lib/format";
 import styles from "../tabletop.module.scss";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;

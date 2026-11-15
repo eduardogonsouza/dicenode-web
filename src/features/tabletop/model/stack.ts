@@ -1,7 +1,7 @@
 import { MAX_OBJECTS, MAX_TOKENS } from "./limits";
 import type { ObjectEntity, TabletopScene, TabletopStackEntry } from "@/types/tabletop";
 
-export function defaultObjectStackOrder(layer: ObjectEntity["layer"], index: number): number {
+function defaultObjectStackOrder(layer: ObjectEntity["layer"], index: number): number {
   return layer === "above-tokens" ? MAX_TOKENS + index : -MAX_OBJECTS + index;
 }
 

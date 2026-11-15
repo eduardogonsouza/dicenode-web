@@ -2,6 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { IconPlus, IconTrash, IconUpload } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
+import { SearchField } from "@/components/SearchField";
 import {
   IMAGE_ACCEPT,
   OBJECT_IMAGE_SIZE,
@@ -15,14 +16,15 @@ import {
   tokenItemFrom,
 } from "@/features/tabletop/model/library";
 import { LIBRARY_MIME } from "@/features/tabletop/stage/Board";
-import { initials } from "@/features/tabletop/stage/shapes";
+import { initials } from "@/lib/format";
 import { searchBy } from "@/lib/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
-import { Choice, inputClass } from "@/components/PaperControls";
+import { Choice } from "@/components/PaperControls";
 import type { EditDocument } from "./types";
 import styles from "../../tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
+import sheet from "@/components/components.module.scss";
 
 interface LibraryPanelProps {
   document: TabletopDocument;
@@ -110,14 +112,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
             setErrors([]);
           }}
         />
-        <input
-          type="search"
-          className={inputClass}
-          aria-label="Procurar na biblioteca"
-          placeholder="Procurar…"
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-        />
+        <SearchField label="Procurar na biblioteca" value={query} onChange={setQuery} />
         <div className={styles.panelActions}>
           <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
             <IconUpload aria-hidden="true" />
@@ -135,7 +130,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           )}
         </div>
         {errors.map((error) => (
-          <p key={error} className={styles.panelError} role="alert">
+          <p key={error} className={sheet.sheetError} role="alert">
             {error}
           </p>
         ))}
@@ -153,7 +148,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           }}
         />
         {entries.length === 0 ? (
-          <p className={styles.panelHint}>
+          <p className={sheet.sheetMuted}>
             {search
               ? "Nada com esse nome."
               : kind === "token"

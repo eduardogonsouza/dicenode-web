@@ -1,9 +1,9 @@
 import { IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
-import { BookSearch } from "@/features/campaigns/homebrew/BookSearch";
+import type { ReactNode } from "react";
+import { BookPick } from "@/features/campaigns/homebrew/HomebrewSheetEditor";
 import { emptyTitle, KIND_NAME, withArticle } from "@/features/campaigns/homebrew/newEntry";
-import type { HomebrewKind } from "@/types/homebrew";
-import type { CatalogEntry } from "@/types/ordem";
+import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import sheet from "@/components/components.module.scss";
 import styles from "./catalog.module.scss";
 
@@ -13,6 +13,7 @@ interface HomebrewEmptyProps {
   kind: HomebrewKind;
   master: boolean;
   bookEntries: readonly CatalogEntry[];
+  bookLine: (entry: CatalogEntry) => ReactNode;
   creating: boolean;
   onCreate: () => void;
   onPick: (entry: CatalogEntry) => void;
@@ -22,6 +23,7 @@ export function HomebrewEmpty({
   kind,
   master,
   bookEntries,
+  bookLine,
   creating,
   onCreate,
   onPick,
@@ -45,9 +47,10 @@ export function HomebrewEmpty({
               <p className={styles.catalogHomebrewEmptyText}>
                 ou comece de {withArticle(kind)} do livro
               </p>
-              <BookSearch
+              <BookPick
                 label={`Começar de ${withArticle(kind)} do livro`}
                 entries={bookEntries}
+                lineOf={bookLine}
                 limit={BOOK_RESULTS}
                 onPick={onPick}
               />

@@ -68,7 +68,7 @@ function NewFolderTab({ onCreate }: { onCreate: () => void }) {
   return (
     <button type="button" className={styles.campaignsNewTab} onClick={onCreate}>
       <IconPlus aria-hidden="true" stroke={1.8} />
-      Nova campanha
+      Criar campanha
     </button>
   );
 }
@@ -84,9 +84,9 @@ export function CampaignsPage() {
         title="Campanhas"
         actions={
           list?.length !== 0 && (
-            <Button onClick={() => setCreating(true)} disabled={creating}>
+            <Button tone="ink" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
-              Nova campanha
+              Criar campanha
             </Button>
           )
         }

@@ -1,7 +1,4 @@
-import { looseNumber } from "@/lib/schema";
 import type { Attribute, AttributeKey, SkillSpec } from "@/types/ordem";
-
-const skillPoints = looseNumber(0);
 
 export const ATTRIBUTE_KEYS = ["agi", "for", "int", "pre", "vig"] as const;
 
@@ -58,17 +55,4 @@ export function elementColor(value: unknown): string {
 
 export function elementLabel(value: unknown): string | null {
   return elements.find((entry) => entry.value === value)?.label ?? null;
-}
-
-export function skillTotal(data: Record<string, unknown>, skill: SkillSpec): number {
-  return (
-    skillPoints.parse(data[`sk_${skill.key}_treino`]) +
-    skillPoints.parse(data[`sk_${skill.key}_outros`])
-  );
-}
-
-export function activeSkills(data: Record<string, unknown>): SkillSpec[] {
-  return skills.filter(
-    (skill) => data[`sk_${skill.key}`] === true || skillTotal(data, skill) !== 0,
-  );
 }

@@ -1,5 +1,9 @@
-import type { CreatureAttack, ResourceMode } from "./bestiary";
+import type { z } from "zod";
+import type * as schema from "@/features/characters/schema";
+import type { CreatureAttack, ResourceMode } from "./archive";
 import type { AttributeKey, SkillSpec } from "./ordem";
+
+export type CreatedValues = Record<string, string>;
 
 export interface ContentRef {
   id: string;
@@ -8,7 +12,7 @@ export interface ContentRef {
   imageAssetId?: string;
 }
 
-export type InventorySource =
+type InventorySource =
   { kind: "catalog"; id: string } | { kind: "campaign"; id: string } | { kind: "free" };
 
 export type ItemKind = "geral" | "arma" | "protecao" | "municao" | "amaldicoado";
@@ -59,11 +63,11 @@ export interface SheetAttack extends CreatureAttack {
   imageAssetId?: string;
 }
 
-export interface CharacterDefenses {
+interface CharacterDefenses {
   resistances: Array<{ type: string; value: number }>;
 }
 
-export interface CharacterIdentity {
+interface CharacterIdentity {
   player: string;
   appearance: string;
   personality: string;
@@ -71,7 +75,7 @@ export interface CharacterIdentity {
   objective: string;
 }
 
-export interface CharacterSkill {
+interface CharacterSkill {
   trained: number;
   other: number;
 }
@@ -129,3 +133,24 @@ export interface NormalizedCharacter {
   data: CharacterData;
   readOnly: boolean;
 }
+
+export type CharacterRecord = z.output<typeof schema.characterSchema>;
+
+export interface CharacterDraft {
+  name: string;
+  campaignId: string | null;
+  playerName: string | null;
+  system: string;
+  imageAssetId?: string | null;
+  data: CharacterData;
+}
+
+export interface CharacterPatch {
+  name?: string;
+  playerName?: string | null;
+  campaignId?: string | null;
+  imageAssetId?: string | null;
+  notes?: string | null;
+}
+
+export type SaveState = "saved" | "saving" | "conflict" | "readonly" | "failed";

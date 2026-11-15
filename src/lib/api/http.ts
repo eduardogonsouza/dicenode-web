@@ -2,7 +2,7 @@ import { z } from "zod";
 import { env } from "@/lib/env";
 import type { RequestOptions } from "@/types/api";
 
-export const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 export const UPLOAD_TIMEOUT_MS = 120_000;
 
 const errorBody = z.object({

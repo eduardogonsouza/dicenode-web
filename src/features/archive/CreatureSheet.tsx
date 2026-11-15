@@ -2,21 +2,30 @@ import { AnimatePresence } from "motion/react";
 import { IconX, IconDice5, IconPlus } from "@tabler/icons-react";
 import { useId, useState } from "react";
 import { Choice, inputClass } from "@/components/PaperControls";
-import { newAttack, readAttacks, resolveAttacks, writeAttacks } from "@/features/bestiary/attacks";
-import { RESOURCE_MODE_KEY, readResourceMode } from "@/features/bestiary/resources";
+import { Select } from "@/components/FormControls";
+import {
+  newAttack,
+  readAttacks,
+  readResourceMode,
+  resolveAttacks,
+  RESOURCE_MODE_KEY,
+  writeAttacks,
+} from "@/features/archive/creatureData";
 import { RollReadout } from "@/features/dice/RollReadout";
 import { formatExpression, parseDiceExpression, rollDice } from "@/features/dice/dice";
 import { attributes, elements, skills } from "@/features/ordem/skills";
-import { plural } from "@/lib/plural";
-import type { CreatureAttack, ResourceMode } from "@/types/bestiary";
+import { plural } from "@/lib/format";
+import type { CreatureAttack, ResourceMode } from "@/types/archive";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
 import { creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { readNumber, readText } from "./entries";
 import styles from "./archive.module.scss";
+import { Button } from "@/components/Button";
 import { textButtonClass } from "@/components/TextButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
+import sheet from "@/components/components.module.scss";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
@@ -43,7 +52,14 @@ const RESOURCES = [
   { value: "pd", label: "PD" },
 ] as const;
 
-const TRAINING = [0, 5, 10, 15];
+const TRAINING_OPTIONS = [0, 5, 10, 15].map((level) => ({
+  value: level,
+  label: level === 0 ? "destreinado" : `+${level}`,
+}));
+const ELEMENT_OPTIONS = [
+  { value: "", label: "Sem elemento" },
+  ...elements.map((element) => ({ value: element.value, label: element.label })),
+];
 
 function Stat({ label, value, onChange }: StatProps) {
   const id = useId();
@@ -115,19 +131,13 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         <Stat label="VD" value={readNumber(data, "vd")} onChange={(value) => set("vd", value)} />
         <div className={styles.archiveStat} data-wide>
           <label htmlFor="creature-element">Elemento</label>
-          <select
+          <Select
             id="creature-element"
             className={styles.archiveSelect}
             value={readText(data, "elemento")}
+            options={ELEMENT_OPTIONS}
             onChange={(event) => set("elemento", event.currentTarget.value)}
-          >
-            <option value="">Sem elemento</option>
-            {elements.map((element) => (
-              <option key={element.value} value={element.value}>
-                {element.label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <Stat label="PV" value={readNumber(data, "pv")} onChange={(value) => set("pv", value)} />
         <Stat
@@ -253,7 +263,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </div>
         ))}
         {parsed && parsed.attacks.length > 0 && (
-          <p className={styles.archiveHint}>
+          <p className={sheet.sheetMuted}>
             Achei {plural(parsed.attacks.length, "ataque", "ataques")} no texto de ações.{" "}
             <button
               type="button"
@@ -271,18 +281,17 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
             </button>
           </p>
         )}
-        <button
-          type="button"
-          className={textButtonClass()}
-          onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}
-        >
-          <IconPlus aria-hidden="true" /> Pôr ataque
-        </button>
+        <div>
+          <Button tone="ink" onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}>
+            <IconPlus aria-hidden="true" />
+            Criar ataque
+          </Button>
+        </div>
       </section>
 
       <section className={styles.archiveSection} aria-label="Perícias">
         <h3 className={styles.archiveSectionTitle}>Perícias</h3>
-        {active.length === 0 && <p className={styles.archiveHint}>Nenhuma perícia anotada.</p>}
+        {active.length === 0 && <p className={sheet.sheetMuted}>Nenhuma perícia anotada.</p>}
         {active.map((skill) => (
           <div key={skill.key} className={styles.archiveSkill}>
             <button
@@ -294,18 +303,13 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               {skill.label}
               <span className={styles.archiveAttribute}>{skill.attribute}</span>
             </button>
-            <select
+            <Select
               className={styles.archiveSelect}
               aria-label={`Treino em ${skill.label}`}
               value={readNumber(data, `sk_${skill.key}_treino`) ?? 0}
+              options={TRAINING_OPTIONS}
               onChange={(event) => set(`sk_${skill.key}_treino`, Number(event.currentTarget.value))}
-            >
-              {TRAINING.map((level) => (
-                <option key={level} value={level}>
-                  {level === 0 ? "destreinado" : `+${level}`}
-                </option>
-              ))}
-            </select>
+            />
             <NumberField
               className={inputClass}
               live
@@ -319,24 +323,21 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </div>
         ))}
         {inactive.length > 0 && (
-          <select
+          <Select
             className={styles.archiveSelect}
             aria-label="Pôr perícia"
             value=""
+            options={[
+              { value: "", label: "Pôr perícia…" },
+              ...inactive.map((skill) => ({ value: skill.key, label: skill.label })),
+            ]}
             onChange={(event) => {
               const key = event.currentTarget.value;
               if (key) {
                 onData({ ...data, [`sk_${key}`]: true, [`sk_${key}_treino`]: 5 });
               }
             }}
-          >
-            <option value="">Pôr perícia…</option>
-            {inactive.map((skill) => (
-              <option key={skill.key} value={skill.key}>
-                {skill.label}
-              </option>
-            ))}
-          </select>
+          />
         )}
       </section>
 

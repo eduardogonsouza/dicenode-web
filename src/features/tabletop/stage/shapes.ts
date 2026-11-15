@@ -35,14 +35,6 @@ export function conePoints(apex: Point, tip: Point): Point[] {
   return [apex, edge(-CONE_HALF_ANGLE), edge(CONE_HALF_ANGLE)];
 }
 
-export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0] ?? "";
-  const last = words.length > 1 ? words[words.length - 1] : undefined;
-  const letters = last ? `${first[0] ?? ""}${last[0] ?? ""}` : first.slice(0, 2);
-  return letters.toUpperCase();
-}
-
 export function rowLabel(index: number): string {
   let label = "";
   for (let rest = index; rest >= 0; rest = Math.floor(rest / 26) - 1) {

@@ -1,7 +1,7 @@
 import { useCampaigns } from "@/features/campaigns/queries";
 import { useSession } from "@/lib/session/store";
 import type { MemberRole } from "@/types/campaigns";
-import type { PlayStyle } from "@/types/session";
+import type { PlayStyle } from "@/types/auth";
 
 export type Audience = "play" | "master";
 
@@ -13,7 +13,7 @@ export const PLAY_STYLES: { value: PlayStyle; label: string; hint: string }[] = 
 
 const ROLE_AUDIENCE: Record<MemberRole, Audience> = { player: "play", master: "master" };
 
-export function audiencesOf(playStyle: PlayStyle | null | undefined, roles: MemberRole[]) {
+function audiencesOf(playStyle: PlayStyle | null | undefined, roles: MemberRole[]) {
   const chosen: Audience[] =
     playStyle === "play" || playStyle === "master" ? [playStyle] : ["play", "master"];
   return new Set<Audience>([...chosen, ...roles.map((role) => ROLE_AUDIENCE[role])]);

@@ -48,25 +48,6 @@ export function addLibraryItems(
   }));
 }
 
-export function renameLibraryItem(
-  document: TabletopDocument,
-  kind: EntityKind,
-  itemId: string,
-  name: string,
-): ReversibleDocumentCommand | null {
-  const trimmed = name.trim();
-  if (!trimmed) {
-    return null;
-  }
-  const rename = <T extends { id: string; name: string }>(items: T[]) =>
-    items.map((item) => (item.id === itemId ? { ...item, name: trimmed } : item));
-  return updateDocument(document, (current) =>
-    kind === "token"
-      ? { ...current, tokenLibrary: rename(current.tokenLibrary) }
-      : { ...current, objectLibrary: rename(current.objectLibrary) },
-  );
-}
-
 export function removeLibraryItem(
   document: TabletopDocument,
   kind: EntityKind,

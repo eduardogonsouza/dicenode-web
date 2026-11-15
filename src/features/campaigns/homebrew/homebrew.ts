@@ -1,7 +1,7 @@
-import { VARIANT_KEY, type CreatedValues } from "@/features/characters/createdValues";
+import type { CreatedValues } from "@/types/character";
+import { VARIANT_KEY } from "./homebrewDefaults";
 import { readCritical } from "@/features/characters/sheet";
-import type { HomebrewDraft, HomebrewKind } from "@/types/homebrew";
-import type { CatalogEntry } from "@/types/ordem";
+import type { CatalogEntry, HomebrewDraft, HomebrewKind } from "@/types/ordem";
 import { isRuleVariant, ruleDraft, ruleValues } from "./homebrewCharacter";
 
 const ITEM_KINDS = ["geral", "protecao", "municao", "amaldicoado"] as const;
