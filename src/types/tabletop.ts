@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/tabletop/model/schema";
+import type * as schema from "@/utils/tabletop/model/schema";
 
 export type Point = z.output<typeof schema.point>;
 export type Segment = z.output<typeof schema.segment>;

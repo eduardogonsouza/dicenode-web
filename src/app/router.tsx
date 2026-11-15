@@ -1,22 +1,22 @@
 import { createBrowserRouter } from "react-router";
-import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage";
-import { OAuthCallbackPage } from "@/features/auth/pages/OAuthCallbackPage";
-import { SignUpPage } from "@/features/auth/pages/SignUpPage";
-import { UpdatePasswordPage } from "@/features/auth/pages/UpdatePasswordPage";
-import { VerifyEmailPage } from "@/features/auth/pages/VerifyEmailPage";
-import { ArchivePage } from "@/features/archive/ArchivePage";
-import { CampaignPage } from "@/features/campaigns/CampaignPage";
-import { CampaignsPage } from "@/features/campaigns/CampaignsPage";
-import { MembersPage } from "@/features/campaigns/MembersPage";
-import { CatalogPage } from "@/features/catalog/CatalogPage";
-import { CharacterSheetPage } from "@/features/characters/CharacterSheetPage";
-import { CharactersPage } from "@/features/characters/CharactersPage";
-import { WizardPage } from "@/features/characters/WizardPage";
-import { InvitePage } from "@/features/invites/InvitePage";
-import { LandingPage } from "@/features/landing/LandingPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
-import { AppShell } from "@/features/shell/AppShell";
-import { TrashPage } from "@/features/trash/TrashPage";
+import { ForgotPasswordPage } from "@/screens/ForgotPassword";
+import { OAuthCallbackPage } from "@/screens/OAuthCallback";
+import { SignUpPage } from "@/screens/SignUp";
+import { UpdatePasswordPage } from "@/screens/UpdatePassword";
+import { VerifyEmailPage } from "@/screens/VerifyEmail";
+import { ArchivePage } from "@/screens/Archive";
+import { CampaignPage } from "@/screens/Campaign";
+import { CampaignsPage } from "@/screens/Campaigns";
+import { MembersPage } from "@/screens/Members";
+import { CatalogPage } from "@/screens/Catalog";
+import { CharacterSheetPage } from "@/screens/CharacterSheet";
+import { CharactersPage } from "@/screens/Characters";
+import { WizardPage } from "@/screens/Wizard";
+import { InvitePage } from "@/screens/Invite";
+import { LandingPage } from "@/screens/Landing";
+import { SettingsPage } from "@/screens/Settings";
+import { AppShell } from "@/screens/AppShell";
+import { TrashPage } from "@/screens/Trash";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
@@ -26,7 +26,7 @@ function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage
   return {
     path,
     HydrateFallback: () => <RouteFallback label="Abrindo…" />,
-    lazy: async () => ({ Component: (await import("@/features/legal/LegalPages"))[page] }),
+    lazy: async () => ({ Component: (await import("@/screens/Legal"))[page] }),
   };
 }
 
@@ -46,7 +46,7 @@ export const router = createBrowserRouter([
         path: "/guest",
         HydrateFallback: () => <RouteFallback label="Abrindo a mesa rápida…" />,
         lazy: async () => {
-          const page = await import("@/features/tabletop/editor/GuestTabletopPage");
+          const page = await import("@/screens/GuestTabletop");
           return { loader: page.loadGuestTabletop, Component: page.GuestTabletopPage };
         },
       },
@@ -54,7 +54,7 @@ export const router = createBrowserRouter([
         path: "/guest/jogadores",
         HydrateFallback: () => <RouteFallback label="Abrindo a tela dos jogadores…" />,
         lazy: async () => {
-          const page = await import("@/features/live/PlayerPages");
+          const page = await import("@/screens/Players");
           return { Component: page.GuestPlayersPage };
         },
       },
@@ -82,7 +82,7 @@ export const router = createBrowserRouter([
             path: "/mesa/:tabletopId",
             HydrateFallback: () => <RouteFallback label="Abrindo a mesa…" />,
             lazy: async () => {
-              const page = await import("@/features/cloud/CloudTabletopPage");
+              const page = await import("@/screens/CloudTabletop");
               return {
                 loader: page.loadCloudTabletop,
                 Component: page.CloudTabletopPage,
@@ -94,7 +94,7 @@ export const router = createBrowserRouter([
             path: "/mesa/:tabletopId/jogadores",
             HydrateFallback: () => <RouteFallback label="Abrindo a tela dos jogadores…" />,
             lazy: async () => {
-              const page = await import("@/features/live/PlayerPages");
+              const page = await import("@/screens/Players");
               return {
                 Component: () => (
                   <RequireAuth>

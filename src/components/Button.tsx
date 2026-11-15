@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 type ButtonTone = "plain" | "live" | "ink" | "outline";
 

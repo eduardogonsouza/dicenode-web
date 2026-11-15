@@ -3,8 +3,8 @@ import { MotionConfig } from "motion/react";
 import { RouterProvider } from "react-router/dom";
 import { Toaster } from "@/components/Toaster";
 import { TooltipProvider } from "@/components/Tooltip";
-import { ApiError } from "@/lib/api/http";
-import { getSession, onSessionChange } from "@/lib/session/store";
+import { ApiError } from "@/api/http";
+import { getSession, onSessionChange } from "@/utils/session/store";
 import { router } from "./router";
 
 const MAX_RETRIES = 2;

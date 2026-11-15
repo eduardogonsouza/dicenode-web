@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 const port = 4176;
 
 export default defineConfig({
-  testDir: "e2e",
+  testDir: "src/tests/e2e",
   testMatch: "performance.spec.ts",
   forbidOnly: Boolean(process.env.CI),
   use: {

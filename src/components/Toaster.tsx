@@ -1,5 +1,5 @@
 import { Toaster as Sonner, toast } from "sonner";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 const BAR_OFFSET = 66;
 const MOBILE_BAR_OFFSET = 104;

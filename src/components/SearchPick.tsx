@@ -1,10 +1,10 @@
 import type { KeyOption } from "match-sorter";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { nextListIndex } from "@/lib/keys";
-import { searchBy } from "@/lib/search";
+import { nextListIndex } from "@/utils/keys";
+import { searchBy } from "@/utils/search";
 import { Choice } from "./PaperControls";
 import { SearchField } from "./SearchField";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 const EVERY = "todos";
 

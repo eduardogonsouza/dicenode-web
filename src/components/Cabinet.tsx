@@ -2,7 +2,7 @@ import { IconLayoutGrid, type Icon } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Dialog } from "./Dialog";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface CabinetProps {
   open: boolean;

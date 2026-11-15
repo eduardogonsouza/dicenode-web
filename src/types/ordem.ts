@@ -1,4 +1,4 @@
-import type { ATTRIBUTE_KEYS } from "@/features/ordem/skills";
+import type { ATTRIBUTE_KEYS } from "@/utils/ordem/skills";
 
 export type AttributeKey = (typeof ATTRIBUTE_KEYS)[number];
 

@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/cloud/schema";
+import type * as schema from "@/utils/cloud/schema";
 import type { LoadedTabletop } from "./editor";
 export type SyncMemory = z.output<typeof schema.syncMemorySchema>;
 

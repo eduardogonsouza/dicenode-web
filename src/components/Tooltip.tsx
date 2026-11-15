@@ -1,6 +1,6 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface TooltipProps {
   label: ReactNode;

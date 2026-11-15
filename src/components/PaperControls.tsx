@@ -3,8 +3,8 @@ import { Switch } from "@base-ui/react/switch";
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { isConfirmingEnter } from "@/lib/keys";
-import styles from "./components.module.scss";
+import { isConfirmingEnter } from "@/utils/keys";
+import styles from "@/styles/components.module.scss";
 import { NumberField } from "./NumberField";
 
 export const inputClass = styles.paperControlsInput;

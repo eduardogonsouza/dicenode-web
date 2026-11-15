@@ -1,4 +1,4 @@
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface LogoMarkProps {
   className?: string;

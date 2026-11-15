@@ -1,6 +1,6 @@
 import { IconX } from "@tabler/icons-react";
 import type { KeyboardEvent, Ref } from "react";
-import field from "@/components/components.module.scss";
+import field from "@/styles/components.module.scss";
 
 interface SearchFieldProps {
   label: string;

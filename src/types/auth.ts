@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/lib/session/schema";
+import type * as schema from "@/utils/session/schema";
 
 export type OAuthProvider = "google" | "discord";
 

@@ -1,6 +1,6 @@
 import type { Icon } from "@tabler/icons-react";
 import { Link } from "react-router";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface PageTab {
   to: string;

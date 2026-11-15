@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/campaigns/schema";
+import type * as schema from "@/utils/campaigns/schema";
 
 export type Campaign = z.output<typeof schema.campaignSchema>;
 export type Tabletop = z.output<typeof schema.tabletopSchema>;

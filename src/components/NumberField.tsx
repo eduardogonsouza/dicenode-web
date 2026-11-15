@@ -1,7 +1,7 @@
 import { IconMinus, IconPlus } from "@tabler/icons-react";
 import { useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
-import { isConfirmingEnter } from "@/lib/keys";
-import field from "@/components/components.module.scss";
+import { isConfirmingEnter } from "@/utils/keys";
+import field from "@/styles/components.module.scss";
 
 interface NumberBounds {
   min?: number;

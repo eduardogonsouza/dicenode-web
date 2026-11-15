@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 import { Tooltip } from "./Tooltip";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
   label: string;

@@ -1,0 +1,210 @@
+import { AnimatePresence } from "motion/react";
+import { IconCloudDownload, IconX } from "@tabler/icons-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { updateCharacter } from "@/api/characters";
+import { AgentHeader } from "./Portrait";
+import { characterKeys } from "@/hooks/characters/queries";
+import { MAX_NEX, MIN_NEX } from "@/utils/character/normalize";
+import { useCampaigns } from "@/hooks/campaigns/queries";
+import { RollReadout } from "@/components/dice/RollReadout";
+import { rollDice } from "@/utils/dice/dice";
+import type { SaveState } from "@/types/character";
+import type { RollRequest, RollResult } from "@/types/dice";
+import { patente, setNex } from "@/utils/characters/sheet";
+import { AttributesCard, SkillsCard } from "./SheetCards";
+import { ConditionsCard } from "./SheetConditions";
+import { DefensesCard } from "./SheetDefenses";
+import { VitalsCard } from "./SheetVitals";
+import { SheetBar, SheetMore, type SheetSection } from "./SheetBar";
+import { isPart, SheetTabs, type Part } from "./SheetTabs";
+import type { CharacterSheetSession } from "@/hooks/characters/useCharacterSheet";
+import styles from "@/styles/characters.module.scss";
+import { Notice } from "@/components/Notice";
+import { TextButton } from "@/components/TextButton";
+import { Stepper } from "@/components/Stepper";
+import { useMediaQuery } from "@/hooks/browser";
+
+export const SAVE_LABELS: Record<SaveState, string> = {
+  saved: "salva",
+  saving: "salvando…",
+  conflict: "alguém mudou esta ficha",
+  readonly: "só leitura",
+  failed: "não salvou",
+};
+
+const NEX_STEP = 5;
+
+interface CharacterSheetProps {
+  sheet: CharacterSheetSession;
+  onReload: () => void;
+  children?: ReactNode;
+}
+
+export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
+  const { record, catalog, data, setData, header, setHeader, state, locked, max } = sheet;
+  const [roll, setRoll] = useState<RollResult | null>(null);
+  const rank = patente(data, catalog);
+  const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
+  const toss = (request: RollRequest) => setRoll(rollDice(request));
+  const campaigns = useCampaigns();
+  const campaignName = record.campaignId
+    ? (campaigns.data?.find((campaign) => campaign.id === record.campaignId)?.name ?? "—")
+    : "sem campanha";
+  const client = useQueryClient();
+  const [portraitId, setPortraitId] = useState(record.imageAssetId);
+  const savePortrait = useMutation({
+    mutationFn: (imageAssetId: string | null) => updateCharacter(record.id, { imageAssetId }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: characterKeys.list }),
+  });
+  const changePortrait = (imageAssetId: string | null) => {
+    setPortraitId(imageAssetId);
+    savePortrait.mutate(imageAssetId);
+  };
+  const narrow = useMediaQuery("(max-width: 760px)");
+  const [part, setPart] = useState<Part>("combate");
+  const [section, setSection] = useState<SheetSection>("status");
+  const shows = (target: SheetSection) => !narrow || target === section;
+  const pickSection = (next: SheetSection) => {
+    setSection(next);
+    if (isPart(next)) setPart(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <div
+      className={styles.charactersSheetPage}
+      data-rolling={roll ? "" : undefined}
+      data-sections={narrow || undefined}
+    >
+      {children}
+
+      <AgentHeader
+        name={header.name}
+        portraitId={portraitId}
+        tokenId={data.tokenAssetId}
+        locked={locked}
+        onPortrait={changePortrait}
+        onToken={(tokenAssetId) => setData({ ...data, tokenAssetId })}
+      >
+        <div className={styles.charactersAgentName}>
+          <input
+            aria-label="Nome do agente"
+            value={header.name}
+            maxLength={160}
+            disabled={locked}
+            onChange={(event) => setHeader({ ...header, name: event.currentTarget.value })}
+          />
+          <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
+        </div>
+        <div className={styles.charactersNex}>
+          <span className={styles.charactersNexLabel}>NEX</span>
+          <Stepper
+            label="o NEX"
+            canLower={!locked && data.progression.nex > MIN_NEX}
+            canRaise={!locked && data.progression.nex < MAX_NEX}
+            onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
+            onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
+          >
+            <span className={styles.charactersNexValue}>{data.progression.nex}%</span>
+          </Stepper>
+        </div>
+        <dl className={styles.charactersAgentFacts}>
+          <div>
+            <dt>Patente</dt>
+            <dd>{rank?.name ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>Campanha</dt>
+            <dd>{campaignName}</dd>
+          </div>
+          <div>
+            <dt>
+              <label htmlFor="player-name">Jogador</label>
+            </dt>
+            <dd>
+              <input
+                id="player-name"
+                value={header.player}
+                maxLength={120}
+                disabled={locked}
+                onChange={(event) => setHeader({ ...header, player: event.currentTarget.value })}
+              />
+            </dd>
+          </div>
+        </dl>
+        <p className={styles.charactersSaveState} data-state={state} role="status">
+          {SAVE_LABELS[state]}
+        </p>
+      </AgentHeader>
+
+      <SheetNotice state={state} onReload={onReload} />
+
+      <fieldset className={styles.charactersBoard} disabled={locked}>
+        <legend className="visually-hidden">Ficha de {header.name}</legend>
+        {shows("status") && (
+          <div className={styles.charactersStatus}>
+            <AttributesCard data={data} catalog={catalog} onChange={setData} />
+            <VitalsCard data={data} max={max} onChange={setData} />
+            <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
+            <DefensesCard data={data} onChange={setData} />
+          </div>
+        )}
+        {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
+        {narrow && section === "mais" && (
+          <SheetMore data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+        )}
+        {shows(part) && (
+          <SheetTabs
+            data={data}
+            catalog={catalog}
+            onChange={setData}
+            onRoll={toss}
+            part={part}
+            onPartChange={setPart}
+          />
+        )}
+      </fieldset>
+
+      {narrow && <SheetBar section={section} onPick={pickSection} />}
+
+      <AnimatePresence>
+        {roll && (
+          <RollReadout key="roll" roll={roll} className={styles.charactersRollDock}>
+            <button type="button" aria-label="Fechar a rolagem" onClick={() => setRoll(null)}>
+              <IconX aria-hidden="true" />
+            </button>
+          </RollReadout>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => void }) {
+  if (state === "conflict") {
+    return (
+      <Notice
+        tone="alert"
+        actions={
+          <TextButton tone="manila" onClick={onReload}>
+            <IconCloudDownload aria-hidden="true" />
+            Abrir a versão mais nova
+          </TextButton>
+        }
+      >
+        Alguém salvou esta ficha enquanto você editava. Suas mudanças desde então não foram
+        gravadas.
+      </Notice>
+    );
+  }
+  if (state === "readonly") {
+    return <Notice>Só quem criou a ficha e o mestre da campanha podem mudar esta ficha.</Notice>;
+  }
+  if (state === "failed") {
+    return (
+      <Notice tone="alert">Não deu para salvar agora. A próxima mudança tenta de novo.</Notice>
+    );
+  }
+  return null;
+}

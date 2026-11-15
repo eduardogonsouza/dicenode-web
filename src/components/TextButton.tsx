@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
-import styles from "./components.module.scss";
+import styles from "@/styles/components.module.scss";
 
 const TONES = { ink: styles.textButtonInk, manila: styles.textButtonManila };
 

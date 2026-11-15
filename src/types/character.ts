@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type * as schema from "@/features/characters/schema";
+import type * as schema from "@/utils/characters/schema";
 import type { CreatureAttack, ResourceMode } from "./archive";
 import type { AttributeKey, SkillSpec } from "./ordem";
 

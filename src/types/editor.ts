@@ -1,4 +1,4 @@
-import type { createEditorStore } from "@/features/tabletop/editor/store";
+import type { createEditorStore } from "@/utils/tabletop/editor/store";
 import type { SyncStatus } from "./cloud";
 import type { RollRequest } from "./dice";
 import type { LiveTarget } from "./live";
