@@ -45,7 +45,6 @@ export const skills: SkillSpec[] = [
 ];
 
 export const elements: Array<{ value: string; label: string; color: string }> = [
-  { value: "real", label: "Real", color: "#a3b2c9" },
   { value: "sangue", label: "Sangue", color: "#e0374a" },
   { value: "morte", label: "Morte", color: "#8d8d8d" },
   { value: "conhecimento", label: "Conhecimento", color: "#e9ad4f" },
