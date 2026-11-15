@@ -21,19 +21,52 @@ const BY_VARIANT: Record<string, CreatedValues> = {
   amaldicoado: { category: "2", slots: "1", element: "conhecimento" },
   power: {},
   ritual: { element: "conhecimento", circle: "1", execution: "Padrão", range: "Pessoal" },
+  condition: { group: "mental" },
+  upgrade: { upgradeType: "modificacao", target: "arma" },
+  origin: { trained: "[]" },
+  trail: { abilities: "[]" },
+  class: {
+    classBase: "{}",
+    pvBase: "16",
+    pvPerNex: "4",
+    pvAttribute: "vig",
+    peBase: "2",
+    pePerNex: "2",
+    peAttribute: "pre",
+    sanBase: "12",
+    sanPerNex: "3",
+    pdBase: "6",
+    pdPerNex: "3",
+    pdAttribute: "pre",
+    freeSkills: "1",
+    trained: "[]",
+    proficiencies: JSON.stringify(["armas_simples"]),
+    abilities: "[]",
+    nexTable: JSON.stringify(blankNexTable()),
+  },
 };
+
+function blankNexTable() {
+  const steps = Array.from({ length: 19 }, (_, index) => (index + 1) * 5);
+  return [...steps, 99].map((nex) => ({ nex, gains: [] }));
+}
 
 const FIRST_VARIANT: Record<HomebrewKind, string> = {
   weapon: "weapon",
   item: "geral",
   power: "power",
   ritual: "ritual",
+  condition: "condition",
+  upgrade: "upgrade",
+  origin: "origin",
+  class: "class",
+  trail: "trail",
 };
 
 export function variantOf(kind: HomebrewKind, values: CreatedValues) {
   const chosen = values[VARIANT_KEY];
   if (kind === "item") {
-    return chosen && chosen in BY_VARIANT && !["weapon", "power", "ritual"].includes(chosen)
+    return chosen && (ITEM_VARIANTS as { value: string }[]).some((item) => item.value === chosen)
       ? chosen
       : FIRST_VARIANT.item;
   }
@@ -90,4 +123,16 @@ export const ITEM_VARIANTS: { value: ItemVariant; label: string }[] = [
   { value: "protecao", label: "Proteção" },
   { value: "municao", label: "Munição" },
   { value: "amaldicoado", label: "Amaldiçoado" },
+];
+
+export const UPGRADE_TYPES = [
+  { value: "modificacao", label: "Modificação" },
+  { value: "maldicao", label: "Maldição" },
+];
+
+export const UPGRADE_TARGETS = [
+  { value: "arma", label: "Arma" },
+  { value: "municao", label: "Munição" },
+  { value: "protecao", label: "Proteção" },
+  { value: "acessorio", label: "Acessório" },
 ];

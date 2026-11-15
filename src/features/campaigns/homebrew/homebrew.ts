@@ -2,6 +2,7 @@ import { VARIANT_KEY, type CreatedValues } from "@/features/characters/createdVa
 import { readCritical } from "@/features/characters/sheet";
 import type { HomebrewDraft, HomebrewKind } from "@/types/homebrew";
 import type { CatalogEntry } from "@/types/ordem";
+import { isRuleVariant, ruleDraft, ruleValues } from "./homebrewCharacter";
 
 const ITEM_KINDS = ["geral", "protecao", "municao", "amaldicoado"] as const;
 const WEAPON_TEXT = ["proficiency", "grip", "purpose", "damage", "range", "damageType"] as const;
@@ -26,7 +27,17 @@ const image = (values: CreatedValues) =>
 const copy = (values: CreatedValues, keys: readonly string[]) =>
   Object.fromEntries(keys.map((key) => [key, values[key] ?? ""]));
 
-const HOMEBREW_KINDS: readonly HomebrewKind[] = ["weapon", "item", "power", "ritual"];
+const HOMEBREW_KINDS: readonly HomebrewKind[] = [
+  "weapon",
+  "item",
+  "power",
+  "ritual",
+  "condition",
+  "upgrade",
+  "origin",
+  "class",
+  "trail",
+];
 
 export function homebrewKindOf(catalogKind: string): HomebrewKind | null {
   return HOMEBREW_KINDS.find((kind) => kind === catalogKind) ?? null;
@@ -38,6 +49,9 @@ const isItemKind = (value: string): value is (typeof ITEM_KINDS)[number] =>
 export function homebrewData(values: CreatedValues): HomebrewDraft {
   const variant = values[VARIANT_KEY] ?? "geral";
   const name = (values.name ?? "").trim();
+  if (isRuleVariant(variant)) {
+    return ruleDraft(variant, values);
+  }
   if (variant === "weapon") {
     return {
       kind: "weapon",
@@ -57,7 +71,7 @@ export function homebrewData(values: CreatedValues): HomebrewDraft {
       kind: "power",
       name,
       data: {
-        classId: "todas",
+        classId: values.classId || "todas",
         kind: "poder",
         description: values.description ?? "",
         ...image(values),
@@ -99,6 +113,9 @@ function text(data: unknown, key: string) {
 export function homebrewValues(entry: CatalogEntry): CreatedValues {
   const read = (key: string) => text(entry.data, key);
   const shared = { name: entry.name, imageAssetId: read("imageAssetId") };
+  if (isRuleVariant(entry.kind)) {
+    return { ...shared, [VARIANT_KEY]: entry.kind, ...ruleValues(entry.kind, entry.data) };
+  }
   if (entry.kind === "weapon") {
     const { critical, multiplier } = readCritical(read("critical"));
     return {
@@ -113,7 +130,12 @@ export function homebrewValues(entry: CatalogEntry): CreatedValues {
     };
   }
   if (entry.kind === "power") {
-    return { ...shared, [VARIANT_KEY]: "power", description: read("description") };
+    return {
+      ...shared,
+      [VARIANT_KEY]: "power",
+      description: read("description"),
+      classId: read("classId") || "todas",
+    };
   }
   if (entry.kind === "ritual") {
     return {

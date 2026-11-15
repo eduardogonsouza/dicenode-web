@@ -12,6 +12,7 @@ export function useHomebrewActions(campaignId: string) {
       onSettled: refresh,
     }),
     update: useMutation({
+      scope: { id: `homebrew:${campaignId}` },
       mutationFn: ({ id, draft }: { id: string; draft: Omit<HomebrewDraft, "kind"> }) =>
         updateHomebrew(campaignId, id, draft),
       onSettled: refresh,

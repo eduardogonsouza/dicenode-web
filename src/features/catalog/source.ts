@@ -6,7 +6,17 @@ export const SOURCE_PARAM = "fonte";
 
 export type Source = "tudo" | "homebrew";
 
-const HOMEBREW_ORDER = ["weapon", "item", "power", "ritual"];
+const HOMEBREW_ORDER = [
+  "weapon",
+  "item",
+  "upgrade",
+  "power",
+  "ritual",
+  "condition",
+  "origin",
+  "class",
+  "trail",
+];
 
 export function readSource(params: URLSearchParams): Source {
   return params.get(SOURCE_PARAM) === "homebrew" ? "homebrew" : "tudo";
@@ -38,4 +48,14 @@ export function firstHomebrewKind(entries: readonly CatalogEntry[]): KindSpec {
     entries.some((entry) => entry.kind === name && entry.campaignId !== null),
   );
   return kindOf(withHomebrew ?? "weapon");
+}
+
+export const EDIT_PARAM = "editar";
+
+export type EditMode = "novo" | "1";
+
+export function homebrewPath(path: string, campaignId: string, slug?: string, edit?: EditMode) {
+  const params = new URLSearchParams({ [CAMPAIGN_PARAM]: campaignId, [SOURCE_PARAM]: "homebrew" });
+  if (edit) params.set(EDIT_PARAM, edit);
+  return `/catalogo/${path}${slug ? `/${slug}` : ""}?${params.toString()}`;
 }

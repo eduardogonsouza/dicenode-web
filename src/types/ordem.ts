@@ -53,6 +53,7 @@ export type ClassProgression = "nex" | "stage" | "none";
 export interface ClassDef {
   id: string;
   name: string;
+  source: string;
   tagline: string;
   paragraphs: string[];
   progression: ClassProgression;
@@ -74,6 +75,7 @@ export interface ClassStep {
 export interface TrailDef {
   id: string;
   name: string;
+  source: string;
   classId: string | null;
   description: string;
   abilities: ClassAbility[];

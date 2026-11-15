@@ -2,6 +2,15 @@ import type { ComponentType } from "react";
 import { WEAPON_OPTIONS } from "@/features/catalog/details";
 import { elements } from "@/features/ordem/skills";
 import type { HomebrewKind } from "@/types/homebrew";
+import type { OrdemCatalog } from "@/types/ordem";
+import {
+  ClassFields,
+  classOptions,
+  ConditionFields,
+  OriginFields,
+  TrailFields,
+  UpgradeFields,
+} from "./RuleFields";
 import { Count, Drop, Pick, Typed, Write, type SetValue } from "./HomebrewControls";
 import {
   CATEGORIES,
@@ -17,6 +26,7 @@ import styles from "../../pages.module.scss";
 interface FieldsProps {
   values: Record<string, string>;
   onSet: SetValue;
+  catalog: OrdemCatalog;
 }
 
 const ELEMENTS = elements.map((element) => ({
@@ -100,7 +110,7 @@ function WeaponDetails({ values, onSet }: FieldsProps) {
   );
 }
 
-function PackFields({ values, onSet }: FieldsProps) {
+function PackFields({ values, onSet }: Pick<FieldsProps, "values" | "onSet">) {
   return (
     <div className={styles.homebrewRow}>
       <Pick label="Categoria" field="category" values={values} options={CATEGORIES} onSet={onSet} />
@@ -132,8 +142,19 @@ function ItemEssentials({ values, onSet }: FieldsProps) {
   );
 }
 
-function PowerEssentials({ values, onSet }: FieldsProps) {
-  return <Write label="O que faz" field="description" values={values} onSet={onSet} long />;
+function PowerEssentials({ values, onSet, catalog }: FieldsProps) {
+  return (
+    <>
+      <Drop
+        label="De qual classe"
+        field="classId"
+        values={values}
+        options={[{ value: "todas", label: "Todas as classes" }, ...classOptions(catalog)]}
+        onSet={onSet}
+      />
+      <Write label="O que faz" field="description" values={values} onSet={onSet} long />
+    </>
+  );
 }
 
 function RitualEssentials({ values, onSet }: FieldsProps) {
@@ -163,6 +184,11 @@ const ESSENTIALS: Record<HomebrewKind, ComponentType<FieldsProps>> = {
   item: ItemEssentials,
   power: PowerEssentials,
   ritual: RitualEssentials,
+  condition: ConditionFields,
+  upgrade: UpgradeFields,
+  origin: OriginFields,
+  class: ClassFields,
+  trail: TrailFields,
 };
 
 const DETAILS: Partial<Record<HomebrewKind, ComponentType<FieldsProps>>> = {

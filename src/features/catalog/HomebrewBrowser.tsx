@@ -1,0 +1,128 @@
+import { useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { IndexList } from "@/components/IndexList";
+import { Notice } from "@/components/Notice";
+import { SplitView } from "@/components/SplitView";
+import { HomebrewSheetEditor } from "@/features/campaigns/homebrew/HomebrewSheetEditor";
+import type { Campaign } from "@/types/campaigns";
+import type { HomebrewKind } from "@/types/homebrew";
+import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import { EntryLine } from "./EntryLine";
+import { HomebrewEmpty } from "./HomebrewEmpty";
+import type { KindSpec } from "./kinds";
+import { Reading } from "./Reading";
+import { EDIT_PARAM } from "./source";
+import type { useCatalogHomebrew } from "./useCatalogHomebrew";
+import styles from "./catalog.module.scss";
+
+interface HomebrewBrowserProps {
+  kind: KindSpec;
+  homebrewKind: HomebrewKind;
+  slug: string | undefined;
+  entries: CatalogEntry[];
+  catalog: OrdemCatalog;
+  campaign: Campaign;
+  suffix: string;
+  homebrew: ReturnType<typeof useCatalogHomebrew>;
+}
+
+const byName = (left: CatalogEntry, right: CatalogEntry) =>
+  left.name.localeCompare(right.name, "pt-BR");
+
+export function HomebrewBrowser({
+  kind,
+  homebrewKind,
+  slug,
+  entries,
+  catalog,
+  campaign,
+  suffix,
+  homebrew,
+}: HomebrewBrowserProps) {
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const ofKind = useMemo(
+    () =>
+      entries
+        .filter((entry) => entry.kind === kind.kind && entry.campaignId !== null)
+        .toSorted(byName),
+    [entries, kind],
+  );
+  const bookEntries = useMemo(
+    () =>
+      entries
+        .filter((entry) => entry.kind === kind.kind && entry.campaignId === null)
+        .toSorted(byName),
+    [entries, kind],
+  );
+  const selected = slug ? ofKind.find((entry) => entry.slug === slug) : ofKind[0];
+  const edit = params.get(EDIT_PARAM);
+  const listPath = `/catalogo/${kind.path}${suffix}`;
+  const Icon = kind.icon;
+
+  if (ofKind.length === 0) {
+    return (
+      <HomebrewEmpty
+        kind={homebrewKind}
+        master={homebrew.master}
+        bookEntries={bookEntries}
+        creating={homebrew.creating}
+        onCreate={() => homebrew.create(homebrewKind)}
+        onPick={(book) => homebrew.create(homebrewKind, book)}
+      />
+    );
+  }
+
+  const detail = !selected ? (
+    slug && <Notice>Nada com esse nome no homebrew.</Notice>
+  ) : homebrew.master && edit ? (
+    <HomebrewSheetEditor
+      key={selected.id}
+      campaignId={campaign.id}
+      kind={homebrewKind}
+      entry={selected}
+      fresh={edit === "novo"}
+      bookEntries={bookEntries}
+      onDone={() => void navigate(`/catalogo/${kind.path}/${selected.slug}${suffix}`)}
+      onDiscarded={() => void navigate(listPath, { replace: true })}
+    />
+  ) : (
+    <Reading
+      key={selected.slug}
+      entry={selected}
+      kind={kind}
+      catalog={catalog}
+      entries={entries}
+      campaignName={campaign.name}
+      actions={homebrew.readingActions(selected)}
+    />
+  );
+
+  return (
+    <div className={styles.homebrewFrame}>
+      <SplitView
+        open={Boolean(slug)}
+        back={{ to: listPath, label: kind.label }}
+        list={
+          <IndexList
+            cards
+            label={kind.label}
+            items={ofKind}
+            getKey={(entry) => entry.slug}
+            getName={(entry) => entry.name}
+            getIcon={() => <Icon aria-hidden="true" />}
+            getDetail={(entry) => (
+              <EntryLine
+                line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }}
+                className={styles.catalogResultLine}
+              />
+            )}
+            getHref={(entry) => `/catalogo/${kind.path}/${entry.slug}${suffix}`}
+            selectedKey={selected?.slug ?? null}
+          />
+        }
+        detail={detail}
+      />
+    </div>
+  );
+}
