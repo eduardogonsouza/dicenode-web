@@ -16,6 +16,7 @@ import { readStored, removeStored, writeStored } from "@/lib/storage";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "./api";
+import { isOnlyHere } from "./OnlyHere";
 import { useOrdemCatalog } from "./queries";
 import { WizardAgent } from "./WizardAgent";
 import { WizardAttributes } from "./WizardAttributes";
@@ -87,11 +88,19 @@ function useWizardProgress(presetCampaignId: string | null) {
 
 export function WizardPage() {
   const navigate = useNavigate();
-  const { catalog, isPending, error } = useOrdemCatalog();
   const [search] = useSearchParams();
   const { draft, setDraft, step, setStep, campaignId, setCampaignId, reset } = useWizardProgress(
     search.get("campanha"),
   );
+  const { catalog, isPending, error } = useOrdemCatalog(campaignId || null);
+  const changeCampaign = (next: string) => {
+    setDraft({
+      ...draft,
+      classId: isOnlyHere(catalog.findClass(draft.classId)?.source) ? null : draft.classId,
+      originId: isOnlyHere(catalog.findOrigin(draft.originId)?.source) ? null : draft.originId,
+    });
+    setCampaignId(next);
+  };
   const [creating, setCreating] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
@@ -175,7 +184,7 @@ export function WizardPage() {
             <WizardAgent
               {...stepProps}
               campaignId={campaignId}
-              onCampaign={setCampaignId}
+              onCampaign={changeCampaign}
               onPortrait={(imageAssetId) => setDraft((current) => ({ ...current, imageAssetId }))}
             />
           )}

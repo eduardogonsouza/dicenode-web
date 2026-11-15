@@ -1,3 +1,4 @@
+import { OnlyHere } from "./OnlyHere";
 import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
@@ -92,6 +93,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
               >
                 <span className={styles.wizardOriginName}>
                   {origin.name}
+                  <OnlyHere source={origin.source} />
                   {chosen && <IconCheck aria-hidden="true" />}
                 </span>
                 <span className={styles.wizardOriginSkills}>

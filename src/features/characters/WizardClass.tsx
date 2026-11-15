@@ -1,3 +1,4 @@
+import { OnlyHere } from "./OnlyHere";
 import { Tabs } from "@base-ui/react/tabs";
 import { IconCheck, IconHandFinger } from "@tabler/icons-react";
 import { useState } from "react";
@@ -33,7 +34,9 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
   const firstGains = klass.abilities.filter((ability) => ability.nex === FIRST_NEX);
   return (
     <div className={styles.wizardClassPage}>
-      <h3 className={styles.wizardClassName}>{klass.name}</h3>
+      <h3 className={styles.wizardClassName}>
+        {klass.name} <OnlyHere source={klass.source} />
+      </h3>
       {klass.tagline && <p className={styles.wizardLead}>{klass.tagline}</p>}
       {klass.paragraphs[0] && <p>{klass.paragraphs[0]}</p>}
       <dl className={styles.wizardVitals}>
@@ -117,6 +120,7 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
             >
               <span className={styles.wizardClassTabName}>
                 {klass.name}
+                <OnlyHere source={klass.source} below />
                 {chosen && (
                   <>
                     <IconCheck aria-hidden="true" />
