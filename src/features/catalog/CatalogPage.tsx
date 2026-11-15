@@ -1,5 +1,5 @@
 import { IconAdjustmentsHorizontal, IconPlus, IconX } from "@tabler/icons-react";
-import { useMemo, useRef, useState, type RefObject } from "react";
+import { useMemo, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
@@ -11,8 +11,9 @@ import { SplitView } from "@/components/SplitView";
 import { TextButton } from "@/components/TextButton";
 import { AssetScope } from "@/features/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/features/campaigns/queries";
+import { homebrewKindOf } from "@/features/campaigns/homebrew/homebrew";
+import { KIND_NAME } from "@/features/campaigns/homebrew/newEntry";
 import { useCatalogEntries, useOrdemCatalog } from "@/features/characters/queries";
-import { HomebrewEmpty } from "./HomebrewEmpty";
 import { describeError } from "@/lib/api/describeError";
 import { plural } from "@/lib/plural";
 import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/lib/search";
@@ -21,7 +22,7 @@ import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { CatalogFilters, type FilterGroup } from "./CatalogFilters";
 import { EntryLine } from "./EntryLine";
 import { KindPicker } from "./KindPicker";
-import { NewHomebrewRow } from "./NewHomebrewRow";
+import { HomebrewBrowser } from "./HomebrewBrowser";
 import {
   activeCount,
   facetValues,
@@ -158,21 +159,10 @@ interface CatalogBrowserProps {
   entries: CatalogEntry[];
   catalog: OrdemCatalog;
   campaign: Campaign | null;
-  homebrewOnly: boolean;
   homebrew: ReturnType<typeof useCatalogHomebrew>;
-  createRef: RefObject<HTMLButtonElement | null>;
 }
 
-function CatalogBrowser({
-  kind,
-  slug,
-  entries,
-  catalog,
-  campaign,
-  homebrewOnly,
-  homebrew,
-  createRef,
-}: CatalogBrowserProps) {
+function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: CatalogBrowserProps) {
   const browse = useCatalogBrowse(kind, entries, catalog);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const hasFilters = browse.groups.length > 0 || browse.cost !== null;
@@ -215,12 +205,12 @@ function CatalogBrowser({
             </Button>
           )}
         </div>
-        {homebrew.canCreate && !homebrewOnly && (
+        {homebrew.listKind && (
           <Button
-            ref={createRef}
             tone="outline"
             className={styles.catalogCreate}
-            onClick={homebrew.startAdding}
+            disabled={homebrew.creating}
+            onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
           >
             <IconPlus aria-hidden="true" />
             Criar homebrew
@@ -230,21 +220,7 @@ function CatalogBrowser({
           {countLine}
         </p>
       </div>
-      {homebrew.adding && (
-        <NewHomebrewRow
-          kindLabel={kind.singular}
-          onContinue={homebrew.startNamed}
-          onCancel={(refocus) => {
-            homebrew.stopAdding();
-            if (refocus) createRef.current?.focus();
-          }}
-        />
-      )}
-      {homebrewOnly && browse.ofKind.length === 0 ? (
-        <div className={styles.catalogNothing}>
-          <p>Nenhum homebrew deste tipo ainda.</p>
-        </div>
-      ) : browse.visible.length > 0 ? (
+      {browse.visible.length > 0 ? (
         <IndexList
           label={kind.label}
           items={browse.visible}
@@ -330,14 +306,22 @@ export function CatalogPage() {
   const shown = entries.data && bySource(entries.data, source);
   const homebrewOnly = source === "homebrew";
   const homebrew = useCatalogHomebrew(scope, kind);
-  const createRef = useRef<HTMLButtonElement>(null);
-  const noHomebrew = homebrewOnly && shown?.length === 0;
+  const homebrewKind = homebrewKindOf(kind.kind);
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
-  if (!kindPath && source === "homebrew" && entries.data) {
+  if ((!kindPath || !homebrewKind) && homebrewOnly && entries.data) {
     return <Navigate replace to={`/catalogo/${firstHomebrewKind(entries.data).path}${suffix}`} />;
   }
+
+  const kindPicker = (
+    <KindPicker
+      kind={kind}
+      kinds={homebrewOnly ? homebrewKinds() : kindsFor(Boolean(scope))}
+      entries={shown}
+      suffix={suffix}
+    />
+  );
 
   return (
     <>
@@ -346,46 +330,52 @@ export function CatalogPage() {
         hint={homebrewOnly ? scope?.name : undefined}
         actions={
           homebrewOnly &&
-          homebrew.canCreate && (
+          homebrew.listKind && (
             <Button
-              ref={createRef}
-              onClick={() => (noHomebrew ? homebrew.openKind("weapon") : homebrew.startAdding())}
+              tone="ink"
+              disabled={homebrew.creating}
+              onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
             >
               <IconPlus aria-hidden="true" />
-              Criar homebrew
+              Criar {KIND_NAME[homebrew.listKind]}
             </Button>
           )
         }
       >
-        {!noHomebrew && (
-          <KindPicker
-            kind={kind}
-            kinds={homebrewOnly ? homebrewKinds() : kindsFor(Boolean(scope))}
-            entries={shown}
-            suffix={suffix}
-          />
-        )}
+        {!homebrewOnly && kindPicker}
       </PageHeader>
+      {homebrewOnly && <div className={styles.homebrewTabs}>{kindPicker}</div>}
       {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
           {describeError(entries.error)}
         </Notice>
       )}
-      {noHomebrew && <HomebrewEmpty master={homebrew.canCreate} onCreate={homebrew.openKind} />}
-      {shown && !noHomebrew && (
+      {homebrew.createError && <Notice tone="alert">{homebrew.createError}</Notice>}
+      {shown && (
         <AssetScope campaignId={scope?.id ?? null}>
-          <CatalogBrowser
-            key={kind.kind}
-            kind={kind}
-            slug={slug}
-            entries={shown}
-            catalog={catalog}
-            campaign={scope}
-            homebrewOnly={homebrewOnly}
-            homebrew={homebrew}
-            createRef={createRef}
-          />
+          {homebrewOnly && scope && homebrewKind ? (
+            <HomebrewBrowser
+              kind={kind}
+              homebrewKind={homebrewKind}
+              slug={slug}
+              entries={entries.data ?? []}
+              catalog={catalog}
+              campaign={scope}
+              suffix={suffix}
+              homebrew={homebrew}
+            />
+          ) : (
+            <CatalogBrowser
+              key={kind.kind}
+              kind={kind}
+              slug={slug}
+              entries={shown}
+              catalog={catalog}
+              campaign={scope}
+              homebrew={homebrew}
+            />
+          )}
         </AssetScope>
       )}
       {homebrew.dialogs}

@@ -26,7 +26,6 @@ interface CatalogDrawerProps<T> {
   render: (item: T) => ReactNode;
   filter?: DrawerFilter<T>;
   footer?: ReactNode;
-  missing?: (query: string) => ReactNode;
 }
 
 export function CatalogDrawer<T>({ open, onOpenChange, title, ...body }: CatalogDrawerProps<T>) {
@@ -45,7 +44,6 @@ function DrawerBody<T>({
   render,
   filter,
   footer,
-  missing,
 }: Omit<CatalogDrawerProps<T>, "open" | "onOpenChange" | "title">) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(EVERY);
@@ -72,9 +70,7 @@ function DrawerBody<T>({
       </div>
       <div className={styles.traitsDrawerResults}>
         {shown.length === 0 ? (
-          (query.trim() && missing?.(query.trim())) || (
-            <p className={styles.traitsDrawerHint}>Nada com esse nome aqui.</p>
-          )
+          <p className={styles.traitsDrawerHint}>Nada com esse nome aqui.</p>
         ) : (
           <EntryList label="Opções do catálogo">
             {shown.map((item) => (

@@ -172,6 +172,8 @@ const CONDITION_GROUPS: Record<string, string> = {
   fadiga: "Fadiga",
 };
 
+export const CONDITION_GROUP_OPTIONS = optionsOf(CONDITION_GROUPS);
+
 export const conditionGroupLabel = (group: string) => CONDITION_GROUPS[group] ?? null;
 
 export const upgradeTypeLabel = (type: string) =>

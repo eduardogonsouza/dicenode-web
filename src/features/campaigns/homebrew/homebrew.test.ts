@@ -10,7 +10,8 @@ function entry(kind: string, name: string, data: Record<string, unknown>): Catal
 describe("homebrewKindOf", () => {
   it("maps catalog kinds to homebrew kinds", () => {
     expect(homebrewKindOf("weapon")).toBe("weapon");
-    expect(homebrewKindOf("origin")).toBeNull();
+    expect(homebrewKindOf("origin")).toBe("origin");
+    expect(homebrewKindOf("patente")).toBeNull();
   });
 });
 

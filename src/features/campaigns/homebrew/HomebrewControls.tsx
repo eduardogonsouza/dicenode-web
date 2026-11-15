@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Choice } from "@/components/PaperControls";
 import { Stepper } from "@/components/Stepper";
+import { readWords, writeList } from "./homebrewLists";
 import styles from "../../pages.module.scss";
 
 export type SetValue = (key: string, value: string) => void;
@@ -167,5 +168,48 @@ export function Write({ label, field, values, onSet, long = false, placeholder }
         <input {...shared} onChange={(event) => onSet(field, event.target.value)} />
       )}
     </Field>
+  );
+}
+
+interface PickManyProps {
+  label: string;
+  field: string;
+  values: Record<string, string>;
+  options: readonly { value: string; label: string; detail?: string }[];
+  onSet: SetValue;
+}
+
+export function PickMany({ label, field, values, options, onSet }: PickManyProps) {
+  const chosen = readWords(values[field]);
+  const toggle = (value: string) =>
+    onSet(
+      field,
+      writeList(
+        chosen.includes(value) ? chosen.filter((entry) => entry !== value) : [...chosen, value],
+      ),
+    );
+  return (
+    <div className={styles.homebrewField}>
+      <div className={styles.homebrewPickHead}>
+        <span className={styles.homebrewFieldLabel}>{label}</span>
+        <span className={styles.homebrewPickCount}>
+          {chosen.length === 1 ? "1 escolhida" : `${chosen.length} escolhidas`} · toque para marcar
+        </span>
+      </div>
+      <div className={styles.homebrewPickCards} role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={styles.homebrewPickCard}
+            aria-pressed={chosen.includes(option.value)}
+            onClick={() => toggle(option.value)}
+          >
+            <b>{option.label}</b>
+            {option.detail && <small>{option.detail}</small>}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

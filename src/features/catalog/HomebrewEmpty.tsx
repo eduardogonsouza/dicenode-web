@@ -1,48 +1,63 @@
-import { IconBolt, IconPentagram, IconPlus, IconShield, IconSword } from "@tabler/icons-react";
+import { IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
+import { BookSearch } from "@/features/campaigns/homebrew/BookSearch";
+import { emptyTitle, KIND_NAME, withArticle } from "@/features/campaigns/homebrew/newEntry";
 import type { HomebrewKind } from "@/types/homebrew";
+import type { CatalogEntry } from "@/types/ordem";
 import sheet from "@/components/components.module.scss";
 import styles from "./catalog.module.scss";
 
-const SHORTCUTS = [
-  { kind: "weapon", label: "Arma", icon: IconSword },
-  { kind: "item", label: "Item", icon: IconShield },
-  { kind: "power", label: "Poder", icon: IconBolt },
-  { kind: "ritual", label: "Ritual", icon: IconPentagram },
-] as const;
+const BOOK_RESULTS = 6;
 
 interface HomebrewEmptyProps {
+  kind: HomebrewKind;
   master: boolean;
-  onCreate: (kind: HomebrewKind) => void;
+  bookEntries: readonly CatalogEntry[];
+  creating: boolean;
+  onCreate: () => void;
+  onPick: (entry: CatalogEntry) => void;
 }
 
-export function HomebrewEmpty({ master, onCreate }: HomebrewEmptyProps) {
+export function HomebrewEmpty({
+  kind,
+  master,
+  bookEntries,
+  creating,
+  onCreate,
+  onPick,
+}: HomebrewEmptyProps) {
+  const name = KIND_NAME[kind];
   return (
     <section
       className={`${sheet.sheetPaper} ${styles.catalogHomebrewEmpty}`}
-      aria-label="Nenhum homebrew ainda"
+      aria-label={emptyTitle(kind)}
     >
-      <h2 className={styles.catalogHomebrewEmptyTitle}>Nenhum homebrew ainda</h2>
-      <p className={styles.catalogHomebrewEmptyText}>
-        {master
-          ? "Armas, itens, poderes e rituais que só existem nesta campanha. Os agentes daqui pegam pelas gavetas da ficha."
-          : "Quando o mestre criar, aparece aqui e nas gavetas da sua ficha."}
-      </p>
-      {master && (
+      <h2 className={styles.catalogHomebrewEmptyTitle}>{emptyTitle(kind)}</h2>
+      {master ? (
         <>
-          <Button tone="ink" onClick={() => onCreate("weapon")}>
+          <p className={styles.catalogHomebrewEmptyText}>Deseja criar?</p>
+          <Button tone="ink" disabled={creating} onClick={onCreate}>
             <IconPlus aria-hidden="true" />
-            Criar homebrew
+            {creating ? "Criando…" : `Criar ${name}`}
           </Button>
-          <div className={styles.catalogHomebrewShortcuts}>
-            {SHORTCUTS.map(({ kind, label, icon: Icon }) => (
-              <Button key={kind} tone="outline" onClick={() => onCreate(kind)}>
-                <Icon aria-hidden="true" />
-                {label}
-              </Button>
-            ))}
-          </div>
+          {bookEntries.length > 0 && (
+            <div className={styles.catalogHomebrewEmptyBook}>
+              <p className={styles.catalogHomebrewEmptyText}>
+                ou comece de {withArticle(kind)} do livro
+              </p>
+              <BookSearch
+                label={`Começar de ${withArticle(kind)} do livro`}
+                entries={bookEntries}
+                limit={BOOK_RESULTS}
+                onPick={onPick}
+              />
+            </div>
+          )}
         </>
+      ) : (
+        <p className={styles.catalogHomebrewEmptyText}>
+          Quando o mestre criar, aparece aqui e nas gavetas da sua ficha.
+        </p>
       )}
     </section>
   );

@@ -10,8 +10,10 @@ interface IndexListBase<T> {
   getKey: (item: T) => string;
   getName: (item: T) => string;
   getDetail?: (item: T) => ReactNode;
+  getIcon?: (item: T) => ReactNode;
   selectedKey: string | null;
   paper?: boolean;
+  cards?: boolean;
 }
 
 interface LinkMode<T> extends IndexListBase<T> {
@@ -29,7 +31,7 @@ type IndexListProps<T> = LinkMode<T> | ChoiceMode<T>;
 const SELECTED = '[aria-current="page"], [aria-checked="true"]';
 
 export function IndexList<T>(props: IndexListProps<T>) {
-  const { label, items, getKey, getName, getDetail, selectedKey, paper } = props;
+  const { label, items, getKey, getName, getDetail, getIcon, selectedKey, paper, cards } = props;
   const listRef = useRef<HTMLElement>(null);
   const checkedIndex = items.findIndex((item) => getKey(item) === selectedKey);
 
@@ -39,6 +41,7 @@ export function IndexList<T>(props: IndexListProps<T>) {
 
   const entryContent = (item: T) => (
     <>
+      {getIcon && <span className={styles.indexListEntryIcon}>{getIcon(item)}</span>}
       <span className={styles.indexListEntryName}>{getName(item)}</span>
       {getDetail?.(item)}
     </>
@@ -61,7 +64,12 @@ export function IndexList<T>(props: IndexListProps<T>) {
   };
 
   return (
-    <div className={styles.indexListIndex} data-paper={paper || undefined}>
+    <div
+      className={styles.indexListIndex}
+      data-paper={paper || undefined}
+      data-cards={cards || undefined}
+      data-icons={getIcon ? true : undefined}
+    >
       {props.getHref ? (
         <ul
           ref={(node) => {

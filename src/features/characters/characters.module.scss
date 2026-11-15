@@ -1660,12 +1660,6 @@
   color: var(--color-ink-soft);
 }
 
-.traitsDrawerMissing {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-}
-
 .traitsDrawerCount {
   margin: 0;
   font: 400 13px/1 var(--font-stencil);
@@ -3333,5 +3327,23 @@ button.traitsEntryToggle:focus-visible {
     > label {
       padding: 0 14px;
     }
+  }
+}
+
+.charactersOnlyHere {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 6px;
+  background: var(--color-manila);
+  color: var(--color-ink);
+  font: 700 11px/1.2 var(--font-type);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+
+  &[data-below] {
+    display: block;
+    width: fit-content;
+    margin: 4px 0 0;
   }
 }

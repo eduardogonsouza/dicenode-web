@@ -496,6 +496,7 @@
 .dialogBackdrop {
   position: fixed;
   inset: 0;
+  z-index: 20;
   background: color-mix(in srgb, var(--color-desk-deep) 72%, transparent);
   transition: opacity var(--duration-state) var(--ease-out);
 }
@@ -509,6 +510,7 @@
 
 .dialogPopup {
   position: fixed;
+  z-index: 20;
   top: 50%;
   left: 50%;
   display: grid;
@@ -528,13 +530,8 @@
   }
 }
 
-.dialogBackdrop[data-side] {
-  z-index: 20;
-}
-
 .dialogPopup {
   &[data-side] {
-    z-index: 20;
     inset: 0 0 0 auto;
     display: flex;
     flex-direction: column;
@@ -1277,6 +1274,52 @@ textarea.textFieldInput {
   &[aria-current="page"]:focus-visible,
   &[aria-checked="true"]:focus-visible {
     outline-color: var(--color-paper);
+  }
+}
+
+.indexListIndex[data-icons] .indexListEntry {
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 12px;
+
+  > :not(.indexListEntryIcon) {
+    grid-column: 2;
+  }
+}
+
+.indexListEntryIcon {
+  display: grid;
+  grid-row: 1 / span 3;
+  place-items: center;
+  align-self: start;
+  width: 34px;
+  height: 34px;
+  color: var(--color-paper);
+  background: var(--color-ink);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+[aria-current="page"] > .indexListEntryIcon {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+.indexListIndex[data-cards] {
+  .indexListList {
+    gap: 8px;
+  }
+
+  .indexListEntry {
+    background: var(--color-paper);
+    border-bottom: 0;
+    box-shadow: var(--shadow-card);
+
+    &[aria-current="page"] {
+      background: var(--color-ink);
+    }
   }
 }
 

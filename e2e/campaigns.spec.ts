@@ -188,6 +188,19 @@ function homebrewApi(stored: unknown[]) {
       stored.push(entry);
       return { status: 201, body: entry };
     },
+    [`PATCH /campaigns/${CAMPAIGN_ID}/homebrew/${HOMEBREW_ID}`]: ({ body }: { body: unknown }) => {
+      const index = stored.findIndex((entry) => (entry as { id: string }).id === HOMEBREW_ID);
+      const entry = { ...(stored[index] as object), ...(body as object) };
+      stored[index] = entry;
+      return { status: 200, body: entry };
+    },
+    [`DELETE /campaigns/${CAMPAIGN_ID}/homebrew/${HOMEBREW_ID}`]: () => {
+      stored.splice(
+        stored.findIndex((entry) => (entry as { id: string }).id === HOMEBREW_ID),
+        1,
+      );
+      return { status: 204 };
+    },
     [`GET /characters/${CHARACTER_ID}`]: ok(agent),
     [`GET /catalog?campaignId=${CAMPAIGN_ID}`]: () => ({
       status: 200,
@@ -195,44 +208,6 @@ function homebrewApi(stored: unknown[]) {
     }),
   };
 }
-
-test("the master starts a weapon from a new row in the catalog", async ({ page }) => {
-  await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/catalogo/armas?campanha=${CAMPAIGN_ID}`);
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await page.getByLabel("Nome do novo homebrew").press("Escape");
-  await expect(page.getByLabel("Nome do novo homebrew")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await page.getByLabel("Nome do novo homebrew").press("Enter");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await page.getByLabel("Nome do novo homebrew").fill("Lança de osso");
-  await page.getByLabel("Nome do novo homebrew").press("Enter");
-  const panel = page.getByRole("dialog", { name: "Novo homebrew" });
-  await expect(panel.getByLabel("Nome", { exact: true })).toHaveValue("Lança de osso");
-  await panel.getByRole("button", { name: "Criar" }).click();
-  await expect(
-    page.getByRole("main").getByRole("article", { name: "Lança de osso" }),
-  ).toContainText("HB · O Segredo na Ilha");
-});
-
-test("the master copies a book weapon and adjusts it", async ({ page }) => {
-  const calls = await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/catalogo/armas/faca?campanha=${CAMPAIGN_ID}`);
-  await page.getByRole("button", { name: "Copiar e ajustar" }).click();
-  const panel = page.getByRole("dialog", { name: "Novo homebrew" });
-  await expect(panel.getByLabel("Dano", { exact: true })).toHaveValue("1d4");
-  await panel.getByLabel("Nome", { exact: true }).fill("Faca de osso");
-  await panel.getByRole("button", { name: "Criar" }).click();
-
-  await expect(page.getByRole("main").getByRole("article", { name: "Faca de osso" })).toBeVisible();
-  const created = calls.find((call) => call.path === `POST /campaigns/${CAMPAIGN_ID}/homebrew`);
-  expect(created?.body).toMatchObject({ kind: "weapon", data: { damage: "1d4" } });
-});
 
 test("a player sees no homebrew tools in the catalog", async ({ page }) => {
   await mockApi(page, {
@@ -247,37 +222,6 @@ test("a player sees no homebrew tools in the catalog", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Criar homebrew" })).toHaveCount(0);
   await page.goto(`/catalogo/armas/${HOMEBREW_ID}?campanha=${CAMPAIGN_ID}`);
   await expect(page.getByRole("button", { name: "Apagar" })).toHaveCount(0);
-});
-
-test("the master creates a missing weapon from the sheet drawer", async ({ page }) => {
-  await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/fichas/${CHARACTER_ID}`);
-  await page.getByRole("button", { name: "Arma do catálogo" }).click();
-  const weapons = page.getByRole("dialog", { name: "Arma do catálogo" });
-  await weapons.getByLabel("Procurar no catálogo").fill("arpão");
-  await weapons.getByRole("button", { name: "Criar 'arpão' como arma desta campanha" }).click();
-  const panel = page.getByRole("dialog", { name: "Novo homebrew" });
-  await expect(panel.getByLabel("Nome", { exact: true })).toHaveValue("arpão");
-  await panel.getByRole("button", { name: "Criar" }).click();
-
-  await expect(panel).toHaveCount(0);
-  await expect(weapons.getByRole("article", { name: "arpão" })).toContainText("Arma da campanha");
-});
-
-test("a player's sheet drawer offers no homebrew", async ({ page }) => {
-  await mockApi(page, {
-    ...homebrewApi([]),
-    "GET /campaigns": ok({ campaigns: [{ ...campaign, role: "player" }] }),
-  });
-
-  await page.goto(`/fichas/${CHARACTER_ID}`);
-  await page.getByRole("button", { name: "Arma do catálogo" }).click();
-  const weapons = page.getByRole("dialog", { name: "Arma do catálogo" });
-  await weapons.getByLabel("Procurar no catálogo").fill("arpão");
-
-  await expect(weapons.getByText("Nada com esse nome aqui.")).toBeVisible();
-  await expect(weapons.getByRole("button", { name: /Criar 'arpão'/ })).toHaveCount(0);
 });
 
 const collectionApi = {
@@ -443,42 +387,13 @@ test("a player's campaign menu has no bestiary", async ({ page }) => {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test("a double click on Criar saves the homebrew once", async ({ page }) => {
-  const stored: unknown[] = [];
-  const base = homebrewApi(stored);
-  const create = base[`POST /campaigns/${CAMPAIGN_ID}/homebrew`];
-  const calls = await mockApi(page, {
-    ...base,
-    [`POST /campaigns/${CAMPAIGN_ID}/homebrew`]: async (request: { body: unknown }) => {
-      await wait(400);
-      return create(request);
-    },
-  });
-
-  await page.goto(`/catalogo/armas?campanha=${CAMPAIGN_ID}`);
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await page.getByLabel("Nome do novo homebrew").fill("Lança de osso");
-  await page.getByLabel("Nome do novo homebrew").press("Enter");
-  await page
-    .getByRole("dialog", { name: "Novo homebrew" })
-    .getByRole("button", { name: "Criar" })
-    .dblclick();
-
-  await expect(
-    page.getByRole("main").getByRole("article", { name: "Lança de osso" }),
-  ).toBeVisible();
-  expect(
-    calls.filter((call) => call.path === `POST /campaigns/${CAMPAIGN_ID}/homebrew`),
-  ).toHaveLength(1);
-});
-
 test("switching homebrew kinds keeps the campaign and the source but not the search", async ({
   page,
 }) => {
   await mockApi(page, homebrewApi([lanca]));
 
-  await page.goto(`/catalogo/armas?campanha=${CAMPAIGN_ID}&fonte=homebrew&q=faca`);
-  await page.getByRole("link", { name: /^Poderes/ }).click();
+  await page.goto(`/catalogo/poderes?campanha=${CAMPAIGN_ID}&fonte=homebrew&q=faca`);
+  await page.getByRole("link", { name: /^Armas/ }).click();
 
   await expect(page).toHaveURL(new RegExp(`campanha=${CAMPAIGN_ID}`));
   await expect(page).toHaveURL(/fonte=homebrew/);
@@ -505,15 +420,6 @@ test("the campaign bestiary signs portraits through the campaign", async ({ page
     .toBe(true);
 });
 
-test("the homebrew shortcut says when the campaign has none yet", async ({ page }) => {
-  await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/catalogo?campanha=${CAMPAIGN_ID}&fonte=homebrew`);
-
-  await expect(page.getByText("Nenhum homebrew ainda")).toBeVisible();
-  await expect(page.getByText("Nada com essa busca.")).toHaveCount(0);
-});
-
 test("a campaign list that arrives late does not rebuild the sheet", async ({ page }) => {
   const base = homebrewApi([]);
   const listCampaigns = base["GET /campaigns"];
@@ -532,16 +438,6 @@ test("a campaign list that arrives late does not rebuild the sheet", async ({ pa
   await wait(2000);
 
   expect(await before?.evaluate((node) => node.isConnected)).toBe(true);
-});
-
-test("escape on the new homebrew row gives focus back to Criar homebrew", async ({ page }) => {
-  await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/catalogo/armas?campanha=${CAMPAIGN_ID}`);
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await page.getByLabel("Nome do novo homebrew").press("Escape");
-
-  await expect(page.getByRole("button", { name: "Criar homebrew" })).toBeFocused();
 });
 
 test("a campaign link waits for the campaign list instead of showing everything", async ({
@@ -565,28 +461,6 @@ test("a campaign link waits for the campaign list instead of showing everything"
   await expect(page.getByText("Você ainda não tem agente nesta campanha")).toHaveCount(0);
 });
 
-test("the edit panel keeps its title while it closes", async ({ page }) => {
-  await mockApi(page, homebrewApi([lanca]));
-
-  await page.goto(`/catalogo/armas/${HOMEBREW_ID}?campanha=${CAMPAIGN_ID}`);
-  await page.getByRole("button", { name: "Editar" }).click();
-  const panel = page.getByRole("dialog", { name: "Editar Lança de osso" });
-  await expect(panel).toBeVisible();
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    (window as unknown as { titles: string[] }).titles = seen;
-    new MutationObserver(() => {
-      const title = document.querySelector("[role=dialog] h2");
-      if (title?.textContent) seen.push(title.textContent);
-    }).observe(document.body, { subtree: true, childList: true, characterData: true });
-  });
-  await panel.getByRole("button", { name: "Cancelar" }).click();
-  await expect(panel).toHaveCount(0);
-
-  const titles = await page.evaluate(() => (window as unknown as { titles: string[] }).titles);
-  expect(titles).not.toContain("Novo homebrew");
-});
-
 test("searching the tables tab hides campaigns with no match", async ({ page }) => {
   await mockApi(page, {
     ...folderApi,
@@ -602,32 +476,6 @@ test("searching the tables tab hides campaigns with no match", async ({ page }) 
   await expect(page.getByText("Nenhuma ficha com esse nome.")).toBeVisible();
 });
 
-test("the homebrew page shows only homebrew kinds and creates from the title", async ({ page }) => {
-  await mockApi(page, homebrewApi([lanca]));
-
-  await page.goto(`/catalogo?campanha=${CAMPAIGN_ID}&fonte=homebrew`);
-
-  await expect(page.getByRole("heading", { name: "Homebrew", level: 1 })).toBeVisible();
-  const kinds = page.getByRole("navigation", { name: "Partes do catálogo" });
-  await expect(kinds.getByRole("link")).toHaveCount(4);
-  await expect(kinds.getByRole("link", { name: /Origens/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Livro" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Faca/ })).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Criar homebrew" }).click();
-  await expect(page.getByLabel("Nome do novo homebrew")).toBeFocused();
-});
-
-test("an empty homebrew page offers a shortcut per kind", async ({ page }) => {
-  await mockApi(page, homebrewApi([]));
-
-  await page.goto(`/catalogo?campanha=${CAMPAIGN_ID}&fonte=homebrew`);
-  await page.getByRole("button", { name: "Ritual", exact: true }).click();
-
-  const panel = page.getByRole("dialog", { name: "Novo homebrew" });
-  await expect(panel.getByRole("button", { name: "Ritual", pressed: true })).toBeVisible();
-});
-
 test("the catalog no longer offers Livro or Homebrew filters", async ({ page }) => {
   await mockApi(page, homebrewApi([lanca]));
 
@@ -637,24 +485,352 @@ test("the catalog no longer offers Livro or Homebrew filters", async ({ page }) 
   await expect(page.getByRole("navigation", { name: "Mostrar" })).toHaveCount(0);
 });
 
-test("the homebrew panel shows the sheet card as it is filled", async ({ page }) => {
+const faroleiro = {
+  id: "cdcdcdcd-0000-4000-8000-000000000001",
+  kind: "class",
+  slug: "cdcdcdcd-0000-4000-8000-000000000001",
+  name: "Faroleiro",
+  source: "campanha",
+  ownerId: profile.id,
+  campaignId: CAMPAIGN_ID,
+  data: {
+    tagline: "Guarda a luz.",
+    paragraphs: [],
+    progression: "nex",
+    pv: { base: 16, perNex: 4, attribute: "vig", attributeInGain: true },
+    pe: { base: 2, perNex: 2, attribute: "pre", attributeInGain: true },
+    san: { base: 12, perNex: 3, attribute: null, attributeInGain: false },
+    skills: { trained: [], choices: [], freeBase: 1, freeUsesIntellect: true },
+    proficiencies: ["armas_simples"],
+    abilities: [{ name: "Golpe do farol", description: "Luz que fere." }],
+    nexTable: [{ nex_percentual: 5, habilidades: ["Golpe do farol"] }],
+  },
+};
+
+test("a player creating an agent sees the campaign's class as only at this table", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    ...homebrewApi([faroleiro]),
+    "GET /campaigns": ok({ campaigns: [{ ...campaign, role: "player" }] }),
+  });
+
+  await page.goto(`/fichas/nova?campanha=${CAMPAIGN_ID}`);
+  await page.getByRole("button", { name: /Acadêmico/ }).click();
+  await page.getByRole("button", { name: "Escolher Acadêmico" }).click();
+
+  await expect(page.getByText("Faroleiro").first()).toBeVisible();
+  await expect(page.getByText("Só nesta mesa").first()).toBeVisible();
+});
+
+test("a class an agent uses cannot be deleted", async ({ page }) => {
+  await mockApi(page, {
+    ...homebrewApi([faroleiro]),
+    [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({
+      characters: [
+        { ...agent, data: { ...agent.data, klass: { id: faroleiro.slug, label: "Faroleiro" } } },
+      ],
+    }),
+  });
+
+  await page.goto(`/catalogo/classes/${faroleiro.slug}?campanha=${CAMPAIGN_ID}`);
+  await page.getByRole("button", { name: "Apagar" }).click();
+
+  const warning = page.getByRole("dialog", { name: "Faroleiro está em uso" });
+  await expect(warning).toContainText("Marina Reis");
+  await expect(warning.getByRole("button", { name: "Apagar" })).toHaveCount(0);
+});
+
+const homebrewPage = (path: string) => `/catalogo/${path}?campanha=${CAMPAIGN_ID}&fonte=homebrew`;
+const homebrewCalls = (calls: { path: string }[], method: string) =>
+  calls.filter((call) => call.path.startsWith(`${method} /campaigns/${CAMPAIGN_ID}/homebrew`)) as {
+    path: string;
+    body: unknown;
+  }[];
+
+test("Criar arma creates the weapon at once and opens its sheet to edit", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("armas"));
+  await page.getByRole("button", { name: "Criar arma" }).first().click();
+
+  await expect(page).toHaveURL(/editar=novo/);
+  expect(homebrewCalls(calls, "POST")[0]?.body).toMatchObject({
+    kind: "weapon",
+    name: "Nova arma",
+  });
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByLabel("Nome", { exact: true }).fill("Lança de osso");
+  await sheet.getByRole("button", { name: "Usar 1d10" }).click();
+  await expect(sheet.getByLabel("Dano", { exact: true })).toHaveValue("1d10");
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page).not.toHaveURL(/editar/);
+  await expect(
+    page.getByRole("main").getByRole("article", { name: "Lança de osso" }),
+  ).toContainText("HB · O Segredo na Ilha");
+  expect(homebrewCalls(calls, "PATCH").at(-1)?.body).toMatchObject({
+    name: "Lança de osso",
+    data: { damage: "1d10" },
+  });
+});
+
+test("the homebrew page keeps all nine kinds and asks to create on an empty one", async ({
+  page,
+}) => {
+  const calls = await mockApi(page, homebrewApi([lanca]));
+
+  await page.goto(homebrewPage("poderes"));
+
+  const kinds = page.getByRole("navigation", { name: "Partes do catálogo" });
+  await expect(kinds.getByRole("link")).toHaveCount(9);
+  await expect(kinds.getByRole("link", { name: /Patentes/ })).toHaveCount(0);
+  const empty = page.getByRole("region", { name: "Nenhum poder nesta campanha" });
+  await expect(empty).toContainText("Deseja criar?");
+  await empty.getByLabel("Começar de um poder do livro").fill("artista");
+  await empty.getByRole("button", { name: "Artista Marcial" }).click();
+
+  await expect(page).toHaveURL(/editar=novo/);
+  expect(homebrewCalls(calls, "POST")[0]?.body).toMatchObject({
+    kind: "power",
+    name: "Artista Marcial",
+  });
+});
+
+test("a player sees an empty kind without create buttons", async ({ page }) => {
+  await mockApi(page, {
+    ...homebrewApi([]),
+    "GET /campaigns": ok({ campaigns: [{ ...campaign, role: "player" }] }),
+  });
+
+  await page.goto(homebrewPage("poderes"));
+
+  await expect(page.getByText("Quando o mestre criar")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Criar/ })).toHaveCount(0);
+});
+
+test("a player with the edit address still reads the homebrew", async ({ page }) => {
+  await mockApi(page, {
+    ...homebrewApi([lanca]),
+    "GET /campaigns": ok({ campaigns: [{ ...campaign, role: "player" }] }),
+  });
+
+  await page.goto(`/catalogo/armas/${HOMEBREW_ID}?campanha=${CAMPAIGN_ID}&fonte=homebrew&editar=1`);
+
+  await expect(
+    page.getByRole("main").getByRole("article", { name: "Lança de osso" }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: /^Editar/ })).toHaveCount(0);
+});
+
+test("Excluir deletes the new entry and saves nothing after", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("armas"));
+  await page.getByRole("button", { name: "Criar arma" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByLabel("Nome", { exact: true }).fill("Rascunho");
+  await sheet.getByRole("button", { name: "Excluir" }).click();
+
+  await expect(page.getByRole("region", { name: "Nenhuma arma nesta campanha" })).toBeVisible();
+  await wait(1000);
+  expect(homebrewCalls(calls, "DELETE")).toHaveLength(1);
+  expect(homebrewCalls(calls, "PATCH")).toHaveLength(0);
+});
+
+test("an empty name is never saved", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("armas"));
+  await page.getByRole("button", { name: "Criar arma" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByLabel("Nome", { exact: true }).fill("");
+
+  await expect(sheet.getByText("Dê um nome para salvar")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  await wait(1000);
+  expect(homebrewCalls(calls, "PATCH")).toHaveLength(0);
+});
+
+test("a double click on Criar arma creates one weapon", async ({ page }) => {
+  const stored: unknown[] = [];
+  const base = homebrewApi(stored);
+  const create = base[`POST /campaigns/${CAMPAIGN_ID}/homebrew`];
+  const calls = await mockApi(page, {
+    ...base,
+    [`POST /campaigns/${CAMPAIGN_ID}/homebrew`]: async (request: { body: unknown }) => {
+      await wait(400);
+      return create(request);
+    },
+  });
+
+  await page.goto(homebrewPage("armas"));
+  await page
+    .getByRole("region", { name: "Nenhuma arma nesta campanha" })
+    .getByRole("button", { name: "Criar arma" })
+    .dblclick();
+
+  await expect(page.getByRole("region", { name: "Editar Nova arma" })).toBeVisible();
+  expect(homebrewCalls(calls, "POST")).toHaveLength(1);
+});
+
+test("Copiar e ajustar in the catalog opens the homebrew sheet", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(`/catalogo/armas/faca?campanha=${CAMPAIGN_ID}`);
+  await page.getByRole("button", { name: "Copiar e ajustar" }).click();
+
+  await expect(page).toHaveURL(/fonte=homebrew/);
+  await expect(page).toHaveURL(/editar=novo/);
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await expect(sheet.getByLabel("Dano", { exact: true })).toHaveValue("1d4");
+  expect(homebrewCalls(calls, "POST")[0]?.body).toMatchObject({
+    kind: "weapon",
+    data: { damage: "1d4" },
+  });
+});
+
+test("Editar opens the same sheet without Excluir", async ({ page }) => {
+  await mockApi(page, homebrewApi([lanca]));
+
+  await page.goto(`/catalogo/armas/${HOMEBREW_ID}?campanha=${CAMPAIGN_ID}`);
+  await page.getByRole("button", { name: "Editar" }).click();
+
+  await expect(page).toHaveURL(/editar=1/);
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await expect(sheet.getByLabel("Nome", { exact: true })).toHaveValue("Lança de osso");
+  await expect(sheet.getByRole("button", { name: "Excluir" })).toHaveCount(0);
+});
+
+test("the master creates a condition from the homebrew page", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("condicoes"));
+  await page.getByRole("button", { name: "Criar condição" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByLabel("Nome", { exact: true }).fill("Ensopado");
+  await sheet.getByRole("button", { name: "Fadiga" }).click();
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page.getByRole("main").getByRole("article", { name: "Ensopado" })).toBeVisible();
+  expect(homebrewCalls(calls, "PATCH").at(-1)?.body).toMatchObject({
+    name: "Ensopado",
+    data: { group: "fadiga" },
+  });
+});
+
+test("the master copies a book class and keeps its NEX table", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(`/catalogo/classes/combatente?campanha=${CAMPAIGN_ID}`);
+  await page.getByRole("button", { name: "Copiar e ajustar" }).click();
+
+  await expect(page.getByRole("region", { name: "Editar Combatente" })).toBeVisible();
+  const body = homebrewCalls(calls, "POST")[0]?.body as {
+    kind: string;
+    data: { nexTable: unknown[] };
+  };
+  expect(body.kind).toBe("class");
+  expect(body.data.nexTable.length).toBeGreaterThan(3);
+});
+
+test("the master builds a class from scratch with its own NEX table", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("classes"));
+  await page.getByRole("button", { name: "Criar classe" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByLabel("Nome", { exact: true }).fill("Faroleiro");
+  await expect(sheet.getByRole("button", { name: /^5%/ })).toHaveAttribute("aria-expanded", "true");
+  await sheet.getByRole("button", { name: "Escrever uma nova" }).click();
+  await sheet.getByLabel("Nome de Nova habilidade").fill("Golpe do farol");
+  await sheet.getByRole("button", { name: /^15%/ }).click();
+  await sheet.getByRole("button", { name: "Vaga de poder" }).click();
+  await sheet.getByRole("button", { name: /^20%/ }).click();
+  await sheet.getByRole("button", { name: "Golpe do farol", exact: true }).click();
+  await sheet.getByRole("button", { name: "Mover Golpe do farol para depois" }).click();
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page.getByRole("main").getByRole("article", { name: "Faroleiro" })).toBeVisible();
+  expect(homebrewCalls(calls, "PATCH").at(-1)?.body).toMatchObject({
+    data: {
+      pd: { base: 6, perNex: 3, attribute: "pre" },
+      abilities: [{ name: "Golpe do farol" }],
+      nexTable: expect.arrayContaining([
+        { nex_percentual: 5, habilidades: ["Golpe do farol"] },
+        { nex_percentual: 15, habilidades: ["Poder de faroleiro"] },
+        { nex_percentual: 20, habilidades: [] },
+        { nex_percentual: 25, habilidades: ["Golpe do farol"] },
+      ]),
+    },
+  });
+});
+
+test("rituals no longer offer the Real element", async ({ page }) => {
   await mockApi(page, homebrewApi([]));
 
-  await page.goto(`/catalogo?campanha=${CAMPAIGN_ID}&fonte=homebrew`);
-  await page.getByRole("button", { name: "Arma", exact: true }).click();
-  const panel = page.getByRole("dialog", { name: "Novo homebrew" });
-  await panel.getByLabel("Nome", { exact: true }).fill("Arpão do farol");
-  await panel.getByRole("button", { name: "Usar 1d10" }).click();
-  await expect(panel.getByLabel("Dano", { exact: true })).toHaveValue("1d10");
-  await panel.getByLabel("Dano", { exact: true }).fill("3d6+2");
-  await panel.getByLabel("Multiplicador", { exact: true }).fill("5");
-  await panel.getByLabel("Tipo de dano").selectOption("fogo");
-  await expect(panel.getByRole("button", { name: "Pôr imagem" })).toBeVisible();
+  await page.goto(homebrewPage("rituais"));
+  await page.getByRole("button", { name: "Criar ritual" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
 
-  const card = panel
-    .getByRole("region", { name: "Como fica na ficha" })
-    .getByRole("article", { name: "Arpão do farol" });
-  await expect(card).toContainText("3d6+2");
-  await expect(card).toContainText("x5");
-  await expect(card).toContainText("fogo");
+  await expect(
+    sheet.getByRole("group", { name: "Elemento" }).getByRole("button", { name: "Medo" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Real" })).toHaveCount(0);
+});
+
+test("the master brings a book ability into a class", async ({ page }) => {
+  await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("classes"));
+  await page.getByRole("button", { name: "Criar classe" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByRole("button", { name: "Trazer de outra classe" }).click();
+  const bring = page.getByRole("dialog", { name: "Trazer uma habilidade" });
+  await bring.getByLabel("Procurar habilidade").fill("ataque especial");
+  await bring
+    .getByRole("button", { name: /Ataque Especial/ })
+    .first()
+    .click();
+  await bring.getByRole("button", { name: "Trazer para Nova classe" }).click();
+
+  await expect(sheet.getByRole("button", { name: "Tirar Ataque Especial do 5%" })).toBeVisible();
+  await sheet.getByRole("button", { name: /^10%/ }).click();
+  await sheet.getByRole("button", { name: "Trazer de outra classe" }).click();
+  await bring.getByLabel("Procurar habilidade").fill("ataque especial");
+  await expect(bring.getByText("Já está no banco.")).toBeVisible();
+});
+
+test("a trail places one ability per NEX", async ({ page }) => {
+  const calls = await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("trilhas"));
+  await page.getByRole("button", { name: "Criar trilha" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  await sheet.getByRole("button", { name: /^40%/ }).click();
+  await sheet.getByRole("button", { name: "Escrever uma nova" }).click();
+  await sheet.getByLabel("Nome de Nova habilidade").fill("Eco");
+  await expect(sheet.getByRole("button", { name: "Escrever uma nova" })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Salvar" }).click();
+
+  await expect(page).not.toHaveURL(/editar/);
+  expect(homebrewCalls(calls, "PATCH").at(-1)?.body).toMatchObject({
+    data: { abilities: [{ name: "Eco", nex: 40 }] },
+  });
+});
+
+test("the class switch shows PD in place of PE and SAN", async ({ page }) => {
+  await mockApi(page, homebrewApi([]));
+
+  await page.goto(homebrewPage("classes"));
+  await page.getByRole("button", { name: "Criar classe" }).first().click();
+  const sheet = page.getByRole("region", { name: /^Editar / });
+  const vitals = sheet.getByRole("group", { name: "Vida" });
+  await expect(vitals.getByText("SAN", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "PD (Determinação)" }).click();
+
+  await expect(vitals.getByText("PD", { exact: true })).toBeVisible();
+  await expect(vitals.getByText("SAN", { exact: true })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Luta FOR" }).click();
+  await expect(sheet.getByText("1 escolhida · toque para marcar")).toHaveCount(2);
 });
