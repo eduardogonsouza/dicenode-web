@@ -5,7 +5,7 @@ const port = 4175;
 export const FAKE_API = "http://api.dicenode.test";
 
 export default defineConfig({
-  testDir: "e2e",
+  testDir: "src/tests/e2e",
   testIgnore: "performance.spec.ts",
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

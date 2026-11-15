@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
-import { FAKE_API } from "../playwright.config";
+import { FAKE_API } from "../../../playwright.config";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";

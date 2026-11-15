@@ -19,7 +19,7 @@ export default defineConfig([
     settings: { "jsx-a11y": { components: { NumberField: "input", Select: "select" } } },
   },
   {
-    files: ["*.{js,ts}", "e2e/**/*.ts"],
+    files: ["*.{js,ts}", "src/tests/e2e/**/*.ts"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: { globals: globals.node },
   },

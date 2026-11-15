@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { AxeResults } from "axe-core";
 import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
-import { FAKE_API } from "../playwright.config";
+import { FAKE_API } from "../../../playwright.config";
 import { creatures, ids, objectItems, signedAssets, tokenItems } from "./fixtures/archive";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
