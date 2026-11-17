@@ -104,6 +104,7 @@ const api = {
   "GET /characters": ok({ characters: [character] }),
   [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({ characters: [character] }),
   [`GET /characters/${CHARACTER_ID}`]: ok(character),
+  [`GET /characters/${CHARACTER_ID}/rolls`]: ok({ rolls: [] }),
   "GET /catalog": ok(catalog),
   [`GET /catalog?campaignId=${CAMPAIGN_ID}`]: ok(catalog),
   [`GET /invites/${INVITE}`]: ok({

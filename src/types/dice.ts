@@ -1,3 +1,6 @@
+import type { z } from "zod";
+import type { rollRecordSchema } from "@/utils/dice/schema";
+
 export type DieType = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
 
 export type RollMode = "keep-highest" | "keep-lowest" | "sum";
@@ -27,3 +30,5 @@ export interface DiceExpression {
   sides: number;
   modifier: number;
 }
+
+export type RollRecord = z.output<typeof rollRecordSchema>;

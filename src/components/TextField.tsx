@@ -13,6 +13,7 @@ interface TextFieldProps {
   minLength?: number;
   defaultValue?: string;
   hint?: string;
+  placeholder?: string;
   rows?: number;
 }
 

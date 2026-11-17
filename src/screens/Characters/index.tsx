@@ -1,7 +1,8 @@
-import { IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
+import { CreateAgentButton } from "@/components/characters/CreateAgentButton";
+import { ImportCrisDialog } from "@/components/characters/ImportCrisDialog";
 import { BrowseFilters } from "@/components/browse/BrowseFilters";
 import { BrowseTools } from "@/components/browse/BrowseTools";
 import { FilterPopover } from "@/components/browse/FilterPopover";
@@ -14,7 +15,6 @@ import { SearchField } from "@/components/SearchField";
 import { useCampaignScope, useCampaigns, useScopePending } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useBrowseView } from "@/hooks/useBrowseView";
-import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
 import { searchBy } from "@/utils/search";
 import { useSession } from "@/utils/session/store";
@@ -27,6 +27,7 @@ import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "./components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 import browse from "@/styles/browse.module.scss";
+import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/characters.module.scss";
 
 interface AgentListProps {
@@ -35,9 +36,10 @@ interface AgentListProps {
   scope: Campaign | null;
   view: BrowseView;
   campaignNameOf: (record: CharacterRecord) => string | undefined;
+  onImport: () => void;
 }
 
-function AgentList({ records, total, scope, view, campaignNameOf }: AgentListProps) {
+function AgentList({ records, total, scope, view, campaignNameOf, onImport }: AgentListProps) {
   if (scope && total === 0) {
     return scope.role === "player" ? (
       <CampaignAgentEmpty campaign={scope} />
@@ -50,9 +52,14 @@ function AgentList({ records, total, scope, view, campaignNameOf }: AgentListPro
       <EmptyState
         title="Nenhum agente ainda"
         actions={
-          <Link to="/fichas/nova" className={buttonClass("ink")}>
-            Criar o primeiro agente
-          </Link>
+          <div className={sheet.sheetInlineActions}>
+            <Link to="/fichas/nova" className={buttonClass("ink")}>
+              Criar o primeiro agente
+            </Link>
+            <Button tone="outline" onClick={onImport}>
+              Importar do C.R.I.S.
+            </Button>
+          </div>
         }
       >
         O assistente monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
@@ -73,6 +80,7 @@ export function CharactersPage() {
   const scopePending = useScopePending();
   const myId = useSession()?.profile.id ?? "";
   const [query, setQuery] = useState("");
+  const [importing, setImporting] = useState(false);
   const [view, setView] = useBrowseView("agents", "list");
   const list = campaigns.data ?? [];
   const { mine, tables } = splitAgents(characters.data ?? [], list, myId, scope);
@@ -100,13 +108,11 @@ export function CharactersPage() {
         title="Agentes"
         actions={
           !emptyOffersCreate && (
-            <Link
-              to={withCampaign("/fichas/nova", scope?.id ?? null)}
-              className={buttonClass("ink")}
-            >
-              <IconPlus aria-hidden="true" />
-              {scope ? "Criar agente para a campanha" : "Criar agente"}
-            </Link>
+            <CreateAgentButton
+              campaignId={scope?.id ?? null}
+              label={scope ? "Criar agente para a campanha" : "Criar agente"}
+              onImport={() => setImporting(true)}
+            />
           )
         }
       >
@@ -158,9 +164,15 @@ export function CharactersPage() {
             scope={scope}
             view={view}
             campaignNameOf={campaignNameOf}
+            onImport={() => setImporting(true)}
           />
         )}
       </div>
+      <ImportCrisDialog
+        open={importing}
+        onOpenChange={setImporting}
+        campaignId={scope?.id ?? null}
+      />
     </>
   );
 }

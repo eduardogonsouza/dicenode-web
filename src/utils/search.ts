@@ -7,6 +7,10 @@ export interface Piece {
 
 const collator = new Intl.Collator("pt-BR", { usage: "search", sensitivity: "base" });
 
+export function sameText(left: string, right: string): boolean {
+  return collator.compare(left.trim(), right.trim()) === 0;
+}
+
 export function searchTerms(query: string): string[] {
   return query.trim().split(/\s+/).filter(Boolean);
 }

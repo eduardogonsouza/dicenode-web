@@ -206,21 +206,30 @@ export function skillBonus(data: CharacterData, skill: SkillSpec): number {
   return entry ? entry.trained + entry.other : 0;
 }
 
+function d20Test(dice: number, modifier: number, label: string): RollRequest {
+  return {
+    sides: 20,
+    count: dice > 0 ? dice : 2,
+    modifier,
+    mode: dice > 0 ? "keep-highest" : "keep-lowest",
+    label,
+  };
+}
+
+export function attributeTest(data: CharacterData, key: AttributeKey): RollRequest {
+  const label = attributes.find((entry) => entry.key === key)?.label ?? key;
+  return d20Test(data.attributes[key], 0, label);
+}
+
 export function skillTest(
   data: CharacterData,
   skill: SkillSpec,
   attribute: AttributeKey = skillAttribute(data, skill),
 ): RollRequest {
-  const dice = data.attributes[attribute];
   const borrowed = attribute !== attributeOf(skill);
   const short = attributes.find((entry) => entry.key === attribute)?.short ?? attribute;
-  return {
-    sides: 20,
-    count: dice > 0 ? dice : 2,
-    modifier: skillBonus(data, skill),
-    mode: dice > 0 ? "keep-highest" : "keep-lowest",
-    label: borrowed ? `${skill.label} com ${short}` : skill.label,
-  };
+  const label = borrowed ? `${skill.label} com ${short}` : skill.label;
+  return d20Test(data.attributes[attribute], skillBonus(data, skill), label);
 }
 
 export const ATTACK_SKILLS = ["luta", "pontaria"] as const;

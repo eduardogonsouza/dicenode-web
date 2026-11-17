@@ -1,4 +1,12 @@
-import { IconBook, IconLock, IconBarbell, IconDice5, IconPlus } from "@tabler/icons-react";
+import {
+  IconBook,
+  IconCheck,
+  IconLock,
+  IconBarbell,
+  IconDice5,
+  IconPencil,
+  IconPlus,
+} from "@tabler/icons-react";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { Select } from "@/components/FormControls";
@@ -12,6 +20,7 @@ import type { RollRequest } from "@/types/dice";
 import type { AttributeKey, OrdemCatalog, SkillSpec } from "@/types/ordem";
 import {
   attributeOf,
+  attributeTest,
   setSkillAttribute,
   skillAttribute,
   setAttribute,
@@ -24,6 +33,7 @@ import {
 import { AttributeStar } from "./AttributeStar";
 import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
+import { RichField } from "@/components/richDoc/RichField";
 
 export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
@@ -69,7 +79,6 @@ interface RollingProps extends CardProps {
 
 export type CatalogProps = CardProps & { catalog: OrdemCatalog };
 
-const signed = (value: number) => (value >= 0 ? `+${value}` : String(value));
 const TRAINING_OPTIONS = TRAINING_LEVELS.map((level) => ({
   value: level,
   label: level === 0 ? "—" : `+${level}`,
@@ -117,24 +126,53 @@ export function AddBar({
   );
 }
 
-export function AttributesCard({ data, catalog, onChange }: CatalogProps) {
+export function AttributesCard({
+  data,
+  catalog,
+  onChange,
+  onRoll,
+}: CatalogProps & Pick<RollingProps, "onRoll">) {
+  const [editing, setEditing] = useState(false);
   return (
-    <PaperCard label="Atributos">
+    <PaperCard
+      label="Atributos"
+      meta={
+        <button
+          type="button"
+          className={styles.charactersAttributeEdit}
+          aria-pressed={editing}
+          onClick={() => setEditing((value) => !value)}
+        >
+          {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
+          {editing ? "Pronto" : "Editar"}
+        </button>
+      }
+    >
       <AttributeStar
         values={data.attributes}
-        controls={(key, label) => (
-          <NumberField
-            aria-label={label}
-            title={`${label}: toque para mudar`}
-            className={styles.charactersAttributeInput}
-            live
-            value={data.attributes[key]}
-            min={MIN_ATTRIBUTE}
-            max={MAX_ATTRIBUTE}
-            onFocus={(event) => event.currentTarget.select()}
-            onCommit={(value) => onChange(setAttribute(data, key, value, catalog))}
-          />
-        )}
+        controls={(key, label, value) =>
+          editing ? (
+            <NumberField
+              aria-label={label}
+              className={styles.charactersAttributeInput}
+              live
+              value={data.attributes[key]}
+              min={MIN_ATTRIBUTE}
+              max={MAX_ATTRIBUTE}
+              onFocus={(event) => event.currentTarget.select()}
+              onCommit={(value) => onChange(setAttribute(data, key, value, catalog))}
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.charactersAttributeRoll}
+              onClick={() => onRoll(attributeTest(data, key))}
+            >
+              <span className="visually-hidden">Rolar {label}</span>
+              {value}
+            </button>
+          )
+        }
       />
     </PaperCard>
   );
@@ -142,7 +180,7 @@ export function AttributesCard({ data, catalog, onChange }: CatalogProps) {
 
 function diceText(data: CharacterData, attribute: AttributeKey) {
   const dice = data.attributes[attribute];
-  return dice > 0 ? `${dice}d20` : "2d20 pior";
+  return `${dice > 0 ? dice : 2}d20`;
 }
 
 function SkillMarks({ skill }: { skill: SkillSpec }) {
@@ -180,15 +218,18 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
           Só as treinadas
         </button>
         <span className={styles.charactersLegend}>
-          <IconLock aria-hidden="true" /> só com treino
-          <IconBarbell aria-hidden="true" /> penalidade de carga
+          <span>
+            <IconLock aria-hidden="true" /> só com treino
+          </span>
+          <span>
+            <IconBarbell aria-hidden="true" /> penalidade de carga
+          </span>
         </span>
       </div>
       <table className={styles.charactersTable} data-skills>
         <thead>
           <tr>
             <th scope="col">Perícia</th>
-            <th scope="col">Dados</th>
             <th scope="col">Treino</th>
             <th scope="col">Outros</th>
             <th scope="col">Total</th>
@@ -212,33 +253,39 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                     >
                       <IconDice5 aria-hidden="true" />
                       {skill.label}
-                      <SkillMarks skill={skill} />
                     </button>
-                    <select
-                      className={styles.charactersSkillAttribute}
-                      aria-label={`Atributo de ${skill.label}`}
-                      title={
-                        borrowed
-                          ? `Rolando com outro atributo; o padrão é ${skill.attribute}`
-                          : "Trocar o atributo desta perícia"
-                      }
-                      data-borrowed={borrowed || undefined}
-                      value={attribute}
-                      onChange={(event) =>
-                        onChange(
-                          setSkillAttribute(data, skill, event.currentTarget.value as AttributeKey),
-                        )
-                      }
-                    >
-                      {attributes.map((option) => (
-                        <option key={option.key} value={option.key}>
-                          {option.short}
-                        </option>
-                      ))}
-                    </select>
+                    <span className={styles.charactersSkillFacts}>
+                      <select
+                        className={styles.charactersSkillAttribute}
+                        aria-label={`Atributo de ${skill.label}`}
+                        title={
+                          borrowed
+                            ? `Rolando com outro atributo; o padrão é ${skill.attribute}`
+                            : "Trocar o atributo desta perícia"
+                        }
+                        data-borrowed={borrowed || undefined}
+                        value={attribute}
+                        onChange={(event) =>
+                          onChange(
+                            setSkillAttribute(
+                              data,
+                              skill,
+                              event.currentTarget.value as AttributeKey,
+                            ),
+                          )
+                        }
+                      >
+                        {attributes.map((option) => (
+                          <option key={option.key} value={option.key}>
+                            {option.short}
+                          </option>
+                        ))}
+                      </select>
+                      {diceText(data, attribute)}
+                      <SkillMarks skill={skill} />
+                    </span>
                   </span>
                 </th>
-                <td className={styles.charactersDice}>{diceText(data, attribute)}</td>
                 <td>
                   <Select
                     className={styles.charactersTraining}
@@ -259,7 +306,10 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                     onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
                   />
                 </td>
-                <td className={styles.charactersSkillTotal}>{signed(total)}</td>
+                <td className={styles.charactersSkillTotal}>
+                  <span>{total < 0 ? "−" : "+"}</span>
+                  {Math.abs(total)}
+                </td>
               </tr>
             );
           })}
@@ -281,20 +331,16 @@ export function IdentityCard({ data, onChange }: CardProps) {
     <PaperCard label="Descrição">
       <div className={styles.charactersIdentity}>
         {fields.map(([key, label]) => (
-          <label key={key} className={styles.charactersLabelled}>
+          <div key={key} className={styles.charactersLabelled}>
             <span>{label}</span>
-            <textarea
-              className={styles.charactersTextarea}
-              rows={4}
+            <RichField
+              label={label}
               value={data.identity[key]}
-              onChange={(event) =>
-                onChange({
-                  ...data,
-                  identity: { ...data.identity, [key]: event.currentTarget.value },
-                })
+              onChange={(value) =>
+                onChange({ ...data, identity: { ...data.identity, [key]: value } })
               }
             />
-          </label>
+          </div>
         ))}
       </div>
     </PaperCard>

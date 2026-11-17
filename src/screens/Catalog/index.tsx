@@ -49,6 +49,7 @@ import {
   scopeSuffix,
 } from "@/utils/catalog/source";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
+import { plainText } from "@/utils/richDoc";
 import styles from "@/styles/catalog.module.scss";
 
 const SEARCH = "q";
@@ -111,7 +112,7 @@ function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: Orde
     [facets, ofKind],
   );
   const [query, setQueryText] = useState(() => params.get(SEARCH) ?? "");
-  const textsOf = (entry: CatalogEntry) => kind.texts?.(entry, catalog) ?? [];
+  const textsOf = (entry: CatalogEntry) => (kind.texts?.(entry, catalog) ?? []).map(plainText);
   const selection = readSelection(params, known);
   const cost = kind.cost ? parseCostChoice(params.get(COST)) : null;
   const found = searchBy(ofKind, query, [(entry) => entry.name, textsOf]).filter(

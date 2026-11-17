@@ -8,6 +8,7 @@ import { useAssetUrl, useImageUpload } from "@/components/characters/ImageField"
 import type { StepProps } from "@/screens/Wizard";
 import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
+import { RichField } from "@/components/richDoc/RichField";
 
 interface AgentProps extends StepProps {
   onPortrait: (imageAssetId: string) => void;
@@ -108,15 +109,14 @@ export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps
       <details className={styles.wizardMore}>
         <summary>Aparência e história</summary>
         {STORY.map(([key, label]) => (
-          <label key={key} className={styles.charactersLabelled}>
+          <div key={key} className={styles.charactersLabelled}>
             <span>{label}</span>
-            <textarea
-              className={styles.charactersTextarea}
-              rows={3}
+            <RichField
+              label={label}
               value={draft.identity[key]}
-              onChange={(event) => identity(key, event.currentTarget.value)}
+              onChange={(value) => identity(key, value)}
             />
-          </label>
+          </div>
         ))}
       </details>
     </div>

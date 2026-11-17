@@ -1,3 +1,4 @@
+import { plainText } from "@/utils/richDoc";
 import { z } from "zod";
 import { formatExpression, parseDiceExpression } from "@/utils/dice/dice";
 import { createId } from "@/utils/id";
@@ -93,7 +94,7 @@ export function resolveAttacks(
   const structured = readAttacks(data);
   if (structured.length > 0) return { attacks: structured, source: "structured" };
 
-  const parsed = parseActionsText(actionsText);
+  const parsed = parseActionsText(plainText(actionsText));
   if (parsed.length > 0) return { attacks: parsed, source: "parsed" };
 
   return { attacks: [], source: "none" };

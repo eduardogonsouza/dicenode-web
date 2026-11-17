@@ -7,6 +7,7 @@ import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, WeaponDef } from "@/types/ordem";
 import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
+import { RichValue } from "@/components/richDoc/RichValue";
 import {
   attackFromWeapon,
   criticalText,
@@ -174,7 +175,7 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
                   onEdit={() => setEditing(index)}
                   onRemove={() => removeWithUndo(onChange, ATTACKS, index, attack.name)}
                 >
-                  {attack.notes}
+                  {attack.notes && <RichValue value={attack.notes} />}
                 </EntryCard>
               </li>
             );

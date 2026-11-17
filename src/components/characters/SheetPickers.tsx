@@ -17,7 +17,6 @@ import {
   CIRCLE_COST,
   conditionGroupLabel,
   gripLabel,
-  parseRitualVersion,
   powerKindLabel,
   proficiencyLabel,
   purposeLabel,
@@ -39,7 +38,10 @@ import type {
 } from "@/types/ordem";
 import { CatalogDrawer } from "./CatalogDrawer";
 import { EntryCard } from "./EntryCard";
+import { RitualVersions } from "./RichText";
+import { RichValue } from "@/components/richDoc/RichValue";
 import { chosenPowers, powerSlots } from "@/utils/characters/progression";
+import { powerReading } from "@/utils/characters/richText";
 import {
   catalogItem,
   isGeneralPower,
@@ -151,7 +153,7 @@ function WeaponEntry({ weapon, ...slots }: { weapon: WeaponDef } & EntrySlots) {
       ]}
       {...slots}
     >
-      {weapon.note}
+      {weapon.note && <RichValue value={weapon.note} />}
     </EntryCard>
   );
 }
@@ -171,30 +173,6 @@ export function ritualOf(ritual: RitualDef): RitualView {
     imageAssetId: imageProp(ritual),
     tag: campaignTag(ritual, "Ritual"),
   };
-}
-
-function RitualVersion({ text }: { text: string }) {
-  const version = parseRitualVersion(text);
-  if (!version) {
-    return (
-      <li className={styles.traitsVersion}>
-        <p>{text}</p>
-      </li>
-    );
-  }
-  const { name, cost, effect, requirement } = version;
-  return (
-    <li className={styles.traitsVersion} data-version={name.toLowerCase()}>
-      <span className={styles.traitsVersionTag}>
-        {name}
-        <b>{cost}</b>
-      </span>
-      <p>
-        {effect.charAt(0).toUpperCase() + effect.slice(1)}
-        {requirement && ` ${requirement}.`}
-      </p>
-    </li>
-  );
 }
 
 export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & EntrySlots) {
@@ -221,14 +199,8 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
     >
       {(ritual.description || (ritual.versions?.length ?? 0) > 0) && (
         <>
-          {ritual.description && <p>{ritual.description}</p>}
-          {(ritual.versions?.length ?? 0) > 0 && (
-            <ul className={styles.traitsVersions} aria-label="Versões do ritual">
-              {ritual.versions?.map((version) => (
-                <RitualVersion key={version} text={version} />
-              ))}
-            </ul>
-          )}
+          {ritual.description && <RichValue value={ritual.description} />}
+          {(ritual.versions?.length ?? 0) > 0 && <RitualVersions lines={ritual.versions ?? []} />}
         </>
       )}
     </EntryCard>
@@ -236,6 +208,7 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
 }
 
 function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots) {
+  const reading = powerReading(power.description, power.prerequisites);
   return (
     <EntryCard
       kind={power.kind === "origem" ? "origem" : "poder"}
@@ -243,13 +216,10 @@ function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots) {
       tag={campaignTag(power, "Poder")}
       imageAssetId={imageProp(power)}
       summary={powerKindLabel(power.kind)}
-      facts={[
-        ["Pré-requisito", power.prerequisites],
-        ["Repetível", power.repeatable ? "sim" : ""],
-      ]}
+      facts={[...reading.facts, ["Repetível", power.repeatable ? "sim" : ""]]}
       {...slots}
     >
-      {power.description}
+      {reading.text && <RichValue value={reading.text} />}
     </EntryCard>
   );
 }
@@ -278,7 +248,7 @@ function ItemEntry({ item, ...slots }: { item: ItemDef } & EntrySlots) {
         .join(" · ")}
       {...slots}
     >
-      {item.description}
+      {item.description && <RichValue value={item.description} />}
     </EntryCard>
   );
 }

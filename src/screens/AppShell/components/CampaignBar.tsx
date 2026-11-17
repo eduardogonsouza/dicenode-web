@@ -32,9 +32,9 @@ export function CampaignBar({ campaign, page, onClose }: CampaignBarProps) {
           )}
         </ol>
       </nav>
-      <Button className={styles.appShellLeave} onClick={onClose}>
+      <Button className={styles.appShellLeave} aria-label="Sair da campanha" onClick={onClose}>
         <IconX aria-hidden="true" />
-        Sair da campanha
+        Sair<span className={styles.appShellLeaveLong}> da campanha</span>
       </Button>
     </div>
   );

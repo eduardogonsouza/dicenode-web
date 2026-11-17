@@ -1,0 +1,75 @@
+.richEditor,
+.richEditorLoading {
+  min-height: 96px;
+  color: var(--color-ink);
+  background-color: var(--color-paper-field);
+  border-bottom: 2px solid var(--color-ink);
+  transition: background-color var(--duration-state) var(--ease-out);
+
+  &:focus-within {
+    background-color: var(--color-paper-field-focus);
+  }
+}
+
+.richEditorLoading {
+  padding: 8px 10px;
+  font: 500 15px/1.5 var(--font-sans);
+}
+
+.richEditor {
+  :global(.bn-container) {
+    --bn-font-family: var(--font-sans);
+    --bn-border-radius: 0;
+    --bn-colors-editor-text: var(--color-ink);
+    --bn-colors-editor-background: transparent;
+    --bn-colors-menu-text: var(--color-ink);
+    --bn-colors-menu-background: var(--color-paper-field);
+    --bn-colors-tooltip-text: var(--color-chalk);
+    --bn-colors-tooltip-background: var(--color-desk);
+    --bn-colors-hovered-text: var(--color-ink);
+    --bn-colors-hovered-background: var(--color-paper);
+    --bn-colors-selected-text: var(--color-paper-field);
+    --bn-colors-selected-background: var(--color-ink);
+    --bn-colors-disabled-text: var(--color-ink-soft);
+    --bn-colors-disabled-background: var(--color-paper);
+    --bn-colors-border: var(--color-paper-edge);
+  }
+
+  :global(.bn-toolbar.bn-formatting-toolbar) {
+    flex-wrap: wrap;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    padding: 2px 4px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--color-paper-edge);
+    border-radius: 0;
+    box-shadow: none;
+
+    align-items: center;
+
+    @media (pointer: coarse) {
+      button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+
+    button:not([data-selected]):not(:hover) {
+      background-color: transparent;
+    }
+  }
+
+  :global(.bn-editor) {
+    padding: 8px 10px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+.mention {
+  padding: 0 4px;
+  font-weight: 700;
+  background: var(--color-note-yellow);
+}

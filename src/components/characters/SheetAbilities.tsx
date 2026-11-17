@@ -9,7 +9,9 @@ import type { OrdemCatalog } from "@/types/ordem";
 import type { CreatedValues } from "@/types/character";
 import { CreateForm, type CreateVariant } from "./CreateForm";
 import { EntryCard } from "./EntryCard";
+import { RichValue } from "@/components/richDoc/RichValue";
 import { progression, trailNex, type Gain } from "@/utils/characters/progression";
+import { powerReading } from "@/utils/characters/richText";
 import { pickedRef } from "@/utils/characters/sheet";
 import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "@/utils/characters/sheetForms";
@@ -88,6 +90,7 @@ function GainRow({
   onRemove: (index: number) => void;
 }) {
   const { choose, powerIndex } = gain;
+  const reading = powerReading(gain.detail);
   return (
     <li>
       <EntryCard
@@ -95,6 +98,7 @@ function GainRow({
         name={gain.name}
         imageAssetId={gain.imageAssetId}
         pending={Boolean(choose)}
+        facts={choose ? undefined : reading.facts}
         quick={
           choose && (
             <Button
@@ -110,7 +114,7 @@ function GainRow({
         onEdit={powerIndex === undefined ? undefined : () => onEdit(powerIndex)}
         onRemove={powerIndex === undefined ? undefined : () => onRemove(powerIndex)}
       >
-        {choose ? null : gain.detail || "Sem descrição."}
+        {choose ? null : reading.text ? <RichValue value={reading.text} /> : "Sem descrição."}
       </EntryCard>
     </li>
   );

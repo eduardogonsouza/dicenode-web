@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
 import { NumberField } from "./NumberField";
 import { Choice } from "./PaperControls";
 import styles from "@/styles/components.module.scss";
+import { RichField } from "@/components/richDoc/RichField";
 
 export type FormValues = Record<string, string>;
 export type SetValue = (key: string, value: string) => void;
@@ -141,7 +142,7 @@ export function Typed({
 }
 
 interface WriteProps extends BoundProps {
-  long?: boolean;
+  long?: boolean | "plain";
   required?: boolean;
   placeholder?: string;
 }
@@ -164,8 +165,15 @@ export function Write({
   };
   return (
     <Field label={label}>
-      {long ? (
+      {long === "plain" ? (
         <textarea {...shared} rows={4} onChange={(event) => onSet(field, event.target.value)} />
+      ) : long ? (
+        <RichField
+          label={label}
+          value={values[field] ?? ""}
+          placeholder={placeholder}
+          onChange={(value) => onSet(field, value)}
+        />
       ) : (
         <input {...shared} onChange={(event) => onSet(field, event.target.value)} />
       )}

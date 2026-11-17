@@ -5,7 +5,7 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      include: ["src/tests/unit/**/*.test.ts"],
+      include: ["src/tests/unit/**/*.test.{ts,tsx}"],
       environment: "node",
       passWithNoTests: true,
     },

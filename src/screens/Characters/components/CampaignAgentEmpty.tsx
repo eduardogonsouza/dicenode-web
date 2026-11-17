@@ -1,11 +1,10 @@
-import { IconUserPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { Link } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { CreateAgentButton } from "@/components/characters/CreateAgentButton";
+import { ImportCrisDialog } from "@/components/characters/ImportCrisDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { useAction } from "@/hooks/campaigns/queries";
-import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
 import type { Campaign } from "@/types/campaigns";
@@ -66,6 +65,7 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
 
 export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
   const [bringing, setBringing] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   return (
     <>
@@ -73,10 +73,11 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
         title="Você ainda não tem agente nesta campanha"
         actions={
           <div className={sheet.sheetInlineActions}>
-            <Link to={withCampaign("/fichas/nova", campaign.id)} className={buttonClass("ink")}>
-              <IconUserPlus aria-hidden="true" />
-              Criar agente para a campanha
-            </Link>
+            <CreateAgentButton
+              campaignId={campaign.id}
+              label="Criar agente para a campanha"
+              onImport={() => setImporting(true)}
+            />
             <Button tone="outline" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>
@@ -86,6 +87,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
         O agente criado aqui já entra em {campaign.name}, e o mestre consegue ver a ficha.
       </EmptyState>
       <BringAgentDialog campaign={campaign} open={bringing} onOpenChange={setBringing} />
+      <ImportCrisDialog open={importing} onOpenChange={setImporting} campaignId={campaign.id} />
     </>
   );
 }

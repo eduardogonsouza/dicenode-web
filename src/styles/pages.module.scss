@@ -394,8 +394,8 @@
 
   .appShellTrack {
     position: absolute;
-    inset: auto 16px 4px;
-    height: 3px;
+    inset: auto 16px 8px;
+    height: 4px;
     border-radius: 2px;
     background: #00000055;
     pointer-events: none;
@@ -415,7 +415,7 @@
     display: flex;
     gap: 10px;
     justify-content: flex-start;
-    padding: 10px 16px 14px;
+    padding: 10px 16px 24px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -441,55 +441,7 @@
   }
 
   .appShellToggle {
-    width: 40px;
-    min-height: 40px;
-  }
-
-  .appShellToggle > .appShellLabel,
-  .appShellBoard[data-collapsed] .appShellNote > .appShellLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .appShellBoard[data-collapsed] {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-
-    .appShellAction {
-      display: none;
-    }
-
-    .appShellNotesFrame {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    .appShellTrack {
-      inset: auto 4px 1px;
-    }
-
-    .appShellNotes {
-      gap: 6px;
-      padding: 9px 4px;
-    }
-
-    .appShellNote {
-      width: clamp(28px, calc((100vw - 165px) / 6), 38px);
-      height: clamp(28px, calc((100vw - 165px) / 6), 38px);
-      place-content: center;
-      place-items: center;
-      padding: 0;
-    }
-
-    .appShellAccount {
-      padding-right: 10px;
-    }
+    display: none;
   }
 
   .appShellMain {
@@ -534,6 +486,9 @@
   }
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--color-manila);
     text-decoration: underline;
     text-underline-offset: 4px;
@@ -1686,14 +1641,33 @@ summary.membersHead {
     display: none;
   }
 
-  .appShellBoard[data-collapsed] {
-    .appShellCampaignInitials {
-      display: block;
-    }
+  .appShellCampaignBar {
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+  }
 
-    .appShellCampaignKicker {
-      display: none;
+  .appShellCampaignBar > nav {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .appShellLeave {
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+
+    svg {
+      width: 14px;
+      height: 14px;
     }
+  }
+
+  .appShellLeaveLong {
+    display: none;
   }
 }
 

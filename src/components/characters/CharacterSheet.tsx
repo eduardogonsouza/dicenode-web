@@ -2,15 +2,15 @@ import { AnimatePresence } from "motion/react";
 import { IconCloudDownload, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { useSheetRoll } from "@/hooks/characters/rolls";
+import { RollHistory } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
 import { MAX_NEX, MIN_NEX } from "@/utils/character/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { RollReadout } from "@/components/dice/RollReadout";
-import { rollDice } from "@/utils/dice/dice";
 import type { SaveState } from "@/types/character";
-import type { RollRequest, RollResult } from "@/types/dice";
 import { patente, setNex } from "@/utils/characters/sheet";
 import { AttributesCard, SkillsCard } from "./SheetCards";
 import { ConditionsCard } from "./SheetConditions";
@@ -43,14 +43,13 @@ interface CharacterSheetProps {
 
 export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
   const { record, catalog, data, setData, header, setHeader, state, locked, max } = sheet;
-  const [roll, setRoll] = useState<RollResult | null>(null);
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
-  const toss = (request: RollRequest) => setRoll(rollDice(request));
+  const recorded = state !== "readonly";
+  const { roll, toss, clear } = useSheetRoll(record.id, recorded);
   const campaigns = useCampaigns();
-  const campaignName = record.campaignId
-    ? (campaigns.data?.find((campaign) => campaign.id === record.campaignId)?.name ?? "—")
-    : "sem campanha";
+  const campaign = campaigns.data?.find((entry) => entry.id === record.campaignId);
+  const campaignName = record.campaignId ? (campaign?.name ?? "—") : "sem campanha";
   const client = useQueryClient();
   const [portraitId, setPortraitId] = useState(record.imageAssetId);
   const savePortrait = useMutation({
@@ -144,7 +143,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         <legend className="visually-hidden">Ficha de {header.name}</legend>
         {shows("status") && (
           <div className={styles.charactersStatus}>
-            <AttributesCard data={data} catalog={catalog} onChange={setData} />
+            <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
             <VitalsCard data={data} max={max} onChange={setData} />
             <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
             <DefensesCard data={data} onChange={setData} />
@@ -166,12 +165,20 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         )}
       </fieldset>
 
-      {narrow && <SheetBar section={section} onPick={pickSection} />}
+      {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
+
+      {recorded && (
+        <RollHistory
+          characterId={record.id}
+          campaignId={record.campaignId}
+          master={campaign?.role === "master"}
+        />
+      )}
 
       <AnimatePresence>
         {roll && (
           <RollReadout key="roll" roll={roll} className={styles.charactersRollDock}>
-            <button type="button" aria-label="Fechar a rolagem" onClick={() => setRoll(null)}>
+            <button type="button" aria-label="Fechar a rolagem" onClick={clear}>
               <IconX aria-hidden="true" />
             </button>
           </RollReadout>

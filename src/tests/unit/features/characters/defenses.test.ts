@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyCharacterData } from "@/utils/character/normalize";
 import type { InventoryItem } from "@/types/character";
-import { defense, dodge } from "@/utils/characters/defenses";
+import { defense, dodge, itemResistances } from "@/utils/characters/defenses";
 
 const vest: InventoryItem = {
   uid: "colete",
@@ -38,5 +38,22 @@ describe("defenses read only what the sheet carries", () => {
     expect(defense(agent([vest]))).toBe(10 + 2 + 5 + 2);
     expect(dodge(agent([vest]))).toBe(19 + 5);
     expect(defense(agent([{ ...vest, equipped: false }]))).toBe(12);
+  });
+
+  it("reads Defense and resistances written in the rich editor", () => {
+    const description = JSON.stringify([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "+3", styles: { bold: true } },
+          { type: "text", text: " na Defesa e resistência a Sangue 4.", styles: {} },
+        ],
+      },
+    ]);
+    const rich = { ...vest, defense: 0, upgrades: [{ name: "Rúnica", description }] };
+    expect(defense(agent([rich]))).toBe(10 + 2 + 3);
+    expect(itemResistances(agent([rich]))).toEqual([
+      { type: "Sangue", value: 4, source: "Rúnica, Colete" },
+    ]);
   });
 });

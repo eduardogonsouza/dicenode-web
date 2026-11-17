@@ -170,6 +170,14 @@ export function TermsPage() {
         .
       </p>
 
+      <h2>Fichas importadas de outros serviços</h2>
+      <p>
+        Você pode trazer uma ficha de outro serviço, como o C.R.I.S., colando o link dela. A
+        importação é não oficial e não tem vínculo com o serviço de origem: o DiceNode lê só os
+        dados públicos daquela ficha, uma vez, a seu pedido. Importe apenas fichas suas ou que você
+        tenha permissão para usar. O resultado pode vir incompleto, então confira a ficha depois.
+      </p>
+
       <h2>Mudanças</h2>
       <p>
         Quando estes termos mudarem, a data no topo muda junto. Continuar usando o DiceNode depois

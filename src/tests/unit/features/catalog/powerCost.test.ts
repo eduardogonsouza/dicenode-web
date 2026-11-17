@@ -31,4 +31,18 @@ describe("matchesCost", () => {
     expect(matchesCost(null, upToTwo)).toBe(false);
     expect(matchesCost(variable, upToTwo)).toBe(true);
   });
+
+  it("reads the cost from a description written in the rich editor", () => {
+    const doc = JSON.stringify([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Você pode gastar ", styles: {} },
+          { type: "text", text: "2 PE", styles: { bold: true } },
+          { type: "text", text: " para atacar de novo.", styles: {} },
+        ],
+      },
+    ]);
+    expect(powerCost([doc])).toEqual({ amount: 2, unit: "PE" });
+  });
 });
