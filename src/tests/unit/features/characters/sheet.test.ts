@@ -4,6 +4,7 @@ import { buildOrdemCatalog } from "@/utils/ordem/catalog";
 import type { CatalogEntry } from "@/types/ordem";
 import {
   adjustVital,
+  attributeTest,
   maxVitals,
   pickedRef,
   proficienciesOf,
@@ -164,5 +165,25 @@ describe("picking from the catalog", () => {
       description: "Sente sangue.",
     });
     expect(pickedRef({ ...base, source: "base" })).toEqual({ id: "p1", label: "Faro" });
+  });
+});
+
+describe("rolling an attribute", () => {
+  it("rolls as many d20 as the attribute and keeps the best", () => {
+    const data = emptyCharacterData();
+    data.attributes.agi = 3;
+    expect(attributeTest(data, "agi")).toEqual({
+      sides: 20,
+      count: 3,
+      modifier: 0,
+      mode: "keep-highest",
+      label: "Agilidade",
+    });
+  });
+
+  it("rolls two and keeps the worst when the attribute is zero", () => {
+    const data = emptyCharacterData();
+    data.attributes.pre = 0;
+    expect(attributeTest(data, "pre")).toMatchObject({ count: 2, mode: "keep-lowest" });
   });
 });

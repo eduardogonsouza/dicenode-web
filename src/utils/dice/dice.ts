@@ -1,5 +1,5 @@
 import { createId } from "@/utils/id";
-import type { DiceExpression, DieType, RollRequest, RollResult } from "@/types/dice";
+import type { DiceExpression, DieType, RollRecord, RollRequest, RollResult } from "@/types/dice";
 
 export const DIE_SIDES: Record<DieType, number> = {
   d4: 4,
@@ -45,12 +45,30 @@ export function rollDice({
     modifier,
     rolls,
     total: base + modifier,
-    timestamp: new Date().toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
+    timestamp: clockTime(new Date()),
     ...(label ? { label } : {}),
+  };
+}
+
+function clockTime(date: Date): string {
+  return date.toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+}
+
+export function rollFromRecord(record: RollRecord): RollResult {
+  return {
+    id: record.id,
+    die: dieTypeForSides(record.sides),
+    sides: record.sides,
+    count: record.rolls.length,
+    modifier: record.modifier,
+    rolls: record.rolls,
+    total: record.total,
+    timestamp: clockTime(new Date(record.createdAt)),
+    ...(record.label ? { label: record.label } : {}),
   };
 }
 
