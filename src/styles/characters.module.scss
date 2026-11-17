@@ -6,11 +6,6 @@
   gap: 20px;
 }
 
-.charactersTable {
-  display: grid;
-  gap: 12px;
-}
-
 .charactersSheetPage {
   display: grid;
   gap: 20px;
@@ -22,13 +17,6 @@
   min-width: 0;
   height: 40px;
   padding: 0 10px;
-}
-
-.charactersTextarea {
-  composes: charactersField;
-  height: auto;
-  padding: 8px 10px;
-  resize: vertical;
 }
 
 .charactersStar {
@@ -89,12 +77,6 @@
     box-shadow: 0 0 0 1.5px var(--color-paper);
   }
 
-  @media (hover: hover) {
-    button:hover:not(:disabled) {
-      background: var(--color-ink-hover);
-    }
-  }
-
   button:disabled {
     color: var(--color-paper);
     background: var(--color-paper-edge);
@@ -143,8 +125,60 @@
   color: var(--color-ink);
 }
 
+.charactersAttributeEdit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  @include caps-label(11px, 1, 0.06em);
+  color: var(--color-ink);
+  background: transparent;
+  border: 1px solid var(--color-ink);
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+  }
+}
+
+.charactersStarPoint .charactersAttributeRoll {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 11cqi;
+  min-height: 44px;
+  margin-bottom: 0.6cqi;
+  padding: 0 1cqi;
+  color: var(--color-ink);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) .charactersAttributeValue {
+    color: var(--color-manila-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    background: transparent;
+  }
+}
+
 .charactersLabelled {
   display: grid;
+  align-content: start;
   gap: 4px;
 
   > span {
@@ -631,20 +665,31 @@
     table-layout: fixed;
   }
 
+  &[data-skills] tbody th,
+  &[data-skills] tbody td {
+    padding-block: 6px;
+  }
+
   &[data-skills] thead th:nth-child(2) {
-    width: 66px;
+    width: 62px;
   }
 
   &[data-skills] thead th:nth-child(3) {
-    width: 58px;
-  }
-
-  &[data-skills] thead th:nth-child(4) {
     width: 50px;
   }
 
   &[data-skills] thead th:last-child {
-    width: 40px;
+    width: 42px;
+  }
+
+  @media (pointer: coarse) {
+    &[data-skills] thead th:nth-child(2) {
+      width: 68px;
+    }
+
+    &[data-skills] thead th:nth-child(3) {
+      width: 54px;
+    }
   }
 
   &[data-skills] td:last-child,
@@ -656,15 +701,9 @@
     font-weight: 400;
   }
 
-  &[data-skills] tr:not([data-trained]) .charactersSkillTotal,
-  &[data-skills] tr:not([data-trained]) .charactersDice {
+  &[data-skills] tr:not([data-trained]) .charactersSkillTotal {
     color: var(--color-ink-soft);
   }
-}
-
-.charactersDice {
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 .charactersRollCell {
@@ -847,12 +886,11 @@
 .charactersSkillName {
   display: flex;
   align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
   padding: 0;
-  font: 700 13px/1.2 var(--font-type);
+  font: 700 14px/1.2 var(--font-type);
   text-align: left;
   color: var(--color-ink);
   background: none;
@@ -870,8 +908,8 @@
 
   svg {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: 20px;
+    height: 20px;
     color: var(--color-ink-soft);
   }
 
@@ -882,18 +920,31 @@
   }
 }
 
+.charactersSkillFacts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 15px;
+  font: 400 12px/1 var(--font-type);
+  white-space: nowrap;
+  color: var(--color-ink-soft);
+}
+
 .charactersTraining,
 .charactersBonus {
-  height: 28px;
+  height: 30px;
   min-width: 0;
   font-size: 14px;
 }
 
-.charactersTraining {
-  --field-height: 28px;
-  padding: 0 13px;
+.charactersTable .charactersTraining:not([multiple]):not([size]) {
+  --field-height: 30px;
+  padding: 0 16px 0 4px;
   text-align: center;
   text-align-last: center;
+  background-position:
+    right 9px center,
+    right 4px center;
 }
 
 .charactersBonus {
@@ -908,17 +959,27 @@
 }
 
 .charactersSkillTotal {
-  font: 400 16px/1 var(--font-stencil);
+  font: 400 18px/1 var(--font-stencil);
+  white-space: nowrap;
   text-align: right;
+
+  span {
+    font: 700 13px/1 var(--font-type);
+  }
 }
 
 .charactersLegend {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
   gap: 4px;
   margin: 0;
-  font: 400 11px/1 var(--font-type);
+  font: 400 12px/1 var(--font-type);
   color: var(--color-ink-soft);
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
 }
 
 .charactersIdentity {
@@ -933,9 +994,28 @@
   gap: 8px;
 }
 
-@media (max-width: 389px) {
+@media (max-width: 760px) {
+  .charactersSheetTools > * {
+    min-height: 44px;
+  }
+
+  .charactersSheetTools > button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
   .charactersToolsLong {
     display: none;
+  }
+
+  .charactersToolsLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -994,13 +1074,6 @@
 
   .charactersIdentity {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@container sheet (max-width: 480px) {
-  .charactersTable[data-skills] th:nth-child(2),
-  .charactersTable[data-skills] td:nth-child(2) {
-    display: none;
   }
 }
 
@@ -1155,12 +1228,9 @@
 
 .charactersSkillMark svg,
 .charactersLegend svg {
-  width: 13px;
-  height: 13px;
-}
-
-.charactersLegend svg + svg {
-  margin-left: 6px;
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .charactersAgentFolder {
@@ -1355,9 +1425,11 @@
 
 .charactersSkillCell {
   display: flex;
-  align-items: center;
-  gap: 6px;
   min-width: 0;
+
+  @media (pointer: coarse) {
+    display: grid;
+  }
 }
 
 .charactersSkillAttribute {
@@ -1365,18 +1437,27 @@
   height: 22px;
   padding: 0 4px;
   appearance: none;
-  font: 700 10px/1 var(--font-type);
+  font: 700 11px/1 var(--font-type);
   letter-spacing: 0.06em;
   color: var(--color-ink-soft);
   background: transparent;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-paper-edge);
   border-radius: 0;
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      border-color: var(--color-paper-edge);
+      color: var(--color-ink);
+      border-color: var(--color-ink);
     }
+  }
+
+  @media (pointer: coarse) {
+    height: 32px;
+    text-align: center;
+    min-height: 32px;
+    min-width: 44px;
+    font-size: 12px !important;
   }
 }
 
@@ -1574,7 +1655,7 @@
     padding: 8px 4px 8px 10px;
     background: var(--color-paper-field);
     border: 1px solid var(--color-ink);
-    border-left: 5px solid var(--color-ink);
+    border-left: 2px solid var(--color-ink);
   }
 
   li[data-curse] {
@@ -1839,6 +1920,107 @@ button.traitsEntryToggle:focus-visible {
   }
 }
 
+.richDice,
+.richCost,
+.richDt {
+  padding: 0 5px;
+  white-space: nowrap;
+}
+
+.richDice {
+  font: 400 14px/1.45 var(--font-stencil);
+  background: var(--color-paper);
+  border: 1px solid var(--color-manila-line);
+}
+
+.richCost {
+  padding: 0 6px;
+  font: 700 13px/1.5 var(--font-type);
+  color: var(--color-paper);
+  background: var(--color-ink);
+}
+
+.richDt {
+  font: 700 13px/1.5 var(--font-type);
+  border: 1px solid var(--color-ink);
+}
+
+.richEffect {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--color-paper);
+  border-left: 2px solid var(--color-ink);
+}
+
+.richEffectHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--color-ink-soft);
+
+  b {
+    font: 800 15px/1.3 var(--font-sans);
+    color: var(--color-ink);
+  }
+}
+
+.richHeading {
+  padding-bottom: 4px;
+  @include caps-label;
+  color: var(--color-ink-soft);
+  border-bottom: 1px solid var(--color-paper-edge);
+}
+
+.richList {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding-left: 18px;
+
+  b {
+    font-weight: 700;
+  }
+}
+
+.richQuote {
+  margin: 0;
+  padding: 2px 0 2px 12px;
+  color: var(--color-ink-soft);
+  font-style: italic;
+  border-left: 2px solid var(--color-manila-line);
+}
+
+.richToggle {
+  > summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  > :not(summary) {
+    margin: 6px 0 0 16px;
+  }
+}
+
+.richImage {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--color-paper-edge);
+}
+
+.richMention {
+  padding: 0 4px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: none;
+  background: var(--color-note-yellow);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .traitsEntryFacts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
@@ -2010,7 +2192,7 @@ button.traitsEntryToggle:focus-visible {
   color: var(--color-ink);
   background: var(--color-paper-field);
   border: 1px solid var(--color-manila-line);
-  border-left: 4px solid var(--color-manila-line);
+  border-left: 2px solid var(--color-manila-line);
 
   p {
     margin: 0;
@@ -2108,6 +2290,222 @@ button.traitsEntryToggle:focus-visible {
   &[data-rolling] {
     padding-bottom: calc(var(--sheet-bar) + 88px);
   }
+}
+
+.rollHistory {
+  --history-bottom: calc(16px + env(safe-area-inset-bottom));
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: var(--history-bottom);
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  width: min(320px, calc(100vw - 32px));
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.charactersSheetPage[data-rolling] .rollHistory {
+  --history-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.charactersSheetPage[data-sections] .rollHistory {
+  --history-bottom: calc(var(--sheet-bar) + 12px);
+}
+
+.charactersSheetPage[data-sections][data-rolling] .rollHistory {
+  --history-bottom: calc(var(--sheet-bar) + 84px);
+}
+
+.rollHistoryTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  @include caps-label(11px, 1, 0.08em);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  border: 0;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  b {
+    font: 400 18px/1 var(--font-stencil);
+    letter-spacing: 0;
+    color: var(--color-manila);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+.rollHistoryDrawer {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: 100%;
+  max-height: min(420px, calc(100dvh - var(--history-bottom) - 120px));
+  color: var(--color-ink);
+  background: var(--color-paper-field);
+  border: 1px solid var(--color-ink);
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+
+.rollHistoryHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 12px;
+  padding: 10px 0 6px;
+  border-bottom: 2px solid var(--color-ink);
+  @include caps-label;
+
+  h2 {
+    margin: 0;
+    font: inherit;
+  }
+
+  span {
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+}
+
+.rollHistoryTools {
+  display: grid;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+
+.rollHistoryScope {
+  display: flex;
+  border: 1px solid var(--color-ink);
+
+  button {
+    flex: 1;
+    height: 30px;
+    @include caps-label(11px, 1, 0.06em);
+    color: var(--color-ink);
+    background: transparent;
+    border: 0;
+  }
+
+  button[aria-pressed="true"] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+  }
+}
+
+.rollHistoryAgents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    height: 26px;
+    padding: 0 8px;
+    font: 400 12px/1 var(--font-type);
+    color: var(--color-ink-soft);
+    background: transparent;
+    border: 1px dashed var(--color-paper-edge);
+    text-decoration: line-through;
+  }
+
+  button[aria-pressed="true"] {
+    color: var(--color-ink);
+    background: var(--color-manila);
+    border: 1px solid var(--color-ink);
+    text-decoration: none;
+  }
+}
+
+.rollHistoryList {
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.rollHistoryEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px dashed var(--color-paper-edge);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.rollHistoryLabel {
+  overflow: hidden;
+  font: 700 13px/1.2 var(--font-type);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rollHistoryTotal {
+  grid-row: span 2;
+  align-self: center;
+  min-width: 2ch;
+  font: 400 26px/1 var(--font-stencil);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rollHistoryDice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  font: 400 11px/1 var(--font-type);
+  color: var(--color-ink-soft);
+
+  > span {
+    padding: 2px 4px;
+    border: 1px solid var(--color-paper-edge);
+  }
+
+  > span[data-kept] {
+    font-weight: 700;
+    color: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  > span[data-modifier] {
+    padding-inline: 2px;
+    border: 0;
+  }
+
+  time {
+    margin-left: auto;
+  }
+}
+
+.rollHistoryDice > .rollHistoryAgent {
+  padding: 0 4px 0 0;
+  font-weight: 700;
+  color: var(--color-ink);
+  border: 0;
+}
+
+.rollHistoryEmpty {
+  margin: 0;
+  padding: 12px;
+  font: 400 12px/1.45 var(--font-type);
+  color: var(--color-ink-soft);
 }
 
 :global(html):has(.charactersSheetPage[data-sections]) {
@@ -3042,5 +3440,229 @@ button.traitsEntryToggle:focus-visible {
     > label {
       padding: 0 14px;
     }
+  }
+}
+
+.createAgent {
+  display: flex;
+
+  > a {
+    flex: 1;
+  }
+}
+
+.createAgentMore {
+  padding: 0 12px;
+  border-left-color: var(--color-ink-soft);
+}
+
+.createAgentMenu {
+  width: min(360px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--color-ink);
+}
+
+.createAgentOption {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: start;
+  gap: 2px 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  outline: none;
+
+  svg {
+    grid-row: span 2;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    color: var(--color-ink);
+    background: var(--color-manila);
+  }
+
+  b {
+    font: 700 16px/1.25 var(--font-sans);
+  }
+
+  span {
+    font: 500 14px/1.45 var(--font-sans);
+    color: var(--color-ink-soft);
+  }
+
+  & + & {
+    border-top: 1px solid var(--color-paper-edge);
+  }
+
+  &[data-highlighted] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+
+    span {
+      color: var(--color-manila-text);
+    }
+  }
+}
+
+.charactersImportTop {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+}
+
+.charactersImportBand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  background: var(--color-manila);
+}
+
+.charactersImportInitials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  font: 400 22px/1 var(--font-stencil);
+  background: var(--color-paper);
+  border: 1px solid var(--color-manila-line);
+}
+
+.charactersImportWho {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+
+  b {
+    font: 800 22px/1.1 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
+
+  span {
+    @include caps-label;
+  }
+}
+
+.charactersImportNex {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font: 400 28px/1 var(--font-stencil);
+
+  small {
+    @include caps-label;
+  }
+}
+
+.charactersImportVitals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 16px;
+
+  .charactersMeter {
+    height: 34px;
+    cursor: default;
+  }
+}
+
+.charactersImportAttributes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+
+  div {
+    padding: 8px 0;
+    background: var(--color-paper-field);
+    border: 1px solid var(--color-paper-edge);
+  }
+
+  dt {
+    @include caps-label;
+    color: var(--color-ink-soft);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font: 400 20px/1 var(--font-stencil);
+  }
+}
+
+.charactersImportColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.charactersImportColumn {
+  min-width: 0;
+
+  h3 {
+    margin: 0 0 4px;
+    @include caps-label;
+    color: var(--color-ink-soft);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 2px 7px 0;
+    font: 600 14.5px/1.3 var(--font-sans);
+    border-bottom: 1px solid var(--color-paper-edge);
+  }
+}
+
+.charactersImportOrigin {
+  flex: none;
+  padding: 4px 6px;
+  @include caps-label(10px, 1, 0.1em);
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-paper-edge);
+
+  &[data-from="jogador"] {
+    color: var(--color-paper);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+}
+
+.charactersImportNotice {
+  margin: 0;
+  padding-top: 10px;
+  font: 400 12.5px/1.5 var(--font-type);
+  color: var(--color-ink-soft);
+  border-top: 1px dashed var(--color-paper-edge);
+}
+
+@media (max-width: 560px) {
+  .charactersImportColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.charactersImportConsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: 400 14px/1.4 var(--font-sans);
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--color-ink);
   }
 }
