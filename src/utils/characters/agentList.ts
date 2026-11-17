@@ -1,9 +1,6 @@
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 
-export const AGENT_TAB_PARAM = "aba";
-export const TABLES_TAB = "mesas";
-
 const inScope = (record: CharacterRecord, scope: Campaign | null) =>
   !scope || record.campaignId === scope.id;
 
@@ -25,8 +22,4 @@ export function splitAgents(
     }))
     .filter((table) => table.records.length > 0);
   return { mine, tables };
-}
-
-export function showsTablesTab(campaigns: readonly Campaign[], scope: Campaign | null) {
-  return scope ? scope.role === "master" : campaigns.some(({ role }) => role === "master");
 }

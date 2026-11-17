@@ -71,14 +71,19 @@ test("a campaign opens on its own page with the table and the group", async ({ p
     "href",
     `/mesa/${TABLETOP_ID}`,
   );
-  await expect(page.getByRole("region", { name: "Grupo" })).toContainText(
-    "Nenhum agente nesta campanha ainda.",
-  );
+  const groupCard = page.getByRole("region", { name: "Grupo" });
+  await expect(groupCard).toContainText("Beto");
+  await expect(groupCard).toContainText("Ainda não criou o agente desta campanha");
 
-  await page.getByRole("link", { name: "Convidar" }).click();
+  await page.getByRole("button", { name: "Opções da mesa" }).click();
+  await expect(page.getByRole("menuitem", { name: "Mover mesa para a lixeira" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await groupCard.getByRole("link", { name: "Convidar jogador" }).click();
   await expect(page).toHaveURL(new RegExp(`/campanhas/${CAMPAIGN_ID}/membros$`));
-  await expect(page.getByRole("region", { name: "Membros" })).toContainText("Beto");
-  await expect(page.getByRole("region", { name: "Convites" })).toBeVisible();
+  const group = page.getByRole("region", { name: "Grupo da campanha" });
+  await expect(group.getByRole("region", { name: "Jogadores" })).toContainText("Beto");
+  await expect(group.getByText("Convidar jogador")).toBeVisible();
 });
 
 test("a player enters the table without loading the master's map", async ({ page }) => {
@@ -113,14 +118,14 @@ test("a signed-in player accepts an invite and lands on their agent", async ({ p
 
   await expect(page).toHaveURL(new RegExp(`/fichas\\?campanha=${CAMPAIGN_ID}$`));
   await expect(page.getByText("Você ainda não tem agente nesta campanha")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Criar agente" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Criar agente para a campanha" })).toHaveAttribute(
     "href",
     `/fichas/nova?campanha=${CAMPAIGN_ID}`,
   );
   await expect(page.getByRole("link", { name: "Das minhas mesas" })).toHaveCount(0);
 });
 
-test("the master sees the players' agents under Das minhas mesas", async ({ page }) => {
+test("the master sees the players' agents with their campaign", async ({ page }) => {
   await mockApi(page, {
     ...folderApi,
     "GET /characters": ok({
@@ -144,11 +149,28 @@ test("the master sees the players' agents under Das minhas mesas", async ({ page
     }),
   });
 
-  await page.goto("/fichas?aba=mesas");
+  await page.goto("/fichas");
 
-  const table = page.getByRole("region", { name: "O Segredo na Ilha" });
-  await expect(table.getByText("Otávio Lemos")).toBeVisible();
-  await expect(table.getByText("jogador: Beto")).toBeVisible();
+  const card = page.getByRole("link", { name: /Otávio Lemos/ });
+  await expect(card).toContainText("Beto");
+  await expect(card).toContainText("O Segredo na Ilha");
+});
+
+test("leaving the campaign keeps the page and closes the campaign", async ({ page }) => {
+  await mockApi(page, { ...folderApi, "GET /characters": ok({ characters: [] }) });
+
+  await page.goto(`/fichas?campanha=${CAMPAIGN_ID}`);
+  const trail = page.getByRole("navigation", { name: "Você está em" });
+  await expect(trail.getByRole("link", { name: "O Segredo na Ilha" })).toHaveAttribute(
+    "href",
+    `/campanhas/${CAMPAIGN_ID}`,
+  );
+  await page.getByRole("button", { name: "Sair da campanha" }).click();
+
+  await expect(page).toHaveURL(/\/fichas$/);
+  await expect(trail).toHaveCount(0);
+  await page.reload();
+  await expect(trail).toHaveCount(0);
 });
 
 const agent = {
@@ -247,13 +269,11 @@ test("the bestiary page shows a campaign's creatures with copies marked", async 
 
   await page.goto(`/arquivo?campanha=${CAMPAIGN_ID}`);
 
-  await expect(
-    page
-      .getByRole("navigation", { name: "De onde" })
-      .getByRole("link", { name: "O Segredo na Ilha" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: /Vulto/ })).toContainText("só aqui");
-  await expect(page.getByRole("link", { name: /Zumbi de Sangue/ })).not.toContainText("só aqui");
+  await expect(page.getByRole("heading", { name: "Bestiário", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Vulto/ })).toContainText("Só nesta campanha");
+  await expect(page.getByRole("link", { name: /Zumbi de Sangue/ })).not.toContainText(
+    "Só nesta campanha",
+  );
   await page.getByRole("link", { name: /Zumbi de Sangue/ }).click();
   await expect(page.getByRole("button", { name: "Editar só nesta campanha" })).toBeVisible();
 });
@@ -270,7 +290,7 @@ test("a campaign the account only plays leaves the bestiary on the collection", 
   await page.goto(`/arquivo?campanha=${CAMPAIGN_ID}`);
 
   await expect(page.getByRole("link", { name: /Zumbi de Sangue/ })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "De onde" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bestiário", exact: true })).toBeVisible();
 });
 
 const lanca = {
@@ -461,7 +481,7 @@ test("a campaign link waits for the campaign list instead of showing everything"
   await expect(page.getByText("Você ainda não tem agente nesta campanha")).toHaveCount(0);
 });
 
-test("searching the tables tab hides campaigns with no match", async ({ page }) => {
+test("searching the agents with no match says so", async ({ page }) => {
   await mockApi(page, {
     ...folderApi,
     "GET /characters": ok({
@@ -469,11 +489,11 @@ test("searching the tables tab hides campaigns with no match", async ({ page }) 
     }),
   });
 
-  await page.goto("/fichas?aba=mesas");
+  await page.goto("/fichas");
   await page.getByLabel("Procurar nos agentes").fill("zzz");
 
-  await expect(page.getByRole("region", { name: "O Segredo na Ilha" })).toHaveCount(0);
-  await expect(page.getByText("Nenhuma ficha com esse nome.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Otávio Lemos/ })).toHaveCount(0);
+  await expect(page.getByText("Nenhum agente com essa busca ou esses filtros.")).toBeVisible();
 });
 
 test("the catalog no longer offers Livro or Homebrew filters", async ({ page }) => {
@@ -521,6 +541,26 @@ test("a player creating an agent sees the campaign's class as only at this table
 
   await expect(page.getByText("Faroleiro").first()).toBeVisible();
   await expect(page.getByText("Só nesta mesa").first()).toBeVisible();
+});
+
+test("creating an agent asks for the campaign first and puts its homebrew on top", async ({
+  page,
+}) => {
+  await mockApi(page, {
+    ...homebrewApi([faroleiro]),
+    "GET /catalog": ok(catalog),
+    "GET /campaigns": ok({ campaigns: [{ ...campaign, role: "player" }] }),
+  });
+
+  await page.goto("/fichas/nova");
+  await expect(
+    page.getByRole("heading", { name: "Este agente é para alguma campanha?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /O Segredo na Ilha/ }).click();
+  await page.getByRole("button", { name: /Acadêmico/ }).click();
+  await page.getByRole("button", { name: "Escolher Acadêmico" }).click();
+
+  await expect(page.getByRole("tab").first()).toContainText("Faroleiro");
 });
 
 test("a class an agent uses cannot be deleted", async ({ page }) => {

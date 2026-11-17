@@ -1444,6 +1444,18 @@ textarea.textFieldInput {
   margin-left: auto;
 }
 
+@media (max-width: 560px) {
+  .pageHeaderHeader:has([data-browse-tools]) .pageHeaderActions {
+    flex-basis: 100%;
+    margin-left: 0;
+
+    > * {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+}
+
 .pageHeaderHint {
   flex-basis: 100%;
   margin: -6px 0 0;
@@ -1452,6 +1464,34 @@ textarea.textFieldInput {
 
   a {
     color: var(--color-manila);
+  }
+}
+
+.optionsMenuPositioner {
+  z-index: 30;
+}
+
+.optionsMenuPopup {
+  min-width: 240px;
+  padding: 6px 0;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.optionsMenuItem {
+  padding: 0 16px;
+  font: 600 14px/44px var(--font-sans);
+  cursor: pointer;
+  outline: none;
+
+  &[data-danger] {
+    color: var(--color-stamp-ink);
+  }
+
+  &[data-highlighted] {
+    color: var(--color-paper);
+    background: var(--color-ink);
   }
 }
 

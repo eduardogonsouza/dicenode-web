@@ -1,0 +1,36 @@
+import type { Facet } from "@/utils/catalog/facets";
+
+export type BrowseView = "list" | "grid";
+
+export type AgentOrder = "editado" | "nome" | "nex";
+
+export type CreatureOrder = "vd" | "nome";
+
+export interface BrowseOrderOption<O extends string> {
+  value: O;
+  label: string;
+}
+
+export interface BrowseFacet<T> extends Facet<T> {
+  label: string;
+  colorOf?: (value: string) => string | undefined;
+}
+
+export interface BrowseOption {
+  value: string;
+  label: string;
+  count: number;
+  color?: string;
+}
+
+export interface BrowseGroup {
+  key: string;
+  label: string;
+  options: BrowseOption[];
+}
+
+export interface ChosenFilter {
+  key: string;
+  value: string;
+  label: string;
+}

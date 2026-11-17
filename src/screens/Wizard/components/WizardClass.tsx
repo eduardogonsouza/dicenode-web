@@ -5,7 +5,7 @@ import { Button } from "@/components/Button";
 import { Tag, Tags } from "@/components/Tags";
 import { proficiencyLabel } from "@/utils/catalog/details";
 import { selectClass } from "@/utils/character/draft";
-import { isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
+import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import type { ClassDef, VitalFormula } from "@/types/ordem";
 import { skillLabel } from "./WizardOrigin";
@@ -86,7 +86,8 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
 }
 
 export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
-  const [reading, setReading] = useState(draft.classId ?? catalog.classes[0]?.id ?? null);
+  const classes = campaignFirst(catalog.classes);
+  const [reading, setReading] = useState(draft.classId ?? classes[0]?.id ?? null);
   const undecided = draft.classId === null;
 
   return (
@@ -106,7 +107,7 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
         aria-label="Classes"
         data-undecided={undecided || undefined}
       >
-        {catalog.classes.map((klass) => {
+        {classes.map((klass) => {
           const chosen = klass.id === draft.classId;
           return (
             <Tabs.Tab
@@ -129,7 +130,7 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
           );
         })}
       </Tabs.List>
-      {catalog.classes.map((klass) => (
+      {classes.map((klass) => (
         <Tabs.Panel key={klass.id} value={klass.id}>
           <ClassPage
             klass={klass}

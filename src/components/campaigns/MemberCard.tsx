@@ -1,0 +1,121 @@
+import { IconSettings, IconUserMinus } from "@tabler/icons-react";
+import { useState, type ReactNode } from "react";
+import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/Dialog";
+import { Choice } from "@/components/PaperControls";
+import { describeError } from "@/api/describeError";
+import { removeMember, updateMemberRole } from "@/api/campaigns";
+import { queryKeys, useAction } from "@/hooks/campaigns/queries";
+import { initials } from "@/utils/format";
+import type { MemberAgent } from "@/utils/campaigns/members";
+import type { CampaignMember, MemberRole } from "@/types/campaigns";
+import sheet from "@/styles/components.module.scss";
+import styles from "@/styles/pages.module.scss";
+
+interface MemberCardProps {
+  campaignId: string;
+  member: CampaignMember;
+  agent: MemberAgent | undefined;
+  isMe: boolean;
+  editable: boolean;
+}
+
+const MESSAGES = {
+  conflict: "A campanha precisa de pelo menos um mestre.",
+  bad_request: "Quem criou a campanha continua mestre e não pode sair.",
+};
+
+const ROLE_OPTIONS = [
+  { value: "player", label: "Jogador" },
+  { value: "master", label: "Mestre" },
+] as const;
+
+function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, isMe: boolean) {
+  const agentLine =
+    member.role === "player"
+      ? agent
+        ? `Agente: ${agent.name} · NEX ${agent.nex}%`
+        : "Ainda não criou o agente desta campanha"
+      : null;
+  return [isMe && "você", member.creator && "criou a campanha", agentLine]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function MemberHead({ name, details }: { name: string; details: string }): ReactNode {
+  return (
+    <>
+      <span className={styles.membersInitials} aria-hidden="true">
+        {initials(name)}
+      </span>
+      <span className={styles.membersWho}>
+        <span className={styles.membersName}>{name}</span>
+        {details && <span className={styles.membersHint}>{details}</span>}
+      </span>
+    </>
+  );
+}
+
+export function MemberCard({ campaignId, member, agent, isMe, editable }: MemberCardProps) {
+  const [confirming, setConfirming] = useState(false);
+  const changeRole = useAction(
+    (role: MemberRole) => updateMemberRole(campaignId, member.userId, role),
+    [queryKeys.members(campaignId)],
+  );
+  const remove = useAction(
+    () => removeMember(campaignId, member.userId),
+    [queryKeys.members(campaignId)],
+  );
+  const name = member.displayName ?? "Sem nome";
+  const head = <MemberHead name={name} details={memberDetails(member, agent, isMe)} />;
+
+  if (!editable) {
+    return (
+      <div className={styles.membersCard}>
+        <div className={styles.membersHead}>{head}</div>
+      </div>
+    );
+  }
+
+  return (
+    <details className={styles.membersCard}>
+      <summary className={styles.membersHead}>
+        {head}
+        <span className={styles.membersManage}>
+          <IconSettings aria-hidden="true" />
+          Gerenciar
+        </span>
+      </summary>
+      <div className={styles.membersPanel}>
+        <div className={styles.membersField}>
+          <span className={styles.membersLabel}>Papel</span>
+          <Choice
+            label={`Papel de ${name}`}
+            value={member.role}
+            options={ROLE_OPTIONS}
+            onChange={(role) => changeRole.mutate(role)}
+          />
+        </div>
+        {changeRole.isError && (
+          <p className={sheet.sheetError} role="alert">
+            {describeError(changeRole.error, MESSAGES)}
+          </p>
+        )}
+        <Button tone="outline" className={styles.membersRemove} onClick={() => setConfirming(true)}>
+          <IconUserMinus aria-hidden="true" />
+          Remover da campanha
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Remover da campanha?"
+        description={`${name} deixa de ver esta campanha. Dá para chamar de novo com outro convite.`}
+        confirmLabel="Remover"
+        pending={remove.isPending}
+        error={remove.isError ? describeError(remove.error, MESSAGES) : null}
+        onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}
+      />
+    </details>
+  );
+}

@@ -14,6 +14,7 @@ import { useSession } from "@/utils/session/store";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
+import { CampaignBar } from "./components/CampaignBar";
 import { CampaignSwitcher } from "./components/CampaignSwitcher";
 import { useAudiences } from "@/utils/shell/playStyle";
 import { PlayStyleDialog } from "./components/PlayStyleDialog";
@@ -119,7 +120,7 @@ function useOpenCampaign() {
   const close = () => {
     setStored(null);
     removeStored(OPEN_CAMPAIGN_KEY);
-    void navigate(withoutCampaign(pathname, search));
+    void navigate(withoutCampaign(pathname, search), { flushSync: true });
   };
 
   return { campaign, close };
@@ -136,6 +137,10 @@ export function AppShell() {
     ({ audience }) => !audience || audiences.has(audience),
   );
   const current = currentNote([...parts, ...general], pathname, search);
+  const page =
+    current && current !== "mesa"
+      ? ([...parts, ...general].find((note) => note.key === current)?.label ?? null)
+      : null;
   const wide = useMatches().some((match) => isWide(match.handle));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
   const [notesRef, share] = useScrollShare();
@@ -188,6 +193,7 @@ export function AppShell() {
         className={styles.appShellMain}
         data-wide={wide || undefined}
       >
+        {campaign && <CampaignBar campaign={campaign} page={page} onClose={close} />}
         <Outlet />
       </main>
       <PlayStyleDialog />

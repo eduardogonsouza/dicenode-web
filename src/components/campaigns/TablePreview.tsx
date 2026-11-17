@@ -37,10 +37,17 @@ function MasterPreview({ tabletopId }: { tabletopId: string }) {
   );
 }
 
-export function TablePreview({ tabletopId, isMaster }: { tabletopId: string; isMaster: boolean }) {
+export function TablePreview({ tabletopId, empty }: { tabletopId: string; empty: boolean }) {
   return (
     <div className={styles.campaignsPreview}>
-      {isMaster && <MasterPreview tabletopId={tabletopId} />}
+      {empty ? (
+        <p className={styles.campaignsPreviewEmpty}>
+          <b>Mesa vazia</b>
+          Abra a mesa para montar a primeira cena.
+        </p>
+      ) : (
+        <MasterPreview tabletopId={tabletopId} />
+      )}
     </div>
   );
 }

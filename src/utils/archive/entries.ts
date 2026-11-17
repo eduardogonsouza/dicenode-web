@@ -1,6 +1,7 @@
 import { elements } from "@/utils/ordem/skills";
 import { searchBy } from "@/utils/search";
 import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/archive";
+import type { CreatureOrder } from "@/types/browse";
 
 export const LIBRARY_LINK_KEY = "libraryItemId";
 export const ORPHAN_PREFIX = "criatura:";
@@ -58,12 +59,25 @@ export function buildEntries(tokens: TokenItem[], creatures: Creature[]): Archiv
   ];
 }
 
-function byChallenge(left: ArchiveEntry, right: ArchiveEntry) {
-  return (right.vd ?? -1) - (left.vd ?? -1) || left.name.localeCompare(right.name, "pt-BR");
+function byName(left: ArchiveEntry, right: ArchiveEntry) {
+  return left.name.localeCompare(right.name, "pt-BR");
 }
 
-export function groupEntries(entries: ArchiveEntry[], query = ""): ArchiveGroup[] {
-  const visible = searchBy(entries, query, ["name", (entry) => entry.element ?? ""]);
+function byChallenge(left: ArchiveEntry, right: ArchiveEntry) {
+  return (right.vd ?? -1) - (left.vd ?? -1) || byName(left, right);
+}
+
+export function searchEntries(entries: readonly ArchiveEntry[], query: string) {
+  return searchBy(entries, query, ["name", (entry) => entry.element ?? ""]);
+}
+
+export function groupEntries(
+  entries: ArchiveEntry[],
+  query = "",
+  order: CreatureOrder = "vd",
+): ArchiveGroup[] {
+  const visible = searchEntries(entries, query);
+  const compare = order === "vd" ? byChallenge : byName;
   const groups: ArchiveGroup[] = [
     ...elements.map(({ value, label, color }) => ({
       key: value,
@@ -85,6 +99,6 @@ export function groupEntries(entries: ArchiveEntry[], query = ""): ArchiveGroup[
     },
   ];
   return groups
-    .map((group) => ({ ...group, entries: group.entries.toSorted(byChallenge) }))
+    .map((group) => ({ ...group, entries: group.entries.toSorted(compare) }))
     .filter((group) => group.entries.length > 0);
 }

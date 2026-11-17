@@ -1,7 +1,12 @@
 import { IconBox, IconPlus, IconSkull, IconUpload } from "@tabler/icons-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
+import { BrowseFilters } from "@/components/browse/BrowseFilters";
+import { BrowseTools } from "@/components/browse/BrowseTools";
+import { FilterPopover } from "@/components/browse/FilterPopover";
+import { ResultLine } from "@/components/browse/ResultLine";
+import { ViewSwitch } from "@/components/browse/ViewSwitch";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -14,16 +19,20 @@ import {
   OBJECT_IMAGE_SIZE,
   TOKEN_IMAGE_SIZE,
 } from "@/utils/tabletop/editor/imageFiles";
-import { useCampaignScope, useCampaigns, useScopePending } from "@/hooks/campaigns/queries";
+import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
+import { useBrowseFilters } from "@/hooks/useBrowseFilters";
+import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
+import { useBrowseView } from "@/hooks/useBrowseView";
+import { CREATURE_ORDERS, creatureFacets } from "@/utils/archive/creatureBrowse";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
 import { searchBy } from "@/utils/search";
 import { AssetScope } from "@/hooks/archive/assetScope";
-import { COLLECTION, masteredScope, scopeOptions } from "@/utils/archive/bestiaryScope";
+import { masteredScope } from "@/utils/archive/bestiaryScope";
 import { CampaignBestiary } from "./components/CampaignBestiary";
 import { CreaturePage } from "./components/CreaturePage";
 import { CreatureWall, entryPath } from "./components/CreatureWall";
-import { buildEntries, groupEntries } from "@/utils/archive/entries";
+import { buildEntries, groupEntries, searchEntries } from "@/utils/archive/entries";
 import { useCreateCreature, useCreateObjects, useCreateTokens } from "@/hooks/archive/mutations";
 import { ObjectPage, ObjectWall } from "./components/ObjectsView";
 import {
@@ -33,6 +42,7 @@ import {
   useObjectItems,
   useTokenItems,
 } from "@/hooks/archive/queries";
+import browse from "@/styles/browse.module.scss";
 import styles from "@/styles/archive.module.scss";
 
 interface ArchivePageProps {
@@ -61,13 +71,11 @@ async function uploadAll(files: FileList, maxSize: number) {
 export function ArchivePage({ view }: ArchivePageProps) {
   const { entryKey = null } = useParams();
   const navigate = useNavigate();
-  const campaigns = useCampaigns();
   const scope = masteredScope(useCampaignScope());
   const scopePending = useScopePending();
-  const scopes = scopeOptions(campaigns.data ?? []);
-  const viewPath = view === "objects" ? "/arquivo/objetos" : "/arquivo";
   const scoped = (path: string) => withCampaign(path, scope?.id ?? null);
   const [query, setQuery] = useState("");
+  const [cardView, setCardView] = useBrowseView("bestiary", "grid");
   const [errors, setErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -78,17 +86,31 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const createTokens = useCreateTokens();
   const createObjects = useCreateObjects();
 
-  const entries = buildEntries(tokens.data ?? [], creatures.data ?? []);
-  const groups = groupEntries(entries, query);
+  const campaignBestiary = useCampaignBestiary(scope?.id ?? null, Boolean(scope));
+  const ownEntries = buildEntries(tokens.data ?? [], creatures.data ?? []);
+  const entries = scope
+    ? buildEntries(campaignBestiary.data?.tokens ?? [], campaignBestiary.data?.creatures ?? [])
+    : ownEntries;
+  const filters = useBrowseFilters({
+    all: entries,
+    found: searchEntries(entries, query),
+    facets: creatureFacets,
+    orders: CREATURE_ORDERS,
+    defaultOrder: "vd",
+  });
+  const groups = groupEntries(filters.visible, "", filters.order);
+  const shownCount = groups.reduce((total, group) => total + group.entries.length, 0);
   const objectItems = searchBy(objects.data ?? [], query, ["name"]);
   const selected =
-    view === "creatures" ? entries.find((entry) => entry.key === entryKey) : undefined;
+    view === "creatures" ? ownEntries.find((entry) => entry.key === entryKey) : undefined;
   const selectedObject =
     view === "objects" ? objects.data?.find((item) => item.id === entryKey) : undefined;
   const urls = useAssetUrls(
-    view === "creatures"
-      ? entries.map((entry) => entry.imageAssetId)
-      : (objects.data ?? []).map((item) => item.imageAssetId),
+    scope
+      ? []
+      : view === "creatures"
+        ? ownEntries.map((entry) => entry.imageAssetId)
+        : (objects.data ?? []).map((item) => item.imageAssetId),
   );
   const loading =
     view === "creatures" ? tokens.isPending || creatures.isPending : objects.isPending;
@@ -138,6 +160,15 @@ export function ArchivePage({ view }: ArchivePageProps) {
     }
   };
 
+  const resultLine = entries.length > 0 && (
+    <ResultLine
+      count={shownCount}
+      noun={["criatura", "criaturas"]}
+      chosen={filters.chosen}
+      onRemove={filters.toggle}
+    />
+  );
+
   const wall = (
     <>
       {loading && <Notice tone="status">Abrindo o arquivo…</Notice>}
@@ -146,9 +177,12 @@ export function ArchivePage({ view }: ArchivePageProps) {
           {describeError(failure)}
         </Notice>
       )}
+      {!loading && !failure && view === "creatures" && resultLine}
       {!loading && !failure && view === "creatures" && groups.length === 0 && (
-        <EmptyState title={query ? "Nada com esse nome" : "O mural está vazio"}>
-          {!query &&
+        <EmptyState
+          title={entries.length > 0 ? "Nada com essa busca ou esses filtros" : "O mural está vazio"}
+        >
+          {entries.length === 0 &&
             "Crie uma criatura ou importe retratos. Cada retrato vira um token, e o token pode ganhar ficha de Ordem."}
         </EmptyState>
       )}
@@ -158,7 +192,12 @@ export function ArchivePage({ view }: ArchivePageProps) {
         </EmptyState>
       )}
       {view === "creatures" ? (
-        <CreatureWall groups={groups} selectedKey={shownEntry?.key ?? null} urls={urls} />
+        <CreatureWall
+          groups={groups}
+          selectedKey={shownEntry?.key ?? null}
+          urls={urls}
+          view={cardView}
+        />
       ) : (
         <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={urls} />
       )}
@@ -187,63 +226,55 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
-  return (
-    <>
-      <PageHeader
-        title="Bestiário"
-        actions={
-          !scope && (
-            <>
-              {view === "creatures" && (
-                <Button
-                  tone="ink"
-                  disabled={createCreature.isPending}
-                  onClick={() =>
-                    createCreature.mutate(
-                      { name: "Nova criatura", token: null },
-                      { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                    )
-                  }
-                >
-                  <IconPlus aria-hidden="true" />
-                  Criar criatura
-                </Button>
-              )}
-              <Button disabled={importing} onClick={() => fileRef.current?.click()}>
-                <IconUpload aria-hidden="true" />
-                {importing
-                  ? "Enviando…"
-                  : view === "creatures"
-                    ? "Importar retratos"
-                    : "Importar objetos"}
+  const header = (scopeActions?: ReactNode) => (
+    <PageHeader
+      title="Bestiário"
+      actions={
+        scope ? (
+          scopeActions
+        ) : (
+          <>
+            {view === "creatures" && (
+              <Button
+                tone="ink"
+                disabled={createCreature.isPending}
+                onClick={() =>
+                  createCreature.mutate(
+                    { name: "Nova criatura", token: null },
+                    { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+                  )
+                }
+              >
+                <IconPlus aria-hidden="true" />
+                Criar criatura
               </Button>
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                accept={IMAGE_ACCEPT}
-                className="visually-hidden"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(event) => {
-                  void importImages(event.currentTarget.files);
-                  event.currentTarget.value = "";
-                }}
-              />
-            </>
-          )
-        }
-      >
-        {scopes.length > 1 && (
-          <PageTabs
-            label="De onde"
-            tabs={scopes.map((option) => ({
-              to: option.value === COLLECTION ? viewPath : withCampaign(viewPath, option.value),
-              label: option.label,
-              current: (scope?.id ?? COLLECTION) === option.value,
-            }))}
-          />
-        )}
+            )}
+            <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+              <IconUpload aria-hidden="true" />
+              {importing
+                ? "Enviando…"
+                : view === "creatures"
+                  ? "Importar retratos"
+                  : "Importar objetos"}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept={IMAGE_ACCEPT}
+              className="visually-hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => {
+                void importImages(event.currentTarget.files);
+                event.currentTarget.value = "";
+              }}
+            />
+          </>
+        )
+      }
+    >
+      <BrowseTools>
         <PageTabs
           label="O que mostrar"
           tabs={[
@@ -261,23 +292,50 @@ export function ArchivePage({ view }: ArchivePageProps) {
             },
           ]}
         />
-        {!scope && (
-          <SearchField
-            className={styles.archiveSearch}
-            tone="desk"
-            label="Procurar no arquivo"
-            placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
-            value={query}
-            onChange={setQuery}
-          />
+        {(!scope || view === "creatures") && (
+          <div className={browse.browseSearch}>
+            <SearchField
+              tone="desk"
+              label="Procurar no arquivo"
+              placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
+              value={query}
+              onChange={setQuery}
+            />
+            {view === "creatures" && (
+              <FilterPopover active={filters.active} results={shownCount}>
+                <BrowseFilters
+                  groups={filters.groups}
+                  selection={filters.selection}
+                  order={filters.order}
+                  orders={CREATURE_ORDERS}
+                  onOrder={filters.setOrder}
+                  onToggle={filters.toggle}
+                  onClear={filters.clear}
+                />
+              </FilterPopover>
+            )}
+          </div>
         )}
-      </PageHeader>
+        {view === "creatures" && <ViewSwitch value={cardView} onChange={setCardView} />}
+      </BrowseTools>
+    </PageHeader>
+  );
+
+  return (
+    <>
+      {!scope && header()}
       {scope ? (
-        <div className={styles.archive}>
-          <AssetScope campaignId={scope.id}>
-            <CampaignBestiary campaign={scope} view={view} entryKey={entryKey} />
-          </AssetScope>
-        </div>
+        <AssetScope campaignId={scope.id}>
+          <CampaignBestiary
+            campaign={scope}
+            view={view}
+            entryKey={entryKey}
+            cardView={cardView}
+            groups={groups}
+            resultLine={resultLine}
+            renderHeader={header}
+          />
+        </AssetScope>
       ) : (
         <div className={styles.archive}>
           {errors.map((error) => (

@@ -11,7 +11,7 @@ import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
 import { CreaturePage } from "@/screens/Archive/components/CreaturePage";
 import { CreatureWall, entryPath } from "@/screens/Archive/components/CreatureWall";
-import { buildEntries, groupEntries } from "@/utils/archive/entries";
+import { buildEntries } from "@/utils/archive/entries";
 import { ObjectPage, ObjectWall, objectPath } from "@/screens/Archive/components/ObjectsView";
 import { Portrait } from "@/components/archive/Portrait";
 import {
@@ -22,7 +22,8 @@ import {
   useTokenItems,
 } from "@/hooks/archive/queries";
 import { describeError } from "@/api/describeError";
-import type { CampaignEntryCopy } from "@/types/archive";
+import type { ArchiveGroup, CampaignEntryCopy } from "@/types/archive";
+import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/api/campaignBestiary";
 import { useCampaignBestiary, useCampaignEntryActions } from "@/hooks/campaigns/bestiary/queries";
@@ -35,6 +36,10 @@ interface CampaignBestiaryProps {
   campaign: Campaign;
   view: "creatures" | "objects";
   entryKey: string | null;
+  cardView: BrowseView;
+  groups: ArchiveGroup[];
+  resultLine: ReactNode;
+  renderHeader: (actions: ReactNode) => ReactNode;
 }
 
 interface LinkedEntryProps {
@@ -139,7 +144,15 @@ function BringDialog({
   );
 }
 
-export function CampaignBestiary({ campaign, view, entryKey: key }: CampaignBestiaryProps) {
+export function CampaignBestiary({
+  campaign,
+  view,
+  entryKey: key,
+  cardView,
+  groups,
+  resultLine,
+  renderHeader,
+}: CampaignBestiaryProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const kind: CampaignEntryKind = view;
@@ -153,7 +166,6 @@ export function CampaignBestiary({ campaign, view, entryKey: key }: CampaignBest
   const creatures = bestiary.data?.creatures ?? [];
   const objects = bestiary.data?.objects ?? [];
   const entries = buildEntries(bestiary.data?.tokens ?? [], creatures);
-  const groups = groupEntries(entries);
   const linked = new Set(
     [...creatures, ...objects].filter((item) => item.linked).map(({ id }) => id),
   );
@@ -248,82 +260,92 @@ export function CampaignBestiary({ campaign, view, entryKey: key }: CampaignBest
   const empty = kind === "creatures" ? entries.length === 0 : objects.length === 0;
 
   return (
-    <section className={styles.campaignsPartBody} aria-label="Bestiário da campanha">
-      <div className={styles.campaignsBestiaryBar}>
-        <div className={sheet.sheetInlineActions}>
+    <>
+      {renderHeader(
+        <>
           <Button tone="ink" disabled={actions.create.isPending} onClick={create}>
             <IconPlus aria-hidden="true" />
-            {kind === "objects" ? "Criar objeto" : "Criar criatura"}
+            {kind === "objects" ? "Criar objeto para a campanha" : "Criar criatura para a campanha"}
           </Button>
           <Button onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
             Trazer da coleção
           </Button>
-        </div>
-      </div>
-      {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
-      {bestiary.isError && (
-        <Notice tone="alert" onRetry={() => void bestiary.refetch()}>
-          {describeError(bestiary.error)}
-        </Notice>
+        </>,
       )}
-      {[actions.detach, actions.unlink, actions.create].map(
-        (action, index) =>
-          action.isError && (
-            <Notice key={index} tone="alert">
-              {describeError(action.error)}
-            </Notice>
-          ),
-      )}
-      {bestiary.isSuccess && empty ? (
-        <EmptyState
-          title={
-            kind === "creatures"
-              ? "Nenhuma criatura nesta campanha"
-              : "Nenhum objeto nesta campanha"
-          }
-        >
-          Traga da sua coleção ou crie aqui. O que é criado aqui fica só nesta campanha.
-        </EmptyState>
-      ) : (
-        bestiary.isSuccess && (
-          <SplitView
-            layout="wall"
-            open={key !== null}
-            back={{ to: wallPath, label: "Mural" }}
-            list={
-              kind === "creatures" ? (
-                <CreatureWall
-                  groups={groups}
-                  selectedKey={shownEntry?.key ?? null}
-                  urls={urls}
-                  pathOf={creaturePath}
-                  badgeOf={(entry) =>
-                    entry.creature && linked.has(entry.creature.id) ? undefined : "só aqui"
-                  }
-                />
-              ) : (
-                <ObjectWall
-                  items={objects}
-                  selectedId={shownObject?.id ?? null}
-                  urls={urls}
-                  pathOf={objectHere}
-                />
-              )
+      <section className={archive.archive} aria-label="Bestiário da campanha">
+        {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
+        {bestiary.isError && (
+          <Notice tone="alert" onRetry={() => void bestiary.refetch()}>
+            {describeError(bestiary.error)}
+          </Notice>
+        )}
+        {[actions.detach, actions.unlink, actions.create].map(
+          (action, index) =>
+            action.isError && (
+              <Notice key={index} tone="alert">
+                {describeError(action.error)}
+              </Notice>
+            ),
+        )}
+        {bestiary.isSuccess && empty ? (
+          <EmptyState
+            title={
+              kind === "creatures"
+                ? "Nenhuma criatura nesta campanha"
+                : "Nenhum objeto nesta campanha"
             }
-            detail={detail}
-          />
-        )
-      )}
-      <BringDialog
-        kind={kind}
-        linkedIds={linked}
-        open={bringing}
-        pending={actions.link.isPending}
-        error={actions.link.isError ? actions.link.error : null}
-        onOpenChange={setBringing}
-        onPick={(id) => actions.link.mutate({ kind, id }, { onSuccess: () => setBringing(false) })}
-      />
-    </section>
+          >
+            Traga da sua coleção ou crie aqui. O que é criado aqui fica só nesta campanha.
+          </EmptyState>
+        ) : (
+          bestiary.isSuccess && (
+            <SplitView
+              layout="wall"
+              open={key !== null}
+              back={{ to: wallPath, label: "Mural" }}
+              list={
+                kind === "creatures" ? (
+                  <>
+                    {resultLine}
+                    <CreatureWall
+                      groups={groups}
+                      selectedKey={shownEntry?.key ?? null}
+                      urls={urls}
+                      pathOf={creaturePath}
+                      view={cardView}
+                      badgeOf={(entry) =>
+                        entry.creature && linked.has(entry.creature.id)
+                          ? undefined
+                          : "Só nesta campanha"
+                      }
+                    />
+                  </>
+                ) : (
+                  <ObjectWall
+                    items={objects}
+                    selectedId={shownObject?.id ?? null}
+                    urls={urls}
+                    pathOf={objectHere}
+                  />
+                )
+              }
+              detail={detail}
+            />
+          )
+        )}
+        <BringDialog
+          kind={kind}
+          linkedIds={linked}
+          open={bringing}
+          pending={actions.link.isPending}
+          error={actions.link.isError ? actions.link.error : null}
+          onOpenChange={setBringing}
+          onPick={(id) =>
+            actions.link.mutate({ kind, id }, { onSuccess: () => setBringing(false) })
+          }
+        />
+      </section>
+    </>
   );
 }
