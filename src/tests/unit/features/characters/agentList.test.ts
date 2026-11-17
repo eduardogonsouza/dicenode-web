@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
-import { showsTablesTab, splitAgents } from "@/utils/characters/agentTabs";
+import { splitAgents } from "@/utils/characters/agentList";
 
 const campaign = (id: string, role: Campaign["role"]): Campaign => ({
   id,
@@ -48,13 +48,5 @@ describe("splitAgents", () => {
     const out = splitAgents([marina, otavio, iara], [ilha, porto], "me", porto);
     expect(out.mine.map((record) => record.name)).toEqual(["Iara Duarte"]);
     expect(out.tables).toEqual([]);
-  });
-});
-
-describe("showsTablesTab", () => {
-  it("shows the tables tab only to who masters", () => {
-    expect(showsTablesTab([porto], null)).toBe(false);
-    expect(showsTablesTab([ilha, porto], porto)).toBe(false);
-    expect(showsTablesTab([ilha, porto], null)).toBe(true);
   });
 });

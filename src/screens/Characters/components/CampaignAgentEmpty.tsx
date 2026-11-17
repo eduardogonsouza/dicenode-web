@@ -75,7 +75,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
           <div className={sheet.sheetInlineActions}>
             <Link to={withCampaign("/fichas/nova", campaign.id)} className={buttonClass("ink")}>
               <IconUserPlus aria-hidden="true" />
-              Criar agente
+              Criar agente para a campanha
             </Link>
             <Button tone="outline" onClick={() => setBringing(true)}>
               Trazer um agente meu
