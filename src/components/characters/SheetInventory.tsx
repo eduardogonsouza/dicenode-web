@@ -10,6 +10,7 @@ import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { VARIANT_KEY } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
+import { RichValue } from "@/components/richDoc/RichValue";
 import {
   carryLimit,
   inventoryLoad,
@@ -302,7 +303,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                       ))}
                     </ul>
                   )}
-                  {item.notes && <p>{item.notes}</p>}
+                  {item.notes && <RichValue value={item.notes} />}
                 </EntryCard>
               </li>
             );
