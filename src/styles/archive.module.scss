@@ -6,21 +6,13 @@
   gap: 18px;
 }
 
-.archiveSearch {
-  flex: 1 1 220px;
-  max-width: 300px;
-}
-
 .archiveWall {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 26px 34px;
+  display: grid;
+  gap: 30px;
 }
 
 .archiveGroup {
-  flex: none;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .archiveGroupTitle {
@@ -103,18 +95,6 @@
 .archivePinMeta {
   font: 400 12px/1 var(--font-stencil);
   color: var(--color-ink-soft);
-}
-
-.archivePinBadge {
-  position: absolute;
-  top: 8px;
-  right: -6px;
-  padding: 3px 6px;
-  background: var(--color-ink);
-  color: var(--color-paper);
-  font: 700 11px/1 var(--font-type);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .archivePortrait {
