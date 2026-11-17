@@ -18,8 +18,10 @@ import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "@/api/characters";
 import { isOnlyHere } from "@/utils/ordem/catalog";
 import { useOrdemCatalog } from "@/hooks/characters/queries";
+import { useCampaigns } from "@/hooks/campaigns/queries";
 import { WizardAgent } from "./components/WizardAgent";
 import { WizardAttributes } from "./components/WizardAttributes";
+import { WizardCampaign } from "./components/WizardCampaign";
 import { WizardClass } from "./components/WizardClass";
 import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardSkills } from "./components/WizardSkills";
@@ -37,19 +39,21 @@ export interface ChoiceStepProps extends StepProps {
 }
 
 const STEPS = ["Origem", "Classe", "Atributos", "Perícias", "Agente"] as const;
+const CAMPAIGN_STEP = "Campanha";
 const LAST = STEPS.length - 1;
 const PROGRESS_KEY = "dicenode-wizard";
 
 interface StepDotsProps {
+  labels: readonly string[];
   step: number;
   reachable: (index: number) => boolean;
   onGo: (index: number) => void;
 }
 
-function StepDots({ step, reachable, onGo }: StepDotsProps) {
+function StepDots({ labels, step, reachable, onGo }: StepDotsProps) {
   return (
     <ol className={styles.wizardDots} aria-label="Etapas">
-      {STEPS.map((label, index) => (
+      {labels.map((label, index) => (
         <li key={label} data-done={index < step || undefined}>
           <button
             type="button"
@@ -68,31 +72,63 @@ function StepDots({ step, reachable, onGo }: StepDotsProps) {
   );
 }
 
+function progressKey(presetCampaignId: string | null) {
+  return presetCampaignId === null ? PROGRESS_KEY : `${PROGRESS_KEY}:${presetCampaignId}`;
+}
+
 function useWizardProgress(presetCampaignId: string | null) {
-  const [saved] = useState(() => readStored(PROGRESS_KEY, wizardProgressSchema));
+  const key = progressKey(presetCampaignId);
+  const [saved] = useState(() => readStored(key, wizardProgressSchema));
   const [draft, setDraft] = useState<WizardDraft>(() => saved?.draft ?? emptyWizardDraft());
   const [step, setStep] = useState(saved?.step ?? 0);
   const [campaignId, setCampaignId] = useState(presetCampaignId ?? saved?.campaignId ?? "");
+  const [campaignChosen, setCampaignChosen] = useState(presetCampaignId !== null);
 
   useEffect(() => {
-    writeStored(PROGRESS_KEY, { draft, step, campaignId });
-  }, [draft, step, campaignId]);
+    writeStored(key, { draft, step, campaignId });
+  }, [key, draft, step, campaignId]);
 
   const reset = () => {
-    removeStored(PROGRESS_KEY);
+    removeStored(key);
     setDraft(emptyWizardDraft());
-    setCampaignId("");
+    setCampaignId(presetCampaignId ?? "");
+    setCampaignChosen(presetCampaignId !== null);
   };
 
-  return { draft, setDraft, step, setStep, campaignId, setCampaignId, reset };
+  return {
+    draft,
+    setDraft,
+    step,
+    setStep,
+    campaignId,
+    setCampaignId,
+    campaignChosen,
+    setCampaignChosen,
+    reset,
+    clear: () => removeStored(key),
+  };
 }
 
 export function WizardPage() {
   const navigate = useNavigate();
   const [search] = useSearchParams();
-  const { draft, setDraft, step, setStep, campaignId, setCampaignId, reset } = useWizardProgress(
-    search.get("campanha"),
-  );
+  const presetCampaignId = search.get("campanha");
+  const campaigns = useCampaigns();
+  const {
+    draft,
+    setDraft,
+    step,
+    setStep,
+    campaignId,
+    setCampaignId,
+    campaignChosen,
+    setCampaignChosen,
+    reset,
+    clear,
+  } = useWizardProgress(presetCampaignId);
+  const asksCampaign = presetCampaignId === null && (campaigns.data?.length ?? 0) > 0;
+  const asking = asksCampaign && !campaignChosen;
+  const offset = asksCampaign ? 1 : 0;
   const { catalog, isPending, error } = useOrdemCatalog(campaignId || null);
   const changeCampaign = (next: string) => {
     setDraft({
@@ -107,16 +143,33 @@ export function WizardPage() {
   const sheetRef = useRef<HTMLElement>(null);
   const ready = !isPending && !error;
   const status = ready ? stepStatus(step, draft, catalog) : { blocked: null, warning: null };
-  const reachable = (index: number) =>
+  const contentReachable = (index: number) =>
     index <= step ||
     Array.from({ length: index }, (_, at) => stepStatus(at, draft, catalog).blocked).every(
       (blocked) => blocked === null,
     );
 
-  const goTo = (next: number) => {
-    setStep(next);
+  const reachable = (index: number) => {
+    if (asksCampaign && index === 0) return true;
+    return !asking && contentReachable(index - offset);
+  };
+
+  const focusStep = () => {
     window.scrollTo({ top: 0 });
     requestAnimationFrame(() => sheetRef.current?.focus());
+  };
+  const goTo = (next: number) => {
+    setStep(next);
+    focusStep();
+  };
+  const askCampaign = () => {
+    setCampaignChosen(false);
+    focusStep();
+  };
+  const answerCampaign = (next: string) => {
+    if (next !== campaignId) changeCampaign(next);
+    setCampaignChosen(true);
+    goTo(step);
   };
 
   const create = async () => {
@@ -130,7 +183,7 @@ export function WizardPage() {
         imageAssetId: draft.imageAssetId,
         data: buildCharacterData(draft, catalog),
       });
-      removeStored(PROGRESS_KEY);
+      clear();
       void navigate(`/fichas/${record.id}`);
     } catch (problem) {
       setFailure(describeError(problem));
@@ -163,13 +216,18 @@ export function WizardPage() {
         }
       />
       <div className={styles.wizardFrame}>
-        <StepDots step={step} reachable={reachable} onGo={goTo} />
+        <StepDots
+          labels={asksCampaign ? [CAMPAIGN_STEP, ...STEPS] : STEPS}
+          step={asking ? 0 : step + offset}
+          reachable={reachable}
+          onGo={(index) => (asksCampaign && index === 0 ? askCampaign() : goTo(index - offset))}
+        />
         <section
           ref={sheetRef}
           tabIndex={-1}
           className={styles.wizardStep}
-          data-light={step === 3 || undefined}
-          aria-label={STEPS[step]}
+          data-light={(!asking && step === 3) || undefined}
+          aria-label={asking ? CAMPAIGN_STEP : STEPS[step]}
         >
           {isPending && <p className={styles.wizardEmpty}>Abrindo o catálogo de Ordem…</p>}
           {error && (
@@ -177,17 +235,27 @@ export function WizardPage() {
               {describeError(error)}
             </p>
           )}
-          {ready && step === 0 && <WizardOrigin {...stepProps} onChosen={choose} />}
-          {ready && step === 1 && <WizardClass {...stepProps} onChosen={choose} />}
-          {ready && step === 2 && <WizardAttributes draft={draft} onChange={setDraft} />}
-          {ready && step === 3 && <WizardSkills {...stepProps} />}
-          {ready && step === LAST && (
-            <WizardAgent
-              {...stepProps}
+          {asking ? (
+            <WizardCampaign
+              campaigns={campaigns.data ?? []}
               campaignId={campaignId}
-              onCampaign={changeCampaign}
-              onPortrait={(imageAssetId) => setDraft((current) => ({ ...current, imageAssetId }))}
+              onChosen={answerCampaign}
             />
+          ) : (
+            <>
+              {ready && step === 0 && <WizardOrigin {...stepProps} onChosen={choose} />}
+              {ready && step === 1 && <WizardClass {...stepProps} onChosen={choose} />}
+              {ready && step === 2 && <WizardAttributes draft={draft} onChange={setDraft} />}
+              {ready && step === 3 && <WizardSkills {...stepProps} />}
+              {ready && step === LAST && (
+                <WizardAgent
+                  {...stepProps}
+                  onPortrait={(imageAssetId) =>
+                    setDraft((current) => ({ ...current, imageAssetId }))
+                  }
+                />
+              )}
+            </>
           )}
           {failure && (
             <p className={sheet.sheetError} role="alert">
@@ -196,22 +264,33 @@ export function WizardPage() {
           )}
         </section>
         <footer className={styles.wizardFoot}>
-          {step > 0 && (
-            <Button tone="plain" aria-label="Voltar" onClick={() => goTo(step - 1)}>
+          {!asking && (step > 0 || asksCampaign) && (
+            <Button
+              tone="plain"
+              aria-label="Voltar"
+              onClick={() => (step === 0 ? askCampaign() : goTo(step - 1))}
+            >
               <IconArrowLeft aria-hidden="true" />
             </Button>
           )}
           <p className={styles.wizardNotice} role="status">
-            {status.blocked ?? status.warning}
+            {asking ? null : (status.blocked ?? status.warning)}
           </p>
-          <Button
-            tone="ink"
-            disabled={status.blocked !== null || !ready || creating}
-            onClick={() => (step === LAST ? void create() : goTo(step + 1))}
-          >
-            {step === LAST ? (creating ? "Criando…" : "Criar a ficha") : "Continuar"}
-            {step < LAST && <IconArrowRight aria-hidden="true" />}
-          </Button>
+          {asking ? (
+            <Button tone="ink" onClick={() => answerCampaign(campaignId)}>
+              Continuar
+              <IconArrowRight aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button
+              tone="ink"
+              disabled={status.blocked !== null || !ready || creating}
+              onClick={() => (step === LAST ? void create() : goTo(step + 1))}
+            >
+              {step === LAST ? (creating ? "Criando…" : "Criar a ficha") : "Continuar"}
+              {step < LAST && <IconArrowRight aria-hidden="true" />}
+            </Button>
+          )}
         </footer>
       </div>
     </>

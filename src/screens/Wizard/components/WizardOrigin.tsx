@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { SearchField } from "@/components/SearchField";
 import { Tag, Tags } from "@/components/Tags";
 import { selectOrigin } from "@/utils/character/draft";
-import { isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
+import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
 import { skills } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
@@ -61,7 +61,7 @@ function OriginDetail({
 export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(draft.originId);
-  const shown = searchBy(catalog.origins, query, [
+  const shown = searchBy(campaignFirst(catalog.origins), query, [
     (origin) => origin.name,
     (origin) => trainedBy(origin).join(" "),
   ]);

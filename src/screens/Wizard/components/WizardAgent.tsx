@@ -1,6 +1,4 @@
 import { IconCamera } from "@tabler/icons-react";
-import { useCampaigns } from "@/hooks/campaigns/queries";
-import { Select } from "@/components/FormControls";
 import { buildCharacterData } from "@/utils/character/draft";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import { initials } from "@/utils/format";
@@ -12,8 +10,6 @@ import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
 
 interface AgentProps extends StepProps {
-  campaignId: string;
-  onCampaign: (id: string) => void;
   onPortrait: (imageAssetId: string) => void;
 }
 
@@ -24,7 +20,7 @@ const STORY = [
   ["objective", "Objetivo"],
 ] as const;
 
-function Preview({ draft, catalog, onPortrait }: Omit<AgentProps, "campaignId" | "onCampaign">) {
+function Preview({ draft, catalog, onPortrait }: AgentProps) {
   const data = buildCharacterData(draft, catalog);
   const { uploading, error, input, pick } = useImageUpload(onPortrait);
   const url = useAssetUrl(draft.imageAssetId);
@@ -81,15 +77,7 @@ function Preview({ draft, catalog, onPortrait }: Omit<AgentProps, "campaignId" |
   );
 }
 
-export function WizardAgent({
-  draft,
-  catalog,
-  onChange,
-  campaignId,
-  onCampaign,
-  onPortrait,
-}: AgentProps) {
-  const campaigns = useCampaigns();
+export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps) {
   const identity = (key: keyof WizardDraft["identity"], value: string) =>
     onChange({ ...draft, identity: { ...draft.identity, [key]: value } });
 
@@ -117,23 +105,6 @@ export function WizardAgent({
         </label>
       </div>
       <Preview draft={draft} catalog={catalog} onChange={onChange} onPortrait={onPortrait} />
-      <details className={styles.wizardMore}>
-        <summary>Campanha</summary>
-        <label className={styles.charactersLabelled}>
-          <span>Campanha</span>
-          <Select
-            value={campaignId}
-            options={[
-              { value: "", label: "Nenhuma por enquanto" },
-              ...(campaigns.data ?? []).map((campaign) => ({
-                value: campaign.id,
-                label: campaign.name,
-              })),
-            ]}
-            onChange={(event) => onCampaign(event.currentTarget.value)}
-          />
-        </label>
-      </details>
       <details className={styles.wizardMore}>
         <summary>Aparência e história</summary>
         {STORY.map(([key, label]) => (

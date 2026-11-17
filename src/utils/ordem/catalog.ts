@@ -24,6 +24,13 @@ export const ONLY_HERE = "Só nesta mesa";
 
 export const isOnlyHere = (source: string | undefined) => source === CAMPAIGN_SOURCE;
 
+export function campaignFirst<T extends { source?: string }>(items: readonly T[]): T[] {
+  return [
+    ...items.filter((item) => isOnlyHere(item.source)),
+    ...items.filter((item) => !isOnlyHere(item.source)),
+  ];
+}
+
 const words = z.string().catch("");
 const prose = words.transform(breakBullets);
 const wordList = list(z.string(), Number.POSITIVE_INFINITY);
