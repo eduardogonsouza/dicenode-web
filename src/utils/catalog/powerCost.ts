@@ -1,3 +1,5 @@
+import { plainText } from "@/utils/richDoc";
+
 export interface PowerCost {
   amount: number | null;
   unit: "PE" | "PD";
@@ -26,7 +28,7 @@ function costIn(text: string): PowerCost | null {
 
 export function powerCost(texts: readonly string[]): PowerCost | null {
   for (const text of texts) {
-    const cost = costIn(text);
+    const cost = costIn(plainText(text));
     if (cost) {
       return cost;
     }

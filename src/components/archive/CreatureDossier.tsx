@@ -6,6 +6,7 @@ import { attackTest, damageRoll } from "@/utils/characters/sheet";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import type { DossierContext } from "@/types/editor";
 import { creatureAttacks, creatureSkillTest, skillIsActive } from "@/utils/archive/creatureRolls";
+import { RichValue } from "@/components/richDoc/RichValue";
 import { linkedTokenId, ORPHAN_PREFIX, readNumber, readText } from "@/utils/archive/entries";
 import { useCreatures } from "@/hooks/archive/queries";
 import panel from "@/styles/tabletop.module.scss";
@@ -164,7 +165,9 @@ export function CreatureDossier({ creatureId, tokenName, onRoll }: DossierContex
           return text ? (
             <section key={key} className={styles.dossierSection}>
               <h3 className={styles.dossierSectionTitle}>{label}</h3>
-              <p className={styles.dossierProse}>{text}</p>
+              <div className={styles.dossierProse}>
+                <RichValue value={text} />
+              </div>
             </section>
           ) : null;
         })}

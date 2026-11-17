@@ -26,6 +26,7 @@ import { textButtonClass } from "@/components/TextButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import sheet from "@/styles/components.module.scss";
+import { RichField } from "@/components/richDoc/RichField";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
@@ -79,20 +80,10 @@ function Stat({ label, value, onChange }: StatProps) {
 }
 
 function Prose({ label, value, placeholder, onChange }: ProseProps) {
-  const id = useId();
   return (
     <section className={styles.archiveSection}>
-      <h3 className={styles.archiveSectionTitle}>
-        <label htmlFor={id}>{label}</label>
-      </h3>
-      <textarea
-        id={id}
-        className={styles.archiveProse}
-        rows={3}
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      />
+      <h3 className={styles.archiveSectionTitle}>{label}</h3>
+      <RichField label={label} value={value} placeholder={placeholder} onChange={onChange} />
     </section>
   );
 }

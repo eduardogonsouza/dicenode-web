@@ -1,3 +1,4 @@
+import { plainText } from "@/utils/richDoc";
 import { skills } from "@/utils/ordem/skills";
 import type { CharacterData, InventoryItem } from "@/types/character";
 import { skillBonus } from "./sheet";
@@ -43,7 +44,8 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 function itemDefense(item: InventoryItem): number {
   const worn = item.kind === "protecao" ? (item.defense ?? 0) : 0;
   const cursed = (item.upgrades ?? []).reduce(
-    (total, upgrade) => total + Number(DEFENSE_BONUS.exec(upgrade.description)?.[1] ?? 0),
+    (total, upgrade) =>
+      total + Number(DEFENSE_BONUS.exec(plainText(upgrade.description))?.[1] ?? 0),
     0,
   );
   return worn + cursed;
@@ -83,7 +85,7 @@ export function block(data: CharacterData): number {
 export function itemResistances(data: CharacterData): Resistance[] {
   return inUse(data).flatMap((item) =>
     (item.upgrades ?? []).flatMap((upgrade) =>
-      [...upgrade.description.matchAll(RESISTANCE)].map((match) => ({
+      [...plainText(upgrade.description).matchAll(RESISTANCE)].map((match) => ({
         type: capitalized(match[1] ?? ""),
         value: Number(match[2]),
         source: `${upgrade.name}, ${item.name}`,

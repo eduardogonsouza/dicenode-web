@@ -87,7 +87,7 @@ export function ConditionFields({ values, onSet }: RuleFieldsProps) {
         options={CONDITION_GROUP_OPTIONS}
         onSet={onSet}
       />
-      <Write label="O que faz" field="description" values={values} onSet={onSet} long />
+      <Write label="O que faz" field="description" values={values} onSet={onSet} long="plain" />
     </>
   );
 }
@@ -112,7 +112,7 @@ export function UpgradeFields({ values, onSet }: RuleFieldsProps) {
           onSet={onSet}
         />
       )}
-      <Write label="O que faz" field="description" values={values} onSet={onSet} long />
+      <Write label="O que faz" field="description" values={values} onSet={onSet} long="plain" />
     </>
   );
 }
@@ -123,7 +123,7 @@ export function OriginFields({ values, onSet, catalog }: RuleFieldsProps) {
   );
   return (
     <>
-      <Write label="Descrição" field="description" values={values} onSet={onSet} long />
+      <Write label="Descrição" field="description" values={values} onSet={onSet} long="plain" />
       <PickMany
         label="Perícias treinadas"
         field="trained"
@@ -161,7 +161,7 @@ export function TrailFields({ values, onSet, catalog }: RuleFieldsProps) {
         options={[{ value: "", label: "Escolha a classe" }, ...classOptions(catalog)]}
         onSet={onSet}
       />
-      <Write label="Descrição" field="description" values={values} onSet={onSet} long />
+      <Write label="Descrição" field="description" values={values} onSet={onSet} long="plain" />
       <AbilityBoard mode="trail" values={values} onSet={onSet} catalog={catalog} />
     </>
   );
@@ -249,7 +249,7 @@ export function ClassFields({ values, onSet, catalog }: RuleFieldsProps) {
         onSet={onSet}
         placeholder="Em uma linha, quem é"
       />
-      <Write label="Descrição" field="description" values={values} onSet={onSet} long />
+      <Write label="Descrição" field="description" values={values} onSet={onSet} long="plain" />
       <Vitals values={values} onSet={onSet} />
       <PickMany
         label="Perícias treinadas"

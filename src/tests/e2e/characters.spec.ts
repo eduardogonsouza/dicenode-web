@@ -192,6 +192,58 @@ test("spending on the sheet saves with the revision, and a conflict stops the ed
   await expect(vitals.getByRole("button", { name: "Tirar 1 de PE" })).toBeDisabled();
 });
 
+test("an attribute rolls on the server, edits behind a button and lands in the history", async ({
+  page,
+}) => {
+  const saved: unknown[] = [];
+  const calls = await signIn(page, {
+    [`GET /characters/${CHARACTER_ID}`]: ok(record(agentData)),
+    [`GET /characters/${CHARACTER_ID}/rolls`]: () => ({ status: 200, body: { rolls: saved } }),
+    [`POST /characters/${CHARACTER_ID}/rolls`]: (request) => {
+      const body = request.body as { label: string; modifier: number };
+      const roll = {
+        id: `r${saved.length}`,
+        characterId: CHARACTER_ID,
+        characterName: "Agatha Volkova",
+        campaignId: null,
+        label: body.label,
+        sides: 20,
+        modifier: body.modifier,
+        mode: "keep-highest",
+        rolls: [17, 4],
+        total: 17,
+        createdAt: now,
+      };
+      saved.unshift(roll);
+      return { status: 201, body: roll };
+    },
+  });
+  await page.goto(`/fichas/${CHARACTER_ID}`);
+
+  const attributes = page.getByRole("region", { name: "Atributos" });
+  await attributes.getByRole("button", { name: /Rolar Agilidade/ }).click();
+  await expect(page.getByText("Agilidade", { exact: true }).last()).toBeVisible();
+  expect(
+    calls.find((call) => call.path === `POST /characters/${CHARACTER_ID}/rolls`)?.body,
+  ).toMatchObject({
+    sides: 20,
+    count: 2,
+    mode: "keep-highest",
+    label: "Agilidade",
+  });
+
+  await attributes.getByRole("button", { name: "Editar" }).click();
+  await attributes.getByRole("textbox", { name: "Agilidade" }).fill("3");
+  await attributes.getByRole("button", { name: "Pronto" }).click();
+  await expect(attributes.getByRole("button", { name: /Rolar Agilidade 3/ })).toBeVisible();
+
+  await page.getByRole("button", { name: /Histórico/ }).click();
+  const history = page.getByRole("region", { name: "Histórico de rolagens" });
+  await expect(history.getByRole("listitem")).toHaveCount(1);
+  await expect(history).toContainText("Agilidade");
+  await expect(history.getByRole("button", { name: "Campanha" })).toHaveCount(0);
+});
+
 test("every tab adds from the catalog or from scratch", async ({ page }) => {
   await signIn(page, { [`GET /characters/${CHARACTER_ID}`]: ok(record(agentData)) });
   await page.goto(`/fichas/${CHARACTER_ID}`);
@@ -235,7 +287,10 @@ test("every tab adds from the catalog or from scratch", async ({ page }) => {
     .getByRole("button", { name: "Medo" })
     .click();
   await ritual.getByLabel("Dados", { exact: true }).fill("2d6");
-  await ritual.getByLabel("Efeito e descrição").fill("Uma voz chama o alvo pelo nome.");
+  await ritual
+    .getByLabel("Efeito e descrição")
+    .getByRole("textbox")
+    .fill("Uma voz chama o alvo pelo nome.");
   await ritual.getByRole("button", { name: "Salvar" }).click();
   const known = page.getByRole("list", { name: "Rituais conhecidos" });
   await expect(known.getByRole("article", { name: "Sussurro" })).toBeVisible();
@@ -270,10 +325,23 @@ test("every tab adds from the catalog or from scratch", async ({ page }) => {
   await page.getByRole("button", { name: "Criar poder" }).click();
   const power = page.getByRole("form", { name: "Criar poder" });
   await power.getByLabel("Nome").fill("Golpe Sujo");
-  await power.getByLabel("O que o poder faz").fill("Ataca pelas costas.");
+  const effect = power.getByLabel("O que o poder faz").getByRole("textbox");
+  const bold = power.getByRole("button", { name: "Negrito" });
+  await expect(bold).toBeVisible();
+  await expect(power.getByRole("button", { name: /Alinhar|Cores|aninhar/i })).toHaveCount(0);
+  await effect.click();
+  await page.keyboard.type("Ataca pelas costas com ");
+  await bold.click();
+  await page.keyboard.type("força");
+  await bold.click();
+  await page.keyboard.type(" ao lado de @");
+  await expect(power.getByRole("listbox").getByRole("option", { name: /Agatha/ })).toBeVisible();
+  await page.keyboard.press("Enter");
   await power.getByRole("button", { name: "Salvar" }).click();
   await timeline.getByText("Golpe Sujo").click();
-  await expect(timeline.getByText("Ataca pelas costas.")).toBeVisible();
+  await expect(timeline.getByText("Ataca pelas costas com")).toBeVisible();
+  await expect(timeline.locator("b", { hasText: "força" })).toBeVisible();
+  await expect(timeline.getByRole("link", { name: /^@/ })).toBeVisible();
 
   await parts.getByRole("tab", { name: "Inventário" }).click();
   const inventory = page.getByRole("region", { name: "Inventário" });
