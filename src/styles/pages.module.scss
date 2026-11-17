@@ -501,6 +501,65 @@
   }
 }
 
+.appShellCampaignBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-desk-line);
+}
+
+.appShellCrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 15px/1.3 var(--font-sans);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  li + li::before {
+    content: "›";
+    color: var(--color-manila-muted);
+  }
+
+  a {
+    color: var(--color-manila);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-manila);
+      outline-offset: 3px;
+    }
+  }
+
+  [aria-current="page"] {
+    font-weight: 800;
+    color: var(--color-paper);
+  }
+}
+
+.appShellLeave {
+  flex: none;
+}
+
 .campaignsPage {
   display: grid;
   gap: 20px;
@@ -692,33 +751,17 @@
   grid-area: meta;
 }
 
-.campaignsPartBody {
-  display: grid;
-  gap: 26px;
-}
-
-.campaignsBestiaryBar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 13px 16px;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .campaignsLinkedName {
   margin: 13px 0 0;
   font: 800 26px/1.2 var(--font-sans);
   color: var(--color-ink);
 }
 
-.campaignsSheet {
-  max-width: 1040px;
-}
-
 .campaignsPreview {
   position: relative;
-  aspect-ratio: 16 / 5;
-  margin-bottom: 26px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 7;
   overflow: hidden;
   background-color: var(--color-board);
   background-image:
@@ -732,6 +775,21 @@
   box-shadow: inset 0 0 0 1px var(--color-board-edge);
 }
 
+.campaignsPreviewEmpty {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--color-chalk-dim);
+
+  b {
+    font: 800 17px/1.2 var(--font-sans);
+    color: var(--color-chalk);
+  }
+}
+
 .campaignsPreviewCanvas {
   position: absolute;
   inset: 0;
@@ -739,42 +797,512 @@
   height: 100%;
 }
 
-.campaignsGroup {
+.campaignHome {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.campaignHomeCard {
+  gap: 16px;
+}
+
+.campaignHomeCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.campaignHomeCardTitle {
+  margin: 0;
+  font: 800 20px/1.2 var(--font-sans);
+}
+
+.campaignHomeLink {
+  font: 700 14px/1.2 var(--font-sans);
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+.campaignHomeTableTop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 12px;
+}
+
+.campaignHomeTableName {
+  margin: 0;
+  margin-right: auto;
+  font: 800 22px/1.2 var(--font-sans);
+}
+
+.campaignHomeStatus {
+  padding: 3px 8px;
+  font: 700 12px/1.2 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+  border: 1px dashed var(--color-ink-soft);
+
+  &[data-saved] {
+    color: var(--color-ink);
+    border-style: solid;
+    border-color: var(--color-ink);
+  }
+}
+
+.campaignHomeFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+
+  div {
+    display: grid;
+    gap: 2px;
+  }
+
+  dt {
+    font: 700 12px/1.2 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  dd {
+    margin: 0;
+    font: 600 15px/1.35 var(--font-sans);
+
+    &[data-dim] {
+      font-weight: 400;
+      color: var(--color-ink-soft);
+    }
+  }
+}
+
+.campaignHomeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  @media (max-width: 560px) {
+    > * {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
+}
+
+.campaignHomeInvite {
+  justify-self: start;
+
+  @media (max-width: 560px) {
+    justify-self: stretch;
+    justify-content: center;
+  }
+}
+
+.membersLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.membersSheet {
+  gap: 20px;
+}
+
+.membersTitle {
+  margin: 0;
+  font: 800 22px/1.2 var(--font-sans);
+}
+
+.membersSummary {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+  border-bottom: 2px solid var(--color-ink);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    font: 700 12px/1.2 var(--font-sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    background: var(--color-paper-field);
+    border: 1px solid var(--color-paper-edge);
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.membersCount {
+  font: 400 18px/1 var(--font-stencil);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.membersPart {
+  display: grid;
+  gap: 10px;
+}
+
+.membersPartTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font: 800 16px/1.2 var(--font-sans);
+}
+
+.membersPartCount {
+  font: 400 15px/1 var(--font-stencil);
+  color: var(--color-ink-soft);
+}
+
+.membersList {
+  display: grid;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.campaignsGroupInvite {
-  align-self: center;
+.membersCard {
+  padding: 12px;
+  background: var(--color-paper-field);
+  border: 1px solid var(--color-paper-edge);
 }
 
-.campaignsInviteForm {
-  display: grid;
-  justify-items: start;
-  gap: 13px;
+summary.membersHead {
+  cursor: pointer;
+}
 
-  > :first-child {
-    justify-self: stretch;
+.membersWaiting {
+  background: transparent;
+  border-style: dashed;
+}
+
+.membersHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
   }
 }
 
-.campaignsCreated {
+.membersInitials {
   display: grid;
-  gap: 13px;
-  padding: 13px;
-  border: 1px dashed var(--color-ink);
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font: 400 16px/1 var(--font-stencil);
+  color: var(--color-paper);
+  background: var(--color-carbon);
 }
 
-.campaignsCreatedLabel {
+.membersWho {
   display: grid;
-  gap: 5px;
-  @include caps-label;
+  flex: 1 1 180px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.membersName {
+  font: 800 16px/1.25 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.membersHint {
+  font: 400 14px/1.35 var(--font-sans);
   color: var(--color-ink-soft);
+}
+
+.membersManage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  font: 700 14px/1 var(--font-sans);
+  border: 1px solid var(--color-ink);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .membersCard[open] & {
+    color: var(--color-paper);
+    background: var(--color-ink);
+  }
+
+  @media (max-width: 560px) {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+.membersPanel {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-paper-edge);
+}
+
+.membersField {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.membersLabel {
+  padding: 0;
+  font: 700 12px/1.2 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+
+.membersRemove {
+  color: var(--color-stamp-ink);
+  border-color: var(--color-stamp-ink);
+}
+
+.membersInvite {
+  padding: 14px;
+  border: 2px dashed var(--color-ink-soft);
+}
+
+.membersInviteToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  font: 700 14px/1 var(--font-sans);
+  color: var(--color-paper);
+  background: var(--color-ink);
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+.membersInviteForm,
+.membersLink {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.membersStart {
+  justify-self: start;
+}
+
+.membersWays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 8px;
+  }
+}
+
+.membersWay {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 12px 12px 40px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    top: 13px;
+    left: 12px;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    appearance: none;
+    background: var(--color-paper);
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    cursor: pointer;
+
+    &:checked {
+      background: var(--color-ink);
+      box-shadow: inset 0 0 0 3px var(--color-paper);
+    }
+  }
+
+  &:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.membersWayTitle {
+  font: 800 15px/1.25 var(--font-sans);
+}
+
+.membersWayDetail {
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--color-ink-soft);
+}
+
+.membersLive {
+  min-height: 1.2em;
+  margin: 0;
+  font: 600 14px/1.3 var(--font-sans);
+}
+
+.membersGuide {
+  padding: 16px;
+  color: var(--color-ink);
+  background: var(--color-note-sand);
+  box-shadow: var(--shadow-card);
+
+  @media (max-width: 860px) {
+    order: -1;
+  }
+}
+
+.membersGuideToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  font: 800 17px/1.2 var(--font-sans);
+  list-style: none;
+  cursor: pointer;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &::after {
+    content: "Abrir";
+    padding: 8px 10px;
+    font: 700 13px/1 var(--font-sans);
+    border: 1px solid var(--color-ink);
+  }
+
+  .membersGuide[open] &::after {
+    content: "Fechar";
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+.membersGuideBody {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.membersGuidePart {
+  display: grid;
+  gap: 6px;
+
+  h3 {
+    margin: 0;
+    font: 800 15px/1.2 var(--font-sans);
+  }
+
+  p,
+  li,
+  dd {
+    margin: 0;
+    font: 400 14px/1.45 var(--font-sans);
+  }
+
+  ol {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 20px;
+    list-style: decimal;
+  }
+
+  dl {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+  }
+
+  dt {
+    margin-top: 4px;
+    font: 800 14px/1.2 var(--font-sans);
+  }
+
+  dd {
+    color: var(--color-ink-soft);
+  }
 }
 
 .campaignsCreatedLink {

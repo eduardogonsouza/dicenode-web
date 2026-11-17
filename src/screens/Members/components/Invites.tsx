@@ -1,0 +1,181 @@
+import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
+import { invitePath } from "@/utils/auth/returnPath";
+import { describeError } from "@/api/describeError";
+import { formatDate } from "@/utils/format";
+import type { CreatedInvite } from "@/types/campaigns";
+import { createInvite, revokeInvite } from "@/api/campaigns";
+import { queryKeys, useAction } from "@/hooks/campaigns/queries";
+import sheet from "@/styles/components.module.scss";
+import styles from "@/styles/pages.module.scss";
+
+interface PendingInvite {
+  id: string;
+  email: string | null;
+  expiresAt: string;
+}
+
+const WAYS = [
+  {
+    value: "any",
+    title: "Link para qualquer pessoa",
+    detail: "Quem receber o link entra. Bom para mandar no grupo da mesa.",
+  },
+  {
+    value: "email",
+    title: "Link só para um e-mail",
+    detail: "Só quem entrar com esse e-mail consegue usar o link.",
+  },
+] as const;
+
+type Way = (typeof WAYS)[number]["value"];
+
+function inviteLink(token: string) {
+  return `${window.location.origin}${invitePath(token)}`;
+}
+
+function CreatedLink({ invite }: { invite: CreatedInvite }) {
+  const [copied, setCopied] = useState(false);
+  const link = inviteLink(invite.token);
+  const copy = () =>
+    void navigator.clipboard.writeText(link).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+
+  return (
+    <div className={styles.membersLink}>
+      <label className={styles.membersField}>
+        <span className={styles.membersLabel}>Link do convite</span>
+        <input
+          className={styles.campaignsCreatedLink}
+          readOnly
+          value={link}
+          onFocus={(event) => event.target.select()}
+        />
+      </label>
+      <Button tone="ink" className={styles.membersStart} onClick={copy}>
+        <IconCopy aria-hidden="true" />
+        {copied ? "Copiado" : "Copiar link"}
+      </Button>
+      <p className={styles.membersLive} aria-live="polite">
+        {copied ? "Link copiado." : ""}
+      </p>
+      <p className={sheet.sheetMuted}>
+        O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)} e serve para uma
+        pessoa.
+      </p>
+    </div>
+  );
+}
+
+export function InviteCard({ campaignId }: { campaignId: string }) {
+  const [way, setWay] = useState<Way>("any");
+  const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const create = useAction(
+    (email: string | null) => createInvite(campaignId, email),
+    [queryKeys.invites(campaignId)],
+  );
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get("email") ?? "").trim();
+    create.mutate(way === "email" && email ? email : null, {
+      onSuccess: (invite) => {
+        setCreated(invite);
+        form.reset();
+      },
+    });
+  };
+
+  return (
+    <details className={styles.membersInvite}>
+      <summary className={styles.membersInviteToggle}>
+        <IconPlus aria-hidden="true" />
+        Convidar jogador
+      </summary>
+      <form className={styles.membersInviteForm} onSubmit={submit}>
+        <fieldset className={styles.membersWays}>
+          <legend className={styles.membersLabel}>Como o link vai funcionar</legend>
+          {WAYS.map((option) => (
+            <label key={option.value} className={styles.membersWay}>
+              <input
+                type="radio"
+                name="way"
+                value={option.value}
+                checked={way === option.value}
+                onChange={() => setWay(option.value)}
+              />
+              <span className={styles.membersWayTitle}>{option.title}</span>
+              <span className={styles.membersWayDetail}>{option.detail}</span>
+            </label>
+          ))}
+        </fieldset>
+        {way === "email" && (
+          <TextField label="E-mail do jogador" name="email" type="email" required />
+        )}
+        <Button
+          type="submit"
+          tone="ink"
+          className={styles.membersStart}
+          disabled={create.isPending}
+        >
+          <IconLink aria-hidden="true" />
+          {create.isPending ? "Gerando…" : "Gerar link de convite"}
+        </Button>
+        {create.isError && (
+          <p className={sheet.sheetError} role="alert">
+            {describeError(create.error)}
+          </p>
+        )}
+      </form>
+      {created && <CreatedLink invite={created} />}
+    </details>
+  );
+}
+
+export function PendingInvites({
+  campaignId,
+  invites,
+}: {
+  campaignId: string;
+  invites: readonly PendingInvite[];
+}) {
+  const revoke = useAction(revokeInvite, [queryKeys.invites(campaignId)]);
+
+  return (
+    <>
+      <ul className={styles.membersList}>
+        {invites.map((invite) => (
+          <li key={invite.id} className={`${styles.membersCard} ${styles.membersWaiting}`}>
+            <div className={styles.membersHead}>
+              <span className={styles.membersWho}>
+                <span className={styles.membersName}>
+                  {invite.email ?? "Qualquer pessoa com o link"}
+                </span>
+                <span className={styles.membersHint}>
+                  Convite · vale até {formatDate(invite.expiresAt)}
+                </span>
+              </span>
+              <Button
+                tone="outline"
+                disabled={revoke.isPending}
+                onClick={() => revoke.mutate(invite.id)}
+              >
+                Cancelar convite
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {revoke.isError && (
+        <p className={sheet.sheetError} role="alert">
+          {describeError(revoke.error)}
+        </p>
+      )}
+    </>
+  );
+}

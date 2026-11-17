@@ -1,6 +1,7 @@
-import { IconPlus } from "@tabler/icons-react";
+import { IconPlayerPlay, IconPlus } from "@tabler/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
@@ -12,11 +13,11 @@ import { createTabletop, deleteTabletop, renameTabletop } from "@/api/campaigns"
 import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
 import { TablePreview } from "./TablePreview";
 import styles from "@/styles/pages.module.scss";
-import { textButtonClass } from "@/components/TextButton";
 
 interface TabletopSectionProps {
   campaign: Campaign;
   isMaster: boolean;
+  readiness: { ready: number; total: number };
 }
 
 interface TableHeadingProps {
@@ -82,7 +83,13 @@ function NameDialog({
   );
 }
 
-function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: boolean }) {
+interface TabletopRecordProps {
+  tabletop: Tabletop;
+  isMaster: boolean;
+  readiness: TabletopSectionProps["readiness"];
+}
+
+function TabletopRecord({ tabletop, isMaster, readiness }: TabletopRecordProps) {
   const [renaming, setRenaming] = useState(false);
   const [trashing, setTrashing] = useState(false);
   const rename = useAction(
@@ -93,36 +100,56 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
     () => deleteTabletop(tabletop.id),
     [queryKeys.campaigns, queryKeys.trashedTabletops],
   );
-  const meta = tabletop.snapshotUpdatedAt
-    ? `mesa · salva em ${formatDateTime(tabletop.snapshotUpdatedAt)}`
-    : "mesa · ainda vazia, nada foi salvo nela";
+  const saved = tabletop.snapshotUpdatedAt;
 
   return (
     <>
-      <TablePreview tabletopId={tabletop.id} isMaster={isMaster} />
-      <TableHeading
-        title={tabletop.name}
-        meta={meta}
-        actions={
-          isMaster ? (
-            <span className={sheet.sheetInlineActions}>
-              <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
-                Abrir a mesa
-              </Link>
-              <button type="button" className={textButtonClass()} onClick={() => setRenaming(true)}>
-                Renomear
-              </button>
-              <button type="button" className={textButtonClass()} onClick={() => setTrashing(true)}>
-                Mover mesa para a lixeira
-              </button>
-            </span>
-          ) : (
-            <Link to={`/mesa/${tabletop.id}/jogadores`} className={buttonClass("ink")}>
-              Entrar na mesa
+      {isMaster && <TablePreview tabletopId={tabletop.id} empty={!saved} />}
+      <div className={styles.campaignHomeTableTop}>
+        <h3 className={styles.campaignHomeTableName}>{tabletop.name}</h3>
+        <span className={styles.campaignHomeStatus} data-saved={saved ? "" : undefined}>
+          {saved ? "Salva" : "Ainda vazia"}
+        </span>
+      </div>
+      <dl className={styles.campaignHomeFacts}>
+        <div>
+          <dt>Última vez salva</dt>
+          <dd data-dim={saved ? undefined : ""}>{saved ? formatDateTime(saved) : "Nunca"}</dd>
+        </div>
+        <div>
+          <dt>Jogadores com agente</dt>
+          <dd>
+            {readiness.ready} de {readiness.total}
+          </dd>
+        </div>
+      </dl>
+      <div className={styles.campaignHomeActions}>
+        {isMaster ? (
+          <>
+            <Link to={`/mesa/${tabletop.id}`} className={buttonClass("ink")}>
+              <IconPlayerPlay aria-hidden="true" />
+              Abrir a mesa
             </Link>
-          )
-        }
-      />
+            <OptionsMenu
+              label="Opções da mesa"
+              tone="outline"
+              options={[
+                { label: "Renomear a mesa", onSelect: () => setRenaming(true) },
+                {
+                  label: "Mover mesa para a lixeira",
+                  onSelect: () => setTrashing(true),
+                  danger: true,
+                },
+              ]}
+            />
+          </>
+        ) : (
+          <Link to={`/mesa/${tabletop.id}/jogadores`} className={buttonClass("ink")}>
+            <IconPlayerPlay aria-hidden="true" />
+            Entrar na mesa
+          </Link>
+        )}
+      </div>
       <NameDialog
         open={renaming}
         onOpenChange={setRenaming}
@@ -146,7 +173,7 @@ function TabletopRecord({ tabletop, isMaster }: { tabletop: Tabletop; isMaster: 
   );
 }
 
-function MissingTabletop({ campaign, isMaster }: TabletopSectionProps) {
+function MissingTabletop({ campaign, isMaster }: Omit<TabletopSectionProps, "readiness">) {
   const [creating, setCreating] = useState(false);
   const create = useAction(
     (name: string) => createTabletop(campaign.id, name),
@@ -184,7 +211,7 @@ function MissingTabletop({ campaign, isMaster }: TabletopSectionProps) {
   );
 }
 
-export function TabletopSection({ campaign, isMaster }: TabletopSectionProps) {
+export function TabletopSection({ campaign, isMaster, readiness }: TabletopSectionProps) {
   const tabletop = useTabletop(campaign.tabletopId);
 
   if (campaign.tabletopId === null) {
@@ -196,5 +223,5 @@ export function TabletopSection({ campaign, isMaster }: TabletopSectionProps) {
   if (tabletop.isError) {
     return <TableHeading title="Mesa" meta={describeError(tabletop.error)} />;
   }
-  return <TabletopRecord tabletop={tabletop.data} isMaster={isMaster} />;
+  return <TabletopRecord tabletop={tabletop.data} isMaster={isMaster} readiness={readiness} />;
 }

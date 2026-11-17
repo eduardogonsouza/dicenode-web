@@ -1,64 +1,88 @@
 import { IconUserPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
+import { buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { PageHeader } from "@/components/PageHeader";
-import { textButtonClass } from "@/components/TextButton";
 import { AssetScope } from "@/hooks/archive/assetScope";
-import { Portrait } from "@/components/archive/Portrait";
-import { useAssetUrls } from "@/hooks/archive/queries";
-import { normalizeCharacter } from "@/utils/character/normalize";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
-import type { Campaign } from "@/types/campaigns";
+import { agentReadiness, agentsByOwner, type MemberAgent } from "@/utils/campaigns/members";
+import { plural } from "@/utils/format";
+import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
 import { CampaignForm } from "@/components/campaigns/CampaignForm";
-import { queryKeys, useAction, useCampaign, useMembers } from "@/hooks/campaigns/queries";
-import { SheetSection } from "@/components/campaigns/SheetSection";
+import { MemberCard } from "@/components/campaigns/MemberCard";
 import { TabletopSection } from "@/components/campaigns/TabletopSection";
+import {
+  queryKeys,
+  useAction,
+  useCampaign,
+  useInvites,
+  useMembers,
+} from "@/hooks/campaigns/queries";
 import sheet from "@/styles/components.module.scss";
-import archive from "@/styles/archive.module.scss";
 import styles from "@/styles/pages.module.scss";
 
-function CampaignActions({ campaign }: { campaign: Campaign }) {
+type Leaving = "trash" | "leave";
+
+const LEAVING_TEXT: Record<Leaving, { title: string; description: string; confirm: string }> = {
+  trash: {
+    title: "Mover a campanha para a lixeira?",
+    description:
+      "A campanha some da gaveta de todos os membros e fica na lixeira, de onde dá para restaurar.",
+    confirm: "Mover para a lixeira",
+  },
+  leave: {
+    title: "Deixar a campanha?",
+    description: "Você deixa de ver esta campanha. Para voltar, vai precisar de um novo convite.",
+    confirm: "Deixar a campanha",
+  },
+};
+
+function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMember | undefined }) {
   const navigate = useNavigate();
   const myId = useSession()?.profile.id ?? "";
-  const me = useMembers(campaign.id).data?.find(({ userId }) => userId === myId);
-  const isMaster = campaign.role === "master";
   const [editing, setEditing] = useState(false);
-  const [leaving, setLeaving] = useState<"trash" | "leave" | null>(null);
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
   const trash = useAction(
     () => deleteCampaign(campaign.id),
     [queryKeys.campaigns, queryKeys.trashedCampaigns],
   );
   const leave = useAction(() => removeMember(campaign.id, myId), [queryKeys.campaigns]);
   const action = leaving === "trash" ? trash : leave;
+  const options: MenuOption[] = [
+    ...(campaign.role === "master"
+      ? [
+          { label: "Editar nome e descrição", onSelect: () => setEditing(true) },
+          {
+            label: "Mover campanha para a lixeira",
+            onSelect: () => setLeaving("trash"),
+            danger: true,
+          },
+        ]
+      : []),
+    ...(me && !me.creator
+      ? [{ label: "Deixar a campanha", onSelect: () => setLeaving("leave"), danger: true }]
+      : []),
+  ];
+  const text = LEAVING_TEXT[leaving ?? "trash"];
 
   return (
     <>
-      {isMaster && (
-        <>
-          <Button onClick={() => setEditing(true)}>Editar</Button>
-          <Button onClick={() => setLeaving("trash")}>Mover para a lixeira</Button>
-        </>
-      )}
-      {me && !me.creator && <Button onClick={() => setLeaving("leave")}>Sair da campanha</Button>}
+      <OptionsMenu label="Opções da campanha" options={options} />
       <Dialog open={editing} onOpenChange={setEditing} title="Editar campanha">
         <CampaignForm campaign={campaign} onDone={() => setEditing(false)} />
       </Dialog>
       <ConfirmDialog
         open={leaving !== null}
         onOpenChange={(open) => !open && setLeaving(null)}
-        title={leaving === "trash" ? "Mover a campanha para a lixeira?" : "Sair da campanha?"}
-        description={
-          leaving === "trash"
-            ? "A campanha some da gaveta de todos os membros e fica na lixeira, de onde dá para restaurar."
-            : "Você deixa de ver esta campanha. Para voltar, vai precisar de um novo convite."
-        }
-        confirmLabel={leaving === "trash" ? "Mover para a lixeira" : "Sair"}
+        title={text.title}
+        description={text.description}
+        confirmLabel={text.confirm}
         pending={action.isPending}
         error={action.isError ? describeError(action.error) : null}
         onConfirm={() => action.mutate(undefined, { onSuccess: () => void navigate("/campanhas") })}
@@ -67,48 +91,56 @@ function CampaignActions({ campaign }: { campaign: Campaign }) {
   );
 }
 
-function GroupPortraits({ campaign }: { campaign: Campaign }) {
-  const characters = useCampaignCharacters(campaign.id);
-  const records = characters.data ?? [];
-  const urls = useAssetUrls(records.map((record) => record.imageAssetId));
+interface GroupCardProps {
+  campaign: Campaign;
+  members: readonly CampaignMember[];
+  agents: ReadonlyMap<string, MemberAgent>;
+  myId: string;
+}
+
+function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
+  const isMaster = campaign.role === "master";
+  const invites = useInvites(isMaster ? campaign.id : "");
+  const waiting = (invites.data ?? []).filter(({ status }) => status === "pending").length;
+  const membersPath = `/campanhas/${campaign.id}/membros`;
 
   return (
-    <SheetSection title="Grupo">
-      {characters.isError && (
-        <p className={sheet.sheetError} role="alert">
-          {describeError(characters.error)}
-        </p>
-      )}
-      {characters.isSuccess && records.length === 0 && (
-        <p className={sheet.sheetMuted}>Nenhum agente nesta campanha ainda.</p>
-      )}
-      <ul className={styles.campaignsGroup}>
-        {records.map((record) => (
-          <li key={record.id}>
-            <Link to={`/fichas/${record.id}`} className={archive.archivePin}>
-              <Portrait
-                name={record.name}
-                url={record.imageAssetId ? urls.get(record.imageAssetId) : undefined}
-                element={null}
-                size="wall"
-              />
-              <span className={archive.archivePinName}>{record.name}</span>
-              <span className={archive.archivePinMeta}>
-                NEX {normalizeCharacter(record.data).data.progression.nex}%
-              </span>
-            </Link>
+    <section className={`${sheet.sheetPaper} ${styles.campaignHomeCard}`} aria-labelledby="grupo">
+      <header className={styles.campaignHomeCardHead}>
+        <h2 id="grupo" className={styles.campaignHomeCardTitle}>
+          Grupo
+        </h2>
+        <Link to={membersPath} className={styles.campaignHomeLink}>
+          Ver membros
+        </Link>
+      </header>
+      <ul className={styles.membersList}>
+        {members.map((member) => (
+          <li key={member.userId}>
+            <MemberCard
+              campaignId={campaign.id}
+              member={member}
+              agent={agents.get(member.userId)}
+              isMe={member.userId === myId}
+              editable={false}
+            />
           </li>
         ))}
-        {campaign.role === "master" && (
-          <li className={styles.campaignsGroupInvite}>
-            <Link to={`/campanhas/${campaign.id}/membros`} className={textButtonClass()}>
-              <IconUserPlus aria-hidden="true" />
-              Convidar
-            </Link>
+        {waiting > 0 && (
+          <li className={`${styles.membersCard} ${styles.membersWaiting}`}>
+            <span className={styles.membersName}>
+              {plural(waiting, "convite esperando", "convites esperando")}
+            </span>
           </li>
         )}
       </ul>
-    </SheetSection>
+      {isMaster && (
+        <Link to={membersPath} className={buttonClass("ink", styles.campaignHomeInvite)}>
+          <IconUserPlus aria-hidden="true" />
+          Convidar jogador
+        </Link>
+      )}
+    </section>
   );
 }
 
@@ -144,21 +176,39 @@ export function useCampaignRoute() {
 
 export function CampaignPage() {
   const { campaign, fallback } = useCampaignRoute();
+  const members = useMembers(campaign?.id ?? "");
+  const characters = useCampaignCharacters(campaign?.id ?? null);
+  const myId = useSession()?.profile.id ?? "";
   if (!campaign) return fallback;
+
+  const list = members.data ?? [];
+  const agents = agentsByOwner(characters.data ?? []);
 
   return (
     <>
       <PageHeader
         title={campaign.name}
         hint={campaign.description}
-        actions={<CampaignActions campaign={campaign} />}
+        actions={
+          <CampaignOptions campaign={campaign} me={list.find(({ userId }) => userId === myId)} />
+        }
       />
       <AssetScope campaignId={campaign.id}>
-        <div className={`${sheet.sheetPaper} ${styles.campaignsSheet}`}>
-          <SheetSection title="Mesa">
-            <TabletopSection campaign={campaign} isMaster={campaign.role === "master"} />
-          </SheetSection>
-          <GroupPortraits campaign={campaign} />
+        <div className={styles.campaignHome}>
+          <section
+            className={`${sheet.sheetPaper} ${styles.campaignHomeCard}`}
+            aria-labelledby="mesa"
+          >
+            <h2 id="mesa" className={styles.campaignHomeCardTitle}>
+              Mesa
+            </h2>
+            <TabletopSection
+              campaign={campaign}
+              isMaster={campaign.role === "master"}
+              readiness={agentReadiness(list, agents)}
+            />
+          </section>
+          <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
         </div>
       </AssetScope>
     </>

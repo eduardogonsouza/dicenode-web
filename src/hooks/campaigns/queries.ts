@@ -72,6 +72,7 @@ export function useInvites(campaignId: string) {
   return useQuery({
     queryKey: queryKeys.invites(campaignId),
     queryFn: () => listInvites(campaignId),
+    enabled: campaignId !== "",
   });
 }
 
