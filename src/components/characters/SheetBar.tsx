@@ -1,28 +1,29 @@
 import { IconChevronDown, IconDots, IconListCheck, IconPentagon } from "@tabler/icons-react";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
+import { mobileParts } from "@/utils/characters/sheetParts";
+import type { CharacterData } from "@/types/character";
 import styles from "@/styles/characters.module.scss";
 
 export type SheetSection = "status" | "pericias" | "mais" | Part;
 
-const [COMBAT, ABILITIES, ...MORE] = PARTS;
-
-const BAR = [
-  { value: "status", label: "Status", icon: IconPentagon },
-  { value: "pericias", label: "Perícias", icon: IconListCheck },
-  COMBAT,
-  ABILITIES,
-  { value: "mais", label: "Mais", icon: IconDots },
-] as const;
+const partEntry = (part: Part) => PARTS.find((entry) => entry.value === part) ?? PARTS[0];
 
 interface SheetBarProps {
+  data: CharacterData;
   section: SheetSection;
   onPick: (section: SheetSection) => void;
 }
 
-export function SheetBar({ section, onPick }: SheetBarProps) {
+export function SheetBar({ data, section, onPick }: SheetBarProps) {
+  const bar = [
+    { value: "status", label: "Status", icon: IconPentagon },
+    { value: "pericias", label: "Perícias", icon: IconListCheck },
+    ...mobileParts(data).bar.map(partEntry),
+    { value: "mais", label: "Mais", icon: IconDots },
+  ] as const;
   return (
     <nav className={styles.charactersSheetBar} aria-label="Partes da ficha">
-      {BAR.map(({ value, label, icon: PartIcon }) => (
+      {bar.map(({ value, label, icon: PartIcon }) => (
         <button
           key={value}
           type="button"
@@ -40,16 +41,18 @@ export function SheetBar({ section, onPick }: SheetBarProps) {
 export function SheetMore(props: PartProps) {
   return (
     <div className={styles.charactersSheetMore}>
-      {MORE.map(({ value, label, icon: PartIcon }) => (
-        <details key={value}>
-          <summary>
-            <PartIcon aria-hidden="true" />
-            {label}
-            <IconChevronDown aria-hidden="true" />
-          </summary>
-          <PartContent part={value} {...props} />
-        </details>
-      ))}
+      {mobileParts(props.data)
+        .more.map(partEntry)
+        .map(({ value, label, icon: PartIcon }) => (
+          <details key={value}>
+            <summary>
+              <PartIcon aria-hidden="true" />
+              {label}
+              <IconChevronDown aria-hidden="true" />
+            </summary>
+            <PartContent part={value} {...props} />
+          </details>
+        ))}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { CampaignSwitcher } from "./components/CampaignSwitcher";
 import { useAudiences } from "@/utils/shell/playStyle";
 import { PlayStyleDialog } from "./components/PlayStyleDialog";
 import { useCampaigns } from "@/hooks/campaigns/queries";
+import { useMediaQuery } from "@/hooks/browser";
 import { CAMPAIGN_PARAM } from "@/utils/campaigns/scope";
 import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "@/utils/shell/openCampaign";
 
@@ -143,15 +144,17 @@ export function AppShell() {
       : null;
   const wide = useMatches().some((match) => isWide(match.handle));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
+  const narrow = useMediaQuery("(max-width: 760px)");
+  const folded = collapsed && !narrow;
   const [notesRef, share] = useScrollShare();
-  const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
+  const ToggleIcon = folded ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
 
   return (
     <div className={styles.appShellShell}>
       <a href="#conteudo" className={styles.appShellSkip}>
         Pular para o conteúdo
       </a>
-      <header className={styles.appShellBoard} data-collapsed={collapsed || undefined}>
+      <header className={styles.appShellBoard} data-collapsed={folded || undefined}>
         <Link to="/campanhas" className={styles.appShellHome} aria-label="DiceNode, suas campanhas">
           <Logo className={styles.appShellLogo} />
           <LogoMark className={styles.appShellMark} />
@@ -182,7 +185,7 @@ export function AppShell() {
           <button type="button" className={styles.appShellToggle} onClick={toggleCollapsed}>
             <ToggleIcon aria-hidden="true" />
             <span className={styles.appShellLabel}>
-              {collapsed ? "Abrir o mural" : "Recolher o mural"}
+              {folded ? "Abrir o mural" : "Recolher o mural"}
             </span>
           </button>
         </div>

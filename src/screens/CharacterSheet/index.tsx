@@ -40,7 +40,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         {!sheet.locked && (
           <Button onClick={() => setDeleting(true)}>
             <IconTrash aria-hidden="true" />
-            <span className={styles.charactersToolsLong}>Para a </span>lixeira
+            <span className={styles.charactersToolsLabel}>Para a lixeira</span>
           </Button>
         )}
       </div>
