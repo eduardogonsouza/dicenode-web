@@ -119,13 +119,17 @@ export function WizardPage() {
     setDraft,
     step,
     setStep,
-    campaignId,
+    campaignId: savedCampaignId,
     setCampaignId,
     campaignChosen,
     setCampaignChosen,
     reset,
     clear,
   } = useWizardProgress(presetCampaignId);
+  const campaignId =
+    campaigns.data?.some((campaign) => campaign.id === savedCampaignId) === false
+      ? ""
+      : savedCampaignId;
   const asksCampaign = presetCampaignId === null && (campaigns.data?.length ?? 0) > 0;
   const asking = asksCampaign && !campaignChosen;
   const offset = asksCampaign ? 1 : 0;
