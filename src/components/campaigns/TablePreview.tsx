@@ -3,14 +3,13 @@ import { getSnapshot } from "@/api/cloud";
 import { resolveSnapshot } from "@/utils/cloud/assets";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { SceneCanvas } from "@/components/tabletop/stage/SceneCanvas";
-import { useSession } from "@/utils/session/store";
 import { previewSnapshot } from "@/utils/campaigns/previewSnapshot";
 import styles from "@/styles/pages.module.scss";
 
-async function loadPreview(tabletopId: string, userId: string) {
+async function loadPreview(tabletopId: string) {
   const { snapshot } = await getSnapshot(tabletopId);
   if (!snapshot) return null;
-  const document = await resolveSnapshot(previewSnapshot(snapshot), userId);
+  const document = await resolveSnapshot(previewSnapshot(snapshot));
   return {
     scene: playerScene(document),
     objectImages: new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
@@ -18,10 +17,9 @@ async function loadPreview(tabletopId: string, userId: string) {
 }
 
 function MasterPreview({ tabletopId }: { tabletopId: string }) {
-  const userId = useSession()?.profile.id ?? "";
   const preview = useQuery({
     queryKey: ["tabletop-preview", tabletopId],
-    queryFn: () => loadPreview(tabletopId, userId),
+    queryFn: () => loadPreview(tabletopId),
     retry: false,
   });
   if (!preview.data) return null;

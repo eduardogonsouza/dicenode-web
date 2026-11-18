@@ -4,7 +4,6 @@ import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import type { TabletopDocument } from "@/types/tabletop";
 import { collectAssetIds, fromAssetRefs, toAssetRefs } from "./assetRefs";
-import { readKnownAssets, writeKnownAssets } from "./memory";
 
 const SIGN_BATCH = 500;
 
@@ -21,27 +20,21 @@ export class MissingAssetsError extends Error {
   }
 }
 
-async function assetIdFor(image: string, known: Map<string, string>, userId: string) {
+async function assetIdFor(image: string) {
   const cached = assetIdByImage.get(image);
   if (cached) {
     return cached;
   }
   const key = await imageKey(image);
-  let id = known.get(key);
-  if (!id) {
-    const blob = await (await fetch(image)).blob();
-    id = (await uploadAsset(blob, `${key}.${extensionOf(blob)}`)).id;
-    known.set(key, id);
-    writeKnownAssets(userId, known);
-  }
+  const blob = await (await fetch(image)).blob();
+  const { id } = await uploadAsset(blob, `${key}.${extensionOf(blob)}`);
   assetIdByImage.set(image, id);
   return id;
 }
 
-export async function prepareSnapshot(document: TabletopDocument, userId: string) {
-  const known = readKnownAssets(userId);
+export async function prepareSnapshot(document: TabletopDocument) {
   for (const image of collectImages(document)) {
-    await assetIdFor(image, known, userId);
+    await assetIdFor(image);
   }
   return toAssetRefs(document, (image) => assetIdByImage.get(image));
 }
@@ -54,7 +47,7 @@ async function download(url: string): Promise<string> {
   return toDataUrl(await response.blob());
 }
 
-export async function resolveSnapshot(snapshot: unknown, userId: string) {
+export async function resolveSnapshot(snapshot: unknown) {
   const ids = collectAssetIds(snapshot);
   const images = new Map<string, string>();
   for (let start = 0; start < ids.length; start += SIGN_BATCH) {
@@ -72,12 +65,9 @@ export async function resolveSnapshot(snapshot: unknown, userId: string) {
     throw new MissingAssetsError(missing.length);
   }
 
-  const known = readKnownAssets(userId);
   for (const [id, image] of images) {
-    known.set(await imageKey(image), id);
     assetIdByImage.set(image, id);
   }
-  writeKnownAssets(userId, known);
   return normalizeTabletopDocument(fromAssetRefs(snapshot, (id) => images.get(id)));
 }
 

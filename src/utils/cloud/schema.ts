@@ -17,5 +17,3 @@ export const syncMemorySchema = z.object({
   revision: z.number(),
   dirty: z.boolean(),
 });
-
-export const knownAssetsSchema = z.record(z.string(), z.string());

@@ -80,7 +80,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       conflict: data.conflict,
       document: data.loaded.document,
       send: async (revision, document) => {
-        const snapshot = await prepareSnapshot(document, data.userId);
+        const snapshot = await prepareSnapshot(document);
         return (await putSnapshot(data.tabletopId, revision, snapshot)).revision;
       },
       persist: (state) => writeSyncMemory(data.tabletopId, { userId: data.userId, ...state }),
@@ -144,9 +144,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   const takeCloud = async () => {
     const remote = await getSnapshot(data.tabletopId);
     const document =
-      remote.snapshot != null
-        ? await resolveSnapshot(remote.snapshot, data.userId)
-        : blankTabletop(remote.name);
+      remote.snapshot != null ? await resolveSnapshot(remote.snapshot) : blankTabletop(remote.name);
     store.replace(document);
     sync.settle({ revision: remote.revision, dirty: false });
   };

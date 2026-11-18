@@ -83,9 +83,7 @@ export async function loadCloudTabletop({
   }
 
   const document =
-    opening === "server"
-      ? await resolveSnapshot(remote.snapshot, userId)
-      : blankTabletop(remote.name);
+    opening === "server" ? await resolveSnapshot(remote.snapshot) : blankTabletop(remote.name);
   writeSyncMemory(tabletopId, { userId, revision: remote.revision, dirty: false });
   return {
     ...base,

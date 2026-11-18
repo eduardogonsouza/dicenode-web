@@ -22,7 +22,6 @@ interface GuestUploadDialogProps {
 interface UploadRequest {
   campaign: string;
   tabletop: string;
-  userId: string;
 }
 
 const UPLOAD_MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
@@ -32,8 +31,8 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
   const client = useQueryClient();
   const title = document().title;
   const upload = useMutation({
-    mutationFn: async ({ campaign, tabletop, userId }: UploadRequest) => {
-      const snapshot = await prepareSnapshot(document(), userId);
+    mutationFn: async ({ campaign, tabletop }: UploadRequest) => {
+      const snapshot = await prepareSnapshot(document());
       return uploadGuestCampaign(campaign, tabletop, snapshot, crypto.randomUUID());
     },
     onSuccess: async (created) => {
@@ -50,9 +49,8 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
     const form = new FormData(event.currentTarget);
     const campaign = String(form.get("campaign") ?? "").trim();
     const tabletop = String(form.get("tabletop") ?? "").trim();
-    const session = getSession();
-    if (session && campaign && tabletop) {
-      upload.mutate({ campaign, tabletop, userId: session.profile.id });
+    if (getSession() && campaign && tabletop) {
+      upload.mutate({ campaign, tabletop });
     }
   };
 
