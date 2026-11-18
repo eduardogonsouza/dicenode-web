@@ -1,4 +1,4 @@
-export const CONTACT_EMAIL: string = "";
+export const CONTACT_EMAIL: string = "dicenode.app@gmail.com";
 
 export const LEGAL_UPDATED_AT = "12 de novembro de 2026";
 
