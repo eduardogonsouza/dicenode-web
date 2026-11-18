@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
 import { buildOrdemCatalog, EMPTY_CATALOG } from "@/utils/ordem/catalog";
 import {
   getCharacter,
@@ -6,6 +6,11 @@ import {
   listCatalog,
   listCharacters,
 } from "@/api/characters";
+import { catalogListSchema } from "@/utils/characters/schema";
+import { readStored, writeStored } from "@/utils/storage";
+
+const SAVED_CATALOG_KEY = "dicenode-catalog";
+const savedCatalogSchema = catalogListSchema.shape.entries;
 
 export const characterKeys = {
   list: ["characters"],
@@ -34,20 +39,32 @@ export function useCharacter(id: string) {
   return useQuery({ queryKey: characterKeys.one(id), queryFn: () => getCharacter(id) });
 }
 
-export function useOrdemCatalog(campaignId: string | null = null, enabled = true) {
-  const query = useQuery({
+async function fetchCatalog(campaignId: string | null) {
+  const entries = await listCatalog(campaignId);
+  if (campaignId === null) {
+    writeStored(SAVED_CATALOG_KEY, entries);
+  }
+  return entries;
+}
+
+function catalogQuery(campaignId: string | null, enabled = true) {
+  return queryOptions({
     queryKey: characterKeys.catalog(campaignId),
-    queryFn: enabled ? () => listCatalog(campaignId) : skipToken,
-    staleTime: Number.POSITIVE_INFINITY,
-    select: buildOrdemCatalog,
+    queryFn: enabled ? () => fetchCatalog(campaignId) : skipToken,
+    initialData: () =>
+      campaignId === null
+        ? (readStored(SAVED_CATALOG_KEY, savedCatalogSchema) ?? undefined)
+        : undefined,
+    initialDataUpdatedAt: 0,
+    staleTime: (query) => (query.state.dataUpdatedAt === 0 ? 0 : Number.POSITIVE_INFINITY),
   });
+}
+
+export function useOrdemCatalog(campaignId: string | null = null, enabled = true) {
+  const query = useQuery({ ...catalogQuery(campaignId, enabled), select: buildOrdemCatalog });
   return { ...query, catalog: query.data ?? EMPTY_CATALOG };
 }
 
 export function useCatalogEntries(campaignId: string | null = null) {
-  return useQuery({
-    queryKey: characterKeys.catalog(campaignId),
-    queryFn: () => listCatalog(campaignId),
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  return useQuery(catalogQuery(campaignId));
 }
