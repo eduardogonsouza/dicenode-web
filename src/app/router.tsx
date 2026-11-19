@@ -139,6 +139,7 @@ export const router = createBrowserRouter([
               { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },
               { path: "/perfil/:userId", element: <ProfilePage /> },
               { path: "/configuracoes", element: <SettingsPage /> },
+              { path: "/configuracoes/:secao", element: <SettingsPage /> },
             ],
           },
         ],

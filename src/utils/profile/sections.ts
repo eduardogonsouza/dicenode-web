@@ -21,7 +21,7 @@ export interface SectionBodies {
 
 export type DraftSection = keyof SectionBodies;
 export type Drafts = { [S in DraftSection]?: SectionBodies[S] };
-export type VisibilityField = keyof Pick<ProfileVisibility, "about" | "play" | "showcase">;
+export type VisibilityField = keyof ProfileVisibility;
 
 export interface SectionProps<S extends DraftSection> {
   profile: UserProfile;

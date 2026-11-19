@@ -12,9 +12,11 @@ const OPTIONS = Object.entries(VISIBILITY_LABELS).map(([value, label]) => ({ val
 export function VisibilityPick({
   field,
   profile,
+  name,
 }: {
   field: VisibilityField;
   profile: UserProfile;
+  name?: string;
 }) {
   const save = useSaveProfileSection("visibility");
   const visibility = profile.editable?.visibility;
@@ -24,10 +26,10 @@ export function VisibilityPick({
   const shown = save.isPending ? (save.variables as ProfileVisibility) : visibility;
   return (
     <span className={styles.profileEditWho}>
-      Quem vê
+      {!name && "Quem vê"}
       <Select
         compact
-        aria-label="Quem vê"
+        aria-label={name ? `Quem vê: ${name}` : "Quem vê"}
         value={shown[field]}
         options={OPTIONS}
         onChange={(event) => save.mutate({ ...visibility, [field]: event.target.value })}

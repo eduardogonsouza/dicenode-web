@@ -5,6 +5,7 @@ import { Toaster } from "@/components/Toaster";
 import { TooltipProvider } from "@/components/Tooltip";
 import { ApiError } from "@/api/http";
 import { getSession, onSessionChange } from "@/utils/session/store";
+import { useMotionMode } from "@/utils/shell/motion";
 import { router } from "./router";
 
 const MAX_RETRIES = 2;
@@ -31,9 +32,10 @@ onSessionChange(() => {
 });
 
 export function App() {
+  const motion = useMotionMode();
   return (
     <QueryClientProvider client={queryClient}>
-      <MotionConfig reducedMotion="user">
+      <MotionConfig reducedMotion={motion === "always" ? "always" : "user"}>
         <TooltipProvider>
           <RouterProvider router={router} />
           <Toaster />

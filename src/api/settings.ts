@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { sendRequest } from "@/api/http";
 import { profileSchema, sessionSchema } from "@/utils/session/schema";
+import { identitiesSchema } from "@/utils/settings/schema";
 import { clearSession, getSession, saveSession } from "@/utils/session/store";
 import type { PasswordChange, PlayStyle, Profile } from "@/types/auth";
 
@@ -15,10 +16,8 @@ export function keepProfile(profile: Profile) {
   return profile;
 }
 
-export async function updateDisplayName(displayName: string | null) {
-  return keepProfile(
-    await apiFetch("/profile", profileSchema, { method: "PATCH", body: { displayName } }),
-  );
+export async function getIdentities() {
+  return (await apiFetch("/profile/identities", identitiesSchema)).identities;
 }
 
 export async function setPlayStyle(playStyle: PlayStyle) {

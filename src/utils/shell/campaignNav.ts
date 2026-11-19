@@ -4,7 +4,6 @@ import {
   IconFlask,
   IconId,
   IconMap,
-  IconSettings,
   IconTrash,
   IconUsers,
   type Icon,
@@ -30,13 +29,6 @@ const TRASH: NavNote = {
   icon: IconTrash,
   color: "lilac",
 };
-const SETTINGS: NavNote = {
-  key: "configuracoes",
-  to: "/configuracoes",
-  label: "Configurações",
-  icon: IconSettings,
-  color: "sand",
-};
 
 const BASE_NOTES: NavNote[] = [
   { key: "campanhas", to: "/campanhas", label: "Campanhas", icon: IconMap, color: "yellow" },
@@ -58,7 +50,6 @@ const BASE_NOTES: NavNote[] = [
   },
   { key: "catalogo", to: "/catalogo", label: "Catálogo", icon: IconBooks, color: "blue" },
   TRASH,
-  SETTINGS,
 ];
 
 export function campaignNotes(campaign: Campaign): NavNote[] {
@@ -102,7 +93,6 @@ export function generalNotes(campaign: Campaign | null): NavNote[] {
       color: "blue",
     },
     TRASH,
-    SETTINGS,
   ];
 }
 
