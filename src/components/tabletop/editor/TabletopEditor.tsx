@@ -562,6 +562,7 @@ export function TabletopEditor({
             settings={broadcast.settings}
             playersPath={live.playersPath}
             remote={live.target.tabletopId !== null}
+            owners={live.owners}
             onSettings={broadcast.updateSettings}
           />
         </>

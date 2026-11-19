@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { signOut } from "@/api/auth";
+import { Avatar } from "@/components/profile/Avatar";
 import { AuthSheet } from "@/components/auth/components/AuthSheet";
 import { FormMessage } from "@/components/auth/components/FormMessage";
 import { OAuthButtons } from "@/components/auth/components/OAuthButtons";
@@ -46,7 +47,10 @@ function InviteDetails({ preview }: { preview: InvitePreview }) {
       {preview.invitedBy && (
         <div>
           <dt>Quem convidou</dt>
-          <dd>{preview.invitedBy}</dd>
+          <dd className={styles.invitePageInviter}>
+            <Avatar name={preview.invitedBy} url={preview.invitedByAvatarUrl} size="md" />
+            {preview.invitedBy}
+          </dd>
         </div>
       )}
       {preview.expiresAt && (

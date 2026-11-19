@@ -1,0 +1,102 @@
+import { Count, Pick, type SetValue } from "@/components/FormControls";
+import { elements } from "@/utils/ordem/skills";
+import { DAYS, EXPERIENCE, TURNS } from "@/utils/profile/options";
+import type { SectionProps } from "@/utils/profile/sections";
+import styles from "@/styles/profile.module.scss";
+import { SectionCard } from "./SectionCard";
+import { VisibilityPick } from "./VisibilityPick";
+
+interface WeekProps {
+  slots: string[];
+  onToggle: (slot: string) => void;
+}
+
+function Week({ slots, onToggle }: WeekProps) {
+  return (
+    <table className={styles.profileEditWeek}>
+      <thead>
+        <tr>
+          <td />
+          {DAYS.map(({ value, label }) => (
+            <th key={value} scope="col">
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {TURNS.map((turn) => (
+          <tr key={turn.value}>
+            <th scope="row">{turn.label}</th>
+            {DAYS.map((day) => {
+              const slot = `${day.value}-${turn.value}`;
+              return (
+                <td key={slot}>
+                  <button
+                    type="button"
+                    aria-pressed={slots.includes(slot)}
+                    aria-label={`${day.name} ${turn.when}`}
+                    onClick={() => onToggle(slot)}
+                  />
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function PlaySection({ profile, value, onChange, onSaved }: SectionProps<"play">) {
+  const values = {
+    experience: value.experience ?? "",
+    experienceYears: String(value.experienceYears ?? 0),
+    favoriteElement: value.favoriteElement ?? "",
+  };
+  const set: SetValue = (key, next) =>
+    onChange({ ...value, [key]: key === "experienceYears" ? Number(next) : next });
+  const toggle = (slot: string) =>
+    onChange({
+      ...value,
+      availability: value.availability.includes(slot)
+        ? value.availability.filter((chosen) => chosen !== slot)
+        : [...value.availability, slot],
+    });
+  return (
+    <SectionCard
+      section="play"
+      title="Como eu jogo"
+      meta={<VisibilityPick field="play" profile={profile} />}
+      body={value}
+      onSaved={onSaved}
+    >
+      <Pick
+        label="Tempo de jogo"
+        field="experience"
+        values={values}
+        options={EXPERIENCE}
+        onSet={set}
+      />
+      <Count
+        label="Anos de mesa"
+        field="experienceYears"
+        values={values}
+        min={0}
+        max={60}
+        onSet={set}
+      />
+      <Pick
+        label="Elemento favorito"
+        field="favoriteElement"
+        values={values}
+        options={elements}
+        onSet={set}
+      />
+      <div>
+        <span className={styles.profileLabel}>Costumo jogar</span>
+        <Week slots={value.availability} onToggle={toggle} />
+      </div>
+    </SectionCard>
+  );
+}

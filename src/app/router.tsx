@@ -8,6 +8,8 @@ import { ArchivePage } from "@/screens/Archive";
 import { CampaignPage } from "@/screens/Campaign";
 import { CampaignsPage } from "@/screens/Campaigns";
 import { MembersPage } from "@/screens/Members";
+import { ProfilePage } from "@/screens/Profile";
+import { ProfileEditPage } from "@/screens/ProfileEdit";
 import { CatalogPage } from "@/screens/Catalog";
 import { CharacterSheetPage } from "@/screens/CharacterSheet";
 import { CharactersPage } from "@/screens/Characters";
@@ -133,6 +135,9 @@ export const router = createBrowserRouter([
               { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
               { path: "/catalogo/:kindPath/:slug", element: <CatalogPage />, handle: WIDE },
               { path: "/lixeira", element: <TrashPage /> },
+              { path: "/perfil", element: <ProfilePage /> },
+              { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },
+              { path: "/perfil/:userId", element: <ProfilePage /> },
               { path: "/configuracoes", element: <SettingsPage /> },
             ],
           },

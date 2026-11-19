@@ -17,10 +17,10 @@ export interface BrowseStat {
 }
 
 interface BrowseCardProps {
-  to: string;
+  to?: string;
   view: BrowseView;
   name: string;
-  openLabel: string;
+  openLabel?: string;
   facts: readonly BrowseFact[];
   gridFacts: readonly BrowseFact[];
   seal?: string;
@@ -80,9 +80,11 @@ function ListBody({ name, openLabel, facts, stats = [], note, badge }: BrowseCar
       <span className={styles.browseTop}>
         <span className={styles.browseName}>{name}</span>
         {badge && <span className={styles.browseTag}>{badge}</span>}
-        <span className={styles.browseOpen} aria-hidden="true">
-          {openLabel}
-        </span>
+        {openLabel && (
+          <span className={styles.browseOpen} aria-hidden="true">
+            {openLabel}
+          </span>
+        )}
       </span>
       <span className={styles.browseFacts}>
         {facts.map((fact) => (
@@ -120,18 +122,24 @@ function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
 
 export function BrowseCard(props: BrowseCardProps) {
   const { to, view, name, imageUrl, tint, current } = props;
-  return (
-    <Link
-      to={to}
-      className={styles.browseCard}
-      data-view={view}
-      data-tinted={tint ? "" : undefined}
-      style={tint ? ({ "--tint": tint } as CSSProperties) : undefined}
-      aria-current={current ? "page" : undefined}
-    >
+  const shared = {
+    className: styles.browseCard,
+    "data-view": view,
+    "data-tinted": tint ? "" : undefined,
+    style: tint ? ({ "--tint": tint } as CSSProperties) : undefined,
+  };
+  const body = (
+    <>
       <Photo name={name} imageUrl={imageUrl} />
       {view === "list" ? <ListBody {...props} /> : <GridBody {...props} />}
+    </>
+  );
+  return to ? (
+    <Link to={to} aria-current={current ? "page" : undefined} {...shared}>
+      {body}
     </Link>
+  ) : (
+    <div {...shared}>{body}</div>
   );
 }
 

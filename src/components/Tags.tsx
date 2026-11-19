@@ -21,8 +21,12 @@ export function Tag({ children }: { children: ReactNode }) {
 export function Tags({ items, label, removeVerb = "Tirar" }: TagsProps) {
   return (
     <ul className={styles.tagsRoot} aria-label={label}>
-      {items.map(({ label: text, onRemove }) => (
-        <li key={text} className={styles.tagsItem} data-removable={onRemove ? "" : undefined}>
+      {items.map(({ label: text, onRemove }, index) => (
+        <li
+          key={`${text}-${index}`}
+          className={styles.tagsItem}
+          data-removable={onRemove ? "" : undefined}
+        >
           {text}
           {onRemove && (
             <IconButton label={`${removeVerb} ${text}`} onClick={onRemove}>

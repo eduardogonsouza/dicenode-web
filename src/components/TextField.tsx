@@ -15,6 +15,9 @@ interface TextFieldProps {
   hint?: string;
   placeholder?: string;
   rows?: number;
+  maxLength?: number;
+  value?: string;
+  onValueChange?: (value: string) => void;
 }
 
 export function TextField({

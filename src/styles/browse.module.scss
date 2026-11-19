@@ -33,7 +33,7 @@
   }
 
   @media (hover: hover) {
-    &:hover {
+    &[href]:hover {
       transform: translateY(-3px);
     }
   }
