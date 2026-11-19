@@ -7,7 +7,7 @@ import type { PasswordChange, PlayStyle, Profile } from "@/types/auth";
 
 const nothing = z.unknown();
 
-function keepProfile(profile: Profile) {
+export function keepProfile(profile: Profile) {
   const session = getSession();
   if (session) {
     saveSession({ ...session, profile: { ...session.profile, ...profile } });

@@ -12,6 +12,8 @@ export const rollRecordSchema = z.object({
   rolls: z.array(z.number()),
   total: z.number(),
   createdAt: z.string(),
+  avatarUrl: z.string().optional(),
+  userId: z.string().nullable().optional(),
 });
 
 export const rollListSchema = z.object({ rolls: z.array(rollRecordSchema) });
