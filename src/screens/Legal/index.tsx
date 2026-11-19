@@ -262,8 +262,8 @@ export function PrivacyPage() {
       <h2>Seus direitos</h2>
       <p>
         Pela LGPD, você pode confirmar se tratamos os seus dados, acessá-los, corrigi-los, pedir a
-        exclusão e revogar o consentimento. Em Configurações você muda o nome, troca a senha, sai de
-        todos os aparelhos e exclui a conta.
+        exclusão e revogar o consentimento. Em Editar perfil você muda o nome e o que os outros
+        veem; em Configurações você troca a senha, sai de todos os aparelhos e exclui a conta.
       </p>
       <ContactLine lead="Para os outros pedidos, escreva para" />
 

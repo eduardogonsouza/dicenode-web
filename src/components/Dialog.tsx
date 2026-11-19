@@ -22,7 +22,9 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   pending?: boolean;
   error?: string | null;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
+  children?: ReactNode;
 }
 
 export function Dialog({
@@ -61,7 +63,9 @@ export function ConfirmDialog({
   confirmLabel,
   pending = false,
   error = null,
+  confirmDisabled = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -72,6 +76,7 @@ export function ConfirmDialog({
           <AlertDialog.Description className={styles.dialogDescription}>
             {description}
           </AlertDialog.Description>
+          {children}
           {error && (
             <p className={styles.sheetError} role="alert">
               {error}
@@ -79,7 +84,7 @@ export function ConfirmDialog({
           )}
           <DialogActions>
             <AlertDialog.Close render={<Button tone="outline">Cancelar</Button>} />
-            <Button tone="ink" disabled={pending} onClick={onConfirm}>
+            <Button tone="ink" disabled={pending || confirmDisabled} onClick={onConfirm}>
               {pending ? "Aguarde…" : confirmLabel}
             </Button>
           </DialogActions>
