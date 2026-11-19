@@ -1,19 +1,12 @@
-import {
-  IconBolt,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconLogout,
-} from "@tabler/icons-react";
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { z } from "zod";
-import { Button, buttonClass } from "@/components/Button";
 import { Logo, LogoMark } from "@/components/Logo";
-import { signOut } from "@/api/auth";
-import { useSession } from "@/utils/session/store";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
+import { AccountMenu } from "./components/AccountMenu";
 import { CampaignBar } from "./components/CampaignBar";
 import { CampaignSwitcher } from "./components/CampaignSwitcher";
 import { useAudiences } from "@/utils/shell/playStyle";
@@ -128,8 +121,6 @@ function useOpenCampaign() {
 }
 
 export function AppShell() {
-  const session = useSession();
-  const name = session?.profile.displayName ?? session?.profile.email;
   const audiences = useAudiences();
   const { pathname, search } = useLocation();
   const { campaign, close } = useOpenCampaign();
@@ -173,17 +164,7 @@ export function AppShell() {
           {share.size < 1 && <ScrollTrack {...share} />}
         </div>
         <div className={styles.appShellAccount}>
-          <Link to="/perfil" className={styles.appShellName}>
-            {name}
-          </Link>
-          <Link to="/guest" className={buttonClass("plain", styles.appShellAction)}>
-            <IconBolt aria-hidden="true" />
-            <span className={styles.appShellLabel}>Mesa rápida</span>
-          </Link>
-          <Button className={styles.appShellAction} onClick={() => void signOut()}>
-            <IconLogout aria-hidden="true" />
-            <span className={styles.appShellLabel}>Sair</span>
-          </Button>
+          <AccountMenu folded={folded} narrow={narrow} />
           <button type="button" className={styles.appShellToggle} onClick={toggleCollapsed}>
             <ToggleIcon aria-hidden="true" />
             <span className={styles.appShellLabel}>

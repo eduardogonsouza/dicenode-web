@@ -17,7 +17,8 @@ test("signing in lands on the account and signing out returns to the entry", asy
   await expect(page).toHaveURL(/\/campanhas$/);
   await expect(page.getByRole("heading", { level: 1, name: "Campanhas" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByRole("button", { name: "Conta de Mestre" }).click();
+  await page.getByRole("menuitem", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect(calls.find(({ path }) => path === "POST /auth/logout")?.body).toEqual({
     refreshToken: "refresh-a",

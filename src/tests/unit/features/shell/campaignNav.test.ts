@@ -39,7 +39,6 @@ describe("generalNotes", () => {
     expect(generalNotes(ilha).map((note) => note.to)).toEqual([
       "/catalogo?campanha=c1",
       "/lixeira",
-      "/configuracoes",
     ]));
 });
 

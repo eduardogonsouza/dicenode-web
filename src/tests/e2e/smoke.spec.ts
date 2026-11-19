@@ -67,6 +67,13 @@ const character = {
 
 const api = {
   "GET /profile": ok(profile),
+  "GET /profile/details": ok({
+    userId: profile.id,
+    displayName: profile.displayName,
+    relation: "self",
+    avatarUrl: null,
+    coverUrl: null,
+  }),
   "GET /campaigns": ok({ campaigns: [campaign] }),
   "GET /campaigns?trash=true": ok({ campaigns: [] }),
   "GET /tabletops/trash": ok({ tabletops: [] }),

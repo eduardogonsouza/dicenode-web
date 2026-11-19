@@ -380,7 +380,8 @@ test("opening a campaign puts its parts in the menu and closing brings the menu 
     "page",
   );
 
-  await menu.getByRole("link", { name: "Configurações", exact: true }).click();
+  await page.getByRole("button", { name: "Conta de Mestre" }).click();
+  await page.getByRole("menuitem", { name: "Configurações" }).click();
   await expect(page).toHaveURL(/\/configuracoes$/);
   const switcher = menu.getByRole("button", { name: "Campanha aberta: O Segredo na Ilha" });
   await expect(switcher).toBeVisible();
