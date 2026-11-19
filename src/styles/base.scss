@@ -327,10 +327,9 @@ button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --duration-moment: 1ms;
-  }
+@mixin calm-motion {
+  --duration-moment: 1ms;
+  scroll-behavior: auto;
 
   *,
   *::before,
@@ -338,10 +337,16 @@ button {
     animation-duration: 1ms !important;
     transition-property: color, background-color, border-color, opacity, outline-color !important;
   }
+}
 
-  html {
-    scroll-behavior: auto;
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @include calm-motion;
   }
+}
+
+:root[data-reduce-motion] {
+  @include calm-motion;
 }
 
 @media (prefers-contrast: more) {
