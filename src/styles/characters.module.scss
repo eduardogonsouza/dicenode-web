@@ -2473,32 +2473,31 @@ button.traitsEntryToggle:focus-visible {
   font: 400 11px/1 var(--font-type);
   color: var(--color-ink-soft);
 
-  > span {
-    padding: 2px 4px;
-    border: 1px solid var(--color-paper-edge);
-  }
-
-  > span[data-kept] {
-    font-weight: 700;
-    color: var(--color-ink);
-    border-color: var(--color-ink);
-  }
-
-  > span[data-modifier] {
-    padding-inline: 2px;
-    border: 0;
-  }
-
   time {
     margin-left: auto;
   }
 }
 
-.rollHistoryDice > .rollHistoryAgent {
-  padding: 0 4px 0 0;
+.rollDie {
+  padding: 2px 4px;
+  border: 1px solid var(--color-paper-edge);
+
+  &[data-kept] {
+    font-weight: 700;
+    color: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  &[data-modifier] {
+    padding-inline: 2px;
+    border: 0;
+  }
+}
+
+.rollHistoryAgent {
+  padding-right: 4px;
   font-weight: 700;
   color: var(--color-ink);
-  border: 0;
 }
 
 .rollHistoryEmpty {

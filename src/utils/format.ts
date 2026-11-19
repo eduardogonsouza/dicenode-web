@@ -1,4 +1,5 @@
 const numbers = new Intl.NumberFormat("pt-BR");
+const decimals = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -35,6 +36,10 @@ export function formatRelative(iso: string, now = Date.now()): string {
   const elapsed = Date.parse(iso) - now;
   const step = STEPS.find(({ ms }) => Math.abs(elapsed) >= ms);
   return step ? relativeFormat.format(Math.round(elapsed / step.ms), step.unit) : "agora há pouco";
+}
+
+export function formatDecimal(value: number): string {
+  return decimals.format(value);
 }
 
 export function plural(count: number, one: string, other: string): string {

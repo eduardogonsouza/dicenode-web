@@ -173,7 +173,9 @@ export function AppShell() {
           {share.size < 1 && <ScrollTrack {...share} />}
         </div>
         <div className={styles.appShellAccount}>
-          <span className={styles.appShellName}>{name}</span>
+          <Link to="/perfil" className={styles.appShellName}>
+            {name}
+          </Link>
           <Link to="/guest" className={buttonClass("plain", styles.appShellAction)}>
             <IconBolt aria-hidden="true" />
             <span className={styles.appShellLabel}>Mesa rápida</span>

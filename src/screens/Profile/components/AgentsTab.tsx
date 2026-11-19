@@ -1,0 +1,66 @@
+import { BrowseCard, BrowseCards } from "@/components/browse/BrowseCard";
+import { EmptyState } from "@/components/EmptyState";
+import type { UserProfile } from "@/types/profile";
+import { normalizeCharacter } from "@/utils/character/normalize";
+import styles from "@/styles/profile.module.scss";
+
+type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
+
+interface AgentGroupProps {
+  title: string;
+  agents: ProfileAgent[];
+  linked: (agent: ProfileAgent) => boolean;
+}
+
+function AgentGroup({ title, agents, linked }: AgentGroupProps) {
+  if (agents.length === 0) return null;
+  return (
+    <section className={styles.profileAgentGroup}>
+      <h2 className={styles.profileHeading}>{title}</h2>
+      <BrowseCards view="list">
+        {agents.map((agent) => {
+          const { klass, progression } = normalizeCharacter(agent.data).data;
+          const open = linked(agent);
+          return (
+            <li key={agent.id}>
+              <BrowseCard
+                to={open ? `/fichas/${agent.id}` : undefined}
+                openLabel={open ? "Abrir ficha" : undefined}
+                view="list"
+                name={agent.name}
+                imageUrl={agent.imageUrl}
+                facts={[
+                  { label: "Classe", value: klass?.label ?? "Sem classe", dim: !klass },
+                  { label: "NEX", value: `${progression.nex}%` },
+                ]}
+                gridFacts={[]}
+              />
+            </li>
+          );
+        })}
+      </BrowseCards>
+    </section>
+  );
+}
+
+export function AgentsTab({ profile }: { profile: UserProfile }) {
+  const { agents = [], campaigns = [], relation } = profile;
+  const sharedCampaigns = new Set(campaigns.filter(({ shared }) => shared).map(({ id }) => id));
+  const linked = ({ campaignId }: ProfileAgent) =>
+    relation === "self" || (campaignId !== null && sharedCampaigns.has(campaignId));
+  if (agents.length === 0) return <EmptyState title="Nenhum agente para mostrar." />;
+  return (
+    <>
+      <AgentGroup
+        title="Vitrine"
+        agents={agents.filter(({ showcased }) => showcased)}
+        linked={linked}
+      />
+      <AgentGroup
+        title={relation === "self" ? "Nas minhas campanhas" : "Nas campanhas em comum"}
+        agents={agents.filter(({ showcased }) => !showcased)}
+        linked={linked}
+      />
+    </>
+  );
+}
