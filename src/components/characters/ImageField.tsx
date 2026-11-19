@@ -7,7 +7,7 @@ import { describeError } from "@/api/describeError";
 import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
 
-export function useImageUpload(onUploaded: (assetId: string) => void) {
+export function useImageUpload(onUploaded: (assetId: string) => void, size = TOKEN_IMAGE_SIZE) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export function useImageUpload(onUploaded: (assetId: string) => void) {
     }
     setUploading(true);
     try {
-      const image = await uploadImage(file, TOKEN_IMAGE_SIZE);
+      const image = await uploadImage(file, size);
       onUploaded(image.assetId);
       setError(null);
     } catch (failure) {
@@ -51,14 +51,16 @@ export function useAssetUrl(assetId: string | null | undefined) {
 export function ImageField({
   label,
   assetId,
+  size,
   onChange,
 }: {
   label: string;
   assetId: string;
+  size?: number;
   onChange: (assetId: string) => void;
 }) {
   const url = useAssetUrl(assetId);
-  const { uploading, error, input, pick } = useImageUpload(onChange);
+  const { uploading, error, input, pick } = useImageUpload(onChange, size);
 
   return (
     <div className={styles.traitsImageField}>
