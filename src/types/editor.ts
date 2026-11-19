@@ -94,6 +94,7 @@ export interface TokenSheet {
 export interface TokenOwner {
   id: string;
   name: string;
+  avatarUrl?: string;
   sheets: TokenSheet[];
 }
 

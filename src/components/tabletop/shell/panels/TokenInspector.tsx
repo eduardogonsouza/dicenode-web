@@ -9,6 +9,7 @@ import {
 import { useRef, useState, type FormEvent } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { Select } from "@/components/FormControls";
+import { ProfileLink } from "@/components/profile/ProfileLink";
 import { Tags } from "@/components/Tags";
 import {
   readImageFile,
@@ -121,7 +122,8 @@ export function TokenInspector({
   const patch = (values: Partial<TokenEntity>) =>
     edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
   const conditions = token.conditions ?? [];
-  const ownerSheets = owners?.find((owner) => owner.id === token.ownerId)?.sheets ?? [];
+  const chosenOwner = owners?.find((owner) => owner.id === token.ownerId);
+  const ownerSheets = chosenOwner?.sheets ?? [];
   const linkedSheet = ownerSheets.find((sheet) => sheet.id === token.characterId);
   const applySheetImage = async (sheet: TokenSheet | undefined) => {
     const image = await sheet?.loadImage?.();
@@ -225,6 +227,13 @@ export function TokenInspector({
                 />
               )}
             </Row>
+            {chosenOwner && (
+              <ProfileLink
+                userId={chosenOwner.id}
+                name={chosenOwner.name}
+                avatarUrl={chosenOwner.avatarUrl}
+              />
+            )}
             {ownerSheets.length > 0 && (
               <Row label="Ficha">
                 {(id) => (

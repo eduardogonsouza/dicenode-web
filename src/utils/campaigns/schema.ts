@@ -33,6 +33,7 @@ export const memberSchema = z.object({
   role: memberRoleSchema,
   displayName: z.string().nullable(),
   creator: z.boolean(),
+  avatarUrl: z.string().optional(),
   joinedAt: z.string(),
 });
 
@@ -56,6 +57,7 @@ export const invitePreviewSchema = z.object({
   status: inviteStatusSchema,
   campaignName: z.string().optional(),
   invitedBy: z.string().nullable().optional(),
+  invitedByAvatarUrl: z.string().optional(),
   expiresAt: z.string().optional(),
   emailHint: z.string().nullable().optional(),
 });

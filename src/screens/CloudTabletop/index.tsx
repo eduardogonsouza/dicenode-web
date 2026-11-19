@@ -102,6 +102,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       owners: (members.data ?? []).map((member) => ({
         id: member.userId,
         name: member.displayName ?? "Membro sem nome",
+        avatarUrl: member.avatarUrl,
         sheets: (characters.data ?? [])
           .filter((character) => character.ownerId === member.userId)
           .map((character) => {

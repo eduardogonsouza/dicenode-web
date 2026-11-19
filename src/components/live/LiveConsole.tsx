@@ -2,7 +2,9 @@ import { IconCopy, IconExternalLink } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { SwitchRow } from "@/components/PaperControls";
+import { ProfileLink } from "@/components/profile/ProfileLink";
 import { plural } from "@/utils/format";
+import type { TokenOwner } from "@/types/editor";
 import type { LivePlayer, LiveSettings, LiveStatus } from "@/types/live";
 import styles from "@/styles/live.module.scss";
 import { TextButton } from "@/components/TextButton";
@@ -13,6 +15,7 @@ interface LiveConsoleProps {
   settings: LiveSettings;
   playersPath: string;
   remote: boolean;
+  owners?: TokenOwner[];
   onSettings: (patch: Partial<LiveSettings>) => void;
 }
 
@@ -38,6 +41,7 @@ export function LiveConsole({
   settings,
   playersPath,
   remote,
+  owners = [],
   onSettings,
 }: LiveConsoleProps) {
   const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
@@ -66,7 +70,17 @@ export function LiveConsole({
       {players.length > 0 ? (
         <ul className={styles.liveConsolePlayers} aria-label="Telas conectadas">
           {players.map((player) => (
-            <li key={player.clientId}>{player.name}</li>
+            <li key={player.clientId}>
+              {player.userId ? (
+                <ProfileLink
+                  userId={player.userId}
+                  name={player.name}
+                  avatarUrl={owners.find((owner) => owner.id === player.userId)?.avatarUrl}
+                />
+              ) : (
+                player.name
+              )}
+            </li>
           ))}
         </ul>
       ) : (

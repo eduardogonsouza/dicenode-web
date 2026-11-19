@@ -6,7 +6,8 @@ import { Choice } from "@/components/PaperControls";
 import { describeError } from "@/api/describeError";
 import { removeMember, updateMemberRole } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
-import { initials } from "@/utils/format";
+import { ProfileLink } from "@/components/profile/ProfileLink";
+import type { ProfileContext } from "@/components/profile/ProfileCard";
 import type { MemberAgent } from "@/utils/campaigns/members";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
 import sheet from "@/styles/components.module.scss";
@@ -42,14 +43,33 @@ function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, i
     .join(" · ");
 }
 
-function MemberHead({ name, details }: { name: string; details: string }): ReactNode {
+function profileContext(member: CampaignMember, agent: MemberAgent | undefined): ProfileContext {
+  return {
+    campaignRole: member.role,
+    ...(member.role === "player" &&
+      agent && { agent: { name: agent.name, detail: `NEX ${agent.nex}%` } }),
+  };
+}
+
+interface MemberHeadProps {
+  member: CampaignMember;
+  name: string;
+  agent: MemberAgent | undefined;
+  details: string;
+}
+
+function MemberHead({ member, name, agent, details }: MemberHeadProps): ReactNode {
   return (
     <>
-      <span className={styles.membersInitials} aria-hidden="true">
-        {initials(name)}
-      </span>
       <span className={styles.membersWho}>
-        <span className={styles.membersName}>{name}</span>
+        <span className={styles.membersName}>
+          <ProfileLink
+            userId={member.userId}
+            name={name}
+            avatarUrl={member.avatarUrl}
+            context={profileContext(member, agent)}
+          />
+        </span>
         {details && <span className={styles.membersHint}>{details}</span>}
       </span>
     </>
@@ -67,7 +87,14 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
     [queryKeys.members(campaignId)],
   );
   const name = member.displayName ?? "Sem nome";
-  const head = <MemberHead name={name} details={memberDetails(member, agent, isMe)} />;
+  const head = (
+    <MemberHead
+      member={member}
+      name={name}
+      agent={agent}
+      details={memberDetails(member, agent, isMe)}
+    />
+  );
 
   if (!editable) {
     return (

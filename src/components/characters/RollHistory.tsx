@@ -1,8 +1,11 @@
 import { IconHistory } from "@tabler/icons-react";
 import { useEffect, useId, useState } from "react";
+import { ProfileLink } from "@/components/profile/ProfileLink";
+import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls, useCharacterRolls } from "@/hooks/characters/rolls";
-import { formatModifier, keptDice, rollFromRecord } from "@/utils/dice/dice";
+import { rollFromRecord } from "@/utils/dice/dice";
 import type { RollRecord } from "@/types/dice";
+import { RollDiceValues } from "./RollDiceValues";
 import styles from "@/styles/characters.module.scss";
 
 type Scope = "sheet" | "campaign";
@@ -22,6 +25,7 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
   const sheetRolls = useCharacterRolls(characterId);
   const campaignRolls = useCampaignRolls(campaignId, watchesCampaign && open);
   const showsCampaign = watchesCampaign && scope === "campaign";
+  const members = useMembers(showsCampaign && open ? campaignId : "");
   const source = showsCampaign ? campaignRolls : sheetRolls;
   const rolls = (source.data ?? []).filter((roll) => !hidden.has(roll.characterId));
 
@@ -80,6 +84,9 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
             loading={source.isPending}
             failed={source.isError}
             showsAgent={showsCampaign}
+            names={
+              new Map((members.data ?? []).map((member) => [member.userId, member.displayName]))
+            }
           />
         </section>
       )}
@@ -143,11 +150,13 @@ function RollList({
   loading,
   failed,
   showsAgent,
+  names,
 }: {
   rolls: RollRecord[];
   loading: boolean;
   failed: boolean;
   showsAgent: boolean;
+  names: ReadonlyMap<string, string | null>;
 }) {
   if (loading) return <p className={styles.rollHistoryEmpty}>Carregando…</p>;
   if (failed) return <p className={styles.rollHistoryEmpty}>Não deu para carregar o histórico.</p>;
@@ -161,16 +170,20 @@ function RollList({
   return (
     <ol className={styles.rollHistoryList}>
       {rolls.map((record) => (
-        <RollEntry key={record.id} record={record} showsAgent={showsAgent} />
+        <RollEntry key={record.id} record={record} showsAgent={showsAgent} names={names} />
       ))}
     </ol>
   );
 }
 
-function RollEntry({ record, showsAgent }: { record: RollRecord; showsAgent: boolean }) {
+interface RollEntryProps {
+  record: RollRecord;
+  showsAgent: boolean;
+  names: ReadonlyMap<string, string | null>;
+}
+
+function RollEntry({ record, showsAgent, names }: RollEntryProps) {
   const roll = rollFromRecord(record);
-  const kept = keptDice(roll);
-  const marksKept = kept.includes(false);
   return (
     <li className={styles.rollHistoryEntry}>
       <span className={styles.rollHistoryLabel}>
@@ -178,13 +191,16 @@ function RollEntry({ record, showsAgent }: { record: RollRecord; showsAgent: boo
       </span>
       <strong className={styles.rollHistoryTotal}>{roll.total}</strong>
       <span className={styles.rollHistoryDice}>
+        {showsAgent && record.userId && (
+          <ProfileLink
+            userId={record.userId}
+            name={names.get(record.userId) ?? "Sem nome"}
+            avatarUrl={record.avatarUrl}
+            showName={false}
+          />
+        )}
         {showsAgent && <span className={styles.rollHistoryAgent}>{record.characterName}</span>}
-        {roll.rolls.map((value, index) => (
-          <span key={index} data-kept={(marksKept && kept[index]) || undefined}>
-            {value}
-          </span>
-        ))}
-        {roll.modifier !== 0 && <span data-modifier>{formatModifier(roll.modifier)}</span>}
+        <RollDiceValues record={record} />
         <time dateTime={record.createdAt}>{roll.timestamp.slice(0, 5)}</time>
       </span>
     </li>
