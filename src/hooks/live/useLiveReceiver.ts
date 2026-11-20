@@ -75,7 +75,15 @@ function withMove(view: LiveView, move: MoveMessage): LiveView {
   };
 }
 
-export function useLiveReceiver(target: LiveTarget, identity: Identity) {
+interface ReceiverOptions {
+  onForge?: () => void;
+}
+
+export function useLiveReceiver(
+  target: LiveTarget,
+  identity: Identity,
+  { onForge }: ReceiverOptions = {},
+) {
   const [view, setView] = useState<LiveView | null>(null);
   const [status, setStatus] = useState<LiveStatus>("local");
   const channelRef = useRef<LiveChannel | null>(null);
@@ -118,6 +126,10 @@ export function useLiveReceiver(target: LiveTarget, identity: Identity) {
     const message = parsed.data;
     if (message.type === "snapshot") {
       void apply(message);
+      return;
+    }
+    if (message.type === "forge") {
+      onForge?.();
       return;
     }
     setView((current) => {
