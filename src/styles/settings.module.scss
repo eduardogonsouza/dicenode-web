@@ -120,8 +120,17 @@ summary.settingsRowHead {
 }
 
 .settingsRowName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   @include caps-label(11px, 1.3);
   color: var(--color-ink-soft);
+}
+
+.settingsProviderLogo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 
 .settingsRowValue {

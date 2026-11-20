@@ -1,26 +1,25 @@
 import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
 import { oauthStartUrl } from "@/api/auth";
 import type { OAuthProvider } from "@/types/auth";
+import { ProviderMark } from "./ProviderMark";
 import styles from "@/styles/auth.module.scss";
 
-const PROVIDERS: readonly { id: OAuthProvider; label: string }[] = [
-  { id: "google", label: "Google" },
-  { id: "discord", label: "Discord" },
+// Text approved by each brand: Google lists "Continuar com o Google" among its
+// localized button texts, and the Discord button mirrors it so both carry the
+// same weight on the page.
+const PROVIDERS: readonly { id: OAuthProvider; text: string; className: string }[] = [
+  { id: "google", text: "Continuar com o Google", className: styles.oauthGoogle ?? "" },
+  { id: "discord", text: "Continuar com o Discord", className: styles.oauthDiscord ?? "" },
 ];
 
 export function OAuthButtons({ returnTo }: { returnTo: string }) {
   return (
     <>
-      <div className={styles.formsPair}>
-        {PROVIDERS.map(({ id, label }) => (
-          <a
-            key={id}
-            href={oauthStartUrl(id, returnTo)}
-            className={buttonClass("outline")}
-            aria-label={`Entrar com ${label}`}
-          >
-            {label}
+      <div className={styles.oauthList}>
+        {PROVIDERS.map(({ id, text, className }) => (
+          <a key={id} href={oauthStartUrl(id, returnTo)} className={`${styles.oauth} ${className}`}>
+            <ProviderMark provider={id} onColor={id === "discord"} className={styles.oauthLogo} />
+            <span>{text}</span>
           </a>
         ))}
       </div>
