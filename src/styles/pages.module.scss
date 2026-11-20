@@ -448,7 +448,7 @@
   border-bottom: 1px solid var(--color-desk-line);
 }
 
-.appShellCrumbs {
+.crumbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -490,6 +490,8 @@
   }
 
   [aria-current="page"] {
+    margin: 0;
+    font: inherit;
     font-weight: 800;
     color: var(--color-paper);
   }
