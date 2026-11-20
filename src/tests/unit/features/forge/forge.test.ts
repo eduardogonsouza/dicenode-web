@@ -7,7 +7,7 @@ import type { ForgeDocument } from "@/types/forge";
 function document(id: string, createdAt: string): ForgeDocument {
   return {
     id,
-    tabletopId: "mesa",
+    campaignId: "campanha",
     uploadedBy: null,
     title: id,
     kind: "pdf",

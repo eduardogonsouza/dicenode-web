@@ -4,7 +4,7 @@ export const FORGE_KINDS = ["pdf", "image", "text", "markdown"] as const;
 
 export const forgeDocumentSchema = z.object({
   id: z.string(),
-  tabletopId: z.string(),
+  campaignId: z.string(),
   uploadedBy: z.string().nullable(),
   title: z.string(),
   kind: z.enum(FORGE_KINDS),

@@ -9,23 +9,25 @@ import {
 const LIST_REFRESH_MS = 120_000;
 
 export const forgeKeys = {
-  list: (tabletopId: string | null) => ["forge", tabletopId] as const,
+  all: ["forge"] as const,
+  list: (path: string | null) => ["forge", "list", path] as const,
   text: (documentId: string) => ["forge", "text", documentId] as const,
 };
 
-export function useForge(tabletopId: string | null, { poll = false }: { poll?: boolean } = {}) {
+export function useForge(path: string | null, { poll = false }: { poll?: boolean } = {}) {
   return useQuery({
-    queryKey: forgeKeys.list(tabletopId),
-    queryFn: tabletopId ? () => listForge(tabletopId) : skipToken,
+    queryKey: forgeKeys.list(path),
+    queryFn: path ? () => listForge(path) : skipToken,
     // Signed links last an hour; refreshing keeps them valid while the table runs.
     refetchInterval: poll ? LIST_REFRESH_MS : 30 * 60_000,
     refetchIntervalInBackground: false,
   });
 }
 
-export function useRefreshForge(tabletopId: string | null) {
+/** Refreshes every forge list on screen: the campaign's and its tables' are the same documents. */
+export function useRefreshForge() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: forgeKeys.list(tabletopId) });
+  return () => client.invalidateQueries({ queryKey: ["forge", "list"] });
 }
 
 export function useForgeText(documentId: string, url: string | undefined) {
@@ -44,8 +46,8 @@ export function useForgeText(documentId: string, url: string | undefined) {
   });
 }
 
-export function useForgeActions(tabletopId: string, onChanged?: () => void) {
-  const refresh = useRefreshForge(tabletopId);
+export function useForgeActions(path: string, onChanged?: () => void) {
+  const refresh = useRefreshForge();
   const settle = async () => {
     await refresh();
     onChanged?.();
@@ -53,16 +55,16 @@ export function useForgeActions(tabletopId: string, onChanged?: () => void) {
   return {
     upload: useMutation({
       mutationFn: ({ file, title }: { file: File; title?: string }) =>
-        uploadForgeDocument(tabletopId, file, title),
+        uploadForgeDocument(path, file, title),
       onSuccess: settle,
     }),
     rename: useMutation({
       mutationFn: ({ id, title }: { id: string; title: string }) =>
-        renameForgeDocument(tabletopId, id, title),
+        renameForgeDocument(path, id, title),
       onSuccess: settle,
     }),
     remove: useMutation({
-      mutationFn: (id: string) => deleteForgeDocument(tabletopId, id),
+      mutationFn: (id: string) => deleteForgeDocument(path, id),
       onSuccess: settle,
     }),
   };

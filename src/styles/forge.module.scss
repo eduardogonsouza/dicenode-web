@@ -473,3 +473,65 @@
     outline-offset: 2px;
   }
 }
+
+/* Área de soltar arquivos, no painel da mesa e na página da campanha. */
+.forgeDrop {
+  padding: 6px 8px 8px;
+  margin-inline: -8px;
+  border: 1px dashed transparent;
+  transition:
+    border-color var(--duration-state) var(--ease-out),
+    background-color var(--duration-state) var(--ease-out);
+
+  &[data-dropping] {
+    background: var(--color-paper-field);
+    border-color: var(--color-ink);
+  }
+}
+
+.forgeDropHint {
+  margin: 0;
+  font: 400 12px/1.4 var(--font-type);
+  color: var(--color-ink-soft);
+}
+
+/* Página Forja da campanha */
+.forgePage {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(0, 300px);
+  align-items: start;
+  gap: 24px;
+
+  @media (max-width: 960px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.forgePageSheet {
+  min-width: 0;
+}
+
+.forgePageGuide {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+
+  h2 {
+    margin: 0;
+    font: 800 17px/1.2 var(--font-sans);
+  }
+
+  p,
+  ol {
+    margin: 0;
+    font: 400 14px/1.55 var(--font-sans);
+  }
+
+  ol {
+    padding-left: 1.3em;
+    list-style: decimal;
+  }
+}
