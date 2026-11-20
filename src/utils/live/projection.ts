@@ -125,12 +125,12 @@ export function unpackImages(value: unknown, imageOf: (key: string) => string | 
   );
 }
 
-export function acceptMoveRequest(
+export function liveMoveTarget(
   document: TabletopDocument,
   request: MoveRequestMessage,
   from: string | null,
   allowed: boolean,
-): ReversibleDocumentCommand | null {
+) {
   const scene = playerScene(document);
   const token = scene.tokens.find((entry) => entry.id === request.tokenId);
   if (!allowed || !from || scene.id !== request.sceneId || !token) {
@@ -139,6 +139,18 @@ export function acceptMoveRequest(
   if (!token.visible || token.locked || token.ownerId !== from) {
     return null;
   }
+  return { scene, token };
+}
+
+export function acceptMoveRequest(
+  document: TabletopDocument,
+  request: MoveRequestMessage,
+  from: string | null,
+  allowed: boolean,
+): ReversibleDocumentCommand | null {
+  const target = liveMoveTarget(document, request, from, allowed);
+  if (!target) return null;
+  const { scene, token } = target;
   return moveEntities(document, scene.id, [
     { kind: "token", id: token.id, x: request.x, y: request.y },
   ]);

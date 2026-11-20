@@ -50,7 +50,7 @@ import { LibraryPanel } from "@/components/tabletop/shell/panels/LibraryPanel";
 import { ScenePanel } from "@/components/tabletop/shell/panels/ScenePanel";
 import { LiveConsole } from "@/components/live/LiveConsole";
 import { PointerMarks } from "@/components/live/PointerMarks";
-import { acceptMoveRequest } from "@/utils/live/projection";
+import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
 import { GUEST_SCOPE } from "@/utils/live/scopes";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/tabletop/shell/PlayerMonitor";
@@ -193,9 +193,10 @@ export function TabletopEditor({
   const viewport = chosenViewport ?? home;
   const scene = activeScene(document);
   const liveScene = playerScene(document);
-  const selectedToken = selection.length === 1 && selection[0]?.kind === "token"
-    ? scene.tokens.find((token) => token.id === selection[0]?.id)
-    : undefined;
+  const selectedToken =
+    selection.length === 1 && selection[0]?.kind === "token"
+      ? scene.tokens.find((token) => token.id === selection[0]?.id)
+      : undefined;
   const variants = useTokenVariants(selectedToken, account);
   const hasSelection = selection.some((ref) => findEntity(scene, ref));
   const peekedId =
@@ -206,6 +207,7 @@ export function TabletopEditor({
     return peekedId && !linked.includes(peekedId) ? [...linked, peekedId] : linked;
   }, [scene.tokens, liveScene.tokens, peekedId]);
   const links = useSheetLinks(characterIds, account?.campaignId ?? null);
+  const playerMoves = usePlayerMovePreviews(store);
   const broadcast = useLiveBroadcaster({
     target: live.target,
     document,
@@ -214,12 +216,15 @@ export function TabletopEditor({
     assetIdOf: live.assetIdOf,
     assetVersion: live.assetVersion,
     onMissingAssets: live.onMissingAssets,
-    onMoveRequest: (request, from, allowed) => {
-      if (request.final) {
-        store.execute(acceptMoveRequest(store.getSnapshot().document, request, from, allowed));
-      }
-    },
+    onMoveRequest: playerMoves.receive,
   });
+  const boardScene = useMemo(
+    () =>
+      broadcast.settings.ownTokensMovable && scene.id === liveScene.id
+        ? sceneWithPlayerMoves(scene, playerMoves.previews)
+        : scene,
+    [broadcast.settings.ownTokensMovable, scene, liveScene.id, playerMoves.previews],
+  );
 
   const newCreature = useNewCreature({
     campaignId: account?.campaignId ?? null,
@@ -401,10 +406,12 @@ export function TabletopEditor({
       case "tokenPose": {
         const image = variants.images[action.index];
         if (selectedToken && image && image !== selectedToken.imageDataUrl) {
-          edit((current) => createPatchTokenCommand(current, scene.id, selectedToken.id, {
-            imageDataUrl: image,
-            variants: variants.images,
-          }));
+          edit((current) =>
+            createPatchTokenCommand(current, scene.id, selectedToken.id, {
+              imageDataUrl: image,
+              variants: variants.images,
+            }),
+          );
         }
         return;
       }
@@ -699,6 +706,7 @@ export function TabletopEditor({
         >
           <Board
             scene={scene}
+            displayScene={boardScene}
             live={scene.id === liveScene.id}
             tool={tool}
             settings={settings}
