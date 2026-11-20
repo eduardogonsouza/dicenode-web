@@ -869,3 +869,7 @@ SVG em tela cheia com réguas (letras e números em rule sobre board-edge), o ma
 - **Don't** adicionar um segundo momento animado a uma superfície, nem animar a entrada de painéis, seções ou cartões.
 - **Don't** preencher o selo, trocar o d20 por outro desenho ou escrever a marca sem o selo.
 - **Don't** usar logotipos ou identidade visual oficial de Ordem Paranormal / Ordo Realitas.
+
+### Login social (Google e Discord)
+
+Os botões seguem as regras de marca de cada provedor, e não a paleta do DiceNode: são os únicos lugares com Roboto e com o Blurple. Um por linha, em largura total, os dois com o mesmo tamanho e formato (40px, cantos de 4px, 12px de margem, 10px entre logo e texto, Roboto Medium 14/20px). Google no tema claro das diretrizes "Sign in with Google" (fundo `#FFFFFF`, contorno 1px `#747775`, texto `#1F1F1F`, "Continuar com o Google"); Discord em Blurple `#5865F2` com símbolo e texto brancos ("Continuar com o Discord"). Os logos são os arquivos oficiais, sem nenhuma edição, em `src/assets/brands` (o README de lá diz quais e de onde baixar); sem o arquivo, o botão fica só com o texto. Em Configurações, cada provedor tem o logo de 16px ao lado do nome.
