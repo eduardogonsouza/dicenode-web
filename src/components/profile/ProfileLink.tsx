@@ -20,9 +20,17 @@ export function ProfileLink({
 }: ProfileLinkProps) {
   return (
     <Popover.Root>
-      <Popover.Trigger className={styles.profileLink} aria-label={`Ver o perfil de ${name}`}>
+      <Popover.Trigger
+        className={styles.profileLink}
+        aria-label={showName ? undefined : `Ver o perfil de ${name}`}
+      >
         <Avatar name={name} url={avatarUrl} size="sm" />
-        {showName && <span>{name}</span>}
+        {showName && (
+          <span>
+            <span className={styles.profileLinkHidden}>Ver o perfil de </span>
+            {name}
+          </span>
+        )}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner className={styles.profilePositioner} sideOffset={8}>
