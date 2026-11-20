@@ -49,6 +49,8 @@ export const moveMessageSchema = z.object({
   id: z.string(),
   x: finite,
   y: finite,
+  /** The snapshot this move was drawn over; older moves never undo a newer snapshot. */
+  revision: z.number().optional(),
 });
 
 const cameraMessageSchema = z.object({

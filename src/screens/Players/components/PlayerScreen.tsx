@@ -16,6 +16,7 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { IconFocusCentered, IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { TokenCard } from "./TokenCard";
+import { HandDrawer } from "./HandDrawer";
 import { keepOnMap, usePlayerGestures } from "./usePlayerGestures";
 import { useSyncExternalStore } from "react";
 import sheet from "@/styles/components.module.scss";
@@ -139,6 +140,19 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
   );
 }
 
+function situationOf(view: LiveView, userId: string | null) {
+  const { initiative, scene } = view;
+  const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
+  const currentOwner = scene.tokens.find((token) => token.id === current?.tokenId)?.ownerId;
+  return !initiative
+    ? "Fora de combate"
+    : current && userId !== null && currentOwner === userId
+      ? "Sua vez"
+      : current
+        ? `Vez de ${current.name}`
+        : "Ordem de ação";
+}
+
 function HandCard({
   view,
   userId,
@@ -153,30 +167,11 @@ function HandCard({
   onOpenToken: (tokenId: string) => void;
 }) {
   const { initiative, scene } = view;
-  const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
-  const currentOwner = scene.tokens.find((token) => token.id === current?.tokenId)?.ownerId;
   const mine = scene.tokens.filter((token) => userId !== null && token.ownerId === userId);
-  const title = !initiative
-    ? "Fora de combate"
-    : current && userId !== null && currentOwner === userId
-      ? "Sua vez"
-      : current
-        ? `Vez de ${current.name}`
-        : "Ordem de ação";
 
   return (
     <aside className={styles.playerScreenHand} aria-label="Ficha de mão">
-      <PaperCard
-        label="Ficha de mão"
-        title={title}
-        meta={
-          initiative ? (
-            <>
-              Rodada <span className={styles.playerScreenRound}>{initiative.round}</span>
-            </>
-          ) : undefined
-        }
-      >
+      <PaperCard label="Ficha de mão" title={initiative ? "Ordem de ação" : "Ficha de mão"}>
         {initiative ? (
           <ol className={styles.playerScreenOrder}>
             {initiative.combatants.map((entry) => (
@@ -312,7 +307,12 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     () => (view ? moveToken(view.scene, activeHeld) : null),
     [view, activeHeld],
   );
-  const camera = ownCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
+  // While a finger drags a token the view holds still: the upright phone frames
+  // the player's own token, and following it mid-drag would pull the map
+  // under the finger.
+  const [dragCamera, setDragCamera] = useState<LiveCamera | null>(null);
+  const camera =
+    ownCamera ?? dragCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
   const controls = (token: TokenEntity) => userId !== null && token.ownerId === userId;
   const gestures = usePlayerGestures({
     svgRef,
@@ -324,6 +324,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
       if (!view || !scene) return;
       const clamped = { x: clamp(at.x, 0, WORLD_WIDTH), y: clamp(at.y, 0, WORLD_HEIGHT) };
       setHeld({ tokenId, at: clamped, revision: view.revision });
+      setDragCamera(final ? null : (current) => current ?? camera);
       requestMove(scene.id, tokenId, clamped, final);
     },
     onCamera: setOwnCamera,
@@ -383,18 +384,6 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     );
   }
 
-  const ear = (
-    <button
-      type="button"
-      className={styles.playerScreenEar}
-      aria-expanded={expanded}
-      aria-controls="ficha-de-mao"
-      onClick={() => setExpanded((open) => !open)}
-    >
-      {expanded ? "Recolher" : "Expandir"}
-    </button>
-  );
-
   return (
     <>
       <main className={styles.playerScreenScreen} data-expanded={expanded || undefined}>
@@ -451,26 +440,31 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
               </Link>
             </p>
           )}
-          {!expanded && ear}
         </div>
         {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
-        {expanded && (
-          <div id="ficha-de-mao" className={styles.playerScreenHandSlot}>
-            {ear}
-            <div className={styles.playerScreenHandScroll}>
-              <HandCard
-                view={view}
-                userId={userId}
-                status={status}
-                sheets={{ characters, chosenId, onChoose: setChosenId }}
-                onOpenToken={(tokenId) => {
-                  setExpanded(false);
-                  openToken(tokenId);
-                }}
-              />
-            </div>
-          </div>
-        )}
+        <HandDrawer
+          open={expanded}
+          onOpenChange={setExpanded}
+          situation={situationOf(view, userId)}
+          detail={
+            view.initiative && (
+              <>
+                Rodada <span className={styles.playerScreenRound}>{view.initiative.round}</span>
+              </>
+            )
+          }
+        >
+          <HandCard
+            view={view}
+            userId={userId}
+            status={status}
+            sheets={{ characters, chosenId, onChoose: setChosenId }}
+            onOpenToken={(tokenId) => {
+              setExpanded(false);
+              openToken(tokenId);
+            }}
+          />
+        </HandDrawer>
       </main>
       {cube}
     </>
