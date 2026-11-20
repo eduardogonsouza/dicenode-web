@@ -114,9 +114,10 @@ export function useAccountLibrary(
       entries,
       campaignId,
       creatures: creatureById,
-      poseAssetIds: (token) => token.characterId
-        ? characterPoses.get(token.characterId) ?? []
-        : tokenVariantIds(token.creatureId && creatureById.get(token.creatureId)?.data),
+      poseAssetIds: (token) =>
+        token.characterId
+          ? (characterPoses.get(token.characterId) ?? [])
+          : tokenVariantIds(token.creatureId && creatureById.get(token.creatureId)?.data),
       tokenInit(item) {
         const creature = item.creatureId ? creatureById.get(item.creatureId) : undefined;
         if (creature) {
@@ -132,13 +133,18 @@ export function useAccountLibrary(
           const item = tokenItems.find((entry) => entry.id === upstreamId(id));
           if (!item) return null;
           const creatureId = creatureByToken.get(item.id);
-          const saved = characterPoses.get(item.id) ??
+          const saved =
+            characterPoses.get(item.id) ??
             tokenVariantIds(creatureId && creatureById.get(creatureId)?.data);
           const legacy = item.variantAssetIds ?? [];
-          const ids = saved.length ? saved : [item.imageAssetId, ...legacy].filter(
+          const ids = [...new Set([item.imageAssetId, ...legacy])].filter(
             (id): id is string => id !== null,
           );
-          const variants = await tokenVariantImages([...new Set(ids)], campaignId);
+          const variants = saved.length
+            ? await tokenVariantImages(saved, campaignId)
+            : (await Promise.all(ids.map((id) => imageOfAsset(id, campaignId)))).filter(
+                (image): image is string => image !== null,
+              );
           return accountTokenItem(item, creatureId, variants[0] ?? null, variants);
         }
         const item = objectItems.find((entry) => entry.id === upstreamId(id));

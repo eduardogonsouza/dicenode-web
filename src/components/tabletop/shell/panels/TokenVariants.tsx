@@ -1,9 +1,8 @@
 import { useRef } from "react";
-import { IconPlus } from "@tabler/icons-react";
+import { TokenVariantStrip } from "@/components/TokenVariantStrip";
 import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
 import type { TokenEntity } from "@/types/tabletop";
 import { IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
-import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import styles from "@/styles/tabletop.module.scss";
 
 interface TokenVariantsProps {
@@ -18,31 +17,13 @@ export function TokenVariants({ controls, token, patch }: TokenVariantsProps) {
   return (
     <section className={styles.panelSection} aria-label="Variantes">
       <h3 className={styles.panelSectionTitle}>Variantes</h3>
-      <div className={styles.tokenVariants}>
-        {images.slice(0, TOKEN_POSE_SLOTS).map((image, index) => (
-          <button
-            key={image}
-            type="button"
-            aria-label={`Variante ${index + 1}`}
-            aria-pressed={token.imageDataUrl === image}
-            onClick={() => patch({ imageDataUrl: image, variants: images })}
-          >
-            <kbd>{index + 1}</kbd>
-            <img src={image} alt="" />
-          </button>
-        ))}
-        {images.length < TOKEN_POSE_SLOTS && (
-          <button
-            type="button"
-            aria-label={`Adicionar variante ${images.length + 1}`}
-            disabled={pending}
-            onClick={() => input.current?.click()}
-          >
-            <kbd>{images.length + 1}</kbd>
-            <IconPlus aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      <TokenVariantStrip
+        poses={images.map((image) => ({ id: image, image }))}
+        active={token.imageDataUrl}
+        onSelect={(imageDataUrl) => patch({ imageDataUrl, variants: images })}
+        onAdd={() => input.current?.click()}
+        adding={pending}
+      />
       <input
         ref={input}
         type="file"
@@ -57,4 +38,3 @@ export function TokenVariants({ controls, token, patch }: TokenVariantsProps) {
     </section>
   );
 }
-

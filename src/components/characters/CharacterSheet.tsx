@@ -23,6 +23,7 @@ import styles from "@/styles/characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
+import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
@@ -83,9 +84,20 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         name={header.name}
         portraitId={portraitId}
         tokenId={data.tokenAssetId}
+        variantIds={data.tokenVariantAssetIds}
         locked={locked}
         onPortrait={changePortrait}
-        onToken={(tokenAssetId) => setData({ ...data, tokenAssetId })}
+        onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
+        onVariants={(assetId) =>
+          setData((current) => {
+            const poses = characterPoseIds(
+              current.tokenVariantAssetIds,
+              current.tokenAssetId ?? portraitId,
+            );
+            if (poses.includes(assetId) || poses.length >= TOKEN_POSE_SLOTS) return current;
+            return { ...current, tokenVariantAssetIds: [...poses, assetId] };
+          })
+        }
       >
         <div className={styles.charactersAgentName}>
           <input

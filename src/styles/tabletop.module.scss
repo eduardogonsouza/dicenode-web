@@ -1168,50 +1168,6 @@ button.shellStatus:focus-visible {
   margin-top: 10px;
 }
 
-.tokenVariants {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-
-  > button {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 4px;
-    min-width: 0;
-    min-height: 64px;
-    padding: 4px;
-    border: 1px solid var(--paper-edge);
-    border-radius: 4px;
-    background: var(--paper-field);
-    color: var(--ink);
-    cursor: pointer;
-
-    &:focus-visible {
-      outline: 2px solid var(--carbon);
-      outline-offset: 2px;
-    }
-
-    &[aria-pressed="true"] {
-      border-color: var(--carbon);
-      background: var(--carbon);
-      color: var(--chalk);
-    }
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-  }
-
-  img {
-    display: block;
-    width: 100%;
-    height: 34px;
-    object-fit: contain;
-  }
-}
-
 .panelSectionTitle {
   margin: 0 0 2px;
   @include caps-label(11px, 24px);

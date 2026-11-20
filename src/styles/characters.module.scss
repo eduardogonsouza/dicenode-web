@@ -3665,3 +3665,21 @@ button.traitsEntryToggle:focus-visible {
     accent-color: var(--color-ink);
   }
 }
+
+.charactersTokenVariants {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--color-manila-line);
+  padding-top: 8px;
+
+  summary {
+    width: fit-content;
+    min-height: var(--control-height, 32px);
+    padding: 5px 0;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  > div {
+    max-width: 360px;
+  }
+}

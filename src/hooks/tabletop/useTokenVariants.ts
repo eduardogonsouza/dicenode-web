@@ -9,16 +9,23 @@ import type { AccountLibrary } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
 import { assetIdFor, tokenVariantImages } from "@/utils/cloud/assets";
 import { readImageFile, TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
-import { TOKEN_POSE_SLOTS, tokenPoses, tokenVariantIds } from "@/utils/tabletop/model/tokenVariants";
+import {
+  TOKEN_POSE_SLOTS,
+  tokenPoses,
+  tokenVariantIds,
+} from "@/utils/tabletop/model/tokenVariants";
 import { normalizeCharacter } from "@/utils/character/normalize";
 
 type Patch = (values: Partial<TokenEntity>) => void;
 
-export function useTokenVariants(token: TokenEntity | undefined, account: AccountLibrary | undefined) {
+export function useTokenVariants(
+  token: TokenEntity | undefined,
+  account: AccountLibrary | undefined,
+) {
   const client = useQueryClient();
   const characterId = token?.characterId;
   const creatureId = characterId ? undefined : token?.creatureId;
-  const source = account && token ? account.poseAssetIds?.(token) ?? [] : [];
+  const source = account && token ? (account.poseAssetIds?.(token) ?? []) : [];
   const scope = account?.campaignId ?? null;
   const shared = useQuery({
     queryKey: ["token-poses", scope, source],
@@ -29,7 +36,15 @@ export function useTokenVariants(token: TokenEntity | undefined, account: Accoun
   const images = token ? tokenPoses(token, shared.data) : [];
   const loading = source.length > 0 && shared.isPending;
   const save = useMutation({
-    mutationFn: async ({ file, patch, current }: { file: File; patch: Patch; current: string[] }) => {
+    mutationFn: async ({
+      file,
+      patch,
+      current,
+    }: {
+      file: File;
+      patch: Patch;
+      current: string[];
+    }) => {
       const { imageDataUrl } = await readImageFile(file, TOKEN_IMAGE_SIZE);
       if (current.includes(imageDataUrl)) {
         patch({ imageDataUrl, variants: current });
@@ -61,7 +76,9 @@ export function useTokenVariants(token: TokenEntity | undefined, account: Accoun
             if (scope) void client.invalidateQueries({ queryKey: archiveKeys.campaign(scope) });
             throw new Error("As variantes da criatura mudaram. Tente de novo.");
           }
-          await updateCreature(creatureId, { data: { ...creature.data, tokenVariantAssetIds: ids } });
+          await updateCreature(creatureId, {
+            data: { ...creature.data, tokenVariantAssetIds: ids },
+          });
           void client.invalidateQueries({ queryKey: archiveKeys.creatures });
           if (scope) void client.invalidateQueries({ queryKey: archiveKeys.campaign(scope) });
         }
@@ -83,4 +100,3 @@ export function useTokenVariants(token: TokenEntity | undefined, account: Accoun
 }
 
 export type TokenVariantControls = ReturnType<typeof useTokenVariants>;
-

@@ -2,9 +2,28 @@ import { expect, test } from "@playwright/test";
 import { at, board, clickAt, dragBetween, openBlankTable, pngOf, tokenNode } from "./table";
 
 test("changes the selected token's pose and leaves other tokens alone", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "dicenode-journal:guest",
+      JSON.stringify({
+        version: 2,
+        scenes: [
+          {
+            id: "scene",
+            tokens: [
+              { id: "first", name: "Primeiro", x: 650, y: 450 },
+              { id: "second", name: "Segundo", x: 850, y: 450 },
+            ],
+          },
+        ],
+      }),
+    );
+  });
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 260, 240);
+  const first = tokenNode(page, "Primeiro");
+  const second = tokenNode(page, "Segundo");
+  await first.focus();
+  await page.keyboard.press("Enter");
   const uploads = page.getByRole("region", { name: "Variantes" });
   for (const [index, color] of ["red", "blue"].entries()) {
     const buffer = await pngOf(
@@ -21,16 +40,15 @@ test("changes the selected token's pose and leaves other tokens alone", async ({
       "true",
     );
   }
-  const first = board(page).locator("[data-token-id]").first();
   const secondPose = await first.locator("image").getAttribute("href");
-  await clickAt(page, 530, 450);
   await expect(board(page).locator("[data-token-id]")).toHaveCount(2);
-  const second = board(page).locator("[data-token-id]").nth(1);
+  await second.focus();
+  await page.keyboard.press("Enter");
   await page.keyboard.press("1");
   await expect(first.locator("image")).toHaveAttribute("href", secondPose!);
   await expect(second.locator("image")).toHaveCount(0);
-  await page.keyboard.press("v");
-  await clickAt(page, 275, 225);
+  await first.focus();
+  await page.keyboard.press("Enter");
   await page.keyboard.press("1");
   await expect(uploads.getByRole("button", { name: "Variante 1" })).toHaveAttribute(
     "aria-pressed",

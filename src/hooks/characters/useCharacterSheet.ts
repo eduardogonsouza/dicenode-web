@@ -48,6 +48,16 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     onSuccess: (next) => {
       revision.current = next.revision;
       vitals.receive(next);
+      if (
+        (normalizeCharacter(next.data).data.tokenVariantAssetIds ?? []).join() !==
+        (live.data.tokenVariantAssetIds ?? []).join()
+      ) {
+        void client.invalidateQueries({ queryKey: characterKeys.list, exact: true });
+        void client.invalidateQueries({
+          queryKey: characterKeys.campaign(record.campaignId),
+          exact: true,
+        });
+      }
       setState("saved");
     },
     onError: (error) => setState(saveFailureState(error)),

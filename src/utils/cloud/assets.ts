@@ -55,7 +55,9 @@ export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
     const batch = ids.slice(start, start + SIGN_BATCH);
     const { assets } = await signAssets(batch);
     if (tabletopId) {
-      const signed = new Set(assets.filter((asset) => asset.url).map((asset) => asset.id.toLowerCase()));
+      const signed = new Set(
+        assets.filter((asset) => asset.url).map((asset) => asset.id.toLowerCase()),
+      );
       const missing = batch.filter((id) => !signed.has(id));
       if (missing.length) assets.push(...(await signTabletopAssets(tabletopId, missing)).assets);
     }
@@ -79,19 +81,24 @@ export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
 }
 
 export async function tokenVariantImages(ids: readonly string[], campaignId: string | null) {
-  return Promise.all(ids.map(async (id) => {
-    const image = await imageOfAsset(id, campaignId);
-    if (!image) throw new Error("Não deu para carregar uma variante do token.");
-    return image;
-  }));
+  return Promise.all(
+    ids.map(async (id) => {
+      const image = await imageOfAsset(id, campaignId);
+      if (!image) throw new Error("Não deu para carregar uma variante do token.");
+      return image;
+    }),
+  );
 }
 
-export async function imageOfAsset(assetId: string, campaignId: string | null = null): Promise<string | null> {
+export async function imageOfAsset(
+  assetId: string,
+  campaignId: string | null = null,
+): Promise<string | null> {
   const { assets } = await signAssets([assetId]);
-  const available = assets[0]?.url ?? (campaignId
-    ? (await signAssets([assetId], campaignId)).assets[0]?.url
-    : null);
-  const url = available;
+  const matches = (asset: { id: string }) => asset.id.toLowerCase() === assetId.toLowerCase();
+  const url =
+    assets.find(matches)?.url ??
+    (campaignId ? (await signAssets([assetId], campaignId)).assets.find(matches)?.url : null);
   if (!url) {
     return null;
   }
