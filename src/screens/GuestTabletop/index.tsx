@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLoaderData } from "react-router";
-import { CreatureDossier } from "@/components/archive/CreatureDossier";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
 import { GuestUploadDialog } from "@/screens/GuestTabletop/components/GuestUploadDialog";
 import { env } from "@/utils/env";
@@ -15,6 +14,7 @@ const GUEST_LIVE = {
   target: { scope: GUEST_SCOPE, tabletopId: null },
   playersPath: "/guest/jogadores",
 };
+const GUEST_TRAIL = [{ label: "Início", to: "/" }, { label: "Mesa rápida" }];
 const FIRST_SCENE_ID = "scene-guest-1";
 
 function createGuestDocument() {
@@ -41,11 +41,10 @@ export function GuestTabletopPage() {
       <TabletopEditor
         store={store}
         saveStatus={saveStatus}
-        subtitle="sem conta, só neste navegador"
+        trail={GUEST_TRAIL}
         createBlankDocument={createGuestDocument}
         live={GUEST_LIVE}
         account={signedIn ? account : undefined}
-        renderDossier={signedIn ? (context) => <CreatureDossier {...context} /> : undefined}
         menuExtras={signedIn ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []}
       />
       {uploading && (

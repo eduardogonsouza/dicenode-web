@@ -9,7 +9,7 @@ import styles from "@/styles/pages.module.scss";
 async function loadPreview(tabletopId: string) {
   const { snapshot } = await getSnapshot(tabletopId);
   if (!snapshot) return null;
-  const document = await resolveSnapshot(previewSnapshot(snapshot));
+  const document = await resolveSnapshot(previewSnapshot(snapshot), tabletopId);
   return {
     scene: playerScene(document),
     objectImages: new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),

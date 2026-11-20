@@ -1,5 +1,8 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { TokenVariantStrip } from "@/components/TokenVariantStrip";
+import { useImageUpload } from "@/components/characters/ImageField";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
 import { ImageFileError, TOKEN_IMAGE_SIZE, IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
@@ -19,7 +22,12 @@ import {
   useSaveToken,
 } from "@/hooks/archive/mutations";
 import { Portrait } from "@/components/archive/Portrait";
-import { uploadImage } from "@/hooks/archive/queries";
+import { uploadImage, useAssetUrls } from "@/hooks/archive/queries";
+import { TOKEN_POSE_SLOTS, tokenVariantIds } from "@/utils/tabletop/model/tokenVariants";
+import { createCharacter } from "@/api/characters";
+import { characterKeys } from "@/hooks/characters/queries";
+import { useAction } from "@/hooks/campaigns/queries";
+import { characterFromCreature } from "@/utils/characters/fromCreature";
 import { entryPath } from "./CreatureWall";
 import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
@@ -29,6 +37,7 @@ interface CreaturePageProps {
   entry: ArchiveEntry;
   imageUrl: string | undefined;
   onCampaignRemoved?: () => void;
+  masterCampaignId?: string;
 }
 
 interface CreatureDraftState {
@@ -55,7 +64,17 @@ const COLORS = waxColors.map(({ name, value }) => ({
   label: <Swatch color={value} />,
 }));
 
-function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: string | undefined }) {
+function TokenAppearance({
+  token,
+  imageUrl,
+  previewUrl,
+  children,
+}: {
+  token: TokenItem;
+  imageUrl: string | undefined;
+  previewUrl?: string;
+  children?: ReactNode;
+}) {
   const fileRef = useRef<HTMLInputElement>(null);
   const save = useSaveToken();
   const [uploading, setUploading] = useState(false);
@@ -88,7 +107,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
             data-frame={token.frame}
             style={token.frame === "none" ? undefined : { borderColor: token.color }}
           >
-            {imageUrl ? <img src={imageUrl} alt="" /> : null}
+            {(previewUrl ?? imageUrl) && <img src={previewUrl ?? imageUrl} alt="" />}
           </span>
         </div>
         <div className={styles.archiveAppearanceControls}>
@@ -154,6 +173,7 @@ function TokenAppearance({ token, imageUrl }: { token: TokenItem; imageUrl: stri
           />
         </div>
       </div>
+      {children}
     </section>
   );
 }
@@ -169,6 +189,7 @@ function CreatureEditor({
 }) {
   const saveCreature = useSaveCreature();
   const saveToken = useSaveToken();
+  const client = useQueryClient();
   const initial: CreatureDraftState = {
     name: token?.name ?? creature.name,
     data: creature.data,
@@ -176,14 +197,43 @@ function CreatureEditor({
   };
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(initial);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const baseId = token?.imageAssetId ?? creature.imageAssetId;
+  const legacyIds = [...new Set([baseId, ...(token?.variantAssetIds ?? [])])].filter(
+    (id): id is string => id !== null,
+  );
+  const poseIdsOf = (data: CreatureDraftState["data"]) => {
+    const ids = tokenVariantIds(data);
+    return ids.length ? ids : legacyIds;
+  };
+  const poseIds = poseIdsOf(draft.data);
+  const urls = useAssetUrls(poseIds);
+  const selected = previewId && poseIds.includes(previewId) ? previewId : null;
+  const active = selected ?? baseId ?? poseIds[0] ?? null;
+  const { uploading, error, input, pick } = useImageUpload((id) => {
+    setDraft((current) => {
+      const ids = poseIdsOf(current.data);
+      if (ids.includes(id) || ids.length >= TOKEN_POSE_SLOTS) return current;
+      return { ...current, data: { ...current.data, tokenVariantAssetIds: [...ids, id] } };
+    });
+    setPreviewId(id);
+  });
 
   useDebouncedSave(draft, saved, (value) => {
     setSaved(value);
     const name = value.name.trim() || creature.name;
-    saveCreature.mutate({
-      id: creature.id,
-      draft: { name, data: value.data, notes: value.notes || null },
-    });
+    const variantsChanged =
+      tokenVariantIds(value.data).join() !== tokenVariantIds(creature.data).join();
+    saveCreature.mutate(
+      { id: creature.id, draft: { name, data: value.data, notes: value.notes || null } },
+      {
+        onSuccess: (next) => {
+          if (variantsChanged && !next.campaignId) {
+            void client.invalidateQueries({ queryKey: ["archive", "campaign"] });
+          }
+        },
+      },
+    );
     if (token && token.name !== name) {
       saveToken.mutate({ id: token.id, draft: { name } });
     }
@@ -196,6 +246,24 @@ function CreatureEditor({
       : draft === saved
         ? "salvo"
         : "editando…";
+  const variants = (
+    <details className={styles.archiveTokenVariants}>
+      <summary>Variantes</summary>
+      <TokenVariantStrip
+        poses={poseIds.map((id) => ({ id, image: urls.get(id) }))}
+        active={active}
+        onSelect={setPreviewId}
+        onAdd={pick}
+        adding={uploading}
+      />
+      {input}
+      {error && (
+        <p className={sheet.sheetError} role="alert">
+          {error}
+        </p>
+      )}
+    </details>
+  );
 
   return (
     <>
@@ -211,7 +279,20 @@ function CreatureEditor({
         onData={(data) => setDraft((current) => ({ ...current, data }))}
         onNotes={(notes) => setDraft((current) => ({ ...current, notes }))}
       />
-      {token && <TokenAppearance token={token} imageUrl={imageUrl} />}
+      {token ? (
+        <TokenAppearance
+          token={token}
+          imageUrl={imageUrl}
+          previewUrl={urls.get(selected ?? (baseId ? "" : (active ?? "")))}
+        >
+          {variants}
+        </TokenAppearance>
+      ) : (
+        <section className={styles.archiveSection} aria-label="Token">
+          <h3 className={styles.archiveSectionTitle}>Token</h3>
+          {variants}
+        </section>
+      )}
     </>
   );
 }
@@ -277,7 +358,40 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
   );
 }
 
-export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePageProps) {
+function TurnIntoSheet({ creature, campaignId }: { creature: Creature; campaignId: string }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const create = useAction(createCharacter, [characterKeys.list]);
+
+  return (
+    <>
+      <button type="button" className={textButtonClass()} onClick={() => setOpen(true)}>
+        Transformar em ficha
+      </button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Transformar ${creature.name} em ficha?`}
+        description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome e imagem; PV, PE, SAN e PD. A criatura continua no bestiário."
+        confirmLabel="Criar ficha"
+        pending={create.isPending}
+        error={create.isError ? describeError(create.error) : null}
+        onConfirm={() =>
+          create.mutate(characterFromCreature(creature, campaignId), {
+            onSuccess: (record) => void navigate(`/fichas/${record.id}`),
+          })
+        }
+      />
+    </>
+  );
+}
+
+export function CreaturePage({
+  entry,
+  imageUrl,
+  onCampaignRemoved,
+  masterCampaignId,
+}: CreaturePageProps) {
   const navigate = useNavigate();
   const createSheet = useCreateCreature();
   const createToken = useCreateTokenFor();
@@ -331,6 +445,9 @@ export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePag
           >
             Criar o token desta criatura
           </button>
+        )}
+        {entry.creature && masterCampaignId && (
+          <TurnIntoSheet creature={entry.creature} campaignId={masterCampaignId} />
         )}
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
           {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}

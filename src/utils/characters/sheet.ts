@@ -62,7 +62,7 @@ export function maxVitals(data: CharacterData, catalog: OrdemCatalog): Character
   };
 }
 
-const clampVital = (value: number, max: number | null) =>
+export const clampVital = (value: number, max: number | null) =>
   clamp(Math.round(value), 0, max ?? MAX_VITAL);
 
 export function adjustVital(

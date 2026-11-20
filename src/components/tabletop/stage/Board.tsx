@@ -51,6 +51,7 @@ const libraryDropSchema: z.ZodType<LibraryDrop> = z.object({
 
 interface BoardProps {
   scene: TabletopScene;
+  displayScene?: TabletopScene;
   live: boolean;
   tool: ToolId;
   settings: ToolSettings;
@@ -66,6 +67,8 @@ interface BoardProps {
   onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
   onPreview?: (sceneId: string, ref: EntityRef, point: Point | null) => void;
+  tokenInit?: GestureContext["tokenInit"];
+  onTokenPlaced?: GestureContext["onTokenPlaced"];
 }
 
 interface ActiveGesture {
@@ -153,6 +156,7 @@ function useSpaceHeld() {
 
 export function Board({
   scene,
+  displayScene = scene,
   live,
   tool,
   settings,
@@ -168,6 +172,8 @@ export function Board({
   onDropLibrary,
   onGoLive,
   onPreview,
+  tokenInit,
+  onTokenPlaced,
 }: BoardProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -183,7 +189,7 @@ export function Board({
   const draft = owned?.owner === owner ? owned.draft : null;
   const selectedIds = useMemo(() => new Set(selection.map((ref) => ref.id)), [selection]);
   const [only] = selection;
-  const handled = selection.length === 1 && only ? findEntity(scene, only) : undefined;
+  const handled = selection.length === 1 && only ? findEntity(displayScene, only) : undefined;
 
   const setDraft = useCallback(
     (next: Draft | null) => setOwned(next && { owner, draft: next }),
@@ -359,6 +365,8 @@ export function Board({
       setDraft,
       setViewport: onViewportChange,
       previewEntity,
+      tokenInit,
+      onTokenPlaced,
     };
     const target = entityTarget(event.target);
     activeRef.current = {
@@ -482,7 +490,7 @@ export function Board({
         <SceneCanvas
           ref={svgRef}
           className={styles.stageCanvas}
-          scene={scene}
+          scene={displayScene}
           audience="master"
           label={`Mapa da cena ${scene.name}`}
           rulers

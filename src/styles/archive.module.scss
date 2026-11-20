@@ -262,6 +262,22 @@
   border-bottom: 2px solid var(--color-ink);
 }
 
+.archiveTokenVariants {
+  margin-top: 12px;
+
+  summary {
+    width: fit-content;
+    min-height: var(--control-height, 32px);
+    padding: 5px 0;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  > div {
+    max-width: 360px;
+  }
+}
+
 .archiveInkButton {
   justify-self: start;
   height: 28px;

@@ -23,6 +23,7 @@ import styles from "@/styles/characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
+import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
@@ -42,7 +43,8 @@ interface CharacterSheetProps {
 }
 
 export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
-  const { record, catalog, data, setData, header, setHeader, state, locked, max } = sheet;
+  const { record, catalog, data, setData, changeVitals, header, setHeader, state, locked, max } =
+    sheet;
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
@@ -82,9 +84,20 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         name={header.name}
         portraitId={portraitId}
         tokenId={data.tokenAssetId}
+        variantIds={data.tokenVariantAssetIds}
         locked={locked}
         onPortrait={changePortrait}
-        onToken={(tokenAssetId) => setData({ ...data, tokenAssetId })}
+        onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
+        onVariants={(assetId) =>
+          setData((current) => {
+            const poses = characterPoseIds(
+              current.tokenVariantAssetIds,
+              current.tokenAssetId ?? portraitId,
+            );
+            if (poses.includes(assetId) || poses.length >= TOKEN_POSE_SLOTS) return current;
+            return { ...current, tokenVariantAssetIds: [...poses, assetId] };
+          })
+        }
       >
         <div className={styles.charactersAgentName}>
           <input
@@ -144,8 +157,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         {shows("status") && (
           <div className={styles.charactersStatus}>
             <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-            <VitalsCard data={data} max={max} onChange={setData} />
-            <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
+            <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
+            <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
             <DefensesCard data={data} onChange={setData} />
           </div>
         )}

@@ -1,19 +1,52 @@
 import type { FormEvent } from "react";
 import { inputClass } from "@/components/PaperControls";
+import { toastUndo } from "@/components/Toaster";
+import { applyDamage } from "@/utils/tabletop/model/entities";
+import { sheetOf } from "@/utils/tabletop/model/linkedVitals";
+import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
+import type { SheetLinks } from "@/types/editor";
+import type { TokenEntity } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
 
 interface AmountFormProps {
-  onApply: (amount: number) => void;
+  sceneId: string;
+  tokens: readonly TokenEntity[];
+  edit: EditDocument;
+  links?: SheetLinks;
 }
 
-export function AmountForm({ onApply }: AmountFormProps) {
+function damageSheets(tokens: readonly TokenEntity[], links: SheetLinks, amount: number) {
+  const characterIds = tokens.flatMap((token) =>
+    token.characterId && sheetOf(token, links.sheets) ? [token.characterId] : [],
+  );
+  if (characterIds.length === 0) {
+    return;
+  }
+  const undo = links.vitals.damage(characterIds, amount);
+  toastUndo(amount > 0 ? "Dano anotado na ficha." : "Cura anotada na ficha.", undo);
+}
+
+export function AmountForm({ sceneId, tokens, edit, links }: AmountFormProps) {
+  const apply = (amount: number) => {
+    edit((document) =>
+      applyDamage(
+        document,
+        sceneId,
+        tokens.map((token) => token.id),
+        amount,
+      ),
+    );
+    if (links) {
+      damageSheets(tokens, links, amount);
+    }
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const field = event.currentTarget.elements.namedItem("amount");
     const amount = field instanceof HTMLInputElement ? field.valueAsNumber : NaN;
     if (Number.isFinite(amount) && amount > 0) {
-      onApply(submitter?.getAttribute("value") === "heal" ? -amount : amount);
+      apply(submitter?.getAttribute("value") === "heal" ? -amount : amount);
     }
   };
   return (

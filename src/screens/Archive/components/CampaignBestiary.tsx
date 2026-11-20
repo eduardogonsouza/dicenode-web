@@ -227,6 +227,7 @@ export function CampaignBestiary({
         entry={shownEntry}
         imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
         onCampaignRemoved={removed}
+        masterCampaignId={campaign.id}
       />
     )
   ) : shownObject ? (

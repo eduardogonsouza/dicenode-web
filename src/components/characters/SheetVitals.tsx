@@ -6,16 +6,14 @@ import { NumberField } from "@/components/NumberField";
 import { Choice } from "@/components/PaperControls";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import {
-  adjustVital,
-  clearTempVitals,
+  clampVital,
   hasTempVitals,
-  setTempVital,
-  setVital,
   setVitalMax,
   shownVitals,
   VITALS,
   type VitalKey,
 } from "@/utils/characters/sheet";
+import { TEMP_OF, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { CreateForm, readCount, type CreateVariant } from "./CreateForm";
 
 import styles from "@/styles/characters.module.scss";
@@ -24,6 +22,7 @@ interface VitalProps {
   data: CharacterData;
   max: CharacterVitals | null;
   onChange: (data: CharacterData) => void;
+  onVitals: (diff: VitalsDiff) => void;
 }
 
 const RESOURCES = [
@@ -53,19 +52,23 @@ function StepButton({
   );
 }
 
-function VitalMeter({
+interface VitalMeterProps {
+  vital: VitalKey;
+  data: CharacterData;
+  limit: number | null;
+  onChange?: (data: CharacterData) => void;
+  onVitals: (diff: VitalsDiff) => void;
+  onEditTemps?: () => void;
+}
+
+export function VitalMeter({
   vital,
   data,
   limit,
   onChange,
+  onVitals,
   onEditTemps,
-}: {
-  vital: VitalKey;
-  data: CharacterData;
-  limit: number | null;
-  onChange: (data: CharacterData) => void;
-  onEditTemps: () => void;
-}) {
+}: VitalMeterProps) {
   const spec = VITALS.find((entry) => entry.key === vital);
   const label = spec?.label ?? vital;
   const name = spec?.name ?? vital;
@@ -73,7 +76,8 @@ function VitalMeter({
   const temp = data.tempVitals[vital];
   const scale = limit ? Math.max(limit, current + temp) : 0;
   const share = (value: number) => (scale ? Math.min(1, value / scale) : 0);
-  const step = (delta: number) => () => onChange(adjustVital(data, vital, delta, limit));
+  const step = (delta: number) => () => onVitals({ [vital]: delta });
+  const setCurrent = (value: number) => onVitals({ [vital]: clampVital(value, limit) - current });
   return (
     <div
       className={styles.charactersVital}
@@ -95,19 +99,24 @@ function VitalMeter({
               min={0}
               max={limit ?? undefined}
               onFocus={selectAll}
-              onCommit={(next) => onChange(setVital(data, vital, next, limit))}
+              onCommit={setCurrent}
             />
             <span aria-hidden="true">/</span>
-            <NumberField
-              className={`${styles.charactersVitalInput} ${styles.charactersVitalMax}`}
-              aria-label={`${name} máximo`}
-              value={limit}
-              min={0}
-              onFocus={selectAll}
-              onCommit={(next) => onChange(setVitalMax(data, vital, next, limit))}
-            />
+            {onChange ? (
+              <NumberField
+                className={`${styles.charactersVitalInput} ${styles.charactersVitalMax}`}
+                aria-label={`${name} máximo`}
+                value={limit}
+                min={0}
+                onFocus={selectAll}
+                onCommit={(next) => onChange(setVitalMax(data, vital, next, limit))}
+              />
+            ) : (
+              <span className={styles.charactersVitalMax}>{limit ?? "—"}</span>
+            )}
           </span>
-          {temp > 0 && (
+          {temp > 0 && !onEditTemps && <span className={styles.charactersTempBadge}>+{temp}</span>}
+          {temp > 0 && onEditTemps && (
             <button
               type="button"
               className={styles.charactersTempBadge}
@@ -137,9 +146,7 @@ function VitalMeter({
               max={scale}
               step={1}
               value={current}
-              onChange={(event) =>
-                onChange(setVital(data, vital, Number(event.currentTarget.value), limit))
-              }
+              onChange={(event) => setCurrent(Number(event.currentTarget.value))}
             />
           )}
         </span>
@@ -152,11 +159,11 @@ function VitalMeter({
 
 function TemporaryForm({
   data,
-  onChange,
+  onVitals,
   onClose,
 }: {
   data: CharacterData;
-  onChange: (data: CharacterData) => void;
+  onVitals: (diff: VitalsDiff) => void;
   onClose: () => void;
 }) {
   const shown = shownVitals(data);
@@ -178,10 +185,12 @@ function TemporaryForm({
       variants={variants}
       onClose={onClose}
       onSave={(values) =>
-        onChange(
-          shown.reduce(
-            (next, key) => setTempVital(next, key, Math.max(0, readCount(values[key], 0))),
-            data,
+        onVitals(
+          Object.fromEntries(
+            shown
+              .map((key) => [key, Math.max(0, readCount(values[key], 0))] as const)
+              .filter(([key, value]) => value !== data.tempVitals[key])
+              .map(([key, value]) => [TEMP_OF[key], value]),
           ),
         )
       }
@@ -189,7 +198,13 @@ function TemporaryForm({
   );
 }
 
-export function VitalMeters({ data, max, onChange }: VitalProps) {
+function clearedTemps(data: CharacterData): VitalsDiff {
+  return Object.fromEntries(
+    VITALS.filter(({ key }) => data.tempVitals[key] > 0).map(({ key }) => [TEMP_OF[key], 0]),
+  );
+}
+
+export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
   const [editingTemps, setEditingTemps] = useState(false);
   const onEditTemps = () => setEditingTemps(true);
   const sceneEndHint = useId();
@@ -203,6 +218,7 @@ export function VitalMeters({ data, max, onChange }: VitalProps) {
             data={data}
             limit={max ? max[key] : null}
             onChange={onChange}
+            onVitals={onVitals}
             onEditTemps={onEditTemps}
           />
         ))}
@@ -216,7 +232,7 @@ export function VitalMeters({ data, max, onChange }: VitalProps) {
               <Button
                 tone="outline"
                 aria-describedby={sceneEndHint}
-                onClick={() => onChange(clearTempVitals(data))}
+                onClick={() => onVitals(clearedTemps(data))}
                 style={{ flexDirection: "column" }}
               >
                 <IconEraser aria-hidden="true" />
@@ -230,16 +246,16 @@ export function VitalMeters({ data, max, onChange }: VitalProps) {
         </div>
       </div>
       {editingTemps && (
-        <TemporaryForm data={data} onChange={onChange} onClose={() => setEditingTemps(false)} />
+        <TemporaryForm data={data} onVitals={onVitals} onClose={() => setEditingTemps(false)} />
       )}
     </>
   );
 }
 
-export function VitalsCard({ data, max, onChange }: VitalProps) {
+export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
   return (
     <PaperCard label="Vitais">
-      <VitalMeters data={data} max={max} onChange={onChange} />
+      <VitalMeters data={data} max={max} onChange={onChange} onVitals={onVitals} />
       <div className={styles.charactersCardFoot}>
         <span>Recursos</span>
         <Choice

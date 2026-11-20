@@ -1,15 +1,21 @@
 import {
-  IconBook2,
   IconBox,
   IconDeviceTv,
   IconDice5,
-  IconId,
   IconListNumbers,
   IconMap,
   IconMusic,
   IconStack2,
 } from "@tabler/icons-react";
-import { useCallback, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
 import { parseDiceExpression, formatExpression, rollDice } from "@/utils/dice/dice";
@@ -21,7 +27,7 @@ import {
   removeEntities,
 } from "@/utils/tabletop/model/entities";
 import { addCombatants, updateInitiative } from "@/utils/tabletop/model/initiative";
-import { addLibraryItems } from "@/utils/tabletop/model/library";
+import { addLibraryItems, libraryEntries } from "@/utils/tabletop/model/library";
 import {
   addScene,
   clearDoors,
@@ -38,12 +44,14 @@ import { AudioPanel } from "@/components/tabletop/shell/panels/AudioPanel";
 import { DicePanel } from "@/components/tabletop/shell/panels/DicePanel";
 import { InitiativePanel } from "@/components/tabletop/shell/panels/InitiativePanel";
 import { InspectorPanel } from "@/components/tabletop/shell/panels/InspectorPanel";
+import { SheetPeekPanel } from "@/components/tabletop/shell/panels/LinkedSheetPanel";
 import { LayersPanel } from "@/components/tabletop/shell/panels/LayersPanel";
 import { LibraryPanel } from "@/components/tabletop/shell/panels/LibraryPanel";
 import { ScenePanel } from "@/components/tabletop/shell/panels/ScenePanel";
 import { LiveConsole } from "@/components/live/LiveConsole";
 import { PointerMarks } from "@/components/live/PointerMarks";
-import { acceptMoveRequest } from "@/utils/live/projection";
+import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
+import { GUEST_SCOPE } from "@/utils/live/scopes";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/tabletop/shell/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/components/tabletop/shell/SceneTabs";
@@ -54,10 +62,20 @@ import {
   type SceneActions,
 } from "@/components/tabletop/shell/ToolOptions";
 import { TOOLS, ToolRail } from "@/components/tabletop/shell/ToolRail";
+import { FocusDrawer, TokenDrawer } from "@/components/tabletop/shell/TokenDrawer";
+import {
+  drawerEntries,
+  libraryDrawerEntries,
+  type DrawerKind,
+  type DrawerSource,
+} from "@/utils/tabletop/shell/tokenDrawer";
+import type { Crumb } from "@/components/Crumbs";
 import { TopBar } from "@/components/tabletop/shell/TopBar";
 import { Board } from "@/components/tabletop/stage/Board";
 import { findEntity, sameRef } from "@/utils/tabletop/stage/gestures";
 import { fitViewport, zoomAt } from "@/utils/tabletop/stage/viewport";
+import { useTokenVariants } from "@/hooks/tabletop/useTokenVariants";
+import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
 import type { RollRequest, RollResult } from "@/types/dice";
@@ -65,7 +83,6 @@ import type {
   AccountLibrary,
   CloudControls,
   DockPanelId,
-  DossierContext,
   EditorAction,
   EditorStore,
   LibraryDrop,
@@ -102,27 +119,33 @@ import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
 import styles from "@/styles/tabletop.module.scss";
 import { toastUndo } from "@/components/Toaster";
+import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
+import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
+import { linkedCharacterIds } from "@/utils/tabletop/model/linkedVitals";
 
 interface TabletopEditorProps {
   store: EditorStore;
   saveStatus: SaveStatus;
-  subtitle: string;
+  trail: readonly Crumb[];
   createBlankDocument: () => TabletopDocument;
   cloud?: CloudControls;
   banner?: ReactNode;
   menuExtras?: MenuExtra[];
   account?: AccountLibrary;
-  renderDossier?: (context: DossierContext) => ReactNode;
+  drawerSource?: DrawerSource;
   live: LiveHost;
 }
 
 type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
 
+interface SheetPeek {
+  characterId: string;
+  selection: EntityRef[];
+}
+
 const MAX_ROLLS = 20;
 
 const PANELS = {
-  inspector: { label: "Ficha", icon: IconId },
-  dossier: { label: "Dossiê", icon: IconBook2 },
   library: { label: "Biblioteca", icon: IconBox },
   scene: { label: "Cena", icon: IconMap },
   layers: { label: "Camadas", icon: IconStack2 },
@@ -135,13 +158,13 @@ const PANELS = {
 export function TabletopEditor({
   store,
   saveStatus,
-  subtitle,
+  trail,
   createBlankDocument,
   cloud,
   banner,
   menuExtras = [],
   account,
-  renderDossier,
+  drawerSource,
   live,
 }: TabletopEditorProps) {
   const { document, canUndo, canRedo } = useEditorSnapshot(store);
@@ -155,6 +178,10 @@ export function TabletopEditor({
   const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
   const [removingSceneId, setRemovingSceneId] = useState<string | null>(null);
   const [revealing, setRevealing] = useState(false);
+  const [sheetPeek, setSheetPeek] = useState<SheetPeek | null>(null);
+  const [drawerKind, setDrawerKind] = useState<DrawerKind>("sheets");
+  const [drawerQuery, setDrawerQuery] = useState("");
+  const drawerSearch = useDeferredValue(drawerQuery);
   const importRef = useRef<HTMLInputElement>(null);
   const dock = useDock();
   const compact = useCompactLayout();
@@ -164,22 +191,49 @@ export function TabletopEditor({
     [windowSize.width, windowSize.height, compact, dock.anyOpen],
   );
   const viewport = chosenViewport ?? home;
+  const scene = activeScene(document);
+  const liveScene = playerScene(document);
+  const selectedToken =
+    selection.length === 1 && selection[0]?.kind === "token"
+      ? scene.tokens.find((token) => token.id === selection[0]?.id)
+      : undefined;
+  const variants = useTokenVariants(selectedToken, account);
+  const hasSelection = selection.some((ref) => findEntity(scene, ref));
+  const peekedId =
+    !hasSelection && sheetPeek?.selection === selection ? sheetPeek.characterId : null;
+  const focused = hasSelection || peekedId !== null;
+  const characterIds = useMemo(() => {
+    const linked = linkedCharacterIds([...scene.tokens, ...liveScene.tokens]);
+    return peekedId && !linked.includes(peekedId) ? [...linked, peekedId] : linked;
+  }, [scene.tokens, liveScene.tokens, peekedId]);
+  const links = useSheetLinks(characterIds, account?.campaignId ?? null);
+  const playerMoves = usePlayerMovePreviews(store);
   const broadcast = useLiveBroadcaster({
     target: live.target,
     document,
     viewport,
+    links,
     assetIdOf: live.assetIdOf,
     assetVersion: live.assetVersion,
     onMissingAssets: live.onMissingAssets,
-    onMoveRequest: (request, from, allowed) => {
-      if (request.final) {
-        store.execute(acceptMoveRequest(store.getSnapshot().document, request, from, allowed));
-      }
-    },
+    onMoveRequest: playerMoves.receive,
+  });
+  const boardScene = useMemo(
+    () =>
+      broadcast.settings.ownTokensMovable && scene.id === liveScene.id
+        ? sceneWithPlayerMoves(scene, playerMoves.previews)
+        : scene,
+    [broadcast.settings.ownTokensMovable, scene, liveScene.id, playerMoves.previews],
+  );
+
+  const newCreature = useNewCreature({
+    campaignId: account?.campaignId ?? null,
+    tabletopId: live.target.tabletopId,
+    tabletopName: document.title,
+    store,
+    guest: live.target.scope === GUEST_SCOPE,
   });
 
-  const scene = activeScene(document);
-  const liveScene = playerScene(document);
   const removingScene = document.scenes.find((entry) => entry.id === removingSceneId);
   const objectImages = useMemo(
     () => new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
@@ -222,11 +276,11 @@ export function TabletopEditor({
       const current = store.getSnapshot().document;
       const library = drop.kind === "token" ? current.tokenLibrary : current.objectLibrary;
       const found = library.find((entry) => entry.id === drop.id);
-      if (found || !account) {
+      if (!account || !drop.id.startsWith("account:") || (found && drop.kind !== "token")) {
         return found ?? null;
       }
       const copied = await account.materialize(drop.kind, drop.id);
-      if (copied) {
+      if (copied && !found) {
         const latest = store.getSnapshot().document;
         store.execute(
           drop.kind === "token"
@@ -234,7 +288,7 @@ export function TabletopEditor({
             : addLibraryItems(latest, [], [copied as ObjectLibraryItem]),
         );
       }
-      return copied;
+      return copied ?? found ?? null;
     },
     [store, account],
   );
@@ -251,14 +305,21 @@ export function TabletopEditor({
           const id = createId(drop.kind);
           store.execute(
             drop.kind === "token"
-              ? placeLibraryToken(current, target.id, item as TokenLibraryItem, point, id)
+              ? placeLibraryToken(
+                  current,
+                  target.id,
+                  item as TokenLibraryItem,
+                  point,
+                  id,
+                  account?.tokenInit(item as TokenLibraryItem),
+                )
               : placeObject(current, target.id, item as ObjectLibraryItem, point, id),
           );
           setSelection([{ kind: drop.kind, id }]);
         })
         .catch(() => toast("Não deu para trazer esse item da conta. Tente de novo."));
     },
-    [store, libraryItem],
+    [store, libraryItem, account],
   );
 
   const dropFiles = async (files: File[]) => {
@@ -298,6 +359,28 @@ export function TabletopEditor({
     dock.show("dice");
   };
 
+  const closeFocus = () => {
+    setSelection([]);
+    setSheetPeek(null);
+  };
+
+  const showList = () => {
+    closeFocus();
+    setTool("token");
+  };
+
+  const openSheet = (characterId: string) => {
+    const cleared: EntityRef[] = [];
+    setSelection(cleared);
+    setSheetPeek({ characterId, selection: cleared });
+  };
+
+  const creatureLinks = account && {
+    creatures: account.creatures,
+    campaignId: account.campaignId,
+    onRoll: roll,
+  };
+
   const replaceDocument = (next: TabletopDocument) => {
     store.replace(next);
     setSelection([]);
@@ -320,6 +403,18 @@ export function TabletopEditor({
       case "tool":
         setTool(action.tool);
         return;
+      case "tokenPose": {
+        const image = variants.images[action.index];
+        if (selectedToken && image && image !== selectedToken.imageDataUrl) {
+          edit((current) =>
+            createPatchTokenCommand(current, scene.id, selectedToken.id, {
+              imageDataUrl: image,
+              variants: variants.images,
+            }),
+          );
+        }
+        return;
+      }
       case "undo":
         store.undo();
         return;
@@ -328,6 +423,7 @@ export function TabletopEditor({
         return;
       case "escape":
         setSelection([]);
+        setTool((current) => (current === "token" ? "select" : current));
         return;
       case "zoom":
         changeViewport((current) => zoomAt(current, current, action.factor));
@@ -417,13 +513,14 @@ export function TabletopEditor({
     extras: menuExtras,
   };
 
-  const selectedToken =
-    selection.length === 1 && selection[0]?.kind === "token"
-      ? scene.tokens.find((token) => token.id === selection[0]?.id)
-      : undefined;
-  const dockIds = (Object.keys(PANELS) as DockPanelId[]).filter(
-    (panel) => panel !== "dossier" || renderDossier,
-  );
+  const drawerList = () =>
+    drawerSource
+      ? drawerEntries(drawerKind, drawerSource, drawerSearch)
+      : libraryDrawerEntries(
+          libraryEntries(document, "token", account?.entries ?? []),
+          drawerSearch,
+        );
+  const dockIds = Object.keys(PANELS) as DockPanelId[];
 
   const commands: PaletteCommand[] = [
     ...TOOLS.map((entry) => ({
@@ -469,33 +566,6 @@ export function TabletopEditor({
   };
 
   const panels: DockEntry[] = [
-    {
-      id: "inspector",
-      ...PANELS.inspector,
-      content: (
-        <InspectorPanel
-          scene={scene}
-          selection={selection}
-          edit={edit}
-          onSelect={setSelection}
-          onAddToInitiative={addToInitiative}
-          owners={live.owners}
-        />
-      ),
-    },
-    ...(renderDossier
-      ? [
-          {
-            id: "dossier" as const,
-            ...PANELS.dossier,
-            content: renderDossier({
-              creatureId: selectedToken?.creatureId ?? null,
-              tokenName: selectedToken?.name ?? null,
-              onRoll: roll,
-            }),
-          },
-        ]
-      : []),
     {
       id: "library",
       ...PANELS.library,
@@ -574,7 +644,7 @@ export function TabletopEditor({
     <div className={styles.shell} data-blocked={banner ? "" : undefined}>
       <TopBar
         title={document.title}
-        subtitle={subtitle}
+        trail={trail}
         saveStatus={saveStatus}
         cloud={cloud}
         canUndo={canUndo}
@@ -586,6 +656,42 @@ export function TabletopEditor({
         menu={menu}
       />
       <ToolRail tool={tool} onToolChange={setTool} />
+      {focused ? (
+        <FocusDrawer onBack={showList} onClose={closeFocus}>
+          {peekedId ? (
+            <SheetPeekPanel characterId={peekedId} links={links} />
+          ) : (
+            <InspectorPanel
+              scene={scene}
+              selection={selection}
+              edit={edit}
+              onSelect={setSelection}
+              onAddToInitiative={addToInitiative}
+              owners={live.owners}
+              links={links}
+              creatureLinks={creatureLinks}
+              variants={variants}
+            />
+          )}
+        </FocusDrawer>
+      ) : (
+        <TokenDrawer
+          open={tool === "token"}
+          entries={tool === "token" ? drawerList() : []}
+          kind={drawerKind}
+          onKindChange={setDrawerKind}
+          counts={{
+            sheets: drawerSource?.sheets.length ?? 0,
+            creatures: drawerSource?.creatures.length ?? 0,
+          }}
+          query={drawerQuery}
+          onQueryChange={setDrawerQuery}
+          onPlace={(drop) => placeFromLibrary(drop, viewport)}
+          onOpenSheet={openSheet}
+          onClose={() => setTool("select")}
+          guest={!drawerSource}
+        />
+      )}
       <ZoomControls zoom={viewport.zoom} onAction={runAction} />
       <main className={styles.shellStage}>
         {banner}
@@ -600,6 +706,7 @@ export function TabletopEditor({
         >
           <Board
             scene={scene}
+            displayScene={boardScene}
             live={scene.id === liveScene.id}
             tool={tool}
             settings={settings}
@@ -614,6 +721,8 @@ export function TabletopEditor({
             onDropLibrary={placeFromLibrary}
             onGoLive={goLive}
             onPreview={broadcast.preview}
+            tokenInit={newCreature?.tokenInit}
+            onTokenPlaced={newCreature?.onTokenPlaced}
             options={
               <ToolOptions
                 tool={tool}

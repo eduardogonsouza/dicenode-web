@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   IconEye,
   IconEyeOff,
@@ -8,9 +9,10 @@ import {
 } from "@tabler/icons-react";
 import { PaperCard } from "@/components/PaperCard";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
-import { applyDamage, removeEntities, setEntityFlags } from "@/utils/tabletop/model/entities";
+import { removeEntities, setEntityFlags } from "@/utils/tabletop/model/entities";
+import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
-import type { TokenOwner } from "@/types/editor";
+import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   Choice,
@@ -22,19 +24,23 @@ import {
 } from "@/components/PaperControls";
 import { WAX_OPTIONS } from "@/components/tabletop/shell/waxOptions";
 import { AmountForm } from "./AmountForm";
-import { TokenInspector } from "./TokenInspector";
+import { TokenInspector, type TokenTab } from "./TokenInspector";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import styles from "@/styles/tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
+
+import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
 
 interface InspectorPanelProps {
+  variants?: TokenVariantControls;
   scene: TabletopScene;
   selection: EntityRef[];
   edit: EditDocument;
   onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   owners?: TokenOwner[];
+  links?: SheetLinks;
+  creatureLinks?: CreatureLinks;
 }
 
 interface ObjectInspectorProps {
@@ -50,6 +56,7 @@ interface GroupInspectorProps {
   edit: EditDocument;
   onDeselect: () => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  links?: SheetLinks;
 }
 
 const LAYERS = [
@@ -190,6 +197,7 @@ function GroupInspector({
   edit,
   onDeselect,
   onAddToInitiative,
+  links,
 }: GroupInspectorProps) {
   const tokens = scene.tokens.filter((token) =>
     selection.some((ref) => ref.kind === "token" && ref.id === token.id),
@@ -218,21 +226,10 @@ function GroupInspector({
             Destravar
           </TextButton>
         </div>
-        {tokens.some((token) => token.hp) && (
+        {tokens.some((token) => poolOf(token, links?.sheets ?? NO_SHEETS, "hp")) && (
           <section className={styles.panelSection} aria-label="Dano em grupo">
             <h3 className={styles.panelSectionTitle}>Dano ou cura em todos</h3>
-            <AmountForm
-              onApply={(amount) =>
-                edit((document) =>
-                  applyDamage(
-                    document,
-                    scene.id,
-                    tokens.map((token) => token.id),
-                    amount,
-                  ),
-                )
-              }
-            />
+            <AmountForm sceneId={scene.id} tokens={tokens} edit={edit} links={links} />
           </section>
         )}
         <div className={`${styles.panelActions} ${styles.panelSection}`}>
@@ -267,7 +264,11 @@ export function InspectorPanel({
   onSelect,
   onAddToInitiative,
   owners,
+  links,
+  creatureLinks,
+  variants,
 }: InspectorPanelProps) {
+  const [tab, setTab] = useState<TokenTab>("sheet");
   const present = selection.filter((ref) => findEntity(scene, ref));
   const deselect = () => onSelect([]);
   const [only] = present;
@@ -280,6 +281,7 @@ export function InspectorPanel({
         edit={edit}
         onDeselect={deselect}
         onAddToInitiative={onAddToInitiative}
+        links={links}
       />
     );
   }
@@ -294,9 +296,14 @@ export function InspectorPanel({
           token={token}
           number={index + 1}
           edit={edit}
+          tab={tab}
+          onTabChange={setTab}
           onDeselect={deselect}
           onAddToInitiative={onAddToInitiative}
           owners={owners}
+          links={links}
+          creatureLinks={creatureLinks}
+          variants={variants}
         />
       )
     );
@@ -305,13 +312,5 @@ export function InspectorPanel({
   if (object) {
     return <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={deselect} />;
   }
-  return (
-    <PaperCard label="Ficha">
-      <p className={sheet.sheetMuted}>
-        {scene.tokens.length + scene.objects.length > 0
-          ? "Clique num token ou objeto no mapa. Arraste no mapa vazio para pegar vários."
-          : "Esta cena ainda não tem tokens nem objetos."}
-      </p>
-    </PaperCard>
-  );
+  return null;
 }

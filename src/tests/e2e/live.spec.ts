@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API } from "../../../playwright.config";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
+import { at, tokenNode } from "./table";
 
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
@@ -41,6 +42,80 @@ function sheet(id: string, name: string) {
 function playerBoard(page: Page) {
   return page.getByRole("group", { name: /^Cena 01/ });
 }
+
+test("the master sees a player's drag before the final position is saved", async ({ page }) => {
+  const live = ws.link(`${FAKE_API.replace(/^http/, "ws")}/tabletops/${TABLETOP_ID}/live`);
+  let send: ((from: string, x: number, final: boolean) => void) | undefined;
+  await storeSession(page, tokens("master-live"));
+  await page.addInitScript((id) => {
+    localStorage.setItem(
+      `dicenode-live:cloud:${id}`,
+      JSON.stringify({ followMaster: true, ownTokensMovable: true }),
+    );
+  }, TABLETOP_ID);
+  await mockApi(
+    page,
+    {
+      "GET /campaigns": ok({ campaigns: [] }),
+      [`GET /tabletops/${TABLETOP_ID}/snapshot`]: ok({
+        id: TABLETOP_ID,
+        campaignId: CAMPAIGN_ID,
+        name: "Mesa",
+        revision: 1,
+        snapshotUpdatedAt: now,
+        deletedAt: null,
+        previousSnapshotAt: null,
+        createdAt: now,
+        updatedAt: now,
+        snapshot: {
+          version: 2,
+          scenes: [
+            {
+              id: "s1",
+              name: "Porão",
+              tokens: [{ id: "agent", name: "Agente", ownerId: "player-1", x: 600, y: 400 }],
+            },
+          ],
+        },
+      }),
+    },
+    [
+      live.addEventListener("connection", ({ client }) => {
+        client.addEventListener("message", (event) => {
+          if (JSON.parse(String(event.data)).type !== "auth") return;
+          client.send(JSON.stringify({ type: "ready", as: "master" }));
+          send = (from, x, final) =>
+            client.send(
+              JSON.stringify({
+                from,
+                message: {
+                  type: "move-request",
+                  sceneId: "s1",
+                  tokenId: "agent",
+                  x,
+                  y: 400,
+                  final,
+                },
+              }),
+            );
+        });
+      }),
+    ],
+  );
+  await page.goto(`/mesa/${TABLETOP_ID}`);
+  const agent = tokenNode(page, "Agente");
+  await expect(agent).toHaveCSS("transform", at(600, 400));
+  await expect.poll(() => Boolean(send)).toBe(true);
+  send!("player-2", 660, false);
+  send!("player-1", 700, false);
+  await expect(agent).toHaveCSS("transform", at(700, 400));
+  const undo = page.getByRole("button", { name: "Desfazer" });
+  await expect(undo).toBeDisabled();
+  send!("player-1", 750, true);
+  await expect(agent).toHaveCSS("transform", at(750, 400));
+  await undo.click();
+  await expect(agent).toHaveCSS("transform", at(600, 400));
+});
 
 test("a remote player drags their own token and the master gets the request", async ({ page }) => {
   const received: { type: string; tokenId?: string; final?: boolean }[] = [];

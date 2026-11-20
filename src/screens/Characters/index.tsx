@@ -36,10 +36,21 @@ interface AgentListProps {
   scope: Campaign | null;
   view: BrowseView;
   campaignNameOf: (record: CharacterRecord) => string | undefined;
+  campaigns: Campaign[];
+  myId: string;
   onImport: () => void;
 }
 
-function AgentList({ records, total, scope, view, campaignNameOf, onImport }: AgentListProps) {
+function AgentList({
+  records,
+  total,
+  scope,
+  view,
+  campaignNameOf,
+  campaigns,
+  myId,
+  onImport,
+}: AgentListProps) {
   if (scope && total === 0) {
     return scope.role === "player" ? (
       <CampaignAgentEmpty campaign={scope} />
@@ -70,7 +81,15 @@ function AgentList({ records, total, scope, view, campaignNameOf, onImport }: Ag
   if (records.length === 0) {
     return <Notice>Nenhum agente com essa busca ou esses filtros.</Notice>;
   }
-  return <AgentCards records={records} view={view} campaignNameOf={campaignNameOf} />;
+  return (
+    <AgentCards
+      records={records}
+      view={view}
+      campaignNameOf={campaignNameOf}
+      campaigns={campaigns}
+      myId={myId}
+    />
+  );
 }
 
 export function CharactersPage() {
@@ -164,6 +183,8 @@ export function CharactersPage() {
             scope={scope}
             view={view}
             campaignNameOf={campaignNameOf}
+            campaigns={list}
+            myId={myId}
             onImport={() => setImporting(true)}
           />
         )}

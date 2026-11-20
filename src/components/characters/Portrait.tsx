@@ -1,6 +1,8 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
+import { TokenVariantStrip } from "@/components/TokenVariantStrip";
+import { characterPoseIds } from "@/utils/tabletop/model/tokenVariants";
 import { IconButton } from "@/components/IconButton";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { initials } from "@/utils/format";
@@ -15,6 +17,7 @@ interface ImageSlotProps {
   name: string;
   assetId: string | null;
   fallbackId?: string | null;
+  previewUrl?: string;
   locked: boolean;
   onChange: (assetId: string | null) => void;
 }
@@ -23,17 +26,27 @@ interface PortraitProps {
   name: string;
   portraitId: string | null;
   tokenId: string | null;
+  variantIds?: string[];
   locked: boolean;
   onPortrait: (assetId: string | null) => void;
   onToken: (assetId: string | null) => void;
+  onVariants: (assetId: string) => void;
   children: ReactNode;
 }
 
-function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }: ImageSlotProps) {
+function ImageSlot({
+  noun,
+  name,
+  assetId,
+  fallbackId = null,
+  previewUrl,
+  locked,
+  onChange,
+}: ImageSlotProps) {
   const { uploading, error, input, pick } = useImageUpload(onChange);
   const urls = useAssetUrls([assetId, fallbackId]);
   const own = urls.get(assetId ?? "");
-  const url = own ?? urls.get(fallbackId ?? "");
+  const url = previewUrl ?? own ?? urls.get(fallbackId ?? "");
   const action = own ? `Trocar ${noun}` : `Pôr ${noun}`;
 
   return (
@@ -42,7 +55,7 @@ function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }:
         type="button"
         className={styles.charactersPortraitFrame}
         data-shape={noun}
-        data-borrowed={!own && url ? "" : undefined}
+        data-borrowed={!previewUrl && !own && url ? "" : undefined}
         aria-label={action}
         title={uploading ? "Enviando…" : action}
         disabled={locked || uploading}
@@ -62,7 +75,7 @@ function ImageSlot({ noun, name, assetId, fallbackId = null, locked, onChange }:
         </IconButton>
       )}
       <small className={styles.charactersPortraitNote}>
-        {noun === "token" && !own ? "usa o retrato" : ""}
+        {noun === "token" && !previewUrl && !own ? "usa o retrato" : ""}
       </small>
       {input}
       {error && (
@@ -78,12 +91,24 @@ export function AgentHeader({
   name,
   portraitId,
   tokenId,
+  variantIds,
   locked,
   onPortrait,
   onToken,
+  onVariants,
   children,
 }: PortraitProps) {
   const [view, setView] = useState<View>("retrato");
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const baseId = tokenId ?? portraitId;
+  const ids = characterPoseIds(variantIds, baseId);
+  const urls = useAssetUrls(view === "token" ? [...ids] : []);
+  const selected = previewId && ids.includes(previewId) ? previewId : null;
+  const active = selected ?? baseId ?? ids[0] ?? null;
+  const { uploading, error, input, pick } = useImageUpload((id) => {
+    onVariants(id);
+    setPreviewId(id);
+  });
   return (
     <Tabs.Root
       className={styles.charactersAgentFolder}
@@ -115,10 +140,32 @@ export function AgentHeader({
             assetId={tokenId}
             fallbackId={portraitId}
             locked={locked}
-            onChange={onToken}
+            previewUrl={urls.get(selected ?? (!baseId ? (active ?? "") : ""))}
+            onChange={(id) => {
+              setPreviewId(null);
+              onToken(id);
+            }}
           />
         </Tabs.Panel>
         {children}
+        {view === "token" && (
+          <details className={styles.charactersTokenVariants}>
+            <summary>Variantes</summary>
+            <TokenVariantStrip
+              poses={ids.map((id) => ({ id, image: urls.get(id) }))}
+              active={active}
+              onSelect={setPreviewId}
+              onAdd={locked ? undefined : pick}
+              adding={uploading}
+            />
+            {input}
+            {error && (
+              <p className={sheet.sheetError} role="alert">
+                {error}
+              </p>
+            )}
+          </details>
+        )}
       </header>
     </Tabs.Root>
   );

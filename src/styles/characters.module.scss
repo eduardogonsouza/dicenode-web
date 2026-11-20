@@ -3665,3 +3665,68 @@ button.traitsEntryToggle:focus-visible {
     accent-color: var(--color-ink);
   }
 }
+
+.charactersTokenVariants {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--color-manila-line);
+  padding-top: 8px;
+
+  summary {
+    width: fit-content;
+    min-height: var(--control-height, 32px);
+    padding: 5px 0;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  > div {
+    max-width: 360px;
+  }
+}
+
+.agentCardActions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+
+  > :is(a, button) {
+    min-height: max(32px, var(--control-height, 0px));
+    padding: 5px 12px;
+    font: 700 14px/1.2 var(--font-sans);
+    letter-spacing: normal;
+    text-transform: none;
+    text-align: center;
+    white-space: normal;
+  }
+
+  &[data-view="grid"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 10px;
+  }
+}
+
+.agentCardSurface {
+  position: absolute;
+  inset: 0;
+}
+
+.agentDeliveryFields {
+  display: grid;
+  gap: 12px;
+  margin-block: 14px;
+
+  label {
+    display: grid;
+    gap: 4px;
+  }
+
+  p {
+    margin: 0;
+  }
+}

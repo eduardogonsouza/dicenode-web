@@ -169,14 +169,13 @@ function optionsFor(
           </TextButton>
         </>
       );
-    case "token":
-      return <Hint>Clique no mapa para colocar um token.</Hint>;
     case "measure":
       return <Hint>Arraste para medir · Alt solta da grade.</Hint>;
     case "stamp":
       return <StampOptions settings={settings} onChange={onChange} />;
     case "select":
     case "pan":
+    case "token":
       return null;
   }
 }

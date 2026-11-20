@@ -7,19 +7,20 @@ import type { ConditionDef, OrdemCatalog } from "@/types/ordem";
 import { EntryCard, EntryList } from "./EntryCard";
 import { Empty } from "./SheetCards";
 import { ConditionEntry, ConditionPicker } from "./SheetPickers";
+import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
 import styles from "@/styles/characters.module.scss";
 
 interface ConditionsProps {
   data: CharacterData;
   catalog: OrdemCatalog;
   max: CharacterVitals | null;
-  onChange: (data: CharacterData) => void;
+  onVitals: (diff: VitalsDiff) => void;
 }
 
 const HURT = "machucado";
 const DYING = "morrendo";
 
-function automatic(data: CharacterData, max: CharacterVitals | null): string[] {
+export function automaticConditions(data: CharacterData, max: CharacterVitals | null): string[] {
   if (!max || max.pv === 0) {
     return [];
   }
@@ -52,15 +53,17 @@ function Condition({
   );
 }
 
-export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps) {
+function conditionGroups(data: CharacterData, max: CharacterVitals | null) {
+  const derived = automaticConditions(data, max);
+  return { derived, chosen: data.conditions.filter((id) => !derived.includes(id)) };
+}
+
+export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsProps) {
   const [picking, setPicking] = useState(false);
-  const derived = automatic(data, max);
-  const chosen = data.conditions.filter((id) => !derived.includes(id));
-  const setConditions = (conditions: string[]) => onChange({ ...data, conditions });
-  const total = derived.length + chosen.length;
+  const { derived, chosen } = conditionGroups(data, max);
   return (
-    <PaperCard label="Condições" meta={total || undefined}>
-      {total === 0 ? (
+    <>
+      {derived.length + chosen.length === 0 ? (
         <Empty>Nenhuma condição.</Empty>
       ) : (
         <EntryList label="Condições em efeito">
@@ -74,7 +77,7 @@ export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps
               <Condition
                 id={id}
                 catalog={catalog}
-                onRemove={() => setConditions(data.conditions.filter((entry) => entry !== id))}
+                onRemove={() => onVitals({ removeConditions: [id] })}
               />
             </li>
           ))}
@@ -92,10 +95,19 @@ export function ConditionsCard({ data, catalog, max, onChange }: ConditionsProps
         catalog={catalog}
         taken={new Set([...data.conditions, ...derived])}
         onPick={(condition) => {
-          setConditions([...data.conditions, condition.id]);
+          onVitals({ addConditions: [condition.id] });
           setPicking(false);
         }}
       />
+    </>
+  );
+}
+
+export function ConditionsCard(props: ConditionsProps) {
+  const { derived, chosen } = conditionGroups(props.data, props.max);
+  return (
+    <PaperCard label="Condições" meta={derived.length + chosen.length || undefined}>
+      <ConditionsEditor {...props} />
     </PaperCard>
   );
 }

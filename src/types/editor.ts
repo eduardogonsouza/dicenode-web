@@ -1,4 +1,8 @@
 import type { createEditorStore } from "@/utils/tabletop/editor/store";
+import type { Creature } from "./archive";
+import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
+import type { CharacterData, CharacterVitals } from "./character";
+import type { OrdemCatalog } from "./ordem";
 import type { SyncStatus } from "./cloud";
 import type { RollRequest } from "./dice";
 import type { LiveTarget } from "./live";
@@ -10,6 +14,7 @@ import type {
   Point,
   ReversibleDocumentCommand,
   TabletopDocument,
+  TokenEntity,
   TokenLibraryItem,
 } from "./tabletop";
 
@@ -48,21 +53,7 @@ export interface ToolSettings {
 }
 
 export type DockPanelId =
-  | "inspector"
-  | "library"
-  | "scene"
-  | "layers"
-  | "initiative"
-  | "dice"
-  | "audio"
-  | "monitor"
-  | "dossier";
-
-export interface DossierContext {
-  creatureId: string | null;
-  tokenName: string | null;
-  onRoll: (request: RollRequest) => void;
-}
+  "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor";
 
 export interface AccountLibraryEntry {
   id: string;
@@ -74,10 +65,20 @@ export interface AccountLibraryEntry {
 
 export interface AccountLibrary {
   entries: AccountLibraryEntry[];
+  campaignId: string | null;
+  creatures: ReadonlyMap<string, Creature>;
+  poseAssetIds?: (token: TokenEntity) => string[];
+  tokenInit: (item: TokenLibraryItem) => Partial<TokenEntity>;
   materialize: (
     kind: EntityKind,
     id: string,
   ) => Promise<TokenLibraryItem | ObjectLibraryItem | null>;
+}
+
+export interface CreatureLinks {
+  creatures: ReadonlyMap<string, Creature>;
+  campaignId: string | null;
+  onRoll: (request: RollRequest) => void;
 }
 
 export interface CloudControls {
@@ -89,6 +90,32 @@ export interface TokenSheet {
   id: string;
   name: string;
   loadImage?: () => Promise<string | null>;
+}
+
+export interface LinkedSheet {
+  name: string;
+  player?: string | null;
+  data: CharacterData;
+  max: CharacterVitals | null;
+  revision: number;
+}
+
+export type LinkedSheets = ReadonlyMap<string, LinkedSheet | "unavailable">;
+
+export interface LinkedTarget {
+  characterId: string;
+  max: CharacterVitals | null;
+}
+
+export interface LinkedVitals {
+  push: (characterId: string, diff: VitalsDiff) => void;
+  damage: (characterIds: readonly string[], amount: number) => () => void;
+}
+
+export interface SheetLinks {
+  sheets: LinkedSheets;
+  catalog: OrdemCatalog;
+  vitals: LinkedVitals;
 }
 
 export interface TokenOwner {
@@ -140,6 +167,7 @@ export type Draft =
 
 export type EditorAction =
   | { type: "tool"; tool: ToolId }
+  | { type: "tokenPose"; index: number }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "delete" }

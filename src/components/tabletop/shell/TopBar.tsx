@@ -6,7 +6,8 @@ import {
 } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
-import { Logo, LogoMark } from "@/components/Logo";
+import { Crumbs, type Crumb } from "@/components/Crumbs";
+import { LogoMark } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
 import type { SyncStatus } from "@/types/cloud";
 import type { CloudControls, SaveStatus } from "@/types/editor";
@@ -18,7 +19,7 @@ import { PageTitle } from "@/components/PageHeader";
 
 interface TopBarProps {
   title: string;
-  subtitle: string;
+  trail: readonly Crumb[];
   saveStatus: SaveStatus;
   cloud?: CloudControls;
   canUndo: boolean;
@@ -130,7 +131,7 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
 
 export function TopBar({
   title,
-  subtitle,
+  trail,
   saveStatus,
   cloud,
   canUndo,
@@ -145,13 +146,9 @@ export function TopBar({
     <header className={styles.shellTop}>
       <PageTitle title={title} />
       <Link to="/" className={styles.shellBrand} aria-label="DiceNode, página inicial">
-        <Logo className={styles.shellBrandFull} />
         <LogoMark className={styles.shellBrandMark} />
       </Link>
-      <div className={styles.shellCase}>
-        <h1>{title}</h1>
-        <span className={styles.shellCampaign}>{subtitle}</span>
-      </div>
+      <Crumbs items={trail} className={styles.shellCrumbs} currentAs="h1" />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
       <div className={styles.shellHistoryGroup}>
         <HistoryButton

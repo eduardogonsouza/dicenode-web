@@ -35,8 +35,12 @@ export function useCampaignCharacters(campaignId: string | null) {
   });
 }
 
-export function useCharacter(id: string) {
-  return useQuery({ queryKey: characterKeys.one(id), queryFn: () => getCharacter(id) });
+export function useCharacter(id: string, { refetchInterval }: { refetchInterval?: number } = {}) {
+  return useQuery({
+    queryKey: characterKeys.one(id),
+    queryFn: () => getCharacter(id),
+    refetchInterval,
+  });
 }
 
 async function fetchCatalog(campaignId: string | null) {

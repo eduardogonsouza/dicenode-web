@@ -5,6 +5,7 @@ import {
   objectLibraryItem,
   tokenLibraryItem,
 } from "@/utils/tabletop/model/schema";
+import type { AccountLibraryEntry } from "@/types/editor";
 import type {
   EntityKind,
   ObjectLibraryItem,
@@ -20,7 +21,29 @@ export interface ImageDraft {
   height: number;
 }
 
+export interface LibraryEntry {
+  id: string;
+  name: string;
+  image: string | null;
+  source: string | null;
+}
+
 const OBJECT_BASE_SIZE = 100;
+
+export function libraryEntries(
+  document: TabletopDocument,
+  kind: EntityKind,
+  account: readonly AccountLibraryEntry[],
+): LibraryEntry[] {
+  const own = (kind === "token" ? document.tokenLibrary : document.objectLibrary).map(
+    ({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl, source: null }),
+  );
+  const ownIds = new Set(own.map((entry) => entry.id));
+  const archived = account
+    .filter((entry) => entry.kind === kind && !ownIds.has(entry.id))
+    .map(({ id, name, image, source }) => ({ id, name, image, source }));
+  return [...own, ...archived];
+}
 
 export function tokenItemFrom(draft: Partial<ImageDraft>): TokenLibraryItem {
   return tokenLibraryItem.parse({
@@ -125,4 +148,28 @@ export function removeAudioItem(
         : scene,
     ),
   }));
+}
+
+export function linkTokenToLibraryItem(
+  document: TabletopDocument,
+  tokenId: string,
+  item: TokenLibraryItem,
+): TabletopDocument {
+  const known = document.tokenLibrary.some((entry) => entry.id === item.id);
+  return {
+    ...document,
+    tokenLibrary: known ? document.tokenLibrary : [...document.tokenLibrary, item],
+    scenes: document.scenes.map((scene) =>
+      scene.tokens.some((token) => token.id === tokenId)
+        ? {
+            ...scene,
+            tokens: scene.tokens.map((token) =>
+              token.id === tokenId
+                ? { ...token, libraryId: item.id, creatureId: item.creatureId }
+                : token,
+            ),
+          }
+        : scene,
+    ),
+  };
 }

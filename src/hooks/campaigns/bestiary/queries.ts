@@ -34,7 +34,7 @@ export function useCampaignEntryActions(campaignId: string) {
     create: useEntryAction(
       campaignId,
       ({ kind, name }: { kind: CampaignEntryKind; name: string }) =>
-        createCampaignEntry(campaignId, kind, name),
+        createCampaignEntry(campaignId, kind, { name }),
     ),
     link: useEntryAction(campaignId, ({ kind, id }: EntryTarget) =>
       linkCampaignEntry(campaignId, kind, id),

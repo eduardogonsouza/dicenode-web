@@ -9,6 +9,7 @@ export const characterSchema = z.object({
   system: z.string(),
   imageAssetId: z.string().nullable(),
   revision: z.number(),
+  vitalsRevision: z.number().default(0),
   data: z.unknown(),
   notes: z.string().nullable(),
   deletedAt: z.string().nullable(),

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
-import { CreatureDossier } from "@/components/archive/CreatureDossier";
 import { AuthSheet } from "@/components/auth/components/AuthSheet";
 import forms from "@/styles/auth.module.scss";
 import { useCampaigns, useMembers } from "@/hooks/campaigns/queries";
@@ -12,6 +11,7 @@ import { ApiError } from "@/api/http";
 import { useLeaveWarning } from "@/hooks/browser";
 import { describeError } from "@/api/describeError";
 import type { LoadedCloudTabletop } from "@/types/cloud";
+import { useDrawerSource } from "@/hooks/campaigns/useDrawerSource";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
 import { getCloudTabletop, getSnapshot, putSnapshot } from "@/api/cloud";
 import {
@@ -121,9 +121,17 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     [data.tabletopId, members.data, characters.data, revision, sync],
   );
   const account = useAccountLibrary(true, data.campaignId);
+  const drawerSource = useDrawerSource(data.campaignId, account);
   useLeaveWarning(status !== "synced");
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);
+  const trail = campaign
+    ? [
+        { label: "Campanhas", to: "/campanhas" },
+        { label: campaign.name, to: `/campanhas/${campaign.id}` },
+        { label: data.name },
+      ]
+    : [{ label: data.name }];
 
   useEffect(() => {
     const flush = () => void sync.sync();
@@ -145,7 +153,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   const takeCloud = async () => {
     const remote = await getSnapshot(data.tabletopId);
     const document =
-      remote.snapshot != null ? await resolveSnapshot(remote.snapshot) : blankTabletop(remote.name);
+      remote.snapshot != null
+        ? await resolveSnapshot(remote.snapshot, data.tabletopId)
+        : blankTabletop(remote.name);
     store.replace(document);
     sync.settle({ revision: remote.revision, dirty: false });
   };
@@ -159,14 +169,14 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     <TabletopEditor
       store={store}
       saveStatus={saveStatus}
-      subtitle={campaign?.name ?? "mesa na nuvem"}
+      trail={trail}
       createBlankDocument={() => blankTabletop(data.name)}
       cloud={{ status, onSyncNow: () => void sync.sync() }}
       banner={
         status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
       }
       account={account}
-      renderDossier={(context) => <CreatureDossier {...context} />}
+      drawerSource={data.campaignId ? drawerSource : undefined}
       live={live}
     />
   );

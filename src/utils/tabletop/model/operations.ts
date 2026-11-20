@@ -23,6 +23,7 @@ import type {
   Segment,
   TabletopDocument,
   TabletopScene,
+  TokenEntity,
 } from "@/types/tabletop";
 
 const DOOR_FOG_PREFIX = "door-fog-";
@@ -68,13 +69,15 @@ export function placeToken(
   point: Point,
   color: string,
   tokenId: string,
+  init: Partial<TokenEntity> = {},
 ): ReversibleDocumentCommand | null {
   return patchScene(document, sceneId, (scene) => {
     const name = uniqueName(
-      "Token 1",
+      init.name ?? "Token 1",
       scene.tokens.map((entity) => entity.name),
     );
     const created = tokenSchema.parse({
+      ...init,
       id: tokenId,
       name,
       x: point.x,
