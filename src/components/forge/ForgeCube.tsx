@@ -1,6 +1,7 @@
 import { IconCube } from "@tabler/icons-react";
 import { useState } from "react";
 import { z } from "zod";
+import { forgePath } from "@/api/forge";
 import { useForge } from "@/hooks/forge/queries";
 import { unseenCount } from "@/utils/forge/files";
 import { readStored, writeStored } from "@/utils/storage";
@@ -15,7 +16,7 @@ function seenKey(tabletopId: string) {
 
 /** The player's cube: one tap opens every document of the table's forge. */
 export function ForgeCube({ tabletopId }: { tabletopId: string }) {
-  const forge = useForge(tabletopId, { poll: true });
+  const forge = useForge(forgePath({ tabletopId }), { poll: true });
   const [open, setOpen] = useState(false);
   const [seenAt, setSeenAt] = useState(() => readStored(seenKey(tabletopId), seenSchema));
   const [openedSeenAt, setOpenedSeenAt] = useState<string | null>(null);

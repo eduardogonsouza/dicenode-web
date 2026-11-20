@@ -710,6 +710,7 @@ Espelho da bandeja de ferramentas na borda direita: botões de 40px (34px no cel
 - **Dados:** d4 a d100 em botões de estêncil, expressão livre (2d6+3), "Somar" ou "Maior" (o teste de Ordem), o total em estêncil de 40px e o histórico da sessão.
 - **Áudio:** a trilha da cena (toca a da cena no ar, com troca suave), efeitos, link ou arquivo guardado no navegador, e volume geral e mudo deste computador.
 - **Forja** (só mesas da nuvem, ícone de cubo): os documentos da campanha para os jogadores lerem no celular. "Mandar documento" com título opcional e "Escolher arquivo" (PDF, imagem PNG/JPEG/WebP/GIF, .txt ou .md; vários de uma vez); "Na forja" em linhas de 30px na pauta como as do Áudio (ícone do tipo, título em Courier 13px com "tipo · tamanho" em 11px ink-soft, Renomear e Tirar); "Ver como os jogadores" abre a mesma sala de leitura do celular. Tirar passa por `ConfirmDialog`. Mandar, renomear ou tirar avisa as telas dos jogadores pela transmissão (`{type: "forge"}`), e elas recarregam a lista.
+- **Forja da campanha** (`/campanhas/:id/forja`, post-it azul com cubo no mural da campanha, só para mestres): a mesma forja do painel da mesa, porque os documentos são da campanha. Folha de papel com o mesmo conteúdo do painel (título opcional, "Escolher arquivo" e a área de soltar arquivos tracejada em ink quando um arquivo passa por cima) e um cartão "Como funciona" ao lado (embaixo no celular) com "Abrir a mesa". Jogador que abre o endereço recebe um aviso de que a forja se lê dentro da mesa, pelo cubo.
 
 ### Paper Controls (controles sobre papel)
 

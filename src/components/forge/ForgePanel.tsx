@@ -6,6 +6,7 @@ import { PaperCard } from "@/components/PaperCard";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { describeError } from "@/api/describeError";
+import { forgePath } from "@/api/forge";
 import { useForge, useForgeActions } from "@/hooks/forge/queries";
 import { FORGE_ACCEPT, formatBytes, kindLabel, looksSupported } from "@/utils/forge/files";
 import { plural } from "@/utils/format";
@@ -24,6 +25,12 @@ const UPLOAD_ERRORS = {
 
 interface ForgePanelProps {
   tabletopId: string;
+  onChanged?: () => void;
+}
+
+interface ForgeManagerProps {
+  path: string;
+  intro: string;
   onChanged?: () => void;
 }
 
@@ -95,8 +102,20 @@ function Row({
 }
 
 export function ForgePanel({ tabletopId, onChanged }: ForgePanelProps) {
-  const forgeList = useForge(tabletopId);
-  const actions = useForgeActions(tabletopId, onChanged);
+  return (
+    <ForgeManager
+      path={forgePath({ tabletopId })}
+      intro="Documentos da campanha para os jogadores lerem no celular, pelo cubo da tela dos jogadores. São os mesmos da Forja no menu da campanha."
+      onChanged={onChanged}
+    />
+  );
+}
+
+/** Send, rename and remove the documents of a campaign's forge. */
+export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
+  const [dropping, setDropping] = useState(false);
+  const forgeList = useForge(path);
+  const actions = useForgeActions(path, onChanged);
   const fileRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -141,11 +160,24 @@ export function ForgePanel({ tabletopId, onChanged }: ForgePanelProps) {
       meta={documents.length > 0 ? plural(documents.length, "documento", "documentos") : undefined}
     >
       <div className={styles.panelBody}>
-        <p className={sheet.sheetMuted}>
-          Documentos da campanha para os jogadores lerem no celular, pelo cubo da tela dos
-          jogadores.
-        </p>
-        <section className={styles.panelSection} aria-label="Mandar documento">
+        <p className={sheet.sheetMuted}>{intro}</p>
+        <section
+          className={`${styles.panelSection} ${forge.forgeDrop}`}
+          aria-label="Mandar documento"
+          data-dropping={dropping || undefined}
+          onDragOver={(event) => {
+            if (event.dataTransfer.types.includes("Files")) {
+              event.preventDefault();
+              setDropping(true);
+            }
+          }}
+          onDragLeave={() => setDropping(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDropping(false);
+            send(event.dataTransfer.files);
+          }}
+        >
           <h3 className={styles.panelSectionTitle}>Mandar documento</h3>
           <input
             className={inputClass}
@@ -159,6 +191,7 @@ export function ForgePanel({ tabletopId, onChanged }: ForgePanelProps) {
             <IconUpload aria-hidden="true" />
             {actions.upload.isPending ? "Mandando…" : "Escolher arquivo"}
           </TextButton>
+          <p className={forge.forgeDropHint}>ou solte os arquivos aqui</p>
           <p className={sheet.sheetMuted}>
             PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md).
           </p>

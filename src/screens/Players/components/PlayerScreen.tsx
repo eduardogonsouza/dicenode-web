@@ -275,7 +275,7 @@ function FullscreenButton() {
 export function PlayerScreen({ target, userId, name, characters }: PlayerScreenProps) {
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
-  const refreshForge = useRefreshForge(target.tabletopId);
+  const refreshForge = useRefreshForge();
   const { view, status, point, requestMove, patchToken } = useLiveReceiver(target, identity, {
     onForge: () => void refreshForge(),
   });
