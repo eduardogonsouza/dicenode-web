@@ -20,6 +20,10 @@ import {
 } from "@/hooks/archive/mutations";
 import { Portrait } from "@/components/archive/Portrait";
 import { uploadImage } from "@/hooks/archive/queries";
+import { createCharacter } from "@/api/characters";
+import { characterKeys } from "@/hooks/characters/queries";
+import { useAction } from "@/hooks/campaigns/queries";
+import { characterFromCreature } from "@/utils/characters/fromCreature";
 import { entryPath } from "./CreatureWall";
 import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
@@ -29,6 +33,7 @@ interface CreaturePageProps {
   entry: ArchiveEntry;
   imageUrl: string | undefined;
   onCampaignRemoved?: () => void;
+  masterCampaignId?: string;
 }
 
 interface CreatureDraftState {
@@ -277,7 +282,40 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
   );
 }
 
-export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePageProps) {
+function TurnIntoSheet({ creature, campaignId }: { creature: Creature; campaignId: string }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const create = useAction(createCharacter, [characterKeys.list]);
+
+  return (
+    <>
+      <button type="button" className={textButtonClass()} onClick={() => setOpen(true)}>
+        Transformar em ficha
+      </button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Transformar ${creature.name} em ficha?`}
+        description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome e imagem; PV, PE, SAN e PD. A criatura continua no bestiário."
+        confirmLabel="Criar ficha"
+        pending={create.isPending}
+        error={create.isError ? describeError(create.error) : null}
+        onConfirm={() =>
+          create.mutate(characterFromCreature(creature, campaignId), {
+            onSuccess: (record) => void navigate(`/fichas/${record.id}`),
+          })
+        }
+      />
+    </>
+  );
+}
+
+export function CreaturePage({
+  entry,
+  imageUrl,
+  onCampaignRemoved,
+  masterCampaignId,
+}: CreaturePageProps) {
   const navigate = useNavigate();
   const createSheet = useCreateCreature();
   const createToken = useCreateTokenFor();
@@ -331,6 +369,9 @@ export function CreaturePage({ entry, imageUrl, onCampaignRemoved }: CreaturePag
           >
             Criar o token desta criatura
           </button>
+        )}
+        {entry.creature && masterCampaignId && (
+          <TurnIntoSheet creature={entry.creature} campaignId={masterCampaignId} />
         )}
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
           {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}
