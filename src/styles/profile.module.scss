@@ -1,5 +1,9 @@
 @use "./type" as *;
 
+.profileLinkHidden {
+  @include visually-hidden;
+}
+
 .profileAvatar {
   --size: 40px;
   display: grid;

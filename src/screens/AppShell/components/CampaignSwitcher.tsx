@@ -16,14 +16,11 @@ export function CampaignSwitcher({ campaign, onClose }: CampaignSwitcherProps) {
 
   return (
     <Menu.Root>
-      <Menu.Trigger
-        className={`${styles.appShellNote} ${styles.appShellCampaignNote}`}
-        aria-label={`Campanha aberta: ${campaign.name}`}
-      >
+      <Menu.Trigger className={`${styles.appShellNote} ${styles.appShellCampaignNote}`}>
         <span className={styles.appShellCampaignInitials} aria-hidden="true">
           {initialsOf(campaign.name)}
         </span>
-        <span className={styles.appShellCampaignKicker}>campanha aberta</span>
+        <span className={styles.appShellCampaignKicker}>campanha aberta</span>{" "}
         <span className={styles.appShellLabel}>{campaign.name}</span>
       </Menu.Trigger>
       <Menu.Portal>
