@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { emptyCharacterData } from "@/utils/character/normalize";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import type { LinkedSheet, LinkedSheets } from "@/types/editor";
 import { applyDocumentCommand } from "@/utils/tabletop/model/commands";
 import { acceptMoveRequest, liveInitiative, liveScene } from "@/utils/live/projection";
 
@@ -53,6 +55,79 @@ describe("live projection", () => {
     expect(vulto).not.toHaveProperty("hp");
     expect(vulto).not.toHaveProperty("creatureId");
     expect(shown.tokens.find((token) => token.id === "agatha")).toHaveProperty("hp");
+  });
+
+  describe("linked sheets", () => {
+    const sheetDocument = normalizeTabletopDocument({
+      activeSceneId: "s1",
+      playerSceneId: "s1",
+      scenes: [
+        {
+          id: "s1",
+          name: "Sala",
+          tokens: [
+            { id: "arthur", name: "Arthur", x: 0, y: 0, characterId: "c-arthur" },
+            {
+              id: "sombra",
+              name: "Sombra",
+              x: 0,
+              y: 0,
+              characterId: "c-sombra",
+              hpHiddenFromPlayers: true,
+            },
+            { id: "sumida", name: "Sumida", x: 0, y: 0, characterId: "c-sumida" },
+            { id: "falta", name: "Falta", x: 0, y: 0, characterId: "c-falta" },
+          ],
+        },
+      ],
+    });
+    const sheetScene = sheetDocument.scenes[0]!;
+    const sheetOf = (conditions: string[]): LinkedSheet => {
+      const data = emptyCharacterData();
+      return {
+        name: "Ficha",
+        data: {
+          ...data,
+          vitals: { pv: 14, pe: 3, san: 9, pd: 0 },
+          conditions,
+        },
+        max: { pv: 20, pe: 6, san: 12, pd: 0 },
+        revision: 1,
+      };
+    };
+    const linked: LinkedSheets = new Map<string, LinkedSheet | "unavailable">([
+      ["c-arthur", sheetOf(["abalado"])],
+      ["c-sombra", sheetOf(["abalado"])],
+      ["c-sumida", "unavailable"],
+    ]);
+    const shown = liveScene(sheetScene, linked, (id) => id.toUpperCase()).tokens;
+    const tokenShown = (id: string) => shown.find((token) => token.id === id)!;
+
+    it("token with characterId projects the sheet vitals", () => {
+      expect(tokenShown("arthur")).toMatchObject({
+        hp: { current: 14, max: 20 },
+        pe: { current: 3, max: 6 },
+        san: { current: 9, max: 12 },
+        conditions: ["ABALADO"],
+      });
+      expect(tokenShown("arthur")).not.toHaveProperty("pd");
+      expect(tokenShown("arthur")).toHaveProperty("characterId", "c-arthur");
+    });
+
+    it("hidden hp stays hidden for linked tokens", () => {
+      const sombra = tokenShown("sombra");
+      for (const key of ["hp", "pe", "san", "pd"]) {
+        expect(sombra).not.toHaveProperty(key);
+      }
+    });
+
+    it("unavailable sheet projects no hp", () => {
+      for (const id of ["sumida", "falta"]) {
+        const token = tokenShown(id);
+        expect(token).not.toHaveProperty("hp");
+        expect(token).not.toHaveProperty("conditions");
+      }
+    });
   });
 
   it("drops hidden combatants and hides whose turn it is when it is theirs", () => {

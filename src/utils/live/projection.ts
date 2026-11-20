@@ -2,6 +2,8 @@ import { playerScene } from "@/utils/tabletop/model/document";
 import { moveEntities } from "@/utils/tabletop/model/entities";
 import { isStoredImage, mapStrings } from "@/utils/tabletop/editor/images";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
+import type { LinkedSheets } from "@/types/editor";
 import type { LiveCamera, LiveInitiative, LivePlayer, MoveRequestMessage } from "@/types/live";
 import type {
   ReversibleDocumentCommand,
@@ -10,24 +12,56 @@ import type {
   TokenEntity,
 } from "@/types/tabletop";
 
+type ConditionName = (id: string) => string;
+
 const IMAGE_PREFIX = "live-image:";
 export const PRESENCE_TIMEOUT_MS = 15_000;
 
-const SHEET_FIELDS = ["creatureId"];
 const HEALTH_FIELDS = ["hp", "pe", "san", "pd"];
+const LINKED_FIELDS = [...HEALTH_FIELDS, "conditions"];
 
-function forPlayers(token: TokenEntity): Record<string, unknown> {
-  const hidden = new Set(
-    token.hpHiddenFromPlayers === true ? [...SHEET_FIELDS, ...HEALTH_FIELDS] : SHEET_FIELDS,
-  );
-  return Object.fromEntries(Object.entries(token).filter(([key]) => !hidden.has(key)));
+function sheetFields(
+  token: TokenEntity,
+  linked: LinkedSheets,
+  conditionName: ConditionName,
+): Record<string, unknown> {
+  const sheet = sheetOf(token, linked);
+  if (!sheet) {
+    return {};
+  }
+  const pools = token.hpHiddenFromPlayers === true ? [] : shownPools(sheet);
+  return {
+    ...Object.fromEntries(pools.map((key) => [key, poolOf(token, linked, key)])),
+    conditions: sheet.data.conditions.map(conditionName),
+  };
 }
 
-export function liveScene(scene: TabletopScene) {
+function forPlayers(
+  token: TokenEntity,
+  linked: LinkedSheets,
+  conditionName: ConditionName,
+): Record<string, unknown> {
+  const hidden = new Set([
+    "creatureId",
+    "variants",
+    ...(token.characterId ? LINKED_FIELDS : []),
+    ...(token.hpHiddenFromPlayers === true ? HEALTH_FIELDS : []),
+  ]);
+  const own = Object.fromEntries(Object.entries(token).filter(([key]) => !hidden.has(key)));
+  return token.characterId ? { ...own, ...sheetFields(token, linked, conditionName) } : own;
+}
+
+export function liveScene(
+  scene: TabletopScene,
+  linked: LinkedSheets = NO_SHEETS,
+  conditionName: ConditionName = (id) => id,
+) {
   const objects = scene.objects.filter((object) => object.visible);
   return {
     ...scene,
-    tokens: scene.tokens.filter((token) => token.visible).map(forPlayers),
+    tokens: scene.tokens
+      .filter((token) => token.visible)
+      .map((token) => forPlayers(token, linked, conditionName)),
     objects,
   };
 }

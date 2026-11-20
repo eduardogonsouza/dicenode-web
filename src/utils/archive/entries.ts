@@ -27,6 +27,10 @@ export function linkedTokenId(creature: Creature): string | null {
   return typeof link === "string" && link ? link : null;
 }
 
+export function archiveKeyOf(creature: Creature): string {
+  return linkedTokenId(creature) ?? `${ORPHAN_PREFIX}${creature.id}`;
+}
+
 function entryOf(token: TokenItem | null, creature: Creature | null): ArchiveEntry {
   const data = creature?.data ?? {};
   const element = readText(data, "elemento");

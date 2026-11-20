@@ -4,7 +4,7 @@ import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
 import { readStored, writeStored } from "@/utils/storage";
-import type { Viewport } from "@/types/editor";
+import type { SheetLinks, Viewport } from "@/types/editor";
 import type {
   LiveCamera,
   LivePlayer,
@@ -46,6 +46,7 @@ interface BroadcasterOptions {
   target: LiveTarget;
   document: TabletopDocument;
   viewport: Viewport;
+  links: Pick<SheetLinks, "sheets" | "catalog">;
   assetIdOf?: (image: string) => string | undefined;
   assetVersion?: number;
   onMissingAssets?: () => void;
@@ -76,6 +77,7 @@ export function useLiveBroadcaster({
   target,
   document,
   viewport,
+  links,
   assetIdOf,
   assetVersion = 0,
   onMissingAssets,
@@ -191,7 +193,7 @@ export function useLiveBroadcaster({
   const send = useEffectEvent(async () => {
     const id = ++build.current;
     const raw = {
-      scene: liveScene(scene),
+      scene: liveScene(scene, links.sheets, (id) => links.catalog.findCondition(id)?.name ?? id),
       objectImages: liveObjectImages(document, scene),
     };
     const images = collectImages(raw);
@@ -253,6 +255,8 @@ export function useLiveBroadcaster({
     assetVersion,
     greetings,
     status,
+    links.sheets,
+    links.catalog,
   ]);
 
   const cameraKey = camera ? `${camera.x} ${camera.y} ${camera.width} ${camera.height}` : "";
