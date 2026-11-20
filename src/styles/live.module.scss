@@ -593,3 +593,241 @@
     left: 10px;
   }
 }
+
+.playerScreenMineOpen {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+  font: 800 15px/1.4 var(--font-sans);
+  color: var(--color-ink);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Voltar à vista do mestre: aparece quando o jogador arrasta ou dá zoom no mapa. */
+.playerScreenFollow {
+  position: absolute;
+  z-index: 1;
+  top: 64px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  @include caps-label(12px, 1, 0.08em);
+  color: var(--color-ink);
+  white-space: nowrap;
+  background: var(--color-manila);
+  border: none;
+  border-radius: var(--radius-tab);
+  box-shadow: var(--shadow-card);
+  transform: translateX(-50%);
+  cursor: pointer;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-manila);
+    outline-offset: 2px;
+  }
+}
+
+/* Cartão do token tocado: folha de baixo no celular, cartão lateral na tela larga. */
+.tokenCard {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100% - 24px));
+  max-height: calc(100% - 80px);
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+}
+
+.tokenCardHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--color-ink);
+
+  h2 {
+    margin: 0;
+    overflow: hidden;
+    font: 800 19px/1.2 var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tokenCardSwatch {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+}
+
+.tokenCardClose {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--color-ink);
+  background: transparent;
+  border: 1px solid var(--color-paper-edge);
+  cursor: pointer;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+.tokenCardNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 400 13px/1.5 var(--font-type);
+  color: var(--color-ink-soft);
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.tokenCardPools {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokenCardPool,
+.tokenCardSize {
+  display: grid;
+  grid-template-columns: 44px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-paper-rule);
+}
+
+.tokenCardPoolLabel {
+  @include caps-label(12px, 1, 0.08em);
+}
+
+.tokenCardPoolValue,
+.tokenCardSizeValue {
+  font: 400 26px/1 var(--font-stencil);
+  white-space: nowrap;
+
+  small {
+    font-size: 15px;
+    color: var(--color-ink-soft);
+  }
+}
+
+.tokenCardSize {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.tokenCardSizeValue {
+  font: 700 14px/1.2 var(--font-type);
+}
+
+.tokenCardSteps {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+
+  button {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 6px;
+    font: 700 14px/1 var(--font-type);
+    color: var(--color-paper);
+    background: var(--color-ink);
+    border: none;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-ink);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tokenCardConditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 3px 8px;
+    @include caps-label(11px, 1.2, 0.06em);
+    border: 1px solid var(--color-ink);
+  }
+}
+
+@media (max-width: 760px) {
+  .tokenCard {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 62%;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.45);
+  }
+
+  .tokenCardSteps button {
+    min-width: 44px;
+    height: 44px;
+  }
+}

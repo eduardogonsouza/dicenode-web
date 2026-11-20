@@ -13,6 +13,7 @@ import type {
   LiveStatus,
   LiveTarget,
   MoveRequestMessage,
+  TokenPatchMessage,
 } from "@/types/live";
 import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
 import { z } from "zod";
@@ -29,7 +30,9 @@ import {
 import { upMessageSchema } from "@/utils/live/protocol";
 
 const settingsSchema = z.object({ followMaster: z.boolean(), ownTokensMovable: z.boolean() });
-const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: false };
+// Giving a token to a player is the permission to play it: moving, life and
+// size start allowed, and the master can still lock it all from the console.
+const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: true };
 const PRUNE_MS = 5_000;
 
 const keyByImage = new Map<string, string>();
@@ -51,10 +54,13 @@ interface BroadcasterOptions {
   assetVersion?: number;
   onMissingAssets?: () => void;
   onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
+  onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
 }
 
 function settingsKey(scope: string) {
-  return `dicenode-live:${scope}`;
+  // v2: the old key stored "players may not move" as the default, which left
+  // every table locked for players until the master found the switch.
+  return `dicenode-live-v2:${scope}`;
 }
 
 function useLiveSettings(scope: string) {
@@ -82,6 +88,7 @@ export function useLiveBroadcaster({
   assetVersion = 0,
   onMissingAssets,
   onMoveRequest,
+  onTokenPatch,
 }: BroadcasterOptions) {
   const [settings, updateSettings] = useLiveSettings(target.scope);
   const [status, setStatus] = useState<LiveStatus>("local");
@@ -132,6 +139,10 @@ export function useLiveBroadcaster({
     const now = Date.now();
     if (message.type === "move-request") {
       onMoveRequest(message, from, settings.ownTokensMovable);
+      return;
+    }
+    if (message.type === "token-patch") {
+      onTokenPatch?.(message, from, settings.ownTokensMovable);
       return;
     }
     setPlayers((current) => {

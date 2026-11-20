@@ -1,10 +1,19 @@
 import { playerScene } from "@/utils/tabletop/model/document";
 import { moveEntities } from "@/utils/tabletop/model/entities";
 import { isStoredImage, mapStrings } from "@/utils/tabletop/editor/images";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
+
+export const MIN_TOKEN_SIZE = 12;
 import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
 import type { LinkedSheets } from "@/types/editor";
-import type { LiveCamera, LiveInitiative, LivePlayer, MoveRequestMessage } from "@/types/live";
+import type {
+  LiveCamera,
+  LiveInitiative,
+  LivePlayer,
+  MoveRequestMessage,
+  TokenPatchMessage,
+} from "@/types/live";
 import type {
   ReversibleDocumentCommand,
   TabletopDocument,
@@ -154,6 +163,40 @@ export function acceptMoveRequest(
   return moveEntities(document, scene.id, [
     { kind: "token", id: token.id, x: request.x, y: request.y },
   ]);
+}
+
+/**
+ * What a player may change on a token it controls: the token's own pools (not
+ * when they come from a linked sheet or are hidden from players) and its size
+ * (not when the master locked it). Anything else is ignored.
+ */
+export function playerTokenPatch(
+  document: TabletopDocument,
+  request: TokenPatchMessage,
+  from: string | null,
+  allowed: boolean,
+): ReversibleDocumentCommand | null {
+  const scene = playerScene(document);
+  const token = scene.tokens.find((entry) => entry.id === request.tokenId);
+  if (!allowed || !from || !token || scene.id !== request.sceneId) return null;
+  if (!token.visible || token.ownerId !== from) return null;
+
+  const patch: Partial<TokenEntity> = {};
+  if (request.pool && request.delta) {
+    const pool = token[request.pool];
+    if (pool && !token.characterId && token.hpHiddenFromPlayers !== true) {
+      patch[request.pool] = {
+        ...pool,
+        current: Math.min(pool.max, Math.max(-pool.max, pool.current + request.delta)),
+      };
+    }
+  }
+  if (request.sizeDelta && !token.locked) {
+    patch.size = Math.min(MAX_TOKEN_SIZE, Math.max(MIN_TOKEN_SIZE, token.size + request.sizeDelta));
+  }
+  return Object.keys(patch).length > 0
+    ? createPatchTokenCommand(document, scene.id, token.id, patch)
+    : null;
 }
 
 export function visibleWorld(rect: LiveCamera): LiveCamera | null {

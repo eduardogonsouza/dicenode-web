@@ -63,7 +63,7 @@ interface LoadedSheetProps {
   switcher: ReactNode;
 }
 
-function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
+export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
   if (character.isPending || catalogPending) {
     return <p className={sheet.sheetMuted}>Abrindo a ficha…</p>;

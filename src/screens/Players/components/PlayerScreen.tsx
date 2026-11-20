@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { parseScene } from "@/utils/tabletop/model/schema";
 import { SceneCanvas } from "@/components/tabletop/stage/SceneCanvas";
@@ -21,7 +14,9 @@ import { textButtonClass } from "@/components/TextButton";
 import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
-import { IconMaximize, IconMinimize } from "@tabler/icons-react";
+import { IconFocusCentered, IconMaximize, IconMinimize } from "@tabler/icons-react";
+import { TokenCard } from "./TokenCard";
+import { keepOnMap, usePlayerGestures } from "./usePlayerGestures";
 import { useSyncExternalStore } from "react";
 import sheet from "@/styles/components.module.scss";
 import { ForgeCube } from "@/components/forge/ForgeCube";
@@ -54,7 +49,12 @@ const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   unauthorized: "Sua sessão expirou. Entre de novo para ver a mesa.",
 };
 
-function framingOf(view: LiveView, scene: TabletopScene, userId: string | null, aspect: number) {
+function cameraOf(
+  view: LiveView,
+  scene: TabletopScene,
+  userId: string | null,
+  aspect: number,
+): LiveCamera {
   const current = view.initiative?.combatants.find(
     (entry) => entry.id === view.initiative?.currentId,
   );
@@ -62,8 +62,13 @@ function framingOf(view: LiveView, scene: TabletopScene, userId: string | null, 
     scene.tokens.find((token) => token.id === current?.tokenId) ??
     scene.tokens.find((token) => userId !== null && token.ownerId === userId) ??
     null;
-  const camera = aspect > 0 && aspect < 1 ? narrowFraming(view.camera, aspect, focus) : view.camera;
-  return camera ? `${camera.x} ${camera.y} ${camera.width} ${camera.height}` : undefined;
+  return aspect > 0 && aspect < 1
+    ? narrowFraming(view.camera, aspect, focus)
+    : (view.camera ?? WHOLE_MAP);
+}
+
+function framing(camera: LiveCamera) {
+  return `${camera.x} ${camera.y} ${camera.width} ${camera.height}`;
 }
 
 function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
@@ -76,25 +81,6 @@ function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
       token.id === held.tokenId ? { ...token, ...held.at } : token,
     ),
   };
-}
-
-function worldPoint(svg: SVGSVGElement, event: ReactPointerEvent): Point | null {
-  const matrix = svg.getScreenCTM();
-  if (!matrix) {
-    return null;
-  }
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-  return { x: point.x, y: point.y };
-}
-
-function grabbable(tokens: TokenEntity[], userId: string | null, at: Point) {
-  return tokens.find(
-    (token) =>
-      userId !== null &&
-      token.ownerId === userId &&
-      !token.locked &&
-      Math.hypot(token.x - at.x, token.y - at.y) <= token.size / 2,
-  );
 }
 
 function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: TabletopScene }) {
@@ -158,11 +144,13 @@ function HandCard({
   userId,
   status,
   sheets,
+  onOpenToken,
 }: {
   view: LiveView;
   userId: string | null;
   status: LiveStatus;
   sheets: SheetChoice;
+  onOpenToken: (tokenId: string) => void;
 }) {
   const { initiative, scene } = view;
   const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
@@ -212,13 +200,19 @@ function HandCard({
               <ul className={styles.playerScreenMine}>
                 {mine.map((token) => (
                   <li key={token.id}>
-                    <b>{token.name}</b>
+                    <button
+                      type="button"
+                      className={styles.playerScreenMineOpen}
+                      onClick={() => onOpenToken(token.id)}
+                    >
+                      {token.name}
+                    </button>
                     <span>
-                      {token.locked
-                        ? "Travado pelo mestre."
-                        : view.ownTokensMovable
-                          ? "Arraste no mapa para mover."
-                          : "O mestre não liberou mover agora."}
+                      {!view.ownTokensMovable
+                        ? "O mestre travou os tokens dos jogadores agora."
+                        : token.locked
+                          ? "Travado pelo mestre: toque no nome para ver e mudar a vida."
+                          : "Arraste no mapa para mover; toque para ver e mudar."}
                     </span>
                   </li>
                 ))}
@@ -287,7 +281,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
   const refreshForge = useRefreshForge(target.tabletopId);
-  const { view, status, point, requestMove } = useLiveReceiver(target, identity, {
+  const { view, status, point, requestMove, patchToken } = useLiveReceiver(target, identity, {
     onForge: () => void refreshForge(),
   });
   const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
@@ -309,7 +303,8 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     return () => observer.disconnect();
   }, []);
   const [held, setHeld] = useState<Held | null>(null);
-  const dragging = useRef<{ tokenId: string; pointerId: number } | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [ownCamera, setOwnCamera] = useState<LiveCamera | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   const activeHeld = held && view && held.revision === view.revision ? held : null;
@@ -317,6 +312,45 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     () => (view ? moveToken(view.scene, activeHeld) : null),
     [view, activeHeld],
   );
+  const camera = ownCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
+  const controls = (token: TokenEntity) => userId !== null && token.ownerId === userId;
+  const gestures = usePlayerGestures({
+    svgRef,
+    tokens: scene?.tokens ?? [],
+    camera,
+    canGrab: (token) => Boolean(view?.ownTokensMovable) && controls(token) && !token.locked,
+    onSelect: (tokenId) => openToken(tokenId),
+    onDrag: (tokenId, at, final) => {
+      if (!view || !scene) return;
+      const clamped = { x: clamp(at.x, 0, WORLD_WIDTH), y: clamp(at.y, 0, WORLD_HEIGHT) };
+      setHeld({ tokenId, at: clamped, revision: view.revision });
+      requestMove(scene.id, tokenId, clamped, final);
+    },
+    onCamera: setOwnCamera,
+    onPoint: point,
+  });
+  const selected = scene?.tokens.find((token) => token.id === selectedId) ?? null;
+
+  // On a phone held upright the token card covers the lower part of the map,
+  // so an opened token that would sit under it slides up into view.
+  function openToken(tokenId: string | null) {
+    setSelectedId(tokenId);
+    const token = scene?.tokens.find((entry) => entry.id === tokenId);
+    if (!token || aspect <= 0 || aspect >= 1) return;
+    const hidden =
+      token.y > camera.y + camera.height * 0.35 ||
+      token.x < camera.x + camera.width * 0.15 ||
+      token.x > camera.x + camera.width * 0.85;
+    if (hidden) {
+      setOwnCamera(
+        keepOnMap({
+          ...camera,
+          x: token.x - camera.width / 2,
+          y: token.y - camera.height * 0.22,
+        }),
+      );
+    }
+  }
 
   if (!view || !scene) {
     return (
@@ -349,48 +383,6 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     );
   }
 
-  const start = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const svg = svgRef.current;
-    const at = svg && worldPoint(svg, event);
-    const token = at && view.ownTokensMovable ? grabbable(scene.tokens, userId, at) : undefined;
-    if (!token || !at) {
-      return;
-    }
-    event.preventDefault();
-    svg?.setPointerCapture(event.pointerId);
-    dragging.current = { tokenId: token.id, pointerId: event.pointerId };
-    setHeld({ tokenId: token.id, at: { x: token.x, y: token.y }, revision: view.revision });
-  };
-
-  const move = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const svg = svgRef.current;
-    const at = svg && worldPoint(svg, event);
-    if (!at) {
-      return;
-    }
-    const drag = dragging.current;
-    if (drag?.pointerId === event.pointerId) {
-      setHeld({ tokenId: drag.tokenId, at, revision: view.revision });
-      requestMove(scene.id, drag.tokenId, at, false);
-      return;
-    }
-    point(at);
-  };
-
-  const end = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const drag = dragging.current;
-    const svg = svgRef.current;
-    const at = svg && worldPoint(svg, event);
-    if (drag?.pointerId !== event.pointerId) {
-      return;
-    }
-    dragging.current = null;
-    if (at) {
-      setHeld({ tokenId: drag.tokenId, at, revision: view.revision });
-      requestMove(scene.id, drag.tokenId, at, true);
-    }
-  };
-
   const ear = (
     <button
       type="button"
@@ -415,14 +407,33 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
             audience="players"
             label={`Cena ${view.sceneNumber}, ${scene.name}`}
             objectImages={view.objectImages}
-            framing={framingOf(view, scene, userId, aspect)}
-            onPointerDown={start}
-            onPointerMove={move}
-            onPointerUp={end}
-            onPointerCancel={end}
-            onPointerLeave={() => point(null)}
+            framing={framing(camera)}
+            selection={selected ? new Set([selected.id]) : undefined}
+            {...gestures}
           />
           <FullscreenButton />
+          {ownCamera && (
+            <button
+              type="button"
+              className={styles.playerScreenFollow}
+              onClick={() => setOwnCamera(null)}
+            >
+              <IconFocusCentered aria-hidden="true" />
+              Voltar à vista do mestre
+            </button>
+          )}
+          {selected && (
+            <TokenCard
+              key={selected.id}
+              token={selected}
+              cellSize={scene.grid.size}
+              controlled={controls(selected)}
+              allowed={view.ownTokensMovable}
+              characters={characters}
+              onChange={(change) => patchToken(scene.id, selected.id, change)}
+              onClose={() => setSelectedId(null)}
+            />
+          )}
           <p className={styles.playerScreenSceneTag}>
             <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
             {scene.name}
@@ -452,6 +463,10 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
                 userId={userId}
                 status={status}
                 sheets={{ characters, chosenId, onChoose: setChosenId }}
+                onOpenToken={(tokenId) => {
+                  setExpanded(false);
+                  openToken(tokenId);
+                }}
               />
             </div>
           </div>

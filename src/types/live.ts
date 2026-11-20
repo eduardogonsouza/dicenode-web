@@ -7,6 +7,8 @@ export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
 export type SnapshotMessage = z.output<typeof schema.snapshotMessageSchema>;
 export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
 export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema>;
+export type TokenPatchMessage = z.output<typeof schema.tokenPatchMessageSchema>;
+export type TokenPool = (typeof schema.TOKEN_POOLS)[number];
 
 export type LiveRole = "master" | "player";
 

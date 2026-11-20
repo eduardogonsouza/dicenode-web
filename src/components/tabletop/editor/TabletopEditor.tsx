@@ -54,6 +54,7 @@ import { ForgePanel } from "@/components/forge/ForgePanel";
 import { PointerMarks } from "@/components/live/PointerMarks";
 import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
 import { GUEST_SCOPE } from "@/utils/live/scopes";
+import { playerTokenPatch } from "@/utils/live/projection";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/tabletop/shell/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/components/tabletop/shell/SceneTabs";
@@ -220,6 +221,8 @@ export function TabletopEditor({
     assetVersion: live.assetVersion,
     onMissingAssets: live.onMissingAssets,
     onMoveRequest: playerMoves.receive,
+    onTokenPatch: (request, from, allowed) =>
+      store.execute(playerTokenPatch(store.getSnapshot().document, request, from, allowed)),
   });
   const boardScene = useMemo(
     () =>
