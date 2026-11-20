@@ -210,8 +210,8 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
   overflow: hidden;
   color: var(--color-chalk);
   background: var(--color-board-edge);
@@ -342,53 +342,6 @@
   box-shadow: var(--shadow-card);
 }
 
-.playerScreenEar {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  translate: 0 -50%;
-  padding: 18px 10px;
-  @include caps-label(13px, 1);
-  writing-mode: vertical-rl;
-  color: var(--color-manila-text);
-  background: var(--color-folder);
-  border: 1px solid var(--color-folder-edge);
-  border-right: none;
-  border-radius: var(--radius-tab) 0 0 var(--radius-tab);
-  box-shadow: var(--shadow-card);
-  cursor: pointer;
-  transition:
-    color var(--duration-state) var(--ease-out),
-    background-color var(--duration-state) var(--ease-out);
-}
-
-.playerScreenHandSlot .playerScreenEar {
-  color: var(--color-ink);
-  background: var(--color-manila);
-  border-color: var(--color-manila);
-}
-
-.playerScreenEar {
-  @media (hover: hover) {
-    &:hover {
-      color: var(--color-ink);
-      background: var(--color-manila);
-      border-color: var(--color-manila);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-manila);
-    outline-offset: 2px;
-  }
-}
-
-.playerScreenHandSlot .playerScreenEar {
-  top: 14px;
-  right: 100%;
-  translate: none;
-}
-
 .playerScreenRuler {
   position: relative;
   grid-column: 1;
@@ -469,23 +422,6 @@
   transition: transform var(--duration-moment) var(--ease-out);
 }
 
-.playerScreenHandSlot {
-  position: relative;
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  width: 320px;
-  min-height: 0;
-  background: var(--color-board-edge);
-}
-
-.playerScreenHandScroll {
-  min-height: 0;
-  padding: 14px 14px 14px 0;
-  overflow-y: auto;
-}
-
 .playerScreenRound {
   font: 400 15px/1 var(--font-stencil);
   letter-spacing: 0;
@@ -550,40 +486,6 @@
 }
 
 @media (max-width: 760px) {
-  .playerScreenScreen {
-    grid-template-columns: minmax(0, 1fr);
-
-    &[data-expanded] {
-      grid-template-rows: minmax(0, 2fr) auto minmax(0, 3fr);
-    }
-
-    &[data-expanded] .playerScreenRuler {
-      display: none;
-    }
-  }
-
-  .playerScreenHandSlot {
-    grid-column: 1;
-    grid-row: 3;
-    width: auto;
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .playerScreenHandScroll {
-    padding: 0;
-  }
-
-  .playerScreenHandSlot .playerScreenEar {
-    top: auto;
-    right: 16px;
-    bottom: 100%;
-    padding: 10px 16px;
-    writing-mode: horizontal-tb;
-    border: 1px solid var(--color-manila);
-    border-bottom: none;
-    border-radius: var(--radius-tab) var(--radius-tab) 0 0;
-  }
-
   .playerScreenMark {
     gap: 5px;
     padding-inline: 8px;
@@ -829,5 +731,214 @@
   .tokenCardSteps button {
     min-width: 44px;
     height: 44px;
+  }
+}
+
+/* Gaveta da ficha de mão: barra embaixo; aberta, folha por cima do mapa. */
+.handDrawer {
+  position: relative;
+  z-index: 4;
+  grid-column: 1;
+  grid-row: 3;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  background: var(--color-board-edge);
+  border-top: 1px solid var(--color-rule);
+
+  &[data-open] {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: min(84dvh, 900px);
+    border-top: 1px solid var(--color-manila-line);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -16px 40px rgb(0 0 0 / 0.5);
+    animation: hand-drawer-rise var(--duration-moment) var(--ease-out);
+  }
+}
+
+@keyframes hand-drawer-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+.handDrawerBackdrop {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  padding: 0;
+  background: rgb(0 0 0 / 0.45);
+  border: none;
+  cursor: default;
+}
+
+.handDrawerBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 14px max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  color: var(--color-chalk);
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-manila);
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) {
+    &:hover .handDrawerToggle {
+      color: var(--color-ink);
+      background: var(--color-manila);
+    }
+  }
+}
+
+.handDrawer[data-open] .handDrawerBar {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-desk-line);
+}
+
+.handDrawerHandle {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  background: var(--color-manila-line);
+  border-radius: 2px;
+  translate: -50% 0;
+}
+
+.handDrawerSituation {
+  overflow: hidden;
+  font: 800 17px/1.2 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.handDrawerDetail {
+  font: 400 13px/1 var(--font-type);
+  color: var(--color-chalk-dim);
+  white-space: nowrap;
+}
+
+.handDrawerToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  @include caps-label(12px, 1, 0.08em);
+  color: var(--color-manila-text);
+  white-space: nowrap;
+  border: 1px solid var(--color-manila-line);
+  border-radius: var(--radius-tab);
+  transition:
+    color var(--duration-state) var(--ease-out),
+    background-color var(--duration-state) var(--ease-out);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.handDrawer[data-open] .handDrawerToggle {
+  color: var(--color-ink);
+  background: var(--color-manila);
+  border-color: var(--color-manila);
+}
+
+.handDrawerBody {
+  min-height: 0;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 400px) {
+  .handDrawerBar {
+    gap: 8px;
+  }
+
+  .handDrawerToggle {
+    padding: 0 9px;
+  }
+
+  .handDrawerToggleText {
+    @include visually-hidden;
+  }
+}
+
+@media (min-width: 761px) {
+  .handDrawer[data-open] {
+    right: 16px;
+    left: auto;
+    width: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handDrawer[data-open] {
+    animation: none;
+  }
+
+  .handDrawerToggle {
+    transition: none;
+  }
+}
+
+/* Celular deitado: a régua e a gaveta encolhem para o mapa ficar com a altura. */
+@media (max-height: 500px) {
+  .playerScreenRuler {
+    height: 40px;
+  }
+
+  .playerScreenMark {
+    padding-top: 12px;
+  }
+
+  .playerScreenMarkNumber {
+    font-size: 14px;
+  }
+
+  .playerScreenMarkName {
+    font-size: 12px;
+  }
+
+  .handDrawerBar {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .handDrawerHandle {
+    top: 4px;
+  }
+
+  .handDrawerSituation {
+    font-size: 15px;
+  }
+
+  .handDrawerToggle {
+    min-height: 30px;
+  }
+
+  .handDrawer[data-open] {
+    max-height: 92dvh;
   }
 }

@@ -139,6 +139,13 @@ export function useLiveReceiver(
       onForge?.();
       return;
     }
+    if (
+      message.type === "move" &&
+      message.revision !== undefined &&
+      message.revision < latest.current
+    ) {
+      return;
+    }
     setView((current) => {
       if (!current) {
         return current;
