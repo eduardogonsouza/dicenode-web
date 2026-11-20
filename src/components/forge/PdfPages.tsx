@@ -6,7 +6,12 @@ import styles from "@/styles/forge.module.scss";
 interface PdfPagesProps {
   url: string;
   title: string;
+  /** How closely the reader is looking; pages are drawn sharper when zoomed in. */
+  zoom?: number;
 }
+
+/** Widest canvas a page is drawn on, to keep memory in check on phones. */
+const MAX_CANVAS_WIDTH = 4096;
 
 type Loaded = { pdf: PDFDocumentProxy; ratio: number } | "failed" | null;
 
@@ -30,7 +35,17 @@ function openPdf(url: string): Opening {
   return { loaded, close: () => close() };
 }
 
-function PdfPage({ pdf, number, ratio }: { pdf: PDFDocumentProxy; number: number; ratio: number }) {
+function PdfPage({
+  pdf,
+  number,
+  ratio,
+  sharpness,
+}: {
+  pdf: PDFDocumentProxy;
+  number: number;
+  ratio: number;
+  sharpness: number;
+}) {
   const holder = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
@@ -71,7 +86,8 @@ function PdfPage({ pdf, number, ratio }: { pdf: PDFDocumentProxy; number: number
       setAspect(base.height / base.width);
       const width = box.clientWidth || base.width;
       const density = Math.min(window.devicePixelRatio || 1, 2);
-      const viewport = page.getViewport({ scale: (width / base.width) * density });
+      const pixels = Math.min(MAX_CANVAS_WIDTH, width * density);
+      const viewport = page.getViewport({ scale: pixels / base.width });
       node.width = Math.floor(viewport.width);
       node.height = Math.floor(viewport.height);
       const render = page.render({ canvas: node, viewport });
@@ -82,7 +98,7 @@ function PdfPage({ pdf, number, ratio }: { pdf: PDFDocumentProxy; number: number
       cancelled = true;
       task?.cancel();
     };
-  }, [near, pdf, number]);
+  }, [near, pdf, number, sharpness]);
 
   return (
     <div
@@ -97,7 +113,9 @@ function PdfPage({ pdf, number, ratio }: { pdf: PDFDocumentProxy; number: number
   );
 }
 
-export default function PdfPages({ url, title }: PdfPagesProps) {
+export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
+  // Redraw only when the zoom crosses a step, not on every frame of a pinch.
+  const sharpness = Math.ceil(zoom * 2) / 2;
   const [loaded, setLoaded] = useState<Loaded>(null);
 
   useEffect(() => {
@@ -127,7 +145,13 @@ export default function PdfPages({ url, title }: PdfPagesProps) {
   return (
     <div className={styles.forgePdf} aria-label={`${title}, ${pages.length} páginas`}>
       {pages.map((number) => (
-        <PdfPage key={number} pdf={loaded.pdf} number={number} ratio={loaded.ratio} />
+        <PdfPage
+          key={number}
+          pdf={loaded.pdf}
+          number={number}
+          ratio={loaded.ratio}
+          sharpness={sharpness}
+        />
       ))}
     </div>
   );
