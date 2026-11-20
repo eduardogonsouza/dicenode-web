@@ -1,5 +1,6 @@
 import {
   IconBox,
+  IconCube,
   IconDeviceTv,
   IconDice5,
   IconListNumbers,
@@ -49,6 +50,7 @@ import { LayersPanel } from "@/components/tabletop/shell/panels/LayersPanel";
 import { LibraryPanel } from "@/components/tabletop/shell/panels/LibraryPanel";
 import { ScenePanel } from "@/components/tabletop/shell/panels/ScenePanel";
 import { LiveConsole } from "@/components/live/LiveConsole";
+import { ForgePanel } from "@/components/forge/ForgePanel";
 import { PointerMarks } from "@/components/live/PointerMarks";
 import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
 import { GUEST_SCOPE } from "@/utils/live/scopes";
@@ -153,6 +155,7 @@ const PANELS = {
   dice: { label: "Dados", icon: IconDice5 },
   audio: { label: "Áudio", icon: IconMusic },
   monitor: { label: "Jogadores veem", icon: IconDeviceTv },
+  forge: { label: "Forja", icon: IconCube },
 } as const satisfies Record<DockPanelId, unknown>;
 
 export function TabletopEditor({
@@ -520,7 +523,10 @@ export function TabletopEditor({
           libraryEntries(document, "token", account?.entries ?? []),
           drawerSearch,
         );
-  const dockIds = Object.keys(PANELS) as DockPanelId[];
+  const forgeTabletopId = live.target.tabletopId;
+  const dockIds = (Object.keys(PANELS) as DockPanelId[]).filter(
+    (panel) => panel !== "forge" || forgeTabletopId !== null,
+  );
 
   const commands: PaletteCommand[] = [
     ...TOOLS.map((entry) => ({
@@ -638,6 +644,17 @@ export function TabletopEditor({
         </>
       ),
     },
+    ...(forgeTabletopId !== null
+      ? [
+          {
+            id: "forge" as const,
+            ...PANELS.forge,
+            content: (
+              <ForgePanel tabletopId={forgeTabletopId} onChanged={broadcast.announceForge} />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

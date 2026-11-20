@@ -24,6 +24,8 @@ import { clamp } from "@/utils/schema";
 import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import { useSyncExternalStore } from "react";
 import sheet from "@/styles/components.module.scss";
+import { ForgeCube } from "@/components/forge/ForgeCube";
+import { useRefreshForge } from "@/hooks/forge/queries";
 
 interface PlayerScreenProps {
   target: LiveTarget;
@@ -284,7 +286,11 @@ function FullscreenButton() {
 export function PlayerScreen({ target, userId, name, characters }: PlayerScreenProps) {
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
-  const { view, status, point, requestMove } = useLiveReceiver(target, identity);
+  const refreshForge = useRefreshForge(target.tabletopId);
+  const { view, status, point, requestMove } = useLiveReceiver(target, identity, {
+    onForge: () => void refreshForge(),
+  });
+  const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
   useWakeLock(status === "online" || status === "local");
@@ -314,25 +320,32 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
 
   if (!view || !scene) {
     return (
-      <main className={styles.playerScreenScreen} data-waiting>
-        <PageTitle title="Tela dos jogadores" />
-        <SceneCanvas
-          className={styles.playerScreenWaitingBoard}
-          scene={EMPTY_SCENE}
-          audience="players"
-          label="Prancheta vazia"
-          cover
-        />
-        <div className={styles.playerScreenWaiting} role="status">
-          <h1>Aguardando a mesa</h1>
-          <p>{STATUS_TEXT[status] ?? "Quando o mestre abrir a mesa, a cena aparece aqui."}</p>
-          {status === "unauthorized" && (
-            <Link to="/" state={{ from: location.pathname }} className={textButtonClass("manila")}>
-              Entrar de novo
-            </Link>
-          )}
-        </div>
-      </main>
+      <>
+        <main className={styles.playerScreenScreen} data-waiting>
+          <PageTitle title="Tela dos jogadores" />
+          <SceneCanvas
+            className={styles.playerScreenWaitingBoard}
+            scene={EMPTY_SCENE}
+            audience="players"
+            label="Prancheta vazia"
+            cover
+          />
+          <div className={styles.playerScreenWaiting} role="status">
+            <h1>Aguardando a mesa</h1>
+            <p>{STATUS_TEXT[status] ?? "Quando o mestre abrir a mesa, a cena aparece aqui."}</p>
+            {status === "unauthorized" && (
+              <Link
+                to="/"
+                state={{ from: location.pathname }}
+                className={textButtonClass("manila")}
+              >
+                Entrar de novo
+              </Link>
+            )}
+          </div>
+        </main>
+        {cube}
+      </>
     );
   }
 
@@ -391,57 +404,60 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   );
 
   return (
-    <main className={styles.playerScreenScreen} data-expanded={expanded || undefined}>
-      <PageTitle title="Tela dos jogadores" />
-      <div ref={stageRef} className={styles.playerScreenStage}>
-        <SceneCanvas
-          ref={svgRef}
-          className={styles.playerScreenBoard}
-          scene={scene}
-          audience="players"
-          label={`Cena ${view.sceneNumber}, ${scene.name}`}
-          objectImages={view.objectImages}
-          framing={framingOf(view, scene, userId, aspect)}
-          onPointerDown={start}
-          onPointerMove={move}
-          onPointerUp={end}
-          onPointerCancel={end}
-          onPointerLeave={() => point(null)}
-        />
-        <FullscreenButton />
-        <p className={styles.playerScreenSceneTag}>
-          <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
-          {scene.name}
-        </p>
-        {status === "offline" && (
-          <p className={styles.playerScreenOffline} role="status">
-            {STATUS_TEXT.offline}
+    <>
+      <main className={styles.playerScreenScreen} data-expanded={expanded || undefined}>
+        <PageTitle title="Tela dos jogadores" />
+        <div ref={stageRef} className={styles.playerScreenStage}>
+          <SceneCanvas
+            ref={svgRef}
+            className={styles.playerScreenBoard}
+            scene={scene}
+            audience="players"
+            label={`Cena ${view.sceneNumber}, ${scene.name}`}
+            objectImages={view.objectImages}
+            framing={framingOf(view, scene, userId, aspect)}
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onPointerLeave={() => point(null)}
+          />
+          <FullscreenButton />
+          <p className={styles.playerScreenSceneTag}>
+            <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
+            {scene.name}
           </p>
-        )}
-        {status === "unauthorized" && (
-          <p className={styles.playerScreenOffline} role="alert">
-            {STATUS_TEXT.unauthorized}{" "}
-            <Link to="/" state={{ from: location.pathname }} className={textButtonClass()}>
-              Entrar de novo
-            </Link>
-          </p>
-        )}
-        {!expanded && ear}
-      </div>
-      {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
-      {expanded && (
-        <div id="ficha-de-mao" className={styles.playerScreenHandSlot}>
-          {ear}
-          <div className={styles.playerScreenHandScroll}>
-            <HandCard
-              view={view}
-              userId={userId}
-              status={status}
-              sheets={{ characters, chosenId, onChoose: setChosenId }}
-            />
-          </div>
+          {status === "offline" && (
+            <p className={styles.playerScreenOffline} role="status">
+              {STATUS_TEXT.offline}
+            </p>
+          )}
+          {status === "unauthorized" && (
+            <p className={styles.playerScreenOffline} role="alert">
+              {STATUS_TEXT.unauthorized}{" "}
+              <Link to="/" state={{ from: location.pathname }} className={textButtonClass()}>
+                Entrar de novo
+              </Link>
+            </p>
+          )}
+          {!expanded && ear}
         </div>
-      )}
-    </main>
+        {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
+        {expanded && (
+          <div id="ficha-de-mao" className={styles.playerScreenHandSlot}>
+            {ear}
+            <div className={styles.playerScreenHandScroll}>
+              <HandCard
+                view={view}
+                userId={userId}
+                status={status}
+                sheets={{ characters, chosenId, onChoose: setChosenId }}
+              />
+            </div>
+          </div>
+        )}
+      </main>
+      {cube}
+    </>
   );
 }

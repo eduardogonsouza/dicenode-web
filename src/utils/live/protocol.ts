@@ -56,10 +56,13 @@ const cameraMessageSchema = z.object({
   camera: cameraSchema.nullable(),
 });
 
+const forgeMessageSchema = z.object({ type: z.literal("forge") });
+
 export const downMessageSchema = z.discriminatedUnion("type", [
   snapshotMessageSchema,
   moveMessageSchema,
   cameraMessageSchema,
+  forgeMessageSchema,
 ]);
 
 const helloMessageSchema = z.object({
