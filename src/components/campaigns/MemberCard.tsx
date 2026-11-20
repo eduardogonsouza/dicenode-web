@@ -78,6 +78,7 @@ function MemberHead({ member, name, agent, details }: MemberHeadProps): ReactNod
 
 export function MemberCard({ campaignId, member, agent, isMe, editable }: MemberCardProps) {
   const [confirming, setConfirming] = useState(false);
+  const [open, setOpen] = useState(false);
   const changeRole = useAction(
     (role: MemberRole) => updateMemberRole(campaignId, member.userId, role),
     [queryKeys.members(campaignId)],
@@ -105,15 +106,20 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
   }
 
   return (
-    <details className={styles.membersCard}>
-      <summary className={styles.membersHead}>
+    <div className={styles.membersCard}>
+      <div className={styles.membersHead}>
         {head}
-        <span className={styles.membersManage}>
+        <button
+          type="button"
+          className={styles.membersManage}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
           <IconSettings aria-hidden="true" />
           Gerenciar
-        </span>
-      </summary>
-      <div className={styles.membersPanel}>
+        </button>
+      </div>
+      <div className={styles.membersPanel} hidden={!open}>
         <div className={styles.membersField}>
           <span className={styles.membersLabel}>Papel</span>
           <Choice
@@ -143,6 +149,6 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         error={remove.isError ? describeError(remove.error, MESSAGES) : null}
         onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}
       />
-    </details>
+    </div>
   );
 }
