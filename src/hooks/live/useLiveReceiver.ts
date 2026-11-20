@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { parseScene } from "@/utils/tabletop/model/schema";
-import type { LiveStatus, LiveTarget, LiveView, MoveMessage, SnapshotMessage } from "@/types/live";
+import type {
+  LiveStatus,
+  LiveTarget,
+  LiveView,
+  MoveMessage,
+  SnapshotMessage,
+  TokenPatchMessage,
+} from "@/types/live";
 import type { Point } from "@/types/tabletop";
 import { signTabletopAssets } from "@/api/live";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
@@ -207,5 +214,14 @@ export function useLiveReceiver(
     [sendUp],
   );
 
-  return { view, status, point, requestMove };
+  const patchToken = useCallback(
+    (
+      sceneId: string,
+      tokenId: string,
+      change: Omit<TokenPatchMessage, "type" | "sceneId" | "tokenId">,
+    ) => sendUp({ type: "token-patch", sceneId, tokenId, ...change }),
+    [sendUp],
+  );
+
+  return { view, status, point, requestMove, patchToken };
 }

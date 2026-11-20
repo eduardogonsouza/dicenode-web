@@ -93,7 +93,7 @@ export function LiveConsole({
       />
       {remote && (
         <SwitchRow
-          label="Jogadores movem os próprios tokens"
+          label="Jogadores controlam os próprios tokens"
           checked={settings.ownTokensMovable}
           onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
         />

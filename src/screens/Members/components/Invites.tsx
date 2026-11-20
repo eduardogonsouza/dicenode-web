@@ -26,7 +26,7 @@ const WAYS = [
   {
     value: "email",
     title: "Link só para um e-mail",
-    detail: "Só quem entrar com esse e-mail consegue usar o link.",
+    detail: "Mandamos o convite para esse e-mail, e só quem entrar com ele consegue usar o link.",
   },
 ] as const;
 
@@ -63,15 +63,28 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
       <p className={styles.membersLive} aria-live="polite">
         {copied ? "Link copiado." : ""}
       </p>
+      {invite.emailed && invite.email && (
+        <p className={sheet.sheetMuted}>
+          Mandamos o convite para <b>{invite.email}</b>. Se não chegar, confira a caixa de spam ou
+          mande este link por outro caminho.
+        </p>
+      )}
       <p className={sheet.sheetMuted}>
         O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)} e serve para uma
-        pessoa.
+        pessoa. Se você cancelar o convite, ele para de funcionar e some daqui.
       </p>
     </div>
   );
 }
 
-export function InviteCard({ campaignId }: { campaignId: string }) {
+export function InviteCard({
+  campaignId,
+  pendingIds,
+}: {
+  campaignId: string;
+  /** Invites still waiting for an answer; a link shown here must be one of them. */
+  pendingIds: ReadonlySet<string>;
+}) {
   const [way, setWay] = useState<Way>("any");
   const [created, setCreated] = useState<CreatedInvite | null>(null);
   const create = useAction(
@@ -132,7 +145,7 @@ export function InviteCard({ campaignId }: { campaignId: string }) {
           </p>
         )}
       </form>
-      {created && <CreatedLink invite={created} />}
+      {created && pendingIds.has(created.id) && <CreatedLink invite={created} />}
     </details>
   );
 }
