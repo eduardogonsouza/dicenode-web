@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { useForgeText } from "@/hooks/forge/queries";
 import { formatBytes, kindLabel } from "@/utils/forge/files";
 import type { ForgeDocument } from "@/types/forge";
+import { ZoomFrame } from "./ZoomFrame";
 import styles from "@/styles/forge.module.scss";
 
 const PdfPages = lazy(() => import("./PdfPages"));
@@ -23,23 +24,31 @@ function TextBody({ document }: { document: ForgeDocument }) {
   }
   if (document.kind === "markdown") {
     return (
-      <div className={styles.forgeMarkdown}>
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            a: ({ href, children }) => (
-              <a href={href} target="_blank" rel="noreferrer">
-                {children}
-              </a>
-            ),
-          }}
-        >
-          {text.data}
-        </ReactMarkdown>
-      </div>
+      <ZoomFrame mode="text" min={0.8} max={2.2} label={document.title}>
+        {() => (
+          <div className={styles.forgeMarkdown}>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                a: ({ href, children }) => (
+                  <a href={href} target="_blank" rel="noreferrer">
+                    {children}
+                  </a>
+                ),
+              }}
+            >
+              {text.data}
+            </ReactMarkdown>
+          </div>
+        )}
+      </ZoomFrame>
     );
   }
-  return <pre className={styles.forgeText}>{text.data}</pre>;
+  return (
+    <ZoomFrame mode="text" min={0.8} max={2.2} label={document.title}>
+      {() => <pre className={styles.forgeText}>{text.data}</pre>}
+    </ZoomFrame>
+  );
 }
 
 function Body({ document }: { document: ForgeDocument }) {
@@ -50,14 +59,23 @@ function Body({ document }: { document: ForgeDocument }) {
       </p>
     );
   }
+  const { url } = document;
   switch (document.kind) {
     case "image":
-      return <img className={styles.forgeImage} src={document.url} alt={document.title} />;
+      return (
+        <ZoomFrame mode="page" max={6} label={document.title}>
+          {() => <img className={styles.forgeImage} src={url} alt={document.title} />}
+        </ZoomFrame>
+      );
     case "pdf":
       return (
-        <Suspense fallback={<p className={styles.forgeStatus}>Abrindo o PDF…</p>}>
-          <PdfPages url={document.url} title={document.title} />
-        </Suspense>
+        <ZoomFrame mode="page" max={4} label={document.title}>
+          {(zoom) => (
+            <Suspense fallback={<p className={styles.forgeStatus}>Abrindo o PDF…</p>}>
+              <PdfPages url={url} title={document.title} zoom={zoom} />
+            </Suspense>
+          )}
+        </ZoomFrame>
       );
     default:
       return <TextBody document={document} />;
