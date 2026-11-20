@@ -153,7 +153,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   const takeCloud = async () => {
     const remote = await getSnapshot(data.tabletopId);
     const document =
-      remote.snapshot != null ? await resolveSnapshot(remote.snapshot, data.tabletopId) : blankTabletop(remote.name);
+      remote.snapshot != null
+        ? await resolveSnapshot(remote.snapshot, data.tabletopId)
+        : blankTabletop(remote.name);
     store.replace(document);
     sync.settle({ revision: remote.revision, dirty: false });
   };
