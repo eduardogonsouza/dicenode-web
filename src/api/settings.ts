@@ -2,9 +2,9 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { sendRequest } from "@/api/http";
 import { profileSchema, sessionSchema } from "@/utils/session/schema";
-import { identitiesSchema } from "@/utils/settings/schema";
+import { identitiesSchema, linkSchema } from "@/utils/settings/schema";
 import { clearSession, getSession, saveSession } from "@/utils/session/store";
-import type { PasswordChange, PlayStyle, Profile } from "@/types/auth";
+import type { OAuthProvider, PasswordChange, PlayStyle, Profile } from "@/types/auth";
 
 const nothing = z.unknown();
 
@@ -18,6 +18,24 @@ export function keepProfile(profile: Profile) {
 
 export async function getIdentities() {
   return (await apiFetch("/profile/identities", identitiesSchema)).identities;
+}
+
+export async function startLink(provider: OAuthProvider) {
+  const { url } = await apiFetch(`/profile/identities/${provider}/start`, linkSchema, {
+    method: "POST",
+  });
+  window.location.assign(url);
+}
+
+export async function completeLink(provider: OAuthProvider, state: string, code: string) {
+  await apiFetch(`/profile/identities/${provider}/complete`, nothing, {
+    method: "POST",
+    body: { state, code },
+  });
+}
+
+export async function unlink(provider: OAuthProvider) {
+  await apiFetch(`/profile/identities/${provider}`, nothing, { method: "DELETE" });
 }
 
 export async function setPlayStyle(playStyle: PlayStyle) {
