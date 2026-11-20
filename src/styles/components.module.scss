@@ -262,7 +262,7 @@
 .buttonInk,
 .buttonOutline {
   justify-content: center;
-  min-height: 42px;
+  min-height: max(42px, var(--control-height, 0px));
   padding: 0 16px;
   text-decoration: none;
 }
@@ -841,7 +841,7 @@
 .textFieldInput {
   composes: fieldPaperField;
   width: 100%;
-  min-height: 40px;
+  min-height: var(--control-height, 40px);
   padding: 0 10px;
 }
 

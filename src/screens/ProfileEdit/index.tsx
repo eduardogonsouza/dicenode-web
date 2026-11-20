@@ -43,7 +43,7 @@ function Editor({ profile }: { profile: UserProfile }) {
       <PageHeader
         title="Editar perfil"
         actions={
-          <Link to="/perfil" className={buttonClass("outline")}>
+          <Link to="/perfil" className={buttonClass("plain")}>
             Ver meu perfil
           </Link>
         }

@@ -164,6 +164,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  align-items: flex-start;
+  align-content: flex-start;
 
   li {
     padding: 5px 10px;
@@ -305,6 +307,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
+  align-items: flex-start;
 }
 
 .profileLimitKey {
@@ -331,6 +334,7 @@
 
 .profilePage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   align-content: start;
   padding-bottom: 22px;
@@ -340,6 +344,8 @@
 }
 
 .profileCover {
+  position: relative;
+  width: 100%;
   aspect-ratio: 5 / 1;
   min-height: 110px;
   overflow: hidden;
@@ -354,7 +360,68 @@
   }
 }
 
+.profileCoverEdit {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+}
+
+.profileCoverButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--control-height, 38px);
+  min-height: var(--control-height, 38px);
+  padding: 0 12px;
+  @include caps-label(12px, 1, 0.06em);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  border: 1px solid var(--color-ink);
+  box-shadow: 0 2px 6px #0006;
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-paper-field);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-paper);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.8;
+  }
+}
+
+.profileCoverError {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  font: 600 14px/1.4 var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
 .profileIdentity {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
@@ -382,6 +449,29 @@
   }
 }
 
+.profileTabSelect {
+  display: none;
+}
+
+.profilePage > nav {
+  border-color: var(--color-ink-soft);
+
+  a {
+    color: var(--color-ink-soft);
+    border-color: var(--color-ink-soft);
+  }
+
+  a[aria-current="page"] {
+    color: var(--color-ink);
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      background: var(--color-paper-field);
+    }
+  }
+}
+
 .profilePage > nav,
 .profileTabBody,
 .profileStrangerNote {
@@ -395,6 +485,7 @@
 
 .profileTabBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -545,7 +636,7 @@ a.profileCampaign {
   a {
     padding: 9px 12px;
     font: 600 15px/1.3 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--color-manila-text);
     border-left: 4px solid transparent;
   }
 
@@ -573,6 +664,7 @@ a.profileCampaign {
 
 .profileEditForm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   justify-items: start;
 
@@ -613,6 +705,7 @@ a.profileCampaign {
 
 .profileEditWeek {
   width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 3px;
   font: 400 12px/1.3 var(--font-type);
@@ -629,9 +722,14 @@ a.profileCampaign {
   button {
     display: block;
     width: 100%;
+    min-width: 0;
     height: 34px;
     cursor: pointer;
     background: var(--color-paper);
+
+    @media (pointer: coarse) {
+      height: 44px;
+    }
     border: 1.5px solid var(--color-paper-edge);
   }
 
@@ -668,6 +766,51 @@ a.profileCampaign {
   }
 }
 
+.profileEditPreview > div[role="group"],
+.profileEditPreview > [aria-label="Ver como"] {
+  background: var(--color-paper);
+}
+
 .profileEditPreviewCard {
+  color: var(--color-ink);
   background: var(--color-paper-field);
+}
+
+@media (max-width: 760px) {
+  .profilePage {
+    box-shadow: none;
+  }
+
+  .profilePage > nav {
+    display: none;
+  }
+
+  .profileTabSelect {
+    display: block;
+    margin-inline: 16px;
+
+    select {
+      width: 100%;
+    }
+  }
+
+  .profileTabBody,
+  .profileStrangerNote {
+    margin-inline: 16px;
+  }
+
+  .profileIdentity {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 16px 0;
+
+    &[data-covered] {
+      margin-top: -56px;
+    }
+  }
+
+  .profileIdentityText {
+    width: 100%;
+    padding-top: 4px;
+  }
 }
