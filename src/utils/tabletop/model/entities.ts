@@ -91,7 +91,7 @@ export function applyDamage(
   const targets = new Set(tokenIds);
   return patchScene(document, sceneId, (scene) => ({
     tokens: scene.tokens.map((entity) =>
-      targets.has(entity.id) && entity.hp
+      targets.has(entity.id) && entity.hp && !entity.characterId
         ? {
             ...entity,
             hp: {
@@ -135,9 +135,11 @@ export function placeLibraryToken(
   item: TokenLibraryItem,
   point: Point,
   tokenId: string,
+  init: Partial<TokenEntity> = {},
 ): ReversibleDocumentCommand | null {
   return patchScene(document, sceneId, (scene) => {
     const created = tokenSchema.parse({
+      ...init,
       id: tokenId,
       name: uniqueName(
         item.name,

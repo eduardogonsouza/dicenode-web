@@ -255,6 +255,7 @@ export const tokenLibraryItem = z
     mirrorX: flag(false),
     mirrorY: flag(false),
     showLabel: flag(false),
+    createdOnTable: flag(false),
   })
   .transform((value) => ({ ...value, variants: tokenImages(value.imageDataUrl, value.variants) }));
 

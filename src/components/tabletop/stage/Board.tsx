@@ -66,6 +66,8 @@ interface BoardProps {
   onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
   onPreview?: (sceneId: string, ref: EntityRef, point: Point | null) => void;
+  tokenInit?: GestureContext["tokenInit"];
+  onTokenPlaced?: GestureContext["onTokenPlaced"];
 }
 
 interface ActiveGesture {
@@ -168,6 +170,8 @@ export function Board({
   onDropLibrary,
   onGoLive,
   onPreview,
+  tokenInit,
+  onTokenPlaced,
 }: BoardProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -359,6 +363,8 @@ export function Board({
       setDraft,
       setViewport: onViewportChange,
       previewEntity,
+      tokenInit,
+      onTokenPlaced,
     };
     const target = entityTarget(event.target);
     activeRef.current = {

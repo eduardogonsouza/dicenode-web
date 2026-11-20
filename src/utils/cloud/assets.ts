@@ -1,4 +1,5 @@
 import { signAssets, uploadAsset } from "@/api/archive";
+import { signTabletopAssets } from "@/api/live";
 import { extensionOf, toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
@@ -20,7 +21,7 @@ export class MissingAssetsError extends Error {
   }
 }
 
-async function assetIdFor(image: string) {
+export async function assetIdFor(image: string) {
   const cached = assetIdByImage.get(image);
   if (cached) {
     return cached;
@@ -47,11 +48,17 @@ async function download(url: string): Promise<string> {
   return toDataUrl(await response.blob());
 }
 
-export async function resolveSnapshot(snapshot: unknown) {
+export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
   const ids = collectAssetIds(snapshot);
   const images = new Map<string, string>();
   for (let start = 0; start < ids.length; start += SIGN_BATCH) {
-    const { assets } = await signAssets(ids.slice(start, start + SIGN_BATCH));
+    const batch = ids.slice(start, start + SIGN_BATCH);
+    const { assets } = await signAssets(batch);
+    if (tabletopId) {
+      const signed = new Set(assets.filter((asset) => asset.url).map((asset) => asset.id.toLowerCase()));
+      const missing = batch.filter((id) => !signed.has(id));
+      if (missing.length) assets.push(...(await signTabletopAssets(tabletopId, missing)).assets);
+    }
     await Promise.all(
       assets.map(async (asset) => {
         if (asset.url) {
@@ -71,9 +78,20 @@ export async function resolveSnapshot(snapshot: unknown) {
   return normalizeTabletopDocument(fromAssetRefs(snapshot, (id) => images.get(id)));
 }
 
-export async function imageOfAsset(assetId: string): Promise<string | null> {
+export async function tokenVariantImages(ids: readonly string[], campaignId: string | null) {
+  return Promise.all(ids.map(async (id) => {
+    const image = await imageOfAsset(id, campaignId);
+    if (!image) throw new Error("Não deu para carregar uma variante do token.");
+    return image;
+  }));
+}
+
+export async function imageOfAsset(assetId: string, campaignId: string | null = null): Promise<string | null> {
   const { assets } = await signAssets([assetId]);
-  const url = assets[0]?.url;
+  const available = assets[0]?.url ?? (campaignId
+    ? (await signAssets([assetId], campaignId)).assets[0]?.url
+    : null);
+  const url = available;
   if (!url) {
     return null;
   }

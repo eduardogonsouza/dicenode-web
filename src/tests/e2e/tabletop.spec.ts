@@ -1,5 +1,44 @@
 import { expect, test } from "@playwright/test";
-import { at, clickAt, dragBetween, openBlankTable, tokenNode } from "./table";
+import { at, board, clickAt, dragBetween, openBlankTable, pngOf, tokenNode } from "./table";
+
+test("changes the selected token's pose and leaves other tokens alone", async ({ page }) => {
+  await openBlankTable(page);
+  await page.keyboard.press("t");
+  await clickAt(page, 260, 240);
+  const uploads = page.getByRole("region", { name: "Variantes" });
+  for (const [index, color] of ["red", "blue"].entries()) {
+    const buffer = await pngOf(
+      page,
+      `<svg width="24" height="24" viewBox="0 0 24 24"><rect width="24" height="24" fill="${color}"/></svg>`,
+      24,
+      24,
+    );
+    const picker = page.waitForEvent("filechooser");
+    await uploads.getByRole("button", { name: `Adicionar variante ${index + 1}` }).click();
+    await (await picker).setFiles({ name: `${color}.png`, mimeType: "image/png", buffer });
+    await expect(uploads.getByRole("button", { name: `Variante ${index + 1}` })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
+  const first = board(page).locator("[data-token-id]").first();
+  const secondPose = await first.locator("image").getAttribute("href");
+  await clickAt(page, 530, 450);
+  await expect(board(page).locator("[data-token-id]")).toHaveCount(2);
+  const second = board(page).locator("[data-token-id]").nth(1);
+  await page.keyboard.press("1");
+  await expect(first.locator("image")).toHaveAttribute("href", secondPose!);
+  await expect(second.locator("image")).toHaveCount(0);
+  await page.keyboard.press("v");
+  await clickAt(page, 275, 225);
+  await page.keyboard.press("1");
+  await expect(uploads.getByRole("button", { name: "Variante 1" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(first.locator("image")).not.toHaveAttribute("href", secondPose!);
+  await expect(first.locator("text").filter({ hasText: /^1$/ })).toHaveCount(0);
+});
 
 test("places, drags and undoes a token", async ({ page }) => {
   await openBlankTable(page);

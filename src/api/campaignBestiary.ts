@@ -11,10 +11,19 @@ export function getCampaignBestiary(campaignId: string) {
   return apiFetch(base(campaignId), campaignBestiarySchema);
 }
 
-export function createCampaignEntry(campaignId: string, kind: CampaignEntryKind, name: string) {
+export interface NewCampaignEntry {
+  name: string;
+  data?: Record<string, unknown>;
+}
+
+export function createCampaignEntry(
+  campaignId: string,
+  kind: CampaignEntryKind,
+  entry: NewCampaignEntry,
+) {
   return apiFetch(`${base(campaignId)}/${kind}`, campaignEntryCopySchema, {
     method: "POST",
-    body: { name },
+    body: entry,
   });
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { TOOLS } from "@/components/tabletop/shell/ToolRail";
+import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import type { EditorAction } from "@/types/editor";
 
 interface Shortcut {
@@ -19,6 +20,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
     action: { type: "tool", tool: id } as const,
     keys: shortcut,
     label,
+  })),
+  ...Array.from({ length: TOKEN_POSE_SLOTS }, (_, index) => ({
+    key: String(index + 1),
+    keys: String(index + 1),
+    label: "Trocar a variante do token selecionado",
+    action: { type: "tokenPose", index } as const,
   })),
   { key: "z", mod: true, action: { type: "undo" }, keys: "Ctrl+Z", label: "Desfazer" },
   {
@@ -106,7 +113,7 @@ function matchShortcut(
 
 export function useEditorShortcuts(onAction: (action: EditorAction) => void) {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    if (isTyping(event.target) || ownedByWidget(event)) {
+    if (event.isComposing || isTyping(event.target) || ownedByWidget(event)) {
       return;
     }
     const action = matchShortcut(event);

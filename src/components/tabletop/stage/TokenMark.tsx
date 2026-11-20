@@ -134,16 +134,6 @@ export const TokenMark = memo(function TokenMark({
         {interactive && <circle className={styles.stageFocusRing} r={radius + 12} />}
         {selected && <circle className={styles.stageSelection} r={radius + 14} />}
         <Face token={token} radius={radius} circleClip={circleClip} />
-        <text
-          x={radius * 0.82}
-          y={-radius * 0.82}
-          fill={token.color}
-          fontFamily={canvasFonts.stencil}
-          fontSize={28}
-          {...legible}
-        >
-          {number}
-        </text>
         {showHp && token.hp && (
           <HpBar
             current={token.hp.current}

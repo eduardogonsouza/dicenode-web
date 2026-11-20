@@ -64,6 +64,8 @@ export interface GestureContext {
   setDraft: (draft: Draft | null) => void;
   setViewport: (viewport: Viewport) => void;
   previewEntity: (ref: EntityRef, preview: EntityPreview | null) => void;
+  tokenInit?: () => Partial<TokenEntity>;
+  onTokenPlaced?: (tokenId: string) => void;
 }
 
 export interface Gesture {
@@ -232,9 +234,17 @@ function placeTokenAt(context: GestureContext): Gesture {
       const point = cellCenter(context, sample);
       const tokenId = createId("token");
       context.edit((document) =>
-        placeToken(document, context.scene.id, point, canvasTheme.chalk, tokenId),
+        placeToken(
+          document,
+          context.scene.id,
+          point,
+          canvasTheme.chalk,
+          tokenId,
+          context.tokenInit?.(),
+        ),
       );
       context.select([{ kind: "token", id: tokenId }]);
+      context.onTokenPlaced?.(tokenId);
     },
     cancel: () => undefined,
   };

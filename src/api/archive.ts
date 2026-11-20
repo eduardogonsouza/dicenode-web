@@ -50,6 +50,10 @@ export async function listCreatures() {
   return (await apiFetch("/bestiary", creatureListSchema)).creatures;
 }
 
+export function getCreature(id: string) {
+  return apiFetch(`/bestiary/${id}`, creatureSchema);
+}
+
 export function createCreature(draft: CreatureDraft & { name: string }) {
   return apiFetch("/bestiary", creatureSchema, { method: "POST", body: draft });
 }

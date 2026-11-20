@@ -7,8 +7,6 @@ import type { DockPanelId, Insets } from "@/types/editor";
 const COMPACT_QUERY = "(max-width: 760px)";
 const DOCK_KEY = "dicenode-panels";
 const DOCK_PANELS: readonly DockPanelId[] = [
-  "inspector",
-  "dossier",
   "library",
   "scene",
   "layers",
@@ -17,8 +15,11 @@ const DOCK_PANELS: readonly DockPanelId[] = [
   "audio",
   "monitor",
 ];
-const DEFAULT_OPEN: readonly DockPanelId[] = ["inspector", "initiative", "monitor"];
-const storedDock = z.array(z.enum(DOCK_PANELS)).catch([...DEFAULT_OPEN]);
+const DEFAULT_OPEN: readonly DockPanelId[] = ["initiative", "monitor"];
+const storedDock = z
+  .array(z.string())
+  .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)))
+  .catch([...DEFAULT_OPEN]);
 
 const compactMedia = () => window.matchMedia(COMPACT_QUERY);
 
