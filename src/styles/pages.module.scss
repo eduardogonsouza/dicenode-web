@@ -430,6 +430,10 @@
     &[data-wide] {
       padding-bottom: 24px;
     }
+
+    &[data-bleed] {
+      padding: 0 0 56px;
+    }
   }
 }
 

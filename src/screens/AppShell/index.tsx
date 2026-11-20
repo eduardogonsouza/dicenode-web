@@ -18,8 +18,8 @@ import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "@/utils/shell/openCampai
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 
-function isWide(handle: unknown) {
-  return typeof handle === "object" && handle !== null && "wide" in handle && handle.wide === true;
+function hasFlag(handle: unknown, flag: "wide" | "bleed") {
+  return Object(handle)[flag] === true;
 }
 
 function useCollapsedBoard() {
@@ -133,7 +133,9 @@ export function AppShell() {
     current && current !== "mesa"
       ? ([...parts, ...general].find((note) => note.key === current)?.label ?? null)
       : null;
-  const wide = useMatches().some((match) => isWide(match.handle));
+  const matches = useMatches();
+  const wide = matches.some((match) => hasFlag(match.handle, "wide"));
+  const bleed = matches.some((match) => hasFlag(match.handle, "bleed"));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
   const narrow = useMediaQuery("(max-width: 760px)");
   const folded = collapsed && !narrow;
@@ -178,6 +180,7 @@ export function AppShell() {
         tabIndex={-1}
         className={styles.appShellMain}
         data-wide={wide || undefined}
+        data-bleed={bleed || undefined}
       >
         {campaign && <CampaignBar campaign={campaign} page={page} onClose={close} />}
         <Outlet />

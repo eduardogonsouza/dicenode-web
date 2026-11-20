@@ -113,4 +113,38 @@ test("the master opens a player's card on the members page and goes to the profi
 
   await card.getByRole("link", { name: "Ver perfil" }).click();
   await expect(page).toHaveURL(/\/perfil\/u2$/);
+  await expect(page.getByRole("heading", { name: "Caio Alves" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /capa/ })).toHaveCount(0);
+});
+
+test("the cover can be changed or removed right on the own profile", async ({ page }) => {
+  const covered = {
+    ...ownProfile,
+    pronouns: "ela/dela",
+    coverUrl: "/capa.png",
+    editable: { ...ownProfile.editable, coverAssetId: "asset-capa" },
+  };
+  const calls = await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /profile/details": ok(covered),
+    "PUT /profile/details/identity": ok({
+      ...covered,
+      coverUrl: null,
+      editable: ownProfile.editable,
+    }),
+  });
+
+  await page.goto("/perfil");
+  await expect(page.getByRole("button", { name: "Trocar capa" })).toBeVisible();
+  await page.getByRole("button", { name: "Tirar capa" }).click();
+
+  await expect(page.getByRole("button", { name: "Pôr capa" })).toBeVisible();
+  expect(calls.find((call) => call.path === "PUT /profile/details/identity")?.body).toEqual({
+    displayName: "Mestre",
+    pronouns: "ela/dela",
+    discord: "",
+    avatarAssetId: null,
+    coverAssetId: null,
+  });
 });

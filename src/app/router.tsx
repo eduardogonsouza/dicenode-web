@@ -23,6 +23,7 @@ import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
+const BLEED = { bleed: true };
 
 function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage" | "CreditsPage") {
   return {
@@ -135,9 +136,9 @@ export const router = createBrowserRouter([
               { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
               { path: "/catalogo/:kindPath/:slug", element: <CatalogPage />, handle: WIDE },
               { path: "/lixeira", element: <TrashPage /> },
-              { path: "/perfil", element: <ProfilePage /> },
+              { path: "/perfil", element: <ProfilePage />, handle: BLEED },
               { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },
-              { path: "/perfil/:userId", element: <ProfilePage /> },
+              { path: "/perfil/:userId", element: <ProfilePage />, handle: BLEED },
               { path: "/configuracoes", element: <SettingsPage /> },
               { path: "/configuracoes/:secao", element: <SettingsPage /> },
             ],

@@ -1,15 +1,19 @@
-import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
-import { changePassword } from "@/api/settings";
+import { ApiError } from "@/api/http";
+import { changePassword, completeLink, startLink, unlink } from "@/api/settings";
 import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/auth/components/FormMessage";
 import { NewPasswordFields } from "@/components/auth/components/NewPasswordFields";
 import { useIdentities } from "@/hooks/settings/queries";
+import { describeOAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
 import { useSession } from "@/utils/session/store";
-import type { PasswordChange } from "@/types/auth";
+import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
 import sheet from "@/styles/components.module.scss";
@@ -26,6 +30,15 @@ const PROVIDERS = [
   { provider: "google", label: "Google" },
   { provider: "discord", label: "Discord" },
 ] as const;
+
+const LINK_MESSAGES: Record<string, string> = {
+  identity_in_use:
+    "Essa conta já está ligada a outro usuário do DiceNode. Entre com ela e desvincule lá primeiro.",
+  last_sign_in_method:
+    "Defina uma senha antes de desvincular: este é o único jeito de entrar que sobrou.",
+  not_found: "Este provedor não está disponível agora.",
+  access_denied: "O vínculo foi cancelado no provedor.",
+};
 
 function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
@@ -82,22 +95,132 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   );
 }
 
-function useProviderStatus() {
-  const identities = useIdentities();
-  return (provider: string) => {
-    if (identities.isError) return "Não foi possível carregar";
-    if (!identities.data) return "Carregando…";
-    const linked = identities.data.find((identity) => identity.provider === provider);
-    return linked ? `Vinculado · ${linked.email}` : "Não vinculado";
+function useFinishLink() {
+  const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const started = useRef(false);
+  const provider = PROVIDERS.find(({ provider: key }) => key === params.get("vinculando"));
+  const state = params.get("state");
+  const code = params.get("code");
+
+  useEffect(() => {
+    if (!provider || !state || !code || started.current) return;
+    started.current = true;
+    completeLink(provider.provider, state, code).then(
+      () => {
+        void client.invalidateQueries({ queryKey: ["identities"] });
+        setParams({ vinculo: provider.provider }, { replace: true });
+      },
+      (error: unknown) => {
+        const failed = error instanceof ApiError ? error.code : "oauth_failed";
+        setParams({ erro: failed }, { replace: true });
+      },
+    );
+  }, [provider, state, code, client, setParams]);
+
+  return provider !== undefined;
+}
+
+function LinkResult() {
+  const finishing = useFinishLink();
+  const [params] = useSearchParams();
+  const linked = PROVIDERS.find(({ provider }) => provider === params.get("vinculo"));
+  const failed = params.get("erro");
+  const done = finishing ? "Concluindo o vínculo…" : linked && `${linked.label} vinculado.`;
+  if (done) {
+    return (
+      <p className={sheet.sheetMuted} role="status">
+        {done}
+      </p>
+    );
+  }
+  return (
+    failed && (
+      <p className={sheet.sheetError} role="alert">
+        {LINK_MESSAGES[failed] ?? describeOAuthError(failed)}
+      </p>
+    )
+  );
+}
+
+interface ProviderRowProps {
+  provider: OAuthProvider;
+  label: string;
+  email?: string;
+  unknown?: string;
+}
+
+function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const link = useMutation({ mutationFn: () => startLink(provider) });
+  const remove = useMutation({
+    mutationFn: () => unlink(provider),
+    onSuccess: () => {
+      setConfirming(false);
+      void client.invalidateQueries({ queryKey: ["identities"] });
+    },
+  });
+  const toggle = (open: boolean) => {
+    setConfirming(open);
+    if (!open) remove.reset();
   };
+  const action = unknown ? undefined : email ? (
+    <Button tone="outline" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
+      Desvincular
+    </Button>
+  ) : (
+    <Button
+      tone="outline"
+      aria-label={`Vincular ${label}`}
+      disabled={link.isPending}
+      onClick={() => link.mutate()}
+    >
+      Vincular
+    </Button>
+  );
+  return (
+    <>
+      <SettingRow
+        name={label}
+        value={
+          <>
+            {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
+            {link.isError && (
+              <span className={sheet.sheetError} role="alert">
+                {describeError(link.error, LINK_MESSAGES)}
+              </span>
+            )}
+          </>
+        }
+        action={action}
+      />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={toggle}
+        title={`Desvincular o ${label}?`}
+        description={`Você não vai mais entrar com o ${label} até vincular de novo.`}
+        confirmLabel="Desvincular"
+        pending={remove.isPending}
+        error={remove.isError ? describeError(remove.error, LINK_MESSAGES) : null}
+        onConfirm={() => remove.mutate()}
+      />
+    </>
+  );
 }
 
 export function AccountSection() {
   const profile = useSession()?.profile;
   const hasPassword = profile?.hasPassword ?? true;
-  const statusOf = useProviderStatus();
+  const identities = useIdentities();
+  const unknown = identities.isError
+    ? "Não foi possível carregar"
+    : identities.data
+      ? undefined
+      : "Carregando…";
   return (
     <>
+      <LinkResult />
       <ul className={styles.settingsRows}>
         <SettingRow
           name="E-mail"
@@ -119,7 +242,13 @@ export function AccountSection() {
       <h3 className={styles.settingsGroup}>Entrar com</h3>
       <ul className={styles.settingsRows}>
         {PROVIDERS.map(({ provider, label }) => (
-          <SettingRow key={provider} name={label} value={statusOf(provider)} />
+          <ProviderRow
+            key={provider}
+            provider={provider}
+            label={label}
+            unknown={unknown}
+            email={identities.data?.find((identity) => identity.provider === provider)?.email}
+          />
         ))}
       </ul>
     </>
