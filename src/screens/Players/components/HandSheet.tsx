@@ -109,7 +109,12 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         <legend className={styles.handSheetFacts}>
           Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b>
         </legend>
-        <VitalMeters data={data} max={sheet.max} onChange={sheet.setData} />
+        <VitalMeters
+          data={data}
+          max={sheet.max}
+          onChange={sheet.setData}
+          onVitals={sheet.changeVitals}
+        />
       </fieldset>
       <button type="button" className={styles.handSheetOpen} onClick={() => setFull(true)}>
         Ficha completa

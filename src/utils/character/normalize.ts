@@ -192,6 +192,7 @@ const characterData = z.object({
   rituals: list(ritualRef, MAX_CONTENT_REFS),
   defenses: withDefaults(z.object({ resistances: list(resistance, 30) })),
   tokenAssetId: optionalText,
+  tokenVariantAssetIds: z.array(z.uuid()).max(4).catch([]),
   inventory: withDefaults(
     z.object({
       credit: funds,

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState, type SetStateAction } from "react";
 import { normalizeCharacter } from "@/utils/character/normalize";
 import { ApiError } from "@/api/http";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
@@ -7,7 +7,16 @@ import type { CharacterData, CharacterRecord, SaveState } from "@/types/characte
 import type { OrdemCatalog } from "@/types/ordem";
 import { saveCharacterData, updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacter, useOrdemCatalog } from "@/hooks/characters/queries";
+import { useVitalsPatch } from "@/hooks/characters/useVitalsPatch";
 import { maxVitals } from "@/utils/characters/sheet";
+import {
+  isEmptyVitalsDiff,
+  vitalsChange,
+  withVitalsFrom,
+  type VitalsDiff,
+} from "@/utils/characters/vitalsDiff";
+
+const SHEET_REFETCH_MS = 4000;
 
 function saveFailureState(error: Error): SaveState {
   if (error instanceof ApiError && error.status === 409) {
@@ -21,27 +30,30 @@ function saveFailureState(error: Error): SaveState {
 
 export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog) {
   const client = useQueryClient();
-  const normalized = normalizeCharacter(record.data);
-  const [data, setData] = useState(normalized.data);
-  const [saved, setSaved] = useState(normalized.data);
-  const [state, setState] = useState<SaveState>(normalized.readOnly ? "readonly" : "saved");
+  const live = useMemo(() => normalizeCharacter(record.data), [record.data]);
+  const [local, setLocal] = useState(live.data);
+  const [saved, setSaved] = useState(live.data);
+  const [state, setState] = useState<SaveState>(live.readOnly ? "readonly" : "saved");
   const [header, setHeader] = useState({ name: record.name, player: record.playerName ?? "" });
   const [savedHeader, setSavedHeader] = useState(header);
   const revision = useRef(record.revision);
   const locked = state === "readonly" || state === "conflict";
+  const vitals = useVitalsPatch(record.id);
+  const data = useMemo(() => withVitalsFrom(local, live.data), [local, live.data]);
+  const max = maxVitals(data, catalog);
 
   const saveData = useMutation({
     scope: { id: `character:${record.id}` },
     mutationFn: (value: CharacterData) => saveCharacterData(record.id, revision.current, value),
     onSuccess: (next) => {
       revision.current = next.revision;
-      client.setQueryData(characterKeys.one(record.id), next);
+      vitals.receive(next);
       setState("saved");
     },
     onError: (error) => setState(saveFailureState(error)),
   });
 
-  useDebouncedSave(data, saved, (value: CharacterData) => {
+  useDebouncedSave(local, saved, (value: CharacterData) => {
     setSaved(value);
     if (locked) {
       return;
@@ -71,23 +83,42 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     }
   });
 
+  const changeVitals = (diff: VitalsDiff) => {
+    if (!locked) {
+      vitals.push(diff, max);
+    }
+  };
+
+  const setData = (action: SetStateAction<CharacterData>) => {
+    if (typeof action === "function") {
+      setLocal(action);
+      return;
+    }
+    const change = vitalsChange(data, action);
+    if (!locked && !isEmptyVitalsDiff(change)) {
+      vitals.push(change, maxVitals(action, catalog));
+    }
+    setLocal(action);
+  };
+
   return {
     record,
     catalog,
     data,
     setData,
+    changeVitals,
     header,
     setHeader,
     state,
     locked,
-    max: maxVitals(data, catalog),
+    max,
   };
 }
 
 export type CharacterSheetSession = ReturnType<typeof useCharacterSheet>;
 
 export function useSheetSource(characterId: string) {
-  const character = useCharacter(characterId);
+  const character = useCharacter(characterId, { refetchInterval: SHEET_REFETCH_MS });
   const { catalog, isPending: catalogPending } = useOrdemCatalog(
     character.data?.campaignId ?? null,
     character.isSuccess,

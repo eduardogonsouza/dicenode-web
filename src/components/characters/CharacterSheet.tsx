@@ -42,7 +42,8 @@ interface CharacterSheetProps {
 }
 
 export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
-  const { record, catalog, data, setData, header, setHeader, state, locked, max } = sheet;
+  const { record, catalog, data, setData, changeVitals, header, setHeader, state, locked, max } =
+    sheet;
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
@@ -144,8 +145,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         {shows("status") && (
           <div className={styles.charactersStatus}>
             <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-            <VitalsCard data={data} max={max} onChange={setData} />
-            <ConditionsCard data={data} catalog={catalog} max={max} onChange={setData} />
+            <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
+            <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
             <DefensesCard data={data} onChange={setData} />
           </div>
         )}

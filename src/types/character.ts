@@ -102,6 +102,7 @@ export interface CharacterData {
   vitals: CharacterVitals;
   vitalBonus: CharacterVitals;
   tokenAssetId: string | null;
+  tokenVariantAssetIds?: string[];
   tempVitals: CharacterVitals;
   resource: ResourceMode;
   powers: ContentRef[];

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import type { CharacterData, CharacterDraft, CharacterPatch } from "@/types/character";
 import { catalogListSchema, characterListSchema, characterSchema } from "@/utils/characters/schema";
+import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
 
 const nothing = z.unknown();
 
@@ -31,6 +32,10 @@ export function saveCharacterData(id: string, expectedRevision: number, data: Ch
     method: "PUT",
     body: { expectedRevision, data },
   });
+}
+
+export function patchVitals(id: string, diff: VitalsDiff) {
+  return apiFetch(`/characters/${id}/vitals`, characterSchema, { method: "PATCH", body: diff });
 }
 
 export function restoreCharacter(id: string) {
