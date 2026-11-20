@@ -21,6 +21,7 @@ interface BrowseCardProps {
   view: BrowseView;
   name: string;
   openLabel?: string;
+  actions?: ReactNode;
   facts: readonly BrowseFact[];
   gridFacts: readonly BrowseFact[];
   seal?: string;
@@ -74,17 +75,18 @@ function Stat({ stat }: { stat: BrowseStat }) {
   );
 }
 
-function ListBody({ name, openLabel, facts, stats = [], note, badge }: BrowseCardProps) {
+function ListBody({ name, openLabel, facts, stats = [], note, badge, actions }: BrowseCardProps) {
   return (
     <span className={styles.browseBody}>
       <span className={styles.browseTop}>
         <span className={styles.browseName}>{name}</span>
         {badge && <span className={styles.browseTag}>{badge}</span>}
-        {openLabel && (
-          <span className={styles.browseOpen} aria-hidden="true">
-            {openLabel}
-          </span>
-        )}
+        {actions ??
+          (openLabel && (
+            <span className={styles.browseOpen} aria-hidden="true">
+              {openLabel}
+            </span>
+          ))}
       </span>
       <span className={styles.browseFacts}>
         {facts.map((fact) => (
@@ -131,7 +133,14 @@ export function BrowseCard(props: BrowseCardProps) {
   const body = (
     <>
       <Photo name={name} imageUrl={imageUrl} />
-      {view === "list" ? <ListBody {...props} /> : <GridBody {...props} />}
+      {view === "list" ? (
+        <ListBody {...props} />
+      ) : (
+        <>
+          <GridBody {...props} />
+          {props.actions}
+        </>
+      )}
     </>
   );
   return to ? (

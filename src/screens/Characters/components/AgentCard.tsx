@@ -12,11 +12,15 @@ import { maxVitals, shownVitals, VITALS } from "@/utils/characters/sheet";
 import { formatRelative } from "@/utils/format";
 import type { BrowseView } from "@/types/browse";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
+import type { Campaign } from "@/types/campaigns";
+import { AgentCardActions } from "./AgentCardActions";
 
 interface AgentCardProps {
   record: CharacterRecord;
   view: BrowseView;
   campaignName: string | undefined;
+  campaigns: Campaign[];
+  myId: string;
 }
 
 function vitalStats(data: CharacterData, max: CharacterVitals | null): BrowseStat[] {
@@ -27,7 +31,7 @@ function vitalStats(data: CharacterData, max: CharacterVitals | null): BrowseSta
   }));
 }
 
-function AgentCard({ record, view, campaignName }: AgentCardProps) {
+function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardProps) {
   const { data } = normalizeCharacter(record.data);
   const urls = useAssetUrls([record.imageAssetId]);
   const { catalog } = useOrdemCatalog(record.campaignId);
@@ -41,12 +45,23 @@ function AgentCard({ record, view, campaignName }: AgentCardProps) {
     value: campaignName ?? "Sem campanha",
     dim: !campaignName,
   };
+  const masterCampaigns = campaigns.filter(
+    ({ id, role }) => role === "master" && (!record.campaignId || id === record.campaignId),
+  );
   return (
     <BrowseCard
-      to={`/fichas/${record.id}`}
       view={view}
       name={record.name}
-      openLabel="Abrir ficha"
+      actions={
+        <AgentCardActions
+          record={record}
+          campaigns={record.ownerId === myId ? masterCampaigns : []}
+          canArchive={
+            record.ownerId === myId || Boolean(record.campaignId && masterCampaigns.length)
+          }
+          view={view}
+        />
+      }
       imageUrl={record.imageAssetId ? urls.get(record.imageAssetId) : undefined}
       facts={[
         klass,
@@ -71,15 +86,23 @@ interface AgentCardsProps {
   records: CharacterRecord[];
   view: BrowseView;
   campaignNameOf: (record: CharacterRecord) => string | undefined;
+  campaigns: Campaign[];
+  myId: string;
 }
 
-export function AgentCards({ records, view, campaignNameOf }: AgentCardsProps) {
+export function AgentCards({ records, view, campaignNameOf, campaigns, myId }: AgentCardsProps) {
   return (
     <BrowseCards view={view}>
       {records.map((record) => (
         <li key={record.id}>
           <AssetScope campaignId={record.campaignId}>
-            <AgentCard record={record} view={view} campaignName={campaignNameOf(record)} />
+            <AgentCard
+              record={record}
+              view={view}
+              campaignName={campaignNameOf(record)}
+              campaigns={campaigns}
+              myId={myId}
+            />
           </AssetScope>
         </li>
       ))}

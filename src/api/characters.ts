@@ -27,6 +27,13 @@ export function updateCharacter(id: string, patch: CharacterPatch) {
   return apiFetch(`/characters/${id}`, characterSchema, { method: "PATCH", body: patch });
 }
 
+export function deliverCharacter(id: string, campaignId: string, playerId: string) {
+  return apiFetch(`/characters/${id}/deliver`, characterSchema, {
+    method: "POST",
+    body: { campaignId, playerId },
+  });
+}
+
 export function saveCharacterData(id: string, expectedRevision: number, data: CharacterData) {
   return apiFetch(`/characters/${id}/data`, characterSchema, {
     method: "PUT",
