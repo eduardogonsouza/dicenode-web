@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
-import { Perforation } from "@/components/Perforation";
-import { SignInForm } from "@/screens/Landing/components/SignInForm";
+import { Perforation } from "./Perforation";
+import { SignInForm } from "./SignInForm";
 import formStyles from "@/styles/auth.module.scss";
 import { hasPendingInvite } from "@/utils/auth/returnPath";
 import { env } from "@/utils/env";

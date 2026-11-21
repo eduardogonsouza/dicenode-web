@@ -106,3 +106,7 @@ export function groupEntries(
     .map((group) => ({ ...group, entries: group.entries.toSorted(compare) }))
     .filter((group) => group.entries.length > 0);
 }
+
+export function entryPath(key: string) {
+  return `/arquivo/${encodeURIComponent(key)}`;
+}

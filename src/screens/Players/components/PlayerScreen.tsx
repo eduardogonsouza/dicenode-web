@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
 import { PaperCard } from "@/components/PaperCard";
 import { parseScene } from "@/utils/tabletop/model/schema";
-import { SceneCanvas } from "@/components/tabletop/stage/SceneCanvas";
+import { SceneCanvas } from "@/components/SceneCanvas";
 import type { CharacterRecord } from "@/types/character";
 import type { LiveCamera, LiveInitiative, LiveStatus, LiveTarget, LiveView } from "@/types/live";
 import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
@@ -20,7 +20,7 @@ import { HandDrawer } from "./HandDrawer";
 import { keepOnMap, usePlayerGestures } from "./usePlayerGestures";
 import { useSyncExternalStore } from "react";
 import sheet from "@/styles/components.module.scss";
-import { ForgeCube } from "@/components/forge/ForgeCube";
+import { ForgeCube } from "./ForgeCube";
 import { useRefreshForge } from "@/hooks/forge/queries";
 
 interface PlayerScreenProps {

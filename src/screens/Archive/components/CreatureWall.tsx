@@ -1,10 +1,6 @@
+import { entryPath } from "@/utils/archive/entries";
 import type { CSSProperties } from "react";
-import {
-  BrowseCard,
-  BrowseCards,
-  BrowseDot,
-  type BrowseFact,
-} from "@/components/browse/BrowseCard";
+import { BrowseCard, BrowseCards, BrowseDot, type BrowseFact } from "@/components/BrowseCard";
 import { readNumber } from "@/utils/archive/entries";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, ArchiveGroup } from "@/types/archive";
@@ -18,10 +14,6 @@ interface CreatureWallProps {
   view: BrowseView;
   pathOf?: (key: string) => string;
   badgeOf?: (entry: ArchiveEntry) => string | undefined;
-}
-
-export function entryPath(key: string) {
-  return `/arquivo/${encodeURIComponent(key)}`;
 }
 
 const shown = (value: number | null) => (value === null ? "—" : String(value));

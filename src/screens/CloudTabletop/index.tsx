@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
-import { AuthSheet } from "@/components/auth/components/AuthSheet";
+import { AuthSheet } from "@/components/AuthSheet";
 import forms from "@/styles/auth.module.scss";
 import { useCampaigns, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { tokenAssetOf } from "@/utils/characters/schema";
 import { useTabletopSession } from "@/utils/tabletop/editor/session";
-import { TabletopEditor } from "@/components/tabletop/editor/TabletopEditor";
+import { TabletopEditor } from "@/components/TabletopEditor";
 import { ApiError } from "@/api/http";
 import { useLeaveWarning } from "@/hooks/browser";
 import { describeError } from "@/api/describeError";
@@ -29,7 +29,7 @@ import { textButtonClass } from "@/components/TextButton";
 import { IconCloudDownload, IconCloudUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
-import { FormMessage } from "@/components/auth/components/FormMessage";
+import { FormMessage } from "@/components/FormMessage";
 import styles from "@/styles/pages.module.scss";
 
 interface ConflictBannerProps {

@@ -1,4 +1,4 @@
-import { AboutMeCard, HowIPlayCard, LimitsCard } from "@/components/profile/AboutCards";
+import { AboutMeCard, HowIPlayCard, LimitsCard } from "./AboutCards";
 import type { UserProfile } from "@/types/profile";
 
 export function AboutTab({ profile }: { profile: UserProfile }) {

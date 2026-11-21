@@ -1,12 +1,12 @@
 import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
-import { useCampaignRoute } from "@/screens/Campaign";
+import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { useInvites, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import type { CampaignMember } from "@/types/campaigns";
 import { InviteCard, PendingInvites } from "./components/Invites";
-import { MemberCard } from "@/components/campaigns/MemberCard";
+import { MemberCard } from "@/components/MemberCard";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { MembersGuide } from "./components/MembersGuide";
 import sheet from "@/styles/components.module.scss";

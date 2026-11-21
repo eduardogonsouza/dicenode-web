@@ -5,9 +5,9 @@ import { TextField } from "@/components/TextField";
 import { signIn } from "@/api/auth";
 import { describeAuthError, isUnconfirmedEmail } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
-import { FormMessage } from "@/components/auth/components/FormMessage";
-import { OAuthButtons } from "@/components/auth/components/OAuthButtons";
-import { ResendVerification } from "@/components/auth/components/ResendVerification";
+import { FormMessage } from "@/components/FormMessage";
+import { OAuthButtons } from "@/components/OAuthButtons";
+import { ResendVerification } from "@/components/ResendVerification";
 import styles from "@/styles/auth.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 

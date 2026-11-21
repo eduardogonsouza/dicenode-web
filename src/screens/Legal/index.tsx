@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
-import { AuthSheet } from "@/components/auth/components/AuthSheet";
+import { AuthSheet } from "@/components/AuthSheet";
 import {
   BUY_ORDEM_URL,
   CONTACT_EMAIL,
@@ -11,7 +11,7 @@ import {
   ORDEM_LICENSE_URL,
   ORDEM_RIGHTS,
 } from "@/utils/legal/links";
-import { SiteFooter } from "@/components/legal/SiteFooter";
+import { SiteFooter } from "@/components/SiteFooter";
 import styles from "@/styles/legal.module.scss";
 
 const LICENSES = {

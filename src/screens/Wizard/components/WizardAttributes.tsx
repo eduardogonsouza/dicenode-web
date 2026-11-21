@@ -2,7 +2,7 @@ import { useState } from "react";
 import { setAttribute } from "@/utils/characters/draft";
 import { attributePointsLeft, canSetAttribute } from "@/utils/ordem/rules";
 import type { AttributeKey } from "@/types/ordem";
-import { AttributeStar } from "@/components/characters/AttributeStar";
+import { AttributeStar } from "./AttributeStar";
 import type { StepProps } from "@/screens/Wizard";
 import styles from "@/styles/characters.module.scss";
 

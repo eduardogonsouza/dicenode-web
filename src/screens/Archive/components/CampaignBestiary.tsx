@@ -9,11 +9,12 @@ import { Notice } from "@/components/Notice";
 import { SearchPick } from "@/components/SearchPick";
 import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
-import { CreaturePage } from "@/screens/Archive/components/CreaturePage";
-import { CreatureWall, entryPath } from "@/screens/Archive/components/CreatureWall";
+import { CreaturePage } from "./CreaturePage";
+import { CreatureWall } from "./CreatureWall";
+import { entryPath } from "@/utils/archive/entries";
 import { buildEntries } from "@/utils/archive/entries";
-import { ObjectPage, ObjectWall, objectPath } from "@/screens/Archive/components/ObjectsView";
-import { Portrait } from "@/components/archive/Portrait";
+import { ObjectPage, ObjectWall, objectPath } from "./ObjectsView";
+import { Portrait } from "./Portrait";
 import {
   archiveKeys,
   useAssetUrls,

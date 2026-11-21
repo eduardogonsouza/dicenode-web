@@ -1,7 +1,7 @@
 import { IconEye } from "@tabler/icons-react";
 import { useState } from "react";
 import { Choice } from "@/components/PaperControls";
-import { ProfileCardView } from "@/components/profile/ProfileCard";
+import { ProfileCardView } from "./ProfileCard";
 import type { UserProfile } from "@/types/profile";
 import { visibleTo } from "@/utils/profile/display";
 import styles from "@/styles/profile.module.scss";

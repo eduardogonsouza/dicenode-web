@@ -5,7 +5,7 @@ import { deleteCreature, deleteTokenItem } from "@/api/archive";
 import { createCampaignEntry } from "@/api/campaignBestiary";
 import { archiveKeys } from "@/hooks/archive/queries";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
-import { entryPath } from "@/screens/Archive/components/CreatureWall";
+import { entryPath } from "@/utils/archive/entries";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { accountTokenItem } from "@/utils/cloud/accountLibrary";
 import { nextCreatureName } from "@/utils/tabletop/model/creatureNames";

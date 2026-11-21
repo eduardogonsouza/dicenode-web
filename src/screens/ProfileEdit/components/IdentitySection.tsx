@@ -1,4 +1,4 @@
-import { ImageField } from "@/components/characters/ImageField";
+import { ImageField } from "@/components/ImageField";
 import { TextField } from "@/components/TextField";
 import { OBJECT_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import type { SectionProps } from "@/utils/profile/sections";
