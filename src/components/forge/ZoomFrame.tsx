@@ -14,7 +14,6 @@ const DOUBLE_TAP_MS = 300;
 const STEP = 1.25;
 
 interface ZoomFrameProps {
-  /** "page" zooms the content's width (images, PDF); "text" zooms the type size. */
   mode: "page" | "text";
   min?: number;
   max?: number;
@@ -23,10 +22,8 @@ interface ZoomFrameProps {
 }
 
 interface Anchor {
-  /** The content point under the fingers, in units of zoom 1. */
   contentX: number;
   contentY: number;
-  /** Where that point sits inside the frame, in pixels. */
   frameX: number;
   frameY: number;
 }
@@ -35,11 +32,6 @@ function percent(zoom: number) {
   return `${Math.round(zoom * 100)}%`;
 }
 
-/**
- * A scrolling frame for reading a document closely: pinch with two fingers
- * (or Ctrl + wheel), double-tap to zoom in on a spot and back, or use the
- * buttons. Once zoomed, one finger scrolls around the page.
- */
 export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrameProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -50,7 +42,6 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
     zoomRef.current = zoom;
   }, [zoom]);
 
-  // Keep the point under the fingers in place after the content grows or shrinks.
   useLayoutEffect(() => {
     const node = frame.current;
     const at = anchor.current;

@@ -31,8 +31,6 @@ import {
 import { upMessageSchema } from "@/utils/live/protocol";
 
 const settingsSchema = z.object({ followMaster: z.boolean(), ownTokensMovable: z.boolean() });
-// Giving a token to a player is the permission to play it: moving, life and
-// size start allowed, and the master can still lock it all from the console.
 const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: true };
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
@@ -60,8 +58,6 @@ interface BroadcasterOptions {
 }
 
 function settingsKey(scope: string) {
-  // v2: the old key stored "players may not move" as the default, which left
-  // every table locked for players until the master found the switch.
   return `dicenode-live-v2:${scope}`;
 }
 
@@ -161,8 +157,6 @@ export function useLiveBroadcaster({
     const now = Date.now();
     if (message.type === "move-request") {
       onMoveRequest(message, from, settings.ownTokensMovable);
-      // Let the other screens watch a player's drag instead of seeing the
-      // token jump when it lands; the drop itself arrives as a snapshot.
       if (
         !message.final &&
         liveMoveTarget(documentRef.current, message, from, settings.ownTokensMovable)
@@ -198,8 +192,6 @@ export function useLiveBroadcaster({
       return;
     }
     if (message.type === "pointer") {
-      // Five players moving fingers send up to 300 pointers a second; apply them
-      // once per frame so the master's table re-renders at most once a frame.
       pendingPointers.current.set(
         message.clientId,
         message.point ? { clientId: message.clientId, name: message.name, ...message.point } : null,
@@ -337,10 +329,6 @@ export function useLiveBroadcaster({
       const key = `${ref.kind}:${ref.id}`;
       clearTimeout(settleTimers.current.get(key));
       if (point === null) {
-        // The drag ended (dropped or cancelled). The board clears its preview before
-        // the move is written, so the document still holds the old position here:
-        // sending it would snap the token back on every phone. Wait for the
-        // document, then send where the entity really is.
         pendingMoves.current.delete(key);
         settleTimers.current.set(
           key,

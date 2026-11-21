@@ -2,23 +2,16 @@ import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useEffect, useRef, type ReactNode, type PointerEvent as ReactPointerEvent } from "react";
 import styles from "@/styles/live.module.scss";
 
-/** How far (in pixels) the bar has to be pulled before it opens or closes. */
 const PULL = 28;
 
 interface HandDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** What the closed bar says: whose turn it is, or that combat has not started. */
   situation: string;
   detail?: ReactNode;
   children: ReactNode;
 }
 
-/**
- * The hand sheet lives in a drawer at the bottom of the players screen. Closed,
- * it is a bar with the situation; tap it or pull it up to open the sheet over
- * the map, and pull it down, tap outside or press Escape to close it.
- */
 export function HandDrawer({ open, onOpenChange, situation, detail, children }: HandDrawerProps) {
   const pull = useRef<{ y: number; moved: boolean } | null>(null);
 
@@ -47,7 +40,6 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
     }
   };
   const end = () => {
-    // A pull already opened or closed the drawer; let the click that follows pass.
     if (pull.current?.moved) {
       setTimeout(() => (pull.current = null));
       return;

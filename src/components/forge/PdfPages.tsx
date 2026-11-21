@@ -6,11 +6,9 @@ import styles from "@/styles/forge.module.scss";
 interface PdfPagesProps {
   url: string;
   title: string;
-  /** How closely the reader is looking; pages are drawn sharper when zoomed in. */
   zoom?: number;
 }
 
-/** Widest canvas a page is drawn on, to keep memory in check on phones. */
 const MAX_CANVAS_WIDTH = 4096;
 
 type Loaded = { pdf: PDFDocumentProxy; ratio: number } | "failed" | null;
@@ -141,7 +139,6 @@ export function PdfCover({ url }: { url: string }) {
 }
 
 export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
-  // Redraw only when the zoom crosses a step, not on every frame of a pinch.
   const sharpness = Math.ceil(zoom * 2) / 2;
   const loaded = usePdf(url);
 

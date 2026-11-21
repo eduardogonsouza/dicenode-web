@@ -17,9 +17,7 @@ const STEPS = [-5, -1, 1, 5] as const;
 interface TokenCardProps {
   token: TokenEntity;
   cellSize: number;
-  /** This player controls the token (the master chose them in "Controlado por"). */
   controlled: boolean;
-  /** The master lets players play their tokens right now. */
   allowed: boolean;
   characters: CharacterRecord[] | undefined;
   onChange: (change: TokenChange) => void;

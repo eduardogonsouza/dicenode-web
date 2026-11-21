@@ -37,7 +37,6 @@ function useTemplateBrowse(query: string) {
   return { filters, shown: sortTemplates(filters.visible, filters.order) };
 }
 
-/** The template library the master will pick from to write a new forge document. */
 export function ForgeTemplatesPage() {
   const { campaign, fallback } = useCampaignRoute();
   const [query, setQuery] = useState("");

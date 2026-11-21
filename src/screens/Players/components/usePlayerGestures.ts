@@ -4,9 +4,7 @@ import type { Point, TokenEntity } from "@/types/tabletop";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 
-/** A finger has to travel this far (in screen pixels) before a tap becomes a drag. */
 const TAP_SLOP = 8;
-/** Minimum radius of a token's touch target, in screen pixels. */
 const TOUCH_RADIUS = 26;
 const MIN_CAMERA_WIDTH = 160;
 const MAX_CAMERA_WIDTH = WORLD_WIDTH * 1.4;
@@ -67,11 +65,6 @@ export function keepOnMap(camera: LiveCamera): LiveCamera {
   };
 }
 
-/**
- * Touch-first gestures for the players screen: tap a token to open it, drag
- * one of your own tokens to move it, drag the empty map to look around and
- * pinch to zoom. A mouse gets the same, plus the pointer the master sees.
- */
 export function usePlayerGestures({
   svgRef,
   tokens,

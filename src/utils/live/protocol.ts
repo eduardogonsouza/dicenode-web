@@ -49,7 +49,6 @@ export const moveMessageSchema = z.object({
   id: z.string(),
   x: finite,
   y: finite,
-  /** The snapshot this move was drawn over; older moves never undo a newer snapshot. */
   revision: z.number().optional(),
 });
 
@@ -98,7 +97,6 @@ export const moveRequestMessageSchema = z.object({
 
 export const TOKEN_POOLS = ["hp", "pe", "san", "pd"] as const;
 
-/** A player asks the master to change a token it controls; the master checks and applies it. */
 export const tokenPatchMessageSchema = z.object({
   type: z.literal("token-patch"),
   sceneId: z.string(),

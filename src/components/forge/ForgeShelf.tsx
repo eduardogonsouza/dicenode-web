@@ -14,7 +14,6 @@ interface ForgeShelfProps {
   onClose: () => void;
 }
 
-/** Full-screen reading room: the forge's documents, then the one being read. */
 export function ForgeShelf({
   documents,
   loading,

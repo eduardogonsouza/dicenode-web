@@ -307,9 +307,6 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     () => (view ? moveToken(view.scene, activeHeld) : null),
     [view, activeHeld],
   );
-  // While a finger drags a token the view holds still: the upright phone frames
-  // the player's own token, and following it mid-drag would pull the map
-  // under the finger.
   const [dragCamera, setDragCamera] = useState<LiveCamera | null>(null);
   const camera =
     ownCamera ?? dragCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
@@ -332,8 +329,6 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   });
   const selected = scene?.tokens.find((token) => token.id === selectedId) ?? null;
 
-  // On a phone held upright the token card covers the lower part of the map,
-  // so an opened token that would sit under it slides up into view.
   function openToken(tokenId: string | null) {
     setSelectedId(tokenId);
     const token = scene?.tokens.find((entry) => entry.id === tokenId);

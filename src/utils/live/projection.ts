@@ -165,11 +165,6 @@ export function acceptMoveRequest(
   ]);
 }
 
-/**
- * What a player may change on a token it controls: the token's own pools (not
- * when they come from a linked sheet or are hidden from players) and its size
- * (not when the master locked it). Anything else is ignored.
- */
 export function playerTokenPatch(
   document: TabletopDocument,
   request: TokenPatchMessage,

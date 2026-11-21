@@ -82,7 +82,6 @@ export function InviteCard({
   pendingIds,
 }: {
   campaignId: string;
-  /** Invites still waiting for an answer; a link shown here must be one of them. */
   pendingIds: ReadonlySet<string>;
 }) {
   const [way, setWay] = useState<Way>("any");

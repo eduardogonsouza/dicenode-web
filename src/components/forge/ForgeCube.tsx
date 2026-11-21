@@ -14,7 +14,6 @@ function seenKey(tabletopId: string) {
   return `dicenode-forja-visto:${tabletopId}`;
 }
 
-/** The player's cube: one tap opens every document of the table's forge. */
 export function ForgeCube({ tabletopId }: { tabletopId: string }) {
   const forge = useForge(forgePath({ tabletopId }), { poll: true });
   const [open, setOpen] = useState(false);
@@ -25,7 +24,6 @@ export function ForgeCube({ tabletopId }: { tabletopId: string }) {
 
   const show = () => {
     setOpenedSeenAt(seenAt);
-    // Remember the newest document by the server's clock, not this phone's.
     const newest = documents.reduce<string | null>(
       (latest, document) =>
         latest === null || Date.parse(document.createdAt) > Date.parse(latest)

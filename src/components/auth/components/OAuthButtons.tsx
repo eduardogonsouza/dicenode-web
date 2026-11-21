@@ -4,9 +4,6 @@ import type { OAuthProvider } from "@/types/auth";
 import { ProviderMark } from "./ProviderMark";
 import styles from "@/styles/auth.module.scss";
 
-// Text approved by each brand: Google lists "Continuar com o Google" among its
-// localized button texts, and the Discord button mirrors it so both carry the
-// same weight on the page.
 const PROVIDERS: readonly { id: OAuthProvider; text: string; className: string }[] = [
   { id: "google", text: "Continuar com o Google", className: styles.oauthGoogle ?? "" },
   { id: "discord", text: "Continuar com o Discord", className: styles.oauthDiscord ?? "" },

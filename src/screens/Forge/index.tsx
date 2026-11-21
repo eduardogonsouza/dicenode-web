@@ -7,7 +7,6 @@ import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
 import styles from "@/styles/forge.module.scss";
 
-/** The campaign's forge, where the master prepares the papers players read at the table. */
 export function ForgePage() {
   const { campaign, fallback } = useCampaignRoute();
   if (!campaign) return fallback;
@@ -15,7 +14,7 @@ export function ForgePage() {
 
   return (
     <>
-      <PageHeader title="Forja" actions={<ForgeCreateButton campaignId={campaign.id} />}>
+      <PageHeader title="Forja">
         <ForgeTabs campaignId={campaign.id} current="documentos" />
       </PageHeader>
       <div className={styles.forgePage}>
