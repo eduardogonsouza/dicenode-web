@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describeError } from "@/api/describeError";
-import { looksSupported } from "@/utils/forge/files";
+import { compactForgeImage, looksSupported } from "@/utils/forge/files";
 import { useForgeActions } from "./queries";
 
 export const UNSUPPORTED_FILE = "Esse formato não entra na forja. Use PDF, imagem, .txt ou .md.";
@@ -17,10 +17,12 @@ export function useForgeUpload(path: string, onChanged?: () => void) {
   const [refused, setRefused] = useState<string[]>([]);
 
   const uploadOne = (file: File) =>
-    upload.mutateAsync({ file }).then(
-      () => true,
-      () => false,
-    );
+    compactForgeImage(file)
+      .then((compact) => upload.mutateAsync({ file: compact }))
+      .then(
+        () => true,
+        () => false,
+      );
 
   const send = async (files: readonly File[]) => {
     const rejected = files.filter((file) => !looksSupported(file));
