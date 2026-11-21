@@ -18,6 +18,7 @@ import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
 import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/settings.module.scss";
+import { ProviderMark } from "@/components/auth/components/ProviderMark";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",
@@ -183,6 +184,7 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     <>
       <SettingRow
         name={label}
+        icon={<ProviderMark provider={provider} className={styles.settingsProviderLogo} />}
         value={
           <>
             {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}

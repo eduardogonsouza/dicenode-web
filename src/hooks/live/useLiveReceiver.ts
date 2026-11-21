@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { parseScene } from "@/utils/tabletop/model/schema";
-import type { LiveStatus, LiveTarget, LiveView, MoveMessage, SnapshotMessage } from "@/types/live";
+import type {
+  LiveStatus,
+  LiveTarget,
+  LiveView,
+  MoveMessage,
+  SnapshotMessage,
+  TokenPatchMessage,
+} from "@/types/live";
 import type { Point } from "@/types/tabletop";
 import { signTabletopAssets } from "@/api/live";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
@@ -75,7 +82,15 @@ function withMove(view: LiveView, move: MoveMessage): LiveView {
   };
 }
 
-export function useLiveReceiver(target: LiveTarget, identity: Identity) {
+interface ReceiverOptions {
+  onForge?: () => void;
+}
+
+export function useLiveReceiver(
+  target: LiveTarget,
+  identity: Identity,
+  { onForge }: ReceiverOptions = {},
+) {
   const [view, setView] = useState<LiveView | null>(null);
   const [status, setStatus] = useState<LiveStatus>("local");
   const channelRef = useRef<LiveChannel | null>(null);
@@ -118,6 +133,17 @@ export function useLiveReceiver(target: LiveTarget, identity: Identity) {
     const message = parsed.data;
     if (message.type === "snapshot") {
       void apply(message);
+      return;
+    }
+    if (message.type === "forge") {
+      onForge?.();
+      return;
+    }
+    if (
+      message.type === "move" &&
+      message.revision !== undefined &&
+      message.revision < latest.current
+    ) {
       return;
     }
     setView((current) => {
@@ -195,5 +221,14 @@ export function useLiveReceiver(target: LiveTarget, identity: Identity) {
     [sendUp],
   );
 
-  return { view, status, point, requestMove };
+  const patchToken = useCallback(
+    (
+      sceneId: string,
+      tokenId: string,
+      change: Omit<TokenPatchMessage, "type" | "sceneId" | "tokenId">,
+    ) => sendUp({ type: "token-patch", sceneId, tokenId, ...change }),
+    [sendUp],
+  );
+
+  return { view, status, point, requestMove, patchToken };
 }

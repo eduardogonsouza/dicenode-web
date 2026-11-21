@@ -53,7 +53,7 @@ export interface ToolSettings {
 }
 
 export type DockPanelId =
-  "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor";
+  "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor" | "forge";
 
 export interface AccountLibraryEntry {
   id: string;

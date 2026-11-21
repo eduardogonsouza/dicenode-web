@@ -13,16 +13,28 @@ interface OptionsMenuProps {
   label: string;
   options: readonly MenuOption[];
   tone?: "plain" | "outline";
+  triggerClassName?: string;
 }
 
-export function OptionsMenu({ label, options, tone = "plain" }: OptionsMenuProps) {
+export function OptionsMenu({
+  label,
+  options,
+  tone = "plain",
+  triggerClassName,
+}: OptionsMenuProps) {
   if (options.length === 0) return null;
   return (
     <Menu.Root>
-      <Menu.Trigger className={buttonClass(tone)}>
-        <IconDots aria-hidden="true" />
-        {label}
-      </Menu.Trigger>
+      {triggerClassName ? (
+        <Menu.Trigger className={triggerClassName} aria-label={label}>
+          <IconDots aria-hidden="true" />
+        </Menu.Trigger>
+      ) : (
+        <Menu.Trigger className={buttonClass(tone)}>
+          <IconDots aria-hidden="true" />
+          {label}
+        </Menu.Trigger>
+      )}
       <Menu.Portal>
         <Menu.Positioner
           side="bottom"

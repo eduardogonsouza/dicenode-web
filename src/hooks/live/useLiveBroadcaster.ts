@@ -13,11 +13,13 @@ import type {
   LiveStatus,
   LiveTarget,
   MoveRequestMessage,
+  TokenPatchMessage,
 } from "@/types/live";
 import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
 import { z } from "zod";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
+  liveMoveTarget,
   liveInitiative,
   liveObjectImages,
   liveScene,
@@ -29,8 +31,11 @@ import {
 import { upMessageSchema } from "@/utils/live/protocol";
 
 const settingsSchema = z.object({ followMaster: z.boolean(), ownTokensMovable: z.boolean() });
-const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: false };
+// Giving a token to a player is the permission to play it: moving, life and
+// size start allowed, and the master can still lock it all from the console.
+const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: true };
 const PRUNE_MS = 5_000;
+const SETTLE_MS = 80;
 
 const keyByImage = new Map<string, string>();
 
@@ -51,10 +56,13 @@ interface BroadcasterOptions {
   assetVersion?: number;
   onMissingAssets?: () => void;
   onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
+  onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
 }
 
 function settingsKey(scope: string) {
-  return `dicenode-live:${scope}`;
+  // v2: the old key stored "players may not move" as the default, which left
+  // every table locked for players until the master found the switch.
+  return `dicenode-live-v2:${scope}`;
 }
 
 function useLiveSettings(scope: string) {
@@ -82,6 +90,7 @@ export function useLiveBroadcaster({
   assetVersion = 0,
   onMissingAssets,
   onMoveRequest,
+  onTokenPatch,
 }: BroadcasterOptions) {
   const [settings, updateSettings] = useLiveSettings(target.scope);
   const [status, setStatus] = useState<LiveStatus>("local");
@@ -94,12 +103,54 @@ export function useLiveBroadcaster({
   const sentImages = useRef(new Set<string>());
   const build = useRef(0);
   const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point }>());
+  const settleTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const frame = useRef<number | null>(null);
+  const pendingPointers = useRef(new Map<string, LivePointer | null>());
+  const pointerFrame = useRef<number | null>(null);
+
+  const flushPointers = useCallback(() => {
+    pointerFrame.current = null;
+    const pending = pendingPointers.current;
+    if (pending.size === 0) {
+      return;
+    }
+    pendingPointers.current = new Map();
+    setPointers((current) => {
+      const next = new Map(current);
+      for (const [clientId, pointer] of pending) {
+        if (pointer) {
+          next.set(clientId, pointer);
+        } else {
+          next.delete(clientId);
+        }
+      }
+      return next;
+    });
+  }, []);
 
   const scene = playerScene(document);
   const camera: LiveCamera | null = settings.followMaster
     ? visibleWorld(viewRectOf(viewport))
     : null;
+
+  const relayMove = useCallback((ref: EntityRef, point: Point) => {
+    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point });
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null;
+      const sceneNow = playerScene(documentRef.current);
+      for (const move of pendingMoves.current.values()) {
+        channelRef.current?.send({
+          type: "move",
+          sceneId: sceneNow.id,
+          kind: move.ref.kind,
+          id: move.ref.id,
+          ...move.point,
+          revision: revision.current,
+        });
+      }
+      pendingMoves.current.clear();
+    });
+  }, []);
 
   const receive = useEffectEvent((data: unknown, from: string | null) => {
     const parsed = upMessageSchema.safeParse(data);
@@ -110,6 +161,18 @@ export function useLiveBroadcaster({
     const now = Date.now();
     if (message.type === "move-request") {
       onMoveRequest(message, from, settings.ownTokensMovable);
+      // Let the other screens watch a player's drag instead of seeing the
+      // token jump when it lands; the drop itself arrives as a snapshot.
+      if (
+        !message.final &&
+        liveMoveTarget(documentRef.current, message, from, settings.ownTokensMovable)
+      ) {
+        relayMove({ kind: "token", id: message.tokenId }, { x: message.x, y: message.y });
+      }
+      return;
+    }
+    if (message.type === "token-patch") {
+      onTokenPatch?.(message, from, settings.ownTokensMovable);
       return;
     }
     setPlayers((current) => {
@@ -126,6 +189,7 @@ export function useLiveBroadcaster({
           ];
     });
     if (message.type === "presence" && message.leaving) {
+      pendingPointers.current.delete(message.clientId);
       setPointers((current) => {
         const next = new Map(current);
         next.delete(message.clientId);
@@ -134,19 +198,13 @@ export function useLiveBroadcaster({
       return;
     }
     if (message.type === "pointer") {
-      setPointers((current) => {
-        const next = new Map(current);
-        if (message.point) {
-          next.set(message.clientId, {
-            clientId: message.clientId,
-            name: message.name,
-            ...message.point,
-          });
-        } else {
-          next.delete(message.clientId);
-        }
-        return next;
-      });
+      // Five players moving fingers send up to 300 pointers a second; apply them
+      // once per frame so the master's table re-renders at most once a frame.
+      pendingPointers.current.set(
+        message.clientId,
+        message.point ? { clientId: message.clientId, name: message.name, ...message.point } : null,
+      );
+      pointerFrame.current ??= requestAnimationFrame(flushPointers);
       return;
     }
     if (message.type === "hello") {
@@ -269,37 +327,61 @@ export function useLiveBroadcaster({
     documentRef.current = document;
   }, [document]);
 
-  const preview = useCallback((sceneId: string, ref: EntityRef, point: Point | null) => {
-    const live = playerScene(documentRef.current);
-    const entity = findEntity(live, ref);
-    if (sceneId !== live.id || !entity?.visible) {
-      return;
-    }
-    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point: point ?? entity });
-    frame.current ??= requestAnimationFrame(() => {
-      frame.current = null;
-      const sceneNow = playerScene(documentRef.current);
-      for (const move of pendingMoves.current.values()) {
-        channelRef.current?.send({
-          type: "move",
-          sceneId: sceneNow.id,
-          kind: move.ref.kind,
-          id: move.ref.id,
-          ...move.point,
-        });
+  const preview = useCallback(
+    (sceneId: string, ref: EntityRef, point: Point | null) => {
+      const live = playerScene(documentRef.current);
+      const entity = findEntity(live, ref);
+      if (sceneId !== live.id || !entity?.visible) {
+        return;
       }
-      pendingMoves.current.clear();
-    });
-  }, []);
+      const key = `${ref.kind}:${ref.id}`;
+      clearTimeout(settleTimers.current.get(key));
+      if (point === null) {
+        // The drag ended (dropped or cancelled). The board clears its preview before
+        // the move is written, so the document still holds the old position here:
+        // sending it would snap the token back on every phone. Wait for the
+        // document, then send where the entity really is.
+        pendingMoves.current.delete(key);
+        settleTimers.current.set(
+          key,
+          setTimeout(() => {
+            settleTimers.current.delete(key);
+            const sceneNow = playerScene(documentRef.current);
+            const settled = findEntity(sceneNow, ref);
+            if (settled?.visible) {
+              channelRef.current?.send({
+                type: "move",
+                sceneId: sceneNow.id,
+                kind: ref.kind,
+                id: ref.id,
+                x: settled.x,
+                y: settled.y,
+                revision: revision.current,
+              });
+            }
+          }, SETTLE_MS),
+        );
+        return;
+      }
+      relayMove(ref, point);
+    },
+    [relayMove],
+  );
 
   useEffect(
     () => () => {
       if (frame.current !== null) {
         cancelAnimationFrame(frame.current);
       }
+      if (pointerFrame.current !== null) {
+        cancelAnimationFrame(pointerFrame.current);
+      }
+      settleTimers.current.forEach((timer) => clearTimeout(timer));
     },
     [],
   );
 
-  return { status, players, pointers, settings, updateSettings, preview };
+  const announceForge = useCallback(() => channelRef.current?.send({ type: "forge" }), []);
+
+  return { status, players, pointers, settings, updateSettings, preview, announceForge };
 }

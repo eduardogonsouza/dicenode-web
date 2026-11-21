@@ -1,5 +1,6 @@
 import {
   IconArchive,
+  IconCube,
   IconBooks,
   IconFlask,
   IconId,
@@ -72,6 +73,13 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       color: "lilac",
     },
     {
+      key: "forja",
+      to: `/campanhas/${campaign.id}/forja`,
+      label: "Forja",
+      icon: IconCube,
+      color: "blue",
+    },
+    {
       key: "membros",
       to: `/campanhas/${campaign.id}/membros`,
       label: "Membros",
@@ -79,7 +87,8 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       color: "sand",
     },
   ];
-  return campaign.role === "master" ? notes : notes.filter(({ key }) => key !== "bestiario");
+  const masterOnly = new Set(["bestiario", "forja"]);
+  return campaign.role === "master" ? notes : notes.filter(({ key }) => !masterOnly.has(key));
 }
 
 export function generalNotes(campaign: Campaign | null): NavNote[] {

@@ -49,6 +49,8 @@ export const moveMessageSchema = z.object({
   id: z.string(),
   x: finite,
   y: finite,
+  /** The snapshot this move was drawn over; older moves never undo a newer snapshot. */
+  revision: z.number().optional(),
 });
 
 const cameraMessageSchema = z.object({
@@ -56,10 +58,13 @@ const cameraMessageSchema = z.object({
   camera: cameraSchema.nullable(),
 });
 
+const forgeMessageSchema = z.object({ type: z.literal("forge") });
+
 export const downMessageSchema = z.discriminatedUnion("type", [
   snapshotMessageSchema,
   moveMessageSchema,
   cameraMessageSchema,
+  forgeMessageSchema,
 ]);
 
 const helloMessageSchema = z.object({
@@ -91,11 +96,24 @@ export const moveRequestMessageSchema = z.object({
   final: z.boolean(),
 });
 
+export const TOKEN_POOLS = ["hp", "pe", "san", "pd"] as const;
+
+/** A player asks the master to change a token it controls; the master checks and applies it. */
+export const tokenPatchMessageSchema = z.object({
+  type: z.literal("token-patch"),
+  sceneId: z.string(),
+  tokenId: z.string(),
+  pool: z.enum(TOKEN_POOLS).optional(),
+  delta: z.number().int().min(-999).max(999).optional(),
+  sizeDelta: finite.min(-600).max(600).optional(),
+});
+
 export const upMessageSchema = z.discriminatedUnion("type", [
   helloMessageSchema,
   presenceMessageSchema,
   pointerMessageSchema,
   moveRequestMessageSchema,
+  tokenPatchMessageSchema,
 ]);
 
 export const stampedSchema = z.object({ from: z.string(), message: z.unknown() });

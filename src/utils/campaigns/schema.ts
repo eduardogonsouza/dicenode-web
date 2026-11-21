@@ -51,7 +51,10 @@ const inviteSchema = z.object({
 
 export const inviteListSchema = z.object({ invites: z.array(inviteSchema) });
 
-export const createdInviteSchema = inviteSchema.extend({ token: z.string() });
+export const createdInviteSchema = inviteSchema.extend({
+  token: z.string(),
+  emailed: z.boolean().optional().catch(false),
+});
 
 export const invitePreviewSchema = z.object({
   status: inviteStatusSchema,

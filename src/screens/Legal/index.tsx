@@ -71,6 +71,12 @@ const CREDITS = [
         note: "Impallari Type",
         license: LICENSES.ofl,
       },
+      {
+        name: "Roboto",
+        url: "https://fonts.google.com/specimen/Roboto",
+        note: "The Roboto Project Authors, no botão de entrar com o Google",
+        license: LICENSES.ofl,
+      },
     ],
   },
 ];

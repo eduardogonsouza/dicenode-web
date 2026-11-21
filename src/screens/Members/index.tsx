@@ -123,7 +123,12 @@ export function MembersPage() {
               <PendingInvites campaignId={campaign.id} invites={pending} />
             </GroupPart>
           )}
-          {isMaster && <InviteCard campaignId={campaign.id} />}
+          {isMaster && (
+            <InviteCard
+              campaignId={campaign.id}
+              pendingIds={new Set(pending.map(({ id }) => id))}
+            />
+          )}
         </section>
         <MembersGuide isMaster={isMaster} />
       </div>
