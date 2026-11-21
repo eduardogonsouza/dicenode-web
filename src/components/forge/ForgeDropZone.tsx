@@ -1,18 +1,12 @@
 import { IconArrowBarToDown } from "@tabler/icons-react";
-import { useState } from "react";
-import { FileUploader } from "react-drag-drop-files";
+import { useState, type ChangeEvent, type DragEvent } from "react";
 import styles from "@/styles/forge.module.scss";
+import { FORGE_ACCEPT } from "@/utils/forge/files";
 
 interface ForgeDropZoneProps {
   shape: "full" | "strip";
   onFiles: (files: File[]) => void;
   pending?: boolean;
-}
-
-const HIDDEN = { display: "none" };
-
-function asList(files: File | File[]): File[] {
-  return files instanceof File ? [files] : [...files];
 }
 
 function headline(pending: boolean, dragging: boolean) {
@@ -22,16 +16,40 @@ function headline(pending: boolean, dragging: boolean) {
 
 export function ForgeDropZone({ shape, onFiles, pending = false }: ForgeDropZoneProps) {
   const [dragging, setDragging] = useState(false);
+
+  function handleDragOver(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    if (!pending) setDragging(true);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragging(false);
+    if (!pending) onFiles([...event.dataTransfer.files]);
+  }
+
+  function handlePick(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    onFiles([...(input.files ?? [])]);
+    input.value = "";
+  }
+
   return (
-    <FileUploader
-      multiple
-      name={`forja-${shape}`}
-      classes={styles.forgeDrop}
-      disabled={pending}
-      dropMessageStyle={HIDDEN}
-      onDraggingStateChange={setDragging}
-      handleChange={(files) => onFiles(asList(files))}
+    <label
+      className={pending ? `${styles.forgeDrop} is-disabled` : styles.forgeDrop}
+      onDragOver={handleDragOver}
+      onDragLeave={() => setDragging(false)}
+      onDrop={handleDrop}
     >
+      <input
+        type="file"
+        multiple
+        name={`forja-${shape}`}
+        accept={FORGE_ACCEPT}
+        disabled={pending}
+        className="visually-hidden"
+        onChange={handlePick}
+      />
       <span
         className={styles.forgeDropBody}
         data-shape={shape}
@@ -44,6 +62,6 @@ export function ForgeDropZone({ shape, onFiles, pending = false }: ForgeDropZone
           <small>PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md)</small>
         )}
       </span>
-    </FileUploader>
+    </label>
   );
 }
