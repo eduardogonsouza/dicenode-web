@@ -4,7 +4,7 @@ import { FileUploader } from "react-drag-drop-files";
 import styles from "@/styles/forge.module.scss";
 
 interface ForgeDropZoneProps {
-  shape: "wide" | "tile";
+  shape: "full" | "strip";
   onFiles: (files: File[]) => void;
   pending?: boolean;
 }
@@ -40,7 +40,7 @@ export function ForgeDropZone({ shape, onFiles, pending = false }: ForgeDropZone
         <IconArrowBarToDown aria-hidden="true" />
         <b>{headline(pending, dragging)}</b>
         <small>ou clique para escolher</small>
-        {shape === "wide" && (
+        {shape === "full" && (
           <small>PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md)</small>
         )}
       </span>

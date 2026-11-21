@@ -653,7 +653,11 @@ export function TabletopEditor({
             id: "forge" as const,
             ...PANELS.forge,
             content: (
-              <ForgePanel tabletopId={forgeTabletopId} onChanged={broadcast.announceForge} />
+              <ForgePanel
+                tabletopId={forgeTabletopId}
+                campaignId={account?.campaignId ?? null}
+                onChanged={broadcast.announceForge}
+              />
             ),
           },
         ]

@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
@@ -49,10 +49,9 @@ interface ForgeGridProps {
   onOpen: (document: ForgeDocument) => void;
   optionsOf?: (document: ForgeDocument) => MenuOption[];
   isNew?: (document: ForgeDocument) => boolean;
-  trailing?: ReactNode;
 }
 
-export function ForgeGrid({ documents, onOpen, optionsOf, isNew, trailing }: ForgeGridProps) {
+export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProps) {
   return (
     <ul className={styles.forgeGrid}>
       {documents.map((document) => {
@@ -93,7 +92,6 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew, trailing }: For
           </li>
         );
       })}
-      {trailing && <li className={styles.forgeTileSlot}>{trailing}</li>}
     </ul>
   );
 }

@@ -2,6 +2,7 @@ import { IconBook2 } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
+import { EmptyState } from "@/components/EmptyState";
 import { PaperCard } from "@/components/PaperCard";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
@@ -74,9 +75,11 @@ function RenameDialog({
 
 export function ForgePanel({
   tabletopId,
+  campaignId,
   onChanged,
 }: {
   tabletopId: string;
+  campaignId: string | null;
   onChanged?: () => void;
 }) {
   const path = forgePath({ tabletopId });
@@ -87,7 +90,7 @@ export function ForgePanel({
       meta={count > 0 ? plural(count, "documento", "documentos") : undefined}
     >
       <div className={styles.forgePanel}>
-        <ForgeCreateButton path={path} onChanged={onChanged} />
+        {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManager path={path} onChanged={onChanged} />
       </div>
     </PaperCard>
@@ -107,15 +110,23 @@ function ForgeContents({
 }) {
   const drop = (files: File[]) => void upload.send(files);
   if (documents.length === 0) {
-    return <ForgeDropZone shape="wide" pending={upload.pending} onFiles={drop} />;
+    return (
+      <EmptyState
+        title="A forja está vazia"
+        className={styles.forgeEmpty}
+        actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
+      >
+        Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
+        jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
+        abaixo ou crie um documento a partir de um modelo.
+      </EmptyState>
+    );
   }
   return (
-    <ForgeGrid
-      documents={documents}
-      onOpen={onOpen}
-      optionsOf={optionsOf}
-      trailing={<ForgeDropZone shape="tile" pending={upload.pending} onFiles={drop} />}
-    />
+    <>
+      <ForgeGrid documents={documents} onOpen={onOpen} optionsOf={optionsOf} />
+      <ForgeDropZone shape="strip" pending={upload.pending} onFiles={drop} />
+    </>
   );
 }
 

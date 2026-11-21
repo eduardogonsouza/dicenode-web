@@ -1,40 +1,23 @@
-import { IconPlus, IconUpload } from "@tabler/icons-react";
-import { useState } from "react";
-import { Button } from "@/components/Button";
-import { SplitButton } from "@/components/SplitButton";
-import { ForgeImportDialog } from "./ForgeImportDialog";
+import { IconPlus } from "@tabler/icons-react";
+import { Link } from "react-router";
+import { buttonClass } from "@/components/Button";
+import { forgeTemplatesPath } from "@/utils/forge/templates";
 
 interface ForgeCreateButtonProps {
-  path: string;
-  onChanged?: () => void;
+  campaignId: string;
+  newTab?: boolean;
 }
 
-export function ForgeCreateButton({ path, onChanged }: ForgeCreateButtonProps) {
-  const [importing, setImporting] = useState(false);
+export function ForgeCreateButton({ campaignId, newTab = false }: ForgeCreateButtonProps) {
   return (
-    <>
-      <SplitButton
-        menuLabel="Outras formas de criar"
-        options={[
-          {
-            label: "Importar arquivos",
-            description: "PDF, imagem, texto ou markdown do seu computador.",
-            icon: IconUpload,
-            onSelect: () => setImporting(true),
-          },
-        ]}
-      >
-        <Button tone="ink">
-          <IconPlus aria-hidden="true" />
-          Criar novo
-        </Button>
-      </SplitButton>
-      <ForgeImportDialog
-        path={path}
-        open={importing}
-        onClose={() => setImporting(false)}
-        onChanged={onChanged}
-      />
-    </>
+    <Link
+      to={forgeTemplatesPath(campaignId)}
+      className={buttonClass("ink")}
+      target={newTab ? "_blank" : undefined}
+      rel={newTab ? "noopener" : undefined}
+    >
+      <IconPlus aria-hidden="true" />
+      Criar novo
+    </Link>
   );
 }

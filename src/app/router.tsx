@@ -9,6 +9,7 @@ import { CampaignPage } from "@/screens/Campaign";
 import { CampaignsPage } from "@/screens/Campaigns";
 import { MembersPage } from "@/screens/Members";
 import { ForgePage } from "@/screens/Forge";
+import { ForgeTemplatesPage } from "@/screens/Forge/Templates";
 import { ProfilePage } from "@/screens/Profile";
 import { ProfileEditPage } from "@/screens/ProfileEdit";
 import { CatalogPage } from "@/screens/Catalog";
@@ -119,6 +120,7 @@ export const router = createBrowserRouter([
               { path: "/campanhas/:campaignId", element: <CampaignPage /> },
               { path: "/campanhas/:campaignId/membros", element: <MembersPage /> },
               { path: "/campanhas/:campaignId/forja", element: <ForgePage /> },
+              { path: "/campanhas/:campaignId/forja/modelos", element: <ForgeTemplatesPage /> },
               { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
               { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
               {

@@ -40,7 +40,7 @@ export function ForgeImportDialog({ path, open, onClose, onChanged }: ForgeImpor
     <Dialog open={open} onOpenChange={(next) => !next && close()} title="Importar arquivos" wide>
       <div className={styles.forgeImport}>
         <ForgeDropZone
-          shape="wide"
+          shape="full"
           onFiles={(added) => setFiles((current) => [...current, ...added])}
         />
         {files.length > 0 && (
