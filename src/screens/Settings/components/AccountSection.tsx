@@ -35,6 +35,8 @@ const PROVIDERS = [
 const LINK_MESSAGES: Record<string, string> = {
   identity_in_use:
     "Essa conta já está ligada a outro usuário do DiceNode. Entre com ela e desvincule lá primeiro.",
+  provider_already_linked:
+    "Você já tem outra conta deste provedor vinculada. Desvincule-a antes de ligar uma nova.",
   last_sign_in_method:
     "Defina uma senha antes de desvincular: este é o único jeito de entrar que sobrou.",
   not_found: "Este provedor não está disponível agora.",
