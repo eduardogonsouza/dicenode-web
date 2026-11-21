@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { createId } from "@/utils/id";
-import { emptyCharacterData, normalizeCharacter } from "@/utils/character/normalize";
+import { emptyCharacterData, normalizeCharacter } from "@/utils/characters/normalize";
 import { attackFromWeapon, weaponItem, catalogItem } from "@/utils/characters/sheet";
 import { classVitals } from "@/utils/ordem/rules";
 import { attributes as attributeList, skills as skillList } from "@/utils/ordem/skills";
@@ -108,7 +108,7 @@ export const crisSheetSchema = z.object({
   ),
 });
 
-export type CrisSheet = z.output<typeof crisSheetSchema>;
+type CrisSheet = z.output<typeof crisSheetSchema>;
 type CrisAttack = z.output<typeof crisAttack>;
 type CrisRitual = z.output<typeof crisRitual>;
 type CrisItem = z.output<typeof crisItem>;
@@ -127,7 +127,7 @@ export interface PreviewEntry {
   count: number;
 }
 
-export interface ImportPreview {
+interface ImportPreview {
   abilities: PreviewEntry[];
   items: PreviewEntry[];
   itemCount: number;

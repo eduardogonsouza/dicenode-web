@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Tag, Tags } from "@/components/Tags";
 import { proficiencyLabel } from "@/utils/catalog/details";
-import { selectClass } from "@/utils/character/draft";
+import { selectClass } from "@/utils/characters/draft";
 import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import type { ClassDef, VitalFormula } from "@/types/ordem";

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState, type SetStateAction } from "react";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import { ApiError } from "@/api/http";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { CharacterData, CharacterRecord, SaveState } from "@/types/character";

@@ -15,7 +15,7 @@ import {
   importPreview,
   type CrisImport,
   type PreviewEntry,
-} from "@/utils/character/crisImport";
+} from "@/utils/characters/crisImport";
 import { maxVitals, shownVitals, VITALS, type VitalKey } from "@/utils/characters/sheet";
 import { initials } from "@/utils/format";
 import { attributes } from "@/utils/ordem/skills";

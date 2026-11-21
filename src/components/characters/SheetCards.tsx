@@ -13,7 +13,7 @@ import { Select } from "@/components/FormControls";
 import { Button } from "@/components/Button";
 import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
-import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/character/normalize";
+import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/characters/normalize";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData } from "@/types/character";
 import type { RollRequest } from "@/types/dice";

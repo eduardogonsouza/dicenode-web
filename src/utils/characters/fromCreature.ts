@@ -1,6 +1,6 @@
 import { readResourceMode } from "@/utils/archive/creatureData";
 import { readNumber } from "@/utils/archive/entries";
-import { buildCharacterData, emptyWizardDraft } from "@/utils/character/draft";
+import { buildCharacterData, emptyWizardDraft } from "@/utils/characters/draft";
 import { EMPTY_CATALOG } from "@/utils/ordem/catalog";
 import type { Creature } from "@/types/archive";
 import type { CharacterDraft, CharacterVitals } from "@/types/character";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyCharacterData } from "@/utils/character/normalize";
+import { emptyCharacterData } from "@/utils/characters/normalize";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import type { LinkedSheet, LinkedSheets } from "@/types/editor";
 import { applyDocumentCommand } from "@/utils/tabletop/model/commands";

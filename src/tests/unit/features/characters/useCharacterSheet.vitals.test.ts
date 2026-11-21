@@ -4,7 +4,7 @@ import { getCharacter, patchVitals, saveCharacterData } from "@/api/characters";
 import { ApiError } from "@/api/http";
 import { characterKeys } from "@/hooks/characters/queries";
 import { createVitalsPatch, withSheetVitals } from "@/hooks/characters/useVitalsPatch";
-import { emptyCharacterData, normalizeCharacter } from "@/utils/character/normalize";
+import { emptyCharacterData, normalizeCharacter } from "@/utils/characters/normalize";
 import { applyVitalsDiff, withVitalsFrom, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 

@@ -8,7 +8,7 @@ import {
   selectOrigin,
   setAttribute,
   stepStatus,
-} from "@/utils/character/draft";
+} from "@/utils/characters/draft";
 
 const entry = (
   kind: string,

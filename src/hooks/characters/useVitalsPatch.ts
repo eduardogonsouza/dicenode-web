@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { patchVitals } from "@/api/characters";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import {
   applyVitalsDiff,
   capHeals,

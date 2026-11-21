@@ -1,6 +1,6 @@
 import { parseDiceExpression, formatExpression } from "@/utils/dice/dice";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
-import { MAX_NEX, MIN_NEX } from "@/utils/character/normalize";
+import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
 import { classVitals, patenteForPrestige, TRAINED_BONUS } from "@/utils/ordem/rules";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
@@ -117,10 +117,6 @@ export function setTempVital(data: CharacterData, key: VitalKey, value: number):
 
 export function hasTempVitals(data: CharacterData): boolean {
   return Object.values(data.tempVitals).some((value) => value > 0);
-}
-
-export function clearTempVitals(data: CharacterData): CharacterData {
-  return { ...data, tempVitals: NO_VITALS };
 }
 
 function followMaximums(

@@ -7,7 +7,7 @@ import { TokenInspector, type TokenTab } from "@/components/tabletop/shell/panel
 import { characterKeys } from "@/hooks/characters/queries";
 import { withSheetVitals } from "@/hooks/characters/useVitalsPatch";
 import { createLinkedVitals, linkedSheetQuery } from "@/hooks/tabletop/useLinkedSheets";
-import { emptyCharacterData, normalizeCharacter } from "@/utils/character/normalize";
+import { emptyCharacterData, normalizeCharacter } from "@/utils/characters/normalize";
 import { applyVitalsDiff, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { applyDocumentCommand, createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { activeScene } from "@/utils/tabletop/model/document";

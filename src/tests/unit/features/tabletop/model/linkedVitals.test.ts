@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyCharacterData } from "@/utils/character/normalize";
+import { emptyCharacterData } from "@/utils/characters/normalize";
 import { applyVitalsDiff } from "@/utils/characters/vitalsDiff";
 import { poolOf, undoDiff } from "@/utils/tabletop/model/linkedVitals";
 import type { LinkedSheet, LinkedSheets } from "@/types/editor";

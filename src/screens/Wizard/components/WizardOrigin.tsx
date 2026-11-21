@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { SearchField } from "@/components/SearchField";
 import { Tag, Tags } from "@/components/Tags";
-import { selectOrigin } from "@/utils/character/draft";
+import { selectOrigin } from "@/utils/characters/draft";
 import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
 import { skills } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";

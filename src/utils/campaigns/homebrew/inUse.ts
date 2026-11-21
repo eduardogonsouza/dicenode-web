@@ -1,4 +1,4 @@
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 

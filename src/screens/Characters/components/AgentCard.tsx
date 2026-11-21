@@ -7,7 +7,7 @@ import {
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { useOrdemCatalog } from "@/hooks/characters/queries";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals, shownVitals, VITALS } from "@/utils/characters/sheet";
 import { formatRelative } from "@/utils/format";
 import type { BrowseView } from "@/types/browse";

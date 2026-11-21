@@ -1,9 +1,9 @@
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { AgentOrder, BrowseFacet, BrowseOrderOption } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 
-export const NO_CAMPAIGN = "sem-campanha";
+const NO_CAMPAIGN = "sem-campanha";
 const ME = "voce";
 
 export const AGENT_ORDERS: readonly BrowseOrderOption<AgentOrder>[] = [

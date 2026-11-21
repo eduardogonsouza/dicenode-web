@@ -2,7 +2,7 @@ import { IconX } from "@tabler/icons-react";
 import { useState } from "react";
 import { PickMany } from "@/components/FormControls";
 import { SearchField } from "@/components/SearchField";
-import { choiceSlots, grantedSkills, missingChoices, toggleChoice } from "@/utils/character/draft";
+import { choiceSlots, grantedSkills, missingChoices, toggleChoice } from "@/utils/characters/draft";
 import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { ChoiceSlot } from "@/types/character";

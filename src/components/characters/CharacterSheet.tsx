@@ -7,7 +7,7 @@ import { RollHistory } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
-import { MAX_NEX, MIN_NEX } from "@/utils/character/normalize";
+import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { RollReadout } from "@/components/dice/RollReadout";
 import type { SaveState } from "@/types/character";

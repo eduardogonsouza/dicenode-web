@@ -1,7 +1,7 @@
 import { BrowseCard, BrowseCards } from "@/components/browse/BrowseCard";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import styles from "@/styles/profile.module.scss";
 
 type ProfileAgent = NonNullable<UserProfile["agents"]>[number];

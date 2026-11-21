@@ -8,7 +8,7 @@ import {
   TRAINED_BONUS,
 } from "@/utils/ordem/rules";
 import { plural } from "@/utils/format";
-import { emptyCharacterData } from "@/utils/character/normalize";
+import { emptyCharacterData } from "@/utils/characters/normalize";
 import type { CharacterData, ChoiceSlot, WizardDraft } from "@/types/character";
 import type {
   AttributeKey,

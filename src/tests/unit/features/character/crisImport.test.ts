@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalogFixture from "../../../e2e/fixtures/catalog.json";
 import fixture from "./fixtures/cris-agent.json";
-import { crisSheetSchema, crisToCharacter, importPreview } from "@/utils/character/crisImport";
+import { crisSheetSchema, crisToCharacter, importPreview } from "@/utils/characters/crisImport";
 import { maxVitals } from "@/utils/characters/sheet";
 import { buildOrdemCatalog } from "@/utils/ordem/catalog";
 import type { CatalogEntry } from "@/types/ordem";

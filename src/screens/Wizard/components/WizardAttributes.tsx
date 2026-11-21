@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { setAttribute } from "@/utils/character/draft";
+import { setAttribute } from "@/utils/characters/draft";
 import { attributePointsLeft, canSetAttribute } from "@/utils/ordem/rules";
 import type { AttributeKey } from "@/types/ordem";
 import { AttributeStar } from "@/components/characters/AttributeStar";

@@ -1,5 +1,5 @@
 import { IconCamera } from "@tabler/icons-react";
-import { buildCharacterData } from "@/utils/character/draft";
+import { buildCharacterData } from "@/utils/characters/draft";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import { initials } from "@/utils/format";
 import type { WizardDraft } from "@/types/character";

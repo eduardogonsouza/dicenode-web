@@ -14,7 +14,7 @@ import {
   tokenPoses,
   tokenVariantIds,
 } from "@/utils/tabletop/model/tokenVariants";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 
 type Patch = (values: Partial<TokenEntity>) => void;
 

@@ -3,7 +3,7 @@ import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters, useOrdemCatalog } from "@/hooks/characters/queries";
 import { linkedTokenId } from "@/utils/archive/entries";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
 import { accountId } from "@/utils/cloud/accountLibrary";
 import type { CampaignMember } from "@/types/campaigns";

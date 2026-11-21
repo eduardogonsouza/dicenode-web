@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { getCharacter } from "@/api/characters";
 import { characterKeys, useOrdemCatalog } from "@/hooks/characters/queries";
 import { createVitalsPatch, useBatchedSend } from "@/hooks/characters/useVitalsPatch";
-import { normalizeCharacter } from "@/utils/character/normalize";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
 import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";

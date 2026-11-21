@@ -9,8 +9,8 @@ import {
   characterName,
   emptyWizardDraft,
   stepStatus,
-} from "@/utils/character/draft";
-import { wizardProgressSchema } from "@/utils/character/normalize";
+} from "@/utils/characters/draft";
+import { wizardProgressSchema } from "@/utils/characters/normalize";
 import { describeError } from "@/api/describeError";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import type { WizardDraft } from "@/types/character";
