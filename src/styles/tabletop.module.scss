@@ -190,7 +190,7 @@ button.shellStatus:focus-visible {
   .shellStatus {
     white-space: normal;
     max-width: 120px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .shellHistory {
@@ -720,7 +720,7 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 5px;
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--color-stamp-ink);
 }
@@ -1498,7 +1498,7 @@ button.shellStatus:focus-visible {
 
   small {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-ink-soft);
   }
 }
@@ -1989,5 +1989,26 @@ button.shellStatus:focus-visible {
   &[data-corner="ne"],
   &[data-corner="sw"] {
     cursor: nesw-resize;
+  }
+}
+
+@media (pointer: coarse) {
+  .panelInk,
+  .panelClose,
+  .panelDockEar {
+    position: relative;
+  }
+
+  .panelInk::after,
+  .panelClose::after,
+  .panelDockEar::after,
+  .panelTileRemove::after {
+    position: absolute;
+    inset: -8px;
+    content: "";
+  }
+
+  .panelTileRemove::after {
+    inset: -10px;
   }
 }

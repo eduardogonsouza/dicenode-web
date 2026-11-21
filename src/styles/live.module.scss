@@ -753,7 +753,7 @@
     left: 0;
     max-height: min(84dvh, 900px);
     border-top: 1px solid var(--color-manila-line);
-    border-radius: 14px 14px 0 0;
+    border-radius: var(--radius-tab) var(--radius-tab) 0 0;
     box-shadow: 0 -16px 40px rgb(0 0 0 / 0.5);
     animation: hand-drawer-rise var(--duration-moment) var(--ease-out);
   }

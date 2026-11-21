@@ -897,7 +897,7 @@
   border: none;
 
   small {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--color-ink-soft);
   }
 
@@ -2614,7 +2614,7 @@ button.traitsEntryToggle:focus-visible {
   .charactersPortraitTab {
     height: 22px;
     padding: 0 10px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .charactersAgent {
@@ -2655,7 +2655,7 @@ button.traitsEntryToggle:focus-visible {
 
     p {
       margin: 0;
-      font-size: 11px;
+      font-size: 12px;
     }
   }
 
@@ -2666,7 +2666,7 @@ button.traitsEntryToggle:focus-visible {
   }
 
   .charactersNexLabel {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .charactersNexValue {
@@ -2678,7 +2678,7 @@ button.traitsEntryToggle:focus-visible {
     grid-area: nex;
     align-self: center;
     justify-self: end;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .charactersAgentFacts {
@@ -2690,7 +2690,7 @@ button.traitsEntryToggle:focus-visible {
     border-top: 1px solid var(--color-manila-line);
 
     dt {
-      font-size: 9.5px;
+      font-size: 12px;
     }
 
     dd,
