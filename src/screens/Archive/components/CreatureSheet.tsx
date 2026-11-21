@@ -70,6 +70,7 @@ function Stat({ label, value, onChange }: StatProps) {
       <NumberField
         id={id}
         live
+        stepLabel={label.toLowerCase()}
         placeholder="—"
         value={value}
         onCommit={onChange}
@@ -199,6 +200,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
             <NumberField
               className={inputClass}
               live
+              stepLabel={`bônus do ataque ${index + 1}`}
               aria-label={`Bônus do ataque ${index + 1}`}
               value={attack.bonus}
               onCommit={(bonus) => changeAttack(index, { bonus })}

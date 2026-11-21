@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { deleteCharacter, deliverCharacter } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
-import { inputClass } from "@/components/PaperControls";
+import { Select } from "@/components/FormControls";
 import { Button, buttonClass } from "@/components/Button";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { characterKeys } from "@/hooks/characters/queries";
@@ -58,39 +58,34 @@ function DeliveryDialog({
         {!record.campaignId && (
           <label>
             Campanha
-            <select
-              className={inputClass}
+            <Select
               value={campaignId}
               disabled={delivery.isPending}
+              options={[
+                { value: "", label: "Escolha uma campanha" },
+                ...campaigns.map(({ id, name }) => ({ value: id, label: name })),
+              ]}
               onChange={(event) => {
                 setCampaignId(event.currentTarget.value);
                 setPlayerId("");
               }}
-            >
-              <option value="">Escolha uma campanha</option>
-              {campaigns.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            />
           </label>
         )}
         <label>
           Jogador da campanha
-          <select
-            className={inputClass}
+          <Select
             value={playerId}
             disabled={!players.length || delivery.isPending}
+            options={[
+              { value: "", label: "Escolha um jogador" },
+              ...players.map(({ userId, displayName }) => ({
+                value: userId,
+                label: displayName ?? "Jogador sem nome",
+              })),
+            ]}
             onChange={(event) => setPlayerId(event.currentTarget.value)}
-          >
-            <option value="">Escolha um jogador</option>
-            {players.map(({ userId, displayName }) => (
-              <option key={userId} value={userId}>
-                {displayName ?? "Jogador sem nome"}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         {campaignId &&
           (members.isPending ? (
