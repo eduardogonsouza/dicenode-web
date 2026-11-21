@@ -1,3 +1,4 @@
+import { encodeImageFile, extensionOf, MAP_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import type { ForgeDocument, ForgeKind } from "@/types/forge";
 
 export const FORGE_ACCEPT =
@@ -39,6 +40,24 @@ export function looksSupported(file: File): boolean {
       "text/plain",
     ].includes(file.type)
   );
+}
+
+const COMPACTABLE = /^image\/(png|jpeg|webp)$/;
+
+export async function compactForgeImage(file: File): Promise<File> {
+  if (!COMPACTABLE.test(file.type)) {
+    return file;
+  }
+  try {
+    const { blob } = await encodeImageFile(file, MAP_SIZE, "image/jpeg");
+    if (blob.size >= file.size) {
+      return file;
+    }
+    const stem = file.name.replace(/\.[^.]+$/, "");
+    return new File([blob], `${stem}.${extensionOf(blob)}`, { type: blob.type });
+  } catch {
+    return file;
+  }
 }
 
 /** Documents the viewer has not opened yet, newest first. */

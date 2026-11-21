@@ -1,5 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getOwnProfile, getUserProfile, listUserRolls, saveProfileSection } from "@/api/profile";
+import {
+  getOwnProfile,
+  getStorageUsage,
+  getUserProfile,
+  listUserRolls,
+  saveProfileSection,
+} from "@/api/profile";
 import { keepProfile } from "@/api/settings";
 import { getSession } from "@/utils/session/store";
 import type { ProfileSection } from "@/types/profile";
@@ -10,10 +16,21 @@ export const profileKeys = {
   own: ["profile", "own"],
   user: (id: string) => ["profile", "user", id],
   rolls: (id: string) => ["profile", "rolls", id],
+  storage: ["profile", "storage"],
 } as const;
+
+const STORAGE_REFRESH_MS = 60_000;
 
 export function useOwnProfile() {
   return useQuery({ queryKey: profileKeys.own, queryFn: getOwnProfile });
+}
+
+export function useStorageUsage() {
+  return useQuery({
+    queryKey: profileKeys.storage,
+    queryFn: getStorageUsage,
+    refetchInterval: STORAGE_REFRESH_MS,
+  });
 }
 
 export function useUserProfile(userId: string) {

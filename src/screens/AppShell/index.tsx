@@ -6,6 +6,7 @@ import { Logo, LogoMark } from "@/components/Logo";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
+import { StorageMeter } from "@/components/StorageMeter";
 import { AccountMenu } from "./components/AccountMenu";
 import { CampaignBar } from "./components/CampaignBar";
 import { CampaignSwitcher } from "./components/CampaignSwitcher";
@@ -166,6 +167,7 @@ export function AppShell() {
           {share.size < 1 && <ScrollTrack {...share} />}
         </div>
         <div className={styles.appShellAccount}>
+          {!narrow && <StorageMeter variant={folded ? "rail" : "foot"} />}
           <AccountMenu folded={folded} narrow={narrow} />
           <button type="button" className={styles.appShellToggle} onClick={toggleCollapsed}>
             <ToggleIcon aria-hidden="true" />

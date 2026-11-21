@@ -71,3 +71,8 @@ export const userProfileSchema = z.object({
     })
     .optional(),
 });
+
+export const storageUsageSchema = z.object({
+  usedBytes: z.number().nonnegative(),
+  quotaBytes: z.number().positive(),
+});
