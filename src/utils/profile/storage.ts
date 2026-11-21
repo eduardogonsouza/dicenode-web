@@ -3,16 +3,18 @@ import type { StorageUsage } from "@/types/profile";
 
 const NEARLY_FULL = 0.9;
 
-export function storageShare({ usedBytes, quotaBytes }: StorageUsage): number {
+function storageShare({ usedBytes, quotaBytes }: StorageUsage): number {
   return Math.min(1, usedBytes / quotaBytes);
 }
 
 export function storageSummary(usage: StorageUsage) {
   const share = storageShare(usage);
+  const percent = Math.floor(share * 100);
   return {
     share,
+    percent,
     nearlyFull: share >= NEARLY_FULL,
     used: `${formatBytes(usage.usedBytes)} de ${formatBytes(usage.quotaBytes)}`,
-    free: `${Math.floor((1 - share) * 100)}% livre`,
+    free: `${100 - percent}% livre`,
   };
 }

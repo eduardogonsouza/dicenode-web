@@ -15,7 +15,7 @@ export function StorageMeter({ variant }: { variant: MeterVariant }) {
   const { data } = useStorageUsage();
   if (!data) return null;
   const summary = storageSummary(data);
-  const percent = Math.round(summary.share * 100);
+  const { percent } = summary;
 
   return (
     <div
