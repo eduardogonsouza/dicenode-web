@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
+import { ForgeCreateButton } from "@/components/forge/ForgeCreateButton";
 import { ForgeManager } from "@/components/forge/ForgePanel";
 import { forgePath } from "@/api/forge";
 import { useCampaignRoute } from "@/screens/Campaign";
@@ -17,7 +18,8 @@ export function ForgePage() {
       <>
         <PageHeader title="Forja" />
         <Notice tone="status">
-          Os documentos da forja aparecem dentro da mesa: na tela dos jogadores, toque no cubo.
+          Os documentos da forja aparecem dentro da mesa: na tela dos jogadores, toque no botão da
+          forja, no alto da tela.
           {campaign.tabletopId && (
             <>
               {" "}
@@ -31,14 +33,12 @@ export function ForgePage() {
     );
   }
 
+  const path = forgePath({ campaignId: campaign.id });
   return (
     <>
-      <PageHeader title="Forja" />
+      <PageHeader title="Forja" actions={<ForgeCreateButton path={path} />} />
       <div className={styles.forgePage}>
-        <ForgeManager
-          path={forgePath({ campaignId: campaign.id })}
-          intro="Mapas, cartas, pistas e regras da casa desta campanha. Você prepara aqui; os jogadores leem dentro da mesa."
-        />
+        <ForgeManager path={path} onDesk />
       </div>
     </>
   );

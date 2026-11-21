@@ -1,4 +1,3 @@
-import { IconCube } from "@tabler/icons-react";
 import { useState } from "react";
 import { z } from "zod";
 import { forgePath } from "@/api/forge";
@@ -6,6 +5,7 @@ import { useForge } from "@/hooks/forge/queries";
 import { unseenCount } from "@/utils/forge/files";
 import { readStored, writeStored } from "@/utils/storage";
 import { ForgeShelf } from "./ForgeShelf";
+import { IconForge } from "./IconForge";
 import styles from "@/styles/forge.module.scss";
 
 const seenSchema = z.string();
@@ -49,7 +49,7 @@ export function ForgeCube({ tabletopId }: { tabletopId: string }) {
   return (
     <>
       <button type="button" className={styles.forgeCube} aria-label={label} onClick={show}>
-        <IconCube aria-hidden="true" stroke={1.7} />
+        <IconForge aria-hidden="true" stroke={1.7} />
         {fresh > 0 && (
           <span className={styles.forgeCubeBadge} aria-hidden="true">
             {fresh > 9 ? "9+" : fresh}

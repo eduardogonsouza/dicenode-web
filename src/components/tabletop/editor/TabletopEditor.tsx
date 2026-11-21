@@ -1,6 +1,5 @@
 import {
   IconBox,
-  IconCube,
   IconDeviceTv,
   IconDice5,
   IconListNumbers,
@@ -51,6 +50,7 @@ import { LibraryPanel } from "@/components/tabletop/shell/panels/LibraryPanel";
 import { ScenePanel } from "@/components/tabletop/shell/panels/ScenePanel";
 import { LiveConsole } from "@/components/live/LiveConsole";
 import { ForgePanel } from "@/components/forge/ForgePanel";
+import { IconForge } from "@/components/forge/IconForge";
 import { PointerMarks } from "@/components/live/PointerMarks";
 import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
 import { GUEST_SCOPE } from "@/utils/live/scopes";
@@ -156,7 +156,7 @@ const PANELS = {
   dice: { label: "Dados", icon: IconDice5 },
   audio: { label: "Áudio", icon: IconMusic },
   monitor: { label: "Jogadores veem", icon: IconDeviceTv },
-  forge: { label: "Forja", icon: IconCube },
+  forge: { label: "Forja", icon: IconForge },
 } as const satisfies Record<DockPanelId, unknown>;
 
 export function TabletopEditor({

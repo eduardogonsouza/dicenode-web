@@ -1,38 +1,28 @@
-import { IconBook2, IconUpload } from "@tabler/icons-react";
-import { useRef, useState, type FormEvent } from "react";
+import { IconBook2 } from "@tabler/icons-react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { PaperCard } from "@/components/PaperCard";
+import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { describeError } from "@/api/describeError";
 import { forgePath } from "@/api/forge";
 import { useForge, useForgeActions } from "@/hooks/forge/queries";
-import { FORGE_ACCEPT, looksSupported } from "@/utils/forge/files";
+import { useForgeUpload } from "@/hooks/forge/useForgeUpload";
 import { plural } from "@/utils/format";
 import type { ForgeDocument } from "@/types/forge";
+import { ForgeCreateButton } from "./ForgeCreateButton";
+import { ForgeDropZone } from "./ForgeDropZone";
 import { ForgeGrid } from "./ForgeGrid";
 import { ForgeShelf } from "./ForgeShelf";
-import styles from "@/styles/tabletop.module.scss";
-import forge from "@/styles/forge.module.scss";
+import styles from "@/styles/forge.module.scss";
 import sheet from "@/styles/components.module.scss";
-
-const UPLOAD_ERRORS = {
-  unsupported_file: "Esse formato não entra na forja. Use PDF, imagem, .txt ou .md.",
-  payload_too_large: "Esse arquivo passa do limite de tamanho.",
-  conflict: "A forja ou o armazenamento da conta está cheio.",
-  forbidden: "Só o mestre manda documentos para a forja.",
-};
-
-interface ForgePanelProps {
-  tabletopId: string;
-  onChanged?: () => void;
-}
 
 interface ForgeManagerProps {
   path: string;
-  intro: string;
   onChanged?: () => void;
+  onDesk?: boolean;
 }
 
 function RenameDialog({
@@ -82,155 +72,98 @@ function RenameDialog({
   );
 }
 
-export function ForgePanel({ tabletopId, onChanged }: ForgePanelProps) {
+export function ForgePanel({
+  tabletopId,
+  onChanged,
+}: {
+  tabletopId: string;
+  onChanged?: () => void;
+}) {
+  const path = forgePath({ tabletopId });
+  const count = useForge(path).data?.documents.length ?? 0;
   return (
-    <ForgeManager
-      path={forgePath({ tabletopId })}
-      intro="Documentos da campanha para os jogadores lerem no celular, pelo cubo da tela dos jogadores. São os mesmos da Forja no menu da campanha."
-      onChanged={onChanged}
+    <PaperCard
+      label="Forja"
+      meta={count > 0 ? plural(count, "documento", "documentos") : undefined}
+    >
+      <div className={styles.forgePanel}>
+        <ForgeCreateButton path={path} onChanged={onChanged} />
+        <ForgeManager path={path} onChanged={onChanged} />
+      </div>
+    </PaperCard>
+  );
+}
+
+function ForgeContents({
+  documents,
+  upload,
+  onOpen,
+  optionsOf,
+}: {
+  documents: readonly ForgeDocument[];
+  upload: ReturnType<typeof useForgeUpload>;
+  onOpen: (document: ForgeDocument) => void;
+  optionsOf: (document: ForgeDocument) => MenuOption[];
+}) {
+  const drop = (files: File[]) => void upload.send(files);
+  if (documents.length === 0) {
+    return <ForgeDropZone shape="wide" pending={upload.pending} onFiles={drop} />;
+  }
+  return (
+    <ForgeGrid
+      documents={documents}
+      onOpen={onOpen}
+      optionsOf={optionsOf}
+      trailing={<ForgeDropZone shape="tile" pending={upload.pending} onFiles={drop} />}
     />
   );
 }
 
-/** Send, rename and remove the documents of a campaign's forge. */
-export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
-  const [dropping, setDropping] = useState(false);
+/** Shows, sends, renames and removes the documents of a campaign's forge. */
+export function ForgeManager({ path, onChanged, onDesk = false }: ForgeManagerProps) {
   const forgeList = useForge(path);
   const actions = useForgeActions(path, onChanged);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [title, setTitle] = useState("");
-  const [localError, setLocalError] = useState<string | null>(null);
+  const upload = useForgeUpload(path, onChanged);
   const [reading, setReading] = useState<string | null | false>(false);
   const [removing, setRemoving] = useState<ForgeDocument | null>(null);
   const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
   const documents = forgeList.data?.documents ?? [];
-
-  const send = (files: FileList | null) => {
-    const list = [...(files ?? [])];
-    if (list.length === 0) {
-      return;
-    }
-    const refused = list.filter((file) => !looksSupported(file));
-    setLocalError(
-      refused.length > 0
-        ? `${refused.map((file) => file.name).join(", ")}: ${UPLOAD_ERRORS.unsupported_file}`
-        : null,
-    );
-    const accepted = list.filter(looksSupported);
-    const named = accepted.length === 1 ? title : "";
-    void accepted
-      .reduce(
-        (previous, file) =>
-          previous.then(() =>
-            actions.upload.mutateAsync({ file, title: named }).then(
-              () => undefined,
-              () => undefined,
-            ),
-          ),
-        Promise.resolve(),
-      )
-      .then(() => setTitle(""));
-  };
-
   const error =
-    localError ??
-    (actions.upload.isError ? describeError(actions.upload.error, UPLOAD_ERRORS) : null);
+    upload.error ?? (actions.rename.isError ? describeError(actions.rename.error) : null);
+
+  if (forgeList.isPending) {
+    return <p className={styles.forgeStatus}>Abrindo a forja…</p>;
+  }
+  if (forgeList.isError) {
+    return (
+      <p className={sheet.sheetError} role="alert">
+        {describeError(forgeList.error)}
+      </p>
+    );
+  }
 
   return (
-    <PaperCard
-      label="Forja"
-      meta={documents.length > 0 ? plural(documents.length, "documento", "documentos") : undefined}
-    >
-      <div className={styles.panelBody}>
-        <p className={sheet.sheetMuted}>{intro}</p>
-        <section
-          className={`${styles.panelSection} ${forge.forgeDrop}`}
-          aria-label="Mandar documento"
-          data-dropping={dropping || undefined}
-          onDragOver={(event) => {
-            if (event.dataTransfer.types.includes("Files")) {
-              event.preventDefault();
-              setDropping(true);
-            }
-          }}
-          onDragLeave={() => setDropping(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDropping(false);
-            send(event.dataTransfer.files);
-          }}
-        >
-          <h3 className={styles.panelSectionTitle}>Mandar documento</h3>
-          <input
-            className={inputClass}
-            aria-label="Título do documento (opcional)"
-            placeholder="Título (opcional)"
-            value={title}
-            maxLength={160}
-            onChange={(event) => setTitle(event.currentTarget.value)}
-          />
-          <TextButton onClick={() => fileRef.current?.click()} disabled={actions.upload.isPending}>
-            <IconUpload aria-hidden="true" />
-            {actions.upload.isPending ? "Mandando…" : "Escolher arquivo"}
-          </TextButton>
-          <p className={forge.forgeDropHint}>ou solte os arquivos aqui</p>
-          <p className={sheet.sheetMuted}>
-            PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md).
-          </p>
-          {error && (
-            <p className={sheet.sheetError} role="alert">
-              {error}
-            </p>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            accept={FORGE_ACCEPT}
-            className={styles.panelFile}
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(event) => {
-              send(event.currentTarget.files);
-              event.currentTarget.value = "";
-            }}
-          />
-        </section>
-        <section className={styles.panelSection} aria-label="Na forja">
-          <h3 className={styles.panelSectionTitle}>Na forja</h3>
-          {forgeList.isPending ? (
-            <p className={sheet.sheetMuted}>Abrindo a forja…</p>
-          ) : forgeList.isError ? (
-            <p className={sheet.sheetError} role="alert">
-              {describeError(forgeList.error)}
-            </p>
-          ) : documents.length === 0 ? (
-            <p className={sheet.sheetMuted}>
-              Nada por aqui ainda. Mapas, cartas, pistas, regras da casa.
-            </p>
-          ) : (
-            <ForgeGrid
-              documents={documents}
-              onOpen={(document) => setReading(document.id)}
-              optionsOf={(document) => [
-                { label: "Renomear", onSelect: () => setRenaming(document) },
-                { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
-              ]}
-            />
-          )}
-          {documents.length > 0 && (
-            <TextButton onClick={() => setReading(null)}>
-              <IconBook2 aria-hidden="true" />
-              Ver como os jogadores
-            </TextButton>
-          )}
-          {actions.rename.isError && (
-            <p className={sheet.sheetError} role="alert">
-              {describeError(actions.rename.error)}
-            </p>
-          )}
-        </section>
-      </div>
+    <section className={styles.forgeManager} aria-label="Documentos da forja">
+      <ForgeContents
+        documents={documents}
+        upload={upload}
+        onOpen={(document) => setReading(document.id)}
+        optionsOf={(document) => [
+          { label: "Renomear", onSelect: () => setRenaming(document) },
+          { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
+        ]}
+      />
+      {error && (
+        <p className={sheet.sheetError} role="alert">
+          {error}
+        </p>
+      )}
+      {documents.length > 0 && (
+        <TextButton tone={onDesk ? "manila" : "ink"} onClick={() => setReading(null)}>
+          <IconBook2 aria-hidden="true" />
+          Ver como os jogadores
+        </TextButton>
+      )}
       {reading !== false && (
         <ForgeShelf documents={documents} initialId={reading} onClose={() => setReading(false)} />
       )}
@@ -256,6 +189,6 @@ export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
           })
         }
       />
-    </PaperCard>
+    </section>
   );
 }

@@ -1,6 +1,5 @@
 import {
   IconArchive,
-  IconCube,
   IconBooks,
   IconFlask,
   IconId,
@@ -9,6 +8,7 @@ import {
   IconUsers,
   type Icon,
 } from "@tabler/icons-react";
+import { IconForge } from "@/components/forge/IconForge";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { SOURCE_PARAM } from "@/utils/catalog/source";
 import type { Campaign } from "@/types/campaigns";
@@ -76,7 +76,7 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       key: "forja",
       to: `/campanhas/${campaign.id}/forja`,
       label: "Forja",
-      icon: IconCube,
+      icon: IconForge,
       color: "blue",
     },
     {
