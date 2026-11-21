@@ -118,7 +118,7 @@ function ForgeContents({
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
         jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
-        abaixo ou crie um documento a partir de um modelo.
+        abaixo.
       </EmptyState>
     );
   }
@@ -130,7 +130,6 @@ function ForgeContents({
   );
 }
 
-/** Shows, sends, renames and removes the documents of a campaign's forge. */
 export function ForgeManager({ path, onChanged, onDesk = false }: ForgeManagerProps) {
   const forgeList = useForge(path);
   const actions = useForgeActions(path, onChanged);
