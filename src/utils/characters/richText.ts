@@ -61,7 +61,7 @@ export function inlinesOf(text: string): Inline[] {
   return inlines;
 }
 
-export function liftPrerequisite(text: string) {
+function liftPrerequisite(text: string) {
   const match = PREREQUISITE.exec(text);
   if (!match) {
     return { text, prerequisite: null };

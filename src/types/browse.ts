@@ -16,7 +16,7 @@ export interface BrowseFacet<T> extends Facet<T> {
   colorOf?: (value: string) => string | undefined;
 }
 
-export interface BrowseOption {
+interface BrowseOption {
   value: string;
   label: string;
   count: number;

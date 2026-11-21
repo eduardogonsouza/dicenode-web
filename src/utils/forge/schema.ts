@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const FORGE_KINDS = ["pdf", "image", "text", "markdown"] as const;
+const FORGE_KINDS = ["pdf", "image", "text", "markdown"] as const;
 
 export const forgeDocumentSchema = z.object({
   id: z.string(),

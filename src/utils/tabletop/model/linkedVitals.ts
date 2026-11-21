@@ -35,7 +35,7 @@ export function sheetOf(token: TokenEntity, linked: LinkedSheets): LinkedSheet |
   return sheetById(linked, token.characterId);
 }
 
-export function sheetPool(sheet: LinkedSheet, vital: VitalKey): NonNullable<TokenEntity["hp"]> {
+function sheetPool(sheet: LinkedSheet, vital: VitalKey): NonNullable<TokenEntity["hp"]> {
   const current = sheet.data.vitals[vital];
   return { current, max: sheet.max?.[vital] ?? current };
 }

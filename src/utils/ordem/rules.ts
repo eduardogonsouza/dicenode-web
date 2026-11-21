@@ -50,7 +50,7 @@ export function patenteForPrestige(ranks: PatenteDef[], prestige: number): Paten
   return reached[reached.length - 1] ?? ranks[0] ?? null;
 }
 
-export function vitalTotal(
+function vitalTotal(
   formula: VitalFormula,
   attributes: Record<AttributeKey, number>,
   nex: number,

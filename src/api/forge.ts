@@ -2,8 +2,7 @@ import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { forgeDocumentSchema, forgeListSchema } from "@/utils/forge/schema";
 
-/** A forge is read from its campaign (the master's menu) or from one of its tables. */
-export type ForgeTarget = { campaignId: string } | { tabletopId: string };
+type ForgeTarget = { campaignId: string } | { tabletopId: string };
 
 export function forgePath(target: ForgeTarget) {
   return "campaignId" in target

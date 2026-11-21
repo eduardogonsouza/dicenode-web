@@ -9,7 +9,7 @@ export const EDIT_SECTIONS = [
   { key: "vitrine", label: "Vitrine de agentes" },
 ] as const;
 
-export type EditSectionKey = (typeof EDIT_SECTIONS)[number]["key"];
+type EditSectionKey = (typeof EDIT_SECTIONS)[number]["key"];
 
 export function EditNav({ current }: { current: EditSectionKey }) {
   return (

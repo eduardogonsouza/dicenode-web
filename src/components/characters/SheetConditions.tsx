@@ -20,7 +20,7 @@ interface ConditionsProps {
 const HURT = "machucado";
 const DYING = "morrendo";
 
-export function automaticConditions(data: CharacterData, max: CharacterVitals | null): string[] {
+function automaticConditions(data: CharacterData, max: CharacterVitals | null): string[] {
   if (!max || max.pv === 0) {
     return [];
   }

@@ -11,7 +11,7 @@ const MAX_ZOOM = 6;
 const FRAME_WIDTH = WORLD_WIDTH + RULER_SIZE;
 const FRAME_HEIGHT = WORLD_HEIGHT + RULER_SIZE;
 
-export const HOME_VIEWPORT: Viewport = {
+const HOME_VIEWPORT: Viewport = {
   x: FRAME_WIDTH / 2 - RULER_SIZE,
   y: FRAME_HEIGHT / 2 - RULER_SIZE,
   zoom: 1,

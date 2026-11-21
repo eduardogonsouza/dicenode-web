@@ -28,7 +28,7 @@ import type {
 
 const DOOR_FOG_PREFIX = "door-fog-";
 
-export function doorFogStrokeId(doorId: string): string {
+function doorFogStrokeId(doorId: string): string {
   return `${DOOR_FOG_PREFIX}${doorId}`;
 }
 

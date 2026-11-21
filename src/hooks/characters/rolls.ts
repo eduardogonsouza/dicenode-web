@@ -4,7 +4,7 @@ import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/r
 import { rollDice, rollFromRecord } from "@/utils/dice/dice";
 import type { RollRequest, RollResult } from "@/types/dice";
 
-export const rollKeys = {
+const rollKeys = {
   all: ["rolls"],
   character: (characterId: string) => ["rolls", "character", characterId],
   campaign: (campaignId: string | null) => ["rolls", "campaign", campaignId],

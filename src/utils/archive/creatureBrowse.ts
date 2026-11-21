@@ -2,7 +2,7 @@ import { elementColor, elementLabel, elements } from "@/utils/ordem/skills";
 import type { ArchiveEntry } from "@/types/archive";
 import type { BrowseFacet, BrowseOrderOption, CreatureOrder } from "@/types/browse";
 
-export type VdBand = "ate-40" | "41-80" | "81-mais" | "sem-vd" | "sem-ficha";
+type VdBand = "ate-40" | "41-80" | "81-mais" | "sem-vd" | "sem-ficha";
 
 const BAND_LABELS: Record<VdBand, string> = {
   "ate-40": "Até 40",
@@ -19,7 +19,7 @@ export const CREATURE_ORDERS: readonly BrowseOrderOption<CreatureOrder>[] = [
   { value: "nome", label: "Nome" },
 ];
 
-export function vdBand(entry: ArchiveEntry): VdBand {
+function vdBand(entry: ArchiveEntry): VdBand {
   if (!entry.creature) return "sem-ficha";
   if (entry.vd === null) return "sem-vd";
   if (entry.vd <= 40) return "ate-40";

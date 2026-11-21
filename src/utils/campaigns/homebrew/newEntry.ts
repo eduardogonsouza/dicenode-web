@@ -24,7 +24,7 @@ const FEMININE: readonly HomebrewKind[] = [
   "trail",
 ];
 
-export function newEntryName(kind: HomebrewKind) {
+function newEntryName(kind: HomebrewKind) {
   return `${FEMININE.includes(kind) ? "Nova" : "Novo"} ${KIND_NAME[kind]}`;
 }
 

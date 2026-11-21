@@ -50,12 +50,6 @@ function turn({ x, y }: Point, degrees: number): Point {
   return { x: x * cos - y * sin, y: x * sin + y * cos };
 }
 
-export function cornerPoint(box: Box, corner: Corner): Point {
-  const sign = SIGNS[corner];
-  const offset = turn({ x: (sign.x * box.width) / 2, y: (sign.y * box.height) / 2 }, box.rotation);
-  return { x: box.x + offset.x, y: box.y + offset.y };
-}
-
 function snap(value: number, step: number | null) {
   return step ? Math.max(step, Math.round(value / step) * step) : value;
 }

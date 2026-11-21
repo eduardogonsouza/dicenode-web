@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { buttonClass } from "@/components/Button";
 import styles from "@/styles/components.module.scss";
 
-export interface SplitOption {
+interface SplitOption {
   label: string;
   description: string;
   icon: Icon;

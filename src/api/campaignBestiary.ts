@@ -11,7 +11,7 @@ export function getCampaignBestiary(campaignId: string) {
   return apiFetch(base(campaignId), campaignBestiarySchema);
 }
 
-export interface NewCampaignEntry {
+interface NewCampaignEntry {
   name: string;
   data?: Record<string, unknown>;
 }
