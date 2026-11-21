@@ -3442,67 +3442,6 @@ button.traitsEntryToggle:focus-visible {
   }
 }
 
-.createAgent {
-  display: flex;
-
-  > a {
-    flex: 1;
-  }
-}
-
-.createAgentMore {
-  padding: 0 12px;
-  border-left-color: var(--color-ink-soft);
-}
-
-.createAgentMenu {
-  width: min(360px, calc(100vw - 32px));
-  padding: 0;
-  border: 1px solid var(--color-ink);
-}
-
-.createAgentOption {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  align-items: start;
-  gap: 2px 12px;
-  padding: 14px 16px;
-  cursor: pointer;
-  outline: none;
-
-  svg {
-    grid-row: span 2;
-    box-sizing: border-box;
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-    color: var(--color-ink);
-    background: var(--color-manila);
-  }
-
-  b {
-    font: 700 16px/1.25 var(--font-sans);
-  }
-
-  span {
-    font: 500 14px/1.45 var(--font-sans);
-    color: var(--color-ink-soft);
-  }
-
-  & + & {
-    border-top: 1px solid var(--color-paper-edge);
-  }
-
-  &[data-highlighted] {
-    color: var(--color-paper);
-    background: var(--color-ink);
-
-    span {
-      color: var(--color-manila-text);
-    }
-  }
-}
-
 .charactersImportTop {
   display: flex;
   justify-content: flex-end;
