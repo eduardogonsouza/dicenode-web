@@ -3,7 +3,7 @@ import { describeError } from "@/api/describeError";
 import { compactForgeImage, looksSupported } from "@/utils/forge/files";
 import { useForgeActions } from "./queries";
 
-export const UNSUPPORTED_FILE = "Esse formato não entra na forja. Use PDF, imagem, .txt ou .md.";
+const UNSUPPORTED_FILE = "Esse formato não entra na forja. Use PDF, imagem, .txt ou .md.";
 
 const UPLOAD_ERRORS = {
   unsupported_file: UNSUPPORTED_FILE,
@@ -14,34 +14,33 @@ const UPLOAD_ERRORS = {
 
 export function useForgeUpload(path: string, onChanged?: () => void) {
   const { upload } = useForgeActions(path, onChanged);
-  const [refused, setRefused] = useState<string[]>([]);
+  const [failures, setFailures] = useState<string[]>([]);
 
   const uploadOne = (file: File) =>
     compactForgeImage(file)
       .then((compact) => upload.mutateAsync({ file: compact }))
       .then(
-        () => true,
-        () => false,
+        () => null,
+        (failure: unknown) => `${file.name}: ${describeError(failure, UPLOAD_ERRORS)}`,
       );
 
   const send = async (files: readonly File[]) => {
-    const rejected = files.filter((file) => !looksSupported(file));
-    setRefused(rejected.map((file) => file.name));
-    const results = await files
+    const refused = files
+      .filter((file) => !looksSupported(file))
+      .map((file) => `${file.name}: ${UNSUPPORTED_FILE}`);
+    const failed = await files
       .filter(looksSupported)
-      .reduce<Promise<boolean[]>>(
-        (previous, file) => previous.then(async (done) => [...done, await uploadOne(file)]),
-        Promise.resolve([]),
-      );
-    return rejected.length === 0 && results.every(Boolean);
+      .reduce<Promise<string[]>>(async (previous, file) => {
+        const done = await previous;
+        const failure = await uploadOne(file);
+        return failure ? [...done, failure] : done;
+      }, Promise.resolve([]));
+    const all = [...refused, ...failed];
+    setFailures(all);
+    return all.length === 0;
   };
 
-  const error =
-    refused.length > 0
-      ? `${refused.join(", ")}: ${UNSUPPORTED_FILE}`
-      : upload.isError
-        ? describeError(upload.error, UPLOAD_ERRORS)
-        : null;
+  const error = failures.length > 0 ? failures.join(" ") : null;
 
   return { send, pending: upload.isPending, error };
 }
