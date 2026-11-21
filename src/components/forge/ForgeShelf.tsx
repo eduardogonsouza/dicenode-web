@@ -1,29 +1,9 @@
-import {
-  IconArrowLeft,
-  IconFileText,
-  IconFileTypePdf,
-  IconMarkdown,
-  IconPhoto,
-  IconX,
-} from "@tabler/icons-react";
+import { IconArrowLeft, IconX } from "@tabler/icons-react";
 import { useCallback, useState } from "react";
-import type { ForgeDocument, ForgeKind } from "@/types/forge";
-import { formatBytes, kindLabel } from "@/utils/forge/files";
-import { formatRelative } from "@/utils/format";
+import type { ForgeDocument } from "@/types/forge";
+import { ForgeGrid } from "./ForgeGrid";
 import { ForgeReader } from "./ForgeReader";
 import styles from "@/styles/forge.module.scss";
-
-const KIND_ICON: Record<ForgeKind, typeof IconFileText> = {
-  pdf: IconFileTypePdf,
-  image: IconPhoto,
-  text: IconFileText,
-  markdown: IconMarkdown,
-};
-
-export function KindIcon({ kind }: { kind: ForgeKind }) {
-  const Icon = KIND_ICON[kind];
-  return <Icon aria-hidden="true" stroke={1.6} />;
-}
 
 interface ForgeShelfProps {
   documents: readonly ForgeDocument[];
@@ -92,31 +72,11 @@ export function ForgeShelf({
               A forja ainda está vazia. Quando o mestre mandar um documento, ele aparece aqui.
             </p>
           ) : (
-            <ul className={styles.forgeShelfList}>
-              {documents.map((document) => (
-                <li key={document.id}>
-                  <button
-                    type="button"
-                    className={styles.forgeCard}
-                    onClick={() => setReadingId(document.id)}
-                  >
-                    <span className={styles.forgeCardIcon}>
-                      <KindIcon kind={document.kind} />
-                    </span>
-                    <span className={styles.forgeCardText}>
-                      <b>{document.title}</b>
-                      <small>
-                        {kindLabel(document.kind)} · {formatBytes(document.sizeBytes)} ·{" "}
-                        {formatRelative(document.createdAt)}
-                      </small>
-                    </span>
-                    {since !== null && Date.parse(document.createdAt) > since && (
-                      <span className={styles.forgeCardNew}>Novo</span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ForgeGrid
+              documents={documents}
+              onOpen={(document) => setReadingId(document.id)}
+              isNew={(document) => since !== null && Date.parse(document.createdAt) > since}
+            />
           )}
         </div>
       )}

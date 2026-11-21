@@ -113,9 +113,7 @@ function PdfPage({
   );
 }
 
-export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
-  // Redraw only when the zoom crosses a step, not on every frame of a pinch.
-  const sharpness = Math.ceil(zoom * 2) / 2;
+function usePdf(url: string) {
   const [loaded, setLoaded] = useState<Loaded>(null);
 
   useEffect(() => {
@@ -130,6 +128,22 @@ export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
       opening.close();
     };
   }, [url]);
+
+  return loaded;
+}
+
+export function PdfCover({ url }: { url: string }) {
+  const loaded = usePdf(url);
+  if (loaded === null || loaded === "failed") {
+    return null;
+  }
+  return <PdfPage pdf={loaded.pdf} number={1} ratio={loaded.ratio} sharpness={1} />;
+}
+
+export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
+  // Redraw only when the zoom crosses a step, not on every frame of a pinch.
+  const sharpness = Math.ceil(zoom * 2) / 2;
+  const loaded = usePdf(url);
 
   if (loaded === null) {
     return <p className={styles.forgeStatus}>Abrindo o PDF…</p>;

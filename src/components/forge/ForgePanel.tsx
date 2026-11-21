@@ -1,17 +1,18 @@
-import { IconBook2, IconPencil, IconTrash, IconUpload } from "@tabler/icons-react";
+import { IconBook2, IconUpload } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
-import { ConfirmDialog } from "@/components/Dialog";
-import { IconButton } from "@/components/IconButton";
+import { Button } from "@/components/Button";
+import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { PaperCard } from "@/components/PaperCard";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { describeError } from "@/api/describeError";
 import { forgePath } from "@/api/forge";
 import { useForge, useForgeActions } from "@/hooks/forge/queries";
-import { FORGE_ACCEPT, formatBytes, kindLabel, looksSupported } from "@/utils/forge/files";
+import { FORGE_ACCEPT, looksSupported } from "@/utils/forge/files";
 import { plural } from "@/utils/format";
 import type { ForgeDocument } from "@/types/forge";
-import { ForgeShelf, KindIcon } from "./ForgeShelf";
+import { ForgeGrid } from "./ForgeGrid";
+import { ForgeShelf } from "./ForgeShelf";
 import styles from "@/styles/tabletop.module.scss";
 import forge from "@/styles/forge.module.scss";
 import sheet from "@/styles/components.module.scss";
@@ -34,70 +35,50 @@ interface ForgeManagerProps {
   onChanged?: () => void;
 }
 
-function Row({
+function RenameDialog({
   document,
-  onRead,
+  onClose,
   onRename,
-  onRemove,
 }: {
-  document: ForgeDocument;
-  onRead: () => void;
-  onRename: (title: string) => void;
-  onRemove: () => void;
+  document: ForgeDocument | null;
+  onClose: () => void;
+  onRename: (document: ForgeDocument, title: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
-
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("title");
     const title = field instanceof HTMLInputElement ? field.value.trim() : "";
-    if (title && title !== document.title) {
-      onRename(title);
+    if (document && title && title !== document.title) {
+      onRename(document, title);
     }
-    setEditing(false);
+    onClose();
   };
 
-  if (editing) {
-    return (
-      <li className={forge.forgePanelRow}>
-        <form className={styles.panelInline} onSubmit={save}>
-          <input
-            name="title"
-            className={inputClass}
-            aria-label={`Novo nome de ${document.title}`}
-            defaultValue={document.title}
-            maxLength={160}
-            ref={(input) => input?.focus()}
-            onKeyDown={(event) => event.key === "Escape" && setEditing(false)}
-          />
-          <button type="submit" className={styles.panelInk}>
-            Salvar
-          </button>
-        </form>
-      </li>
-    );
-  }
-
   return (
-    <li className={styles.panelTrack}>
-      <IconButton label={`Ler ${document.title}`} onClick={onRead}>
-        <KindIcon kind={document.kind} />
-      </IconButton>
-      <button type="button" className={forge.forgePanelName} onClick={onRead}>
-        {document.title}
-        <small>
-          {kindLabel(document.kind)} · {formatBytes(document.sizeBytes)}
-        </small>
-      </button>
-      <span className={styles.panelIconButtons}>
-        <IconButton label={`Renomear ${document.title}`} onClick={() => setEditing(true)}>
-          <IconPencil aria-hidden="true" />
-        </IconButton>
-        <IconButton label={`Tirar ${document.title} da forja`} onClick={onRemove}>
-          <IconTrash aria-hidden="true" />
-        </IconButton>
-      </span>
-    </li>
+    <Dialog
+      open={document !== null}
+      onOpenChange={(open) => !open && onClose()}
+      title="Renomear documento"
+    >
+      <form onSubmit={save}>
+        <input
+          name="title"
+          className={inputClass}
+          aria-label="Novo nome"
+          key={document?.id}
+          defaultValue={document?.title}
+          maxLength={160}
+        />
+        <DialogActions>
+          <Button tone="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button tone="ink" type="submit">
+            Salvar
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }
 
@@ -121,6 +102,7 @@ export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null | false>(false);
   const [removing, setRemoving] = useState<ForgeDocument | null>(null);
+  const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
   const documents = forgeList.data?.documents ?? [];
 
   const send = (files: FileList | null) => {
@@ -227,19 +209,14 @@ export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
               Nada por aqui ainda. Mapas, cartas, pistas, regras da casa.
             </p>
           ) : (
-            <ul className={`${styles.panelCombatants} ${styles.panelScroller}`}>
-              {documents.map((document) => (
-                <Row
-                  key={document.id}
-                  document={document}
-                  onRead={() => setReading(document.id)}
-                  onRename={(newTitle) =>
-                    actions.rename.mutate({ id: document.id, title: newTitle })
-                  }
-                  onRemove={() => setRemoving(document)}
-                />
-              ))}
-            </ul>
+            <ForgeGrid
+              documents={documents}
+              onOpen={(document) => setReading(document.id)}
+              optionsOf={(document) => [
+                { label: "Renomear", onSelect: () => setRenaming(document) },
+                { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
+              ]}
+            />
           )}
           {documents.length > 0 && (
             <TextButton onClick={() => setReading(null)}>
@@ -257,6 +234,13 @@ export function ForgeManager({ path, intro, onChanged }: ForgeManagerProps) {
       {reading !== false && (
         <ForgeShelf documents={documents} initialId={reading} onClose={() => setReading(false)} />
       )}
+      <RenameDialog
+        document={renaming}
+        onClose={() => setRenaming(null)}
+        onRename={(document, newTitle) =>
+          actions.rename.mutate({ id: document.id, title: newTitle })
+        }
+      />
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && setRemoving(null)}

@@ -35,30 +35,10 @@ export function ForgePage() {
     <>
       <PageHeader title="Forja" />
       <div className={styles.forgePage}>
-        <div className={styles.forgePageSheet}>
-          <ForgeManager
-            path={forgePath({ campaignId: campaign.id })}
-            intro="Mapas, cartas, pistas e regras da casa desta campanha. Você prepara aqui; os jogadores leem dentro da mesa."
-          />
-        </div>
-        <aside className={styles.forgePageGuide} aria-labelledby="forja-como">
-          <h2 id="forja-como">Como funciona</h2>
-          <ol>
-            <li>Mande PDF, imagem, texto (.txt) ou markdown (.md). Dá para soltar vários.</li>
-            <li>
-              Na mesa, cada jogador toca no <b>cubo</b> da tela dos jogadores e lê tudo, com zoom.
-            </li>
-            <li>
-              Os mesmos documentos aparecem no painel Forja da mesa; mudar lá ou aqui é igual.
-            </li>
-          </ol>
-          <p>Só mestres mandam, renomeiam ou tiram documentos.</p>
-          {campaign.tabletopId && (
-            <Link to={`/mesa/${campaign.tabletopId}`} className={textButtonClass()}>
-              Abrir a mesa
-            </Link>
-          )}
-        </aside>
+        <ForgeManager
+          path={forgePath({ campaignId: campaign.id })}
+          intro="Mapas, cartas, pistas e regras da casa desta campanha. Você prepara aqui; os jogadores leem dentro da mesa."
+        />
       </div>
     </>
   );
