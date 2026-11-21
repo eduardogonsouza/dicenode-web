@@ -13,20 +13,19 @@ interface CabinetProps {
 
 interface DrawerFrontProps {
   label: string;
-  icon: Icon;
+  icon?: Icon;
   count?: number;
 }
 
 interface CabinetDrawerProps extends DrawerFrontProps {
   current: boolean;
   onSelect: () => void;
-  to?: string;
+  to: string;
 }
 
 interface CabinetTriggerProps extends DrawerFrontProps {
   hint: string;
   onOpen: () => void;
-  className?: string;
 }
 
 export function Cabinet({ open, onOpenChange, title, children }: CabinetProps) {
@@ -41,7 +40,7 @@ function DrawerFront({ label, icon: DrawerIcon, count }: DrawerFrontProps) {
   return (
     <>
       <span className={styles.cabinetPlate}>
-        <DrawerIcon aria-hidden="true" />
+        {DrawerIcon && <DrawerIcon aria-hidden="true" />}
         {label}
       </span>
       {count !== undefined && <span className={styles.cabinetCount}>{count}</span>}
@@ -50,44 +49,22 @@ function DrawerFront({ label, icon: DrawerIcon, count }: DrawerFrontProps) {
 }
 
 export function CabinetDrawer({ current, onSelect, to, ...front }: CabinetDrawerProps) {
-  const content = (
-    <>
-      <DrawerFront {...front} />
-      <span className={styles.cabinetHandle} aria-hidden="true" />
-    </>
-  );
-  if (to) {
-    return (
-      <Link
-        to={to}
-        className={styles.cabinetDrawer}
-        aria-current={current ? "page" : undefined}
-        onClick={onSelect}
-      >
-        {content}
-      </Link>
-    );
-  }
   return (
-    <button
-      type="button"
+    <Link
+      to={to}
       className={styles.cabinetDrawer}
-      aria-current={current || undefined}
+      aria-current={current ? "page" : undefined}
       onClick={onSelect}
     >
-      {content}
-    </button>
+      <DrawerFront {...front} />
+      <span className={styles.cabinetHandle} aria-hidden="true" />
+    </Link>
   );
 }
 
-export function CabinetTrigger({ hint, onOpen, className, ...front }: CabinetTriggerProps) {
+export function CabinetTrigger({ hint, onOpen, ...front }: CabinetTriggerProps) {
   return (
-    <button
-      type="button"
-      className={[styles.cabinetTrigger, className].filter(Boolean).join(" ")}
-      aria-haspopup="dialog"
-      onClick={onOpen}
-    >
+    <button type="button" className={styles.cabinetTrigger} aria-haspopup="dialog" onClick={onOpen}>
       <DrawerFront {...front} />
       <span className={styles.cabinetHint}>
         {hint}

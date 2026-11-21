@@ -6,14 +6,16 @@ import { Logo, LogoMark } from "@/components/Logo";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
-import { StorageMeter } from "@/components/StorageMeter";
+import { StorageMeter } from "./components/StorageMeter";
 import { AccountMenu } from "./components/AccountMenu";
-import { CampaignBar } from "./components/CampaignBar";
+import { NavBar, navBarTitle } from "./components/NavBar";
+import { ShellTitle } from "@/components/PageHeader";
 import { CampaignSwitcher } from "./components/CampaignSwitcher";
 import { useAudiences } from "@/utils/shell/playStyle";
 import { PlayStyleDialog } from "./components/PlayStyleDialog";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { useMediaQuery } from "@/hooks/browser";
+import { HOMEBREW_ROOT } from "@/utils/catalog/source";
 import { CAMPAIGN_PARAM } from "@/utils/campaigns/scope";
 import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "@/utils/shell/openCampaign";
 
@@ -89,6 +91,7 @@ function ScrollTrack({ size, offset }: ScrollShare) {
 
 function withoutCampaign(pathname: string, search: string) {
   if (pathname.startsWith("/campanhas/")) return "/campanhas";
+  if (pathname.startsWith(HOMEBREW_ROOT)) return "/catalogo";
   const params = new URLSearchParams(search);
   params.delete(CAMPAIGN_PARAM);
   return params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
@@ -123,13 +126,13 @@ function useOpenCampaign() {
 
 export function AppShell() {
   const audiences = useAudiences();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { campaign, close } = useOpenCampaign();
   const parts = campaign ? campaignNotes(campaign) : [];
   const general = generalNotes(campaign).filter(
     ({ audience }) => !audience || audiences.has(audience),
   );
-  const current = currentNote([...parts, ...general], pathname, search);
+  const current = currentNote([...parts, ...general], pathname);
   const page =
     current && current !== "mesa"
       ? ([...parts, ...general].find((note) => note.key === current)?.label ?? null)
@@ -184,8 +187,10 @@ export function AppShell() {
         data-wide={wide || undefined}
         data-bleed={bleed || undefined}
       >
-        {campaign && <CampaignBar campaign={campaign} page={page} onClose={close} />}
-        <Outlet />
+        {campaign && <NavBar campaign={campaign} page={page} onClose={close} />}
+        <ShellTitle value={campaign ? navBarTitle(campaign, page) : null}>
+          <Outlet />
+        </ShellTitle>
       </main>
       <PlayStyleDialog />
     </div>
