@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { signOut } from "@/api/auth";
 import { buttonClass } from "@/components/Button";
 import { Avatar } from "@/components/profile/Avatar";
+import { StorageMeter } from "@/components/StorageMeter";
 import { useOwnProfile } from "@/hooks/profile/queries";
 import { accountSummary } from "@/utils/shell/accountSummary";
 import { useSession } from "@/utils/session/store";
@@ -90,6 +91,7 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
                 </div>
               </dl>
             )}
+            {narrow && <StorageMeter variant="panel" />}
             <Menu.LinkItem
               closeOnClick
               render={<Link to="/perfil" />}

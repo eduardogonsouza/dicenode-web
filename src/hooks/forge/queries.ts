@@ -5,6 +5,7 @@ import {
   renameForgeDocument,
   uploadForgeDocument,
 } from "@/api/forge";
+import { profileKeys } from "@/hooks/profile/queries";
 
 const LIST_REFRESH_MS = 120_000;
 
@@ -48,8 +49,10 @@ export function useForgeText(documentId: string, url: string | undefined) {
 
 export function useForgeActions(path: string, onChanged?: () => void) {
   const refresh = useRefreshForge();
+  const client = useQueryClient();
   const settle = async () => {
     await refresh();
+    void client.invalidateQueries({ queryKey: profileKeys.storage });
     onChanged?.();
   };
   return {
