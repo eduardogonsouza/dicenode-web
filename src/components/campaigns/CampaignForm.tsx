@@ -51,7 +51,7 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         name="description"
         rows={4}
         defaultValue={campaign?.description ?? ""}
-        hint="Opcional. Aparece na pasta da campanha."
+        hint="Opcional. Aparece na página da campanha."
       />
       {save.isError && (
         <FormMessage tone="error">

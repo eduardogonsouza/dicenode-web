@@ -180,7 +180,9 @@ export function ArchivePage({ view }: ArchivePageProps) {
       {!loading && !failure && view === "creatures" && resultLine}
       {!loading && !failure && view === "creatures" && groups.length === 0 && (
         <EmptyState
-          title={entries.length > 0 ? "Nada com essa busca ou esses filtros" : "O mural está vazio"}
+          title={
+            entries.length > 0 ? "Nada com essa busca ou esses filtros" : "Nenhuma criatura ainda"
+          }
         >
           {entries.length === 0 &&
             "Crie uma criatura ou importe retratos. Cada retrato vira um token, e o token pode ganhar ficha de Ordem."}
@@ -348,7 +350,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             open={open}
             back={
               view === "creatures"
-                ? { to: "/arquivo", label: "Mural" }
+                ? { to: "/arquivo", label: "Criaturas" }
                 : { to: "/arquivo/objetos", label: "Objetos" }
             }
             list={wall}

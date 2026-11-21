@@ -224,7 +224,7 @@ function TrailFolders({ trails, owner }: { trails: readonly TrailDef[]; owner: s
             </motion.ul>
             <TextButton className={styles.catalogTrailsClose} onClick={() => toggle(false)}>
               <IconFolders aria-hidden="true" />
-              Guardar as pastas
+              Fechar as trilhas
             </TextButton>
           </motion.div>
         ) : (
@@ -248,7 +248,7 @@ function TrailFolders({ trails, owner }: { trails: readonly TrailDef[]; owner: s
               {trails.length === 1 ? "trilha" : "trilhas"} de {owner}
             </span>
             <span className={styles.catalogTrailOpen}>
-              Abrir as pastas <IconArrowRight aria-hidden="true" />
+              Ver as trilhas <IconArrowRight aria-hidden="true" />
             </span>
           </motion.button>
         )}

@@ -172,7 +172,7 @@ export function AppShell() {
           <button type="button" className={styles.appShellToggle} onClick={toggleCollapsed}>
             <ToggleIcon aria-hidden="true" />
             <span className={styles.appShellLabel}>
-              {folded ? "Abrir o mural" : "Recolher o mural"}
+              {folded ? "Abrir o menu" : "Recolher o menu"}
             </span>
           </button>
         </div>

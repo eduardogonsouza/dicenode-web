@@ -304,7 +304,7 @@ export function CampaignBestiary({
             <SplitView
               layout="wall"
               open={key !== null}
-              back={{ to: wallPath, label: "Mural" }}
+              back={{ to: wallPath, label: "Criaturas" }}
               list={
                 kind === "creatures" ? (
                   <>

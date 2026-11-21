@@ -34,7 +34,7 @@ test("an expired access token is refreshed once before talking to the API", asyn
   });
 
   await page.goto("/campanhas");
-  await page.getByRole("button", { name: "Abrir o mural" }).click();
+  await page.getByRole("button", { name: "Abrir o menu" }).click();
 
   await expect(page.getByText("Mestre renovado")).toBeVisible();
   expect(calls.filter(({ path }) => path === "POST /auth/refresh")).toHaveLength(1);
