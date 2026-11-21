@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import { RichValue } from "@/components/richDoc/RichValue";
+import { RichValue } from "@/components/RichValue";
 
-vi.mock("@/components/characters/ImageField", () => ({ useAssetUrl: () => undefined }));
+vi.mock("@/components/ImageField", () => ({ useAssetUrl: () => undefined }));
 
 const text = (value: string, styles = {}) => ({ type: "text", text: value, styles });
 

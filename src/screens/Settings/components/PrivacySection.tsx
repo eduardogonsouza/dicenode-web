@@ -1,4 +1,4 @@
-import { VisibilityPick } from "@/screens/ProfileEdit/components/VisibilityPick";
+import { VisibilityPick } from "@/components/VisibilityPick";
 import { useOwnProfile } from "@/hooks/profile/queries";
 import { PRIVACY_ROWS } from "@/utils/profile/options";
 import { SettingRow } from "./SettingRow";

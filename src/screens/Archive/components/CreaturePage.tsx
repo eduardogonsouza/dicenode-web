@@ -1,8 +1,8 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { TokenVariantStrip } from "@/components/TokenVariantStrip";
-import { useImageUpload } from "@/components/characters/ImageField";
+import { TokenVariantStrip } from "./TokenVariantStrip";
+import { useImageUpload } from "@/components/ImageField";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
 import { ImageFileError, TOKEN_IMAGE_SIZE, IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
@@ -21,14 +21,14 @@ import {
   useSaveCreature,
   useSaveToken,
 } from "@/hooks/archive/mutations";
-import { Portrait } from "@/components/archive/Portrait";
+import { Portrait } from "./Portrait";
 import { uploadImage, useAssetUrls } from "@/hooks/archive/queries";
 import { TOKEN_POSE_SLOTS, tokenVariantIds } from "@/utils/tabletop/model/tokenVariants";
 import { createCharacter } from "@/api/characters";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
-import { entryPath } from "./CreatureWall";
+import { entryPath } from "@/utils/archive/entries";
 import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import sheet from "@/styles/components.module.scss";

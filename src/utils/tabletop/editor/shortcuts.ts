@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
-import { TOOLS } from "@/components/tabletop/shell/ToolRail";
+import { TOOLS } from "@/components/ToolRail";
 import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import type { EditorAction } from "@/types/editor";
 

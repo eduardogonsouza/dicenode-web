@@ -1,11 +1,11 @@
 import { IconUserPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
-import { Notice } from "@/components/Notice";
-import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
+import { OptionsMenu, type MenuOption } from "./components/OptionsMenu";
 import { PageHeader } from "@/components/PageHeader";
+import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { describeError } from "@/api/describeError";
@@ -14,16 +14,10 @@ import { agentReadiness, agentsByOwner, type MemberAgent } from "@/utils/campaig
 import { plural } from "@/utils/format";
 import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
-import { CampaignForm } from "@/components/campaigns/CampaignForm";
-import { MemberCard } from "@/components/campaigns/MemberCard";
-import { TabletopSection } from "@/components/campaigns/TabletopSection";
-import {
-  queryKeys,
-  useAction,
-  useCampaign,
-  useInvites,
-  useMembers,
-} from "@/hooks/campaigns/queries";
+import { CampaignForm } from "@/components/CampaignForm";
+import { MemberCard } from "@/components/MemberCard";
+import { TabletopSection } from "./components/TabletopSection";
+import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
 import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/pages.module.scss";
 
@@ -142,36 +136,6 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
       )}
     </section>
   );
-}
-
-function CampaignMissing() {
-  return (
-    <Notice
-      tone="status"
-      actions={
-        <Link to="/campanhas" className={buttonClass("plain")}>
-          Todas as campanhas
-        </Link>
-      }
-    >
-      Essa campanha não está na sua gaveta: ela pode ter ido para a lixeira ou você saiu dela.
-    </Notice>
-  );
-}
-
-export function useCampaignRoute() {
-  const { campaignId = "" } = useParams();
-  const { campaign, query } = useCampaign(campaignId);
-  const fallback = query.isPending ? (
-    <Notice tone="status">Abrindo a campanha…</Notice>
-  ) : query.isError ? (
-    <Notice tone="alert" onRetry={() => void query.refetch()}>
-      {describeError(query.error)}
-    </Notice>
-  ) : (
-    <CampaignMissing />
-  );
-  return { campaign, fallback };
 }
 
 export function CampaignPage() {

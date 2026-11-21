@@ -1,8 +1,8 @@
 import { IconX } from "@tabler/icons-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { Select } from "@/components/FormControls";
-import { CharacterSheet, SAVE_LABELS } from "@/components/characters/CharacterSheet";
-import { VitalMeters } from "@/components/characters/SheetVitals";
+import { CharacterSheet, SAVE_LABELS } from "@/components/CharacterSheet";
+import { VitalMeters } from "./SheetVitals";
 import { defense } from "@/utils/characters/defenses";
 import {
   useCharacterSheet,

@@ -8,7 +8,7 @@ import { describeError } from "@/api/describeError";
 import { formatRelative } from "@/utils/format";
 import sheet from "@/styles/components.module.scss";
 import type { Campaign } from "@/types/campaigns";
-import { CampaignForm } from "@/components/campaigns/CampaignForm";
+import { CampaignForm } from "@/components/CampaignForm";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import styles from "@/styles/pages.module.scss";
 

@@ -1,9 +1,4 @@
-import {
-  BrowseCard,
-  BrowseCards,
-  type BrowseFact,
-  type BrowseStat,
-} from "@/components/browse/BrowseCard";
+import { BrowseCard, BrowseCards, type BrowseFact, type BrowseStat } from "@/components/BrowseCard";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { useOrdemCatalog } from "@/hooks/characters/queries";

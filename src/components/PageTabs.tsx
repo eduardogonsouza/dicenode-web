@@ -1,8 +1,11 @@
 import type { Icon } from "@tabler/icons-react";
+import { useState } from "react";
 import { Link } from "react-router";
+import { Cabinet, CabinetDrawer, CabinetTrigger } from "@/components/Cabinet";
+import { useMediaQuery } from "@/hooks/browser";
 import styles from "@/styles/components.module.scss";
 
-interface PageTab {
+export interface PageTab {
   to: string;
   label: string;
   current: boolean;
@@ -10,7 +13,12 @@ interface PageTab {
   count?: number;
 }
 
-export function PageTabs({ label, tabs }: { label: string; tabs: readonly PageTab[] }) {
+interface PageTabsProps {
+  label: string;
+  tabs: readonly PageTab[];
+}
+
+function TabRow({ label, tabs }: PageTabsProps) {
   return (
     <nav className={styles.pageTabsTabs} aria-label={label}>
       {tabs.map(({ icon: TabIcon, ...tab }) => (
@@ -27,4 +35,31 @@ export function PageTabs({ label, tabs }: { label: string; tabs: readonly PageTa
       ))}
     </nav>
   );
+}
+
+function TabCabinet({ label, tabs }: PageTabsProps) {
+  const [open, setOpen] = useState(false);
+  const current = tabs.find((tab) => tab.current) ?? tabs[0];
+  if (!current) return null;
+  return (
+    <>
+      <CabinetTrigger
+        label={current.label}
+        icon={current.icon}
+        count={current.count}
+        hint="Trocar"
+        onOpen={() => setOpen(true)}
+      />
+      <Cabinet open={open} onOpenChange={setOpen} title={label}>
+        {tabs.map((tab) => (
+          <CabinetDrawer key={tab.to} {...tab} onSelect={() => setOpen(false)} />
+        ))}
+      </Cabinet>
+    </>
+  );
+}
+
+export function PageTabs(props: PageTabsProps) {
+  const narrow = useMediaQuery("(max-width: 760px)");
+  return narrow ? <TabCabinet {...props} /> : <TabRow {...props} />;
 }

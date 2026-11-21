@@ -577,6 +577,14 @@ label.forgeDrop {
   gap: 12px;
 }
 
+.forgeManager .forgeNote,
+.forgePage .forgeNote {
+  padding-inline: 0;
+  color: inherit;
+  background: none;
+  box-shadow: none;
+}
+
 .forgeEmpty {
   justify-items: center;
   text-align: center;
@@ -605,7 +613,6 @@ label.forgeDrop {
 .forgePage {
   display: grid;
   gap: 12px;
-  color: var(--color-manila-text);
 }
 
 .forgeTemplate {

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useLoaderData } from "react-router";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
-import { GuestUploadDialog } from "@/screens/GuestTabletop/components/GuestUploadDialog";
+import { GuestUploadDialog } from "./components/GuestUploadDialog";
 import { env } from "@/utils/env";
 import { useSession } from "@/utils/session/store";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import { loadLocalTabletop, useTabletopSession } from "@/utils/tabletop/editor/session";
-import { TabletopEditor } from "@/components/tabletop/editor/TabletopEditor";
+import { TabletopEditor } from "@/components/TabletopEditor";
 
 import { GUEST_SCOPE } from "@/utils/live/scopes";
 

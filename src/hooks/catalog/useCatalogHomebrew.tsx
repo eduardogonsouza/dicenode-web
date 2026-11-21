@@ -17,7 +17,7 @@ const pathOfKind = (kind: string) => kindsFor(true).find((spec) => spec.kind ===
 
 export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const master = campaign?.role === "master" ? campaign : null;
   const actions = useHomebrewActions(master?.id ?? "");
   const creating = useRef(false);
@@ -100,7 +100,7 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
           actions.remove.mutate(removing.id, {
             onSuccess: () => {
               setRemoving(null);
-              void navigate(`/catalogo/${kind.path}${search}`);
+              void navigate(`${pathname.split("/").slice(0, 3).join("/")}${search}`);
             },
           })
         }

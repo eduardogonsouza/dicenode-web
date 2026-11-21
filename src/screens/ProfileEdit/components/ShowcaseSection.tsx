@@ -7,7 +7,7 @@ import { useSession } from "@/utils/session/store";
 import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
-import { VisibilityPick } from "./VisibilityPick";
+import { VisibilityPick } from "@/components/VisibilityPick";
 
 const MAX_SHOWCASE = 3;
 

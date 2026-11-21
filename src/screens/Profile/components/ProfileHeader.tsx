@@ -1,7 +1,7 @@
 import { IconPencil } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
-import { Avatar } from "@/components/profile/Avatar";
+import { Avatar } from "@/components/Avatar";
 import type { UserProfile } from "@/types/profile";
 import styles from "@/styles/profile.module.scss";
 import { CoverEdit } from "./CoverEdit";

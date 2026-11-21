@@ -1,4 +1,4 @@
-import { BrowseCard, BrowseCards } from "@/components/browse/BrowseCard";
+import { BrowseCard, BrowseCards } from "@/components/BrowseCard";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { normalizeCharacter } from "@/utils/characters/normalize";

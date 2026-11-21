@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { providerLogo } from "@/components/auth/components/ProviderMark";
+import { providerLogo } from "@/screens/Settings/components/ProviderMark";
 
 describe("provider logos", () => {
   it("never invents a logo when the official file is not in src/assets/brands", () => {

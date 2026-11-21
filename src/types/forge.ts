@@ -9,6 +9,8 @@ export type TemplateCategory =
 
 export type TemplateOrder = "categoria" | "nome";
 
+export type DocumentOrder = "recentes" | "nome";
+
 export interface ForgeTemplate {
   id: string;
   name: string;

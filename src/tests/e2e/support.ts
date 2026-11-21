@@ -1,7 +1,7 @@
 import { defineNetworkFixture } from "@msw/playwright";
 import type { Page } from "@playwright/test";
 import { http, HttpResponse, type AnyHandler, type HttpHandler } from "msw";
-import { FAKE_API } from "../../../playwright.config";
+import { FAKE_API } from "@/../playwright.config";
 
 export const profile = {
   id: "user-1",

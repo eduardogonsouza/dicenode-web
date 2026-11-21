@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
 import { NumberField } from "./NumberField";
 import { Choice } from "./PaperControls";
 import styles from "@/styles/components.module.scss";
-import { RichField } from "@/components/richDoc/RichField";
+import { RichField } from "@/components/RichField";
 
 export type FormValues = Record<string, string>;
 export type SetValue = (key: string, value: string) => void;

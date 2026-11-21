@@ -13,6 +13,7 @@ import { ForgeTemplatesPage } from "@/screens/Forge/Templates";
 import { ProfilePage } from "@/screens/Profile";
 import { ProfileEditPage } from "@/screens/ProfileEdit";
 import { CatalogPage } from "@/screens/Catalog";
+import { HomebrewPage } from "@/screens/Homebrew";
 import { CharacterSheetPage } from "@/screens/CharacterSheet";
 import { CharactersPage } from "@/screens/Characters";
 import { WizardPage } from "@/screens/Wizard";
@@ -117,10 +118,14 @@ export const router = createBrowserRouter([
             ),
             children: [
               { path: "/campanhas", element: <CampaignsPage /> },
-              { path: "/campanhas/:campaignId", element: <CampaignPage /> },
-              { path: "/campanhas/:campaignId/membros", element: <MembersPage /> },
-              { path: "/campanhas/:campaignId/forja", element: <ForgePage /> },
-              { path: "/campanhas/:campaignId/forja/modelos", element: <ForgeTemplatesPage /> },
+              { path: "/campanhas/:campaignId", element: <CampaignPage />, handle: WIDE },
+              { path: "/campanhas/:campaignId/membros", element: <MembersPage />, handle: WIDE },
+              { path: "/campanhas/:campaignId/forja", element: <ForgePage />, handle: WIDE },
+              {
+                path: "/campanhas/:campaignId/forja/modelos",
+                element: <ForgeTemplatesPage />,
+                handle: WIDE,
+              },
               { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
               { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
               {
@@ -139,6 +144,9 @@ export const router = createBrowserRouter([
               { path: "/catalogo", element: <CatalogPage />, handle: WIDE },
               { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
               { path: "/catalogo/:kindPath/:slug", element: <CatalogPage />, handle: WIDE },
+              { path: "/homebrew", element: <HomebrewPage />, handle: WIDE },
+              { path: "/homebrew/:kindPath", element: <HomebrewPage />, handle: WIDE },
+              { path: "/homebrew/:kindPath/:slug", element: <HomebrewPage />, handle: WIDE },
               { path: "/lixeira", element: <TrashPage /> },
               { path: "/perfil", element: <ProfilePage />, handle: BLEED },
               { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },

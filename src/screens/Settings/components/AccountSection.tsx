@@ -7,8 +7,8 @@ import { changePassword, completeLink, startLink, unlink } from "@/api/settings"
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
-import { FormMessage } from "@/components/auth/components/FormMessage";
-import { NewPasswordFields } from "@/components/auth/components/NewPasswordFields";
+import { FormMessage } from "@/components/FormMessage";
+import { NewPasswordFields } from "@/components/NewPasswordFields";
 import { useIdentities } from "@/hooks/settings/queries";
 import { describeOAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
@@ -18,7 +18,7 @@ import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
 import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/settings.module.scss";
-import { ProviderMark } from "@/components/auth/components/ProviderMark";
+import { ProviderMark } from "./ProviderMark";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",

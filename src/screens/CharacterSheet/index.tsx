@@ -9,7 +9,7 @@ import { describeError } from "@/api/describeError";
 import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { deleteCharacter } from "@/api/characters";
-import { CharacterSheet } from "@/components/characters/CharacterSheet";
+import { CharacterSheet } from "@/components/CharacterSheet";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
 import styles from "@/styles/characters.module.scss";

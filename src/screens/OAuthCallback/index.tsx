@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { exchangeOAuthCode } from "@/api/auth";
-import { AuthSheet } from "@/components/auth/components/AuthSheet";
-import { FormMessage } from "@/components/auth/components/FormMessage";
+import { AuthSheet } from "@/components/AuthSheet";
+import { FormMessage } from "@/components/FormMessage";
 import styles from "@/styles/auth.module.scss";
 import { describeAuthError, describeOAuthError } from "@/utils/auth/errors";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";

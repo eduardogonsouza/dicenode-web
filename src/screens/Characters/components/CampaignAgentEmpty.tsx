@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { CreateAgentButton } from "@/components/characters/CreateAgentButton";
-import { ImportCrisDialog } from "@/components/characters/ImportCrisDialog";
+import { CreateAgentButton } from "./CreateAgentButton";
+import { ImportCrisDialog } from "./ImportCrisDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { useAction } from "@/hooks/campaigns/queries";
 import { describeError } from "@/api/describeError";

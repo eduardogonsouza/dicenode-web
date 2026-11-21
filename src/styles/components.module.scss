@@ -1437,6 +1437,15 @@ textarea.textFieldInput {
   color: var(--color-paper);
 }
 
+.pageHeaderTitleHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .pageHeaderActions {
   display: flex;
   flex-wrap: wrap;
@@ -1498,41 +1507,28 @@ textarea.textFieldInput {
 .pageTabsTabs {
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid var(--color-manila);
+  padding: 1px 0 0 1px;
 }
 
 .pageTabsTab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  margin: -1px 0 0 -1px;
   padding: 8px 13px;
+  @include caps-label(12px, 1, 0.06em);
+  text-decoration: none;
+  color: var(--color-manila);
+  border: 1px solid var(--color-manila);
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   svg {
     width: 15px;
     height: 15px;
     flex: none;
-  }
-  @include caps-label(12px, 1, 0.06em);
-  text-decoration: none;
-  color: var(--color-manila);
-  transition:
-    background-color var(--duration-state) var(--ease-out),
-    color var(--duration-state) var(--ease-out);
-}
-
-.pageTabsCount {
-  margin-left: 7px;
-  font: 400 12px/1 var(--font-stencil);
-  letter-spacing: 0;
-  opacity: 0.7;
-}
-
-.pageTabsTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  + .pageTabsTab {
-    border-left: 1px solid var(--color-manila);
   }
 
   @media (hover: hover) {
@@ -1547,9 +1543,17 @@ textarea.textFieldInput {
   }
 
   &:focus-visible {
+    z-index: 1;
     outline: 2px solid var(--color-manila);
     outline-offset: 2px;
   }
+}
+
+.pageTabsCount {
+  margin-left: 7px;
+  font: 400 12px/1 var(--font-stencil);
+  letter-spacing: 0;
+  opacity: 0.7;
 }
 
 .indexListIndex {
@@ -1872,6 +1876,7 @@ textarea.textFieldInput {
 .cabinetTrigger {
   display: flex;
   align-items: center;
+  width: 100%;
   gap: 12px;
   padding: 10px 12px 10px 14px;
 

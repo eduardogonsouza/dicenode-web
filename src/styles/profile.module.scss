@@ -453,10 +453,6 @@
   }
 }
 
-.profileTabSelect {
-  display: none;
-}
-
 .profilePage > nav {
   border-color: var(--color-ink-soft);
 
@@ -785,17 +781,9 @@ a.profileCampaign {
     box-shadow: none;
   }
 
-  .profilePage > nav {
-    display: none;
-  }
-
-  .profileTabSelect {
-    display: block;
+  .profilePage > button[aria-haspopup] {
+    width: calc(100% - 32px);
     margin-inline: 16px;
-
-    select {
-      width: 100%;
-    }
   }
 
   .profileTabBody,

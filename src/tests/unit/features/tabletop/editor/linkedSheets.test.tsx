@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { patchVitals } from "@/api/characters";
-import { TokenInspector, type TokenTab } from "@/components/tabletop/shell/panels/TokenInspector";
+import { TokenInspector, type TokenTab } from "@/components/TokenInspector";
 import { characterKeys } from "@/hooks/characters/queries";
 import { withSheetVitals } from "@/hooks/characters/useVitalsPatch";
 import { createLinkedVitals, linkedSheetQuery } from "@/hooks/tabletop/useLinkedSheets";

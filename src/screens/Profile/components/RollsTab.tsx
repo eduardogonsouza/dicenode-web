@@ -1,6 +1,6 @@
 import { describeError } from "@/api/describeError";
 import { Button } from "@/components/Button";
-import { RollDiceValues } from "@/components/characters/RollDiceValues";
+import { RollDiceValues } from "./RollDiceValues";
 import { Notice } from "@/components/Notice";
 import { useUserRolls } from "@/hooks/profile/queries";
 import type { RollRecord } from "@/types/dice";

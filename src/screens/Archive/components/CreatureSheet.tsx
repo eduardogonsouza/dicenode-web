@@ -11,7 +11,7 @@ import {
   RESOURCE_MODE_KEY,
   writeAttacks,
 } from "@/utils/archive/creatureData";
-import { RollReadout } from "@/components/dice/RollReadout";
+import { RollReadout } from "./RollReadout";
 import { formatExpression, parseDiceExpression, rollDice } from "@/utils/dice/dice";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
@@ -26,7 +26,7 @@ import { textButtonClass } from "@/components/TextButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import sheet from "@/styles/components.module.scss";
-import { RichField } from "@/components/richDoc/RichField";
+import { RichField } from "@/components/RichField";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
