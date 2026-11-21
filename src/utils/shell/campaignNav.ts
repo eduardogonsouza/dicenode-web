@@ -8,9 +8,9 @@ import {
   IconUsers,
   type Icon,
 } from "@tabler/icons-react";
-import { IconForge } from "@/components/forge/IconForge";
+import { IconForge } from "@/screens/Players/components/IconForge";
 import { withCampaign } from "@/utils/campaigns/scope";
-import { SOURCE_PARAM } from "@/utils/catalog/source";
+import { HOMEBREW_ROOT } from "@/utils/catalog/source";
 import type { Campaign } from "@/types/campaigns";
 import type { Audience } from "./playStyle";
 
@@ -67,7 +67,7 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
     },
     {
       key: "homebrew",
-      to: `${scoped("/catalogo")}&${SOURCE_PARAM}=homebrew`,
+      to: scoped(HOMEBREW_ROOT),
       label: "Homebrew",
       icon: IconFlask,
       color: "lilac",
@@ -107,14 +107,10 @@ export function generalNotes(campaign: Campaign | null): NavNote[] {
 
 const pathOf = (to: string) => to.split("?")[0] ?? to;
 
-export function currentNote(notes: readonly NavNote[], pathname: string, search: string) {
-  const homebrew = new URLSearchParams(search).get(SOURCE_PARAM) === "homebrew";
-  const onCatalog = pathname.startsWith("/catalogo");
+export function currentNote(notes: readonly NavNote[], pathname: string) {
   const matches = (note: NavNote) => {
     const base = pathOf(note.to);
     if (note.key === "mesa") return pathname === base;
-    if (note.key === "homebrew") return onCatalog && homebrew;
-    if (note.key === "catalogo") return onCatalog && !homebrew;
     return pathname === base || pathname.startsWith(`${base}/`);
   };
   return notes.find(matches)?.key ?? null;

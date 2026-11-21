@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
 import type { CreatedValues } from "@/types/character";
-import { useAssetUrl, useImageUpload } from "@/components/characters/ImageField";
+import { useAssetUrl, useImageUpload } from "@/components/ImageField";
 import { useOrdemCatalog } from "@/hooks/characters/queries";
 import type { HomebrewKind } from "@/types/ordem";
 import { Details, Essentials } from "./HomebrewFields";

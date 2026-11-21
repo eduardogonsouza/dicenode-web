@@ -1,6 +1,6 @@
 import { IconAdjustmentsHorizontal, IconPlus, IconX } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
-import { Navigate, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { IndexList } from "@/components/IndexList";
@@ -11,8 +11,6 @@ import { SplitView } from "@/components/SplitView";
 import { TextButton } from "@/components/TextButton";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
-import { homebrewKindOf } from "@/utils/campaigns/homebrew/homebrew";
-import { KIND_NAME } from "@/utils/campaigns/homebrew/newEntry";
 import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
 import { describeError } from "@/api/describeError";
 import { plural } from "@/utils/format";
@@ -20,9 +18,8 @@ import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/utils/
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { CatalogFilters, type FilterGroup } from "./components/CatalogFilters";
-import { EntryLine } from "./components/EntryLine";
-import { KindPicker } from "./components/KindPicker";
-import { HomebrewBrowser } from "./components/HomebrewBrowser";
+import { EntryLine } from "@/components/EntryLine";
+import { KindPicker } from "@/components/KindPicker";
 import {
   activeCount,
   facetValues,
@@ -40,14 +37,8 @@ import {
   parseCostChoice,
   type CostChoice,
 } from "@/utils/catalog/powerCost";
-import { HomebrewMark, Reading } from "./components/Reading";
-import {
-  bySource,
-  firstHomebrewKind,
-  homebrewKinds,
-  readSource,
-  scopeSuffix,
-} from "@/utils/catalog/source";
+import { HomebrewMark, Reading } from "@/components/Reading";
+import { scopeSuffix } from "@/utils/catalog/source";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
 import styles from "@/styles/catalog.module.scss";
@@ -313,50 +304,21 @@ export function CatalogPage() {
   const entries = useCatalogEntries(scope?.id ?? null);
   const { catalog } = useOrdemCatalog(scope?.id ?? null);
   const kind = kindOf(kindPath, Boolean(scope));
-  const source = scope ? readSource(params) : "tudo";
-  const suffix = scopeSuffix(params);
-  const shown = entries.data && bySource(entries.data, source);
-  const homebrewOnly = source === "homebrew";
   const homebrew = useCatalogHomebrew(scope, kind);
-  const homebrewKind = homebrewKindOf(kind.kind);
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
-  if ((!kindPath || !homebrewKind) && homebrewOnly && entries.data) {
-    return <Navigate replace to={`/catalogo/${firstHomebrewKind(entries.data).path}${suffix}`} />;
-  }
-
-  const kindPicker = (
-    <KindPicker
-      kind={kind}
-      kinds={homebrewOnly ? homebrewKinds() : kindsFor(Boolean(scope))}
-      entries={shown}
-      suffix={suffix}
-    />
-  );
-
   return (
     <>
-      <PageHeader
-        title={homebrewOnly ? "Homebrew" : "Catálogo"}
-        hint={homebrewOnly ? scope?.name : undefined}
-        actions={
-          homebrewOnly &&
-          homebrew.listKind && (
-            <Button
-              tone="ink"
-              disabled={homebrew.creating}
-              onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
-            >
-              <IconPlus aria-hidden="true" />
-              Criar {KIND_NAME[homebrew.listKind]}
-            </Button>
-          )
-        }
-      >
-        {!homebrewOnly && kindPicker}
+      <PageHeader title="Catálogo">
+        <KindPicker
+          kind={kind}
+          kinds={kindsFor(Boolean(scope))}
+          entries={entries.data}
+          root="/catalogo"
+          suffix={scopeSuffix(params)}
+        />
       </PageHeader>
-      {homebrewOnly && <div className={styles.homebrewTabs}>{kindPicker}</div>}
       {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
@@ -364,30 +326,17 @@ export function CatalogPage() {
         </Notice>
       )}
       {homebrew.createError && <Notice tone="alert">{homebrew.createError}</Notice>}
-      {shown && (
+      {entries.data && (
         <AssetScope campaignId={scope?.id ?? null}>
-          {homebrewOnly && scope && homebrewKind ? (
-            <HomebrewBrowser
-              kind={kind}
-              homebrewKind={homebrewKind}
-              slug={slug}
-              entries={entries.data ?? []}
-              catalog={catalog}
-              campaign={scope}
-              suffix={suffix}
-              homebrew={homebrew}
-            />
-          ) : (
-            <CatalogBrowser
-              key={kind.kind}
-              kind={kind}
-              slug={slug}
-              entries={shown}
-              catalog={catalog}
-              campaign={scope}
-              homebrew={homebrew}
-            />
-          )}
+          <CatalogBrowser
+            key={kind.kind}
+            kind={kind}
+            slug={slug}
+            entries={entries.data}
+            catalog={catalog}
+            campaign={scope}
+            homebrew={homebrew}
+          />
         </AssetScope>
       )}
       {homebrew.dialogs}

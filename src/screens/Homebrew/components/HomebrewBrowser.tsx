@@ -3,14 +3,14 @@ import { useNavigate, useSearchParams } from "react-router";
 import { IndexList } from "@/components/IndexList";
 import { Notice } from "@/components/Notice";
 import { SplitView } from "@/components/SplitView";
-import { HomebrewSheetEditor } from "@/screens/Catalog/components/HomebrewSheetEditor";
+import { HomebrewSheetEditor } from "./HomebrewSheetEditor";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
-import { EntryLine } from "./EntryLine";
+import { EntryLine } from "@/components/EntryLine";
 import { HomebrewEmpty } from "./HomebrewEmpty";
 import type { KindSpec } from "@/utils/catalog/kinds";
-import { Reading } from "./Reading";
-import { EDIT_PARAM } from "@/utils/catalog/source";
+import { Reading } from "@/components/Reading";
+import { EDIT_PARAM, HOMEBREW_ROOT } from "@/utils/catalog/source";
 import type { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import styles from "@/styles/catalog.module.scss";
 
@@ -56,7 +56,7 @@ export function HomebrewBrowser({
   );
   const selected = slug ? ofKind.find((entry) => entry.slug === slug) : ofKind[0];
   const edit = params.get(EDIT_PARAM);
-  const listPath = `/catalogo/${kind.path}${suffix}`;
+  const listPath = `${HOMEBREW_ROOT}/${kind.path}${suffix}`;
   const Icon = kind.icon;
   const bookLine = (entry: CatalogEntry) => (
     <EntryLine line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }} />
@@ -87,7 +87,7 @@ export function HomebrewBrowser({
       fresh={edit === "novo"}
       bookEntries={bookEntries}
       bookLine={bookLine}
-      onDone={() => void navigate(`/catalogo/${kind.path}/${selected.slug}${suffix}`)}
+      onDone={() => void navigate(`${HOMEBREW_ROOT}/${kind.path}/${selected.slug}${suffix}`)}
       onDiscarded={() => void navigate(listPath, { replace: true })}
     />
   ) : (
@@ -121,7 +121,7 @@ export function HomebrewBrowser({
                 className={styles.catalogResultLine}
               />
             )}
-            getHref={(entry) => `/catalogo/${kind.path}/${entry.slug}${suffix}`}
+            getHref={(entry) => `${HOMEBREW_ROOT}/${kind.path}/${entry.slug}${suffix}`}
             selectedKey={selected?.slug ?? null}
           />
         }

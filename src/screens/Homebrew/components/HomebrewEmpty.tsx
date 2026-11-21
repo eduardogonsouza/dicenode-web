@@ -1,7 +1,7 @@
 import { IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
 import type { ReactNode } from "react";
-import { BookPick } from "@/screens/Catalog/components/HomebrewSheetEditor";
+import { BookPick } from "./HomebrewSheetEditor";
 import { emptyTitle, KIND_NAME, withArticle } from "@/utils/campaigns/homebrew/newEntry";
 import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import sheet from "@/styles/components.module.scss";

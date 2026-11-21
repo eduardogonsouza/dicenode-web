@@ -2,9 +2,7 @@ import { CAMPAIGN_PARAM } from "@/utils/campaigns/scope";
 import type { CatalogEntry } from "@/types/ordem";
 import { kindsFor, type KindSpec } from "./kinds";
 
-export const SOURCE_PARAM = "fonte";
-
-export type Source = "tudo" | "homebrew";
+export const HOMEBREW_ROOT = "/homebrew";
 
 const HOMEBREW_ORDER = [
   "weapon",
@@ -18,21 +16,9 @@ const HOMEBREW_ORDER = [
   "trail",
 ];
 
-export function readSource(params: URLSearchParams): Source {
-  return params.get(SOURCE_PARAM) === "homebrew" ? "homebrew" : "tudo";
-}
-
 export function scopeSuffix(params: URLSearchParams) {
-  const kept = new URLSearchParams();
-  for (const key of [CAMPAIGN_PARAM, SOURCE_PARAM]) {
-    const value = params.get(key);
-    if (value) kept.set(key, value);
-  }
-  return kept.size > 0 ? `?${kept.toString()}` : "";
-}
-
-export function bySource(entries: readonly CatalogEntry[], source: Source) {
-  return source === "tudo" ? [...entries] : entries.filter((entry) => entry.campaignId !== null);
+  const campaignId = params.get(CAMPAIGN_PARAM);
+  return campaignId ? `?${new URLSearchParams({ [CAMPAIGN_PARAM]: campaignId }).toString()}` : "";
 }
 
 export function homebrewKinds(): KindSpec[] {
@@ -55,7 +41,7 @@ export const EDIT_PARAM = "editar";
 export type EditMode = "novo" | "1";
 
 export function homebrewPath(path: string, campaignId: string, slug?: string, edit?: EditMode) {
-  const params = new URLSearchParams({ [CAMPAIGN_PARAM]: campaignId, [SOURCE_PARAM]: "homebrew" });
+  const params = new URLSearchParams({ [CAMPAIGN_PARAM]: campaignId });
   if (edit) params.set(EDIT_PARAM, edit);
-  return `/catalogo/${path}${slug ? `/${slug}` : ""}?${params.toString()}`;
+  return `${HOMEBREW_ROOT}/${path}${slug ? `/${slug}` : ""}?${params.toString()}`;
 }
