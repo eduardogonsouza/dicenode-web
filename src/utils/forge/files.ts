@@ -1,5 +1,6 @@
 import { encodeImageFile, extensionOf } from "@/utils/tabletop/editor/imageFiles";
-import type { ForgeDocument, ForgeKind } from "@/types/forge";
+import type { DocumentOrder, ForgeDocument, ForgeKind } from "@/types/forge";
+import type { BrowseFacet, BrowseOrderOption } from "@/types/browse";
 
 export const FORGE_ACCEPT =
   ".pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif,.txt,text/plain,.md,.markdown,text/markdown";
@@ -66,4 +67,30 @@ export function unseenCount(documents: readonly ForgeDocument[], seenAt: string 
   }
   const since = Date.parse(seenAt);
   return documents.filter((document) => Date.parse(document.createdAt) > since).length;
+}
+
+export const DOCUMENT_ORDERS: readonly BrowseOrderOption<DocumentOrder>[] = [
+  { value: "recentes", label: "Mais recentes" },
+  { value: "nome", label: "Nome" },
+];
+
+export const DOCUMENT_FACETS: readonly BrowseFacet<ForgeDocument>[] = [
+  {
+    key: "tipo",
+    label: "Tipo",
+    valueOf: (document) => document.kind,
+    labelOf: (value) => KIND_LABEL[value as ForgeKind] ?? value,
+    order: Object.keys(KIND_LABEL),
+  },
+];
+
+export function sortDocuments(
+  documents: readonly ForgeDocument[],
+  order: DocumentOrder,
+): ForgeDocument[] {
+  return documents.toSorted((left, right) =>
+    order === "nome"
+      ? left.title.localeCompare(right.title, "pt-BR")
+      : Date.parse(right.createdAt) - Date.parse(left.createdAt),
+  );
 }

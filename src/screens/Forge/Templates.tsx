@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { BrowseFilters } from "@/components/browse/BrowseFilters";
-import { BrowseTools } from "@/components/browse/BrowseTools";
-import { FilterPopover } from "@/components/browse/FilterPopover";
-import { ResultLine } from "@/components/browse/ResultLine";
+import { BrowseFilters } from "@/components/BrowseFilters";
+import { BrowseTools } from "@/components/BrowseTools";
+import { FilterPopover } from "@/components/FilterPopover";
+import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
-import { ForgeTemplateGrid } from "@/components/forge/ForgeTemplateGrid";
+import { ForgeTemplateGrid } from "./components/ForgeTemplateGrid";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
-import { useCampaignRoute } from "@/screens/Campaign";
+import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import {
   FORGE_TEMPLATES,
   TEMPLATE_FACETS,
@@ -20,6 +20,7 @@ import { searchBy } from "@/utils/search";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
 import browse from "@/styles/browse.module.scss";
+import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/forge.module.scss";
 
 function useTemplateBrowse(query: string) {
@@ -47,9 +48,9 @@ export function ForgeTemplatesPage() {
   return (
     <>
       <PageHeader title="Forja">
-        <ForgeTabs campaignId={campaign.id} current="modelos" />
         <BrowseTools>
-          <div className={browse.browseSearch}>
+          <ForgeTabs campaignId={campaign.id} current="modelos" />
+          <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`}>
             <SearchField
               tone="desk"
               label="Procurar nos modelos"
@@ -71,17 +72,17 @@ export function ForgeTemplatesPage() {
           </div>
         </BrowseTools>
       </PageHeader>
-      <div className={styles.forgePage}>
-        <ResultLine
-          count={shown.length}
-          noun={["modelo", "modelos"]}
-          chosen={filters.chosen}
-          onRemove={filters.toggle}
-        />
+      <ResultLine
+        count={shown.length}
+        noun={["modelo", "modelos"]}
+        chosen={filters.chosen}
+        onRemove={filters.toggle}
+      />
+      <div className={`${sheet.sheetPaper} ${styles.forgePage}`}>
         {shown.length > 0 ? (
           <ForgeTemplateGrid templates={shown} />
         ) : (
-          <EmptyState title="Nenhum modelo encontrado">
+          <EmptyState title="Nenhum modelo encontrado" className={styles.forgeNote}>
             Tente outra palavra ou tire os filtros.
           </EmptyState>
         )}
