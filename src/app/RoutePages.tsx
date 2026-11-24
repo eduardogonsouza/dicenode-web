@@ -4,8 +4,8 @@ import { Button } from "@/components/Button";
 import { PageTitle } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
 import { AuthSheet } from "@/components/AuthSheet";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import styles from "@/styles/auth.module.scss";
-import pages from "@/styles/pages.module.scss";
 
 export function NotFoundPage() {
   return (
@@ -41,9 +41,9 @@ export function RouteError() {
 
 export function RouteFallback({ label }: { label: string }) {
   return (
-    <main className={pages.routeFallbackFallback}>
+    <main>
       <PageTitle title={label} />
-      <p role="status">{label}</p>
+      <LoadingScreen label={label} />
     </main>
   );
 }

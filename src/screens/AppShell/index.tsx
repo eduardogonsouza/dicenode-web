@@ -2,7 +2,9 @@ import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tab
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { z } from "zod";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { Logo, LogoMark } from "@/components/Logo";
+import { useLoadingGate } from "@/hooks/useLoadingGate";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
@@ -144,6 +146,7 @@ export function AppShell() {
   const narrow = useMediaQuery("(max-width: 760px)");
   const folded = collapsed && !narrow;
   const [notesRef, share] = useScrollShare();
+  const loading = useLoadingGate();
   const ToggleIcon = folded ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
 
   return (
@@ -180,18 +183,21 @@ export function AppShell() {
           </button>
         </div>
       </header>
-      <main
-        id="conteudo"
-        tabIndex={-1}
-        className={styles.appShellMain}
-        data-wide={wide || undefined}
-        data-bleed={bleed || undefined}
-      >
-        {campaign && <NavBar campaign={campaign} page={page} onClose={close} />}
-        <ShellTitle value={campaign ? navBarTitle(campaign, page) : null}>
-          <Outlet />
-        </ShellTitle>
-      </main>
+      <div className={styles.appShellStage}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={styles.appShellMain}
+          data-wide={wide || undefined}
+          data-bleed={bleed || undefined}
+        >
+          {campaign && <NavBar campaign={campaign} page={page} onClose={close} />}
+          <ShellTitle value={campaign ? navBarTitle(campaign, page) : null}>
+            <Outlet />
+          </ShellTitle>
+        </main>
+        {loading && <LoadingScreen contained />}
+      </div>
       <PlayStyleDialog />
     </div>
   );

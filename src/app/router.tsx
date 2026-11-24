@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { ForgotPasswordPage } from "@/screens/ForgotPassword";
 import { OAuthCallbackPage } from "@/screens/OAuthCallback";
 import { SignUpPage } from "@/screens/SignUp";
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
           return { Component: page.GuestPlayersPage };
         },
       },
+      { path: "/carregando", element: <LoadingScreen /> },
       legalRoute("/sobre", "AboutPage"),
       legalRoute("/termos", "TermsPage"),
       legalRoute("/privacidade", "PrivacyPage"),
