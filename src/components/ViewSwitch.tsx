@@ -17,7 +17,7 @@ interface ViewSwitchProps {
 export function ViewSwitch({ value, onChange }: ViewSwitchProps) {
   return (
     <ToggleGroup
-      className={styles.browseViews}
+      className={styles.browseButton}
       aria-label="Como mostrar"
       value={[value]}
       onValueChange={(next) => {

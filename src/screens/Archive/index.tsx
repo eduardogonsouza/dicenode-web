@@ -1,4 +1,11 @@
-import { IconBox, IconPlus, IconSkull, IconUpload } from "@tabler/icons-react";
+import {
+  IconBox,
+  IconPlus,
+  IconPointer,
+  IconSearchOff,
+  IconSkull,
+  IconUpload,
+} from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
@@ -6,7 +13,6 @@ import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
-import { ViewSwitch } from "@/components/ViewSwitch";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -181,6 +187,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
       {!loading && !failure && view === "creatures" && resultLine}
       {!loading && !failure && view === "creatures" && groups.length === 0 && (
         <EmptyState
+          icon={entries.length > 0 ? IconSearchOff : IconSkull}
           title={
             entries.length > 0 ? "Nada com essa busca ou esses filtros" : "Nenhuma criatura ainda"
           }
@@ -190,7 +197,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
         </EmptyState>
       )}
       {!loading && !failure && view === "objects" && objectItems.length === 0 && (
-        <EmptyState title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}>
+        <EmptyState
+          icon={query ? IconSearchOff : IconBox}
+          title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}
+        >
           {!query && "Importe imagens de móveis, portas e cenário para pôr nas mesas."}
         </EmptyState>
       )}
@@ -220,7 +230,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
       imageUrl={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
     />
   ) : (
-    <EmptyState title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}>
+    <EmptyState
+      icon={IconPointer}
+      title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}
+    >
       {view === "creatures"
         ? "A página da criatura abre aqui, com a ficha, os ataques para rolar e o token."
         : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
@@ -230,97 +243,101 @@ export function ArchivePage({ view }: ArchivePageProps) {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const header = (scopeActions?: ReactNode) => (
-    <PageHeader
-      title="Bestiário"
-      actions={
-        scope ? (
-          scopeActions
-        ) : (
-          <>
-            {view === "creatures" && (
-              <Button
-                tone="ink"
-                disabled={createCreature.isPending}
-                onClick={() =>
-                  createCreature.mutate(
-                    { name: "Nova criatura", token: null },
-                    { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                  )
-                }
-              >
-                <IconPlus aria-hidden="true" />
-                Criar criatura
+    <PageHeader title="Bestiário">
+      <div className={browse.browseHeader}>
+        <div className={browse.browseHeaderActions}>
+          {scope ? (
+            scopeActions
+          ) : (
+            <>
+              {view === "creatures" && (
+                <Button
+                  tone="ink"
+                  disabled={createCreature.isPending}
+                  onClick={() =>
+                    createCreature.mutate(
+                      { name: "Nova criatura", token: null },
+                      { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+                    )
+                  }
+                >
+                  <IconPlus aria-hidden="true" />
+                  Criar criatura
+                </Button>
+              )}
+              <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+                <IconUpload aria-hidden="true" />
+                {importing
+                  ? "Enviando…"
+                  : view === "creatures"
+                    ? "Importar retratos"
+                    : "Importar objetos"}
               </Button>
-            )}
-            <Button disabled={importing} onClick={() => fileRef.current?.click()}>
-              <IconUpload aria-hidden="true" />
-              {importing
-                ? "Enviando…"
-                : view === "creatures"
-                  ? "Importar retratos"
-                  : "Importar objetos"}
-            </Button>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept={IMAGE_ACCEPT}
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void importImages(event.currentTarget.files);
-                event.currentTarget.value = "";
-              }}
-            />
-          </>
-        )
-      }
-    >
-      <BrowseTools>
-        <PageTabs
-          label="O que mostrar"
-          tabs={[
-            {
-              to: scoped("/arquivo"),
-              label: "Criaturas e tokens",
-              current: view === "creatures",
-              icon: IconSkull,
-            },
-            {
-              to: scoped("/arquivo/objetos"),
-              label: "Objetos",
-              current: view === "objects",
-              icon: IconBox,
-            },
-          ]}
-        />
-        {(!scope || view === "creatures") && (
-          <div className={browse.browseSearch}>
-            <SearchField
-              tone="desk"
-              label="Procurar no arquivo"
-              placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
-              value={query}
-              onChange={setQuery}
-            />
-            {view === "creatures" && (
-              <FilterPopover active={filters.active} results={shownCount}>
-                <BrowseFilters
-                  groups={filters.groups}
-                  selection={filters.selection}
-                  order={filters.order}
-                  orders={CREATURE_ORDERS}
-                  onOrder={filters.setOrder}
-                  onToggle={filters.toggle}
-                  onClear={filters.clear}
-                />
-              </FilterPopover>
-            )}
-          </div>
-        )}
-        {view === "creatures" && <ViewSwitch value={cardView} onChange={setCardView} />}
-      </BrowseTools>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={IMAGE_ACCEPT}
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  void importImages(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </>
+          )}
+        </div>
+        <BrowseTools>
+          <PageTabs
+            label="O que mostrar"
+            tabs={[
+              {
+                to: scoped("/arquivo"),
+                label: "Criaturas e tokens",
+                current: view === "creatures",
+                icon: IconSkull,
+              },
+              {
+                to: scoped("/arquivo/objetos"),
+                label: "Objetos",
+                current: view === "objects",
+                icon: IconBox,
+              },
+            ]}
+          />
+          {(!scope || view === "creatures") && (
+            <div className={browse.browseSearch}>
+              <SearchField
+                tone="desk"
+                label="Procurar no arquivo"
+                placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
+                value={query}
+                onChange={setQuery}
+              />
+              {view === "creatures" && (
+                <FilterPopover
+                  active={filters.active}
+                  results={shownCount}
+                  value={cardView}
+                  onChange={setCardView}
+                >
+                  <BrowseFilters
+                    groups={filters.groups}
+                    selection={filters.selection}
+                    order={filters.order}
+                    orders={CREATURE_ORDERS}
+                    onOrder={filters.setOrder}
+                    onToggle={filters.toggle}
+                    onClear={filters.clear}
+                  />
+                </FilterPopover>
+              )}
+            </div>
+          )}
+        </BrowseTools>
+      </div>
     </PageHeader>
   );
 

@@ -21,6 +21,7 @@ interface BookPickProps {
   lineOf: (entry: CatalogEntry) => ReactNode;
   limit?: number;
   onPick: (entry: CatalogEntry) => void;
+  columns?: boolean;
 }
 
 const descriptionOf = (entry: CatalogEntry) => {
@@ -28,9 +29,10 @@ const descriptionOf = (entry: CatalogEntry) => {
   return typeof text === "string" ? text : "";
 };
 
-export function BookPick({ label, entries, lineOf, limit, onPick }: BookPickProps) {
+export function BookPick({ label, entries, lineOf, limit, onPick, columns }: BookPickProps) {
   return (
     <SearchPick
+      columns={columns}
       label={label}
       placeholder="Buscar no livro…"
       items={entries}

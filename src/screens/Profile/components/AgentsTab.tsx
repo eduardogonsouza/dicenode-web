@@ -1,4 +1,5 @@
 import { BrowseCard, BrowseCards } from "@/components/BrowseCard";
+import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { normalizeCharacter } from "@/utils/characters/normalize";
@@ -48,7 +49,9 @@ export function AgentsTab({ profile }: { profile: UserProfile }) {
   const sharedCampaigns = new Set(campaigns.filter(({ shared }) => shared).map(({ id }) => id));
   const linked = ({ campaignId }: ProfileAgent) =>
     relation === "self" || (campaignId !== null && sharedCampaigns.has(campaignId));
-  if (agents.length === 0) return <EmptyState title="Nenhum agente para mostrar." />;
+  if (agents.length === 0) {
+    return <EmptyState bare icon={IconUsers} title="Nenhum agente para mostrar" />;
+  }
   return (
     <>
       <AgentGroup

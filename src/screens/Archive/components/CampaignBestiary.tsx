@@ -1,4 +1,4 @@
-import { IconFolderDown, IconPlus } from "@tabler/icons-react";
+import { IconBox, IconFolderDown, IconPlus, IconSkull } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -292,6 +292,7 @@ export function CampaignBestiary({
         )}
         {bestiary.isSuccess && empty ? (
           <EmptyState
+            icon={kind === "creatures" ? IconSkull : IconBox}
             title={
               kind === "creatures"
                 ? "Nenhuma criatura nesta campanha"

@@ -586,15 +586,8 @@ label.forgeDrop {
 }
 
 .forgeEmpty {
-  justify-items: center;
-  text-align: center;
-
-  p {
-    max-width: 62ch;
-  }
-
-  > label {
-    margin-top: 10px;
+  > div {
+    width: 100%;
   }
 
   .forgePage & {
