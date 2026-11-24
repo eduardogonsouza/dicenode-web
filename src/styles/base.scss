@@ -327,8 +327,7 @@ button {
     font-size: 16px !important;
   }
 
-  :where(button:not([role="switch"]), a[href], select, summary, [role="button"]:not(g)),
-  :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"])) {
+  :where(button:not([role="switch"])) {
     min-width: 44px;
     min-height: 44px;
   }
