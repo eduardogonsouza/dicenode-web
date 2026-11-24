@@ -66,6 +66,7 @@ export function HomebrewBrowser({
     return (
       <HomebrewEmpty
         kind={homebrewKind}
+        icon={Icon}
         master={homebrew.master}
         bookEntries={bookEntries}
         bookLine={bookLine}

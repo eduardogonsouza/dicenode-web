@@ -1,4 +1,4 @@
-import { IconBook2 } from "@tabler/icons-react";
+import { IconBook2, IconFileUpload, IconSearchOff } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
@@ -114,8 +114,10 @@ function ForgeContents({
   if (documents.length === 0) {
     return (
       <EmptyState
+        bare
+        icon={IconFileUpload}
         title="A forja está vazia"
-        className={`${styles.forgeEmpty} ${styles.forgeNote}`}
+        className={styles.forgeEmpty}
         actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
@@ -129,7 +131,7 @@ function ForgeContents({
       {visible.length > 0 ? (
         <ForgeGrid documents={visible} onOpen={onOpen} optionsOf={optionsOf} />
       ) : (
-        <EmptyState title="Nenhum documento encontrado" className={styles.forgeNote}>
+        <EmptyState bare icon={IconSearchOff} title="Nenhum documento encontrado">
           Tente outra palavra ou tire os filtros.
         </EmptyState>
       )}

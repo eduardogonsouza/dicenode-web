@@ -3,6 +3,7 @@ import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
+import { IconSearchOff } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -82,7 +83,7 @@ export function ForgeTemplatesPage() {
         {shown.length > 0 ? (
           <ForgeTemplateGrid templates={shown} />
         ) : (
-          <EmptyState title="Nenhum modelo encontrado" className={styles.forgeNote}>
+          <EmptyState bare icon={IconSearchOff} title="Nenhum modelo encontrado">
             Tente outra palavra ou tire os filtros.
           </EmptyState>
         )}

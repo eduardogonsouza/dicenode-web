@@ -10,6 +10,27 @@ interface LogoProps {
   className?: string;
 }
 
+export function LogoRing({ compact = false }: { compact?: boolean }) {
+  return (
+    <>
+      <circle cx="32" cy="32" r={compact ? 28 : 28.5} strokeWidth={compact ? 4 : 3} />
+      {!compact && <circle cx="32" cy="32" r="23" strokeWidth="1.5" strokeDasharray="2.2 2.6" />}
+    </>
+  );
+}
+
+export function LogoDie({ compact = false, face = true }: { compact?: boolean; face?: boolean }) {
+  return (
+    <>
+      <path
+        d="M32 14 L47.6 23 L47.6 41 L32 50 L16.4 41 L16.4 23 Z"
+        strokeWidth={compact ? 3.6 : 2.6}
+      />
+      {face && <path d="M32 23.5 L40.5 38.5 L23.5 38.5 Z" strokeWidth={compact ? 3.4 : 2.6} />}
+    </>
+  );
+}
+
 export function LogoMark({ className, compact = false }: LogoMarkProps) {
   return (
     <svg
@@ -21,13 +42,8 @@ export function LogoMark({ className, compact = false }: LogoMarkProps) {
       stroke="currentColor"
       strokeLinejoin="round"
     >
-      <circle cx="32" cy="32" r={compact ? 28 : 28.5} strokeWidth={compact ? 4 : 3} />
-      {!compact && <circle cx="32" cy="32" r="23" strokeWidth="1.5" strokeDasharray="2.2 2.6" />}
-      <path
-        d="M32 14 L47.6 23 L47.6 41 L32 50 L16.4 41 L16.4 23 Z"
-        strokeWidth={compact ? 3.6 : 2.6}
-      />
-      <path d="M32 23.5 L40.5 38.5 L23.5 38.5 Z" strokeWidth={compact ? 3.4 : 2.6} />
+      <LogoRing compact={compact} />
+      <LogoDie compact={compact} />
     </svg>
   );
 }

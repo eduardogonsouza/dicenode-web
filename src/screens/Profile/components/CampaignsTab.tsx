@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { IconFolder } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { plural } from "@/utils/format";
@@ -29,7 +30,9 @@ function CampaignRow({ campaign }: { campaign: ProfileCampaign }) {
 }
 
 export function CampaignsTab({ campaigns }: { campaigns: ProfileCampaign[] }) {
-  if (campaigns.length === 0) return <EmptyState title="Nenhuma campanha ainda." />;
+  if (campaigns.length === 0) {
+    return <EmptyState bare icon={IconFolder} title="Nenhuma campanha ainda" />;
+  }
   return (
     <ul className={styles.profileCampaigns}>
       {campaigns.map((campaign) => (

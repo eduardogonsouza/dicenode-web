@@ -44,23 +44,18 @@ export function HomebrewPage() {
 
   return (
     <>
-      <PageHeader
-        title="Homebrew"
-        hint={scope.name}
-        actions={
-          homebrew.listKind && (
-            <Button
-              tone="ink"
-              disabled={homebrew.creating}
-              onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
-            >
-              <IconPlus aria-hidden="true" />
-              Criar {KIND_NAME[homebrew.listKind]}
-            </Button>
-          )
-        }
-      />
+      <PageHeader title="Homebrew" />
       <div className={styles.homebrewTabs}>
+        {homebrew.listKind && (
+          <Button
+            tone="ink"
+            disabled={homebrew.creating}
+            onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
+          >
+            <IconPlus aria-hidden="true" />
+            Criar {KIND_NAME[homebrew.listKind]}
+          </Button>
+        )}
         <KindPicker
           kind={kind}
           kinds={homebrewKinds()}

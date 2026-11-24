@@ -27,6 +27,7 @@ interface SearchPickProps<T> {
   placeholder?: string;
   empty?: string;
   footer?: (query: string) => ReactNode;
+  columns?: boolean;
 }
 
 export function SearchPick<T>({
@@ -42,6 +43,7 @@ export function SearchPick<T>({
   placeholder,
   empty = "Nada com esse nome.",
   footer,
+  columns = false,
 }: SearchPickProps<T>) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(EVERY);
@@ -62,7 +64,7 @@ export function SearchPick<T>({
   };
 
   return (
-    <div className={styles.searchPickRoot}>
+    <div className={styles.searchPickRoot} data-columns={columns || undefined}>
       <SearchField label={label} placeholder={placeholder} value={query} onChange={setQuery} />
       {filter && (
         <Choice

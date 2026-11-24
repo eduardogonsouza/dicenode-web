@@ -1,4 +1,6 @@
+import { IconDice5 } from "@tabler/icons-react";
 import { describeError } from "@/api/describeError";
+import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { RollDiceValues } from "./RollDiceValues";
 import { Notice } from "@/components/Notice";
@@ -66,7 +68,7 @@ function RollList({ userId }: { userId: string }) {
   if (!rolls.data) return <p role="status">Carregando…</p>;
   const records = rolls.data.pages.flat();
   if (records.length === 0) {
-    return <p className={styles.profileRollsEmpty}>Nenhuma rolagem ainda.</p>;
+    return <EmptyState bare icon={IconDice5} title="Nenhuma rolagem ainda" />;
   }
   return (
     <>
