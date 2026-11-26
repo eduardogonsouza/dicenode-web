@@ -837,6 +837,175 @@
   }
 }
 
+.tableSettingsBody {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px calc(28px + env(safe-area-inset-bottom));
+  border-top: 2px solid var(--color-ink);
+  margin-top: 16px;
+}
+
+.tableSettingsGroup {
+  display: grid;
+  gap: 4px;
+}
+
+.tableSettingsHead {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-ink);
+}
+
+.tableSettingsTitle {
+  margin: 0;
+  @include caps-label(12px, 1.3);
+  color: var(--color-ink);
+}
+
+.tableSettingsNote {
+  margin: 0;
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--color-ink-soft);
+}
+
+.tableSettingsList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tableSettingsOption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-paper-edge);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.tableSettingsText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tableSettingsName {
+  font: 600 16px/1.35 var(--font-sans);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.tableSettingsHint {
+  font: 400 14px/1.4 var(--font-sans);
+  color: var(--color-ink-soft);
+  max-width: 52ch;
+}
+
+.arrangeBlock {
+  display: grid;
+  padding-top: 14px;
+}
+
+.arrangeTitle {
+  margin: 0;
+  padding-bottom: 2px;
+  font: 600 14px/1.4 var(--font-sans);
+  color: var(--color-ink-soft);
+}
+
+.arrangeRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  background: var(--color-paper);
+  border-bottom: 1px solid var(--color-paper-edge);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &[data-dragging] {
+    position: relative;
+    z-index: 1;
+    border-bottom-color: transparent;
+    box-shadow: var(--shadow-tooltip);
+  }
+}
+
+.arrangeHandle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 36px;
+  margin-left: -8px;
+  padding: 0;
+  color: var(--color-ink-soft);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-tool);
+  cursor: grab;
+  touch-action: none;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  [data-dragging] > & {
+    cursor: grabbing;
+    color: var(--color-ink);
+  }
+}
+
+.arrangeIcon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-ink);
+}
+
+.arrangeName {
+  flex: 1;
+  min-width: 0;
+  font: 600 16px/1.35 var(--font-sans);
+  color: var(--color-ink);
+  cursor: pointer;
+
+  &[data-hidden] {
+    color: var(--color-ink-soft);
+    font-weight: 400;
+  }
+}
+
+.arrangeReset {
+  justify-self: start;
+  margin-top: 16px;
+}
+
 .dialogTitle {
   margin: 0;
   padding-right: 44px;

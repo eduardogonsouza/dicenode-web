@@ -11,11 +11,12 @@ const DOCK_PANELS: readonly DockPanelId[] = [
   "scene",
   "layers",
   "initiative",
+  "clocks",
   "dice",
   "audio",
   "monitor",
 ];
-const DEFAULT_OPEN: readonly DockPanelId[] = ["initiative", "monitor"];
+const DEFAULT_OPEN: readonly DockPanelId[] = ["initiative"];
 const storedDock = z
   .array(z.string())
   .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)))
@@ -59,8 +60,19 @@ export function useDock() {
   };
 }
 
-export function chromeInsets(compact: boolean, dockOpen: boolean): Insets {
+export function chromeInsets(
+  compact: boolean,
+  dockOpen: boolean,
+  labels: boolean,
+  dockLabels: boolean,
+): Insets {
+  const tray = dockLabels ? 170 : 0;
   return compact
     ? { top: 104, right: 56, bottom: 76, left: 12 }
-    : { top: 108, right: dockOpen ? 396 : 86, bottom: 24, left: 96 };
+    : {
+        top: 108,
+        right: (dockOpen ? 396 : 86) + tray,
+        bottom: 24,
+        left: labels ? 214 : 96,
+      };
 }

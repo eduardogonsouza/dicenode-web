@@ -2,6 +2,7 @@ import { IconBroadcast } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -16,13 +17,14 @@ import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
-import type { Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
-import type { EntityRef, Point, TabletopScene } from "@/types/tabletop";
+import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
+import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 import { DraftLayer } from "./DraftLayer";
 import {
   beginGesture,
   findEntity,
   panView,
+  pingOnTap,
   type Gesture,
   type GestureContext,
   type PointerSample,
@@ -30,8 +32,10 @@ import {
 import { objectTransform } from "./ObjectMark";
 import { SceneCanvas } from "./SceneCanvas";
 import { tokenTransform, type SelectEntity } from "./TokenMark";
+import { SelectionBar } from "./SelectionBar";
 import { TransformHandles } from "./TransformHandles";
 import {
+  boundsOf,
   CORNERS,
   entityBox,
   type EntityPreview,
@@ -41,6 +45,7 @@ import { panBy, viewBoxOf, zoomAt } from "@/utils/tabletop/stage/viewport";
 import styles from "@/styles/tabletop.module.scss";
 
 const DRAG_THRESHOLD = 4;
+const HANDLE_LIFT = 44;
 const LINE_HEIGHT = 40;
 export const LIBRARY_MIME = "application/x-dicenode-library";
 
@@ -59,6 +64,16 @@ interface BoardProps {
   selection: EntityRef[];
   objectImages: ReadonlyMap<string, string | null>;
   options?: ReactNode;
+  marks?: ReactNode;
+  selectionActions?: ReactNode;
+  onPing?: (point: Point) => void;
+  onSketch?: GestureContext["sketch"];
+  onHover?: (point: Point) => void;
+  onRuler?: (ruler: { from: Point; to: Point } | null) => void;
+  onSelectSame?: (ref: EntityRef) => void;
+  onSelectDrawing?: (strokeId: string) => void;
+  audience?: Audience;
+  display?: TokenDisplay;
   onViewportChange: Dispatch<SetStateAction<Viewport>>;
   onSelect: (refs: EntityRef[]) => void;
   onSelectEntity: SelectEntity;
@@ -164,6 +179,16 @@ export function Board({
   selection,
   objectImages,
   options,
+  marks,
+  selectionActions,
+  onPing,
+  onSketch,
+  onHover,
+  onRuler,
+  onSelectSame,
+  onSelectDrawing,
+  audience = "master",
+  display,
   onViewportChange,
   onSelect,
   onSelectEntity,
@@ -190,11 +215,22 @@ export function Board({
   const selectedIds = useMemo(() => new Set(selection.map((ref) => ref.id)), [selection]);
   const [only] = selection;
   const handled = selection.length === 1 && only ? findEntity(displayScene, only) : undefined;
+  const selectedBoxes = selection.flatMap((ref) => {
+    const entity = findEntity(displayScene, ref);
+    return entity ? [entityBox(entity)] : [];
+  });
 
   const setDraft = useCallback(
     (next: Draft | null) => setOwned(next && { owner, draft: next }),
     [owner],
   );
+
+  const ruler = draft?.kind === "measure" ? { from: draft.from, to: draft.to } : null;
+  const rulerKey = ruler ? `${ruler.from.x},${ruler.from.y},${ruler.to.x},${ruler.to.y}` : "";
+  const sendRuler = useEffectEvent(() => onRuler?.(ruler));
+  useEffect(() => {
+    sendRuler();
+  }, [rulerKey]);
 
   const worldPoint = useCallback((clientX: number, clientY: number): Point | null => {
     const matrix = svgRef.current?.getScreenCTM();
@@ -214,6 +250,7 @@ export function Board({
     world: clampedPoint(event.clientX, event.clientY),
     screen: { x: event.clientX, y: event.clientY },
     altKey: event.altKey,
+    shiftKey: event.shiftKey,
   });
 
   const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
@@ -234,6 +271,15 @@ export function Board({
     const handles = svgRef.current?.querySelector<SVGGElement>("[data-board-handles]");
     if (handles) {
       handles.style.visibility = preview ? "hidden" : "";
+    }
+  };
+
+  const previewDrawing = (strokeId: string, delta: Point | null) => {
+    const node = svgRef.current?.querySelector<SVGElement>(
+      `[data-drawing-id="${CSS.escape(strokeId)}"]`,
+    );
+    if (node) {
+      node.style.transform = delta ? `translate(${delta.x}px, ${delta.y}px)` : "";
     }
   };
 
@@ -367,23 +413,29 @@ export function Board({
       previewEntity,
       tokenInit,
       onTokenPlaced,
+      sketch: onSketch,
+      drawing: onSelectDrawing && { select: onSelectDrawing, preview: previewDrawing },
     };
     const target = entityTarget(event.target);
+    const toolGesture = () =>
+      beginGesture(tool, context, {
+        ...start,
+        target,
+        handle: handleTarget(event.target),
+      });
+    const pinging = !pan && event.altKey && onPing !== undefined;
     activeRef.current = {
       gesture: pan
         ? panView(context, start)
-        : beginGesture(tool, context, {
-            ...start,
-            target,
-            handle: handleTarget(event.target),
-            shiftKey: event.shiftKey,
-          }),
+        : pinging
+          ? pingOnTap(toolGesture(), start.world, onPing)
+          : toolGesture(),
       pointerId: event.pointerId,
       origin: start.screen,
       moved: false,
       panning: pan || tool === "pan",
     };
-    suppressClick.current = pan || tool !== "select";
+    suppressClick.current = pan || pinging || tool !== "select";
     if (pan) {
       event.preventDefault();
     }
@@ -392,6 +444,9 @@ export function Board({
   const moveGesture = (event: PointerEvent<HTMLDivElement>) => {
     if (movePinch(event)) {
       return;
+    }
+    if (event.pointerType === "mouse") {
+      onHover?.(clampedPoint(event.clientX, event.clientY));
     }
     const active = activeRef.current;
     if (!active || event.pointerId !== active.pointerId) {
@@ -474,6 +529,12 @@ export function Board({
           suppressClick.current = false;
         }}
         onContextMenu={(event) => event.preventDefault()}
+        onDoubleClick={(event) => {
+          const target = entityTarget(event.target);
+          if (target && tool === "select") {
+            onSelectSame?.(target);
+          }
+        }}
         onDragOver={(event) => {
           if (acceptsDrop(event)) {
             event.preventDefault();
@@ -491,7 +552,8 @@ export function Board({
           ref={svgRef}
           className={styles.stageCanvas}
           scene={displayScene}
-          audience="master"
+          audience={audience}
+          display={display}
           label={`Mapa da cena ${scene.name}`}
           rulers
           framing={viewBoxOf(viewport)}
@@ -501,6 +563,7 @@ export function Board({
           overlay={
             <>
               {draft && <DraftLayer draft={draft} grid={scene.grid} zoom={viewport.zoom} />}
+              {marks}
               {handled && !handled.locked && (
                 <TransformHandles box={entityBox(handled)} zoom={viewport.zoom} />
               )}
@@ -524,6 +587,15 @@ export function Board({
               </Button>
             )}
           </div>
+        )}
+        {selectionActions && selectedBoxes.length > 0 && !panning && (
+          <SelectionBar
+            canvas={svgRef}
+            box={boundsOf(selectedBoxes)}
+            lift={handled && !handled.locked ? HANDLE_LIFT : 0}
+          >
+            {selectionActions}
+          </SelectionBar>
         )}
         {options}
       </div>
