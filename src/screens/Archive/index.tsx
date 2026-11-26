@@ -47,6 +47,7 @@ import {
   useAssetUrls,
   useCreatures,
   useObjectItems,
+  useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
 import browse from "@/styles/browse.module.scss";
@@ -112,13 +113,13 @@ export function ArchivePage({ view }: ArchivePageProps) {
     view === "creatures" ? ownEntries.find((entry) => entry.key === entryKey) : undefined;
   const selectedObject =
     view === "objects" ? objects.data?.find((item) => item.id === entryKey) : undefined;
-  const urls = useAssetUrls(
-    scope
-      ? []
-      : view === "creatures"
-        ? ownEntries.map((entry) => entry.imageAssetId)
-        : (objects.data ?? []).map((item) => item.imageAssetId),
-  );
+  const imageIds = scope
+    ? []
+    : view === "creatures"
+      ? ownEntries.map((entry) => entry.imageAssetId)
+      : (objects.data ?? []).map((item) => item.imageAssetId);
+  const urls = useAssetUrls(imageIds);
+  const thumbnails = useThumbnailUrls(imageIds);
   const loading =
     view === "creatures" ? tokens.isPending || creatures.isPending : objects.isPending;
   const failure = view === "creatures" ? (tokens.error ?? creatures.error) : objects.error;
@@ -208,11 +209,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <CreatureWall
           groups={groups}
           selectedKey={shownEntry?.key ?? null}
-          urls={urls}
+          urls={thumbnails}
           view={cardView}
         />
       ) : (
-        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={urls} />
+        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
       )}
     </>
   );
