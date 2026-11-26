@@ -12,6 +12,7 @@ export const characterSchema = z.object({
   vitalsRevision: z.number().default(0),
   data: z.unknown(),
   notes: z.string().nullable(),
+  deliveredUnseen: z.boolean().default(false),
   deletedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
