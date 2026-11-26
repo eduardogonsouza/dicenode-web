@@ -262,6 +262,30 @@
   border-bottom: 2px solid var(--color-ink);
 }
 
+.archiveTagAdd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+
+  input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    padding: 4px 6px;
+  }
+
+  button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .archiveTokenVariants {
   margin-top: 12px;
 
