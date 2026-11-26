@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { CreatureTags } from "./CreatureTags";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { TokenVariantStrip } from "./TokenVariantStrip";
@@ -279,6 +280,10 @@ function CreatureEditor({
         onData={(data) => setDraft((current) => ({ ...current, data }))}
         onNotes={(notes) => setDraft((current) => ({ ...current, notes }))}
       />
+      <CreatureTags
+        data={draft.data}
+        onData={(data) => setDraft((current) => ({ ...current, data }))}
+      />
       {token ? (
         <TokenAppearance
           token={token}
@@ -464,23 +469,20 @@ export function CreaturePage({
             : "O token e a ficha saem do arquivo da conta. As mesas que já usam este token continuam com a cópia delas."
         }
         confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
-        pending={remove.isPending}
-        error={remove.isError ? describeError(remove.error) : null}
-        onConfirm={() =>
-          remove.mutate(
+        onConfirm={() => {
+          setConfirming(false);
+          remove(
+            onCampaignRemoved
+              ? `${entry.name} saiu da campanha.`
+              : `${entry.name} saiu do arquivo.`,
             { token: entry.token, creature: entry.creature },
-            {
-              onSuccess: () => {
-                setConfirming(false);
-                if (onCampaignRemoved) {
-                  onCampaignRemoved();
-                } else {
-                  void navigate("/arquivo");
-                }
-              },
-            },
-          )
-        }
+          );
+          if (onCampaignRemoved) {
+            onCampaignRemoved();
+          } else {
+            void navigate("/arquivo");
+          }
+        }}
       />
     </article>
   );
