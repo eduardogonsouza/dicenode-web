@@ -808,6 +808,16 @@
   gap: 16px;
 }
 
+.campaignHomeWide {
+  grid-column: 1 / -1;
+}
+
+.campaignHomeRolls {
+  max-height: 420px;
+  overflow: auto;
+  border-top: 2px solid var(--color-ink);
+}
+
 .campaignHomeCardHead {
   display: flex;
   flex-wrap: wrap;
@@ -1133,6 +1143,17 @@
 
 .membersStart {
   justify-self: start;
+}
+
+.membersQr {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+
+  svg {
+    border: 1px solid var(--color-paper-edge);
+  }
 }
 
 .membersWays {

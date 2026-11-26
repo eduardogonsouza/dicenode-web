@@ -42,4 +42,10 @@ export const creatureFacets: BrowseFacet<ArchiveEntry>[] = [
     labelOf: (value) => BAND_LABELS[value as VdBand] ?? value,
     order: Object.keys(BAND_LABELS),
   },
+  {
+    key: "etiqueta",
+    label: "Etiqueta",
+    valueOf: (entry) => entry.tags,
+    labelOf: (value) => value,
+  },
 ];

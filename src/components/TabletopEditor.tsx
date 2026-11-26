@@ -1,15 +1,8 @@
 import {
-  IconBox,
-  IconDeviceTv,
-  IconDice5,
-  IconListNumbers,
-  IconMap,
-  IconMusic,
-  IconStack2,
-} from "@tabler/icons-react";
-import {
   useCallback,
   useDeferredValue,
+  useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -18,13 +11,21 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
-import { parseDiceExpression, formatExpression, rollDice } from "@/utils/dice/dice";
+import { parseDiceExpression, formatExpression, rollDice, rollFromRecord } from "@/utils/dice/dice";
+import { useArrivingRolls } from "@/hooks/characters/rolls";
+import { useSession } from "@/utils/session/store";
 import { activeScene, playerScene } from "@/utils/tabletop/model/document";
 import {
   moveEntities,
   placeLibraryToken,
+  placeLibraryTokens,
   placeObject,
+  pasteEntities,
   removeEntities,
+  rotateEntities,
+  setEntityFlags,
+  toggleTokenLabels,
+  type CopiedEntity,
 } from "@/utils/tabletop/model/entities";
 import { addCombatants, updateInitiative } from "@/utils/tabletop/model/initiative";
 import { addLibraryItems, libraryEntries } from "@/utils/tabletop/model/library";
@@ -35,10 +36,21 @@ import {
   coverFog,
   patchScene,
   patchSceneSection,
+  setTableOptions,
 } from "@/utils/tabletop/model/operations";
-import { deleteScene } from "@/utils/tabletop/model/scenes";
+import { deleteScene, importScene } from "@/utils/tabletop/model/scenes";
+import {
+  recolorDrawing,
+  removeDrawing,
+  removePlayerDrawings,
+  rotateDrawing,
+} from "@/utils/tabletop/model/drawings";
+import { ClocksPanel } from "@/components/ClocksPanel";
+import { SelectionActions } from "@/components/SelectionActions";
+import { TableSettings } from "@/components/TableSettings";
+import { polylinePoints } from "@/utils/tabletop/stage/shapes";
 import { CommandPalette, type PaletteCommand } from "@/components/CommandPalette";
-import { PanelDock, type DockEntry } from "@/components/PanelDock";
+import { PANELS, PanelDock, type DockEntry } from "@/components/PanelDock";
 import { ZoomControls } from "@/components/ZoomControls";
 import { AudioPanel } from "@/components/AudioPanel";
 import { DicePanel } from "@/components/DicePanel";
@@ -50,11 +62,10 @@ import { LibraryPanel } from "@/components/LibraryPanel";
 import { ScenePanel } from "@/components/ScenePanel";
 import { LiveConsole } from "@/components/LiveConsole";
 import { ForgePanel } from "@/screens/Forge/components/ForgePanel";
-import { IconForge } from "@/screens/Players/components/IconForge";
 import { PointerMarks } from "@/components/PointerMarks";
 import { sceneWithPlayerMoves, usePlayerMovePreviews } from "@/hooks/live/usePlayerMovePreviews";
 import { GUEST_SCOPE } from "@/utils/live/scopes";
-import { playerTokenPatch } from "@/utils/live/projection";
+import { acceptPlayerStroke, playerTokenPatch, playerView } from "@/utils/live/projection";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/components/SceneTabs";
@@ -71,13 +82,27 @@ import {
 import type { Crumb } from "@/components/Crumbs";
 import { TopBar } from "@/components/TopBar";
 import { Board } from "@/components/Board";
-import { findEntity, sameRef } from "@/utils/tabletop/stage/gestures";
-import { fitViewport, zoomAt } from "@/utils/tabletop/stage/viewport";
+import { findEntity, sameKind, sameRef } from "@/utils/tabletop/stage/gestures";
+import { searchBy } from "@/utils/search";
+import { centerAt, fitViewport, frameBox, zoomAt } from "@/utils/tabletop/stage/viewport";
+import {
+  useAutoPanels,
+  useButtonLabels,
+  useDockLabels,
+  useFollowTurn,
+  usePlayerRollAlerts,
+} from "@/utils/tabletop/editor/preferences";
+import { usePings, useSketches } from "@/hooks/live/usePings";
+import { PingMarks } from "@/components/PingMarks";
+import { SketchMarks } from "@/components/SketchMarks";
+import type { Sketch } from "@/utils/tabletop/stage/gestures";
+import { TurnRing } from "@/components/TurnRing";
+import { boundsOf, entityBox } from "@/utils/tabletop/stage/transform";
 import { useTokenVariants } from "@/hooks/tabletop/useTokenVariants";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
-import type { RollRequest, RollResult } from "@/types/dice";
+import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
 import type {
   AccountLibrary,
   CloudControls,
@@ -101,10 +126,13 @@ import type {
   TokenEntity,
   TokenLibraryItem,
 } from "@/types/tabletop";
-import { useSoundtrack } from "@/utils/tabletop/editor/audio";
+import { playEffect, useSoundtrack } from "@/utils/tabletop/editor/audio";
+import { useTriggerZones } from "@/hooks/tabletop/useTriggerZones";
 import {
   DocumentFileError,
   downloadDocument,
+  downloadPackage,
+  downloadScene,
   readDocumentFile,
 } from "@/utils/tabletop/editor/documentFiles";
 import { isImageFile, readMapFile } from "@/utils/tabletop/editor/imageFiles";
@@ -144,16 +172,16 @@ interface SheetPeek {
 
 const MAX_ROLLS = 20;
 
-const PANELS = {
-  library: { label: "Biblioteca", icon: IconBox },
-  scene: { label: "Cena", icon: IconMap },
-  layers: { label: "Camadas", icon: IconStack2 },
-  initiative: { label: "Ordem de ação", icon: IconListNumbers },
-  dice: { label: "Dados", icon: IconDice5 },
-  audio: { label: "Áudio", icon: IconMusic },
-  monitor: { label: "Jogadores veem", icon: IconDeviceTv },
-  forge: { label: "Forja", icon: IconForge },
-} as const satisfies Record<DockPanelId, unknown>;
+function announceRolls(records: RollRecord[]) {
+  const [only] = records;
+  if (only && records.length === 1) {
+    toast(`${only.characterName}: ${only.total}`, { description: only.label ?? undefined });
+    return;
+  }
+  toast(`${records.length} rolagens novas`, {
+    description: records.map((record) => `${record.characterName} ${record.total}`).join(" · "),
+  });
+}
 
 export function TabletopEditor({
   store,
@@ -171,8 +199,12 @@ export function TabletopEditor({
   const [tool, setTool] = useState<ToolId>("select");
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_TOOL_SETTINGS);
   const [selection, setSelection] = useState<EntityRef[]>([]);
+  const [drawingId, setDrawingId] = useState<string | null>(null);
+  const [asPlayer, setAsPlayer] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [chosenViewport, setChosenViewport] = useState<Viewport | null>(null);
   const [rolls, setRolls] = useState<RollResult[]>([]);
+  const session = useSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
@@ -184,12 +216,26 @@ export function TabletopEditor({
   const drawerSearch = useDeferredValue(drawerQuery);
   const importRef = useRef<HTMLInputElement>(null);
   const dock = useDock();
+  const autoPanels = useAutoPanels();
+  const playerRollAlerts = usePlayerRollAlerts();
+  const buttonLabels = useButtonLabels();
+  const dockLabels = useDockLabels();
   const compact = useCompactLayout();
   const windowSize = useWindowSize();
   const home = useMemo(
-    () => fitViewport(windowSize.width, windowSize.height, chromeInsets(compact, dock.anyOpen)),
-    [windowSize.width, windowSize.height, compact, dock.anyOpen],
+    () =>
+      fitViewport(
+        windowSize.width,
+        windowSize.height,
+        chromeInsets(compact, dock.anyOpen, buttonLabels, dockLabels),
+      ),
+    [windowSize.width, windowSize.height, compact, dock.anyOpen, buttonLabels, dockLabels],
   );
+  const revealPanel = (panel: DockPanelId) => {
+    if (autoPanels) {
+      dock.show(panel);
+    }
+  };
   const viewport = chosenViewport ?? home;
   const scene = activeScene(document);
   const liveScene = playerScene(document);
@@ -219,14 +265,20 @@ export function TabletopEditor({
     onMoveRequest: playerMoves.receive,
     onTokenPatch: (request, from, allowed) =>
       store.execute(playerTokenPatch(store.getSnapshot().document, request, from, allowed)),
+    onDrawRequest: (request, from, allowed) =>
+      store.execute(acceptPlayerStroke(store.getSnapshot().document, request, from, allowed)),
   });
-  const boardScene = useMemo(
-    () =>
+  const boardScene = useMemo(() => {
+    const moved =
       broadcast.settings.ownTokensMovable && scene.id === liveScene.id
         ? sceneWithPlayerMoves(scene, playerMoves.previews)
-        : scene,
-    [broadcast.settings.ownTokensMovable, scene, liveScene.id, playerMoves.previews],
-  );
+        : scene;
+    return asPlayer ? playerView(moved) : moved;
+  }, [broadcast.settings.ownTokensMovable, scene, liveScene.id, playerMoves.previews, asPlayer]);
+  const selectedDrawing =
+    drawingId && selection.length === 0
+      ? scene.drawings.find((stroke) => stroke.id === drawingId)
+      : undefined;
 
   const newCreature = useNewCreature({
     campaignId: account?.campaignId ?? null,
@@ -242,6 +294,16 @@ export function TabletopEditor({
     [document.objectLibrary],
   );
   useSoundtrack(liveScene, document.audioLibrary);
+  useTriggerZones(liveScene, (token, zone) => {
+    if (!document.options.triggerAlerts) {
+      return;
+    }
+    toast(zone.label ? `${token.name}: ${zone.label}` : `${token.name} entrou num gatilho.`);
+    const sound = document.audioLibrary.find((item) => item.id === zone.soundId);
+    if (sound) {
+      void playEffect(sound);
+    }
+  });
 
   const changeViewport = useCallback(
     (update: SetStateAction<Viewport>) =>
@@ -250,6 +312,43 @@ export function TabletopEditor({
       ),
     [home],
   );
+
+  const [pings, addPing] = usePings();
+  const [sketches, addSketch] = useSketches();
+  const clipboard = useRef<CopiedEntity[]>([]);
+  const hover = useRef<Point | null>(null);
+  const followTurn = useFollowTurn();
+  const { combatants, currentTurnIndex, round } = document.initiative;
+  const turnTokenId = combatants[currentTurnIndex]?.tokenId;
+  const turnToken =
+    followTurn && turnTokenId ? scene.tokens.find((token) => token.id === turnTokenId) : undefined;
+  const turnKey = turnToken ? `${round}:${currentTurnIndex}:${turnToken.id}` : null;
+  const seenTurn = useRef(turnKey);
+  const goToTurn = useEffectEvent(() => {
+    if (turnToken) {
+      changeViewport((current) => centerAt(home, current, turnToken));
+    }
+  });
+  useEffect(() => {
+    if (turnKey !== null && turnKey !== seenTurn.current) {
+      goToTurn();
+    }
+    seenTurn.current = turnKey;
+  }, [turnKey]);
+
+  const ping = (point: Point) => {
+    addPing(point);
+    if (scene.id === liveScene.id) {
+      broadcast.ping(point);
+    }
+  };
+
+  const sketch = (drawn: Sketch) => {
+    addSketch(drawn);
+    if (scene.id === liveScene.id) {
+      broadcast.sketch(drawn);
+    }
+  };
 
   const edit = useCallback(
     (build: DocumentEdit, undoNotice?: string) => {
@@ -296,7 +395,7 @@ export function TabletopEditor({
   );
 
   const placeFromLibrary = useCallback(
-    (drop: LibraryDrop, point: Point) => {
+    (drop: LibraryDrop, point: Point, count = 1) => {
       void libraryItem(drop)
         .then((item) => {
           if (!item) {
@@ -304,6 +403,15 @@ export function TabletopEditor({
           }
           const current = store.getSnapshot().document;
           const target = activeScene(current);
+          if (drop.kind === "token" && count > 1) {
+            const token = item as TokenLibraryItem;
+            const ids = Array.from({ length: count }, () => createId("token"));
+            store.execute(
+              placeLibraryTokens(current, target.id, token, point, ids, account?.tokenInit(token)),
+            );
+            setSelection(ids.map((id) => ({ kind: "token", id })));
+            return;
+          }
           const id = createId(drop.kind);
           store.execute(
             drop.kind === "token"
@@ -353,13 +461,29 @@ export function TabletopEditor({
         ),
       ),
     );
-    dock.show("initiative");
+    revealPanel("initiative");
   };
 
+  const keepRoll = (result: RollResult) =>
+    setRolls((current) => [result, ...current].slice(0, MAX_ROLLS));
+
   const roll = (request: RollRequest) => {
-    setRolls((current) => [rollDice(request), ...current].slice(0, MAX_ROLLS));
-    dock.show("dice");
+    keepRoll(rollDice(request));
+    revealPanel("dice");
   };
+
+  useArrivingRolls(account?.campaignId ?? null, session?.profile.id ?? null, (records) => {
+    records.forEach((record) => {
+      const result = rollFromRecord(record);
+      keepRoll({
+        ...result,
+        label: `${record.characterName} · ${result.label ?? formatExpression(result)}`,
+      });
+    });
+    if (playerRollAlerts) {
+      announceRolls(records);
+    }
+  });
 
   const closeFocus = () => {
     setSelection([]);
@@ -394,13 +518,55 @@ export function TabletopEditor({
       return;
     }
     try {
-      setReplacement(await readDocumentFile(file));
+      const imported = await readDocumentFile(file);
+      if (imported.kind === "table") {
+        setReplacement(imported.document);
+        return;
+      }
+      edit(
+        (current) => importScene(current, imported.document),
+        `${imported.document.scenes[0]?.name ?? "A cena"} entrou na mesa.`,
+      );
+      setSelection([]);
     } catch (error) {
       toast(error instanceof DocumentFileError ? error.message : "Não deu para ler o arquivo.");
     }
   };
 
+  const selectedEntities = (): CopiedEntity[] =>
+    selection.flatMap((ref): CopiedEntity[] => {
+      if (ref.kind === "token") {
+        const entity = scene.tokens.find((token) => token.id === ref.id);
+        return entity ? [{ kind: "token", entity }] : [];
+      }
+      const entity = scene.objects.find((object) => object.id === ref.id);
+      return entity ? [{ kind: "object", entity }] : [];
+    });
+
+  const drawingAction = (action: EditorAction) => {
+    if (!selectedDrawing) {
+      return false;
+    }
+    const strokeId = selectedDrawing.id;
+    if (action.type === "delete") {
+      edit((current) => removeDrawing(current, scene.id, strokeId), "Traço apagado.");
+      setDrawingId(null);
+      return true;
+    }
+    if (action.type === "rotate") {
+      edit((current) => rotateDrawing(current, scene.id, strokeId, action.degrees));
+      return true;
+    }
+    if (action.type === "escape") {
+      setDrawingId(null);
+    }
+    return false;
+  };
+
   const runAction = (action: EditorAction) => {
+    if (drawingAction(action)) {
+      return;
+    }
     switch (action.type) {
       case "tool":
         setTool(action.tool);
@@ -433,8 +599,70 @@ export function TabletopEditor({
       case "resetView":
         setChosenViewport(null);
         return;
+      case "frameSelection": {
+        const boxes = selection.flatMap((ref) => {
+          const entity = findEntity(scene, ref);
+          return entity ? [entityBox(entity)] : [];
+        });
+        if (boxes.length > 0) {
+          setChosenViewport(frameBox(home, boundsOf(boxes)));
+        }
+        return;
+      }
+      case "toggleLabels":
+        edit((current) => toggleTokenLabels(current, scene.id, selection));
+        return;
+      case "toggleLock": {
+        const chosen = selectedEntities();
+        if (chosen.length > 0) {
+          const locked = chosen.some(({ entity }) => !entity.locked);
+          edit((current) => setEntityFlags(current, scene.id, selection, { locked }));
+        }
+        return;
+      }
+      case "toggleVisible": {
+        const chosen = selectedEntities();
+        if (chosen.length > 0) {
+          const visible = chosen.some(({ entity }) => !entity.visible);
+          edit((current) => setEntityFlags(current, scene.id, selection, { visible }));
+        }
+        return;
+      }
+      case "rotate":
+        edit((current) => rotateEntities(current, scene.id, selection, action.degrees));
+        return;
+      case "copy": {
+        const chosen = selectedEntities();
+        if (chosen.length > 0) {
+          clipboard.current = chosen;
+          toast(chosen.length === 1 ? "Copiado." : `${chosen.length} itens copiados.`);
+        }
+        return;
+      }
+      case "paste": {
+        const copied = clipboard.current;
+        const first = copied[0];
+        if (!first) {
+          return;
+        }
+        const at = hover.current ?? {
+          x: first.entity.x + scene.grid.size,
+          y: first.entity.y + scene.grid.size,
+        };
+        const ids = copied.map((item) => createId(item.kind));
+        edit(
+          (current) => pasteEntities(current, scene.id, copied, at, ids),
+          copied.length === 1 ? "Colado." : `${copied.length} itens colados.`,
+        );
+        setSelection(copied.map((item, index) => ({ kind: item.kind, id: ids[index] ?? "" })));
+        return;
+      }
       case "palette":
+      case "find":
         setPaletteOpen(true);
+        return;
+      case "playerView":
+        setAsPlayer((current) => !current);
         return;
       case "help":
         setHelpOpen(true);
@@ -494,17 +722,33 @@ export function TabletopEditor({
   const requestSceneRemoval = (sceneId: string) =>
     sceneId === liveScene.id ? setRemovingSceneId(sceneId) : removeScene(sceneId);
 
-  const goLive = () =>
+  const goLive = () => {
     store.navigate((current) => ({ ...current, playerSceneId: current.activeSceneId }));
+    revealPanel("monitor");
+  };
 
   const applyFog = (hidden: boolean) => edit((current) => coverFog(current, scene.id, hidden));
 
   const sceneActions: SceneActions = {
     coverFog: (hidden) =>
       !hidden && scene.id === liveScene.id ? setRevealing(true) : applyFog(hidden),
-    clearDrawings: () => edit((current) => clearDrawings(current, scene.id)),
+    clearDrawings: () => edit((current) => clearDrawings(current, scene.id), "Desenhos apagados."),
     clearDoors: () => edit((current) => clearDoors(current, scene.id)),
   };
+
+  const exportExtras: MenuExtra[] = [
+    {
+      label: "Exportar pacote com áudios",
+      run: () =>
+        void downloadPackage(store.getSnapshot().document).catch(() =>
+          toast("Não deu para montar o pacote. Tente de novo."),
+        ),
+    },
+    {
+      label: "Exportar esta cena",
+      run: () => downloadScene(store.getSnapshot().document, scene.id),
+    },
+  ];
 
   const menu = {
     onPalette: () => setPaletteOpen(true),
@@ -512,7 +756,7 @@ export function TabletopEditor({
     onExport: () => downloadDocument(store.getSnapshot().document),
     onImport: () => importRef.current?.click(),
     onNewTable: () => setReplacement(createBlankDocument()),
-    extras: menuExtras,
+    extras: [...exportExtras, ...menuExtras],
   };
 
   const drawerList = () =>
@@ -552,13 +796,36 @@ export function TabletopEditor({
     { id: "redo", group: "Mesa", label: "Refazer", run: () => store.redo() },
     { id: "view", group: "Mesa", label: "Enquadrar o mapa", run: () => setChosenViewport(null) },
     { id: "export", group: "Mesa", label: "Exportar em JSON", run: menu.onExport },
-    { id: "import", group: "Mesa", label: "Importar JSON", run: menu.onImport },
+    ...exportExtras.map((extra) => ({
+      id: `extra-${extra.label}`,
+      group: "Mesa",
+      label: extra.label,
+      run: extra.run,
+    })),
+    { id: "import", group: "Mesa", label: "Importar mesa, cena ou pacote", run: menu.onImport },
+    {
+      id: "player-view",
+      group: "Mesa",
+      label: asPlayer ? "Voltar à vista do mestre" : "Ver como os jogadores",
+      run: () => setAsPlayer((current) => !current),
+    },
     { id: "help", group: "Mesa", label: "Atalhos", run: menu.onHelp },
+    {
+      id: "settings",
+      group: "Mesa",
+      label: "Configurações da mesa",
+      run: () => setSettingsOpen(true),
+    },
   ];
 
-  const diceCommands = (query: string): PaletteCommand[] => {
+  const findToken = (token: TokenEntity) => {
+    setSelection([{ kind: "token", id: token.id }]);
+    changeViewport((current) => centerAt(home, current, token));
+  };
+
+  const queryCommands = (query: string): PaletteCommand[] => {
     const expression = parseDiceExpression(query);
-    return expression
+    const rolls: PaletteCommand[] = expression
       ? [
           {
             id: "roll",
@@ -568,6 +835,17 @@ export function TabletopEditor({
           },
         ]
       : [];
+    const tokens: PaletteCommand[] = query.trim()
+      ? searchBy(scene.tokens, query, ["name"])
+          .slice(0, 10)
+          .map((token) => ({
+            id: `find-${token.id}`,
+            group: "Token",
+            label: token.visible ? token.name : `${token.name} (oculto)`,
+            run: () => findToken(token),
+          }))
+      : [];
+    return [...rolls, ...tokens];
   };
 
   const panels: DockEntry[] = [
@@ -579,7 +857,7 @@ export function TabletopEditor({
           document={document}
           edit={edit}
           account={account?.entries}
-          onPlace={(drop) => placeFromLibrary(drop, viewport)}
+          onPlace={(drop, count) => placeFromLibrary(drop, viewport, count)}
         />
       ),
     },
@@ -607,6 +885,18 @@ export function TabletopEditor({
       ...PANELS.initiative,
       content: <InitiativePanel initiative={document.initiative} edit={edit} />,
     },
+    {
+      id: "clocks",
+      ...PANELS.clocks,
+      content: (
+        <ClocksPanel
+          clocks={document.clocks}
+          resources={document.resources}
+          worldHour={document.worldHour}
+          edit={edit}
+        />
+      ),
+    },
     { id: "dice", ...PANELS.dice, content: <DicePanel rolls={rolls} onRoll={roll} /> },
     {
       id: "audio",
@@ -629,7 +919,18 @@ export function TabletopEditor({
             scene={liveScene}
             number={sceneNumber(document.scenes, liveScene.id)}
             objectImages={objectImages}
-            overlay={<PointerMarks pointers={broadcast.pointers} />}
+            display={document.options}
+            overlay={
+              <>
+                <PointerMarks pointers={broadcast.pointers} />
+                {scene.id === liveScene.id && (
+                  <>
+                    <SketchMarks sketches={sketches} />
+                    <PingMarks pings={pings} />
+                  </>
+                )}
+              </>
+            }
           />
           <LiveConsole
             status={broadcast.status}
@@ -639,6 +940,17 @@ export function TabletopEditor({
             remote={live.target.tabletopId !== null}
             owners={live.owners}
             onSettings={broadcast.updateSettings}
+            pause={broadcast.pause}
+            onPause={broadcast.setPause}
+            poll={broadcast.poll}
+            votes={broadcast.votes}
+            onPoll={broadcast.openPoll}
+            onClearPlayerDrawings={() =>
+              edit(
+                (current) => removePlayerDrawings(current, liveScene.id),
+                "Desenhos dos jogadores apagados.",
+              )
+            }
           />
         </>
       ),
@@ -661,7 +973,12 @@ export function TabletopEditor({
   ];
 
   return (
-    <div className={styles.shell} data-blocked={banner ? "" : undefined}>
+    <div
+      className={styles.shell}
+      data-blocked={banner ? "" : undefined}
+      data-labels={buttonLabels || undefined}
+      data-dock-labels={dockLabels || undefined}
+    >
       <TopBar
         title={document.title}
         trail={trail}
@@ -673,9 +990,10 @@ export function TabletopEditor({
         onUndo={store.undo}
         onRedo={store.redo}
         onGoLive={goLive}
+        onSettings={() => setSettingsOpen(true)}
         menu={menu}
       />
-      <ToolRail tool={tool} onToolChange={setTool} />
+      <ToolRail tool={tool} onToolChange={setTool} onCustomize={() => setSettingsOpen(true)} />
       {focused ? (
         <FocusDrawer onBack={showList} onClose={closeFocus}>
           {peekedId ? (
@@ -712,7 +1030,7 @@ export function TabletopEditor({
           guest={!drawerSource}
         />
       )}
-      <ZoomControls zoom={viewport.zoom} onAction={runAction} />
+      <ZoomControls zoom={viewport.zoom} playerView={asPlayer} onAction={runAction} />
       <main className={styles.shellStage}>
         {banner}
         <SceneTabs
@@ -733,22 +1051,84 @@ export function TabletopEditor({
             viewport={viewport}
             selection={selection}
             objectImages={objectImages}
+            audience={asPlayer ? "players" : "master"}
+            display={document.options}
             onViewportChange={changeViewport}
-            onSelect={setSelection}
+            onSelect={(refs) => {
+              setDrawingId(null);
+              setSelection(refs);
+            }}
+            onSelectDrawing={(strokeId) => {
+              setSelection([]);
+              setDrawingId(strokeId);
+            }}
             onSelectEntity={selectEntity}
             onEdit={edit}
             onDropFiles={(files) => void dropFiles(files)}
             onDropLibrary={placeFromLibrary}
             onGoLive={goLive}
             onPreview={broadcast.preview}
+            onPing={ping}
+            onSketch={sketch}
+            onHover={(point) => {
+              hover.current = point;
+            }}
+            onRuler={(shown) => {
+              if (scene.id === liveScene.id) {
+                broadcast.ruler(shown);
+              }
+            }}
+            onSelectSame={(ref) => setSelection(sameKind(scene, ref))}
+            marks={
+              <>
+                {selectedDrawing && (
+                  <polyline
+                    className={styles.stageDrawingSelection}
+                    points={polylinePoints(selectedDrawing.points)}
+                    strokeWidth={selectedDrawing.size + 14}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+                {turnToken && <TurnRing token={turnToken} />}
+                <SketchMarks sketches={sketches} />
+                <PingMarks pings={pings} />
+              </>
+            }
+            selectionActions={
+              hasSelection &&
+              !asPlayer && (
+                <SelectionActions
+                  entities={selectedEntities().map(({ entity }) => entity)}
+                  sheetId={selectedToken?.characterId ?? undefined}
+                  onAction={runAction}
+                  onOpenSheet={openSheet}
+                />
+              )
+            }
             tokenInit={newCreature?.tokenInit}
             onTokenPlaced={newCreature?.onTokenPlaced}
             options={
               <ToolOptions
                 tool={tool}
+                onToolChange={setTool}
                 settings={settings}
                 onChange={(patch) => setSettings((current) => ({ ...current, ...patch }))}
                 actions={sceneActions}
+                sounds={document.audioLibrary
+                  .filter((item) => item.kind === "sfx")
+                  .map((item) => ({ value: item.id, label: item.name }))}
+                drawing={
+                  selectedDrawing && {
+                    color: selectedDrawing.color,
+                    onColor: (color) =>
+                      edit((current) =>
+                        recolorDrawing(current, scene.id, selectedDrawing.id, color),
+                      ),
+                    onRotate: (degrees) => runAction({ type: "rotate", degrees }),
+                    onRemove: () => runAction({ type: "delete" }),
+                  }
+                }
               />
             }
           />
@@ -758,7 +1138,7 @@ export function TabletopEditor({
       <input
         ref={importRef}
         type="file"
-        accept="application/json,.json"
+        accept="application/json,.json,.dicenode"
         className={styles.shellHiddenInput}
         tabIndex={-1}
         aria-hidden="true"
@@ -771,9 +1151,19 @@ export function TabletopEditor({
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         commands={commands}
-        extra={diceCommands}
+        extra={queryCommands}
       />
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <TableSettings
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        options={document.options}
+        onOptions={(patch) => edit((current) => setTableOptions(current, patch))}
+        live={broadcast.settings}
+        onLive={broadcast.updateSettings}
+        remote={live.target.tabletopId !== null}
+        panels={dockIds}
+      />
       <ConfirmDialog
         open={revealing}
         onOpenChange={setRevealing}

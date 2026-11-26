@@ -1,6 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { IconPencil, IconPlus, IconX } from "@tabler/icons-react";
+import { IconPlus } from "@tabler/icons-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { OptionsMenu } from "@/screens/Campaign/components/OptionsMenu";
 import { isConfirmingEnter } from "@/utils/keys";
 import type { TabletopScene } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
@@ -90,7 +91,6 @@ export function SceneTabs({
                 value={scene.id}
                 className={styles.sceneTabsTab}
                 data-live={live || undefined}
-                data-removable={scenes.length > 1 || undefined}
                 onDoubleClick={() => startRenaming(scene.id)}
                 onKeyDown={(event) => {
                   if (event.key === "F2") {
@@ -116,26 +116,16 @@ export function SceneTabs({
         )}
         {active && !renaming && (
           <span className={styles.sceneTabsActions}>
-            <button
-              type="button"
-              className={styles.sceneTabsAction}
-              aria-label={`Renomear ${active.name}`}
-              title="Renomear (F2 ou dois cliques)"
-              onClick={() => setRenaming(true)}
-            >
-              <IconPencil aria-hidden="true" stroke={1.8} />
-            </button>
-            {scenes.length > 1 && (
-              <button
-                type="button"
-                className={styles.sceneTabsAction}
-                aria-label={`Apagar ${active.name}`}
-                title="Apagar cena"
-                onClick={() => onDelete(active.id)}
-              >
-                <IconX aria-hidden="true" stroke={1.8} />
-              </button>
-            )}
+            <OptionsMenu
+              label={`Opções de ${active.name}`}
+              triggerClassName={styles.sceneTabsAction}
+              options={[
+                { label: "Renomear", onSelect: () => setRenaming(true) },
+                ...(scenes.length > 1
+                  ? [{ label: "Apagar cena", onSelect: () => onDelete(active.id), danger: true }]
+                  : []),
+              ]}
+            />
           </span>
         )}
         <button type="button" className={styles.sceneTabsAdd} onClick={onAdd}>

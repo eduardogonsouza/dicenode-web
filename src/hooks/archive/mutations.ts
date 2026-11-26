@@ -18,6 +18,7 @@ import {
   updateObjectItem,
   updateTokenItem,
 } from "@/api/archive";
+import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
 import { cacheKeyFor } from "@/utils/archive/cacheKey";
 import { LIBRARY_LINK_KEY } from "@/utils/archive/entries";
 import { archiveKeys } from "./queries";
@@ -38,9 +39,6 @@ function useCacheWriter() {
           ? items.map((entry) => (entry.id === item.id ? item : entry))
           : [...(items ?? []), item],
       );
-    },
-    drop(key: readonly unknown[], id: string) {
-      client.setQueryData<Keyed[]>(key, (items) => items?.filter((entry) => entry.id !== id));
     },
   };
 }
@@ -139,34 +137,27 @@ export function useCreateObjects() {
   });
 }
 
+const ARCHIVE_LISTS = [["archive"]];
+
 export function useDeleteEntry() {
-  const cache = useCacheWriter();
-  return useMutation({
-    mutationFn: async ({
-      token,
-      creature,
-    }: {
-      token: TokenItem | null;
-      creature: Creature | null;
-    }) => {
-      if (creature) {
-        await deleteCreature(creature.id);
-        cache.drop(archiveKeys.creatures, creature.id);
-      }
-      if (token) {
-        await deleteTokenItem(token.id);
-        cache.drop(archiveKeys.tokens, token.id);
-      }
-    },
-  });
+  const deleteLater = useDeleteWithUndo();
+  return (
+    message: string,
+    { token, creature }: { token: TokenItem | null; creature: Creature | null },
+  ) =>
+    deleteLater({
+      message,
+      ids: [creature?.id, token?.id].filter((id): id is string => Boolean(id)),
+      keys: ARCHIVE_LISTS,
+      commit: async () => {
+        if (creature) await deleteCreature(creature.id);
+        if (token) await deleteTokenItem(token.id);
+      },
+    });
 }
 
 export function useDeleteObject() {
-  const cache = useCacheWriter();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      await deleteObjectItem(id);
-      cache.drop(archiveKeys.objects, id);
-    },
-  });
+  const deleteLater = useDeleteWithUndo();
+  return (message: string, id: string) =>
+    deleteLater({ message, ids: [id], keys: ARCHIVE_LISTS, commit: () => deleteObjectItem(id) });
 }

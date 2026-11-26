@@ -4,6 +4,7 @@ import { setPlayStyle } from "@/api/settings";
 import { Choice, RangeRow, SwitchRow } from "@/components/PaperControls";
 import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
 import { setMotionMode, useMotionMode } from "@/utils/shell/motion";
+import { setFollowTurn, useFollowTurn } from "@/utils/tabletop/editor/preferences";
 import { PLAY_STYLES } from "@/utils/shell/playStyle";
 import { useSession } from "@/utils/session/store";
 import { SettingRow } from "./SettingRow";
@@ -38,6 +39,7 @@ function PlayStyleChoice() {
 export function PreferencesSection() {
   const motion = useMotionMode();
   const audio = useAudioPreferences();
+  const followTurn = useFollowTurn();
   return (
     <ul className={styles.settingsRows}>
       <SettingRow name="Jogar ou mestrar" value={<PlayStyleChoice />} />
@@ -66,6 +68,22 @@ export function PreferencesSection() {
               onCommit={setMasterVolume}
             />
             <SwitchRow label="Mudo" checked={audio.muted} onChange={setMuted} />
+          </div>
+        }
+      />
+      <SettingRow
+        name="Vez no combate"
+        value={
+          <div className={sheet.sheetDialogForm}>
+            <SwitchRow
+              label="Levar meu mapa até o token da vez"
+              checked={followTurn}
+              onChange={setFollowTurn}
+            />
+            <p className={sheet.sheetMuted}>
+              Só na sua tela de mestre: o token da vez ganha um anel e o mapa vai até ele. Os
+              jogadores não veem.
+            </p>
           </div>
         }
       />

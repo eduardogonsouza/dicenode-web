@@ -2,9 +2,24 @@ import { useCallback, useMemo, useRef, useState, type CSSProperties } from "reac
 import { PaperCard } from "@/components/PaperCard";
 import { parseScene } from "@/utils/tabletop/model/schema";
 import { SceneCanvas } from "@/components/SceneCanvas";
+import { PingMarks } from "@/components/PingMarks";
+import { SketchMarks } from "@/components/SketchMarks";
+import { Measure } from "@/components/DraftLayer";
 import type { CharacterRecord } from "@/types/character";
-import type { LiveCamera, LiveInitiative, LiveStatus, LiveTarget, LiveView } from "@/types/live";
-import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
+import { ClockFace } from "@/components/ClockFace";
+import { polylinePoints } from "@/utils/tabletop/stage/shapes";
+import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
+import { PLAYER_STROKE_SIZE } from "@/utils/live/projection";
+import type {
+  LiveCamera,
+  LiveInitiative,
+  LivePoll,
+  LiveSoundtrack,
+  LiveStatus,
+  LiveTarget,
+  LiveView,
+} from "@/types/live";
+import type { AudioLibraryItem, Point, TabletopScene, TokenEntity } from "@/types/tabletop";
 import { HandSheet } from "./HandSheet";
 import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import styles from "@/styles/live.module.scss";
@@ -14,7 +29,15 @@ import { textButtonClass } from "@/components/TextButton";
 import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
-import { IconFocusCentered, IconMaximize, IconMinimize } from "@tabler/icons-react";
+import {
+  IconFocusCentered,
+  IconMaximize,
+  IconMinimize,
+  IconPencil,
+  IconVolume,
+  IconVolumeOff,
+} from "@tabler/icons-react";
+import { usePlayback } from "@/utils/tabletop/editor/audio";
 import { TokenCard } from "./TokenCard";
 import { HandDrawer } from "./HandDrawer";
 import { keepOnMap, usePlayerGestures } from "./usePlayerGestures";
@@ -43,6 +66,7 @@ interface Held {
 }
 
 const EMPTY_SCENE = parseScene({ id: "aguardando", name: "" });
+const PLAYER_PEN_COLOR = waxColors[4].value;
 
 const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   connecting: "Conectando à mesa…",
@@ -244,6 +268,41 @@ function narrowFraming(camera: LiveCamera | null, aspect: number, focus: Point |
   return { x: center - width / 2, y: base.y, width, height: base.height };
 }
 
+function PollCard({
+  poll,
+  onVote,
+}: {
+  poll: LivePoll;
+  onVote: (pollId: string, option: number) => void;
+}) {
+  const [chosen, setChosen] = useState<number | null>(null);
+  return (
+    <section className={styles.playerScreenPoll} aria-label="Votação">
+      <h2>{poll.question || "Votação"}</h2>
+      <div className={styles.playerScreenPollOptions}>
+        {poll.options.map((option, index) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={chosen === index}
+            onClick={() => {
+              setChosen(index);
+              onVote(poll.id, index);
+            }}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {chosen !== null && <p role="status">Voto enviado. Dá para trocar até o mestre fechar.</p>}
+    </section>
+  );
+}
+
+function trackOf({ id, url, loop }: LiveSoundtrack): AudioLibraryItem {
+  return { id, name: "", kind: "music", url, blobId: null, volume: 1, loop };
+}
+
 function subscribe(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
   return () => document.removeEventListener("fullscreenchange", onChange);
@@ -276,9 +335,19 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
   const refreshForge = useRefreshForge();
-  const { view, status, point, requestMove, patchToken } = useLiveReceiver(target, identity, {
-    onForge: () => void refreshForge(),
-  });
+  const { view, status, point, requestMove, patchToken, vote, draw, pings, sketches } =
+    useLiveReceiver(target, identity, { onForge: () => void refreshForge() });
+  const [penOn, setPenOn] = useState(false);
+  const [penPoints, setPenPoints] = useState<Point[] | null>(null);
+  const canDraw = Boolean(view?.playersDraw) && userId !== null;
+  const drawing = penOn && canDraw;
+  const [soundOn, setSoundOn] = useState(false);
+  const soundtrack = view?.soundtrack ?? null;
+  const track = useMemo(
+    () => (soundOn && soundtrack ? trackOf(soundtrack) : null),
+    [soundOn, soundtrack],
+  );
+  usePlayback(track, soundtrack?.volume ?? 0);
   const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
@@ -326,6 +395,12 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     },
     onCamera: setOwnCamera,
     onPoint: point,
+    pen: drawing
+      ? {
+          onPreview: setPenPoints,
+          onStroke: (points) => scene && draw(scene.id, points, PLAYER_PEN_COLOR),
+        }
+      : undefined,
   });
   const selected = scene?.tokens.find((token) => token.id === selectedId) ?? null;
 
@@ -391,10 +466,92 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
             audience="players"
             label={`Cena ${view.sceneNumber}, ${scene.name}`}
             objectImages={view.objectImages}
+            display={view.display}
             framing={framing(camera)}
             selection={selected ? new Set([selected.id]) : undefined}
+            overlay={
+              <>
+                {view.ruler && (
+                  <Measure
+                    from={view.ruler.from}
+                    to={view.ruler.to}
+                    grid={scene.grid}
+                    zoom={WORLD_WIDTH / camera.width}
+                  />
+                )}
+                <SketchMarks sketches={sketches} />
+                <PingMarks pings={pings} />
+                {penPoints && (
+                  <polyline
+                    points={polylinePoints(penPoints)}
+                    fill="none"
+                    stroke={PLAYER_PEN_COLOR}
+                    strokeWidth={PLAYER_STROKE_SIZE}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
+              </>
+            }
             {...gestures}
           />
+          {(view.clocks.length > 0 || view.resources.length > 0) && (
+            <div className={styles.playerScreenCorner}>
+              {view.clocks.length > 0 && (
+                <ul className={styles.playerScreenClocks} aria-label="Relógios">
+                  {view.clocks.map((clock) => (
+                    <li key={clock.id}>
+                      <ClockFace segments={clock.segments} filled={clock.filled} size={40} />
+                      <span>{clock.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {view.resources.length > 0 && (
+                <dl className={styles.playerScreenResources} aria-label="Recursos do grupo">
+                  {view.resources.map((resource) => (
+                    <div key={resource.id}>
+                      <dt>{resource.name}</dt>
+                      <dd>{resource.value.toLocaleString("pt-BR")}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          )}
+          {view.poll && <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />}
+          <div className={styles.playerScreenTools}>
+            {view.soundtrack && (
+              <button
+                type="button"
+                className={styles.playerScreenTool}
+                aria-pressed={soundOn}
+                onClick={() => setSoundOn((current) => !current)}
+              >
+                {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
+                {soundOn ? "Som ligado" : "Ligar o som"}
+              </button>
+            )}
+            {canDraw && (
+              <button
+                type="button"
+                className={styles.playerScreenTool}
+                aria-pressed={penOn}
+                onClick={() => setPenOn((current) => !current)}
+              >
+                <IconPencil aria-hidden="true" />
+                {penOn ? "Parar de desenhar" : "Desenhar"}
+              </button>
+            )}
+          </div>
+          {view.pause && (
+            <div className={styles.playerScreenPause} role="status">
+              <div className={styles.playerScreenWaiting}>
+                <p>Pausa</p>
+                <h2>{view.pause}</h2>
+              </div>
+            </div>
+          )}
           <FullscreenButton />
           {ownCamera && (
             <button

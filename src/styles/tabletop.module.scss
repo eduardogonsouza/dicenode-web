@@ -131,6 +131,21 @@ button.shellStatus:focus-visible {
   }
 }
 
+@media (pointer: coarse) {
+  .shellHelp {
+    display: none;
+  }
+}
+
+.shellHistoryMore {
+  padding-inline: 4px;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .shellHiddenInput {
   position: absolute;
   width: 1px;
@@ -253,17 +268,60 @@ button.shellStatus:focus-visible {
   }
 }
 
-.toolRailKey {
-  position: absolute;
-  right: 4px;
-  bottom: 2px;
-  font: 700 11px/1 var(--font-type);
-  color: var(--color-manila-muted);
+.toolRailRule {
+  flex: none;
+  width: 60%;
+  height: 1px;
+  background: var(--color-desk-line);
+}
+
+.toolRailName {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .shell[data-labels] {
+    --rail-space: 200px;
+
+    .toolRailRail {
+      align-items: stretch;
+    }
+
+    .toolRailTool {
+      display: flex;
+      justify-content: flex-start;
+      gap: 10px;
+      width: var(--dnd-width, auto);
+      padding-inline: 12px 16px;
+    }
+
+    .toolRailRule {
+      align-self: center;
+    }
+
+    .toolRailName {
+      display: inline;
+      white-space: nowrap;
+      @include caps-label(12px, 1, 0.06em);
+    }
+  }
+}
+
+.toolRailMoreName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .toolRailTool {
-  &[aria-pressed="true"] .toolRailKey {
-    color: var(--color-ink-soft);
+  &[data-popup-open] {
+    color: var(--color-manila);
+    border-color: var(--color-manila-line);
   }
 
   @media (max-width: 1180px) {
@@ -290,11 +348,11 @@ button.shellStatus:focus-visible {
     max-width: 46px;
     height: 44px;
   }
-}
 
-@media (pointer: coarse) {
-  .toolRailKey {
-    display: none;
+  .toolRailRule {
+    align-self: center;
+    width: 1px;
+    height: 60%;
   }
 }
 
@@ -313,6 +371,32 @@ button.shellStatus:focus-visible {
   color: var(--color-ink);
   background: var(--color-paper);
   box-shadow: var(--shadow-card);
+}
+
+.selectionBar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  box-shadow: var(--shadow-card);
+  white-space: nowrap;
+  visibility: hidden;
+  transition: opacity var(--duration-state) var(--ease-out);
+
+  .stageBoard:active > &:not(:active) {
+    opacity: 0;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .toolOptionsSize {
@@ -453,6 +537,12 @@ button.shellStatus:focus-visible {
     }
   }
 
+  button[aria-pressed="true"] {
+    color: var(--color-desk-deep);
+    background: var(--color-manila);
+    border-color: var(--color-manila);
+  }
+
   svg {
     width: 16px;
     height: 16px;
@@ -513,6 +603,11 @@ button.shellStatus:focus-visible {
   &[data-highlighted] {
     color: var(--color-paper);
     background: var(--color-ink);
+  }
+
+  &[data-disabled] {
+    cursor: default;
+    opacity: 0.45;
   }
 
   kbd {
@@ -677,10 +772,6 @@ button.shellStatus:focus-visible {
     &[data-active] {
       anchor-name: --scene-tab;
       padding-right: calc(var(--control-height, 24px) + 12px);
-    }
-
-    &[data-active][data-removable] {
-      padding-right: calc(var(--control-height, 24px) * 2 + 14px);
     }
   }
 
@@ -957,6 +1048,63 @@ button.shellStatus:focus-visible {
   }
 }
 
+.toolRailTool[data-dragging],
+.panelDockEar[data-dragging] {
+  z-index: 1;
+  cursor: grabbing;
+  border-color: var(--color-manila-line);
+  box-shadow: var(--shadow-pin-lifted);
+}
+
+.panelDockLabel {
+  @include visually-hidden;
+}
+
+.panelDockRule {
+  width: 60%;
+  height: 1px;
+  align-self: center;
+  background: var(--color-desk-line);
+}
+
+@media (max-width: 760px) {
+  .toolRailRail [data-labels-toggle],
+  .panelDockTray [data-labels-toggle] {
+    display: none;
+  }
+}
+
+@media (min-width: 761px) {
+  .shell[data-dock-labels] {
+    --tray-width: 224px;
+    --tray-space: calc(var(--tray-width) + 22px);
+
+    .panelDockTray {
+      width: var(--tray-width);
+      align-items: stretch;
+    }
+
+    .panelDockEar {
+      display: flex;
+      justify-content: flex-start;
+      gap: 10px;
+      width: var(--dnd-width, auto);
+      padding-inline: 10px 14px;
+    }
+
+    .panelDockLabel {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: hidden;
+      clip-path: none;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      @include caps-label(12px, 1, 0.06em);
+    }
+  }
+}
+
 .panelDockColumn {
   position: absolute;
   z-index: 3;
@@ -1192,6 +1340,47 @@ button.shellStatus:focus-visible {
     color: var(--color-ink-soft);
     text-align: center;
   }
+}
+
+.clockFace {
+  flex: none;
+  color: var(--color-ink);
+
+  path {
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
+  path[data-filled] {
+    fill: currentColor;
+    fill-opacity: 0.75;
+  }
+}
+
+.clocksList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clocksItem {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.clocksBody {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.clocksCount {
+  font: 700 14px/1 var(--font-stencil);
 }
 
 .panelInline {
@@ -1860,10 +2049,13 @@ button.shellStatus:focus-visible {
     [data-tool="token"],
     [data-tool="fog"],
     [data-tool="draw"],
+    [data-tool="erase"],
     [data-tool="measure"],
     [data-tool="door"],
     [data-tool="template"],
-    [data-tool="stamp"]
+    [data-tool="stamp"],
+    [data-tool="text"],
+    [data-tool="shape"]
   ) {
     cursor: crosshair;
   }
@@ -1871,6 +2063,59 @@ button.shellStatus:focus-visible {
   &[data-dropping] {
     outline: 3px dashed var(--color-manila);
     outline-offset: -12px;
+  }
+}
+
+.stagePing {
+  opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stage-ping 1.2s cubic-bezier(0.16, 1, 0.3, 1) 2;
+
+  &[data-echo] {
+    animation-delay: 0.3s;
+    animation-iteration-count: 1;
+    opacity: 0;
+  }
+}
+
+.stageSketch {
+  opacity: 0.92;
+  animation: stage-sketch 5s ease-in forwards;
+}
+
+@keyframes stage-sketch {
+  0%,
+  70% {
+    opacity: 0.92;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.stageTurnRing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stage-turn 12s linear infinite;
+}
+
+@keyframes stage-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes stage-ping {
+  from {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
   }
 }
 
@@ -1895,6 +2140,18 @@ button.shellStatus:focus-visible {
 
 .stageToken:focus-visible .stageFocusRing {
   opacity: 1;
+}
+
+.stageTokenDown {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.stageDrawingSelection {
+  fill: none;
+  stroke: var(--color-chalk);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 7 9;
+  pointer-events: none;
 }
 
 .stageSelection {

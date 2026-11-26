@@ -123,7 +123,7 @@ function ScopeButton({
   );
 }
 
-function AgentFilter({
+export function AgentFilter({
   rolls,
   hidden,
   onToggle,
@@ -145,27 +145,25 @@ function AgentFilter({
   );
 }
 
-function RollList({
+export function RollList({
   rolls,
   loading,
   failed,
   showsAgent,
   names,
+  emptyText = "Nenhuma rolagem ainda. Clique num atributo ou numa perícia para rolar.",
 }: {
   rolls: RollRecord[];
   loading: boolean;
   failed: boolean;
   showsAgent: boolean;
   names: ReadonlyMap<string, string | null>;
+  emptyText?: string;
 }) {
   if (loading) return <p className={styles.rollHistoryEmpty}>Carregando…</p>;
   if (failed) return <p className={styles.rollHistoryEmpty}>Não deu para carregar o histórico.</p>;
   if (rolls.length === 0) {
-    return (
-      <p className={styles.rollHistoryEmpty}>
-        Nenhuma rolagem ainda. Clique num atributo ou numa perícia para rolar.
-      </p>
-    );
+    return <p className={styles.rollHistoryEmpty}>{emptyText}</p>;
   }
   return (
     <ol className={styles.rollHistoryList}>

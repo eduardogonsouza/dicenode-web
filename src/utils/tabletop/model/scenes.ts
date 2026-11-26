@@ -1,5 +1,6 @@
 import { createId } from "@/utils/id";
 import { uniqueName } from "./geometry";
+import { MAX_SCENES } from "./limits";
 import { updateDocument } from "./operations";
 import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
@@ -23,6 +24,48 @@ export function duplicateScene(
     };
     const scenes = current.scenes.toSpliced(index + 1, 0, copy);
     return { ...current, scenes, activeSceneId: copy.id };
+  });
+}
+
+function missingFrom<T extends { id: string }>(current: T[], incoming: T[]): T[] {
+  const known = new Set(current.map((item) => item.id));
+  return incoming.filter((item) => !known.has(item.id));
+}
+
+export function importScene(
+  document: TabletopDocument,
+  source: TabletopDocument,
+): ReversibleDocumentCommand | null {
+  const [scene] = source.scenes;
+  if (!scene || document.scenes.length >= MAX_SCENES) {
+    return null;
+  }
+  return updateDocument(document, (current) => {
+    const copy = {
+      ...scene,
+      id: createId("scene"),
+      name: uniqueName(
+        scene.name,
+        current.scenes.map((entry) => entry.name),
+      ),
+    };
+    return {
+      ...current,
+      scenes: [...current.scenes, copy],
+      activeSceneId: copy.id,
+      tokenLibrary: [
+        ...current.tokenLibrary,
+        ...missingFrom(current.tokenLibrary, source.tokenLibrary),
+      ],
+      objectLibrary: [
+        ...current.objectLibrary,
+        ...missingFrom(current.objectLibrary, source.objectLibrary),
+      ],
+      audioLibrary: [
+        ...current.audioLibrary,
+        ...missingFrom(current.audioLibrary, source.audioLibrary),
+      ],
+    };
   });
 }
 

@@ -8,6 +8,24 @@ export function toastUndo(message: string, onUndo: () => void) {
   toast(message, { action: { label: "Desfazer", onClick: onUndo } });
 }
 
+export function toastUndoable(
+  message: string,
+  { onUndo, onKeep }: { onUndo: () => void; onKeep: () => void },
+) {
+  let settled = false;
+  const settle = (undo: boolean) => {
+    if (settled) return;
+    settled = true;
+    if (undo) onUndo();
+    else onKeep();
+  };
+  toast(message, {
+    action: { label: "Desfazer", onClick: () => settle(true) },
+    onAutoClose: () => settle(false),
+    onDismiss: () => settle(false),
+  });
+}
+
 export function Toaster() {
   return (
     <Sonner

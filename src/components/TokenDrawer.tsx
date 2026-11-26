@@ -124,7 +124,7 @@ interface FocusDrawerProps {
 
 export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
   return (
-    <aside className={`${styles.tokenDrawer} ${styles.focusDrawer}`}>
+    <aside className={`${styles.tokenDrawer} ${styles.focusDrawer}`} data-stage-cover>
       <div className={styles.focusDrawerBar}>
         <button type="button" className={textButtonClass()} onClick={onBack}>
           <IconChevronLeft aria-hidden="true" />
@@ -161,7 +161,7 @@ export function TokenDrawer({
   ] as const;
 
   return (
-    <aside className={styles.tokenDrawer}>
+    <aside className={styles.tokenDrawer} data-stage-cover>
       <PaperCard
         label="Pôr token"
         meta={

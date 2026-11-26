@@ -2,9 +2,17 @@ export type Selection = Readonly<Record<string, readonly string[]>>;
 
 export interface Facet<T> {
   key: string;
-  valueOf: (item: T) => string | null;
+  valueOf: (item: T) => string | readonly string[] | null;
   labelOf: (value: string) => string;
   order?: readonly string[];
+}
+
+function valuesOf<T>(facet: Facet<T>, item: T): readonly string[] {
+  const value = facet.valueOf(item);
+  if (value === null) {
+    return [];
+  }
+  return typeof value === "string" ? [value] : value;
 }
 
 export function passesFacets<T>(
@@ -18,8 +26,7 @@ export function passesFacets<T>(
     if (facet.key === skipKey || chosen.length === 0) {
       return true;
     }
-    const value = facet.valueOf(item);
-    return value !== null && chosen.includes(value);
+    return valuesOf(facet, item).some((value) => chosen.includes(value));
   });
 }
 
@@ -31,8 +38,10 @@ export function optionCounts<T>(
 ): Map<string, number> {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const value = facet.valueOf(item);
-    if (value !== null && passesFacets(item, facets, selection, facet.key)) {
+    if (!passesFacets(item, facets, selection, facet.key)) {
+      continue;
+    }
+    for (const value of valuesOf(facet, item)) {
       counts.set(value, (counts.get(value) ?? 0) + 1);
     }
   }
@@ -45,7 +54,7 @@ export function facetValues<T>(items: readonly T[], facet: Facet<T>): string[] {
     const index = order.indexOf(value);
     return index === -1 ? order.length : index;
   };
-  const values = new Set(items.flatMap((item) => facet.valueOf(item) ?? []));
+  const values = new Set(items.flatMap((item) => valuesOf(facet, item)));
   return [...values].toSorted(
     (left, right) =>
       rank(left) - rank(right) || facet.labelOf(left).localeCompare(facet.labelOf(right), "pt-BR"),

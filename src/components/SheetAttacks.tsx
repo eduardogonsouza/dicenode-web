@@ -55,16 +55,18 @@ function attackNote(attack: SheetAttack) {
     .join(" · ");
 }
 
-function RollButton({
+export function RollButton({
   caption,
   subject,
   request,
   onRoll,
+  busy = false,
 }: {
   caption: string;
   subject: string;
   request: RollRequest | null;
   onRoll: (request: RollRequest) => void;
+  busy?: boolean;
 }) {
   const value = request ? rollText(request) : "sem dano";
   return (
@@ -72,8 +74,11 @@ function RollButton({
       type="button"
       className={styles.charactersRollCell}
       aria-label={`${caption} ${value} de ${subject}`}
-      disabled={!request}
-      onClick={() => request && onRoll(request)}
+      disabled={!request || busy}
+      onClick={() =>
+        request &&
+        onRoll({ ...request, label: [caption, request.label].filter(Boolean).join(" · ") })
+      }
     >
       <small>{caption}</small>{" "}
       <span>

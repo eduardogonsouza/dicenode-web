@@ -3,7 +3,10 @@ import type { Point, TabletopScene } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { FogShape } from "./FogLayer";
 import { TemplateShape } from "./MarkLayer";
+import { ObjectMark } from "./ObjectMark";
 import { boundsOf, distance, polylinePoints } from "@/utils/tabletop/stage/shapes";
+import { hexSteps } from "@/utils/tabletop/model/geometry";
+import { plural } from "@/utils/format";
 
 interface DraftLayerProps {
   draft: Draft;
@@ -21,11 +24,15 @@ interface MeasureProps {
 const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 function measureLabel(from: Point, to: Point, grid: TabletopScene["grid"]): string {
+  if (grid.kind !== "square") {
+    const steps = hexSteps(from, to, grid.size, grid.kind);
+    return `${plural(steps, "hexágono", "hexágonos")} · ${decimal.format(steps * grid.metersPerCell)} m`;
+  }
   const cells = distance(from, to) / grid.size;
   return `${decimal.format(cells)} quadros · ${decimal.format(cells * grid.metersPerCell)} m`;
 }
 
-function Measure({ from, to, grid, zoom }: MeasureProps) {
+export function Measure({ from, to, grid, zoom }: MeasureProps) {
   const unit = 1 / zoom;
   return (
     <g stroke={canvasTheme.measure}>
@@ -78,6 +85,17 @@ export function DraftLayer({ draft, grid, zoom }: DraftLayerProps) {
           strokeLinejoin="round"
         />
       )}
+      {draft.kind === "erase" && (
+        <polyline
+          points={polylinePoints(draft.points)}
+          fill="none"
+          stroke={canvasTheme.chalk}
+          strokeOpacity={0.3}
+          strokeWidth={draft.size * 2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
       {draft.kind === "template" && <TemplateShape template={{ ...draft.template, id: "draft" }} />}
       {draft.kind === "door" && (
         <line
@@ -100,6 +118,11 @@ export function DraftLayer({ draft, grid, zoom }: DraftLayerProps) {
           strokeWidth={2 / zoom}
           strokeDasharray={`${8 / zoom} ${6 / zoom}`}
         />
+      )}
+      {draft.kind === "shape" && (
+        <g opacity={0.7}>
+          <ObjectMark object={draft.object} image={null} selected={false} />
+        </g>
       )}
       {draft.kind === "measure" && (
         <Measure from={draft.from} to={draft.to} grid={grid} zoom={zoom} />

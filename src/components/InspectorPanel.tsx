@@ -7,10 +7,18 @@ import {
   IconLockOpen,
   IconTrash,
 } from "@tabler/icons-react";
+import { OptionsMenu } from "@/screens/Campaign/components/OptionsMenu";
 import { PaperCard } from "@/components/PaperCard";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
-import { removeEntities, setEntityFlags } from "@/utils/tabletop/model/entities";
+import {
+  alignEntities,
+  distributeEntities,
+  removeEntities,
+  setEntityFlags,
+  type Alignment,
+} from "@/utils/tabletop/model/entities";
 import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
+import { MAX_MAP_TEXT } from "@/utils/tabletop/model/schema";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
 import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
@@ -64,6 +72,24 @@ const LAYERS = [
   { value: "above-tokens", label: "Acima" },
 ] as const;
 
+const ALIGNMENTS: ReadonlyArray<{ value: Alignment; label: string }> = [
+  { value: "left", label: "Alinhar pela esquerda" },
+  { value: "centerX", label: "Centralizar na horizontal" },
+  { value: "right", label: "Alinhar pela direita" },
+  { value: "top", label: "Alinhar pelo topo" },
+  { value: "centerY", label: "Centralizar na vertical" },
+  { value: "bottom", label: "Alinhar pela base" },
+];
+
+const DISTRIBUTIONS = [
+  { axis: "x", label: "Espaçar por igual na horizontal" },
+  { axis: "y", label: "Espaçar por igual na vertical" },
+] as const;
+
+function objectKind(object: ObjectEntity) {
+  return object.text ? "texto" : object.shape ? "forma" : object.icon ? "marca" : "objeto";
+}
+
 const degrees = (value: number) => `${value}°`;
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -86,9 +112,27 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
   };
 
   return (
-    <PaperCard label="Ficha" title={object.name} meta={object.icon ? "marca" : "objeto"}>
+    <PaperCard label="Ficha" title={object.name} meta={objectKind(object)}>
       <div className={styles.panelBody}>
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
+        {object.text && (
+          <TextInput
+            label="Texto"
+            value={object.text}
+            onCommit={(text) => {
+              const trimmed = text.trim().slice(0, MAX_MAP_TEXT);
+              if (trimmed && object.text) {
+                patch({
+                  text: trimmed,
+                  width: (object.width / object.text.length) * trimmed.length,
+                });
+              }
+            }}
+          />
+        )}
+        {(object.shape === "rectangle" || object.shape === "ellipse") && (
+          <SwitchRow label="Preencher" checked={object.fill} onChange={(fill) => patch({ fill })} />
+        )}
         <NumberInput
           label="Largura em quadros"
           value={Math.round((object.width / cell) * 10) / 10}
@@ -136,10 +180,10 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           checked={object.mirrorY}
           onChange={(mirrorY) => patch({ mirrorY })}
         />
-        {object.icon && (
+        {(object.icon || object.text || object.shape) && (
           <>
             <Choice
-              label="Cor da marca"
+              label="Cor"
               value={object.color}
               options={WAX_OPTIONS}
               onChange={(color) => patch({ color })}
@@ -226,6 +270,27 @@ function GroupInspector({
             Destravar
           </TextButton>
         </div>
+        <section className={styles.panelSection} aria-label="Alinhar">
+          <h3 className={styles.panelSectionTitle}>Alinhar e distribuir</h3>
+          <OptionsMenu
+            label="Alinhar"
+            tone="outline"
+            options={[
+              ...ALIGNMENTS.map(({ value, label }) => ({
+                label,
+                onSelect: () =>
+                  edit((document) => alignEntities(document, scene.id, selection, value)),
+              })),
+              ...(selection.length > 2
+                ? DISTRIBUTIONS.map(({ axis, label }) => ({
+                    label,
+                    onSelect: () =>
+                      edit((document) => distributeEntities(document, scene.id, selection, axis)),
+                  }))
+                : []),
+            ]}
+          />
+        </section>
         {tokens.some((token) => poolOf(token, links?.sheets ?? NO_SHEETS, "hp")) && (
           <section className={styles.panelSection} aria-label="Dano em grupo">
             <h3 className={styles.panelSectionTitle}>Dano ou cura em todos</h3>

@@ -2,7 +2,7 @@ import { memo, useId, type DOMAttributes, type ReactNode, type Ref } from "react
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
 import type { Audience } from "@/types/editor";
-import type { TabletopScene, TabletopStackEntry } from "@/types/tabletop";
+import type { TabletopScene, TabletopStackEntry, TokenDisplay } from "@/types/tabletop";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { FogLayer } from "./FogLayer";
 import { MarkLayer } from "./MarkLayer";
@@ -14,6 +14,7 @@ import { OFF_WORLD_REACH, RULER_SIZE } from "@/utils/tabletop/stage/viewport";
 const NO_SELECTION: ReadonlySet<string> = new Set();
 const NO_IMAGES: ReadonlyMap<string, string | null> = new Map();
 const MASTER_DARKNESS = 0.6;
+const FULL_DISPLAY: TokenDisplay = { conditionIcons: true, auras: true };
 
 const FIT: Record<TabletopScene["background"]["fit"], string> = {
   cover: "xMidYMid slice",
@@ -28,6 +29,7 @@ interface SceneLayersProps {
   rulers: boolean;
   selection: ReadonlySet<string>;
   objectImages: ReadonlyMap<string, string | null>;
+  display: TokenDisplay;
   onSelect?: SelectEntity;
 }
 
@@ -62,6 +64,36 @@ function OffWorld({ gridId, gridOpacity }: { gridId: string; gridOpacity: number
   );
 }
 
+function GridPattern({ id, grid }: { id: string; grid: TabletopScene["grid"] }) {
+  const paint = { fill: "none", stroke: grid.color, strokeWidth: 1.5 };
+  if (grid.kind === "square") {
+    return (
+      <pattern id={id} width={grid.size} height={grid.size} patternUnits="userSpaceOnUse">
+        <path d={`M${grid.size} 0H0V${grid.size}`} {...paint} />
+      </pattern>
+    );
+  }
+  const width = grid.size;
+  const radius = width / Math.sqrt(3);
+  const half = width / 2;
+  return (
+    <pattern
+      id={id}
+      x={-half}
+      y={-radius}
+      width={width}
+      height={radius * 3}
+      patternUnits="userSpaceOnUse"
+      patternTransform={grid.kind === "hex-flat" ? "rotate(90)" : undefined}
+    >
+      <path
+        d={`M${half} 0L${width} ${radius / 2}V${radius * 1.5}L${half} ${radius * 2}L0 ${radius * 1.5}V${radius / 2}ZM${half} ${radius * 2}V${radius * 3}`}
+        {...paint}
+      />
+    </pattern>
+  );
+}
+
 function viewBox(rulers: boolean) {
   const margin = rulers ? RULER_SIZE : 0;
   return `${-margin} ${-margin} ${WORLD_WIDTH + margin} ${WORLD_HEIGHT + margin}`;
@@ -74,6 +106,7 @@ const SceneLayers = memo(function SceneLayers({
   rulers,
   selection,
   objectImages,
+  display,
   onSelect,
 }: SceneLayersProps) {
   const prefix = useId().replace(/[^a-zA-Z0-9-]/g, "");
@@ -85,6 +118,8 @@ const SceneLayers = memo(function SceneLayers({
     fog: `${prefix}-fog`,
     explored: `${prefix}-explored`,
     circle: `${prefix}-circle`,
+    light: `${prefix}-light`,
+    lit: `${prefix}-lit`,
   };
   const forPlayers = audience === "players";
   const numbers = new Map(scene.tokens.map((token, index) => [token.id, index + 1]));
@@ -100,6 +135,13 @@ const SceneLayers = memo(function SceneLayers({
         selected={selection.has(entry.entity.id)}
         showHp={!forPlayers || entry.entity.hpHiddenFromPlayers !== true}
         circleClip={ids.circle}
+        showConditions={display.conditionIcons}
+        auraRadius={
+          display.auras && entry.entity.aura
+            ? (entry.entity.aura.meters / scene.grid.metersPerCell) * scene.grid.size +
+              entry.entity.size / 2
+            : 0
+        }
         onSelect={onSelect}
       />
     ) : (
@@ -115,6 +157,18 @@ const SceneLayers = memo(function SceneLayers({
   const cell = scene.grid.size;
   const { background, lighting } = scene;
   const darkness = lighting.darkness * (forPlayers ? 1 : MASTER_DARKNESS);
+  const lights = scene.tokens.flatMap((token) =>
+    token.light && token.visible
+      ? [
+          {
+            id: token.id,
+            x: token.x,
+            y: token.y,
+            r: (token.light.meters / scene.grid.metersPerCell) * cell + token.size / 2,
+          },
+        ]
+      : [],
+  );
 
   return (
     <>
@@ -124,14 +178,7 @@ const SceneLayers = memo(function SceneLayers({
           <stop offset="60%" stopColor={background.color} />
           <stop offset="100%" stopColor={canvasTheme.rulerBand} />
         </radialGradient>
-        <pattern id={ids.grid} width={cell} height={cell} patternUnits="userSpaceOnUse">
-          <path
-            d={`M${cell} 0H0V${cell}`}
-            fill="none"
-            stroke={scene.grid.color}
-            strokeWidth={1.5}
-          />
-        </pattern>
+        <GridPattern id={ids.grid} grid={scene.grid} />
         <clipPath id={ids.circle} clipPathUnits="objectBoundingBox">
           <circle cx={0.5} cy={0.5} r={0.5} />
         </clipPath>
@@ -174,10 +221,38 @@ const SceneLayers = memo(function SceneLayers({
         drawings={scene.drawings}
         templates={scene.templates}
         doors={scene.doors}
+        grid={scene.grid}
         waxFilter={ids.wax}
       />
+      {darkness > 0 && lights.length > 0 && (
+        <defs>
+          <radialGradient id={ids.light}>
+            <stop offset="0%" stopColor="black" />
+            <stop offset="55%" stopColor="black" />
+            <stop offset="100%" stopColor="white" />
+          </radialGradient>
+          <mask id={ids.lit} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
+            <rect {...world} fill="white" />
+            {lights.map((light) => (
+              <circle
+                key={light.id}
+                cx={light.x}
+                cy={light.y}
+                r={light.r}
+                fill={`url(#${ids.light})`}
+              />
+            ))}
+          </mask>
+        </defs>
+      )}
       {darkness > 0 && (
-        <rect {...world} fill={lighting.color} opacity={darkness} pointerEvents="none" />
+        <rect
+          {...world}
+          fill={lighting.color}
+          opacity={darkness}
+          mask={lights.length > 0 ? `url(#${ids.lit})` : undefined}
+          pointerEvents="none"
+        />
       )}
       <FogLayer
         fog={scene.fog}
@@ -199,6 +274,7 @@ export function SceneCanvas({
   rulers = false,
   selection = NO_SELECTION,
   objectImages = NO_IMAGES,
+  display = FULL_DISPLAY,
   onSelect,
   overlay,
   framing,
@@ -224,6 +300,7 @@ export function SceneCanvas({
         rulers={rulers}
         selection={selection}
         objectImages={objectImages}
+        display={display}
         onSelect={onSelect}
       />
       {overlay}

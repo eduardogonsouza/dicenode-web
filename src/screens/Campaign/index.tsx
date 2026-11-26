@@ -17,6 +17,7 @@ import { deleteCampaign, removeMember } from "@/api/campaigns";
 import { CampaignForm } from "@/components/CampaignForm";
 import { MemberCard } from "@/components/MemberCard";
 import { TabletopSection } from "./components/TabletopSection";
+import { CampaignRolls } from "./components/CampaignRolls";
 import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
 import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/pages.module.scss";
@@ -173,6 +174,7 @@ export function CampaignPage() {
             />
           </section>
           <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
+          {campaign.role === "master" && <CampaignRolls campaignId={campaign.id} />}
         </div>
       </AssetScope>
     </>

@@ -45,7 +45,7 @@ export function TableMenu({
               Exportar em JSON
             </Menu.Item>
             <Menu.Item className={styles.tableMenuItem} onClick={onImport}>
-              Importar JSON…
+              Importar mesa, cena ou pacote…
             </Menu.Item>
             {extras.map((extra) => (
               <Menu.Item key={extra.label} className={styles.tableMenuItem} onClick={extra.run}>

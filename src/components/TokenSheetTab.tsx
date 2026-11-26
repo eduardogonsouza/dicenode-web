@@ -11,7 +11,12 @@ import { archiveKeyOf, readNumber, readText } from "@/utils/archive/entries";
 import { creatureAttacks } from "@/utils/archive/creatureRolls";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { elementLabel } from "@/utils/ordem/skills";
-import { MAX_TOKEN_CONDITIONS, MAX_TOKEN_HP } from "@/utils/tabletop/model/limits";
+import {
+  MAX_CONDITION_ROUNDS,
+  MAX_TOKEN_CONDITIONS,
+  MAX_TOKEN_HP,
+} from "@/utils/tabletop/model/limits";
+import { plural } from "@/utils/format";
 import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
@@ -118,18 +123,30 @@ function OwnPools({
   );
 }
 
+function withoutKey(rounds: TokenEntity["conditionRounds"], key: string) {
+  const rest = Object.fromEntries(Object.entries(rounds ?? {}).filter(([name]) => name !== key));
+  return Object.keys(rest).length > 0 ? rest : undefined;
+}
+
 function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "patch">) {
   const conditions = token.conditions ?? [];
+  const rounds = token.conditionRounds;
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("condition");
-    if (!(field instanceof HTMLInputElement)) {
+    const roundsField = event.currentTarget.elements.namedItem("rounds");
+    if (!(field instanceof HTMLInputElement) || !(roundsField instanceof HTMLInputElement)) {
       return;
     }
     const value = field.value.trim().slice(0, 40);
+    const count = Math.min(MAX_CONDITION_ROUNDS, Math.floor(Number(roundsField.value)));
     field.value = "";
+    roundsField.value = "";
     if (value && !conditions.includes(value) && conditions.length < MAX_TOKEN_CONDITIONS) {
-      patch({ conditions: [...conditions, value] });
+      patch({
+        conditions: [...conditions, value],
+        conditionRounds: count >= 1 ? { ...rounds, [value]: count } : rounds,
+      });
     }
   };
   return (
@@ -138,11 +155,17 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
       {conditions.length > 0 && (
         <Tags
           label="Condições do token"
-          items={conditions.map((condition) => ({
-            label: condition,
-            onRemove: () =>
-              patch({ conditions: conditions.filter((entry) => entry !== condition) }),
-          }))}
+          items={conditions.map((condition) => {
+            const left = rounds?.[condition];
+            return {
+              label: left ? `${condition} · ${plural(left, "rodada", "rodadas")}` : condition,
+              onRemove: () =>
+                patch({
+                  conditions: conditions.filter((entry) => entry !== condition),
+                  conditionRounds: withoutKey(rounds, condition),
+                }),
+            };
+          })}
         />
       )}
       <form className={styles.panelInline} onSubmit={add}>
@@ -152,6 +175,16 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           placeholder="Abalado, caído…"
           className={inputClass}
           maxLength={40}
+        />
+        <input
+          name="rounds"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_CONDITION_ROUNDS}
+          aria-label="Dura quantas rodadas (vazio para não acabar sozinha)"
+          placeholder="Rodadas"
+          className={inputClass}
         />
         <button type="submit" className={styles.panelInk}>
           Pôr

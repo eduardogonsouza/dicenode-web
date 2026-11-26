@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type * as schema from "@/utils/live/protocol";
-import type { TabletopScene } from "./tabletop";
+import type { Point, TabletopScene, TokenDisplay } from "./tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
 export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
@@ -9,6 +9,12 @@ export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
 export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema>;
 export type TokenPatchMessage = z.output<typeof schema.tokenPatchMessageSchema>;
 export type TokenPool = (typeof schema.TOKEN_POOLS)[number];
+export type LiveRuler = z.output<typeof schema.rulerSchema>;
+export type LiveClock = z.output<typeof schema.liveClockSchema>;
+export type LiveResource = z.output<typeof schema.liveResourceSchema>;
+export type LivePoll = z.output<typeof schema.pollSchema>;
+export type LiveSoundtrack = z.output<typeof schema.soundtrackSchema>;
+export type DrawRequestMessage = z.output<typeof schema.drawRequestMessageSchema>;
 
 export type LiveRole = "master" | "player";
 
@@ -22,6 +28,8 @@ export interface LiveTarget {
 export interface LiveSettings {
   followMaster: boolean;
   ownTokensMovable: boolean;
+  playersDraw: boolean;
+  playerSound: boolean;
 }
 
 export interface LivePlayer {
@@ -38,6 +46,19 @@ export interface LivePointer {
   y: number;
 }
 
+export interface LivePing {
+  id: string;
+  x: number;
+  y: number;
+}
+
+export interface LiveSketch {
+  id: string;
+  points: Point[];
+  color: string;
+  size: number;
+}
+
 export interface LiveView {
   revision: number;
   title: string;
@@ -47,4 +68,12 @@ export interface LiveView {
   initiative: LiveInitiative | null;
   camera: LiveCamera | null;
   ownTokensMovable: boolean;
+  pause: string | null;
+  ruler: LiveRuler | null;
+  clocks: LiveClock[];
+  resources: LiveResource[];
+  poll: LivePoll | null;
+  playersDraw: boolean;
+  soundtrack: LiveSoundtrack | null;
+  display: TokenDisplay;
 }

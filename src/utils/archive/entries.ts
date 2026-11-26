@@ -5,6 +5,7 @@ import type { CreatureOrder } from "@/types/browse";
 
 export const LIBRARY_LINK_KEY = "libraryItemId";
 export const ORPHAN_PREFIX = "criatura:";
+export const TAGS_KEY = "etiquetas";
 const NO_SHEET_GROUP = "sem-ficha";
 const NO_ELEMENT_GROUP = "sem-elemento";
 
@@ -20,6 +21,13 @@ export function readNumber(data: Record<string, unknown>, key: string): number |
 export function readText(data: Record<string, unknown>, key: string): string {
   const value = data[key];
   return typeof value === "string" ? value : "";
+}
+
+export function creatureTags(data: Record<string, unknown>): string[] {
+  const value = data[TAGS_KEY];
+  return Array.isArray(value)
+    ? value.filter((tag): tag is string => typeof tag === "string" && tag.trim() !== "")
+    : [];
 }
 
 export function linkedTokenId(creature: Creature): string | null {
@@ -41,6 +49,7 @@ function entryOf(token: TokenItem | null, creature: Creature | null): ArchiveEnt
     creature,
     element: elements.some((entry) => entry.value === element) ? element : null,
     vd: readNumber(data, "vd"),
+    tags: creatureTags(data),
     imageAssetId: token?.imageAssetId ?? creature?.imageAssetId ?? null,
   };
 }

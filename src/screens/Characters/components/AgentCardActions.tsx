@@ -2,13 +2,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { deleteCharacter, deliverCharacter } from "@/api/characters";
+import { createCharacter, deleteCharacter, deliverCharacter } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Select } from "@/components/FormControls";
 import { Button, buttonClass } from "@/components/Button";
 import { useMembers } from "@/hooks/campaigns/queries";
-import { characterKeys } from "@/hooks/characters/queries";
+import { characterKeys, refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
+import { toastUndo } from "@/components/Toaster";
+import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
@@ -116,11 +118,26 @@ export function AgentCardActions({
   const archive = useMutation({
     mutationFn: () => deleteCharacter(record.id),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: characterKeys.list });
-      void client.invalidateQueries({ queryKey: characterKeys.trash });
-      toast.success("Ficha mandada para a lixeira.");
+      refreshCharacters(client);
+      toastUndo(`${record.name} foi para a lixeira.`, () => restoreFromTrash(client, record.id));
       setAction(null);
     },
+  });
+  const duplicate = useMutation({
+    mutationFn: () =>
+      createCharacter({
+        name: `${record.name} (cópia)`,
+        campaignId: record.campaignId,
+        playerName: record.playerName,
+        system: record.system,
+        imageAssetId: record.imageAssetId,
+        data: normalizeCharacter(record.data).data,
+      }),
+    onSuccess: (copy) => {
+      void client.invalidateQueries({ queryKey: characterKeys.list });
+      toast.success(`Cópia criada: ${copy.name}.`);
+    },
+    onError: (error) => toast.error(describeError(error)),
   });
   return (
     <>
@@ -142,6 +159,11 @@ export function AgentCardActions({
         {campaigns.length > 0 && (
           <Button tone="ink" onClick={() => setAction("deliver")}>
             Entregar ficha
+          </Button>
+        )}
+        {canArchive && !normalizeCharacter(record.data).readOnly && (
+          <Button tone="ink" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+            {duplicate.isPending ? "Duplicando…" : "Duplicar ficha"}
           </Button>
         )}
         {canArchive && (
