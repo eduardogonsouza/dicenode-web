@@ -10,7 +10,11 @@ import {
   type CharacterSheetSession,
 } from "@/hooks/characters/useCharacterSheet";
 import { describeError } from "@/api/describeError";
-import type { CharacterRecord } from "@/types/character";
+import type { CharacterData, CharacterRecord } from "@/types/character";
+import { useSheetRoll } from "@/hooks/characters/rolls";
+import { damageRoll, sheetAttackTest } from "@/utils/characters/sheet";
+import { RollButton } from "@/components/SheetAttacks";
+import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { OrdemCatalog } from "@/types/ordem";
 import styles from "@/styles/live.module.scss";
 import { textButtonClass } from "@/components/TextButton";
@@ -116,11 +120,76 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
           onVitals={sheet.changeVitals}
         />
       </fieldset>
+      {state !== "readonly" && <QuickAttacks data={data} characterId={record.id} />}
       <button type="button" className={styles.handSheetOpen} onClick={() => setFull(true)}>
         Ficha completa
       </button>
       {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
     </>
+  );
+}
+
+interface QuickAttacksProps {
+  data: CharacterData;
+  characterId: string;
+}
+
+function QuickAttacks({ data, characterId }: QuickAttacksProps) {
+  const rolling = useSheetRoll(characterId, true);
+  return (
+    data.attacks.length > 0 && (
+      <section className={styles.handSheetAttacks} aria-label="Ataques">
+        <h4 className={styles.handSheetFacts}>Ataques</h4>
+        <ul>
+          {data.attacks.map((attack) => (
+            <li key={attack.id}>
+              <b>{attack.name}</b>
+              <RollButton
+                caption="Teste"
+                subject={attack.name}
+                request={sheetAttackTest(data, attack)}
+                busy={rolling.pending}
+                onRoll={rolling.toss}
+              />
+              <RollButton
+                caption="Dano"
+                subject={attack.name}
+                request={damageRoll(attack, data.attributes)}
+                busy={rolling.pending}
+                onRoll={rolling.toss}
+              />
+            </li>
+          ))}
+        </ul>
+        {rolling.roll && (
+          <div aria-hidden="true">
+            <RollReadout roll={rolling.roll} className={styles.handSheetRoll} />
+          </div>
+        )}
+        <RollDelivery rolling={rolling} />
+      </section>
+    )
+  );
+}
+
+function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetRoll> }) {
+  const { roll, pending } = rolling;
+  return (
+    <p className={rolling.failed ? sheet.sheetError : sheet.sheetMuted} aria-live="polite">
+      {roll && !pending && (
+        <span className="visually-hidden">{`${roll.label ?? "Rolagem"}: ${roll.total}. `}</span>
+      )}
+      {pending && "Rolando…"}
+      {rolling.delivered && "No histórico do mestre."}
+      {rolling.failed && (
+        <>
+          O mestre não recebeu esta rolagem.{" "}
+          <button type="button" className={textButtonClass()} onClick={rolling.retry}>
+            Rolar de novo
+          </button>
+        </>
+      )}
+    </p>
   );
 }
 
