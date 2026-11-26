@@ -12,10 +12,12 @@ import { PaperCard } from "@/components/PaperCard";
 import { IMAGE_ACCEPT, readMapFile } from "@/utils/tabletop/editor/imageFiles";
 import { patchScene, patchSceneSection } from "@/utils/tabletop/model/operations";
 import { duplicateScene, moveScene } from "@/utils/tabletop/model/scenes";
+import { darknessAt } from "@/utils/tabletop/model/worldHour";
 import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import {
   Choice,
   ColorRow,
+  inputClass,
   NumberInput,
   RangeRow,
   SwitchRow,
@@ -39,7 +41,38 @@ const FITS = [
   { value: "stretch", label: "Esticar" },
 ] as const;
 
+const GRID_KINDS = [
+  { value: "square", label: "Quadrados" },
+  { value: "hex-pointy", label: "Hexágonos em pé" },
+  { value: "hex-flat", label: "Hexágonos deitados" },
+] as const;
+
+const LIGHTS = [
+  { value: "dia", label: "Dia", darkness: 0 },
+  { value: "crepusculo", label: "Crepúsculo", darkness: 0.35 },
+  { value: "noite", label: "Noite", darkness: 0.7 },
+  { value: "breu", label: "Breu", darkness: 0.95 },
+] as const;
+
+type Light = (typeof LIGHTS)[number]["value"];
+
 const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: string) => void }) {
+  const [draft, setDraft] = useState(notes);
+  return (
+    <textarea
+      className={inputClass}
+      aria-label="Notas do mestre nesta cena"
+      placeholder="Notas só para você: o NPC mente sobre a chave…"
+      rows={3}
+      maxLength={4_000}
+      value={draft}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={() => draft !== notes && onCommit(draft)}
+    />
+  );
+}
 
 export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -74,6 +107,11 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           label="Nome"
           value={scene.name}
           onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
+        />
+        <SceneNotes
+          key={`${scene.id}:${scene.notes}`}
+          notes={scene.notes}
+          onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
         />
         <div className={styles.panelActions}>
           <TextButton onClick={() => edit((current) => duplicateScene(current, scene.id))}>
@@ -157,20 +195,31 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
 
         <section className={styles.panelSection} aria-label="Grade">
           <h3 className={styles.panelSectionTitle}>Grade</h3>
+          <Choice
+            label="Forma da grade"
+            value={scene.grid.kind}
+            options={GRID_KINDS}
+            onChange={(kind) => section("grid", { kind })}
+          />
           <SwitchRow
-            label="Mostrar a grade"
+            label="Mostrar a grade para mim"
             checked={scene.grid.visible}
             onChange={(visible) => section("grid", { visible })}
           />
+          <SwitchRow
+            label="Mostrar a grade na TV"
+            checked={scene.grid.playersVisible ?? scene.grid.visible}
+            onChange={(playersVisible) => section("grid", { playersVisible })}
+          />
           <NumberInput
-            label="Quadro em pixels"
+            label={scene.grid.kind === "square" ? "Quadro em pixels" : "Hexágono em pixels"}
             value={scene.grid.size}
             min={8}
             max={400}
             onCommit={(size) => section("grid", { size: Math.max(8, Math.min(400, size)) })}
           />
           <NumberInput
-            label="Metros por quadro"
+            label={scene.grid.kind === "square" ? "Metros por quadro" : "Metros por hexágono"}
             value={scene.grid.metersPerCell}
             min={0.1}
             step={0.5}
@@ -214,6 +263,27 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
 
         <section className={styles.panelSection} aria-label="Luz">
           <h3 className={styles.panelSectionTitle}>Luz</h3>
+          <SwitchRow
+            label="A escuridão segue a hora"
+            checked={scene.lighting.followsHour}
+            onChange={(followsHour) =>
+              section("lighting", {
+                followsHour,
+                ...(followsHour && { darkness: darknessAt(document.worldHour) }),
+              })
+            }
+          />
+          <Choice<Light | "">
+            label="Luz da cena"
+            value={LIGHTS.find((light) => light.darkness === scene.lighting.darkness)?.value ?? ""}
+            options={LIGHTS}
+            onChange={(picked) => {
+              const light = LIGHTS.find((entry) => entry.value === picked);
+              if (light) {
+                section("lighting", { darkness: light.darkness });
+              }
+            }}
+          />
           <RangeRow
             label="Escuridão"
             value={scene.lighting.darkness}

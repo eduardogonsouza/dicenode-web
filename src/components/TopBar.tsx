@@ -1,11 +1,14 @@
+import { Menu } from "@base-ui/react/menu";
 import {
   IconArrowBackUp,
-  IconArrowForwardUp,
   IconBroadcast,
+  IconChevronDown,
+  IconHelp,
+  IconSettings,
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { Crumbs, type Crumb } from "@/components/Crumbs";
 import { LogoMark } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
@@ -28,6 +31,7 @@ interface TopBarProps {
   onUndo: () => void;
   onRedo: () => void;
   onGoLive: () => void;
+  onSettings: () => void;
   menu: TableMenuActions;
 }
 
@@ -129,6 +133,29 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
   );
 }
 
+function RedoMenu({ enabled, onRedo }: { enabled: boolean; onRedo: () => void }) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        className={buttonClass("plain", styles.shellHistoryMore)}
+        aria-label="Mais opções de desfazer"
+      >
+        <IconChevronDown aria-hidden="true" />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner side="bottom" align="end" sideOffset={6}>
+          <Menu.Popup className={styles.tableMenuPopup}>
+            <Menu.Item className={styles.tableMenuItem} disabled={!enabled} onClick={onRedo}>
+              Refazer
+              <kbd>{keyLabel("Ctrl+Shift+Z")}</kbd>
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
 export function TopBar({
   title,
   trail,
@@ -140,6 +167,7 @@ export function TopBar({
   onUndo,
   onRedo,
   onGoLive,
+  onSettings,
   menu,
 }: TopBarProps) {
   return (
@@ -158,13 +186,7 @@ export function TopBar({
           icon={IconArrowBackUp}
           onClick={onUndo}
         />
-        <HistoryButton
-          label="Refazer"
-          shortcut="Ctrl+Shift+Z"
-          enabled={canRedo}
-          icon={IconArrowForwardUp}
-          onClick={onRedo}
-        />
+        <RedoMenu enabled={canRedo} onRedo={onRedo} />
       </div>
       <Button
         tone="live"
@@ -174,6 +196,32 @@ export function TopBar({
         <IconBroadcast aria-hidden="true" />
         {activeIsLive ? "No ar" : "Pôr no ar"}
       </Button>
+      <Tooltip label="Configurações da mesa">
+        <Button
+          className={styles.shellHistory}
+          aria-label="Configurações da mesa"
+          onClick={onSettings}
+        >
+          <IconSettings aria-hidden="true" />
+          <span className={styles.shellLabel}>Configurações</span>
+        </Button>
+      </Tooltip>
+      <Tooltip
+        label={
+          <>
+            Atalhos do teclado
+            <kbd>?</kbd>
+          </>
+        }
+      >
+        <Button
+          className={`${styles.shellHistory} ${styles.shellHelp}`}
+          aria-label="Atalhos do teclado"
+          onClick={menu.onHelp}
+        >
+          <IconHelp aria-hidden="true" />
+        </Button>
+      </Tooltip>
       <TableMenu {...menu} />
     </header>
   );

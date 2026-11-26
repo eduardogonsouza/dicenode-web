@@ -18,6 +18,7 @@ type Gesture =
       start: Point;
     }
   | { kind: "drag"; pointerId: number; tokenId: string }
+  | { kind: "draw"; pointerId: number; points: Point[] }
   | { kind: "pan"; pointerId: number; inverse: DOMMatrix; start: Point; camera: LiveCamera }
   | {
       kind: "pinch";
@@ -36,7 +37,16 @@ interface GestureOptions {
   onDrag: (tokenId: string, at: Point, final: boolean) => void;
   onCamera: (camera: LiveCamera) => void;
   onPoint: (at: Point | null) => void;
+  pen?: Pen;
 }
+
+interface Pen {
+  onPreview: (points: Point[] | null) => void;
+  onStroke: (points: Point[]) => void;
+}
+
+const PEN_STEP = 3;
+const MAX_PEN_POINTS = 2_000;
 
 function toWorld(matrix: DOMMatrix, screen: Point): Point {
   const point = new DOMPoint(screen.x, screen.y).matrixTransform(matrix);
@@ -74,6 +84,7 @@ export function usePlayerGestures({
   onDrag,
   onCamera,
   onPoint,
+  pen,
 }: GestureOptions) {
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -105,6 +116,9 @@ export function usePlayerGestures({
     if (current?.kind === "drag") {
       onDrag(current.tokenId, toWorld(inverse, middleOf(points)), true);
     }
+    if (current?.kind === "draw") {
+      pen?.onPreview(null);
+    }
     gesture.current = {
       kind: "pinch",
       inverse,
@@ -126,6 +140,16 @@ export function usePlayerGestures({
     event.currentTarget.setPointerCapture(event.pointerId);
     if (pointers.current.size >= 2) {
       startPinch();
+      return;
+    }
+    const inverse = inverseMatrix();
+    if (pen && inverse) {
+      event.preventDefault();
+      gesture.current = {
+        kind: "draw",
+        pointerId: event.pointerId,
+        points: [toWorld(inverse, screen)],
+      };
       return;
     }
     const token = hitToken(screen);
@@ -174,6 +198,18 @@ export function usePlayerGestures({
     }
     if (current.pointerId !== event.pointerId) return;
 
+    if (current.kind === "draw") {
+      const at = inverse && toWorld(inverse, screen);
+      const last = current.points[current.points.length - 1];
+      if (at && last && current.points.length < MAX_PEN_POINTS) {
+        if (Math.hypot(at.x - last.x, at.y - last.y) >= PEN_STEP) {
+          current.points = [...current.points, at];
+          pen?.onPreview(current.points);
+        }
+      }
+      return;
+    }
+
     if (current.kind === "press") {
       if (Math.hypot(screen.x - current.start.x, screen.y - current.start.y) < TAP_SLOP) return;
       if (current.grabbable && current.tokenId) {
@@ -209,7 +245,12 @@ export function usePlayerGestures({
     }
     if (current.pointerId !== event.pointerId) return;
     gesture.current = null;
-    if (current.kind === "press" && !cancelled) {
+    if (current.kind === "draw") {
+      pen?.onPreview(null);
+      if (!cancelled && current.points.length >= 2) {
+        pen?.onStroke(current.points);
+      }
+    } else if (current.kind === "press" && !cancelled) {
       onSelect(current.tokenId);
     } else if (current.kind === "drag") {
       const inverse = inverseMatrix();

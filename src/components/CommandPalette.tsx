@@ -38,7 +38,7 @@ function PaletteBody({ commands, extra, onClose }: PaletteBodyProps) {
       <Command.Input
         className={styles.commandPaletteInput}
         aria-label="Comando"
-        placeholder="Ferramenta, painel, cena ou 2d6+3…"
+        placeholder="Ferramenta, painel, token ou 2d6+3…"
         value={query}
         onValueChange={setQuery}
       />

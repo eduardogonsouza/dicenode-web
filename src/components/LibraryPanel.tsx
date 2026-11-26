@@ -20,7 +20,9 @@ import { initials } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
-import { Choice } from "@/components/PaperControls";
+import { Choice, NumberInput } from "@/components/PaperControls";
+import { MAX_PLACE_COUNT } from "@/utils/tabletop/model/limits";
+import { clamp } from "@/utils/schema";
 import { VirtualTiles } from "./VirtualTiles";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import styles from "@/styles/tabletop.module.scss";
@@ -31,7 +33,7 @@ interface LibraryPanelProps {
   document: TabletopDocument;
   edit: EditDocument;
   account?: AccountLibraryEntry[];
-  onPlace: (drop: LibraryDrop) => void;
+  onPlace: (drop: LibraryDrop, count: number) => void;
 }
 
 const COLUMNS = 3;
@@ -46,6 +48,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   const [kind, setKind] = useState<EntityKind>("token");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
+  const [count, setCount] = useState(1);
   const [errors, setErrors] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const search = useDeferredValue(query);
@@ -84,6 +87,15 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           }}
         />
         <SearchField label="Procurar na biblioteca" value={query} onChange={setQuery} />
+        {kind === "token" && (
+          <NumberInput
+            label="Quantos pôr no clique"
+            value={count}
+            min={1}
+            max={MAX_PLACE_COUNT}
+            onCommit={(value) => setCount(clamp(Math.round(value), 1, MAX_PLACE_COUNT))}
+          />
+        )}
         <div className={styles.panelActions}>
           <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
             <IconUpload aria-hidden="true" />
@@ -129,8 +141,12 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                   type="button"
                   className={styles.panelTile}
                   draggable
-                  aria-label={`Pôr ${entry.name} no mapa`}
-                  onClick={() => onPlace({ kind, id: entry.id })}
+                  aria-label={
+                    kind === "token" && count > 1
+                      ? `Pôr ${count} ${entry.name} no mapa`
+                      : `Pôr ${entry.name} no mapa`
+                  }
+                  onClick={() => onPlace({ kind, id: entry.id }, kind === "token" ? count : 1)}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "copy";
                     event.dataTransfer.setData(

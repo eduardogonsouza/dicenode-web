@@ -1,6 +1,11 @@
 import { clamp } from "@/utils/schema";
 import { DOOR_FOG_PADDING, WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
-import type { Point, Segment } from "@/types/tabletop";
+import type { GridKind, Point, Segment } from "@/types/tabletop";
+
+interface GridShape {
+  kind: GridKind;
+  size: number;
+}
 
 function snapValue(value: number, gridSize: number, shouldSnap = true): number {
   return shouldSnap && gridSize > 0 ? Math.round(value / gridSize) * gridSize : value;
@@ -26,6 +31,56 @@ export function snapTokenCenter(point: Point, size: number, gridSize: number): P
   const offset = cells % 2 === 1 ? gridSize / 2 : 0;
   const snap = (value: number) => Math.round((value - offset) / gridSize) * gridSize + offset;
   return clampToWorld({ x: snap(point.x), y: snap(point.y) });
+}
+
+interface Axial {
+  q: number;
+  r: number;
+}
+
+function toPattern({ x, y }: Point, kind: GridKind): Point {
+  return kind === "hex-flat" ? { x: y, y: -x } : { x, y };
+}
+
+function fromPattern({ x, y }: Point, kind: GridKind): Point {
+  return kind === "hex-flat" ? { x: -y, y: x } : { x, y };
+}
+
+function hexAxial(point: Point, width: number, kind: GridKind): Axial {
+  const radius = width / Math.sqrt(3);
+  const { x, y } = toPattern(point, kind);
+  const q = ((Math.sqrt(3) / 3) * x - y / 3) / radius;
+  const r = ((2 / 3) * y) / radius;
+  const s = -q - r;
+  const rs = Math.round(s);
+  let [rq, rr] = [Math.round(q), Math.round(r)];
+  const [dq, dr, ds] = [Math.abs(rq - q), Math.abs(rr - r), Math.abs(rs - s)];
+  if (dq > dr && dq > ds) {
+    rq = -rr - rs;
+  } else if (dr > ds) {
+    rr = -rq - rs;
+  }
+  return { q: rq, r: rr };
+}
+
+export function hexCenter(point: Point, width: number, kind: GridKind): Point {
+  const radius = width / Math.sqrt(3);
+  const { q, r } = hexAxial(point, width, kind);
+  return clampToWorld(
+    fromPattern({ x: radius * Math.sqrt(3) * (q + r / 2), y: radius * 1.5 * r }, kind),
+  );
+}
+
+export function hexSteps(from: Point, to: Point, width: number, kind: GridKind): number {
+  const a = hexAxial(from, width, kind);
+  const b = hexAxial(to, width, kind);
+  return (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
+}
+
+export function snapCellCenter(point: Point, size: number, grid: GridShape): Point {
+  return grid.kind === "square"
+    ? snapTokenCenter(point, size, grid.size)
+    : hexCenter(point, grid.size, grid.kind);
 }
 
 export function snapToGrid(point: Point, gridSize: number): Point {

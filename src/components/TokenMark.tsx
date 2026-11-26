@@ -2,6 +2,8 @@ import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { initials } from "@/utils/format";
+import { isDown } from "@/utils/tabletop/model/dying";
+import { ConditionBadges } from "./ConditionBadges";
 import styles from "@/styles/tabletop.module.scss";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
@@ -12,6 +14,8 @@ interface TokenMarkProps {
   selected: boolean;
   showHp: boolean;
   circleClip: string;
+  auraRadius?: number;
+  showConditions?: boolean;
   onSelect?: SelectEntity;
 }
 
@@ -99,6 +103,8 @@ export const TokenMark = memo(function TokenMark({
   selected,
   showHp,
   circleClip,
+  auraRadius = 0,
+  showConditions = true,
   onSelect,
 }: TokenMarkProps) {
   const radius = token.size / 2;
@@ -111,6 +117,8 @@ export const TokenMark = memo(function TokenMark({
     }
   };
   const legible = { paintOrder: "stroke", stroke: canvasTheme.outline, strokeWidth: 6 } as const;
+  const conditions = token.conditions ?? [];
+  const down = isDown(token);
 
   return (
     <g
@@ -122,7 +130,11 @@ export const TokenMark = memo(function TokenMark({
         role: "button",
         tabIndex: 0,
         "aria-pressed": selected,
-        "aria-label": `${token.name}, token ${number}${token.visible ? "" : ", oculto"}`,
+        "aria-label": [
+          `${token.name}, token ${number}`,
+          ...(token.visible ? [] : ["oculto"]),
+          ...conditions,
+        ].join(", "),
         onClick: (event: MouseEvent) => {
           event.stopPropagation();
           onSelect(ref, event.shiftKey);
@@ -131,9 +143,24 @@ export const TokenMark = memo(function TokenMark({
       })}
     >
       <g aria-hidden="true">
+        {token.aura && auraRadius > 0 && (
+          <circle
+            r={auraRadius}
+            fill={token.aura.color}
+            fillOpacity={0.12}
+            stroke={token.aura.color}
+            strokeOpacity={0.7}
+            strokeWidth={3}
+            strokeDasharray="14 10"
+            pointerEvents="none"
+          />
+        )}
         {interactive && <circle className={styles.stageFocusRing} r={radius + 12} />}
         {selected && <circle className={styles.stageSelection} r={radius + 14} />}
-        <Face token={token} radius={radius} circleClip={circleClip} />
+        <g className={down ? styles.stageTokenDown : undefined}>
+          <Face token={token} radius={radius} circleClip={circleClip} />
+        </g>
+        {showConditions && <ConditionBadges conditions={conditions} radius={radius} />}
         {showHp && token.hp && (
           <HpBar
             current={token.hp.current}

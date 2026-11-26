@@ -111,11 +111,23 @@ export const token = z
     libraryId: optionalText,
     stackOrder,
     conditions: conditions(limits.MAX_TOKEN_CONDITIONS),
+    conditionRounds: z
+      .record(z.string().max(40), z.number().int().min(1).max(limits.MAX_CONDITION_ROUNDS))
+      .optional()
+      .catch(undefined),
     hp: pool(limits.MAX_TOKEN_HP),
     pe: pool(limits.MAX_TOKEN_HP),
     san: pool(limits.MAX_TOKEN_HP),
     pd: pool(limits.MAX_TOKEN_HP),
     hpHiddenFromPlayers: z.literal(true).optional().catch(undefined),
+    aura: z
+      .object({ meters: number(3, 0.5, 200), color: color("#8fa9d9") })
+      .optional()
+      .catch(undefined),
+    light: z
+      .object({ meters: number(6, 0.5, 200) })
+      .optional()
+      .catch(undefined),
     groupId: optionalId,
     creatureId: optionalId,
     ownerId: optionalId,
@@ -124,6 +136,10 @@ export const token = z
   .transform((value) => ({ ...value, variants: tokenImages(value.imageDataUrl, value.variants) }));
 
 export const STAMP_LIBRARY_ID = "stamp";
+export const TEXT_LIBRARY_ID = "text";
+export const SHAPE_LIBRARY_ID = "shape";
+export const SHAPE_KINDS = ["rectangle", "ellipse", "arrow", "line"] as const;
+export const MAX_MAP_TEXT = 120;
 export const STAMP_ICON_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const stampIcon = z.string().max(64).regex(STAMP_ICON_PATTERN).nullable().catch(null);
@@ -147,6 +163,9 @@ export const tabletopObject = z.object({
   stackOrder,
   icon: stampIcon,
   color: color("#e9e3cf"),
+  text: z.string().trim().min(1).max(MAX_MAP_TEXT).nullable().catch(null),
+  shape: z.enum(SHAPE_KINDS).nullable().catch(null),
+  fill: flag(false),
 });
 
 export const fogStroke = z
@@ -164,6 +183,8 @@ export const drawStroke = z.object({
   color: color("#e2483d"),
   size: number(6, 1, 60),
   points: list(point, limits.MAX_POINTS_PER_STROKE).refine((points) => points.length > 0),
+  masterOnly: z.literal(true).optional().catch(undefined),
+  playerId: z.string().min(1).max(80).optional().catch(undefined),
 });
 
 export const areaTemplate = z.object({
@@ -172,12 +193,17 @@ export const areaTemplate = z.object({
   points: segment,
   color: color("#9fb4cc"),
   size: number(50, 1, 800),
+  label: z.string().trim().max(40).catch(""),
+  trigger: z.literal(true).optional().catch(undefined),
+  soundId: z.string().min(1).max(80).optional().catch(undefined),
 });
 
 export const door = z.object({
   id: id("door"),
   points: segment,
   open: flag(false),
+  locked: flag(false),
+  secret: flag(false),
 });
 
 const background = z
@@ -192,12 +218,16 @@ const background = z
     imageName: value.imageDataUrl === null ? null : value.imageName,
   }));
 
+export const GRID_KINDS = ["square", "hex-pointy", "hex-flat"] as const;
+
 const grid = z.object({
+  kind: z.enum(GRID_KINDS).catch("square"),
   visible: flag(true),
   size: number(50, 8, 400),
   color: color("#ffffff"),
   opacity: number(0.18, 0, 1),
   metersPerCell: number(1.5, 0.1, 1_000),
+  playersVisible: z.boolean().optional().catch(undefined),
 });
 
 export const fog = z.object({
@@ -212,6 +242,7 @@ export const fog = z.object({
 const lighting = z.object({
   darkness: number(0, 0, 1),
   color: color("#05050a"),
+  followsHour: flag(false),
 });
 
 const sceneAudio = z.object({
@@ -238,6 +269,7 @@ export const scene = z.object({
   doors: entities(door, limits.MAX_DOORS),
   lighting: withDefaults(lighting),
   audio: withDefaults(sceneAudio),
+  notes: z.string().max(4_000).catch(""),
 });
 
 export const tokenLibraryItem = z
@@ -307,6 +339,30 @@ export const initiative = z
     currentTurnIndex: Math.min(value.currentTurnIndex, Math.max(0, value.combatants.length - 1)),
   }));
 
+export const progressClock = z
+  .object({
+    id: id("clock"),
+    name: text("Relógio"),
+    segments: integer(4, 2, limits.MAX_CLOCK_SEGMENTS),
+    filled: integer(0, 0, limits.MAX_CLOCK_SEGMENTS),
+    visible: flag(false),
+  })
+  .transform((clock) => ({ ...clock, filled: Math.min(clock.filled, clock.segments) }));
+
+export const partyResource = z.object({
+  id: id("resource"),
+  name: text("Recurso"),
+  value: integer(0, -limits.MAX_RESOURCE_VALUE, limits.MAX_RESOURCE_VALUE),
+  visible: flag(true),
+});
+
+export const tableOptions = z.object({
+  autoDying: flag(true),
+  conditionIcons: flag(true),
+  auras: flag(true),
+  triggerAlerts: flag(true),
+});
+
 export const libraries = z.object({
   tokenLibrary: entities(tokenLibraryItem, limits.MAX_LIBRARY_ITEMS),
   objectLibrary: entities(objectLibraryItem, limits.MAX_LIBRARY_ITEMS),
@@ -319,6 +375,10 @@ export const tabletopDocument = libraries.extend({
   activeSceneId: optionalText,
   playerSceneId: optionalText,
   initiative: withDefaults(initiative),
+  clocks: entities(progressClock, limits.MAX_CLOCKS),
+  resources: entities(partyResource, limits.MAX_RESOURCES),
+  worldHour: integer(12, 0, 23),
+  options: withDefaults(tableOptions),
   updatedAt: z
     .string()
     .refine((value) => Number.isFinite(Date.parse(value)))
@@ -345,7 +405,11 @@ function withKnownReferences(
   return {
     ...entry,
     objects: entry.objects.filter(
-      (object) => object.icon !== null || objectIds.has(object.libraryId),
+      (object) =>
+        object.icon !== null ||
+        object.text !== null ||
+        object.shape !== null ||
+        objectIds.has(object.libraryId),
     ),
     tokens: entry.tokens.map((tokenEntity) =>
       tokenEntity.libraryId === null || tokenIds.has(tokenEntity.libraryId)

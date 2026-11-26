@@ -14,6 +14,7 @@ import { signTabletopAssets } from "@/api/live";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import { packedKeys, unpackImages } from "@/utils/live/projection";
 import { downMessageSchema } from "@/utils/live/protocol";
+import { usePings, useSketches } from "./usePings";
 
 const PRESENCE_MS = 5_000;
 const HELLO_MS = 2_000;
@@ -97,6 +98,13 @@ export function useLiveReceiver(
   const latest = useRef(0);
   const pointerFrame = useRef<number | null>(null);
   const pendingPointer = useRef<Point | null>(null);
+  const [pings, addPing] = usePings();
+  const [sketches, addSketch] = useSketches();
+  const sceneId = useRef<string | null>(null);
+
+  useEffect(() => {
+    sceneId.current = view?.scene.id ?? null;
+  }, [view]);
 
   const apply = useEffectEvent(async (message: SnapshotMessage) => {
     if (message.revision <= latest.current) {
@@ -113,16 +121,25 @@ export function useLiveReceiver(
     }
     const imageOf = (key: string) => imageByKey.get(key);
     const objectImages = unpackImages(message.objectImages, imageOf) as Record<string, string>;
-    setView({
+    const scene = parseScene(unpackImages(message.scene, imageOf));
+    setView((current) => ({
       revision: message.revision,
       title: message.title,
       sceneNumber: message.sceneNumber,
-      scene: parseScene(unpackImages(message.scene, imageOf)),
+      scene,
       objectImages: new Map(Object.entries(objectImages).map(([id, image]) => [id, image || null])),
       initiative: message.initiative,
       camera: message.camera,
       ownTokensMovable: message.ownTokensMovable,
-    });
+      pause: message.pause,
+      ruler: current?.scene.id === scene.id ? current.ruler : null,
+      clocks: message.clocks,
+      resources: message.resources,
+      poll: message.poll,
+      playersDraw: message.playersDraw,
+      soundtrack: message.soundtrack,
+      display: message.display,
+    }));
   });
 
   const receive = useEffectEvent((data: unknown) => {
@@ -139,6 +156,17 @@ export function useLiveReceiver(
       onForge?.();
       return;
     }
+    if (message.type === "ping" || message.type === "sketch") {
+      if (message.sceneId !== sceneId.current) {
+        return;
+      }
+      if (message.type === "ping") {
+        addPing({ x: message.x, y: message.y });
+      } else {
+        addSketch({ points: message.points, color: message.color, size: message.size });
+      }
+      return;
+    }
     if (
       message.type === "move" &&
       message.revision !== undefined &&
@@ -150,9 +178,20 @@ export function useLiveReceiver(
       if (!current) {
         return current;
       }
-      return message.type === "camera"
-        ? { ...current, camera: message.camera }
-        : withMove(current, message);
+      switch (message.type) {
+        case "camera":
+          return { ...current, camera: message.camera };
+        case "pause":
+          return { ...current, pause: message.pause };
+        case "poll":
+          return { ...current, poll: message.poll };
+        case "ruler":
+          return message.sceneId === current.scene.id
+            ? { ...current, ruler: message.ruler }
+            : current;
+        case "move":
+          return withMove(current, message);
+      }
     });
   });
 
@@ -230,5 +269,17 @@ export function useLiveReceiver(
     [sendUp],
   );
 
-  return { view, status, point, requestMove, patchToken };
+  const vote = useCallback(
+    (pollId: string, option: number) =>
+      sendUp({ type: "vote", clientId: identity.clientId, pollId, option }),
+    [identity, sendUp],
+  );
+
+  const draw = useCallback(
+    (sceneId: string, points: Point[], color: string) =>
+      sendUp({ type: "draw-request", sceneId, points, color }),
+    [sendUp],
+  );
+
+  return { view, status, point, requestMove, patchToken, vote, draw, pings, sketches };
 }

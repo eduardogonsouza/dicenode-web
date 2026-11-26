@@ -38,6 +38,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   },
   { key: "y", mod: true, action: { type: "redo" }, keys: "Ctrl+Y", label: "Refazer" },
   { key: "k", mod: true, action: { type: "palette" }, keys: "Ctrl+K", label: "Comandos" },
+  { key: "f", mod: true, action: { type: "find" }, keys: "Ctrl+F", label: "Achar um token" },
   { key: "a", mod: true, action: { type: "selectAll" }, keys: "Ctrl+A", label: "Pegar tudo" },
   { key: "?", action: { type: "help" }, keys: "?", label: "Estes atalhos" },
   { key: "delete", action: { type: "delete" }, keys: "Delete", label: "Apagar a seleção" },
@@ -71,6 +72,51 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { key: "=", action: { type: "zoom", factor: 1.25 }, keys: "=", label: "Aproximar" },
   { key: "-", action: { type: "zoom", factor: 0.8 }, keys: "−", label: "Afastar" },
   { key: "0", action: { type: "resetView" }, keys: "0", label: "Enquadrar o mapa" },
+  {
+    key: "c",
+    action: { type: "frameSelection" },
+    keys: "C",
+    label: "Enquadrar a seleção",
+  },
+  {
+    key: "n",
+    action: { type: "toggleLabels" },
+    keys: "N",
+    label: "Mostrar ou esconder o nome dos tokens",
+  },
+  { key: "l", action: { type: "toggleLock" }, keys: "L", label: "Travar ou destravar a seleção" },
+  {
+    key: "o",
+    action: { type: "toggleVisible" },
+    keys: "O",
+    label: "Esconder ou mostrar a seleção para os jogadores",
+  },
+  {
+    key: "q",
+    action: { type: "rotate", degrees: -45 },
+    keys: "Q",
+    label: "Girar 45° para a esquerda",
+  },
+  {
+    key: "r",
+    action: { type: "rotate", degrees: 45 },
+    keys: "R",
+    label: "Girar 45° para a direita",
+  },
+  {
+    key: "g",
+    action: { type: "playerView" },
+    keys: "G",
+    label: "Ver a mesa como os jogadores",
+  },
+  { key: "c", mod: true, action: { type: "copy" }, keys: "Ctrl+C", label: "Copiar a seleção" },
+  {
+    key: "v",
+    mod: true,
+    action: { type: "paste" },
+    keys: "Ctrl+V",
+    label: "Colar onde está o mouse",
+  },
 ];
 
 const DIALOGS = '[role="dialog"], [role="alertdialog"]';

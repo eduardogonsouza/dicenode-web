@@ -10,16 +10,35 @@ import type {
   AreaTemplate,
   EntityKind,
   FogStroke,
+  ObjectEntity,
   ObjectLibraryItem,
   Point,
   ReversibleDocumentCommand,
+  ShapeKind,
   TabletopDocument,
   TokenEntity,
   TokenLibraryItem,
 } from "./tabletop";
 
 export type ToolId =
-  "select" | "pan" | "token" | "fog" | "draw" | "measure" | "door" | "template" | "stamp";
+  | "select"
+  | "pan"
+  | "token"
+  | "fog"
+  | "draw"
+  | "erase"
+  | "measure"
+  | "door"
+  | "template"
+  | "stamp"
+  | "text"
+  | "shape";
+
+export type EraseMode = "piece" | "stroke";
+
+export type DrawMode = "all" | "master" | "fade";
+
+export type DoorAction = "open" | "lock" | "secret";
 
 export type Audience = "master" | "players";
 
@@ -47,13 +66,26 @@ export interface ToolSettings {
   fogSize: number;
   drawColor: string;
   drawSize: number;
+  drawMode: DrawMode;
+  eraseMode: EraseMode;
+  eraseSize: number;
   templateShape: AreaTemplate["shape"];
+  templateLabel: string;
+  doorAction: DoorAction;
   stampIcon: string;
   stampColor: string;
+  templateKind: "area" | "trigger";
+  triggerSoundId: string;
+  mapText: string;
+  textSize: number;
+  textColor: string;
+  shapeKind: ShapeKind;
+  shapeColor: string;
+  shapeFill: boolean;
 }
 
 export type DockPanelId =
-  "library" | "scene" | "layers" | "initiative" | "dice" | "audio" | "monitor" | "forge";
+  "library" | "scene" | "layers" | "initiative" | "clocks" | "dice" | "audio" | "monitor" | "forge";
 
 export interface AccountLibraryEntry {
   id: string;
@@ -160,10 +192,12 @@ export interface Viewport {
 export type Draft =
   | { kind: "fog"; stroke: FogStroke }
   | { kind: "draw"; points: Point[]; color: string; size: number }
+  | { kind: "erase"; points: Point[]; size: number }
   | { kind: "template"; template: Omit<AreaTemplate, "id"> }
   | { kind: "door"; points: [Point, Point] }
   | { kind: "measure"; from: Point; to: Point }
-  | { kind: "marquee"; from: Point; to: Point };
+  | { kind: "marquee"; from: Point; to: Point }
+  | { kind: "shape"; object: ObjectEntity };
 
 export type EditorAction =
   | { type: "tool"; tool: ToolId }
@@ -175,7 +209,16 @@ export type EditorAction =
   | { type: "escape" }
   | { type: "zoom"; factor: number }
   | { type: "resetView" }
+  | { type: "frameSelection" }
+  | { type: "toggleLabels" }
+  | { type: "toggleLock" }
+  | { type: "toggleVisible" }
+  | { type: "rotate"; degrees: number }
+  | { type: "copy" }
+  | { type: "paste" }
   | { type: "palette" }
+  | { type: "find" }
+  | { type: "playerView" }
   | { type: "help" }
   | { type: "selectAll" };
 

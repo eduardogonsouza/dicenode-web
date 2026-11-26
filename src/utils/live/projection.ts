@@ -3,13 +3,21 @@ import { moveEntities } from "@/utils/tabletop/model/entities";
 import { isStoredImage, mapStrings } from "@/utils/tabletop/editor/images";
 import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
+import { addDrawStroke } from "@/utils/tabletop/model/operations";
+import { clampToWorld } from "@/utils/tabletop/model/geometry";
+import { createId } from "@/utils/id";
 
 export const MIN_TOKEN_SIZE = 12;
+export const PLAYER_STROKE_SIZE = 6;
 import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
 import type { LinkedSheets } from "@/types/editor";
 import type {
+  DrawRequestMessage,
   LiveCamera,
+  LiveClock,
   LiveInitiative,
+  LiveResource,
+  LiveSoundtrack,
   LivePlayer,
   MoveRequestMessage,
   TokenPatchMessage,
@@ -60,19 +68,70 @@ function forPlayers(
   return token.characterId ? { ...own, ...sheetFields(token, linked, conditionName) } : own;
 }
 
+export function playerView(scene: TabletopScene): TabletopScene {
+  return {
+    ...scene,
+    tokens: scene.tokens.filter((token) => token.visible),
+    objects: scene.objects.filter((object) => object.visible),
+    drawings: scene.drawings.filter((stroke) => !stroke.masterOnly),
+    templates: scene.templates.filter((template) => !template.trigger),
+    doors: scene.doors.filter((door) => !door.secret),
+    grid: { ...scene.grid, visible: scene.grid.playersVisible ?? scene.grid.visible },
+    notes: "",
+  };
+}
+
 export function liveScene(
   scene: TabletopScene,
   linked: LinkedSheets = NO_SHEETS,
   conditionName: ConditionName = (id) => id,
 ) {
-  const objects = scene.objects.filter((object) => object.visible);
+  const shown = playerView(scene);
   return {
-    ...scene,
-    tokens: scene.tokens
-      .filter((token) => token.visible)
-      .map((token) => forPlayers(token, linked, conditionName)),
-    objects,
+    ...shown,
+    tokens: shown.tokens.map((token) => forPlayers(token, linked, conditionName)),
   };
+}
+
+export function liveSoundtrack(
+  document: TabletopDocument,
+  scene: TabletopScene,
+): LiveSoundtrack | null {
+  const item = document.audioLibrary.find((entry) => entry.id === scene.audio.trackId);
+  return item?.url
+    ? { id: item.id, url: item.url, volume: scene.audio.volume * item.volume, loop: item.loop }
+    : null;
+}
+
+export function liveClocks(document: TabletopDocument): LiveClock[] {
+  return document.clocks
+    .filter((clock) => clock.visible)
+    .map(({ id, name, segments, filled }) => ({ id, name, segments, filled }));
+}
+
+export function liveResources(document: TabletopDocument): LiveResource[] {
+  return document.resources
+    .filter((resource) => resource.visible)
+    .map(({ id, name, value }) => ({ id, name, value }));
+}
+
+export function acceptPlayerStroke(
+  document: TabletopDocument,
+  request: DrawRequestMessage,
+  from: string | null,
+  allowed: boolean,
+): ReversibleDocumentCommand | null {
+  const scene = playerScene(document);
+  if (!allowed || !from || scene.id !== request.sceneId) {
+    return null;
+  }
+  return addDrawStroke(document, scene.id, {
+    id: createId("draw"),
+    color: request.color,
+    size: PLAYER_STROKE_SIZE,
+    points: request.points.map(clampToWorld),
+    playerId: from,
+  });
 }
 
 export function liveObjectImages(

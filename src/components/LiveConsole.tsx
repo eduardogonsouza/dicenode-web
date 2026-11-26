@@ -1,11 +1,12 @@
-import { IconCopy, IconExternalLink } from "@tabler/icons-react";
+import { IconCopy, IconEraser, IconExternalLink } from "@tabler/icons-react";
+import { PollControl } from "@/components/PollControl";
 import { useEffect, useState } from "react";
 import { PaperCard } from "@/components/PaperCard";
-import { SwitchRow } from "@/components/PaperControls";
+import { SwitchRow, inputClass } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import { plural } from "@/utils/format";
 import type { TokenOwner } from "@/types/editor";
-import type { LivePlayer, LiveSettings, LiveStatus } from "@/types/live";
+import type { LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
 import styles from "@/styles/live.module.scss";
 import { TextButton } from "@/components/TextButton";
 
@@ -17,6 +18,36 @@ interface LiveConsoleProps {
   remote: boolean;
   owners?: TokenOwner[];
   onSettings: (patch: Partial<LiveSettings>) => void;
+  pause: string | null;
+  onPause: (pause: string | null) => void;
+  poll: LivePoll | null;
+  votes: ReadonlyMap<string, number>;
+  onPoll: (poll: LivePoll | null) => void;
+  onClearPlayerDrawings: () => void;
+}
+
+const DEFAULT_PAUSE = "Intervalo, voltamos em 10 minutos";
+
+function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPause">) {
+  const [text, setText] = useState(pause ?? DEFAULT_PAUSE);
+  const message = text.trim() || DEFAULT_PAUSE;
+  return (
+    <>
+      <SwitchRow
+        label="Tela de pausa"
+        checked={pause !== null}
+        onChange={(on) => onPause(on ? message : null)}
+      />
+      <input
+        className={inputClass}
+        aria-label="Texto da tela de pausa"
+        maxLength={120}
+        value={text}
+        onChange={(event) => setText(event.currentTarget.value)}
+        onBlur={() => pause !== null && onPause(message)}
+      />
+    </>
+  );
 }
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
@@ -43,6 +74,12 @@ export function LiveConsole({
   remote,
   owners = [],
   onSettings,
+  pause,
+  onPause,
+  poll,
+  votes,
+  onPoll,
+  onClearPlayerDrawings,
 }: LiveConsoleProps) {
   const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
   const link = `${window.location.origin}${playersPath}`;
@@ -98,6 +135,21 @@ export function LiveConsole({
           onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
         />
       )}
+      {remote && (
+        <>
+          <SwitchRow
+            label="Jogadores desenham no mapa"
+            checked={settings.playersDraw}
+            onChange={(playersDraw) => onSettings({ playersDraw })}
+          />
+          <TextButton onClick={onClearPlayerDrawings}>
+            <IconEraser aria-hidden="true" />
+            Apagar os desenhos dos jogadores
+          </TextButton>
+        </>
+      )}
+      <PauseControl pause={pause} onPause={onPause} />
+      <PollControl poll={poll} votes={votes} onPoll={onPoll} />
       <div className={styles.liveConsoleActions}>
         <TextButton onClick={() => window.open(playersPath, "dicenode-jogadores")}>
           <IconExternalLink aria-hidden="true" />

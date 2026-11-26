@@ -7,6 +7,8 @@ import type {
   InitiativeState,
   ReversibleDocumentCommand,
   TabletopDocument,
+  TabletopScene,
+  TokenEntity,
 } from "@/types/tabletop";
 
 interface CombatantDraft {
@@ -83,6 +85,24 @@ export function sortByScore(state: InitiativeState): InitiativeState {
   };
 }
 
+export function rollScores(
+  state: InitiativeState,
+  combatantIds: ReadonlySet<string>,
+  roll: () => number,
+): InitiativeState {
+  return sortByScore({
+    ...state,
+    combatants: state.combatants.map((entry) =>
+      combatantIds.has(entry.id)
+        ? {
+            ...entry,
+            score: clamp(Math.round(roll()), -MAX_INITIATIVE_SCORE, MAX_INITIATIVE_SCORE),
+          }
+        : entry,
+    ),
+  });
+}
+
 export function removeCombatant(state: InitiativeState, combatantId: string): InitiativeState {
   const index = state.combatants.findIndex((entry) => entry.id === combatantId);
   if (index < 0) {
@@ -97,7 +117,7 @@ export function removeCombatant(state: InitiativeState, combatantId: string): In
   };
 }
 
-export function advanceTurn(state: InitiativeState, step: 1 | -1): InitiativeState {
+function advanceTurn(state: InitiativeState, step: 1 | -1): InitiativeState {
   const total = state.combatants.length;
   if (total === 0) {
     return state;
@@ -116,6 +136,44 @@ export function advanceTurn(state: InitiativeState, step: 1 | -1): InitiativeSta
       : state;
   }
   return { ...state, currentTurnIndex: next };
+}
+
+function tickToken(token: TokenEntity): TokenEntity {
+  if (!token.conditionRounds) {
+    return token;
+  }
+  const left = Object.entries(token.conditionRounds).map(
+    ([condition, rounds]) => [condition, rounds - 1] as const,
+  );
+  const ended = new Set(left.filter(([, rounds]) => rounds <= 0).map(([condition]) => condition));
+  const kept = left.filter(([, rounds]) => rounds > 0);
+  const conditions = token.conditions?.filter((condition) => !ended.has(condition));
+  return {
+    ...token,
+    conditions: conditions && conditions.length > 0 ? conditions : undefined,
+    conditionRounds: kept.length > 0 ? Object.fromEntries(kept) : undefined,
+  };
+}
+
+function tickScene(scene: TabletopScene): TabletopScene {
+  return scene.tokens.some((token) => token.conditionRounds)
+    ? { ...scene, tokens: scene.tokens.map(tickToken) }
+    : scene;
+}
+
+export function advanceCombat(
+  document: TabletopDocument,
+  step: 1 | -1,
+): ReversibleDocumentCommand | null {
+  return updateDocument(document, (current) => {
+    const initiative = advanceTurn(current.initiative, step);
+    const roundEnded = initiative.round > current.initiative.round;
+    return {
+      ...current,
+      initiative,
+      scenes: roundEnded ? current.scenes.map(tickScene) : current.scenes,
+    };
+  });
 }
 
 export function endCombat(state: InitiativeState): InitiativeState {

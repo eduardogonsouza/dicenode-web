@@ -2,11 +2,13 @@ import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import type { Insets, Viewport } from "@/types/editor";
 import type { Point } from "@/types/tabletop";
+import type { Box } from "./transform";
 
 export const RULER_SIZE = 40;
 export const OFF_WORLD_REACH = 6_000;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 6;
+const FRAME_MARGIN = 3;
 
 const FRAME_WIDTH = WORLD_WIDTH + RULER_SIZE;
 const FRAME_HEIGHT = WORLD_HEIGHT + RULER_SIZE;
@@ -48,6 +50,30 @@ export function zoomAt(viewport: Viewport, focus: Point, factor: number): Viewpo
 
 export function panBy(viewport: Viewport, delta: Point): Viewport {
   return clampViewport({ ...viewport, x: viewport.x - delta.x, y: viewport.y - delta.y });
+}
+
+function placeAt(home: Viewport, point: Point, zoom: number): Viewport {
+  const ratio = home.zoom / zoom;
+  return clampViewport({
+    x: point.x + (home.x - HOME_VIEWPORT.x) * ratio,
+    y: point.y + (home.y - HOME_VIEWPORT.y) * ratio,
+    zoom,
+  });
+}
+
+export function centerAt(home: Viewport, current: Viewport, point: Point): Viewport {
+  return placeAt(home, point, current.zoom);
+}
+
+export function frameBox(home: Viewport, box: Pick<Box, "x" | "y" | "width" | "height">): Viewport {
+  const width = Math.max(1, box.width) * FRAME_MARGIN;
+  const height = Math.max(1, box.height) * FRAME_MARGIN;
+  const zoom = clamp(
+    home.zoom * Math.min(WORLD_WIDTH / width, WORLD_HEIGHT / height),
+    MIN_ZOOM,
+    MAX_ZOOM,
+  );
+  return placeAt(home, box, zoom);
 }
 
 export function fitViewport(width: number, height: number, insets: Insets): Viewport {

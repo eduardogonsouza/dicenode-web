@@ -1,4 +1,5 @@
 import { findScene, updateScene } from "./document";
+import { withDying } from "./dying";
 import type {
   Direction,
   DocumentMetadata,
@@ -22,6 +23,10 @@ const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "audioLibrary",
   "playerSceneId",
   "initiative",
+  "clocks",
+  "resources",
+  "worldHour",
+  "options",
 ];
 
 function patchValues<T extends object>(
@@ -49,7 +54,8 @@ export function createPatchTokenCommand(
   patch: Partial<TokenEntity>,
 ): ReversibleDocumentCommand | null {
   const token = findScene(document, sceneId)?.tokens.find((candidate) => candidate.id === tokenId);
-  const values = token ? patchValues(token, patch) : null;
+  const full = token && document.options.autoDying ? withDying(token, patch) : patch;
+  const values = token ? patchValues(token, full) : null;
   return values ? { kind: "patch-token", sceneId, tokenId, ...values } : null;
 }
 

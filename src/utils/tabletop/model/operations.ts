@@ -21,6 +21,7 @@ import type {
   SceneSection,
   ScenePatch,
   Segment,
+  TableOptions,
   TabletopDocument,
   TabletopScene,
   TokenEntity,
@@ -46,6 +47,16 @@ export function updateDocument(
   update: (document: TabletopDocument) => TabletopDocument,
 ): ReversibleDocumentCommand | null {
   return createStructuralCommand(document, update(document));
+}
+
+export function setTableOptions(
+  document: TabletopDocument,
+  patch: Partial<TableOptions>,
+): ReversibleDocumentCommand | null {
+  return updateDocument(document, (current) => ({
+    ...current,
+    options: { ...current.options, ...patch },
+  }));
 }
 
 export function patchSceneSection<K extends SceneSection>(
@@ -189,7 +200,7 @@ export function toggleDoor(
 ): ReversibleDocumentCommand | null {
   return patchScene(document, sceneId, (scene) => {
     const door = scene.doors.find((candidate) => candidate.id === doorId);
-    if (!door) {
+    if (!door || (door.locked && !door.open)) {
       return {};
     }
     const open = !door.open;
@@ -198,7 +209,9 @@ export function toggleDoor(
     const reveal = revealStroke(doorId, door.points);
     return {
       doors: scene.doors.map((candidate) =>
-        candidate.id === doorId ? { ...candidate, open } : candidate,
+        candidate.id === doorId
+          ? { ...candidate, open, secret: open ? false : candidate.secret }
+          : candidate,
       ),
       fog: {
         ...scene.fog,
@@ -210,6 +223,19 @@ export function toggleDoor(
       },
     };
   });
+}
+
+export function toggleDoorFlag(
+  document: TabletopDocument,
+  sceneId: string,
+  doorId: string,
+  flag: "locked" | "secret",
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => ({
+    doors: scene.doors.map((candidate) =>
+      candidate.id === doorId ? { ...candidate, [flag]: !candidate[flag] } : candidate,
+    ),
+  }));
 }
 
 export function clearDoors(document: TabletopDocument, sceneId: string) {

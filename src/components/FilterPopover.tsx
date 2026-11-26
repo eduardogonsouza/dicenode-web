@@ -10,8 +10,8 @@ import type { BrowseView } from "@/types/browse";
 interface FilterPopoverProps {
   active: number;
   results: number;
-  value: BrowseView;
-  onChange: (view: BrowseView) => void;
+  value?: BrowseView;
+  onChange?: (view: BrowseView) => void;
   children: ReactNode;
 }
 
@@ -30,7 +30,7 @@ export function FilterPopover({ active, results, value, onChange, children }: Fi
         </span>
         {active > 0 && <span aria-hidden="true">· {active}</span>}
       </Popover.Trigger>
-      <ViewSwitch value={value} onChange={onChange} />
+      {value && onChange && <ViewSwitch value={value} onChange={onChange} />}
       <Popover.Portal>
         <Popover.Positioner className={styles.browsePositioner} sideOffset={8} align="end">
           <Popover.Popup className={styles.browsePopup} aria-label="Filtros">
