@@ -1,0 +1,56 @@
+import {
+  IconEye,
+  IconEyeOff,
+  IconId,
+  IconLock,
+  IconLockOpen,
+  IconRotateClockwise,
+  IconTrash,
+} from "@tabler/icons-react";
+import { TextButton } from "@/components/TextButton";
+import type { EditorAction } from "@/types/editor";
+import type { ObjectEntity, TokenEntity } from "@/types/tabletop";
+
+interface SelectionActionsProps {
+  entities: readonly (TokenEntity | ObjectEntity)[];
+  sheetId?: string;
+  onAction: (action: EditorAction) => void;
+  onOpenSheet: (characterId: string) => void;
+}
+
+export function SelectionActions({
+  entities,
+  sheetId,
+  onAction,
+  onOpenSheet,
+}: SelectionActionsProps) {
+  const anyHidden = entities.some((entity) => !entity.visible);
+  const anyUnlocked = entities.some((entity) => !entity.locked);
+
+  return (
+    <>
+      <TextButton onClick={() => onAction({ type: "toggleVisible" })}>
+        {anyHidden ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
+        {anyHidden ? "Mostrar" : "Esconder"}
+      </TextButton>
+      <TextButton onClick={() => onAction({ type: "toggleLock" })}>
+        {anyUnlocked ? <IconLock aria-hidden="true" /> : <IconLockOpen aria-hidden="true" />}
+        {anyUnlocked ? "Travar" : "Destravar"}
+      </TextButton>
+      <TextButton onClick={() => onAction({ type: "rotate", degrees: 45 })}>
+        <IconRotateClockwise aria-hidden="true" />
+        Girar
+      </TextButton>
+      {sheetId && (
+        <TextButton onClick={() => onOpenSheet(sheetId)}>
+          <IconId aria-hidden="true" />
+          Ficha
+        </TextButton>
+      )}
+      <TextButton onClick={() => onAction({ type: "delete" })}>
+        <IconTrash aria-hidden="true" />
+        Apagar
+      </TextButton>
+    </>
+  );
+}

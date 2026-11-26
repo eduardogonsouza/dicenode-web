@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { IconUserPlus } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { CreateAgentButton } from "@/components/characters/CreateAgentButton";
-import { ImportCrisDialog } from "@/components/characters/ImportCrisDialog";
+import { CreateAgentButton } from "./CreateAgentButton";
+import { ImportCrisDialog } from "./ImportCrisDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { useAction } from "@/hooks/campaigns/queries";
 import { describeError } from "@/api/describeError";
@@ -70,9 +71,10 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <EmptyState
+        icon={IconUserPlus}
         title="Você ainda não tem agente nesta campanha"
         actions={
-          <div className={sheet.sheetInlineActions}>
+          <>
             <CreateAgentButton
               campaignId={campaign.id}
               label="Criar agente para a campanha"
@@ -81,7 +83,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
             <Button tone="outline" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>
-          </div>
+          </>
         }
       >
         O agente criado aqui já entra em {campaign.name}, e o mestre consegue ver a ficha.

@@ -1,6 +1,6 @@
 import { IconPhoto, IconTrash } from "@tabler/icons-react";
 import { describeError } from "@/api/describeError";
-import { useImageUpload } from "@/components/characters/ImageField";
+import { useImageUpload } from "@/components/ImageField";
 import { useSaveProfileSection } from "@/hooks/profile/queries";
 import type { UserProfile } from "@/types/profile";
 import { savedBody } from "@/utils/profile/sections";

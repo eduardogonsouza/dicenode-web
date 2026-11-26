@@ -1,5 +1,4 @@
-import { IconFolderDown, IconPlus } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { IconBox, IconFolderDown, IconPlus, IconSkull } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -9,16 +8,17 @@ import { Notice } from "@/components/Notice";
 import { SearchPick } from "@/components/SearchPick";
 import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
-import { CreaturePage } from "@/screens/Archive/components/CreaturePage";
-import { CreatureWall, entryPath } from "@/screens/Archive/components/CreatureWall";
+import { CreaturePage } from "./CreaturePage";
+import { CreatureWall } from "./CreatureWall";
+import { entryPath } from "@/utils/archive/entries";
 import { buildEntries } from "@/utils/archive/entries";
-import { ObjectPage, ObjectWall, objectPath } from "@/screens/Archive/components/ObjectsView";
-import { Portrait } from "@/components/archive/Portrait";
+import { ObjectPage, ObjectWall, objectPath } from "./ObjectsView";
+import { Portrait } from "./Portrait";
 import {
-  archiveKeys,
   useAssetUrls,
   useCreatures,
   useObjectItems,
+  useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
 import { describeError } from "@/api/describeError";
@@ -154,7 +154,6 @@ export function CampaignBestiary({
   renderHeader,
 }: CampaignBestiaryProps) {
   const navigate = useNavigate();
-  const client = useQueryClient();
   const kind: CampaignEntryKind = view;
   const bestiary = useCampaignBestiary(campaign.id);
   const actions = useCampaignEntryActions(campaign.id);
@@ -169,10 +168,12 @@ export function CampaignBestiary({
   const linked = new Set(
     [...creatures, ...objects].filter((item) => item.linked).map(({ id }) => id),
   );
-  const urls = useAssetUrls([
+  const imageIds = [
     ...entries.map((entry) => entry.imageAssetId),
     ...objects.map((item) => item.imageAssetId),
-  ]);
+  ];
+  const urls = useAssetUrls(imageIds);
+  const thumbnails = useThumbnailUrls(imageIds);
 
   const shownEntry =
     kind === "creatures"
@@ -188,10 +189,7 @@ export function CampaignBestiary({
     if (copy.object) void navigate(objectHere(copy.object.id));
     else if (copy.token) void navigate(creaturePath(copy.token.id));
   };
-  const removed = () => {
-    void client.invalidateQueries({ queryKey: archiveKeys.campaign(campaign.id) });
-    void navigate(wallPath);
-  };
+  const removed = () => void navigate(wallPath);
   const detach = (id: string) => actions.detach.mutate({ kind, id }, { onSuccess: openCopy });
   const unlink = (id: string) =>
     actions.unlink.mutate({ kind, id }, { onSuccess: () => void navigate(wallPath) });
@@ -291,6 +289,7 @@ export function CampaignBestiary({
         )}
         {bestiary.isSuccess && empty ? (
           <EmptyState
+            icon={kind === "creatures" ? IconSkull : IconBox}
             title={
               kind === "creatures"
                 ? "Nenhuma criatura nesta campanha"
@@ -312,7 +311,7 @@ export function CampaignBestiary({
                     <CreatureWall
                       groups={groups}
                       selectedKey={shownEntry?.key ?? null}
-                      urls={urls}
+                      urls={thumbnails}
                       pathOf={creaturePath}
                       view={cardView}
                       badgeOf={(entry) =>
@@ -326,7 +325,7 @@ export function CampaignBestiary({
                   <ObjectWall
                     items={objects}
                     selectedId={shownObject?.id ?? null}
-                    urls={urls}
+                    urls={thumbnails}
                     pathOf={objectHere}
                   />
                 )

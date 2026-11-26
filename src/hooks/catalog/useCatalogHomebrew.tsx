@@ -6,7 +6,9 @@ import { homebrewData, homebrewKindOf } from "@/utils/campaigns/homebrew/homebre
 import { agentsUsing } from "@/utils/campaigns/homebrew/inUse";
 import { firstValues } from "@/utils/campaigns/homebrew/newEntry";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
-import { useCampaignCharacters } from "@/hooks/characters/queries";
+import { characterKeys, useCampaignCharacters } from "@/hooks/characters/queries";
+import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
+import { deleteHomebrew } from "@/api/campaignHomebrew";
 import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 import { describeError } from "@/api/describeError";
 import type { Campaign } from "@/types/campaigns";
@@ -17,9 +19,10 @@ const pathOfKind = (kind: string) => kindsFor(true).find((spec) => spec.kind ===
 
 export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
   const master = campaign?.role === "master" ? campaign : null;
   const actions = useHomebrewActions(master?.id ?? "");
+  const deleteLater = useDeleteWithUndo();
   const creating = useRef(false);
   const [removing, setRemoving] = useState<CatalogEntry | null>(null);
   const [blocked, setBlocked] = useState<{ name: string; agents: string[] } | null>(null);
@@ -93,17 +96,18 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
         title={`Apagar ${removing?.name ?? ""}?`}
         description="Some da campanha e das gavetas. As fichas que já pegaram continuam com o nome e o texto."
         confirmLabel="Apagar"
-        pending={actions.remove.isPending}
-        error={actions.remove.isError ? describeError(actions.remove.error) : null}
-        onConfirm={() =>
-          removing &&
-          actions.remove.mutate(removing.id, {
-            onSuccess: () => {
-              setRemoving(null);
-              void navigate(`/catalogo/${kind.path}${search}`);
-            },
-          })
-        }
+        onConfirm={() => {
+          if (!removing) return;
+          const { id, name } = removing;
+          setRemoving(null);
+          deleteLater({
+            message: `${name} saiu da campanha.`,
+            ids: [id],
+            keys: [characterKeys.catalog(master.id)],
+            commit: () => deleteHomebrew(master.id, id),
+          });
+          void navigate(`${pathname.split("/").slice(0, 3).join("/")}${search}`);
+        }}
       />
     </>
   );

@@ -7,7 +7,6 @@ import { useOwnProfile, useUserProfile } from "@/hooks/profile/queries";
 import type { UserProfile } from "@/types/profile";
 import { useSession } from "@/utils/session/store";
 import styles from "@/styles/profile.module.scss";
-import { Select } from "@/components/FormControls";
 import { AboutTab } from "./components/AboutTab";
 import { AgentsTab } from "./components/AgentsTab";
 import { CampaignsTab } from "./components/CampaignsTab";
@@ -37,7 +36,7 @@ function TabBody({ tab, profile }: { tab: string; profile: UserProfile }) {
 }
 
 function ProfileView({ profile }: { profile: UserProfile }) {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   if (profile.relation === "stranger") {
     return (
       <article className={styles.profilePage}>
@@ -55,17 +54,6 @@ function ProfileView({ profile }: { profile: UserProfile }) {
         label="Seções do perfil"
         tabs={tabs.map((tab) => ({ ...tab, to: `?aba=${tab.key}`, current: tab.key === current }))}
       />
-      <div className={styles.profileTabSelect}>
-        <Select
-          aria-label="Seção do perfil"
-          value={current}
-          options={tabs.map(({ key, label, count }) => ({
-            value: key,
-            label: count === undefined ? label : `${label} (${count})`,
-          }))}
-          onChange={(event) => setParams({ aba: event.target.value }, { replace: true })}
-        />
-      </div>
       <div className={styles.profileTabBody}>
         <TabBody tab={current} profile={profile} />
       </div>

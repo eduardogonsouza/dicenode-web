@@ -1,6 +1,14 @@
-import { moveEntities, placeStamp, type EntityMove } from "@/utils/tabletop/model/entities";
+import {
+  addObject,
+  moveEntities,
+  placeStamp,
+  placeText,
+  shapeObject,
+  type EntityMove,
+} from "@/utils/tabletop/model/entities";
 import { MAX_POINTS_PER_STROKE } from "@/utils/tabletop/model/limits";
-import { snapToGrid, snapTokenCenter } from "@/utils/tabletop/model/geometry";
+import { snapCellCenter, snapToGrid } from "@/utils/tabletop/model/geometry";
+import { moveDrawing } from "@/utils/tabletop/model/drawings";
 import {
   addDoor,
   addDrawStroke,
@@ -9,12 +17,15 @@ import {
   placeToken,
   removeTemplate,
   toggleDoor,
+  toggleDoorFlag,
 } from "@/utils/tabletop/model/operations";
 import { createPatchObjectCommand, createPatchTokenCommand } from "@/utils/tabletop/model/commands";
+import { eraseDrawings } from "@/utils/tabletop/model/erase";
 import { stampLabel } from "@/utils/tabletop/stamps/catalog";
 import { createId } from "@/utils/id";
 import type { Draft, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type {
+  DrawStroke,
   EntityRef,
   FogStroke,
   ObjectEntity,
@@ -39,18 +50,26 @@ import {
 import { panBy } from "./viewport";
 
 const DOOR_HIT_PIXELS = 16;
+const PLACING_TOOLS: ReadonlySet<ToolId> = new Set(["token", "stamp", "text", "shape"]);
 const DRAW_STEP = 2;
+export const MAX_SKETCH_POINTS = 2_000;
 
 export interface PointerSample {
   world: Point;
   screen: Point;
   altKey: boolean;
+  shiftKey: boolean;
 }
 
 interface GestureStart extends PointerSample {
   target: EntityRef | null;
   handle: Handle | null;
-  shiftKey: boolean;
+}
+
+export interface Sketch {
+  points: Point[];
+  color: string;
+  size: number;
 }
 
 export interface GestureContext {
@@ -66,6 +85,13 @@ export interface GestureContext {
   previewEntity: (ref: EntityRef, preview: EntityPreview | null) => void;
   tokenInit?: () => Partial<TokenEntity>;
   onTokenPlaced?: (tokenId: string) => void;
+  sketch?: (sketch: Sketch) => void;
+  drawing?: DrawingControls;
+}
+
+export interface DrawingControls {
+  select: (strokeId: string) => void;
+  preview: (strokeId: string, delta: Point | null) => void;
 }
 
 export interface Gesture {
@@ -83,6 +109,24 @@ export function findEntity(scene: TabletopScene, ref: EntityRef): Entity | undef
   return list.find((entity) => entity.id === ref.id);
 }
 
+export function sameKind(scene: TabletopScene, ref: EntityRef): EntityRef[] {
+  if (ref.kind === "token") {
+    const source = scene.tokens.find((token) => token.id === ref.id);
+    const key = source && (source.creatureId ?? source.libraryId);
+    return key
+      ? scene.tokens
+          .filter((token) => (token.creatureId ?? token.libraryId) === key)
+          .map((token) => ({ kind: "token", id: token.id }))
+      : [ref];
+  }
+  const source = scene.objects.find((object) => object.id === ref.id);
+  return source
+    ? scene.objects
+        .filter((object) => object.libraryId === source.libraryId && object.icon === source.icon)
+        .map((object) => ({ kind: "object", id: object.id }))
+    : [ref];
+}
+
 export function sameRef(left: EntityRef, right: EntityRef) {
   return left.kind === right.kind && left.id === right.id;
 }
@@ -92,14 +136,47 @@ function snapping(context: GestureContext, sample: PointerSample) {
 }
 
 function cellCenter(context: GestureContext, sample: PointerSample): Point {
-  const cell = context.scene.grid.size;
-  return snapping(context, sample) ? snapTokenCenter(sample.world, cell, cell) : sample.world;
+  const { grid } = context.scene;
+  return snapping(context, sample) ? snapCellCenter(sample.world, grid.size, grid) : sample.world;
 }
 
 function gridCorner(context: GestureContext, sample: PointerSample): Point {
-  return snapping(context, sample)
+  return snapping(context, sample) && context.scene.grid.kind === "square"
     ? snapToGrid(sample.world, context.scene.grid.size)
     : sample.world;
+}
+
+function hitDrawing(context: GestureContext, at: Point): DrawStroke | undefined {
+  const reach = DOOR_HIT_PIXELS / context.pixelsPerUnit;
+  return context.scene.drawings.findLast((stroke) =>
+    stroke.points.some(
+      (point, index) =>
+        distanceToSegment(at, point, stroke.points[index + 1] ?? point) <= stroke.size / 2 + reach,
+    ),
+  );
+}
+
+function dragDrawing(
+  context: GestureContext,
+  start: PointerSample,
+  stroke: DrawStroke,
+  drawing: DrawingControls,
+): Gesture {
+  let delta: Point = { x: 0, y: 0 };
+  return {
+    move(sample) {
+      delta = { x: sample.world.x - start.world.x, y: sample.world.y - start.world.y };
+      drawing.preview(stroke.id, delta);
+    },
+    end(_sample, moved) {
+      drawing.preview(stroke.id, null);
+      drawing.select(stroke.id);
+      if (moved) {
+        context.edit((document) => moveDrawing(document, context.scene.id, stroke.id, delta));
+      }
+    },
+    cancel: () => drawing.preview(stroke.id, null),
+  };
 }
 
 export function panView(context: GestureContext, start: PointerSample): Gesture {
@@ -138,7 +215,7 @@ function dragEntities(context: GestureContext, start: PointerSample, anchor: Ent
       const target = { x: lead.entity.x + delta.x, y: lead.entity.y + delta.y };
       const snapped =
         "size" in lead.entity && snapping(context, sample)
-          ? snapTokenCenter(target, lead.entity.size, context.scene.grid.size)
+          ? snapCellCenter(target, lead.entity.size, context.scene.grid)
           : target;
       const shift = { x: snapped.x - lead.entity.x, y: snapped.y - lead.entity.y };
       const moves: EntityMove[] = moving.map(({ ref, entity }) => ({
@@ -224,6 +301,10 @@ function select(context: GestureContext, start: GestureStart): Gesture {
   if (start.target && entity) {
     return entity.locked ? IDLE : dragEntities(context, start, start.target);
   }
+  const stroke = context.drawing && hitDrawing(context, start.world);
+  if (stroke && context.drawing) {
+    return dragDrawing(context, start, stroke, context.drawing);
+  }
   return marquee(context, start);
 }
 
@@ -266,6 +347,50 @@ function placeStampAt(context: GestureContext): Gesture {
   };
 }
 
+function placeTextAt(context: GestureContext): Gesture {
+  return {
+    move: () => undefined,
+    end(sample) {
+      const { mapText, textSize, textColor } = context.settings;
+      if (!mapText.trim()) {
+        return;
+      }
+      const objectId = createId("object");
+      context.edit((document) =>
+        placeText(
+          document,
+          context.scene.id,
+          { text: mapText, size: textSize, color: textColor },
+          sample.world,
+          objectId,
+        ),
+      );
+      context.select([{ kind: "object", id: objectId }]);
+    },
+    cancel: () => undefined,
+  };
+}
+
+function drawShape(context: GestureContext, start: PointerSample): Gesture {
+  const { shapeKind, shapeColor, shapeFill } = context.settings;
+  const objectId = createId("object");
+  const build = (to: Point) =>
+    shapeObject(shapeKind, start.world, to, { color: shapeColor, fill: shapeFill }, objectId);
+  return {
+    move: (sample) => context.setDraft({ kind: "shape", object: build(sample.world) }),
+    end(sample, moved) {
+      context.setDraft(null);
+      if (!moved) {
+        return;
+      }
+      const object = build(sample.world);
+      context.edit((document) => addObject(document, context.scene.id, object));
+      context.select([{ kind: "object", id: objectId }]);
+    },
+    cancel: () => context.setDraft(null),
+  };
+}
+
 function paintFog(context: GestureContext, start: PointerSample): Gesture {
   const { fogMode, fogShape, fogSize } = context.settings;
   const base = { id: createId("fog"), mode: fogMode, shape: fogShape, size: fogSize };
@@ -295,38 +420,113 @@ function paintFog(context: GestureContext, start: PointerSample): Gesture {
   };
 }
 
+function straightLine(from: Point, to: Point): Point[] {
+  const steps = Math.min(
+    MAX_POINTS_PER_STROKE - 1,
+    Math.max(1, Math.ceil(distance(from, to) / DRAW_STEP)),
+  );
+  return Array.from({ length: steps + 1 }, (_, index) => ({
+    x: from.x + ((to.x - from.x) * index) / steps,
+    y: from.y + ((to.y - from.y) * index) / steps,
+  }));
+}
+
+function thinned(points: Point[], limit: number): Point[] {
+  const every = Math.ceil(points.length / limit);
+  return every <= 1 ? points : points.filter((_, index) => index % every === 0);
+}
+
 function draw(context: GestureContext, start: PointerSample): Gesture {
-  const { drawColor: color, drawSize: size } = context.settings;
+  const { drawColor: color, drawSize: size, drawMode } = context.settings;
   let points = [start.world];
+  let straight = false;
   const preview = () => context.setDraft({ kind: "draw", points, color, size });
   preview();
   return {
     move(sample) {
+      straight = sample.shiftKey;
       const last = points[points.length - 1] ?? start.world;
-      if (points.length < MAX_POINTS_PER_STROKE && distance(last, sample.world) >= DRAW_STEP) {
+      if (straight) {
+        points = [start.world, sample.world];
+        preview();
+      } else if (
+        points.length < MAX_POINTS_PER_STROKE &&
+        distance(last, sample.world) >= DRAW_STEP
+      ) {
         points = [...points, sample.world];
         preview();
       }
     },
     end() {
       context.setDraft(null);
-      if (points.length < 2) {
+      const [first, last] = [points[0], points[points.length - 1]];
+      if (points.length < 2 || !first || !last) {
         return;
       }
-      context.edit((document) =>
-        addDrawStroke(document, context.scene.id, { id: createId("draw"), color, size, points }),
-      );
+      const finished = straight ? straightLine(first, last) : points;
+      if (drawMode === "fade") {
+        context.sketch?.({ points: thinned(finished, MAX_SKETCH_POINTS), color, size });
+        return;
+      }
+      const stroke = {
+        id: createId("draw"),
+        color,
+        size,
+        points: finished,
+        ...(drawMode === "master" ? { masterOnly: true as const } : {}),
+      };
+      context.edit((document) => addDrawStroke(document, context.scene.id, stroke));
     },
     cancel: () => context.setDraft(null),
   };
 }
 
+function erase(context: GestureContext, start: PointerSample): Gesture {
+  const { eraseMode: mode, eraseSize: size } = context.settings;
+  let points = [start.world];
+  const preview = () => context.setDraft({ kind: "erase", points, size });
+  preview();
+  return {
+    move(sample) {
+      const last = points[points.length - 1] ?? start.world;
+      if (points.length < MAX_POINTS_PER_STROKE && distance(last, sample.world) >= size / 4) {
+        points = [...points, sample.world];
+        preview();
+      }
+    },
+    end() {
+      context.setDraft(null);
+      context.edit((document) => eraseDrawings(document, context.scene.id, points, size, mode));
+    },
+    cancel: () => context.setDraft(null),
+  };
+}
+
+export function pingOnTap(gesture: Gesture, at: Point, ping: (point: Point) => void): Gesture {
+  return {
+    move: gesture.move,
+    end(sample, moved) {
+      if (moved) {
+        gesture.end(sample, moved);
+        return;
+      }
+      gesture.cancel();
+      ping(at);
+    },
+    cancel: gesture.cancel,
+  };
+}
+
 function placeTemplate(context: GestureContext, start: PointerSample): Gesture {
+  const { templateShape, templateLabel, templateKind, triggerSoundId } = context.settings;
+  const trigger = templateKind === "trigger";
   const template = (target: Point) => ({
-    shape: context.settings.templateShape,
-    color: canvasTheme.template,
+    shape: templateShape,
+    label: templateLabel.trim().slice(0, 40),
+    color: trigger ? canvasTheme.trigger : canvasTheme.template,
     size: context.scene.grid.size,
     points: [start.world, target] as [Point, Point],
+    ...(trigger && { trigger: true as const, soundId: triggerSoundId || undefined }),
   });
   return {
     move: (sample) => context.setDraft({ kind: "template", template: template(sample.world) }),
@@ -365,9 +565,20 @@ function placeDoor(context: GestureContext, start: PointerSample): Gesture {
       const hit = context.scene.doors.findLast(
         (door) => distanceToSegment(start.world, door.points[0], door.points[1]) <= reach,
       );
-      if (hit) {
-        context.edit((document) => toggleDoor(document, context.scene.id, hit.id));
+      if (!hit) {
+        return;
       }
+      const action = context.settings.doorAction;
+      context.edit((document) =>
+        action === "open"
+          ? toggleDoor(document, context.scene.id, hit.id)
+          : toggleDoorFlag(
+              document,
+              context.scene.id,
+              hit.id,
+              action === "lock" ? "locked" : "secret",
+            ),
+      );
     },
     cancel: () => context.setDraft(null),
   };
@@ -405,7 +616,7 @@ export function beginGesture(tool: ToolId, context: GestureContext, start: Gestu
   if (start.handle && only && context.selection.length === 1) {
     return transformEntity(context, only, start.handle);
   }
-  if (start.target && (tool === "token" || tool === "stamp")) {
+  if (start.target && PLACING_TOOLS.has(tool)) {
     return selectOnTap(context, start, start.target);
   }
   switch (tool) {
@@ -417,10 +628,16 @@ export function beginGesture(tool: ToolId, context: GestureContext, start: Gestu
       return placeTokenAt(context);
     case "stamp":
       return placeStampAt(context);
+    case "text":
+      return placeTextAt(context);
+    case "shape":
+      return drawShape(context, start);
     case "fog":
       return paintFog(context, start);
     case "draw":
       return draw(context, start);
+    case "erase":
+      return erase(context, start);
     case "template":
       return placeTemplate(context, start);
     case "door":

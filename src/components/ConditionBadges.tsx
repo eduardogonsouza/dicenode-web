@@ -1,0 +1,78 @@
+import {
+  IconAlertCircle,
+  IconArrowBigDownLines,
+  IconBattery1,
+  IconBrain,
+  IconDroplet,
+  IconEarOff,
+  IconEyeOff,
+  IconFlame,
+  IconFlask,
+  IconGhost,
+  IconHandGrab,
+  IconHourglass,
+  IconMoodSad,
+  IconSkull,
+  IconSnowflake,
+  IconStars,
+  IconZzz,
+  type Icon,
+} from "@tabler/icons-react";
+import { sameText } from "@/utils/search";
+import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
+
+const ICONS: ReadonlyArray<[Icon, readonly string[]]> = [
+  [IconSkull, ["Morrendo"]],
+  [IconDroplet, ["Machucado", "Sangrando"]],
+  [IconArrowBigDownLines, ["Caído"]],
+  [IconEyeOff, ["Cego", "Ofuscado"]],
+  [IconEarOff, ["Surdo"]],
+  [IconZzz, ["Inconsciente", "Indefeso"]],
+  [IconSnowflake, ["Paralisado", "Imóvel", "Pasmo"]],
+  [IconHandGrab, ["Agarrado", "Enredado"]],
+  [IconMoodSad, ["Abalado", "Frustrado", "Esmorecido"]],
+  [IconGhost, ["Apavorado"]],
+  [IconFlask, ["Envenenado", "Enjoado"]],
+  [IconStars, ["Atordoado", "Confuso", "Fascinado"]],
+  [IconHourglass, ["Lento"]],
+  [IconBattery1, ["Fatigado", "Exausto", "Fraco", "Debilitado"]],
+  [IconBrain, ["Enlouquecendo", "Perturbado"]],
+  [IconFlame, ["Em chamas"]],
+];
+
+const MAX_SHOWN = 6;
+const BADGE = 15;
+
+function iconOf(condition: string): Icon {
+  return (
+    ICONS.find(([, names]) => names.some((name) => sameText(name, condition)))?.[0] ??
+    IconAlertCircle
+  );
+}
+
+export function ConditionBadges({ conditions, radius }: { conditions: string[]; radius: number }) {
+  return conditions.slice(0, MAX_SHOWN).map((condition, index) => {
+    const angle = ((-60 + index * 32) * Math.PI) / 180;
+    const x = Math.cos(angle) * (radius + 6);
+    const y = Math.sin(angle) * (radius + 6);
+    const Glyph = iconOf(condition);
+    return (
+      <g key={condition} transform={`translate(${x} ${y})`}>
+        <circle
+          r={BADGE}
+          fill={canvasTheme.tokenFill}
+          stroke={canvasTheme.outline}
+          strokeWidth={2}
+        />
+        <Glyph
+          x={-BADGE * 0.7}
+          y={-BADGE * 0.7}
+          width={BADGE * 1.4}
+          height={BADGE * 1.4}
+          color={canvasTheme.chalk}
+          stroke={2}
+        />
+      </g>
+    );
+  });
+}

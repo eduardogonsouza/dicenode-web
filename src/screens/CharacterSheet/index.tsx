@@ -9,13 +9,15 @@ import { describeError } from "@/api/describeError";
 import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { deleteCharacter } from "@/api/characters";
-import { CharacterSheet } from "@/components/characters/CharacterSheet";
-import { characterKeys } from "@/hooks/characters/queries";
+import { CharacterSheet } from "@/components/CharacterSheet";
+import { refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
+import { toastUndo } from "@/components/Toaster";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
 import styles from "@/styles/characters.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
+import { useLeaveWarning } from "@/hooks/browser";
 
 interface SheetEditorProps {
   record: CharacterRecord;
@@ -28,6 +30,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   const navigate = useNavigate();
   const sheet = useCharacterSheet(record, catalog);
   const [deleting, setDeleting] = useState(false);
+  useLeaveWarning(sheet.unsaved);
 
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
@@ -53,8 +56,10 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         confirmLabel="Mandar para a lixeira"
         onConfirm={() =>
           void deleteCharacter(record.id).then(() => {
-            void client.invalidateQueries({ queryKey: characterKeys.list });
-            void client.invalidateQueries({ queryKey: characterKeys.trash });
+            refreshCharacters(client);
+            toastUndo(`${sheet.header.name} foi para a lixeira.`, () =>
+              restoreFromTrash(client, record.id),
+            );
             void navigate("/fichas");
           })
         }

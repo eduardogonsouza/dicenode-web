@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { MansionPlan } from "@/screens/Landing/components/MansionPlan";
-import { SceneCanvas } from "@/components/tabletop/stage/SceneCanvas";
+import { MansionPlan } from "./MansionPlan";
+import { SceneCanvas } from "@/components/SceneCanvas";
 import { useMediaQuery } from "@/hooks/browser";
 import type { TabletopScene } from "@/types/tabletop";
 import {

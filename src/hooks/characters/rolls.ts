@@ -1,8 +1,8 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
 import { rollDice, rollFromRecord } from "@/utils/dice/dice";
-import type { RollRequest, RollResult } from "@/types/dice";
+import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
 
 const rollKeys = {
   all: ["rolls"],
@@ -22,6 +22,37 @@ export function useCampaignRolls(campaignId: string | null, enabled: boolean) {
     queryKey: rollKeys.campaign(campaignId),
     queryFn: campaignId && enabled ? () => listCampaignRolls(campaignId) : skipToken,
   });
+}
+
+const ARRIVING_REFETCH_MS = 4000;
+
+export function useArrivingRolls(
+  campaignId: string | null,
+  ignoredUserId: string | null,
+  onArrive: (rolls: RollRecord[]) => void,
+) {
+  const { data } = useQuery({
+    queryKey: rollKeys.campaign(campaignId),
+    queryFn: campaignId ? () => listCampaignRolls(campaignId) : skipToken,
+    refetchInterval: ARRIVING_REFETCH_MS,
+    refetchIntervalInBackground: false,
+  });
+  const seen = useRef<Set<string> | null>(null);
+  const announce = useEffectEvent(onArrive);
+  useEffect(() => {
+    if (!data) {
+      return;
+    }
+    const known = seen.current;
+    seen.current = new Set(data.map((roll) => roll.id));
+    if (!known) {
+      return;
+    }
+    const fresh = data.filter((roll) => !known.has(roll.id) && roll.userId !== ignoredUserId);
+    if (fresh.length > 0) {
+      announce(fresh.reverse());
+    }
+  }, [data, ignoredUserId]);
 }
 
 function unrecorded(request: RollRequest): RollResult {
@@ -45,5 +76,9 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     toss: (request: RollRequest) =>
       recorded ? record.mutate(request) : setRoll(rollDice(request)),
     clear: () => setRoll(null),
+    pending: record.isPending,
+    delivered: record.isSuccess,
+    failed: record.isError,
+    retry: () => record.variables && record.mutate(record.variables),
   };
 }

@@ -32,6 +32,7 @@ export interface ArchiveEntry {
   creature: Creature | null;
   element: string | null;
   vd: number | null;
+  tags: string[];
   imageAssetId: string | null;
 }
 

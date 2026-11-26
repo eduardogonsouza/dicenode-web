@@ -1,5 +1,5 @@
 import type { CharacterData } from "@/types/character";
-import type { Part } from "@/components/characters/SheetTabs";
+import type { Part } from "@/components/SheetTabs";
 
 const OCCULTIST = "ocultista";
 

@@ -32,7 +32,7 @@ export function useCreatures(enabled = true) {
   return useQuery({ queryKey: archiveKeys.creatures, queryFn: listCreatures, enabled });
 }
 
-export function useAssetUrls(assetIds: (string | null)[]) {
+function useSignedAssets(assetIds: (string | null)[]) {
   const scope = useAssetScope();
   const ids = [...new Set(assetIds.filter((id): id is string => Boolean(id)))].sort();
   const signed = useQuery({
@@ -41,8 +41,12 @@ export function useAssetUrls(assetIds: (string | null)[]) {
       ids.length > 0
         ? async () => {
             const { assets, expiresInSeconds } = await signAssets(ids, scope);
+            const signedOnly = assets.flatMap(({ id, url, thumbnailUrl }) =>
+              url ? [{ id, url, thumbnail: thumbnailUrl ?? url }] : [],
+            );
             return {
-              urls: new Map(assets.flatMap((asset) => (asset.url ? [[asset.id, asset.url]] : []))),
+              urls: new Map(signedOnly.map((asset) => [asset.id, asset.url])),
+              thumbnails: new Map(signedOnly.map((asset) => [asset.id, asset.thumbnail])),
               freshFor: Math.max(30, expiresInSeconds - SIGN_MARGIN_SECONDS) * 1000,
             };
           }
@@ -50,7 +54,15 @@ export function useAssetUrls(assetIds: (string | null)[]) {
     staleTime: (query) => query.state.data?.freshFor ?? 0,
     refetchInterval: (query) => query.state.data?.freshFor ?? false,
   });
-  return signed.data?.urls ?? new Map<string, string>();
+  return signed.data;
+}
+
+export function useAssetUrls(assetIds: (string | null)[]) {
+  return useSignedAssets(assetIds)?.urls ?? new Map<string, string>();
+}
+
+export function useThumbnailUrls(assetIds: (string | null)[]) {
+  return useSignedAssets(assetIds)?.thumbnails ?? new Map<string, string>();
 }
 
 export async function uploadImage(file: File, maxSize: number) {

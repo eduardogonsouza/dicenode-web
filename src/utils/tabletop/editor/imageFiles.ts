@@ -6,7 +6,14 @@ export const TOKEN_IMAGE_SIZE = 512;
 export const OBJECT_IMAGE_SIZE = 1_024;
 
 const MAX_FILE_BYTES = 40 * 1024 * 1024;
+const MAX_ANIMATED_BYTES = 4 * 1024 * 1024;
+const ANIMATION_SCAN_BYTES = 64 * 1024;
 const ACCEPTED = /^image\/(png|jpe?g|webp|gif)$/;
+const ANIMATION_MARKERS: Record<string, string> = {
+  "image/gif": "NETSCAPE2.0",
+  "image/webp": "ANIM",
+  "image/png": "acTL",
+};
 
 export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
@@ -47,6 +54,15 @@ export function isImageFile(file: File) {
   return ACCEPTED.test(file.type);
 }
 
+async function keepsAnimation(file: File) {
+  const marker = ANIMATION_MARKERS[file.type];
+  if (!marker || file.size > MAX_ANIMATED_BYTES) {
+    return false;
+  }
+  const head = new Uint8Array(await file.slice(0, ANIMATION_SCAN_BYTES).arrayBuffer());
+  return new TextDecoder("latin1").decode(head).includes(marker);
+}
+
 async function encodeCanvas(canvas: OffscreenCanvas, fallbackType: FallbackType) {
   const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
   if (webp.type === "image/webp" || fallbackType === "image/png") {
@@ -74,6 +90,9 @@ export async function encodeImageFile(
     const scale = Math.min(1, maxSize / Math.max(natural.width, natural.height));
     const width = Math.max(1, Math.round(natural.width * scale));
     const height = Math.max(1, Math.round(natural.height * scale));
+    if (await keepsAnimation(file)) {
+      return { name: nameOf(file), blob: file, width, height };
+    }
     const bitmap = await createImageBitmap(file, {
       resizeWidth: width,
       resizeHeight: height,

@@ -1,12 +1,18 @@
-import { IconBox, IconPlus, IconSkull, IconUpload } from "@tabler/icons-react";
+import {
+  IconBox,
+  IconPlus,
+  IconPointer,
+  IconSearchOff,
+  IconSkull,
+  IconUpload,
+} from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button } from "@/components/Button";
-import { BrowseFilters } from "@/components/browse/BrowseFilters";
-import { BrowseTools } from "@/components/browse/BrowseTools";
-import { FilterPopover } from "@/components/browse/FilterPopover";
-import { ResultLine } from "@/components/browse/ResultLine";
-import { ViewSwitch } from "@/components/browse/ViewSwitch";
+import { BrowseFilters } from "@/components/BrowseFilters";
+import { BrowseTools } from "@/components/BrowseTools";
+import { FilterPopover } from "@/components/FilterPopover";
+import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -31,7 +37,8 @@ import { AssetScope } from "@/hooks/archive/assetScope";
 import { masteredScope } from "@/utils/archive/bestiaryScope";
 import { CampaignBestiary } from "./components/CampaignBestiary";
 import { CreaturePage } from "./components/CreaturePage";
-import { CreatureWall, entryPath } from "./components/CreatureWall";
+import { CreatureWall } from "./components/CreatureWall";
+import { entryPath } from "@/utils/archive/entries";
 import { buildEntries, groupEntries, searchEntries } from "@/utils/archive/entries";
 import { useCreateCreature, useCreateObjects, useCreateTokens } from "@/hooks/archive/mutations";
 import { ObjectPage, ObjectWall } from "./components/ObjectsView";
@@ -40,6 +47,7 @@ import {
   useAssetUrls,
   useCreatures,
   useObjectItems,
+  useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
 import browse from "@/styles/browse.module.scss";
@@ -105,13 +113,13 @@ export function ArchivePage({ view }: ArchivePageProps) {
     view === "creatures" ? ownEntries.find((entry) => entry.key === entryKey) : undefined;
   const selectedObject =
     view === "objects" ? objects.data?.find((item) => item.id === entryKey) : undefined;
-  const urls = useAssetUrls(
-    scope
-      ? []
-      : view === "creatures"
-        ? ownEntries.map((entry) => entry.imageAssetId)
-        : (objects.data ?? []).map((item) => item.imageAssetId),
-  );
+  const imageIds = scope
+    ? []
+    : view === "creatures"
+      ? ownEntries.map((entry) => entry.imageAssetId)
+      : (objects.data ?? []).map((item) => item.imageAssetId);
+  const urls = useAssetUrls(imageIds);
+  const thumbnails = useThumbnailUrls(imageIds);
   const loading =
     view === "creatures" ? tokens.isPending || creatures.isPending : objects.isPending;
   const failure = view === "creatures" ? (tokens.error ?? creatures.error) : objects.error;
@@ -180,6 +188,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
       {!loading && !failure && view === "creatures" && resultLine}
       {!loading && !failure && view === "creatures" && groups.length === 0 && (
         <EmptyState
+          icon={entries.length > 0 ? IconSearchOff : IconSkull}
           title={
             entries.length > 0 ? "Nada com essa busca ou esses filtros" : "Nenhuma criatura ainda"
           }
@@ -189,7 +198,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
         </EmptyState>
       )}
       {!loading && !failure && view === "objects" && objectItems.length === 0 && (
-        <EmptyState title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}>
+        <EmptyState
+          icon={query ? IconSearchOff : IconBox}
+          title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}
+        >
           {!query && "Importe imagens de móveis, portas e cenário para pôr nas mesas."}
         </EmptyState>
       )}
@@ -197,11 +209,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <CreatureWall
           groups={groups}
           selectedKey={shownEntry?.key ?? null}
-          urls={urls}
+          urls={thumbnails}
           view={cardView}
         />
       ) : (
-        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={urls} />
+        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
       )}
     </>
   );
@@ -219,7 +231,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
       imageUrl={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
     />
   ) : (
-    <EmptyState title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}>
+    <EmptyState
+      icon={IconPointer}
+      title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}
+    >
       {view === "creatures"
         ? "A página da criatura abre aqui, com a ficha, os ataques para rolar e o token."
         : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
@@ -229,97 +244,101 @@ export function ArchivePage({ view }: ArchivePageProps) {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const header = (scopeActions?: ReactNode) => (
-    <PageHeader
-      title="Bestiário"
-      actions={
-        scope ? (
-          scopeActions
-        ) : (
-          <>
-            {view === "creatures" && (
-              <Button
-                tone="ink"
-                disabled={createCreature.isPending}
-                onClick={() =>
-                  createCreature.mutate(
-                    { name: "Nova criatura", token: null },
-                    { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                  )
-                }
-              >
-                <IconPlus aria-hidden="true" />
-                Criar criatura
+    <PageHeader title="Bestiário">
+      <div className={browse.browseHeader}>
+        <div className={browse.browseHeaderActions}>
+          {scope ? (
+            scopeActions
+          ) : (
+            <>
+              {view === "creatures" && (
+                <Button
+                  tone="ink"
+                  disabled={createCreature.isPending}
+                  onClick={() =>
+                    createCreature.mutate(
+                      { name: "Nova criatura", token: null },
+                      { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+                    )
+                  }
+                >
+                  <IconPlus aria-hidden="true" />
+                  Criar criatura
+                </Button>
+              )}
+              <Button disabled={importing} onClick={() => fileRef.current?.click()}>
+                <IconUpload aria-hidden="true" />
+                {importing
+                  ? "Enviando…"
+                  : view === "creatures"
+                    ? "Importar retratos"
+                    : "Importar objetos"}
               </Button>
-            )}
-            <Button disabled={importing} onClick={() => fileRef.current?.click()}>
-              <IconUpload aria-hidden="true" />
-              {importing
-                ? "Enviando…"
-                : view === "creatures"
-                  ? "Importar retratos"
-                  : "Importar objetos"}
-            </Button>
-            <input
-              ref={fileRef}
-              type="file"
-              multiple
-              accept={IMAGE_ACCEPT}
-              className="visually-hidden"
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(event) => {
-                void importImages(event.currentTarget.files);
-                event.currentTarget.value = "";
-              }}
-            />
-          </>
-        )
-      }
-    >
-      <BrowseTools>
-        <PageTabs
-          label="O que mostrar"
-          tabs={[
-            {
-              to: scoped("/arquivo"),
-              label: "Criaturas e tokens",
-              current: view === "creatures",
-              icon: IconSkull,
-            },
-            {
-              to: scoped("/arquivo/objetos"),
-              label: "Objetos",
-              current: view === "objects",
-              icon: IconBox,
-            },
-          ]}
-        />
-        {(!scope || view === "creatures") && (
-          <div className={browse.browseSearch}>
-            <SearchField
-              tone="desk"
-              label="Procurar no arquivo"
-              placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
-              value={query}
-              onChange={setQuery}
-            />
-            {view === "creatures" && (
-              <FilterPopover active={filters.active} results={shownCount}>
-                <BrowseFilters
-                  groups={filters.groups}
-                  selection={filters.selection}
-                  order={filters.order}
-                  orders={CREATURE_ORDERS}
-                  onOrder={filters.setOrder}
-                  onToggle={filters.toggle}
-                  onClear={filters.clear}
-                />
-              </FilterPopover>
-            )}
-          </div>
-        )}
-        {view === "creatures" && <ViewSwitch value={cardView} onChange={setCardView} />}
-      </BrowseTools>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={IMAGE_ACCEPT}
+                className="visually-hidden"
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={(event) => {
+                  void importImages(event.currentTarget.files);
+                  event.currentTarget.value = "";
+                }}
+              />
+            </>
+          )}
+        </div>
+        <BrowseTools>
+          <PageTabs
+            label="O que mostrar"
+            tabs={[
+              {
+                to: scoped("/arquivo"),
+                label: "Criaturas e tokens",
+                current: view === "creatures",
+                icon: IconSkull,
+              },
+              {
+                to: scoped("/arquivo/objetos"),
+                label: "Objetos",
+                current: view === "objects",
+                icon: IconBox,
+              },
+            ]}
+          />
+          {(!scope || view === "creatures") && (
+            <div className={browse.browseSearch}>
+              <SearchField
+                tone="desk"
+                label="Procurar no arquivo"
+                placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
+                value={query}
+                onChange={setQuery}
+              />
+              {view === "creatures" && (
+                <FilterPopover
+                  active={filters.active}
+                  results={shownCount}
+                  value={cardView}
+                  onChange={setCardView}
+                >
+                  <BrowseFilters
+                    groups={filters.groups}
+                    selection={filters.selection}
+                    order={filters.order}
+                    orders={CREATURE_ORDERS}
+                    onOrder={filters.setOrder}
+                    onToggle={filters.toggle}
+                    onClear={filters.clear}
+                  />
+                </FilterPopover>
+              )}
+            </div>
+          )}
+        </BrowseTools>
+      </div>
     </PageHeader>
   );
 

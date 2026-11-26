@@ -4,7 +4,7 @@ import { DAYS, EXPERIENCE, TURNS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
 import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
-import { VisibilityPick } from "./VisibilityPick";
+import { VisibilityPick } from "@/components/VisibilityPick";
 
 interface WeekProps {
   slots: string[];

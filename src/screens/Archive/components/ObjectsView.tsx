@@ -209,20 +209,18 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
             : "O objeto sai do arquivo da conta. As mesas que já usam este objeto continuam com a cópia delas."
         }
         confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
-        pending={remove.isPending}
-        error={remove.isError ? describeError(remove.error) : null}
-        onConfirm={() =>
-          remove.mutate(item.id, {
-            onSuccess: () => {
-              setConfirming(false);
-              if (onCampaignRemoved) {
-                onCampaignRemoved();
-              } else {
-                void navigate("/arquivo/objetos");
-              }
-            },
-          })
-        }
+        onConfirm={() => {
+          setConfirming(false);
+          remove(
+            onCampaignRemoved ? `${item.name} saiu da campanha.` : `${item.name} saiu do arquivo.`,
+            item.id,
+          );
+          if (onCampaignRemoved) {
+            onCampaignRemoved();
+          } else {
+            void navigate("/arquivo/objetos");
+          }
+        }}
       />
     </article>
   );

@@ -4,7 +4,7 @@ import { IconChevronsDown } from "@tabler/icons-react";
 import { buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { readFromState, returnPathAfterSignIn } from "@/utils/auth/returnPath";
-import { SiteFooter } from "@/components/legal/SiteFooter";
+import { SiteFooter } from "@/components/SiteFooter";
 import { createDemoDocument, DEMO_MANSION_SCENE_ID } from "@/utils/tabletop/demo/demoTable";
 import { findScene } from "@/utils/tabletop/model/document";
 import { EntryPanel } from "./components/EntryPanel";

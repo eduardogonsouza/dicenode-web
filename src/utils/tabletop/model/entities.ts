@@ -1,19 +1,25 @@
 import { clamp } from "@/utils/schema";
-import { clampToWorld, uniqueName } from "./geometry";
+import { clampToWorld, normalizeRotation, uniqueName } from "./geometry";
 import { patchScene } from "./operations";
 import {
+  MAX_MAP_TEXT,
+  SHAPE_LIBRARY_ID,
   STAMP_LIBRARY_ID,
+  TEXT_LIBRARY_ID,
   tabletopObject,
   token as tokenSchema,
 } from "@/utils/tabletop/model/schema";
 import { getTabletopStackEntries } from "./stack";
+import { withDying } from "./dying";
 import type {
   EntityRef,
   ObjectEntity,
   ObjectLibraryItem,
   Point,
   ReversibleDocumentCommand,
+  ShapeKind,
   TabletopDocument,
+  TabletopScene,
   TokenEntity,
   TokenLibraryItem,
 } from "@/types/tabletop";
@@ -66,6 +72,165 @@ export function setEntityFlags(
   }));
 }
 
+export type CopiedEntity =
+  { kind: "token"; entity: TokenEntity } | { kind: "object"; entity: ObjectEntity };
+
+export function pasteEntities(
+  document: TabletopDocument,
+  sceneId: string,
+  copied: readonly CopiedEntity[],
+  at: Point,
+  newIds: readonly string[],
+): ReversibleDocumentCommand | null {
+  const center = {
+    x: copied.reduce((sum, item) => sum + item.entity.x, 0) / Math.max(1, copied.length),
+    y: copied.reduce((sum, item) => sum + item.entity.y, 0) / Math.max(1, copied.length),
+  };
+  const shifted = (entity: Point) =>
+    clampToWorld({ x: entity.x - center.x + at.x, y: entity.y - center.y + at.y });
+  return patchScene(document, sceneId, (scene) => {
+    const tokens = [...scene.tokens];
+    const objects = [...scene.objects];
+    copied.forEach((item, index) => {
+      const id = newIds[index] ?? "";
+      if (item.kind === "token") {
+        const name = uniqueName(
+          item.entity.name,
+          tokens.map((entity) => entity.name),
+        );
+        tokens.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+      } else {
+        const name = uniqueName(
+          item.entity.name,
+          objects.map((entity) => entity.name),
+        );
+        objects.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+      }
+    });
+    return { tokens, objects };
+  });
+}
+
+export function rotateEntities(
+  document: TabletopDocument,
+  sceneId: string,
+  refs: EntityRef[],
+  degrees: number,
+): ReversibleDocumentCommand | null {
+  const tokenIds = idsOf(refs, "token");
+  const objectIds = idsOf(refs, "object");
+  const turn = <T extends { id: string; locked: boolean; rotation: number }>(
+    ids: Set<string>,
+    entity: T,
+  ) =>
+    ids.has(entity.id) && !entity.locked
+      ? { ...entity, rotation: normalizeRotation(entity.rotation + degrees) }
+      : entity;
+  return patchScene(document, sceneId, (scene) => ({
+    tokens: scene.tokens.map((entity) => turn(tokenIds, entity)),
+    objects: scene.objects.map((entity) => turn(objectIds, entity)),
+  }));
+}
+
+export function toggleTokenLabels(
+  document: TabletopDocument,
+  sceneId: string,
+  refs: EntityRef[],
+): ReversibleDocumentCommand | null {
+  const tokenIds = idsOf(refs, "token");
+  return patchScene(document, sceneId, (scene) => {
+    const chosen = scene.tokens.filter((entity) => tokenIds.has(entity.id));
+    if (chosen.length === 0) {
+      return {};
+    }
+    const showLabel = chosen.some((entity) => !entity.showLabel);
+    return {
+      tokens: scene.tokens.map((entity) =>
+        tokenIds.has(entity.id) ? { ...entity, showLabel } : entity,
+      ),
+    };
+  });
+}
+
+export type Alignment = "left" | "centerX" | "right" | "top" | "centerY" | "bottom";
+
+interface Placed {
+  ref: EntityRef;
+  x: number;
+  y: number;
+  half: Point;
+}
+
+function placedOf(scene: TabletopScene, refs: EntityRef[]): Placed[] {
+  return refs.flatMap((ref): Placed[] => {
+    const entity =
+      ref.kind === "token"
+        ? scene.tokens.find((token) => token.id === ref.id)
+        : scene.objects.find((object) => object.id === ref.id);
+    if (!entity || entity.locked) {
+      return [];
+    }
+    const half =
+      "size" in entity
+        ? { x: entity.size / 2, y: entity.size / 2 }
+        : { x: entity.width / 2, y: entity.height / 2 };
+    return [{ ref, x: entity.x, y: entity.y, half }];
+  });
+}
+
+function alignedMove(items: Placed[], alignment: Alignment): EntityMove[] {
+  const horizontal = alignment === "left" || alignment === "centerX" || alignment === "right";
+  const axis = horizontal ? "x" : "y";
+  const lows = items.map((item) => item[axis] - item.half[axis]);
+  const highs = items.map((item) => item[axis] + item.half[axis]);
+  const [low, high] = [Math.min(...lows), Math.max(...highs)];
+  return items.map((item) => {
+    const target =
+      alignment === "left" || alignment === "top"
+        ? low + item.half[axis]
+        : alignment === "right" || alignment === "bottom"
+          ? high - item.half[axis]
+          : (low + high) / 2;
+    return { ...item.ref, x: item.x, y: item.y, [axis]: target };
+  });
+}
+
+export function alignEntities(
+  document: TabletopDocument,
+  sceneId: string,
+  refs: EntityRef[],
+  alignment: Alignment,
+): ReversibleDocumentCommand | null {
+  const scene = document.scenes.find((entry) => entry.id === sceneId);
+  const items = scene ? placedOf(scene, refs) : [];
+  return items.length < 2 ? null : moveEntities(document, sceneId, alignedMove(items, alignment));
+}
+
+export function distributeEntities(
+  document: TabletopDocument,
+  sceneId: string,
+  refs: EntityRef[],
+  axis: "x" | "y",
+): ReversibleDocumentCommand | null {
+  const scene = document.scenes.find((entry) => entry.id === sceneId);
+  const items = (scene ? placedOf(scene, refs) : []).sort((a, b) => a[axis] - b[axis]);
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (items.length < 3 || !first || !last) {
+    return null;
+  }
+  const occupied = items.reduce((sum, item) => sum + item.half[axis] * 2, 0);
+  const span = last[axis] + last.half[axis] - (first[axis] - first.half[axis]);
+  const gap = (span - occupied) / (items.length - 1);
+  let cursor = first[axis] - first.half[axis];
+  const moves = items.map((item) => {
+    const center = cursor + item.half[axis];
+    cursor += item.half[axis] * 2 + gap;
+    return { ...item.ref, x: item.x, y: item.y, [axis]: center };
+  });
+  return moveEntities(document, sceneId, moves);
+}
+
 export function removeEntities(
   document: TabletopDocument,
   sceneId: string,
@@ -82,6 +247,16 @@ export function removeEntities(
   });
 }
 
+function damaged(
+  entity: TokenEntity,
+  hp: NonNullable<TokenEntity["hp"]>,
+  amount: number,
+  autoDying: boolean,
+): Partial<TokenEntity> {
+  const patch = { hp: { ...hp, current: clamp(hp.current - amount, -hp.max, hp.max) } };
+  return autoDying ? withDying(entity, patch) : patch;
+}
+
 export function applyDamage(
   document: TabletopDocument,
   sceneId: string,
@@ -94,10 +269,7 @@ export function applyDamage(
       targets.has(entity.id) && entity.hp && !entity.characterId
         ? {
             ...entity,
-            hp: {
-              ...entity.hp,
-              current: clamp(entity.hp.current - amount, -entity.hp.max, entity.hp.max),
-            },
+            ...damaged(entity, entity.hp, amount, document.options.autoDying),
           }
         : entity,
     ),
@@ -146,20 +318,76 @@ export function placeLibraryToken(
         scene.tokens.map((entity) => entity.name),
       ),
       ...clampToWorld(point),
-      size: item.defaultSize,
-      rotation: item.rotation,
-      color: item.color,
-      imageDataUrl: item.imageDataUrl,
-      variants: item.variants,
-      opacity: item.opacity,
-      mirrorX: item.mirrorX,
-      mirrorY: item.mirrorY,
-      frame: item.frame,
-      showLabel: item.showLabel,
-      libraryId: item.id,
-      creatureId: item.creatureId,
+      ...libraryTokenFields(item),
     });
     return { tokens: [...scene.tokens, created] };
+  });
+}
+
+function libraryTokenFields(item: TokenLibraryItem) {
+  return {
+    size: item.defaultSize,
+    rotation: item.rotation,
+    color: item.color,
+    imageDataUrl: item.imageDataUrl,
+    variants: item.variants,
+    opacity: item.opacity,
+    mirrorX: item.mirrorX,
+    mirrorY: item.mirrorY,
+    frame: item.frame,
+    showLabel: item.showLabel,
+    libraryId: item.id,
+    creatureId: item.creatureId,
+  };
+}
+
+function freeCells(center: Point, cell: number, taken: readonly Point[], count: number): Point[] {
+  const found: Point[] = [];
+  const occupied = (point: Point) =>
+    [...taken, ...found].some(
+      (other) => Math.hypot(other.x - point.x, other.y - point.y) < cell / 2,
+    );
+  for (let ring = 0; found.length < count && ring < 50; ring += 1) {
+    for (let dy = -ring; dy <= ring && found.length < count; dy += 1) {
+      for (let dx = -ring; dx <= ring && found.length < count; dx += 1) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) {
+          continue;
+        }
+        const point = clampToWorld({ x: center.x + dx * cell, y: center.y + dy * cell });
+        if (!occupied(point)) {
+          found.push(point);
+        }
+      }
+    }
+  }
+  return found;
+}
+
+export function placeLibraryTokens(
+  document: TabletopDocument,
+  sceneId: string,
+  item: TokenLibraryItem,
+  center: Point,
+  tokenIds: readonly string[],
+  init: Partial<TokenEntity> = {},
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => {
+    const cell = Math.max(scene.grid.size, item.defaultSize);
+    const spots = freeCells(center, cell, scene.tokens, tokenIds.length);
+    const names = scene.tokens.map((entity) => entity.name);
+    const created = spots.map((spot, index) => {
+      const name = uniqueName(`${item.name} ${index + 1}`, names);
+      names.push(name);
+      return tokenSchema.parse({
+        ...init,
+        id: tokenIds[index],
+        name,
+        ...spot,
+        ...libraryTokenFields(item),
+        showLabel: true,
+      });
+    });
+    return { tokens: [...scene.tokens, ...created] };
   });
 }
 
@@ -217,6 +445,90 @@ export function placeStamp(
       color: stamp.color,
     });
     return { objects: [...scene.objects, created] };
+  });
+}
+
+interface TextChoice {
+  text: string;
+  size: number;
+  color: string;
+}
+
+const SHAPE_LINE_HEIGHT = 24;
+
+const SHAPE_NAMES: Record<ShapeKind, string> = {
+  rectangle: "Retângulo",
+  ellipse: "Círculo",
+  arrow: "Seta",
+  line: "Linha",
+};
+
+export function addObject(
+  document: TabletopDocument,
+  sceneId: string,
+  object: ObjectEntity,
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => {
+    const name = uniqueName(
+      object.name,
+      scene.objects.map((entity) => entity.name),
+    );
+    return { objects: [...scene.objects, { ...object, name }] };
+  });
+}
+
+export function placeText(
+  document: TabletopDocument,
+  sceneId: string,
+  choice: TextChoice,
+  point: Point,
+  objectId: string,
+): ReversibleDocumentCommand | null {
+  const text = choice.text.trim().slice(0, MAX_MAP_TEXT);
+  if (!text) {
+    return null;
+  }
+  return addObject(
+    document,
+    sceneId,
+    tabletopObject.parse({
+      id: objectId,
+      libraryId: TEXT_LIBRARY_ID,
+      name: `Texto: ${text.slice(0, 30)}`,
+      ...clampToWorld(point),
+      width: Math.max(12, text.length * choice.size * 0.62),
+      height: Math.max(12, choice.size * 1.3),
+      layer: "above-tokens",
+      lockAspectRatio: true,
+      text,
+      color: choice.color,
+    }),
+  );
+}
+
+export function shapeObject(
+  shape: ShapeKind,
+  from: Point,
+  to: Point,
+  paint: { color: string; fill: boolean },
+  objectId: string,
+): ObjectEntity {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  const center = clampToWorld({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 });
+  const straight = shape === "arrow" || shape === "line";
+  return tabletopObject.parse({
+    id: objectId,
+    libraryId: SHAPE_LIBRARY_ID,
+    name: `Forma: ${SHAPE_NAMES[shape]}`,
+    ...center,
+    width: Math.max(12, straight ? Math.hypot(dx, dy) : Math.abs(dx)),
+    height: straight ? SHAPE_LINE_HEIGHT : Math.max(12, Math.abs(dy)),
+    rotation: straight ? (Math.atan2(dy, dx) * 180) / Math.PI : 0,
+    layer: "below-tokens",
+    lockAspectRatio: false,
+    shape,
+    color: paint.color,
+    fill: paint.fill,
   });
 }
 

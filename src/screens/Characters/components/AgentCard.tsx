@@ -1,11 +1,6 @@
-import {
-  BrowseCard,
-  BrowseCards,
-  type BrowseFact,
-  type BrowseStat,
-} from "@/components/browse/BrowseCard";
+import { BrowseCard, BrowseCards, type BrowseFact, type BrowseStat } from "@/components/BrowseCard";
 import { AssetScope } from "@/hooks/archive/assetScope";
-import { useAssetUrls } from "@/hooks/archive/queries";
+import { useThumbnailUrls } from "@/hooks/archive/queries";
 import { useOrdemCatalog } from "@/hooks/characters/queries";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals, shownVitals, VITALS } from "@/utils/characters/sheet";
@@ -33,7 +28,7 @@ function vitalStats(data: CharacterData, max: CharacterVitals | null): BrowseSta
 
 function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardProps) {
   const { data } = normalizeCharacter(record.data);
-  const urls = useAssetUrls([record.imageAssetId]);
+  const urls = useThumbnailUrls([record.imageAssetId]);
   const { catalog } = useOrdemCatalog(record.campaignId);
   const klass: BrowseFact = {
     label: "Classe",
@@ -77,6 +72,7 @@ function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardPro
       stats={vitalStats(data, maxVitals(data, catalog))}
       note={`Editado ${formatRelative(record.updatedAt)}`}
       seal={`NEX ${data.progression.nex}%`}
+      badge={record.deliveredUnseen ? "Nova" : undefined}
       gridFacts={[klass, campaign]}
     />
   );

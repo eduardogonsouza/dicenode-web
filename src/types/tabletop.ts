@@ -16,6 +16,12 @@ export type ObjectLibraryItem = z.output<typeof schema.objectLibraryItem>;
 export type AudioLibraryItem = z.output<typeof schema.audioLibraryItem>;
 export type InitiativeState = z.output<typeof schema.initiative>;
 export type Libraries = z.output<typeof schema.libraries>;
+export type ProgressClock = z.output<typeof schema.progressClock>;
+export type PartyResource = z.output<typeof schema.partyResource>;
+export type GridKind = (typeof schema.GRID_KINDS)[number];
+export type ShapeKind = (typeof schema.SHAPE_KINDS)[number];
+export type TableOptions = z.output<typeof schema.tableOptions>;
+export type TokenDisplay = Pick<TableOptions, "conditionIcons" | "auras">;
 
 export type TabletopDocument = Omit<z.output<typeof schema.tabletopDocument>, "activeSceneId"> & {
   version: 2;
@@ -45,6 +51,10 @@ export type DocumentMetadata = Pick<
   | "objectLibrary"
   | "audioLibrary"
   | "initiative"
+  | "clocks"
+  | "resources"
+  | "worldHour"
+  | "options"
 >;
 
 export type EntityKind = "token" | "object";

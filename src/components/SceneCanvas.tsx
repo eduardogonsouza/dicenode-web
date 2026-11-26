@@ -1,0 +1,309 @@
+import { memo, useId, type DOMAttributes, type ReactNode, type Ref } from "react";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
+import type { Audience } from "@/types/editor";
+import type { TabletopScene, TabletopStackEntry, TokenDisplay } from "@/types/tabletop";
+import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
+import { FogLayer } from "./FogLayer";
+import { MarkLayer } from "./MarkLayer";
+import { ObjectMark } from "./ObjectMark";
+import { Rulers } from "./Rulers";
+import { TokenMark, type SelectEntity } from "./TokenMark";
+import { OFF_WORLD_REACH, RULER_SIZE } from "@/utils/tabletop/stage/viewport";
+
+const NO_SELECTION: ReadonlySet<string> = new Set();
+const NO_IMAGES: ReadonlyMap<string, string | null> = new Map();
+const MASTER_DARKNESS = 0.6;
+const FULL_DISPLAY: TokenDisplay = { conditionIcons: true, auras: true };
+
+const FIT: Record<TabletopScene["background"]["fit"], string> = {
+  cover: "xMidYMid slice",
+  contain: "xMidYMid meet",
+  stretch: "none",
+};
+
+interface SceneLayersProps {
+  scene: TabletopScene;
+  audience: Audience;
+  plan?: ReactNode;
+  rulers: boolean;
+  selection: ReadonlySet<string>;
+  objectImages: ReadonlyMap<string, string | null>;
+  display: TokenDisplay;
+  onSelect?: SelectEntity;
+}
+
+type PointerHandlers = Pick<
+  DOMAttributes<SVGSVGElement>,
+  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave"
+>;
+
+interface SceneCanvasProps extends Partial<SceneLayersProps>, PointerHandlers {
+  scene: TabletopScene;
+  audience: Audience;
+  label: string;
+  overlay?: ReactNode;
+  framing?: string;
+  cover?: boolean;
+  className?: string;
+  ref?: Ref<SVGSVGElement>;
+}
+
+function OffWorld({ gridId, gridOpacity }: { gridId: string; gridOpacity: number }) {
+  const reach = {
+    x: -OFF_WORLD_REACH,
+    y: -OFF_WORLD_REACH,
+    width: OFF_WORLD_REACH * 2,
+    height: OFF_WORLD_REACH * 2,
+  };
+  return (
+    <g aria-hidden="true">
+      <rect {...reach} fill={canvasTheme.rulerBand} />
+      <rect {...reach} fill={`url(#${gridId})`} opacity={gridOpacity * 0.35} />
+    </g>
+  );
+}
+
+function GridPattern({ id, grid }: { id: string; grid: TabletopScene["grid"] }) {
+  const paint = { fill: "none", stroke: grid.color, strokeWidth: 1.5 };
+  if (grid.kind === "square") {
+    return (
+      <pattern id={id} width={grid.size} height={grid.size} patternUnits="userSpaceOnUse">
+        <path d={`M${grid.size} 0H0V${grid.size}`} {...paint} />
+      </pattern>
+    );
+  }
+  const width = grid.size;
+  const radius = width / Math.sqrt(3);
+  const half = width / 2;
+  return (
+    <pattern
+      id={id}
+      x={-half}
+      y={-radius}
+      width={width}
+      height={radius * 3}
+      patternUnits="userSpaceOnUse"
+      patternTransform={grid.kind === "hex-flat" ? "rotate(90)" : undefined}
+    >
+      <path
+        d={`M${half} 0L${width} ${radius / 2}V${radius * 1.5}L${half} ${radius * 2}L0 ${radius * 1.5}V${radius / 2}ZM${half} ${radius * 2}V${radius * 3}`}
+        {...paint}
+      />
+    </pattern>
+  );
+}
+
+function viewBox(rulers: boolean) {
+  const margin = rulers ? RULER_SIZE : 0;
+  return `${-margin} ${-margin} ${WORLD_WIDTH + margin} ${WORLD_HEIGHT + margin}`;
+}
+
+const SceneLayers = memo(function SceneLayers({
+  scene,
+  audience,
+  plan,
+  rulers,
+  selection,
+  objectImages,
+  display,
+  onSelect,
+}: SceneLayersProps) {
+  const prefix = useId().replace(/[^a-zA-Z0-9-]/g, "");
+  const ids = {
+    glow: `${prefix}-glow`,
+    grid: `${prefix}-grid`,
+    wax: `${prefix}-wax`,
+    grain: `${prefix}-grain`,
+    fog: `${prefix}-fog`,
+    explored: `${prefix}-explored`,
+    circle: `${prefix}-circle`,
+    light: `${prefix}-light`,
+    lit: `${prefix}-lit`,
+  };
+  const forPlayers = audience === "players";
+  const numbers = new Map(scene.tokens.map((token, index) => [token.id, index + 1]));
+  const entries = getTabletopStackEntries(scene).filter(
+    (entry) => !forPlayers || entry.entity.visible,
+  );
+  const renderEntry = (entry: TabletopStackEntry) =>
+    entry.kind === "token" ? (
+      <TokenMark
+        key={entry.entity.id}
+        token={entry.entity}
+        number={numbers.get(entry.entity.id) ?? 0}
+        selected={selection.has(entry.entity.id)}
+        showHp={!forPlayers || entry.entity.hpHiddenFromPlayers !== true}
+        circleClip={ids.circle}
+        showConditions={display.conditionIcons}
+        auraRadius={
+          display.auras && entry.entity.aura
+            ? (entry.entity.aura.meters / scene.grid.metersPerCell) * scene.grid.size +
+              entry.entity.size / 2
+            : 0
+        }
+        onSelect={onSelect}
+      />
+    ) : (
+      <ObjectMark
+        key={entry.entity.id}
+        object={entry.entity}
+        image={objectImages.get(entry.entity.libraryId) ?? null}
+        selected={selection.has(entry.entity.id)}
+        onSelect={onSelect}
+      />
+    );
+  const world = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
+  const cell = scene.grid.size;
+  const { background, lighting } = scene;
+  const darkness = lighting.darkness * (forPlayers ? 1 : MASTER_DARKNESS);
+  const lights = scene.tokens.flatMap((token) =>
+    token.light && token.visible
+      ? [
+          {
+            id: token.id,
+            x: token.x,
+            y: token.y,
+            r: (token.light.meters / scene.grid.metersPerCell) * cell + token.size / 2,
+          },
+        ]
+      : [],
+  );
+
+  return (
+    <>
+      <defs>
+        <radialGradient id={ids.glow} cx="50%" cy="40%" r="75%">
+          <stop offset="0%" stopColor={canvasTheme.boardGlow} />
+          <stop offset="60%" stopColor={background.color} />
+          <stop offset="100%" stopColor={canvasTheme.rulerBand} />
+        </radialGradient>
+        <GridPattern id={ids.grid} grid={scene.grid} />
+        <clipPath id={ids.circle} clipPathUnits="objectBoundingBox">
+          <circle cx={0.5} cy={0.5} r={0.5} />
+        </clipPath>
+        <filter id={ids.wax}>
+          <feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves={2} result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale={7} />
+        </filter>
+        <filter id={ids.grain} x="0" y="0" width="100%" height="100%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.7"
+            numOctaves={2}
+            stitchTiles="stitch"
+          />
+          <feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.74  0 0 0 0 0.68  0 0 0 0.1 0" />
+        </filter>
+      </defs>
+
+      {rulers && (
+        <>
+          <OffWorld gridId={ids.grid} gridOpacity={scene.grid.visible ? scene.grid.opacity : 0} />
+          <Rulers cellSize={cell} />
+        </>
+      )}
+      <rect {...world} fill={`url(#${ids.glow})`} />
+      {background.imageDataUrl && (
+        <image
+          href={background.imageDataUrl}
+          {...world}
+          preserveAspectRatio={FIT[background.fit]}
+          aria-hidden="true"
+        />
+      )}
+      {plan}
+      {scene.grid.visible && (
+        <rect {...world} fill={`url(#${ids.grid})`} opacity={scene.grid.opacity} />
+      )}
+      {entries.filter((entry) => entry.entity.visible).map(renderEntry)}
+      <MarkLayer
+        drawings={scene.drawings}
+        templates={scene.templates}
+        doors={scene.doors}
+        grid={scene.grid}
+        waxFilter={ids.wax}
+      />
+      {darkness > 0 && lights.length > 0 && (
+        <defs>
+          <radialGradient id={ids.light}>
+            <stop offset="0%" stopColor="black" />
+            <stop offset="55%" stopColor="black" />
+            <stop offset="100%" stopColor="white" />
+          </radialGradient>
+          <mask id={ids.lit} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
+            <rect {...world} fill="white" />
+            {lights.map((light) => (
+              <circle
+                key={light.id}
+                cx={light.x}
+                cy={light.y}
+                r={light.r}
+                fill={`url(#${ids.light})`}
+              />
+            ))}
+          </mask>
+        </defs>
+      )}
+      {darkness > 0 && (
+        <rect
+          {...world}
+          fill={lighting.color}
+          opacity={darkness}
+          mask={lights.length > 0 ? `url(#${ids.lit})` : undefined}
+          pointerEvents="none"
+        />
+      )}
+      <FogLayer
+        fog={scene.fog}
+        audience={audience}
+        maskId={ids.fog}
+        exploredMaskId={ids.explored}
+        grainId={ids.grain}
+      />
+      {entries.filter((entry) => !entry.entity.visible).map(renderEntry)}
+    </>
+  );
+});
+
+export function SceneCanvas({
+  scene,
+  audience,
+  label,
+  plan,
+  rulers = false,
+  selection = NO_SELECTION,
+  objectImages = NO_IMAGES,
+  display = FULL_DISPLAY,
+  onSelect,
+  overlay,
+  framing,
+  cover = false,
+  className,
+  ref,
+  ...pointer
+}: SceneCanvasProps) {
+  return (
+    <svg
+      ref={ref}
+      {...pointer}
+      className={className}
+      viewBox={framing ?? viewBox(rulers)}
+      preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
+      role="group"
+      aria-label={label}
+    >
+      <SceneLayers
+        scene={scene}
+        audience={audience}
+        plan={plan}
+        rulers={rulers}
+        selection={selection}
+        objectImages={objectImages}
+        display={display}
+        onSelect={onSelect}
+      />
+      {overlay}
+    </svg>
+  );
+}

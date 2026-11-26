@@ -202,11 +202,14 @@ export function useAudioPreferences(): Preferences {
   return useSyncExternalStore(subscribe, () => preferences);
 }
 
-export function useSoundtrack(scene: TabletopScene, library: AudioLibraryItem[]) {
-  const { trackId, volume } = scene.audio;
-  const item = library.find((entry) => entry.id === trackId) ?? null;
+export function usePlayback(item: AudioLibraryItem | null, volume: number) {
   useEffect(() => {
     void playSoundtrack(item, volume);
   }, [item, volume]);
   useEffect(() => stopSoundtrack, []);
+}
+
+export function useSoundtrack(scene: TabletopScene, library: AudioLibraryItem[]) {
+  const { trackId, volume } = scene.audio;
+  usePlayback(library.find((entry) => entry.id === trackId) ?? null, volume);
 }

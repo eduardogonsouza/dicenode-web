@@ -28,6 +28,34 @@ export const liveInitiativeSchema = z.object({
   combatants: z.array(liveCombatantSchema).max(200),
 });
 
+export const liveClockSchema = z.object({
+  id: z.string().max(80),
+  name: text,
+  segments: z.number().int().min(2).max(12),
+  filled: z.number().int().min(0).max(12),
+});
+
+export const liveResourceSchema = z.object({
+  id: z.string().max(80),
+  name: text,
+  value: z.number().int(),
+});
+
+export const MAX_POLL_OPTIONS = 6;
+
+export const pollSchema = z.object({
+  id: clientId,
+  question: z.string().max(120),
+  options: z.array(z.string().min(1).max(60)).min(2).max(MAX_POLL_OPTIONS),
+});
+
+export const soundtrackSchema = z.object({
+  id: z.string().max(80),
+  url: z.url({ protocol: /^https?$/ }).max(2_048),
+  volume: z.number().min(0).max(1),
+  loop: z.boolean(),
+});
+
 export const snapshotMessageSchema = z.object({
   type: z.literal("snapshot"),
   revision: z.number(),
@@ -40,6 +68,15 @@ export const snapshotMessageSchema = z.object({
   initiative: liveInitiativeSchema.nullable(),
   camera: cameraSchema.nullable(),
   ownTokensMovable: z.boolean(),
+  pause: z.string().max(120).nullable().catch(null),
+  clocks: z.array(liveClockSchema).max(20).catch([]),
+  resources: z.array(liveResourceSchema).max(20).catch([]),
+  poll: pollSchema.nullable().catch(null),
+  playersDraw: z.boolean().catch(false),
+  soundtrack: soundtrackSchema.nullable().catch(null),
+  display: z
+    .object({ conditionIcons: z.boolean(), auras: z.boolean() })
+    .catch({ conditionIcons: true, auras: true }),
 });
 
 export const moveMessageSchema = z.object({
@@ -59,11 +96,45 @@ const cameraMessageSchema = z.object({
 
 const forgeMessageSchema = z.object({ type: z.literal("forge") });
 
+const pingMessageSchema = z.object({
+  type: z.literal("ping"),
+  sceneId: z.string(),
+  x: finite,
+  y: finite,
+});
+
+const sketchMessageSchema = z.object({
+  type: z.literal("sketch"),
+  sceneId: z.string(),
+  color: z.string().max(32),
+  size: finite.min(1).max(60),
+  points: z.array(pointSchema).min(2).max(2_000),
+});
+
+export const rulerSchema = z.object({ from: pointSchema, to: pointSchema });
+
+const rulerMessageSchema = z.object({
+  type: z.literal("ruler"),
+  sceneId: z.string(),
+  ruler: rulerSchema.nullable(),
+});
+
+export const pauseSchema = z.string().max(120).nullable();
+
+const pauseMessageSchema = z.object({ type: z.literal("pause"), pause: pauseSchema });
+
+const pollMessageSchema = z.object({ type: z.literal("poll"), poll: pollSchema.nullable() });
+
 export const downMessageSchema = z.discriminatedUnion("type", [
   snapshotMessageSchema,
   moveMessageSchema,
   cameraMessageSchema,
   forgeMessageSchema,
+  pingMessageSchema,
+  sketchMessageSchema,
+  rulerMessageSchema,
+  pauseMessageSchema,
+  pollMessageSchema,
 ]);
 
 const helloMessageSchema = z.object({
@@ -106,12 +177,32 @@ export const tokenPatchMessageSchema = z.object({
   sizeDelta: finite.min(-600).max(600).optional(),
 });
 
+const voteMessageSchema = z.object({
+  type: z.literal("vote"),
+  clientId,
+  pollId: clientId,
+  option: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_POLL_OPTIONS - 1),
+});
+
+export const drawRequestMessageSchema = z.object({
+  type: z.literal("draw-request"),
+  sceneId: z.string(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  points: z.array(pointSchema).min(2).max(2_000),
+});
+
 export const upMessageSchema = z.discriminatedUnion("type", [
   helloMessageSchema,
   presenceMessageSchema,
   pointerMessageSchema,
   moveRequestMessageSchema,
   tokenPatchMessageSchema,
+  voteMessageSchema,
+  drawRequestMessageSchema,
 ]);
 
 export const stampedSchema = z.object({ from: z.string(), message: z.unknown() });

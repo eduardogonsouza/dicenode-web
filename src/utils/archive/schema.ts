@@ -87,6 +87,7 @@ export const assetSchema = z.object({
   contentType: z.string(),
   sizeBytes: z.number(),
   url: z.string().optional(),
+  thumbnailUrl: z.string().optional(),
 });
 
 export const signedAssetsSchema = z.object({

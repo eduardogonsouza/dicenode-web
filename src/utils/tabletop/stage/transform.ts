@@ -39,6 +39,20 @@ export function entityBox(entity: Entity): Box {
   return { x: entity.x, y: entity.y, width, height, rotation: entity.rotation };
 }
 
+export function boundsOf(boxes: Box[]): Box {
+  const left = Math.min(...boxes.map((box) => box.x - box.width / 2));
+  const right = Math.max(...boxes.map((box) => box.x + box.width / 2));
+  const top = Math.min(...boxes.map((box) => box.y - box.height / 2));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height / 2));
+  return {
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width: right - left,
+    height: bottom - top,
+    rotation: 0,
+  };
+}
+
 export function keepsRatio(entity: Entity) {
   return isToken(entity) || entity.lockAspectRatio;
 }

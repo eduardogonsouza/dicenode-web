@@ -1,13 +1,13 @@
 import { useState } from "react";
+import { IconSearchOff, IconUserPlus, IconUsers } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
-import { CreateAgentButton } from "@/components/characters/CreateAgentButton";
-import { ImportCrisDialog } from "@/components/characters/ImportCrisDialog";
-import { BrowseFilters } from "@/components/browse/BrowseFilters";
-import { BrowseTools } from "@/components/browse/BrowseTools";
-import { FilterPopover } from "@/components/browse/FilterPopover";
-import { ResultLine } from "@/components/browse/ResultLine";
-import { ViewSwitch } from "@/components/browse/ViewSwitch";
+import { CreateAgentButton } from "./components/CreateAgentButton";
+import { ImportCrisDialog } from "./components/ImportCrisDialog";
+import { BrowseFilters } from "@/components/BrowseFilters";
+import { BrowseTools } from "@/components/BrowseTools";
+import { FilterPopover } from "@/components/FilterPopover";
+import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -27,7 +27,6 @@ import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "./components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 import browse from "@/styles/browse.module.scss";
-import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/characters.module.scss";
 
 interface AgentListProps {
@@ -55,22 +54,25 @@ function AgentList({
     return scope.role === "player" ? (
       <CampaignAgentEmpty campaign={scope} />
     ) : (
-      <Notice>Nenhum agente nesta campanha ainda.</Notice>
+      <EmptyState icon={IconUsers} title="Nenhum agente nesta campanha ainda">
+        Quando os jogadores criarem os agentes deles para esta campanha, as fichas aparecem aqui.
+      </EmptyState>
     );
   }
   if (total === 0) {
     return (
       <EmptyState
+        icon={IconUserPlus}
         title="Nenhum agente ainda"
         actions={
-          <div className={sheet.sheetInlineActions}>
+          <>
             <Link to="/fichas/nova" className={buttonClass("ink")}>
               Criar o primeiro agente
             </Link>
             <Button tone="outline" onClick={onImport}>
               Importar do C.R.I.S.
             </Button>
-          </div>
+          </>
         }
       >
         O assistente monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
@@ -79,7 +81,9 @@ function AgentList({
     );
   }
   if (records.length === 0) {
-    return <Notice>Nenhum agente com essa busca ou esses filtros.</Notice>;
+    return (
+      <EmptyState icon={IconSearchOff} title="Nenhum agente com essa busca ou esses filtros" />
+    );
   }
   return (
     <AgentCards
@@ -123,43 +127,45 @@ export function CharactersPage() {
 
   return (
     <>
-      <PageHeader
-        title="Agentes"
-        actions={
-          !emptyOffersCreate && (
+      <PageHeader title="Agentes">
+        <div className={browse.browseHeader}>
+          {!emptyOffersCreate && (
             <CreateAgentButton
               campaignId={scope?.id ?? null}
               label={scope ? "Criar agente para a campanha" : "Criar agente"}
               onImport={() => setImporting(true)}
             />
-          )
-        }
-      >
-        {agents.length > 0 && (
-          <BrowseTools>
-            <div className={browse.browseSearch}>
-              <SearchField
-                tone="desk"
-                label="Procurar nos agentes"
-                placeholder="Agente ou jogador…"
-                value={query}
-                onChange={setQuery}
-              />
-              <FilterPopover active={filters.active} results={shown.length}>
-                <BrowseFilters
-                  groups={filters.groups}
-                  selection={filters.selection}
-                  order={filters.order}
-                  orders={AGENT_ORDERS}
-                  onOrder={filters.setOrder}
-                  onToggle={filters.toggle}
-                  onClear={filters.clear}
+          )}
+          {agents.length > 0 && (
+            <BrowseTools>
+              <div className={browse.browseSearch}>
+                <SearchField
+                  tone="desk"
+                  label="Procurar nos agentes"
+                  placeholder="Agente ou jogador…"
+                  value={query}
+                  onChange={setQuery}
                 />
-              </FilterPopover>
-            </div>
-            <ViewSwitch value={view} onChange={setView} />
-          </BrowseTools>
-        )}
+                <FilterPopover
+                  active={filters.active}
+                  results={shown.length}
+                  value={view}
+                  onChange={setView}
+                >
+                  <BrowseFilters
+                    groups={filters.groups}
+                    selection={filters.selection}
+                    order={filters.order}
+                    orders={AGENT_ORDERS}
+                    onOrder={filters.setOrder}
+                    onToggle={filters.toggle}
+                    onClear={filters.clear}
+                  />
+                </FilterPopover>
+              </div>
+            </BrowseTools>
+          )}
+        </div>
       </PageHeader>
       <div className={styles.charactersListPage}>
         {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}

@@ -1,11 +1,14 @@
-import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { buildOrdemCatalog, EMPTY_CATALOG } from "@/utils/ordem/catalog";
 import {
   getCharacter,
   listCampaignCharacters,
   listCatalog,
   listCharacters,
+  restoreCharacter,
 } from "@/api/characters";
+import { describeError } from "@/api/describeError";
 import { catalogListSchema } from "@/utils/characters/schema";
 import { readStored, writeStored } from "@/utils/storage";
 
@@ -19,6 +22,18 @@ export const characterKeys = {
   campaign: (campaignId: string | null) => ["characters", "campaign", campaignId],
   catalog: (campaignId: string | null = null) => ["catalog", campaignId ?? "base"],
 } as const;
+
+export function refreshCharacters(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: characterKeys.list });
+  void client.invalidateQueries({ queryKey: characterKeys.trash });
+}
+
+export function restoreFromTrash(client: QueryClient, id: string) {
+  void restoreCharacter(id).then(
+    () => refreshCharacters(client),
+    (error: unknown) => toast.error(describeError(error)),
+  );
+}
 
 export function useCharacters(enabled = true) {
   return useQuery({ queryKey: characterKeys.list, queryFn: () => listCharacters(), enabled });

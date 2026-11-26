@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { playerScene } from "@/utils/tabletop/model/document";
-import { findEntity } from "@/utils/tabletop/stage/gestures";
+import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
 import { readStored, writeStored } from "@/utils/storage";
 import type { SheetLinks, Viewport } from "@/types/editor";
 import type {
+  DrawRequestMessage,
   LiveCamera,
   LivePlayer,
+  LivePoll,
   LivePointer,
+  LiveRuler,
   LiveSettings,
   LiveStatus,
   LiveTarget,
@@ -19,10 +22,13 @@ import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
 import { z } from "zod";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
+  liveClocks,
+  liveResources,
   liveMoveTarget,
   liveInitiative,
   liveObjectImages,
   liveScene,
+  liveSoundtrack,
   packImages,
   presentPlayers,
   PRESENCE_TIMEOUT_MS,
@@ -30,8 +36,18 @@ import {
 } from "@/utils/live/projection";
 import { upMessageSchema } from "@/utils/live/protocol";
 
-const settingsSchema = z.object({ followMaster: z.boolean(), ownTokensMovable: z.boolean() });
-const DEFAULT_SETTINGS: LiveSettings = { followMaster: true, ownTokensMovable: true };
+const settingsSchema = z.object({
+  followMaster: z.boolean(),
+  ownTokensMovable: z.boolean(),
+  playersDraw: z.boolean().catch(false),
+  playerSound: z.boolean().catch(true),
+});
+const DEFAULT_SETTINGS: LiveSettings = {
+  followMaster: true,
+  ownTokensMovable: true,
+  playersDraw: false,
+  playerSound: true,
+};
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
 
@@ -55,6 +71,7 @@ interface BroadcasterOptions {
   onMissingAssets?: () => void;
   onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
+  onDrawRequest?: (request: DrawRequestMessage, from: string | null, allowed: boolean) => void;
 }
 
 function settingsKey(scope: string) {
@@ -87,12 +104,16 @@ export function useLiveBroadcaster({
   onMissingAssets,
   onMoveRequest,
   onTokenPatch,
+  onDrawRequest,
 }: BroadcasterOptions) {
   const [settings, updateSettings] = useLiveSettings(target.scope);
   const [status, setStatus] = useState<LiveStatus>("local");
   const [players, setPlayers] = useState<LivePlayer[]>([]);
   const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
   const [greetings, setGreetings] = useState(0);
+  const [pause, setPause] = useState<string | null>(null);
+  const [poll, setPoll] = useState<LivePoll | null>(null);
+  const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
   const channelRef = useRef<LiveChannel | null>(null);
   const revision = useRef(0);
   const documentRef = useRef(document);
@@ -167,6 +188,16 @@ export function useLiveBroadcaster({
     }
     if (message.type === "token-patch") {
       onTokenPatch?.(message, from, settings.ownTokensMovable);
+      return;
+    }
+    if (message.type === "draw-request") {
+      onDrawRequest?.(message, from, settings.playersDraw);
+      return;
+    }
+    if (message.type === "vote") {
+      if (poll && message.pollId === poll.id && message.option < poll.options.length) {
+        setVotes((current) => new Map(current).set(from ?? message.clientId, message.option));
+      }
       return;
     }
     setPlayers((current) => {
@@ -286,6 +317,13 @@ export function useLiveBroadcaster({
       initiative: liveInitiative(document, scene),
       camera,
       ownTokensMovable: settings.ownTokensMovable,
+      pause,
+      clocks: liveClocks(document),
+      resources: liveResources(document),
+      poll,
+      playersDraw: settings.playersDraw,
+      soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
+      display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
     };
     channelRef.current.send(message, { ...message, images: {}, assets });
     if (missing && target.tabletopId !== null) {
@@ -298,16 +336,37 @@ export function useLiveBroadcaster({
   }, [
     scene,
     document.initiative,
+    document.clocks,
+    document.resources,
     document.objectLibrary,
+    document.audioLibrary,
+    document.options,
     document.title,
     settings.ownTokensMovable,
     settings.followMaster,
+    settings.playersDraw,
+    settings.playerSound,
     assetVersion,
     greetings,
     status,
     links.sheets,
     links.catalog,
   ]);
+
+  const sendPause = useEffectEvent(() => channelRef.current?.send({ type: "pause", pause }));
+  useEffect(() => {
+    sendPause();
+  }, [pause]);
+
+  const sendPoll = useEffectEvent(() => channelRef.current?.send({ type: "poll", poll }));
+  useEffect(() => {
+    sendPoll();
+  }, [poll]);
+
+  const openPoll = useCallback((next: LivePoll | null) => {
+    setPoll(next);
+    setVotes(new Map());
+  }, []);
 
   const cameraKey = camera ? `${camera.x} ${camera.y} ${camera.width} ${camera.height}` : "";
   const sendCamera = useEffectEvent(() => channelRef.current?.send({ type: "camera", camera }));
@@ -371,5 +430,58 @@ export function useLiveBroadcaster({
 
   const announceForge = useCallback(() => channelRef.current?.send({ type: "forge" }), []);
 
-  return { status, players, pointers, settings, updateSettings, preview, announceForge };
+  const ping = useCallback(
+    (point: Point) =>
+      channelRef.current?.send({
+        type: "ping",
+        sceneId: playerScene(documentRef.current).id,
+        x: point.x,
+        y: point.y,
+      }),
+    [],
+  );
+
+  const sketch = useCallback(
+    ({ points, color, size }: Sketch) =>
+      channelRef.current?.send({
+        type: "sketch",
+        sceneId: playerScene(documentRef.current).id,
+        points,
+        color,
+        size,
+      }),
+    [],
+  );
+
+  const pendingRuler = useRef<LiveRuler | null>(null);
+  const rulerFrame = useRef<number | null>(null);
+  const ruler = useCallback((shown: LiveRuler | null) => {
+    pendingRuler.current = shown;
+    rulerFrame.current ??= requestAnimationFrame(() => {
+      rulerFrame.current = null;
+      channelRef.current?.send({
+        type: "ruler",
+        sceneId: playerScene(documentRef.current).id,
+        ruler: pendingRuler.current,
+      });
+    });
+  }, []);
+
+  return {
+    status,
+    players,
+    pointers,
+    settings,
+    updateSettings,
+    preview,
+    announceForge,
+    ping,
+    sketch,
+    ruler,
+    pause,
+    setPause,
+    poll,
+    votes,
+    openPoll,
+  };
 }

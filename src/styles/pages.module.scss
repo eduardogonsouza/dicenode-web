@@ -1,18 +1,5 @@
 @use "./type" as *;
 
-.routeFallbackFallback {
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  padding: 24px;
-
-  p {
-    margin: 0;
-    font: 400 14px/1.5 var(--font-type);
-    color: var(--color-manila-text);
-  }
-}
-
 .appShellShell {
   display: flex;
   min-height: 100dvh;
@@ -193,6 +180,14 @@
   > * {
     justify-content: center;
   }
+}
+
+.appShellStage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .appShellMain {
@@ -437,15 +432,13 @@
   }
 }
 
-.appShellCampaignBar {
+.appShellNavBar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
   margin-bottom: 24px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--color-desk-line);
 }
 
 .crumbs {
@@ -495,6 +488,68 @@
     font-weight: 800;
     color: var(--color-paper);
   }
+}
+
+.appShellHeading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.appShellBack {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--color-manila);
+  border: 1px solid var(--color-desk-line);
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out);
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-manila);
+      background: color-mix(in srgb, var(--color-manila) 10%, transparent);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-manila);
+    outline-offset: 3px;
+  }
+}
+
+.appShellHeadingText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.appShellPageTitle {
+  margin: 0;
+  overflow: hidden;
+  font: 800 30px/1.1 var(--font-sans);
+  letter-spacing: -0.015em;
+  color: var(--color-paper);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appShellPageCampaign {
+  margin: 0;
+  overflow: hidden;
+  font: 500 14px/1.3 var(--font-sans);
+  color: var(--color-manila-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .appShellLeave {
@@ -751,6 +806,16 @@
 
 .campaignHomeCard {
   gap: 16px;
+}
+
+.campaignHomeWide {
+  grid-column: 1 / -1;
+}
+
+.campaignHomeRolls {
+  max-height: 420px;
+  overflow: auto;
+  border-top: 2px solid var(--color-ink);
 }
 
 .campaignHomeCardHead {
@@ -1078,6 +1143,17 @@
 
 .membersStart {
   justify-self: start;
+}
+
+.membersQr {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin: 0;
+
+  svg {
+    border: 1px solid var(--color-paper-edge);
+  }
 }
 
 .membersWays {
@@ -1586,16 +1662,19 @@
     display: none;
   }
 
-  .appShellCampaignBar {
+  .appShellNavBar {
     flex-wrap: nowrap;
     gap: 12px;
     margin-bottom: 16px;
-    padding-bottom: 10px;
   }
 
-  .appShellCampaignBar > nav {
+  .appShellHeading {
     flex: 1;
-    min-width: 0;
+    gap: 10px;
+  }
+
+  .appShellPageTitle {
+    font-size: 22px;
   }
 
   .appShellLeave {

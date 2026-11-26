@@ -453,10 +453,6 @@
   }
 }
 
-.profileTabSelect {
-  display: none;
-}
-
 .profilePage > nav {
   border-color: var(--color-ink-soft);
 
@@ -614,11 +610,6 @@ a.profileCampaign {
   gap: 3px;
   align-items: center;
   font: 400 13px/1 var(--font-type);
-  color: var(--color-ink-soft);
-}
-
-.profileRollsEmpty {
-  font: 400 15px/1.4 var(--font-sans);
   color: var(--color-ink-soft);
 }
 
@@ -785,17 +776,9 @@ a.profileCampaign {
     box-shadow: none;
   }
 
-  .profilePage > nav {
-    display: none;
-  }
-
-  .profileTabSelect {
-    display: block;
+  .profilePage > button[aria-haspopup] {
+    width: calc(100% - 32px);
     margin-inline: 16px;
-
-    select {
-      width: 100%;
-    }
   }
 
   .profileTabBody,

@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import styles from "@/styles/components.module.scss";
+
+export const ShellTitle = createContext<string | null>(null);
 
 interface PageHeaderProps {
   title: string;
@@ -9,10 +11,13 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, actions, children, hint }: PageHeaderProps) {
+  const shownInShell = useContext(ShellTitle) === title;
   return (
     <header className={styles.pageHeaderHeader}>
       <PageTitle title={title} />
-      <h1 className={styles.pageHeaderTitle}>{title}</h1>
+      <h1 className={shownInShell ? styles.pageHeaderTitleHidden : styles.pageHeaderTitle}>
+        {title}
+      </h1>
       {children}
       {actions && <div className={styles.pageHeaderActions}>{actions}</div>}
       {hint && <p className={styles.pageHeaderHint}>{hint}</p>}

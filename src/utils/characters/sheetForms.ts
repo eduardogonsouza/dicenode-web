@@ -26,7 +26,7 @@ import {
   readUpgrades,
   type CreateField,
   type CreateVariant,
-} from "@/components/characters/CreateForm";
+} from "@/components/CreateForm";
 import { ATTACK_SKILLS } from "./sheet";
 
 const SKILL_OPTIONS = [

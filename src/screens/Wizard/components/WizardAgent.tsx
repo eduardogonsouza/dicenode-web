@@ -3,12 +3,12 @@ import { buildCharacterData } from "@/utils/characters/draft";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import { initials } from "@/utils/format";
 import type { WizardDraft } from "@/types/character";
-import { AttributeStar } from "@/components/characters/AttributeStar";
-import { useAssetUrl, useImageUpload } from "@/components/characters/ImageField";
+import { AttributeStar } from "./AttributeStar";
+import { useAssetUrl, useImageUpload } from "@/components/ImageField";
 import type { StepProps } from "@/screens/Wizard";
 import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
-import { RichField } from "@/components/richDoc/RichField";
+import { RichField } from "@/components/RichField";
 
 interface AgentProps extends StepProps {
   onPortrait: (imageAssetId: string) => void;
