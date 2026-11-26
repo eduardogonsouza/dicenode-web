@@ -1,4 +1,5 @@
 import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -63,6 +64,12 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
       <p className={styles.membersLive} aria-live="polite">
         {copied ? "Link copiado." : ""}
       </p>
+      <figure className={styles.membersQr}>
+        <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
+        <figcaption className={sheet.sheetMuted}>
+          Quem estiver do seu lado pode apontar a câmera do celular aqui.
+        </figcaption>
+      </figure>
       {invite.emailed && invite.email && (
         <p className={sheet.sheetMuted}>
           Mandamos o convite para <b>{invite.email}</b>. Se não chegar, confira a caixa de spam ou
