@@ -25,6 +25,8 @@ import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
 import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
+import { useSheetScale } from "@/utils/characters/sheetScale";
+import { PrintSheet } from "./PrintSheet";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -63,6 +65,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     savePortrait.mutate(imageAssetId);
   };
   const narrow = useMediaQuery("(max-width: 760px)");
+  const scale = useSheetScale();
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
   const shows = (target: SheetSection) => !narrow || target === section;
@@ -77,8 +80,16 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       className={styles.charactersSheetPage}
       data-rolling={roll ? "" : undefined}
       data-sections={narrow || undefined}
+      style={{ zoom: scale }}
     >
       {children}
+      <PrintSheet
+        name={header.name}
+        campaign={campaignName}
+        data={data}
+        catalog={catalog}
+        max={max}
+      />
 
       <AgentHeader
         name={header.name}

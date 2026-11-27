@@ -178,7 +178,7 @@ export function AttributesCard({
   );
 }
 
-function diceText(data: CharacterData, attribute: AttributeKey) {
+export function diceText(data: CharacterData, attribute: AttributeKey) {
   const dice = data.attributes[attribute];
   return `${dice > 0 ? dice : 2}d20`;
 }
