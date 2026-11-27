@@ -1827,3 +1827,25 @@ export function forgePagePath(campaignId: string): string {
 export function forgeTemplatesPath(campaignId: string): string {
   return `${forgePagePath(campaignId)}/modelos`;
 }
+
+export function forgeEditorPath(
+  campaignId: string,
+  target: { templateId: string } | { documentId: string } | { image: true },
+): string {
+  const base = `${forgePagePath(campaignId)}/editor`;
+  if ("documentId" in target) return `${base}/${target.documentId}`;
+  if ("templateId" in target) return `${base}?modelo=${encodeURIComponent(target.templateId)}`;
+  return `${base}?imagem=1`;
+}
+
+export function findTemplate(id: string | null): ForgeTemplate | null {
+  return FORGE_TEMPLATES.find((template) => template.id === id) ?? null;
+}
+
+export function describeTemplate(template: ForgeTemplate): string {
+  const texts = template.layers.filter((layer) => "text" in layer).length;
+  const photos = template.layers.filter((layer) => "image" in layer && !layer.lock).length;
+  const parts = [`${texts} ${texts === 1 ? "texto" : "textos"}`];
+  if (photos) parts.push(`${photos} ${photos === 1 ? "foto" : "fotos"}`);
+  return parts.join(" · ");
+}

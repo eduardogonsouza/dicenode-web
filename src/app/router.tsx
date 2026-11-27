@@ -113,6 +113,20 @@ export const router = createBrowserRouter([
             },
           },
           {
+            path: "/campanhas/:campaignId/forja/editor/:documentId?",
+            HydrateFallback: () => <RouteFallback label="Abrindo o editor…" />,
+            lazy: async () => {
+              const page = await import("@/screens/ForgeEditor");
+              return {
+                Component: () => (
+                  <RequireAuth>
+                    <page.ForgeEditorPage />
+                  </RequireAuth>
+                ),
+              };
+            },
+          },
+          {
             element: (
               <RequireAuth>
                 <AppShell />

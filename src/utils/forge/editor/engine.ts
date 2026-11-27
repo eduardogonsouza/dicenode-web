@@ -81,6 +81,8 @@ export interface EditorEngine {
   replaceSelectedImage(file: File): Promise<void>;
   addImage(file: File): Promise<void>;
   currentDesign(): ForgeDesign;
+  finishEditing(): void;
+  editCount(): number;
   renderImage(): Promise<Blob>;
   exportAs(format: "png" | "jpg" | "pdf", name: string): Promise<string>;
   nudge(dx: number, dy: number): void;
@@ -96,7 +98,7 @@ export interface EditorEngine {
 export interface EngineOptions {
   campaignId: string;
   accent: string;
-  fitPadding?: () => number;
+  fitInsets?: () => { top: number; right: number; bottom: number; left: number };
 }
 
 const ZOOM_MIN = 0.05;
@@ -411,21 +413,19 @@ export function createEditorEngine(
   }
 
   function fit() {
-    const pad = options.fitPadding?.() ?? 40;
+    const inset = options.fitInsets?.() ?? { top: 40, right: 40, bottom: 40, left: 40 };
     const width = canvas.getWidth();
     const height = canvas.getHeight();
-    const zoom = clamp(
-      Math.min((width - pad * 2) / doc.w, (height - pad * 2) / doc.h),
-      ZOOM_MIN,
-      FIT_MAX,
-    );
+    const areaW = Math.max(40, width - inset.left - inset.right);
+    const areaH = Math.max(40, height - inset.top - inset.bottom);
+    const zoom = clamp(Math.min(areaW / doc.w, areaH / doc.h), ZOOM_MIN, FIT_MAX);
     canvas.setViewportTransform([
       zoom,
       0,
       0,
       zoom,
-      (width - doc.w * zoom) / 2,
-      (height - doc.h * zoom) / 2,
+      inset.left + (areaW - doc.w * zoom) / 2,
+      inset.top + (areaH - doc.h * zoom) / 2,
     ]);
     emitLive();
     emit();
@@ -1148,6 +1148,8 @@ export function createEditorEngine(
     replaceSelectedImage,
     addImage,
     currentDesign,
+    finishEditing: exitTextEditing,
+    editCount: () => dirtyTick,
     async renderImage() {
       prepareRender();
       return renderDocumentImage(canvas, doc);
