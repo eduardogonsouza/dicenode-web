@@ -10,6 +10,7 @@ export const campaignSchema = z.object({
   tabletopId: z.string().nullable(),
   tabletopUpdatedAt: z.string().nullable(),
   role: memberRoleSchema,
+  coverUrl: z.string().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

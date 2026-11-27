@@ -10,8 +10,8 @@ interface NavBarProps {
   onClose: () => void;
 }
 
-export function navBarTitle(campaign: Campaign, page: string | null) {
-  return page ?? campaign.name;
+export function navBarTitle(page: string | null) {
+  return page ?? "Campanhas";
 }
 
 export function NavBar({ campaign, page, onClose }: NavBarProps) {
@@ -23,7 +23,7 @@ export function NavBar({ campaign, page, onClose }: NavBarProps) {
           <IconArrowLeft aria-hidden="true" />
         </Link>
         <div className={styles.appShellHeadingText}>
-          <p className={styles.appShellPageTitle}>{navBarTitle(campaign, page)}</p>
+          <p className={styles.appShellPageTitle}>{navBarTitle(page)}</p>
           {page && <p className={styles.appShellPageCampaign}>{campaign.name}</p>}
         </div>
       </div>

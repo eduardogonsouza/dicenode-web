@@ -8,7 +8,7 @@ import { useLoadingGate } from "@/hooks/useLoadingGate";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import styles from "@/styles/pages.module.scss";
 import { campaignNotes, currentNote, generalNotes, type NavNote } from "@/utils/shell/campaignNav";
-import { StorageMeter } from "./components/StorageMeter";
+import { StorageMeter } from "@/components/StorageMeter";
 import { AccountMenu } from "./components/AccountMenu";
 import { NavBar, navBarTitle } from "./components/NavBar";
 import { ShellTitle } from "@/components/PageHeader";
@@ -20,6 +20,8 @@ import { useMediaQuery } from "@/hooks/browser";
 import { HOMEBREW_ROOT } from "@/utils/catalog/source";
 import { CAMPAIGN_PARAM } from "@/utils/campaigns/scope";
 import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "@/utils/shell/openCampaign";
+import { recentNotes } from "@/utils/shell/recentPlaces";
+import { useSession } from "@/utils/session/store";
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 
@@ -134,6 +136,7 @@ export function AppShell() {
   const general = generalNotes(campaign).filter(
     ({ audience }) => !audience || audiences.has(audience),
   );
+  const recent = recentNotes(useSession()?.profile.id, pathname);
   const current = currentNote([...parts, ...general], pathname);
   const page =
     current && current !== "mesa"
@@ -169,6 +172,10 @@ export function AppShell() {
             {general.map((note) => (
               <NoteLink key={note.key} note={note} current={current === note.key} />
             ))}
+            {recent.length > 0 && <hr className={styles.appShellCut} />}
+            {recent.map((note) => (
+              <NoteLink key={note.key} note={note} current={false} />
+            ))}
           </nav>
           {share.size < 1 && <ScrollTrack {...share} />}
         </div>
@@ -192,7 +199,7 @@ export function AppShell() {
           data-bleed={bleed || undefined}
         >
           {campaign && <NavBar campaign={campaign} page={page} onClose={close} />}
-          <ShellTitle value={campaign ? navBarTitle(campaign, page) : null}>
+          <ShellTitle value={campaign ? navBarTitle(page) : null}>
             <Outlet />
           </ShellTitle>
         </main>

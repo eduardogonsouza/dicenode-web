@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
+import { StorageMeter } from "@/components/StorageMeter";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
 import { useIdentities } from "@/hooks/settings/queries";
 import { describeOAuthError } from "@/utils/auth/errors";
@@ -243,6 +244,7 @@ export function AccountSection() {
           <PasswordForm hasPassword={hasPassword} />
         </SettingRow>
       </ul>
+      <StorageMeter variant="panel" />
       <h3 className={styles.settingsGroup}>Entrar com</h3>
       <ul className={styles.settingsRows}>
         {PROVIDERS.map(({ provider, label }) => (

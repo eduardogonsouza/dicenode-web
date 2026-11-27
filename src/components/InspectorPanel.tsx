@@ -7,7 +7,7 @@ import {
   IconLockOpen,
   IconTrash,
 } from "@tabler/icons-react";
-import { OptionsMenu } from "@/screens/Campaign/components/OptionsMenu";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { PaperCard } from "@/components/PaperCard";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
 import {

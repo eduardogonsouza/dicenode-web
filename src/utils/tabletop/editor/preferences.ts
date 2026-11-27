@@ -7,7 +7,7 @@ export interface Arrangement<T extends string> {
   hidden: T[];
 }
 
-function localPreference<T>(key: string, schema: z.ZodType<T>, fallback: T) {
+export function localPreference<T>(key: string, schema: z.ZodType<T>, fallback: T) {
   const listeners = new Set<() => void>();
   let value = readStored(key, schema) ?? fallback;
 

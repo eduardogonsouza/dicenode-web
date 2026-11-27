@@ -172,7 +172,7 @@ export function TopBar({
 }: TopBarProps) {
   return (
     <header className={styles.shellTop}>
-      <PageTitle title={title} />
+      <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
       <Link to="/" className={styles.shellBrand} aria-label="DiceNode, página inicial">
         <LogoMark className={styles.shellBrandMark} />
       </Link>

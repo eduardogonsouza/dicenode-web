@@ -1,132 +1,130 @@
-import { IconPlus } from "@tabler/icons-react";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { IconFolderPlus, IconPlus, IconSearchOff } from "@tabler/icons-react";
+import { useState } from "react";
+import { BrowseCards } from "@/components/BrowseCard";
+import { BrowseFilters } from "@/components/BrowseFilters";
+import { BrowseTools } from "@/components/BrowseTools";
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
+import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
+import { ResultLine } from "@/components/ResultLine";
+import { SearchField } from "@/components/SearchField";
 import { describeError } from "@/api/describeError";
-import { formatRelative } from "@/utils/format";
-import sheet from "@/styles/components.module.scss";
-import type { Campaign } from "@/types/campaigns";
-import { CampaignForm } from "@/components/CampaignForm";
 import { useCampaigns } from "@/hooks/campaigns/queries";
+import { useBrowseFilters } from "@/hooks/useBrowseFilters";
+import { useBrowseView } from "@/hooks/useBrowseView";
+import { searchBy } from "@/utils/search";
+import { CAMPAIGN_ORDERS, campaignFacets, sortCampaigns } from "@/utils/campaigns/campaignBrowse";
+import { CampaignCard } from "./components/CampaignCard";
+import { NewCampaignCard } from "./components/NewCampaignCard";
+import browse from "@/styles/browse.module.scss";
 import styles from "@/styles/pages.module.scss";
 
-function summary(campaign: Campaign) {
-  const table = campaign.tabletopId
-    ? campaign.tabletopUpdatedAt
-      ? `mesa salva ${formatRelative(campaign.tabletopUpdatedAt)}`
-      : "mesa vazia"
-    : "sem mesa";
-  return `${table} · mexida ${formatRelative(campaign.updatedAt)}`;
-}
-
-function caseNumber(index: number) {
-  return String(index + 1).padStart(2, "0");
-}
-
-function DrawerTab({ campaign, index }: { campaign: Campaign; index: number }) {
-  return (
-    <Link to={`/campanhas/${campaign.id}`} className={styles.campaignsTab}>
-      <span className={styles.campaignsEar}>
-        <span className={styles.campaignsCaseNumber}>{caseNumber(index)}</span>
-        <span className={styles.campaignsTabName}>{campaign.name}</span>
-        <span className={styles.campaignsTabMeta}>{summary(campaign)}</span>
-      </span>
-      <span className={styles.campaignsLip} aria-hidden="true" />
-    </Link>
-  );
-}
-
-function NewCampaignFolder({ onDone }: { onDone: () => void }) {
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    const form = formRef.current;
-    form?.scrollIntoView({ block: "center", behavior: "smooth" });
-    form?.querySelector("input")?.focus({ preventScroll: true });
-  }, []);
-
-  return (
-    <>
-      <div className={styles.campaignsTab} data-active>
-        <span className={styles.campaignsEar}>
-          <span className={styles.campaignsTabName}>Nova campanha</span>
-        </span>
-        <span className={styles.campaignsLip} aria-hidden="true" />
-      </div>
-      <div className={styles.campaignsFolder}>
-        <div className={sheet.sheetPaper}>
-          <CampaignForm formRef={formRef} onDone={onDone} />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function NewFolderTab({ onCreate }: { onCreate: () => void }) {
-  return (
-    <button type="button" className={styles.campaignsNewTab} onClick={onCreate}>
-      <IconPlus aria-hidden="true" stroke={1.8} />
-      Criar campanha
-    </button>
-  );
-}
+const PLACEHOLDERS = [0, 1, 2];
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();
   const [creating, setCreating] = useState(false);
-  const list = campaigns.data;
+  const [query, setQuery] = useState("");
+  const [view, setView] = useBrowseView("campaigns", "grid");
+  const all = campaigns.data ?? [];
+  const filters = useBrowseFilters({
+    all,
+    found: searchBy(all, query, ["name", (campaign) => campaign.description ?? ""]),
+    facets: campaignFacets,
+    orders: CAMPAIGN_ORDERS,
+    defaultOrder: "mexida",
+  });
+  const shown = sortCampaigns(filters.visible, filters.order);
+  const empty = campaigns.isSuccess && all.length === 0;
 
   return (
     <>
-      <PageHeader
-        title="Campanhas"
-        actions={
-          list?.length !== 0 && (
+      <PageHeader title="Campanhas">
+        <div className={browse.browseHeader}>
+          {!empty && (
             <Button tone="ink" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
               Criar campanha
             </Button>
-          )
-        }
-      />
+          )}
+          {all.length > 0 && (
+            <BrowseTools>
+              <div className={browse.browseSearch}>
+                <SearchField
+                  tone="desk"
+                  label="Procurar nas campanhas"
+                  placeholder="Nome ou descrição…"
+                  value={query}
+                  onChange={setQuery}
+                />
+                <FilterPopover
+                  active={filters.active}
+                  results={shown.length}
+                  value={view}
+                  onChange={setView}
+                >
+                  <BrowseFilters
+                    groups={filters.groups}
+                    selection={filters.selection}
+                    order={filters.order}
+                    orders={CAMPAIGN_ORDERS}
+                    onOrder={filters.setOrder}
+                    onToggle={filters.toggle}
+                    onClear={filters.clear}
+                  />
+                </FilterPopover>
+              </div>
+            </BrowseTools>
+          )}
+        </div>
+      </PageHeader>
       <div className={styles.campaignsPage}>
-        {list?.length === 0 && !creating && (
-          <Notice>
-            A gaveta está vazia. Crie uma campanha para guardar a mesa dela e chamar os jogadores
-            por convite.
-          </Notice>
-        )}
         {campaigns.isError && (
           <Notice tone="alert" onRetry={() => void campaigns.refetch()}>
             {describeError(campaigns.error)}
           </Notice>
         )}
-        <div className={styles.campaignsWell}>
-          <ol
-            className={styles.campaignsDrawer}
-            aria-label="Gaveta de campanhas"
-            aria-busy={campaigns.isPending || undefined}
+        {all.length > 0 && (
+          <ResultLine
+            count={shown.length}
+            noun={["campanha", "campanhas"]}
+            chosen={filters.chosen}
+            onRemove={filters.toggle}
+          />
+        )}
+        {empty && !creating && (
+          <EmptyState
+            icon={IconFolderPlus}
+            title="Nenhuma campanha ainda"
+            actions={
+              <Button tone="outline" onClick={() => setCreating(true)}>
+                <IconPlus aria-hidden="true" />
+                Criar campanha
+              </Button>
+            }
           >
-            {campaigns.isPending &&
-              [0, 1, 2].map((slot) => <li key={slot} className={styles.campaignsPlaceholder} />)}
-            {list?.map((campaign, index) => (
-              <li key={campaign.id} className={styles.campaignsDrawerItem}>
-                <DrawerTab campaign={campaign} index={index} />
-              </li>
+            Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Os jogadores entram
+            por convite.
+          </EmptyState>
+        )}
+        {campaigns.isSuccess && all.length > 0 && shown.length === 0 && !creating && (
+          <EmptyState
+            icon={IconSearchOff}
+            title="Nenhuma campanha com essa busca ou esses filtros"
+          />
+        )}
+        <BrowseCards view={view} wide>
+          {creating && <NewCampaignCard onDone={() => setCreating(false)} />}
+          {campaigns.isPending &&
+            PLACEHOLDERS.map((slot) => (
+              <li key={slot} className={styles.campaignsPlaceholder} aria-hidden="true" />
             ))}
-            {list && (
-              <li className={styles.campaignsDrawerItem} data-open={creating || undefined}>
-                {creating ? (
-                  <NewCampaignFolder onDone={() => setCreating(false)} />
-                ) : (
-                  <NewFolderTab onCreate={() => setCreating(true)} />
-                )}
-              </li>
-            )}
-          </ol>
-        </div>
+          {shown.map((campaign) => (
+            <CampaignCard key={campaign.id} campaign={campaign} view={view} />
+          ))}
+        </BrowseCards>
       </div>
     </>
   );

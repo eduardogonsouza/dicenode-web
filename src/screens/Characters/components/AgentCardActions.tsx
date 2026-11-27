@@ -15,6 +15,7 @@ import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
 import styles from "@/styles/characters.module.scss";
+import browse from "@/styles/browse.module.scss";
 
 function DeliveryDialog({
   record,
@@ -143,12 +144,12 @@ export function AgentCardActions({
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={styles.agentCardSurface}
+        className={browse.browseSurface}
         tabIndex={-1}
         aria-hidden="true"
       />
       <span
-        className={styles.agentCardActions}
+        className={browse.browseActions}
         data-view={view}
         role="group"
         aria-label={`Ações de ${record.name}`}

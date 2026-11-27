@@ -177,6 +177,29 @@ export function ArchivePage({ view }: ArchivePageProps) {
     />
   );
 
+  const createButton = (
+    <Button
+      tone="ink"
+      disabled={createCreature.isPending}
+      onClick={() =>
+        createCreature.mutate(
+          { name: "Nova criatura", token: null },
+          { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+        )
+      }
+    >
+      <IconPlus aria-hidden="true" />
+      Criar criatura
+    </Button>
+  );
+
+  const importButton = (tone?: "outline") => (
+    <Button tone={tone} disabled={importing} onClick={() => fileRef.current?.click()}>
+      <IconUpload aria-hidden="true" />
+      {importing ? "Enviando…" : view === "creatures" ? "Importar retratos" : "Importar objetos"}
+    </Button>
+  );
+
   const wall = (
     <>
       {loading && <Notice tone="status">Abrindo o arquivo…</Notice>}
@@ -192,6 +215,15 @@ export function ArchivePage({ view }: ArchivePageProps) {
           title={
             entries.length > 0 ? "Nada com essa busca ou esses filtros" : "Nenhuma criatura ainda"
           }
+          actions={
+            !scope &&
+            entries.length === 0 && (
+              <>
+                {createButton}
+                {importButton("outline")}
+              </>
+            )
+          }
         >
           {entries.length === 0 &&
             "Crie uma criatura ou importe retratos. Cada retrato vira um token, e o token pode ganhar ficha de Ordem."}
@@ -201,6 +233,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <EmptyState
           icon={query ? IconSearchOff : IconBox}
           title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}
+          actions={!scope && !query && importButton("outline")}
         >
           {!query && "Importe imagens de móveis, portas e cenário para pôr nas mesas."}
         </EmptyState>
@@ -251,29 +284,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
             scopeActions
           ) : (
             <>
-              {view === "creatures" && (
-                <Button
-                  tone="ink"
-                  disabled={createCreature.isPending}
-                  onClick={() =>
-                    createCreature.mutate(
-                      { name: "Nova criatura", token: null },
-                      { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
-                    )
-                  }
-                >
-                  <IconPlus aria-hidden="true" />
-                  Criar criatura
-                </Button>
-              )}
-              <Button disabled={importing} onClick={() => fileRef.current?.click()}>
-                <IconUpload aria-hidden="true" />
-                {importing
-                  ? "Enviando…"
-                  : view === "creatures"
-                    ? "Importar retratos"
-                    : "Importar objetos"}
-              </Button>
+              {view === "creatures" && createButton}
+              {importButton()}
               <input
                 ref={fileRef}
                 type="file"

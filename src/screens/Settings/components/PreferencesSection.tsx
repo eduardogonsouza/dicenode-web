@@ -6,6 +6,7 @@ import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop
 import { setMotionMode, useMotionMode } from "@/utils/shell/motion";
 import { setFollowTurn, useFollowTurn } from "@/utils/tabletop/editor/preferences";
 import { PLAY_STYLES } from "@/utils/shell/playStyle";
+import { SHEET_SCALES, setSheetScale, useSheetScale } from "@/utils/characters/sheetScale";
 import { useSession } from "@/utils/session/store";
 import { SettingRow } from "./SettingRow";
 import sheet from "@/styles/components.module.scss";
@@ -40,6 +41,7 @@ export function PreferencesSection() {
   const motion = useMotionMode();
   const audio = useAudioPreferences();
   const followTurn = useFollowTurn();
+  const sheetScale = useSheetScale();
   return (
     <ul className={styles.settingsRows}>
       <SettingRow name="Jogar ou mestrar" value={<PlayStyleChoice />} />
@@ -52,6 +54,20 @@ export function PreferencesSection() {
             options={MOTION_OPTIONS}
             onChange={setMotionMode}
           />
+        }
+      />
+      <SettingRow
+        name="Letra da ficha"
+        value={
+          <div className={sheet.sheetDialogForm}>
+            <Choice
+              label="Tamanho da letra da ficha"
+              value={sheetScale}
+              options={SHEET_SCALES}
+              onChange={setSheetScale}
+            />
+            <p className={sheet.sheetMuted}>Vale para todas as fichas, só neste aparelho.</p>
+          </div>
         }
       />
       <SettingRow

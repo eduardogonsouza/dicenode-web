@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { PaperCard } from "@/components/PaperCard";
-import type { MenuOption } from "@/screens/Campaign/components/OptionsMenu";
+import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { describeError } from "@/api/describeError";
