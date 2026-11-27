@@ -5,7 +5,7 @@ import type { BrowseView } from "@/types/browse";
 
 const viewSchema = z.enum(["list", "grid"]);
 
-export function useBrowseView(screen: "agents" | "bestiary", fallback: BrowseView) {
+export function useBrowseView(screen: "agents" | "bestiary" | "campaigns", fallback: BrowseView) {
   const key = `dicenode-view:${screen}`;
   const [view, setView] = useState<BrowseView>(() => readStored(key, viewSchema) ?? fallback);
   const choose = (next: BrowseView) => {

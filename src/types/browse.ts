@@ -6,6 +6,8 @@ export type AgentOrder = "editado" | "nome" | "nex";
 
 export type CreatureOrder = "vd" | "nome";
 
+export type CampaignOrder = "mexida" | "nome" | "criada";
+
 export interface BrowseOrderOption<O extends string> {
   value: O;
   label: string;

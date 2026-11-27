@@ -31,6 +31,8 @@ interface BrowseCardProps {
   tint?: string | null;
   badge?: string;
   current?: boolean;
+  wide?: boolean;
+  description?: string | null;
 }
 
 function Photo({ name, imageUrl }: { name: string; imageUrl: string | undefined }) {
@@ -75,7 +77,16 @@ function Stat({ stat }: { stat: BrowseStat }) {
   );
 }
 
-function ListBody({ name, openLabel, facts, stats = [], note, badge, actions }: BrowseCardProps) {
+function ListBody({
+  name,
+  openLabel,
+  facts,
+  stats = [],
+  note,
+  badge,
+  actions,
+  description,
+}: BrowseCardProps) {
   return (
     <span className={styles.browseBody}>
       <span className={styles.browseTop}>
@@ -88,6 +99,7 @@ function ListBody({ name, openLabel, facts, stats = [], note, badge, actions }: 
             </span>
           ))}
       </span>
+      {description && <span className={styles.browseDescription}>{description}</span>}
       <span className={styles.browseFacts}>
         {facts.map((fact) => (
           <Fact key={fact.label} fact={fact} className={styles.browseFact} />
@@ -123,10 +135,11 @@ function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
 }
 
 export function BrowseCard(props: BrowseCardProps) {
-  const { to, view, name, imageUrl, tint, current } = props;
+  const { to, view, name, imageUrl, tint, current, wide } = props;
   const shared = {
     className: styles.browseCard,
     "data-view": view,
+    "data-wide": wide ? "" : undefined,
     "data-tinted": tint ? "" : undefined,
     style: tint ? ({ "--tint": tint } as CSSProperties) : undefined,
   };
@@ -152,9 +165,15 @@ export function BrowseCard(props: BrowseCardProps) {
   );
 }
 
-export function BrowseCards({ view, children }: { view: BrowseView; children: ReactNode }) {
+interface BrowseCardsProps {
+  view: BrowseView;
+  wide?: boolean;
+  children: ReactNode;
+}
+
+export function BrowseCards({ view, wide, children }: BrowseCardsProps) {
   return (
-    <ul className={styles.browseCards} data-view={view}>
+    <ul className={styles.browseCards} data-view={view} data-wide={wide || undefined}>
       {children}
     </ul>
   );
