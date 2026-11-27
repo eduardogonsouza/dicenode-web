@@ -1,24 +1,46 @@
-import { categoryLabel } from "@/utils/forge/templates";
+import { Link } from "react-router";
+import { useTemplateThumbnail } from "@/hooks/forge/useTemplateThumbnail";
+import { categoryLabel, describeTemplate, forgeEditorPath } from "@/utils/forge/templates";
 import type { ForgeTemplate } from "@/types/forge";
 import styles from "@/styles/forge.module.scss";
 
-export function ForgeTemplateGrid({ templates }: { templates: readonly ForgeTemplate[] }) {
+function TemplateCard({ template, campaignId }: { template: ForgeTemplate; campaignId: string }) {
+  const thumbnail = useTemplateThumbnail(template);
   return (
-    <ul className={styles.forgeGrid} aria-label="Modelos">
-      {templates.map((template) => (
-        <li
-          key={template.id}
-          className={styles.forgeTile}
-          aria-label={`${template.name}, ${categoryLabel(template.category)}`}
+    <li className={styles.forgeMasonryItem}>
+      <Link
+        to={forgeEditorPath(campaignId, { templateId: template.id })}
+        className={styles.forgeTemplateCard}
+      >
+        <span
+          className={styles.forgeTemplateThumb}
+          style={{ aspectRatio: `${template.w} / ${template.h}` }}
+          data-loading={thumbnail ? undefined : ""}
         >
-          <span className={styles.forgeTemplate} aria-hidden="true">
-            <span className={styles.forgeLook} data-look={template.id} />
-            <span className={styles.forgeTileTag}>{categoryLabel(template.category)}</span>
-            <span className={styles.forgeTileName}>
-              <b>{template.name}</b>
-            </span>
-          </span>
-        </li>
+          {thumbnail && <img src={thumbnail} alt="" />}
+        </span>
+        <span className={styles.forgeTemplateText}>
+          <b>{template.name}</b>
+          <small>
+            {categoryLabel(template.category)} · {describeTemplate(template)}
+          </small>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+export function ForgeTemplateGrid({
+  templates,
+  campaignId,
+}: {
+  templates: readonly ForgeTemplate[];
+  campaignId: string;
+}) {
+  return (
+    <ul className={styles.forgeMasonry} aria-label="Modelos">
+      {templates.map((template) => (
+        <TemplateCard key={template.id} template={template} campaignId={campaignId} />
       ))}
     </ul>
   );
