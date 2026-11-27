@@ -157,3 +157,122 @@ export type SaveEvent =
   | { type: "loaded"; documentId: string; revision: number };
 
 export type CropInsets = readonly [number, number, number, number];
+
+export type ToolId =
+  "select" | "hand" | "crop" | "brush" | "eraser" | "text" | "rect" | "ellipse" | "line" | "picker";
+
+export interface Ink {
+  color: string;
+  stroke: string;
+  strokeWidth: number;
+  size: number;
+  opacity: number;
+  font: string;
+  fontSize: number;
+}
+
+export type InkKey = keyof Ink;
+
+export type LayerKind =
+  "text" | "rect" | "ellipse" | "circle" | "line" | "path" | "image" | "other";
+
+export interface LayerRow {
+  uid: string;
+  name: string;
+  kind: LayerKind;
+  visible: boolean;
+  locked: boolean;
+  selected: boolean;
+}
+
+export interface SelectionInfo {
+  kind: LayerKind | "multiple";
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  angle: number;
+  opacity: number;
+  blend: string;
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+  fontFamily: string | null;
+  fontSize: number;
+  lineHeight: number;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  align: "left" | "center" | "right" | null;
+  adj: ImageAdjust | null;
+  locked: boolean;
+}
+
+export type PropKey =
+  | "left"
+  | "top"
+  | "w"
+  | "h"
+  | "angle"
+  | "opacity"
+  | "blend"
+  | "fill"
+  | "noFill"
+  | "stroke"
+  | "strokeWidth"
+  | "fontFamily"
+  | "fontSize"
+  | "lineHeight"
+  | "bold"
+  | "italic"
+  | "underline"
+  | "align";
+
+export type EditorCommand =
+  | "undo"
+  | "redo"
+  | "duplicate"
+  | "remove"
+  | "selectAll"
+  | "deselect"
+  | "crop"
+  | "applyCrop"
+  | "cancelCrop"
+  | "rotate90"
+  | "flipH"
+  | "flipV"
+  | "center"
+  | "toFront"
+  | "forward"
+  | "backward"
+  | "toBack"
+  | "lock"
+  | "visibility"
+  | "newText"
+  | "resetAdjust"
+  | "zoomIn"
+  | "zoomOut"
+  | "fit"
+  | "actual";
+
+export interface EditorState {
+  ready: boolean;
+  tool: ToolId;
+  ink: Ink;
+  doc: { w: number; h: number };
+  zoom: number;
+  layers: LayerRow[];
+  selection: SelectionInfo | null;
+  history: { entries: string[]; index: number };
+  cropSize: string | null;
+  hint: string;
+  dirtyTick: number;
+  images: ForgeImage[];
+}
+
+export interface EditorLive {
+  viewport: readonly [number, number, number, number, number, number];
+  pointer: { x: number; y: number } | null;
+}
+
+export type EditorSource = { template: ForgeTemplate } | { design: ForgeDesign } | { image: File };

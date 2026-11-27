@@ -24,7 +24,7 @@ const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL) as TemplateCategory[];
 const INK = "#2a2118";
 const PEN = "#1c2a4a";
 const RED = "#9b2a20";
-const PHONE = "Libre Franklin";
+const PHONE = "Libre Franklin Variable";
 
 function bg(image: ForgeImage, w: number, h: number, name: string): ImageLayer {
   return { image, x: 0, y: 0, w, h, name, lock: true };
