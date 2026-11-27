@@ -149,7 +149,7 @@ export function ForgeManager({ path, onChanged, visible }: ForgeManagerProps) {
   const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
   const documents = forgeList.data?.documents ?? [];
   const error =
-    upload.error ?? (actions.rename.isError ? describeError(actions.rename.error) : null);
+    upload.error ?? (actions.update.isError ? describeError(actions.update.error) : null);
 
   if (forgeList.isPending) {
     return <p className={styles.forgeStatus}>Abrindo a forja…</p>;
@@ -192,7 +192,7 @@ export function ForgeManager({ path, onChanged, visible }: ForgeManagerProps) {
         document={renaming}
         onClose={() => setRenaming(null)}
         onRename={(document, newTitle) =>
-          actions.rename.mutate({ id: document.id, title: newTitle })
+          actions.update.mutate({ id: document.id, patch: { title: newTitle } })
         }
       />
       <ConfirmDialog

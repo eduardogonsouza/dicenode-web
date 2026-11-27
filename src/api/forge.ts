@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { apiFetch } from "@/api/client";
 import { forgeDocumentSchema, forgeListSchema } from "@/utils/forge/schema";
+import { parseDesign } from "@/utils/forge/design";
+import type { ForgeDesign } from "@/types/forge";
 
 type ForgeTarget = { campaignId: string } | { tabletopId: string };
 
@@ -23,11 +25,57 @@ export function uploadForgeDocument(path: string, file: File, title?: string) {
   return apiFetch(path, forgeDocumentSchema, { method: "POST", body });
 }
 
-export function renameForgeDocument(path: string, documentId: string, title: string) {
+export function updateForgeDocument(
+  path: string,
+  documentId: string,
+  patch: { title?: string; shared?: boolean },
+) {
   return apiFetch(`${path}/${documentId}`, forgeDocumentSchema, {
     method: "PATCH",
-    body: { title },
+    body: patch,
   });
+}
+
+const imageName = (image: Blob) =>
+  image.type === "image/webp" ? "documento.webp" : "documento.png";
+
+const designBlob = (design: ForgeDesign) =>
+  new Blob([JSON.stringify(design)], { type: "application/json" });
+
+export function createForgeDesign(
+  path: string,
+  input: { image: Blob; design: ForgeDesign; title: string },
+) {
+  const body = new FormData();
+  body.append("file", input.image, imageName(input.image));
+  body.append("design", designBlob(input.design), "camadas.json");
+  body.append("title", input.title.trim());
+  body.append("shared", "false");
+  return apiFetch(path, forgeDocumentSchema, { method: "POST", body });
+}
+
+export function replaceForgeDesign(
+  path: string,
+  documentId: string,
+  input: { image: Blob; design: ForgeDesign; revision: number },
+) {
+  const body = new FormData();
+  body.append("file", input.image, imageName(input.image));
+  body.append("design", designBlob(input.design), "camadas.json");
+  body.append("revision", String(input.revision));
+  return apiFetch(`${path}/${documentId}`, forgeDocumentSchema, { method: "PUT", body });
+}
+
+export async function fetchForgeDesign(url: string): Promise<ForgeDesign> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`download ${response.status}`);
+  }
+  const design = parseDesign(await response.json());
+  if (!design) {
+    throw new Error("forge-invalid-design");
+  }
+  return design;
 }
 
 export async function deleteForgeDocument(path: string, documentId: string) {
