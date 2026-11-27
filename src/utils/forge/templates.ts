@@ -12,6 +12,7 @@ const CATEGORY_LABEL: Record<TemplateCategory, string> = {
   placas: "Placas",
   impressos: "Impressos",
   tecnologia: "Tecnologia",
+  redes: "Redes sociais",
 };
 
 const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL) as TemplateCategory[];

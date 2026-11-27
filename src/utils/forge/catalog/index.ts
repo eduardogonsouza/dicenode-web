@@ -9,6 +9,7 @@ import { JORNAIS } from "./jornais";
 import { LIVROS } from "./livros";
 import { PAPEIS } from "./papeis";
 import { PLACAS } from "./placas";
+import { REDES_DIA_A_DIA, REDES_FOTOS, REDES_VIDEO } from "./redes";
 import { TECNOLOGIA_CELULAR, TECNOLOGIA_IMPRESSOS, TECNOLOGIA_TELAS } from "./tecnologia";
 
 export const FORGE_TEMPLATES: readonly ForgeTemplate[] = [
@@ -25,6 +26,9 @@ export const FORGE_TEMPLATES: readonly ForgeTemplate[] = [
   ...TECNOLOGIA_TELAS,
   ...TECNOLOGIA_CELULAR,
   ...TECNOLOGIA_IMPRESSOS,
+  ...REDES_VIDEO,
+  ...REDES_FOTOS,
+  ...REDES_DIA_A_DIA,
 ];
 
 export function findTemplate(id: string | null): ForgeTemplate | null {
