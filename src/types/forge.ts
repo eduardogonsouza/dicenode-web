@@ -16,3 +16,28 @@ export interface ForgeTemplate {
   name: string;
   category: TemplateCategory;
 }
+
+export type ForgeImage =
+  | "papel-velho"
+  | "fibra"
+  | "pergaminho"
+  | "pautado-amassado"
+  | "kraft"
+  | "pasta-manila"
+  | "couro"
+  | "capa-couro"
+  | "retrato-homem-1"
+  | "retrato-homem-2"
+  | "retrato-mulher-1"
+  | "retrato-mulher-2"
+  | "rua-neblina"
+  | "casa-abandonada"
+  | "cidade-noite";
+
+export interface ForgeImageCredit {
+  file: string;
+  page: string;
+  author: string;
+  license: string;
+  licenseUrl: string | null;
+}
