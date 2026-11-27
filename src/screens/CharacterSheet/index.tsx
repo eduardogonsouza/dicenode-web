@@ -1,7 +1,7 @@
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
@@ -18,6 +18,8 @@ import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { useLeaveWarning } from "@/hooks/browser";
+import { rememberPlace } from "@/utils/shell/recentPlaces";
+import { useSession } from "@/utils/session/store";
 
 interface SheetEditorProps {
   record: CharacterRecord;
@@ -31,6 +33,11 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   const sheet = useCharacterSheet(record, catalog);
   const [deleting, setDeleting] = useState(false);
   useLeaveWarning(sheet.unsaved);
+  const userId = useSession()?.profile.id;
+  const name = sheet.header.name;
+  useEffect(() => {
+    if (userId) rememberPlace("ficha", { userId, to: `/fichas/${record.id}`, name });
+  }, [userId, record.id, name]);
 
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
