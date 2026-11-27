@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { OptionsMenu, type MenuOption } from "@/screens/Campaign/components/OptionsMenu";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useForgeText } from "@/hooks/forge/queries";
 import { formatBytes, kindLabel } from "@/utils/forge/files";
 import { formatRelative } from "@/utils/format";
