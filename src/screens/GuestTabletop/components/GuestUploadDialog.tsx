@@ -1,6 +1,6 @@
 import { IconCloudUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
@@ -26,14 +26,28 @@ interface UploadRequest {
 
 const UPLOAD_MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
 
+function progressText(done: number, total: number) {
+  return done < total ? `Enviando imagens: ${done + 1} de ${total}…` : "Criando a campanha…";
+}
+
 export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadDialogProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
   const title = document().title;
+  const keys = useRef(new Map<string, string>());
+  const [progress, setProgress] = useState("");
+  const keyFor = ({ campaign, tabletop }: UploadRequest) => {
+    const names = JSON.stringify([campaign, tabletop]);
+    const key = keys.current.get(names) ?? crypto.randomUUID();
+    keys.current.set(names, key);
+    return key;
+  };
   const upload = useMutation({
-    mutationFn: async ({ campaign, tabletop }: UploadRequest) => {
-      const snapshot = await prepareSnapshot(document());
-      return uploadGuestCampaign(campaign, tabletop, snapshot, crypto.randomUUID());
+    mutationFn: async (request: UploadRequest) => {
+      const snapshot = await prepareSnapshot(document(), (done, total) =>
+        setProgress(progressText(done, total)),
+      );
+      return uploadGuestCampaign(request.campaign, request.tabletop, snapshot, keyFor(request));
     },
     onSuccess: async (created) => {
       await client.invalidateQueries({ queryKey: queryKeys.campaigns });
@@ -68,6 +82,9 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
             {error}
           </p>
         )}
+        <p className={sheet.sheetMuted} role="status" hidden={!pending}>
+          {pending ? progress : ""}
+        </p>
         <div className={sheet.sheetFormActions}>
           <Button tone="outline" onClick={() => onOpenChange(false)}>
             Cancelar

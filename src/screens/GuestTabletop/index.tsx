@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { useLoaderData } from "react-router";
+import { useEffect, useState } from "react";
+import { useLoaderData, useNavigate } from "react-router";
+import {
+  forgetPendingGuestUpload,
+  hasPendingGuestUpload,
+  rememberPendingGuestUpload,
+} from "@/utils/auth/returnPath";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
 import { GuestUploadDialog } from "./components/GuestUploadDialog";
 import { env } from "@/utils/env";
@@ -33,9 +38,24 @@ export function GuestTabletopPage() {
   const loaded = useLoaderData<typeof loadGuestTabletop>();
   const { store, saveStatus } = useTabletopSession(GUEST_SCOPE, loaded);
   const session = useSession();
-  const [uploading, setUploading] = useState(false);
+  const navigate = useNavigate();
   const signedIn = env.remoteEnabled && session !== null;
+  const [uploading, setUploading] = useState(() => signedIn && hasPendingGuestUpload());
   const account = useAccountLibrary(signedIn);
+  useEffect(() => {
+    if (signedIn) {
+      forgetPendingGuestUpload();
+    }
+  }, [signedIn]);
+  const signUpToSave = () => {
+    rememberPendingGuestUpload();
+    void navigate("/auth/cadastro");
+  };
+  const menuExtras = signedIn
+    ? [{ label: "Guardar na conta…", run: () => setUploading(true) }]
+    : env.remoteEnabled
+      ? [{ label: "Criar conta e guardar…", run: signUpToSave }]
+      : [];
   return (
     <>
       <TabletopEditor
@@ -45,7 +65,7 @@ export function GuestTabletopPage() {
         createBlankDocument={createGuestDocument}
         live={GUEST_LIVE}
         account={signedIn ? account : undefined}
-        menuExtras={signedIn ? [{ label: "Guardar na conta…", run: () => setUploading(true) }] : []}
+        menuExtras={menuExtras}
       />
       {uploading && (
         <GuestUploadDialog

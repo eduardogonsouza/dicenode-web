@@ -33,10 +33,16 @@ export async function assetIdFor(image: string) {
   return id;
 }
 
-export async function prepareSnapshot(document: TabletopDocument) {
-  for (const image of collectImages(document)) {
+export async function prepareSnapshot(
+  document: TabletopDocument,
+  onProgress?: (done: number, total: number) => void,
+) {
+  const images = [...collectImages(document)];
+  for (const [index, image] of images.entries()) {
+    onProgress?.(index, images.length);
     await assetIdFor(image);
   }
+  onProgress?.(images.length, images.length);
   return toAssetRefs(document, (image) => assetIdByImage.get(image));
 }
 
