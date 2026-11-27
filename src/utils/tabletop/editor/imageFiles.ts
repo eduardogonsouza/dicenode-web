@@ -63,7 +63,7 @@ async function keepsAnimation(file: File) {
   return new TextDecoder("latin1").decode(head).includes(marker);
 }
 
-async function encodeCanvas(canvas: OffscreenCanvas, fallbackType: FallbackType) {
+export async function encodeCanvas(canvas: OffscreenCanvas, fallbackType: FallbackType) {
   const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
   if (webp.type === "image/webp" || fallbackType === "image/png") {
     return webp;
