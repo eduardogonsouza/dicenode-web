@@ -12,8 +12,8 @@ import { SearchField } from "@/components/SearchField";
 import { ForgeTemplateGrid } from "./components/ForgeTemplateGrid";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
+import { FORGE_TEMPLATES } from "@/utils/forge/catalog";
 import {
-  FORGE_TEMPLATES,
   TEMPLATE_FACETS,
   TEMPLATE_ORDERS,
   categoryLabel,

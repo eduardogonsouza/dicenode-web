@@ -2,7 +2,7 @@ import { StaticCanvas } from "fabric";
 import { buildTemplate } from "@/utils/forge/editor/layers";
 import type { ForgeTemplate } from "@/types/forge";
 
-const SIDE = 520;
+const SIDE = 360;
 const cache = new Map<string, Promise<string>>();
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -19,7 +19,7 @@ async function render(template: ForgeTemplate): Promise<string> {
   canvas.setZoom(scale);
   objects.forEach((object) => canvas.add(object));
   canvas.renderAll();
-  const url = canvas.toDataURL({ format: "jpeg", quality: 0.86, multiplier: 1 });
+  const url = canvas.toDataURL({ format: "jpeg", quality: 0.8, multiplier: 1 });
   await canvas.dispose();
   return url;
 }
