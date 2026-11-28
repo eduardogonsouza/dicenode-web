@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { forgeDocumentSchema } from "@/utils/forge/schema";
+import type { forgeDesignSchema } from "@/utils/forge/design";
 
 export type ForgeDocument = z.output<typeof forgeDocumentSchema>;
 export type ForgeKind = ForgeDocument["kind"];
@@ -41,3 +42,5 @@ export interface ForgeImageCredit {
   license: string;
   licenseUrl: string | null;
 }
+
+export type ForgeDesign = z.output<typeof forgeDesignSchema>;
