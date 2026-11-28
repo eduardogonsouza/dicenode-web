@@ -1,8 +1,8 @@
 @use "./type" as *;
 
 .landingPagePage {
-  --shade: var(--color-desk-deep);
-  background: var(--color-desk);
+  --shade: var(--bg);
+  background: var(--bg);
 }
 
 .landingPageTopbar {
@@ -36,10 +36,10 @@
 
   a {
     padding: 6px 0;
-    @include caps-label(12px, 1, 0.1em);
+    @include label(12px, 1);
     text-decoration: underline 2px transparent;
     text-underline-offset: 6px;
-    color: var(--color-manila-text);
+    color: var(--brand);
     transition:
       color var(--duration-state) var(--ease-out),
       text-decoration-color var(--duration-state) var(--ease-out);
@@ -47,8 +47,8 @@
 
   @media (hover: hover) {
     a:hover {
-      color: var(--color-manila);
-      text-decoration-color: var(--color-manila-line);
+      color: var(--brand);
+      text-decoration-color: var(--line-strong);
     }
   }
 }
@@ -56,10 +56,11 @@
 .landingPageDemo {
   margin-left: auto;
   padding: 2px 6px;
-  font: 400 12px/1.2 var(--font-type);
+  font: 400 var(--text-xs) / 1.2 var(--font-sans);
   white-space: nowrap;
-  color: var(--color-manila-muted);
-  border: 1px dashed var(--color-manila-line);
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
 .landingPageSignIn {
@@ -87,7 +88,7 @@
 
 .landingPageHeroBoard {
   z-index: -2;
-  background: var(--color-board-edge);
+  background: var(--bg);
 }
 
 .landingPageHeroCanvas {
@@ -104,7 +105,7 @@
 .landingPageHeroShade {
   z-index: -1;
   background:
-    linear-gradient(0deg, var(--color-desk) 0%, transparent 40%),
+    linear-gradient(0deg, var(--bg) 0%, transparent 40%),
     linear-gradient(
       90deg,
       color-mix(in srgb, var(--shade) 88%, transparent) 0%,
@@ -131,7 +132,7 @@
 .landingPageLede {
   margin: 0;
   max-width: 52ch;
-  font: 400 17px/1.6 var(--font-type);
+  font: 400 17px/1.6 var(--font-sans);
   color: var(--text);
 }
 
@@ -141,9 +142,9 @@
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  @include caps-label(12px, 1);
+  @include label(12px, 1);
   text-decoration: none;
-  color: var(--color-manila);
+  color: var(--brand);
 
   svg {
     width: 20px;
@@ -160,7 +161,7 @@
 .landingPagePanel {
   align-self: center;
   color: var(--text);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .landingPagePanelPart {
@@ -173,7 +174,7 @@
 .landingPageInvite {
   margin: 0;
   padding-left: 12px;
-  font: 700 13px/1.5 var(--font-type);
+  font: 700 var(--text-sm) / 1.5 var(--font-sans);
   border-left: 1px solid var(--line-strong);
 }
 
@@ -226,7 +227,7 @@
   .landingPageHeroShade {
     background: linear-gradient(
       0deg,
-      var(--color-desk) 0%,
+      var(--bg) 0%,
       color-mix(in srgb, var(--shade) 90%, transparent) 42%,
       color-mix(in srgb, var(--shade) 35%, transparent) 72%,
       color-mix(in srgb, var(--shade) 70%, transparent) 100%
@@ -288,7 +289,7 @@
 .landingSectionsText {
   margin: 0 0 14px;
   max-width: 52ch;
-  font: 400 16px/1.65 var(--font-type);
+  font: 400 16px/1.65 var(--font-sans);
   color: var(--text);
 }
 
@@ -306,17 +307,17 @@
 .landingSectionsTab {
   display: inline-block;
   padding: 7px 14px 6px;
-  @include caps-label(11px, 1.2, 0.1em);
+  @include label(11px, 1.2);
   color: var(--on-brand);
-  background: var(--color-manila);
-  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  background: var(--brand);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
 .landingSectionsFolderBody {
   padding: 8px;
-  background: var(--color-manila);
-  border-radius: 0 var(--radius-tab) var(--radius-tab) var(--radius-tab);
-  box-shadow: var(--shadow-folder);
+  background: var(--brand);
+  border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-lg);
 }
 
 .landingSectionsCanvas {
@@ -324,7 +325,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: 1600 / 1000;
-  background: var(--color-board-edge);
+  background: var(--bg);
 }
 
 .landingSectionsCloseUp {
@@ -332,23 +333,23 @@
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 2;
-  background: var(--color-board-edge);
+  background: var(--bg);
 }
 
 .landingSectionsScreenGlass {
   position: relative;
   padding: 14px;
-  background: var(--color-desk-raised);
-  border: 1px solid var(--color-desk-line);
-  border-radius: var(--radius-tab);
-  box-shadow: var(--shadow-folder);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
 }
 
 .landingSectionsScreenCaption {
   margin-top: 14px;
   text-align: center;
-  @include caps-label;
-  color: var(--color-manila-muted);
+  @include label;
+  color: var(--muted);
 }
 
 .landingSectionsOnAir {
@@ -359,16 +360,16 @@
   align-items: center;
   gap: 8px;
   padding: 4px 9px;
-  @include caps-label(11px, 1.2, 0.14em);
-  color: var(--color-stamp-light);
-  background: color-mix(in srgb, var(--color-stamp) 88%, transparent);
+  @include label(11px, 1.2);
+  color: var(--live-soft);
+  background: color-mix(in srgb, var(--live) 88%, transparent);
 
   &::before {
     content: "";
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--color-on-stamp);
+    background: var(--on-live);
   }
 }
 
@@ -383,14 +384,14 @@
   }
 
   dt {
-    @include caps-label(12px);
-    color: var(--color-manila);
+    @include label(12px);
+    color: var(--brand);
   }
 
   dd {
     margin: 0;
     max-width: 52ch;
-    font: 400 16px/1.65 var(--font-type);
+    font: 400 16px/1.65 var(--font-sans);
     color: var(--text);
   }
 }
@@ -412,7 +413,7 @@
   text-align: center;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .landingSectionsClosingTitle {
@@ -423,7 +424,7 @@
 
 .landingSectionsClosingText {
   margin: 0;
-  font: 400 15px/26px var(--font-type);
+  font: 400 var(--text-lg) / 26px var(--font-sans);
 }
 
 .landingSectionsClosingActions {

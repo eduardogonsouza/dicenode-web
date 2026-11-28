@@ -13,8 +13,8 @@
   height: var(--size);
   overflow: hidden;
   font: 400 calc(var(--size) * 0.36) / 1 var(--font-stencil);
-  color: var(--color-chalk);
-  background: linear-gradient(160deg, var(--color-rule), var(--color-carbon));
+  color: var(--text);
+  background: linear-gradient(160deg, var(--line-strong), var(--color-carbon));
   border: 2px solid var(--line);
   border-radius: 50%;
   box-shadow: 0 2px 5px #0006;
@@ -68,7 +68,8 @@
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-drawer);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .profileCard {
@@ -79,7 +80,7 @@
 
 .profileCardStatus {
   padding: 16px;
-  font: 400 14px/1.4 var(--font-type);
+  font: 400 var(--text-md) / 1.4 var(--font-sans);
   color: var(--muted);
 }
 
@@ -94,7 +95,7 @@
 }
 
 .profileCardPronouns {
-  font: 400 14px/1.3 var(--font-type);
+  font: 400 var(--text-md) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -102,7 +103,7 @@
   display: inline-block;
   margin-top: 4px;
   padding: 2px 6px;
-  @include caps-label(11px, 1.3, 0.06em);
+  @include label(11px, 1.3);
   color: var(--on-brand);
   background: var(--brand);
 }
@@ -112,11 +113,11 @@
   gap: 6px;
   align-items: center;
   margin-bottom: 4px;
-  @include caps-label(12px, 1.3, 0.08em);
+  @include label(12px, 1.3);
   color: var(--muted);
 
   &[data-plain] {
-    font: 700 13px/1.3 var(--font-sans);
+    font: 700 var(--text-sm) / 1.3 var(--font-sans);
     letter-spacing: 0;
     text-transform: none;
   }
@@ -140,6 +141,7 @@
   padding: 8px;
   background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 .profileAgentPicture {
@@ -150,11 +152,11 @@
 }
 
 .profileAgentName {
-  font: 700 15px/1.3 var(--font-sans);
+  font: 700 var(--text-lg) / 1.3 var(--font-sans);
 }
 
 .profileAgentDetail {
-  font: 400 13px/1.3 var(--font-type);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -173,7 +175,7 @@
 
   li {
     padding: 5px 10px;
-    font: 600 14px/1.2 var(--font-sans);
+    font: 600 var(--text-md) / 1.2 var(--font-sans);
     border-radius: 999px;
   }
 
@@ -206,7 +208,7 @@
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  font: 400 12px/1.3 var(--font-sans);
+  font: 400 var(--text-xs) / 1.3 var(--font-sans);
 
   svg {
     width: 14px;
@@ -228,7 +230,7 @@
   justify-content: space-between;
 
   p {
-    font: 400 15px/1.4 var(--font-sans);
+    font: 400 var(--text-lg) / 1.4 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -261,7 +263,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 3px;
-  font: 400 12px/1.3 var(--font-sans);
+  font: 400 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -284,7 +286,7 @@
   width: 100%;
   border-collapse: separate;
   border-spacing: 3px;
-  font: 400 12px/1.3 var(--font-type);
+  font: 400 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--muted);
 
   th {
@@ -302,8 +304,8 @@
   }
 
   td[data-on] {
-    background: var(--color-carbon);
-    border-color: var(--color-carbon);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 }
 
@@ -321,11 +323,11 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    font: 700 14px/1.3 var(--font-sans);
+    font: 700 var(--text-md) / 1.3 var(--font-sans);
   }
 
   p:last-child {
-    font: 400 13px/1.4 var(--font-sans);
+    font: 400 var(--text-sm) / 1.4 var(--font-sans);
     color: var(--muted);
   }
 
@@ -344,7 +346,7 @@
   padding-bottom: 22px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .profileCover {
@@ -384,10 +386,11 @@
   min-width: var(--control-height, 38px);
   min-height: var(--control-height, 38px);
   padding: 0 12px;
-  @include caps-label(12px, 1, 0.06em);
+  @include label(12px, 1);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
   box-shadow: 0 2px 6px #0006;
   cursor: pointer;
 
@@ -399,7 +402,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background: var(--bg);
+      background: var(--hover);
     }
   }
 
@@ -418,7 +421,7 @@
   flex-basis: 100%;
   margin: 0;
   padding: 6px 10px;
-  font: 600 14px/1.4 var(--font-sans);
+  font: 600 var(--text-md) / 1.4 var(--font-sans);
   color: var(--text);
   background: var(--surface);
 }
@@ -443,12 +446,12 @@
   padding-bottom: 6px;
 
   h1 {
-    font: 700 28px/1.1 var(--font-sans);
+    font: 700 var(--text-2xl) / 1.1 var(--font-sans);
     overflow-wrap: anywhere;
   }
 
   p {
-    font: 400 15px/1.4 var(--font-type);
+    font: 400 var(--text-lg) / 1.4 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -472,7 +475,7 @@
 
 .profileHeading {
   margin-bottom: 8px;
-  @include caps-label(13px, 1.3, 0.1em);
+  @include label(13px, 1.3);
 }
 
 .profileAgentGroup {
@@ -492,12 +495,13 @@
   padding: 10px 12px;
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 a.profileCampaign {
   @media (hover: hover) {
     &:hover {
-      background: var(--bg);
+      background: var(--hover);
     }
   }
 }
@@ -507,15 +511,16 @@ a.profileCampaign {
 }
 
 .profileCampaignPlayers {
-  font: 400 14px/1.3 var(--font-type);
+  font: 400 var(--text-md) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
 .profileRole {
   margin-left: auto;
   padding: 3px 8px;
-  @include caps-label(12px, 1.3, 0.06em);
+  @include label(12px, 1.3);
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 
   &[data-master] {
     color: var(--on-brand);
@@ -536,13 +541,14 @@ a.profileCampaign {
   padding: 10px 12px;
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   b {
     font: 400 32px/1 var(--font-stencil);
   }
 
   small {
-    font: 400 14px/1.3 var(--font-type);
+    font: 400 var(--text-md) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -560,6 +566,7 @@ a.profileCampaign {
   padding: 8px 12px;
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   strong {
     font: 400 22px/1 var(--font-stencil);
@@ -567,7 +574,7 @@ a.profileCampaign {
 
   time {
     grid-column: 1 / -1;
-    font: 400 12px/1.3 var(--font-type);
+    font: 400 var(--text-xs) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -576,11 +583,11 @@ a.profileCampaign {
   display: grid;
 
   b {
-    font: 700 15px/1.3 var(--font-sans);
+    font: 700 var(--text-lg) / 1.3 var(--font-sans);
   }
 
   span {
-    font: 400 14px/1.3 var(--font-sans);
+    font: 400 var(--text-md) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -590,7 +597,7 @@ a.profileCampaign {
   flex-wrap: wrap;
   gap: 3px;
   align-items: center;
-  font: 400 13px/1 var(--font-type);
+  font: 400 var(--text-sm) / 1 var(--font-sans);
   color: var(--muted);
 }
 
@@ -611,15 +618,24 @@ a.profileCampaign {
 
   a {
     padding: 9px 12px;
-    font: 600 15px/1.3 var(--font-sans);
-    color: var(--color-manila-text);
-    border-left: 4px solid transparent;
+    font: 600 var(--text-lg) / 1.3 var(--font-sans);
+    color: var(--muted);
+    border-radius: var(--radius-sm);
+    transition:
+      background-color var(--duration-state) var(--ease-out),
+      color var(--duration-state) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    a:hover:not([aria-current]) {
+      color: var(--text);
+      background: var(--hover);
+    }
   }
 
   a[aria-current] {
-    color: var(--text);
-    background: var(--bg);
-    border-left-color: var(--line-strong);
+    color: var(--brand);
+    background: var(--brand-soft);
   }
 
   @media (max-width: 760px) {
@@ -628,12 +644,6 @@ a.profileCampaign {
 
     a {
       white-space: nowrap;
-      border-left: 0;
-      border-bottom: 4px solid transparent;
-    }
-
-    a[aria-current] {
-      border-bottom-color: var(--line-strong);
     }
   }
 }
@@ -658,7 +668,7 @@ a.profileCampaign {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  font: 600 13px/1.3 var(--font-sans);
+  font: 600 var(--text-sm) / 1.3 var(--font-sans);
   text-transform: none;
 }
 
@@ -684,7 +694,7 @@ a.profileCampaign {
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 3px;
-  font: 400 12px/1.3 var(--font-type);
+  font: 400 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--muted);
 
   th {
@@ -710,8 +720,8 @@ a.profileCampaign {
   }
 
   button[aria-pressed="true"] {
-    background: var(--color-carbon);
-    border-color: var(--color-carbon);
+    background: var(--brand-soft);
+    border-color: var(--brand);
   }
 }
 
@@ -721,7 +731,7 @@ a.profileCampaign {
   display: grid;
   gap: 10px;
   padding: 12px;
-  background: var(--color-desk-raised);
+  background: var(--raised);
 
   @media (max-width: 760px) {
     position: static;
@@ -732,8 +742,8 @@ a.profileCampaign {
   display: flex;
   gap: 6px;
   align-items: center;
-  font: 400 13px/1.3 var(--font-type);
-  color: var(--color-manila-text);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
+  color: var(--brand);
 
   svg {
     width: 15px;
