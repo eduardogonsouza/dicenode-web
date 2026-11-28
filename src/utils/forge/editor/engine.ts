@@ -106,6 +106,8 @@ const ZOOM_MAX = 16;
 const FIT_MAX = 8;
 const NUDGE_DELAY = 400;
 const IMAGE_SHARE = 0.6;
+const LOCKED_HINT =
+  "Camada travada: dá para ajustar a imagem, mas não mover nem apagar. Destrave no cadeado para editar.";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -221,7 +223,13 @@ export function createEditorEngine(
   let adjustFrame = 0;
   let nudgeTimer: ReturnType<typeof setTimeout> | undefined;
   let state: EditorState = buildState();
-  let live: EditorLive = { viewport: [1, 0, 0, 1, 0, 0], pointer: null };
+  let transforming = false;
+  let live: EditorLive = {
+    viewport: [1, 0, 0, 1, 0, 0],
+    pointer: null,
+    selectionBox: null,
+    transforming,
+  };
   let disposed = false;
 
   function layers(): FabricObject[] {
@@ -340,7 +348,24 @@ export function createEditorEngine(
       if (disposed) return;
       state = buildState();
       listeners.forEach((listener) => listener());
+      emitLive();
     });
+  }
+
+  function selectionBox(): EditorLive["selectionBox"] {
+    const object = single();
+    if (!object || tool !== "select" || !ready) return null;
+    const points = object
+      .getCoords()
+      .map((point) => util.transformPoint(point, canvas.viewportTransform));
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+    return {
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      right: Math.max(...xs),
+      bottom: Math.max(...ys),
+    };
   }
 
   function emitLive(pointer?: Point | null) {
@@ -350,8 +375,16 @@ export function createEditorEngine(
         pointer === undefined
           ? live.pointer
           : pointer && { x: Math.round(pointer.x), y: Math.round(pointer.y) },
+      selectionBox: selectionBox(),
+      transforming,
     };
     liveListeners.forEach((listener) => listener());
+  }
+
+  function setTransforming(next: boolean) {
+    if (transforming === next) return;
+    transforming = next;
+    emitLive();
   }
 
   function setHint(text: string) {
@@ -463,6 +496,7 @@ export function createEditorEngine(
   }
 
   function startCrop() {
+    cancelCrop();
     cropRect = createCropRect(doc, options.accent);
     cropRect.on("scaling", emit);
     cropRect.on("moving", emit);
@@ -494,13 +528,11 @@ export function createEditorEngine(
     setTool("select");
   }
 
-  function setTool(id: ToolId) {
-    if (tool === "crop" && id !== "crop") cancelCrop();
-    tool = id;
-    canvas.isDrawingMode = id === "brush" || id === "eraser";
+  function applyToolMode() {
+    canvas.isDrawingMode = tool === "brush" || tool === "eraser";
     if (canvas.isDrawingMode) configureBrush();
-    canvas.selection = id === "select";
-    canvas.skipTargetFind = id !== "select" && id !== "crop";
+    canvas.selection = tool === "select";
+    canvas.skipTargetFind = tool !== "select" && tool !== "crop";
     canvas.defaultCursor =
       (
         {
@@ -511,8 +543,15 @@ export function createEditorEngine(
           ellipse: "crosshair",
           line: "crosshair",
         } as Partial<Record<ToolId, string>>
-      )[id] ?? "default";
-    canvas.hoverCursor = id === "select" ? "move" : canvas.defaultCursor;
+      )[tool] ?? "default";
+    canvas.hoverCursor = tool === "select" ? "move" : canvas.defaultCursor;
+    canvas.setCursor(canvas.defaultCursor);
+  }
+
+  function setTool(id: ToolId) {
+    if (tool === "crop" && id !== "crop") cancelCrop();
+    tool = id;
+    applyToolMode();
     if (id !== "select") canvas.discardActiveObject();
     for (const object of layers()) {
       applyLock(object);
@@ -716,8 +755,14 @@ export function createEditorEngine(
     snapshot(tool === "eraser" ? "Borracha" : "Pincel");
   }
 
-  function transform(label: string, change: (object: FabricObject) => void) {
+  function editable(): FabricObject | null {
     const object = single();
+    if (object?.lockedLayer) setHint(LOCKED_HINT);
+    return object && !object.lockedLayer ? object : null;
+  }
+
+  function transform(label: string, change: (object: FabricObject) => void) {
+    const object = editable();
     if (!object) return;
     change(object);
     object.setCoords();
@@ -766,8 +811,11 @@ export function createEditorEngine(
   }
 
   function removeSelection() {
-    const targets = selectionTargets();
-    if (!targets.length) return;
+    const targets = selectionTargets().filter((object) => !object.lockedLayer);
+    if (!targets.length) {
+      if (single()) setHint(LOCKED_HINT);
+      return;
+    }
     canvas.discardActiveObject();
     canvas.remove(...targets);
     canvas.requestRenderAll();
@@ -870,7 +918,9 @@ export function createEditorEngine(
     },
     w: (object, value) => {
       const corner = topLeftOf(object);
-      if (Number(value) > 0 && object.width > 0) object.set("scaleX", Number(value) / object.width);
+      if (isText(object) && Number(value) > 0) object.set("width", Number(value) / object.scaleX);
+      else if (Number(value) > 0 && object.width > 0)
+        object.set("scaleX", Number(value) / object.width);
       placeTopLeft(object, corner.x, corner.y);
     },
     h: (object, value) => {
@@ -1046,18 +1096,27 @@ export function createEditorEngine(
       emit();
       return;
     }
-    snapshot(isText(event.target) && !event.transform ? "Editar texto" : "Transformar");
+    const target = event.target;
+    if (isText(target) && !event.transform) {
+      if (target.text.trim()) snapshot("Editar texto");
+      return;
+    }
+    snapshot("Transformar");
   });
-  canvas.on("object:moving", emit);
-  canvas.on("object:scaling", emit);
-  canvas.on("object:rotating", emit);
+  for (const event of ["object:moving", "object:scaling", "object:rotating"] as const) {
+    canvas.on(event, () => {
+      setTransforming(true);
+      emit();
+    });
+  }
+  canvas.on("mouse:up", () => setTransforming(false));
   canvas.on("text:editing:exited", ({ target }) => {
-    if (!target.text.trim()) {
+    if (target.text.trim()) return;
+    queueMicrotask(() => {
+      if (!canvas.getObjects().includes(target)) return;
       canvas.remove(target);
       snapshot("Apagar texto vazio");
-    } else {
-      snapshot("Editar texto");
-    }
+    });
   });
   canvas.on("text:changed", emit);
   canvas.on("selection:created", emit);
@@ -1091,9 +1150,7 @@ export function createEditorEngine(
       if (tool !== "select") setTool("select");
       if (object.lockedLayer) {
         object.set({ selectable: true });
-        setHint(
-          "Camada travada: dá para ajustar a imagem, mas não mover. Destrave no cadeado para editar.",
-        );
+        setHint(LOCKED_HINT);
       }
       canvas.setActiveObject(object);
       canvas.requestRenderAll();
@@ -1122,7 +1179,7 @@ export function createEditorEngine(
       snapshot("Renomear camada");
     },
     setProperty(prop, value) {
-      const object = single();
+      const object = editable();
       if (!object) return;
       propSetters[prop](object, value);
       if (isText(object)) object.initDimensions();
@@ -1165,7 +1222,7 @@ export function createEditorEngine(
       return exportDocument(canvas, doc, format, name);
     },
     nudge(dx, dy) {
-      const object = single();
+      const object = editable();
       if (!object) return;
       object.set({ left: object.left + dx, top: object.top + dy });
       object.setCoords();
@@ -1184,7 +1241,7 @@ export function createEditorEngine(
         canvas.defaultCursor = "grab";
         canvas.setCursor("grab");
       } else {
-        setTool(tool);
+        applyToolMode();
       }
     },
     zoomBy(factor, point) {

@@ -283,6 +283,8 @@ export interface EditorState {
 export interface EditorLive {
   viewport: readonly [number, number, number, number, number, number];
   pointer: { x: number; y: number } | null;
+  selectionBox: { left: number; top: number; right: number; bottom: number } | null;
+  transforming: boolean;
 }
 
 export type EditorSource = { template: ForgeTemplate } | { design: ForgeDesign } | { image: File };
