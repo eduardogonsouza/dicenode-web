@@ -19,7 +19,7 @@ export function ForgeTabs({
         },
         {
           to: forgeTemplatesPath(campaignId),
-          label: "Modelos (em breve)",
+          label: "Modelos",
           current: current === "modelos",
         },
       ]}

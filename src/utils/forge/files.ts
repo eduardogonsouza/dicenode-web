@@ -97,3 +97,14 @@ export function sortDocuments(
       : Date.parse(right.createdAt) - Date.parse(left.createdAt),
   );
 }
+
+export function fileSlug(value: string): string {
+  return (
+    value
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "documento"
+  );
+}
