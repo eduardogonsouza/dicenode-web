@@ -55,14 +55,14 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
                 ) : (
                   <div className={styles.traitsUpgradeFields}>
                     <input
-                      className={field.fieldPaperField}
+                      className={field.fieldBase}
                       aria-label={`Nome da melhoria ${index + 1}`}
                       placeholder="Nome"
                       value={upgrade.name}
                       onChange={(event) => change(index, { name: event.currentTarget.value })}
                     />
                     <input
-                      className={field.fieldPaperField}
+                      className={field.fieldBase}
                       aria-label={`Efeito da melhoria ${index + 1}`}
                       placeholder="O que ela muda"
                       value={upgrade.description}

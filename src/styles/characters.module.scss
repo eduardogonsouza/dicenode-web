@@ -12,7 +12,7 @@
 }
 
 .charactersField {
-  composes: fieldPaperField from "./components.module.scss";
+  composes: fieldBase from "./components.module.scss";
   width: 100%;
   min-width: 0;
   height: 40px;
@@ -102,7 +102,6 @@
   background: transparent;
   border: none;
   border-bottom: 1.5px dashed var(--line);
-  border-radius: 0;
   box-shadow: none;
   cursor: text;
 
@@ -2592,7 +2591,7 @@ button.traitsEntryToggle:focus-visible {
     gap: 12px;
     min-height: 54px;
     padding: 0 16px;
-    font: 800 16px/1 var(--font-body);
+    font: 700 16px/1 var(--font-sans);
     list-style: none;
     color: var(--text);
     background: var(--surface);

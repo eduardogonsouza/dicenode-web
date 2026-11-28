@@ -42,7 +42,7 @@ export function CreatureTags({ data, onData }: CreatureTagsProps) {
       )}
       <form className={styles.archiveTagAdd} onSubmit={add}>
         <input
-          className={field.fieldPaperField}
+          className={field.fieldBase}
           aria-label="Nova etiqueta"
           placeholder="chefe, capítulo 2…"
           value={text}

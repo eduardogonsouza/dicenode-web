@@ -125,9 +125,7 @@ export function NumberField({
       type="text"
       inputMode={min !== undefined && min >= 0 ? "numeric" : "text"}
       autoComplete="off"
-      className={[field.fieldPaperField, field.numberFieldNumber, className]
-        .filter(Boolean)
-        .join(" ")}
+      className={[field.fieldBase, field.numberFieldNumber, className].filter(Boolean).join(" ")}
       value={draft}
       onChange={(event) => change(event.currentTarget.value)}
       onBlur={settle}

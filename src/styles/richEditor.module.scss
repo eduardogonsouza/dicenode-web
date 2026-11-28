@@ -55,7 +55,7 @@
     background: transparent;
     border: 0;
     border-bottom: 1px solid var(--line);
-    border-radius: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
     box-shadow: none;
 
     align-items: center;

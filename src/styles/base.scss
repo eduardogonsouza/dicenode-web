@@ -22,27 +22,6 @@
   --print-ink: #1c1915;
   --print-paper: #ffffff;
 
-  --color-desk: var(--bg);
-  --color-desk-raised: var(--raised);
-  --color-desk-glow: var(--surface);
-  --color-desk-deep: var(--bg);
-  --color-desk-line: var(--line);
-  --color-folder: var(--surface);
-  --color-folder-edge: var(--line);
-  --color-manila: var(--brand);
-  --color-manila-text: var(--brand);
-  --color-manila-muted: var(--muted);
-  --color-manila-line: var(--line-strong);
-  --color-stamp: var(--live);
-  --color-stamp-light: var(--live-soft);
-  --color-stamp-bright: var(--danger);
-  --color-stamp-ink: var(--live);
-  --color-on-stamp: var(--on-live);
-  --color-board: var(--bg);
-  --color-board-edge: var(--bg);
-  --color-rule: var(--line-strong);
-  --color-chalk: var(--text);
-  --color-chalk-dim: var(--muted);
   --color-shade-faint: #00000018;
   --color-wax-red: #e06a52;
   --color-carbon: #2f4a5c;
@@ -91,19 +70,10 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
-  --radius-tab: var(--radius-md);
-  --radius-tool: var(--radius-sm);
 
   --shadow-sm: 0 1px 3px #00000099;
   --shadow-md: 0 10px 24px #000000b3;
   --shadow-lg: 0 24px 56px #000000d9;
-  --shadow-folder: var(--shadow-lg);
-  --shadow-card: var(--shadow-md);
-  --shadow-tooltip: var(--shadow-md);
-  --shadow-pin: var(--shadow-md);
-  --shadow-pin-lifted: var(--shadow-lg);
-  --shadow-well: inset 0 3px 14px #00000080;
-  --shadow-drawer: var(--shadow-lg);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-state: 180ms;
