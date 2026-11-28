@@ -213,8 +213,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     const stage = stageRef.current;
     if (!canvas || !stage) return;
     const accent =
-      getComputedStyle(document.documentElement).getPropertyValue("--color-manila").trim() ||
-      "#d6c194";
+      getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#d6c194";
     const created = createEditorEngine(canvas, {
       campaignId: campaign.id,
       accent,
