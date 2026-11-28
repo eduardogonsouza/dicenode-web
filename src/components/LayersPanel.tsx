@@ -10,7 +10,7 @@ import {
   IconUser,
 } from "@tabler/icons-react";
 import { useRef } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { restack, setEntityFlags } from "@/utils/tabletop/model/entities";
 import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
 import type { EntityRef, TabletopScene } from "@/types/tabletop";
@@ -43,7 +43,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
   const selected = new Set(selection.map((ref) => `${ref.kind}:${ref.id}`));
 
   return (
-    <PaperCard label="Camadas" meta={`${entries.length}`}>
+    <Card label="Camadas" meta={`${entries.length}`}>
       {entries.length === 0 ? (
         <p className={sheet.sheetMuted}>
           Nada na cena ainda. O que estiver no topo aparece primeiro.
@@ -135,6 +135,6 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
           </ol>
         </div>
       )}
-    </PaperCard>
+    </Card>
   );
 }

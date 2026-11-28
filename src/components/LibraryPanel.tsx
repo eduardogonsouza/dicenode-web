@@ -1,6 +1,6 @@
 import { IconTrash, IconUpload } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { SearchField } from "@/components/SearchField";
 import {
   IMAGE_ACCEPT,
@@ -75,7 +75,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   };
 
   return (
-    <PaperCard label="Biblioteca" meta={`${entries.length} itens`}>
+    <Card label="Biblioteca" meta={`${entries.length} itens`}>
       <div className={styles.panelBody}>
         <Choice
           label="Tipo de item"
@@ -185,6 +185,6 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           </VirtualTiles>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

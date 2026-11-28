@@ -7,7 +7,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import {
   addCombatants,
   advanceCombat,
@@ -73,7 +73,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
   };
 
   return (
-    <PaperCard
+    <Card
       ruled
       label="Ordem de ação"
       meta={
@@ -171,6 +171,6 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </div>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

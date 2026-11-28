@@ -1,6 +1,6 @@
 import { IconEraser, IconPlus } from "@tabler/icons-react";
 import { useId, useState, type CSSProperties, type FocusEvent } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NumberField } from "@/components/NumberField";
 import { Choice } from "@/components/PaperControls";
@@ -254,7 +254,7 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
 
 export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
   return (
-    <PaperCard label="Vitais">
+    <Card label="Vitais">
       <VitalMeters data={data} max={max} onChange={onChange} onVitals={onVitals} />
       <div className={styles.charactersCardFoot}>
         <span>Recursos</span>
@@ -265,6 +265,6 @@ export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
           onChange={(resource) => onChange({ ...data, resource })}
         />
       </div>
-    </PaperCard>
+    </Card>
   );
 }

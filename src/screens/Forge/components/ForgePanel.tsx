@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
@@ -88,7 +88,7 @@ export function ForgePanel({
   const path = forgePath({ tabletopId });
   const count = useForge(path).data?.documents.length ?? 0;
   return (
-    <PaperCard
+    <Card
       label="Forja"
       meta={count > 0 ? plural(count, "documento", "documentos") : undefined}
     >
@@ -96,7 +96,7 @@ export function ForgePanel({
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManager path={path} onChanged={onChanged} editInNewTab />
       </div>
-    </PaperCard>
+    </Card>
   );
 }
 

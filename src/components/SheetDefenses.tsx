@@ -1,6 +1,6 @@
 import { IconX, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
 import type { CharacterData } from "@/types/character";
@@ -89,7 +89,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
     />
   );
   return (
-    <PaperCard label="Defesas" meta="calculadas pela ficha" editor={editor}>
+    <Card label="Defesas" meta="calculadas pela ficha" editor={editor}>
       <dl className={styles.charactersLedger}>
         <LedgerRow strong label="Defesa" value={String(total)} parts={defenseText} />
         <LedgerRow
@@ -137,6 +137,6 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
           </Button>
         </div>
       </section>
-    </PaperCard>
+    </Card>
   );
 }

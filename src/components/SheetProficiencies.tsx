@@ -1,6 +1,6 @@
 import { IconSchool } from "@tabler/icons-react";
 import { useState } from "react";
-import { InlineEditor, PaperCard } from "@/components/PaperCard";
+import { InlineEditor, Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { PickMany } from "@/components/FormControls";
 import { Tags } from "@/components/Tags";
@@ -45,7 +45,7 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
     </InlineEditor>
   );
   return (
-    <PaperCard label="Proficiências" meta="o que o agente sabe usar" editor={editor}>
+    <Card label="Proficiências" meta="o que o agente sabe usar" editor={editor}>
       <Tags
         removeVerb="Esquecer"
         items={known.map((key) => ({
@@ -63,6 +63,6 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
           </Button>
         </div>
       )}
-    </PaperCard>
+    </Card>
   );
 }

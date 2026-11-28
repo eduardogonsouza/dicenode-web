@@ -1,5 +1,5 @@
 import { IconChevronLeft } from "@tabler/icons-react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import type { InitiativeState } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
 import sheet from "@/styles/components.module.scss";
@@ -12,7 +12,7 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
   const { combatants, round, currentTurnIndex } = initiative;
 
   return (
-    <PaperCard ruled label="Ordem de ação" meta={`Rodada ${round}`}>
+    <Card ruled label="Ordem de ação" meta={`Rodada ${round}`}>
       {combatants.length === 0 ? (
         <p className={sheet.sheetMuted}>Ninguém na ordem de ação ainda.</p>
       ) : (
@@ -35,6 +35,6 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
           })}
         </ol>
       )}
-    </PaperCard>
+    </Card>
   );
 }

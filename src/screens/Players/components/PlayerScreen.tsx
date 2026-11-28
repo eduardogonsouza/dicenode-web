@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { parseScene } from "@/utils/tabletop/model/schema";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import { PingMarks } from "@/components/PingMarks";
@@ -195,7 +195,7 @@ function HandCard({
 
   return (
     <aside className={styles.playerScreenHand} aria-label="Ficha de mão">
-      <PaperCard label="Ficha de mão" title={initiative ? "Ordem de ação" : "Ficha de mão"}>
+      <Card label="Ficha de mão" title={initiative ? "Ordem de ação" : "Ficha de mão"}>
         {initiative ? (
           <ol className={styles.playerScreenOrder}>
             {initiative.combatants.map((entry) => (
@@ -249,7 +249,7 @@ function HandCard({
           {view.title} · {view.sceneNumber} {scene.name}
         </p>
         {STATUS_TEXT[status] && <p className={sheet.sheetMuted}>{STATUS_TEXT[status]}</p>}
-      </PaperCard>
+      </Card>
     </aside>
   );
 }

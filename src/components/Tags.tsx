@@ -14,8 +14,17 @@ interface TagsProps {
   removeVerb?: string;
 }
 
-export function Tag({ children }: { children: ReactNode }) {
-  return <span className={styles.tagsItem}>{children}</span>;
+interface TagProps {
+  children: ReactNode;
+  tone?: "brand" | "neutral";
+}
+
+export function Tag({ children, tone = "brand" }: TagProps) {
+  return (
+    <span className={styles.tagsItem} data-tone={tone === "neutral" ? tone : undefined}>
+      {children}
+    </span>
+  );
 }
 
 export function Tags({ items, label, removeVerb = "Tirar" }: TagsProps) {
@@ -25,6 +34,7 @@ export function Tags({ items, label, removeVerb = "Tirar" }: TagsProps) {
         <li
           key={`${text}-${index}`}
           className={styles.tagsItem}
+          data-tone="neutral"
           data-removable={onRemove ? "" : undefined}
         >
           {text}

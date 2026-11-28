@@ -8,7 +8,7 @@ import {
   IconPlus,
 } from "@tabler/icons-react";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Select } from "@/components/FormControls";
 import { Button } from "@/components/Button";
 import { toastUndo } from "@/components/Toaster";
@@ -134,7 +134,7 @@ export function AttributesCard({
 }: CatalogProps & Pick<RollingProps, "onRoll">) {
   const [editing, setEditing] = useState(false);
   return (
-    <PaperCard
+    <Card
       label="Atributos"
       meta={
         <button
@@ -174,7 +174,7 @@ export function AttributesCard({
           )
         }
       />
-    </PaperCard>
+    </Card>
   );
 }
 
@@ -207,7 +207,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const shown = onlyTrained ? skills.filter((skill) => data.skills[skill.key]) : skills;
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
-    <PaperCard label="Perícias" meta={`${trainedCount} treinadas`}>
+    <Card label="Perícias" meta={`${trainedCount} treinadas`}>
       <div className={styles.charactersTableBar}>
         <button
           type="button"
@@ -316,7 +316,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
         </tbody>
       </table>
       {shown.length === 0 && <Empty>Nenhuma perícia treinada ainda.</Empty>}
-    </PaperCard>
+    </Card>
   );
 }
 
@@ -328,7 +328,7 @@ export function IdentityCard({ data, onChange }: CardProps) {
     ["objective", "Objetivo"],
   ] as const;
   return (
-    <PaperCard label="Descrição">
+    <Card label="Descrição">
       <div className={styles.charactersIdentity}>
         {fields.map(([key, label]) => (
           <div key={key} className={styles.charactersLabelled}>
@@ -343,6 +343,6 @@ export function IdentityCard({ data, onChange }: CardProps) {
           </div>
         ))}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

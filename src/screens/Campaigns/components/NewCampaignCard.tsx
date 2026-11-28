@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { CampaignForm } from "@/components/CampaignForm";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import styles from "@/styles/pages.module.scss";
 
 export function NewCampaignCard({ onDone }: { onDone: () => void }) {
@@ -14,9 +14,9 @@ export function NewCampaignCard({ onDone }: { onDone: () => void }) {
 
   return (
     <li className={styles.campaignsNewCard}>
-      <PaperCard label="Nova campanha" ruled>
+      <Card label="Nova campanha" ruled>
         <CampaignForm formRef={formRef} onDone={onDone} />
-      </PaperCard>
+      </Card>
     </li>
   );
 }

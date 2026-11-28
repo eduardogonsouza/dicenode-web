@@ -1,6 +1,6 @@
 import { IconMinus, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { ClockFace } from "@/components/ClockFace";
 import { IconButton } from "@/components/IconButton";
 import { Choice, SwitchRow, TextInput, inputClass } from "@/components/PaperControls";
@@ -207,7 +207,7 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
     );
   };
   return (
-    <PaperCard label="Relógios e recursos">
+    <Card label="Relógios e recursos">
       <div className={styles.panelBody}>
         <WorldHour hour={worldHour} edit={edit} />
         <PartyResources resources={resources} edit={edit} />
@@ -236,6 +236,6 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
           </ul>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

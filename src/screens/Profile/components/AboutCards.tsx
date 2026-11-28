@@ -2,7 +2,7 @@ import { IconBan, IconEyeOff, IconLock } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Tags } from "@/components/Tags";
 import type { UserProfile } from "@/types/profile";
 import { plural } from "@/utils/format";
@@ -31,14 +31,14 @@ const RULER_ENDS = EXPERIENCE.filter((_, index, all) => index === 0 || index ===
 function SectionCard({ anchor, label, filled, own, note, invite, children }: SectionCardProps) {
   if (!filled) {
     return own ? (
-      <PaperCard label={label}>
+      <Card label={label}>
         <div className={styles.profileInvite}>
           <p>{invite}</p>
           <Link to={`/perfil/editar#${anchor}`} className={buttonClass("secondary")}>
             Preencher
           </Link>
         </div>
-      </PaperCard>
+      </Card>
     ) : null;
   }
   const meta = own && note && (
@@ -48,9 +48,9 @@ function SectionCard({ anchor, label, filled, own, note, invite, children }: Sec
     </span>
   );
   return (
-    <PaperCard label={label} meta={meta || undefined}>
+    <Card label={label} meta={meta || undefined}>
       <div className={styles.profileSection}>{children}</div>
-    </PaperCard>
+    </Card>
   );
 }
 

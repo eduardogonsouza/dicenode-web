@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import {
   DICE_TYPES,
   DIE_SIDES,
@@ -46,7 +46,7 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
   };
 
   return (
-    <PaperCard label="Dados">
+    <Card label="Dados">
       <div className={styles.panelBody}>
         <div className={styles.panelDice}>
           {DICE_TYPES.map((die) => (
@@ -100,6 +100,6 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
           </ol>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { IconChevronLeft, IconPlus, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { buttonClass } from "@/components/Button";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { textButtonClass } from "@/components/TextButton";
@@ -162,7 +162,7 @@ export function TokenDrawer({
 
   return (
     <aside className={styles.tokenDrawer} data-stage-cover>
-      <PaperCard
+      <Card
         label="Pôr token"
         meta={
           <button type="button" className={styles.panelClose} aria-label="Fechar" onClick={onClose}>
@@ -209,7 +209,7 @@ export function TokenDrawer({
         <p className={styles.tokenDrawerHint}>
           Toque para pôr no centro · arraste para escolher o lugar
         </p>
-      </PaperCard>
+      </Card>
     </aside>
   );
 }

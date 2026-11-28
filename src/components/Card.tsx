@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button";
 import styles from "@/styles/components.module.scss";
 
-interface PaperCardProps {
+interface CardProps {
   label: string;
   title?: string;
   meta?: ReactNode;
@@ -11,14 +11,14 @@ interface PaperCardProps {
   children?: ReactNode;
 }
 
-export function PaperCard({ label, title, meta, ruled, editor, children }: PaperCardProps) {
+export function Card({ label, title, meta, ruled, editor, children }: CardProps) {
   return (
-    <section className={styles.paperCardCard} aria-label={label} data-ruled={ruled || undefined}>
-      <header className={styles.paperCardHead} data-named={title !== undefined || undefined}>
+    <section className={styles.cardCard} aria-label={label} data-ruled={ruled || undefined}>
+      <header className={styles.cardHead} data-named={title !== undefined || undefined}>
         <h2>{title ?? label}</h2>
         {meta !== undefined && <span>{meta}</span>}
       </header>
-      <div className={styles.paperCardBody} hidden={Boolean(editor) || undefined}>
+      <div className={styles.cardBody} hidden={Boolean(editor) || undefined}>
         {children}
       </div>
       {editor}
