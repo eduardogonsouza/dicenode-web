@@ -44,3 +44,21 @@ export interface ForgeImageCredit {
 }
 
 export type ForgeDesign = z.output<typeof forgeDesignSchema>;
+
+export type SaveStatus = "new" | "saved" | "dirty" | "saving" | "error" | "conflict";
+
+export interface SaveState {
+  status: SaveStatus;
+  documentId: string | null;
+  revision: number | null;
+  editedWhileSaving: boolean;
+}
+
+export type SaveEvent =
+  | { type: "edit" }
+  | { type: "start" }
+  | { type: "success"; documentId: string; revision: number }
+  | { type: "failure"; conflict: boolean }
+  | { type: "loaded"; documentId: string; revision: number };
+
+export type CropInsets = readonly [number, number, number, number];
