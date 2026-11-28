@@ -1715,8 +1715,17 @@
   --seal: 44px;
   container: entry / inline-size;
   min-width: 0;
-  background: var(--bg);
-  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-state) var(--ease-out);
+
+  @media (hover: hover) {
+    &:has(button.traitsEntryToggle:hover) {
+      border-color: var(--line-strong);
+    }
+  }
 
   &[data-kind="trilha"] {
     --kind: var(--brand);
@@ -1760,7 +1769,7 @@
 
 @media (hover: hover) {
   .traitsEntryHead:has(button.traitsEntryToggle:hover) {
-    background: var(--bg);
+    background: var(--hover);
   }
 }
 
@@ -1802,8 +1811,10 @@ button.traitsEntryToggle:focus-visible {
   place-items: center;
   width: var(--seal);
   height: var(--seal);
+  overflow: hidden;
   color: var(--kind-text);
   background: var(--kind);
+  border-radius: var(--radius-sm);
 
   > svg {
     width: 24px;
@@ -1837,7 +1848,7 @@ button.traitsEntryToggle:focus-visible {
 
 .traitsEntryTitle {
   overflow-wrap: anywhere;
-  font: 800 17px/1.25 var(--font-sans);
+  font: 700 17px/1.25 var(--font-sans);
   letter-spacing: -0.01em;
 }
 
@@ -1889,7 +1900,7 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .traitsEntryBody {
-  border-top: 1px solid var(--line-strong);
+  border-top: 1px solid var(--line);
 }
 
 .traitsEntryDetails {
@@ -2030,7 +2041,7 @@ button.traitsEntryToggle:focus-visible {
   > div {
     min-width: 0;
     padding-top: 8px;
-    border-top: 1px solid var(--line-strong);
+    border-top: 1px solid var(--line);
   }
 
   dt {
@@ -2060,26 +2071,24 @@ button.traitsEntryToggle:focus-visible {
 
 .traitsEntryPhotoButton {
   display: block;
-  padding: 5px;
-  background: var(--bg);
+  padding: 4px;
+  background: var(--raised);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-tooltip);
+  border-radius: var(--radius-md);
   cursor: zoom-in;
-  transition:
-    transform var(--duration-state) var(--ease-out),
-    box-shadow var(--duration-state) var(--ease-out);
+  transition: border-color var(--duration-state) var(--ease-out);
 
   img {
     display: block;
     width: 132px;
     max-height: 170px;
     object-fit: cover;
+    border-radius: var(--radius-sm);
   }
 
   @media (hover: hover) {
     &:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-pin);
+      border-color: var(--line-strong);
     }
   }
 
@@ -2118,7 +2127,7 @@ button.traitsEntryToggle:focus-visible {
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  background: var(--surface);
+  background: var(--raised);
   border-top: 1px solid var(--line);
 
   small {

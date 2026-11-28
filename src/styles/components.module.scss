@@ -2097,7 +2097,8 @@ textarea.textFieldInput {
 
   &[data-paper] {
     background: var(--surface);
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
   }
 }
 
@@ -2105,9 +2106,10 @@ textarea.textFieldInput {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 2px;
   min-height: 0;
   margin: 0;
-  padding: 0;
+  padding: var(--space-1);
   overflow-y: auto;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
@@ -2120,54 +2122,51 @@ textarea.textFieldInput {
   display: grid;
   gap: 3px;
   width: 100%;
-  padding: 10px 14px 11px;
-  font: 500 14px/1.4 var(--font-sans);
+  padding: 10px var(--space-3);
+  font: 500 var(--text-md) / 1.4 var(--font-sans);
   text-align: left;
   text-decoration: none;
   color: var(--muted);
-  background: none;
+  background: transparent;
   border: none;
-  border-bottom: 1px solid var(--line);
-}
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
-.indexListEntryName {
-  min-width: 0;
-  font: 700 16px/1.25 var(--font-sans);
-  color: var(--text);
-}
-
-.indexListEntry {
   @media (hover: hover) {
-    &:hover {
-      background: var(--bg);
+    &:hover:not([aria-current="page"], [aria-checked="true"]) {
+      background: var(--hover);
     }
   }
 
   &[aria-current="page"],
   &[aria-checked="true"] {
-    color: var(--on-brand);
-    background: var(--brand);
-  }
-
-  &[aria-current="page"] .indexListEntryName,
-  &[aria-checked="true"] .indexListEntryName {
-    color: var(--on-brand);
+    color: var(--text);
+    background: var(--brand-soft);
   }
 
   &:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
+}
 
-  &[aria-current="page"]:focus-visible,
-  &[aria-checked="true"]:focus-visible {
-    outline-color: var(--brand);
+.indexListEntryName {
+  min-width: 0;
+  font: 600 var(--text-lg) / 1.3 var(--font-sans);
+  color: var(--text);
+
+  [aria-current="page"] > &,
+  [aria-checked="true"] > & {
+    color: var(--brand);
   }
 }
 
 .indexListIndex[data-icons] .indexListEntry {
   grid-template-columns: 34px minmax(0, 1fr);
-  column-gap: 12px;
+  column-gap: var(--space-3);
 
   > :not(.indexListEntryIcon) {
     grid-column: 2;
@@ -2181,8 +2180,9 @@ textarea.textFieldInput {
   align-self: start;
   width: 34px;
   height: 34px;
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: var(--radius-sm);
 
   svg {
     width: 18px;
@@ -2191,22 +2191,32 @@ textarea.textFieldInput {
 }
 
 [aria-current="page"] > .indexListEntryIcon {
-  color: var(--text);
-  background: var(--surface);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .indexListIndex[data-cards] {
   .indexListList {
-    gap: 8px;
+    gap: var(--space-2);
+    padding: 0;
   }
 
   .indexListEntry {
+    padding: var(--space-3) 14px;
     background: var(--surface);
-    border-bottom: 0;
-    box-shadow: var(--shadow-card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+
+    @media (hover: hover) {
+      &:hover:not([aria-current="page"]) {
+        background: var(--surface);
+        border-color: var(--line-strong);
+      }
+    }
 
     &[aria-current="page"] {
-      background: var(--brand);
+      background: var(--brand-soft);
+      border-color: transparent;
     }
   }
 }
