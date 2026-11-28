@@ -12,10 +12,105 @@ export type TemplateOrder = "categoria" | "nome";
 
 export type DocumentOrder = "recentes" | "nome";
 
+export interface ImageAdjust {
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  hue: number;
+  blur: number;
+  noise: number;
+  pixelate: number;
+  sepia: boolean;
+  gray: boolean;
+  invert: boolean;
+  vintage: boolean;
+}
+
+export type AdjustKey = keyof ImageAdjust;
+
+interface LayerBase {
+  name: string;
+  lock?: boolean;
+  angle?: number;
+  opacity?: number;
+  shadow?: string;
+}
+
+export interface ImageLayer extends LayerBase {
+  image: ForgeImage;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  crop?: CropInsets;
+  round?: boolean;
+  adj?: Partial<ImageAdjust>;
+}
+
+export interface TextLayer extends LayerBase {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  font: string;
+  size: number;
+  color?: string;
+  weight?: number;
+  italic?: boolean;
+  align?: "left" | "center" | "right" | "justify-left";
+  lh?: number;
+  spacing?: number;
+  linethrough?: boolean;
+}
+
+export interface RectLayer extends LayerBase {
+  rect: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    fill?: string;
+    stroke?: string;
+    sw?: number;
+    rx?: number;
+  };
+}
+
+export interface CircleLayer extends LayerBase {
+  circle: {
+    x: number;
+    y: number;
+    r: number;
+    fill?: string;
+    stroke?: string;
+    sw?: number;
+    dash?: number[];
+  };
+}
+
+export interface LineLayer extends LayerBase {
+  line: [number, number, number, number];
+  stroke: string;
+  sw?: number;
+}
+
+export interface PathLayer extends LayerBase {
+  path: string;
+  stroke: string;
+  sw?: number;
+  dash?: number[];
+}
+
+export type TemplateLayer =
+  ImageLayer | TextLayer | RectLayer | CircleLayer | LineLayer | PathLayer;
+
 export interface ForgeTemplate {
   id: string;
   name: string;
   category: TemplateCategory;
+  w: number;
+  h: number;
+  layers: readonly TemplateLayer[];
 }
 
 export type ForgeImage =
