@@ -1,5 +1,9 @@
-@mixin caps-label($size: 11px, $line-height: 1.2, $tracking: 0.12em) {
+@mixin label($size: 12px, $line-height: 1.2) {
   font: 600 #{max($size, 12px)}/#{$line-height} var(--font-sans);
+}
+
+@mixin caps-label($size: 11px, $line-height: 1.2, $tracking: 0.12em) {
+  @include label($size, $line-height);
 }
 
 @mixin visually-hidden {

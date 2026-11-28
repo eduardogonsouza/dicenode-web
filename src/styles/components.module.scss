@@ -1703,11 +1703,17 @@ textarea.textFieldInput {
   display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
+  gap: 2px;
   max-width: 100%;
-  border-top: 1px solid var(--line-strong);
-  border-left: 1px solid var(--line-strong);
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   &[data-swatches] {
+    padding: 0;
+    background: none;
+    border-radius: 0;
     flex-wrap: wrap;
     gap: 2px;
     border: none;
@@ -1716,21 +1722,22 @@ textarea.textFieldInput {
 
 .paperControlsChoiceItem {
   flex: 1 0 auto;
-  height: 28px;
-  padding: 0 9px;
-  @include caps-label(12px, 1, 0.04em);
-  color: var(--text);
+  min-height: 30px;
+  padding: 0 var(--space-3);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  color: var(--muted);
   background: transparent;
   border: none;
-  border-right: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
   transition:
     background-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
-    &:hover {
-      background: var(--bg);
+    &:hover:not([data-pressed]) {
+      color: var(--text);
+      background: var(--hover);
     }
   }
 
