@@ -10,7 +10,7 @@
   isolation: isolate;
   height: 100dvh;
   overflow: hidden;
-  background: var(--color-board-edge);
+  background: var(--bg);
 }
 
 .shellStage {
@@ -28,8 +28,8 @@
   height: var(--bar);
   min-width: 0;
   padding: 0 14px 0 22px;
-  background: color-mix(in srgb, var(--color-desk-deep) 90%, transparent);
-  border-bottom: 1px solid var(--color-desk-line);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-bottom: 1px solid var(--line);
 }
 
 .shellBrand {
@@ -42,11 +42,11 @@
 .shellBrandMark {
   width: 26px;
   height: 26px;
-  color: var(--color-manila);
+  color: var(--brand);
 }
 
 .shellBrand:focus-visible {
-  outline: 2px solid var(--color-manila);
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
 
@@ -75,19 +75,20 @@
   flex: none;
   white-space: nowrap;
   padding: 2px 6px;
-  font: 400 12px/1.2 var(--font-type);
-  color: var(--color-manila-muted);
-  border: 1px dashed var(--color-manila-line);
+  font: 400 var(--text-xs) / 1.2 var(--font-sans);
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
 
   &:not([data-status="ok"]) {
-    color: var(--color-manila);
+    color: var(--brand);
     border-style: solid;
-    border-color: var(--color-manila);
+    border-color: var(--brand);
   }
 
   &:is([data-status="failed"], [data-status="conflict"], [data-status="unavailable"]) {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
   }
 }
 
@@ -107,18 +108,18 @@ button.shellStatus {
 @media (hover: hover) {
   button.shellStatus:hover {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
   }
 }
 
 @media (hover: hover) {
   button.shellStatus[data-status="failed"]:hover {
-    background: var(--color-manila-text);
+    background: var(--brand);
   }
 }
 
 button.shellStatus:focus-visible {
-  outline: 2px solid var(--color-manila);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -167,8 +168,12 @@ button.shellStatus:focus-visible {
   }
 
   .shellTop {
-    gap: 6px;
+    gap: 4px;
     padding: 0 8px 0 12px;
+
+    button {
+      padding-inline: 8px;
+    }
   }
 
   .shellCrumbs ol li:not(:nth-last-child(-n + 2)) {
@@ -185,7 +190,7 @@ button.shellStatus:focus-visible {
 
   .shellCrumbs ol li:nth-last-child(2)::before {
     content: "‹";
-    color: var(--color-manila-muted);
+    color: var(--muted);
   }
 
   .shellLabel {
@@ -228,9 +233,10 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 6px;
-  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
-  border: 1px solid var(--color-desk-line);
-  box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .toolRailTool {
@@ -240,10 +246,10 @@ button.shellStatus:focus-visible {
   width: 46px;
   height: 46px;
   padding: 0;
-  color: var(--color-manila-muted);
-  background: var(--color-desk-raised);
-  border: 1px solid var(--color-desk-line);
-  border-radius: var(--radius-tool);
+  color: var(--muted);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   transition:
     color var(--duration-state) var(--ease-out),
     background-color var(--duration-state) var(--ease-out),
@@ -256,15 +262,15 @@ button.shellStatus:focus-visible {
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-manila);
-      border-color: var(--color-manila-line);
+      color: var(--brand);
+      border-color: var(--line-strong);
     }
   }
 
   &[aria-pressed="true"] {
     color: var(--on-brand);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 }
 
@@ -272,7 +278,7 @@ button.shellStatus:focus-visible {
   flex: none;
   width: 60%;
   height: 1px;
-  background: var(--color-desk-line);
+  background: var(--line);
 }
 
 .toolRailName {
@@ -302,7 +308,7 @@ button.shellStatus:focus-visible {
     .toolRailName {
       display: inline;
       white-space: nowrap;
-      @include caps-label(12px, 1, 0.06em);
+      @include label(12px, 1);
     }
   }
 }
@@ -320,8 +326,8 @@ button.shellStatus:focus-visible {
 
 .toolRailTool {
   &[data-popup-open] {
-    color: var(--color-manila);
-    border-color: var(--color-manila-line);
+    color: var(--brand);
+    border-color: var(--line-strong);
   }
 
   @media (max-width: 1180px) {
@@ -370,7 +376,7 @@ button.shellStatus:focus-visible {
   scrollbar-width: none;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .selectionBar {
@@ -384,7 +390,7 @@ button.shellStatus:focus-visible {
   padding: 6px 12px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
   white-space: nowrap;
   visibility: hidden;
   transition: opacity var(--duration-state) var(--ease-out);
@@ -409,7 +415,7 @@ button.shellStatus:focus-visible {
 
 .toolOptionsSizeValue {
   min-width: 3ch;
-  font: 700 12px/1 var(--font-type);
+  font: 700 var(--text-xs) / 1 var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -425,7 +431,7 @@ button.shellStatus:focus-visible {
 .toolOptionsHint {
   flex: none;
   margin: 0 4px;
-  font: 400 13px/1.2 var(--font-type);
+  font: 400 var(--text-sm) / 1.2 var(--font-sans);
   white-space: nowrap;
   color: var(--muted);
 }
@@ -459,7 +465,7 @@ button.shellStatus:focus-visible {
   overflow-y: auto;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .toolOptionsStampGrid {
@@ -497,7 +503,7 @@ button.shellStatus:focus-visible {
 
 .toolOptionsStampKeys {
   margin: 8px 0 0;
-  @include caps-label(11px, 1.3, 0.1em);
+  @include label(11px, 1.3);
   color: var(--muted);
 }
 
@@ -511,9 +517,9 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 4px;
   padding: 5px;
-  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
-  border: 1px solid var(--color-desk-line);
-  box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
 
   button {
     display: grid;
@@ -521,10 +527,10 @@ button.shellStatus:focus-visible {
     width: var(--control-height, 38px);
     height: var(--control-height, 32px);
     padding: 0;
-    color: var(--color-manila-muted);
-    background: var(--color-desk-raised);
-    border: 1px solid var(--color-desk-line);
-    border-radius: var(--radius-tool);
+    color: var(--muted);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
     transition:
       color var(--duration-state) var(--ease-out),
       border-color var(--duration-state) var(--ease-out);
@@ -532,15 +538,15 @@ button.shellStatus:focus-visible {
 
   @media (hover: hover) {
     button:hover {
-      color: var(--color-manila);
-      border-color: var(--color-manila-line);
+      color: var(--brand);
+      border-color: var(--line-strong);
     }
   }
 
   button[aria-pressed="true"] {
-    color: var(--color-desk-deep);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    color: var(--bg);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 
   svg {
@@ -551,10 +557,10 @@ button.shellStatus:focus-visible {
 
 .zoomControlsLevel {
   padding: 2px 0;
-  font: 700 11px/1 var(--font-type);
+  font: 700 11px/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--color-manila-text);
+  color: var(--brand);
 }
 
 @media (max-width: 760px), (max-height: 760px) {
@@ -577,7 +583,7 @@ button.shellStatus:focus-visible {
   padding: 6px 0;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--duration-state) var(--ease-out),
@@ -596,7 +602,7 @@ button.shellStatus:focus-visible {
   justify-content: space-between;
   gap: 18px;
   padding: 0 16px;
-  font: 400 14px/34px var(--font-type);
+  font: 400 var(--text-md) / 34px var(--font-sans);
   cursor: pointer;
   outline: none;
 
@@ -611,7 +617,7 @@ button.shellStatus:focus-visible {
   }
 
   kbd {
-    font: 700 11px/1 var(--font-type);
+    font: 700 11px/1 var(--font-sans);
     opacity: 0.7;
   }
 }
@@ -673,14 +679,14 @@ button.shellStatus:focus-visible {
   gap: 7px;
   overflow: hidden;
   padding: 9px 15px 8px;
-  @include caps-label(12px, 1.2, 0.04em);
+  @include label(12px, 1.2);
   white-space: nowrap;
-  color: var(--color-manila-text);
-  background: var(--color-folder);
-  border: 1px solid var(--color-folder-edge);
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-top: none;
-  border-radius: 0 0 var(--radius-tab) var(--radius-tab);
-  box-shadow: var(--shadow-card);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-md);
   transition:
     background-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out),
@@ -688,16 +694,16 @@ button.shellStatus:focus-visible {
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-manila);
-      background: var(--color-folder-edge);
+      color: var(--brand);
+      background: var(--line);
     }
   }
 
   &[data-active] {
     padding-top: 13px;
     color: var(--on-brand);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 
   &:focus-visible {
@@ -712,7 +718,7 @@ button.shellStatus:focus-visible {
 }
 
 .sceneTabsNumber {
-  font: 400 14px/1 var(--font-stencil);
+  font: 400 var(--text-md) / 1 var(--font-stencil);
   letter-spacing: 0;
 }
 
@@ -725,11 +731,12 @@ button.shellStatus:focus-visible {
   min-width: 0;
   margin-top: 8px;
   padding: 2px 4px;
-  @include caps-label(12px, 1.2, 0.04em);
+  @include label(12px, 1.2);
   color: var(--text);
   background: var(--bg);
   border: none;
-  border-bottom: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  border-bottom: 1px solid var(--line);
   outline-offset: 1px;
 }
 
@@ -738,7 +745,7 @@ button.shellStatus:focus-visible {
   display: flex;
   gap: 2px;
   margin-top: 4px;
-  color: var(--color-manila);
+  color: var(--brand);
 }
 
 .sceneTabsAction {
@@ -801,7 +808,7 @@ button.shellStatus:focus-visible {
   position: absolute;
   inset: auto -1px -1px;
   height: 3px;
-  background: var(--color-stamp);
+  background: var(--live);
   transform-origin: left;
   animation: sceneTabsBar-in var(--duration-moment) var(--ease-out) both;
 }
@@ -811,13 +818,11 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 5px;
   margin-left: 4px;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: var(--color-stamp-ink);
-}
-
-.sceneTabsTab:not([data-active]) .sceneTabsLiveMark {
-  color: var(--color-stamp-bright);
+  padding: 2px 7px;
+  font: 600 var(--text-xs) / 1.2 var(--font-sans);
+  color: var(--on-live);
+  background: var(--live);
+  border-radius: var(--radius-pill);
 }
 
 .sceneTabsLiveMark::before {
@@ -843,18 +848,18 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  @include caps-label(12px, 1.2, 0.04em);
-  color: var(--color-manila-muted);
+  @include label(12px, 1.2);
+  color: var(--muted);
   background: transparent;
-  border: 1px dashed var(--color-manila-line);
+  border: 1px dashed var(--line-strong);
   border-top: none;
-  border-radius: 0 0 var(--radius-tab) var(--radius-tab);
-  background: color-mix(in srgb, var(--color-desk-deep) 85%, transparent);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
   transition: color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-manila);
+      color: var(--brand);
     }
   }
 
@@ -921,7 +926,6 @@ button.shellStatus:focus-visible {
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--line);
-  border-radius: 0;
   caret-color: var(--brand);
 
   &::placeholder {
@@ -995,7 +999,7 @@ button.shellStatus:focus-visible {
 
 .commandPaletteKeyGroup {
   margin: 14px 0 4px;
-  @include caps-label(12px, 24px);
+  @include label(12px, 24px);
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
@@ -1020,9 +1024,10 @@ button.shellStatus:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 6px;
-  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
-  border: 1px solid var(--color-desk-line);
-  box-shadow: var(--shadow-card);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .panelDockEar {
@@ -1031,10 +1036,10 @@ button.shellStatus:focus-visible {
   width: 40px;
   height: 40px;
   padding: 0;
-  color: var(--color-manila-muted);
-  background: var(--color-desk-raised);
-  border: 1px solid var(--color-desk-line);
-  border-radius: var(--radius-tool);
+  color: var(--muted);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   transition:
     color var(--duration-state) var(--ease-out),
     background-color var(--duration-state) var(--ease-out),
@@ -1047,15 +1052,15 @@ button.shellStatus:focus-visible {
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-manila);
-      border-color: var(--color-manila-line);
+      color: var(--brand);
+      border-color: var(--line-strong);
     }
   }
 
   &[aria-expanded="true"] {
     color: var(--on-brand);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 }
 
@@ -1063,8 +1068,8 @@ button.shellStatus:focus-visible {
 .panelDockEar[data-dragging] {
   z-index: 1;
   cursor: grabbing;
-  border-color: var(--color-manila-line);
-  box-shadow: var(--shadow-pin-lifted);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-lg);
 }
 
 .panelDockLabel {
@@ -1075,7 +1080,7 @@ button.shellStatus:focus-visible {
   width: 60%;
   height: 1px;
   align-self: center;
-  background: var(--color-desk-line);
+  background: var(--line);
 }
 
 @media (max-width: 760px) {
@@ -1111,7 +1116,7 @@ button.shellStatus:focus-visible {
       clip-path: none;
       white-space: nowrap;
       text-overflow: ellipsis;
-      @include caps-label(12px, 1, 0.06em);
+      @include label(12px, 1);
     }
   }
 }
@@ -1161,7 +1166,7 @@ button.shellStatus:focus-visible {
 
 .sidePanelSheet {
   margin: 4px 0 0;
-  font: 400 13px/26px var(--font-type);
+  font: 400 var(--text-sm) / 26px var(--font-sans);
 
   dt,
   dd {
@@ -1187,15 +1192,16 @@ button.shellStatus:focus-visible {
     width: 100%;
     height: 7px;
     appearance: none;
-    background: var(--color-shade-faint);
+    background: var(--raised);
     border: none;
+    border-radius: var(--radius-pill);
   }
 
   meter::-webkit-meter-bar {
     height: 7px;
-    background: var(--color-shade-faint);
+    background: var(--raised);
     border: none;
-    border-radius: 0;
+    border-radius: var(--radius-pill);
   }
 
   meter::-webkit-meter-optimum-value,
@@ -1224,7 +1230,7 @@ button.shellStatus:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-  font: 400 14px/26px var(--font-type);
+  font: 400 var(--text-md) / 26px var(--font-sans);
 
   li {
     display: grid;
@@ -1249,7 +1255,7 @@ button.shellStatus:focus-visible {
 }
 
 .sidePanelScore {
-  font: 400 15px/1 var(--font-stencil);
+  font: 400 var(--text-lg) / 1 var(--font-stencil);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1260,27 +1266,29 @@ button.shellStatus:focus-visible {
 
 .sidePanelMonitor {
   padding: 8px;
-  background: color-mix(in srgb, var(--color-desk-deep) 92%, transparent);
-  border: 1px solid var(--color-desk-line);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   header {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    @include caps-label;
+    @include label;
   }
 
   h2 {
     margin: 0;
     font: inherit;
-    color: var(--color-manila-muted);
+    color: var(--muted);
   }
 }
 
 .sidePanelScreen {
   margin-top: 6px;
-  border: 1px solid var(--color-desk-line);
-  background: var(--color-board-edge);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
   animation: sidePanelScreen-in var(--duration-moment) var(--ease-out) both;
 }
 
@@ -1307,11 +1315,11 @@ button.shellStatus:focus-visible {
   align-items: baseline;
   gap: 7px;
   margin: 6px 0 0;
-  @include caps-label(11px, 1.2, 0.04em);
-  color: var(--color-manila-muted);
+  @include label(11px, 1.2);
+  color: var(--muted);
 
   span {
-    font: 400 14px/1 var(--font-stencil);
+    font: 400 var(--text-md) / 1 var(--font-stencil);
     letter-spacing: 0;
   }
 }
@@ -1329,7 +1337,7 @@ button.shellStatus:focus-visible {
 
 .panelSectionTitle {
   margin: 0 0 2px;
-  @include caps-label(11px, 24px);
+  @include label(11px, 24px);
   border-bottom: 1px solid var(--line-strong);
 }
 
@@ -1345,7 +1353,7 @@ button.shellStatus:focus-visible {
   grid-template-columns: 38px 1fr auto 1fr;
   align-items: center;
   gap: 6px;
-  font: 700 13px/1 var(--font-type);
+  font: 700 var(--text-sm) / 1 var(--font-sans);
 
   span {
     color: var(--muted);
@@ -1391,7 +1399,7 @@ button.shellStatus:focus-visible {
 }
 
 .clocksCount {
-  font: 700 14px/1 var(--font-stencil);
+  font: 700 var(--text-md) / 1 var(--font-stencil);
 }
 
 .panelInline {
@@ -1408,7 +1416,7 @@ button.shellStatus:focus-visible {
   flex: none;
   height: 26px;
   padding: 0 10px;
-  @include caps-label(12px, 1, 0.04em);
+  @include label(12px, 1);
   color: var(--on-brand);
   background: var(--brand);
   border: none;
@@ -1463,6 +1471,7 @@ button.shellStatus:focus-visible {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: grab;
 
   &:focus-visible {
@@ -1483,7 +1492,7 @@ button.shellStatus:focus-visible {
   place-items: center;
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--color-board);
+  background: var(--bg);
 
   img {
     width: 100%;
@@ -1493,21 +1502,22 @@ button.shellStatus:focus-visible {
 }
 
 .panelTileInitials {
-  font: 700 18px/1 var(--font-type);
-  color: var(--color-chalk);
+  font: 700 18px/1 var(--font-sans);
+  color: var(--text);
 }
 
 .panelTileSource {
   justify-self: start;
   padding: 0 4px;
-  @include caps-label(11px, 14px, 0.1em);
+  @include label(11px, 14px);
   color: var(--muted);
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .panelTileName {
   overflow: hidden;
-  font: 700 11px/1.2 var(--font-type);
+  font: 700 11px/1.2 var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1523,8 +1533,7 @@ button.shellStatus:focus-visible {
   border-bottom: 1px solid var(--line);
 
   &[aria-current="true"] {
-    background: var(--bg);
-    box-shadow: inset 3px 0 0 var(--line-strong);
+    background: var(--brand-soft);
   }
 
   > svg {
@@ -1537,7 +1546,7 @@ button.shellStatus:focus-visible {
 .panelLayerName {
   overflow: hidden;
   padding: 0;
-  font: 400 13px/var(--control-height, 30px) var(--font-type);
+  font: 400 var(--text-sm) / var(--control-height, 30px) var(--font-sans);
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1574,14 +1583,14 @@ button.shellStatus:focus-visible {
   border-bottom: 1px solid var(--line);
 
   &[aria-current="step"] {
-    box-shadow: inset 3px 0 0 var(--line-strong);
+    background: var(--brand-soft);
     font-weight: 700;
   }
 
   input {
     width: 50px;
     height: 24px;
-    font: 400 15px/1 var(--font-stencil);
+    font: 400 var(--text-lg) / 1 var(--font-stencil);
     text-align: center;
     background: transparent;
     border: none;
@@ -1599,14 +1608,14 @@ button.shellStatus:focus-visible {
 .panelCombatantName {
   overflow: hidden;
   font: inherit;
-  font-family: var(--font-type);
+  font-family: var(--font-sans);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .panelRound {
-  font: 400 15px/1 var(--font-stencil);
+  font: 400 var(--text-lg) / 1 var(--font-stencil);
 }
 
 .panelRollTotal {
@@ -1620,7 +1629,7 @@ button.shellStatus:focus-visible {
   }
 
   span {
-    font: 400 13px/1.3 var(--font-type);
+    font: 400 var(--text-sm) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -1629,7 +1638,7 @@ button.shellStatus:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
-  font: 400 12px/24px var(--font-type);
+  font: 400 var(--text-xs) / 24px var(--font-sans);
 
   li {
     display: flex;
@@ -1639,7 +1648,7 @@ button.shellStatus:focus-visible {
   }
 
   b {
-    font: 400 14px/24px var(--font-stencil);
+    font: 400 var(--text-md) / 24px var(--font-stencil);
   }
 }
 
@@ -1651,10 +1660,11 @@ button.shellStatus:focus-visible {
 
 .panelDie {
   height: 30px;
-  font: 400 14px/1 var(--font-stencil);
+  font: 400 var(--text-md) / 1 var(--font-stencil);
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 
   @media (hover: hover) {
     &:hover {
@@ -1673,8 +1683,9 @@ button.shellStatus:focus-visible {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  background: var(--color-board);
+  background: var(--bg);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
 .panelTrack {
@@ -1686,13 +1697,13 @@ button.shellStatus:focus-visible {
   border-bottom: 1px solid var(--line);
 
   &[data-current] {
-    box-shadow: inset 3px 0 0 var(--line-strong);
+    background: var(--brand-soft);
   }
 }
 
 .panelTrackName {
   overflow: hidden;
-  font: 400 13px/1.2 var(--font-type);
+  font: 400 var(--text-sm) / 1.2 var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 
@@ -1802,7 +1813,7 @@ button.shellStatus:focus-visible {
   align-items: center;
   justify-content: stretch;
   padding: 12px;
-  font: 400 14px/1.35 var(--font-sans);
+  font: 400 var(--text-md) / 1.35 var(--font-sans);
   letter-spacing: 0;
   text-align: left;
   text-transform: none;
@@ -1824,8 +1835,8 @@ button.shellStatus:focus-visible {
   place-items: center;
   width: 40px;
   height: 40px;
-  color: var(--color-manila);
-  border: 2px dashed var(--color-manila);
+  color: var(--brand);
+  border: 2px dashed var(--brand);
   border-radius: 50%;
 
   svg {
@@ -1861,7 +1872,7 @@ button.shellStatus:focus-visible {
 
 .focusDrawer {
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .focusDrawerBar {
@@ -1871,7 +1882,7 @@ button.shellStatus:focus-visible {
   justify-content: space-between;
   padding: 6px 10px 6px 12px;
   color: var(--text);
-  border-bottom: 2px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 .focusDrawerScroll {
@@ -1893,7 +1904,7 @@ button.shellStatus:focus-visible {
   margin: 4px 0 6px;
   padding: 12px 14px;
   color: var(--on-brand);
-  background: var(--color-manila);
+  background: var(--brand);
 }
 
 .panelBandPortrait {
@@ -1939,19 +1950,18 @@ button.shellStatus:focus-visible {
   gap: 1px;
 
   > span {
-    font: 400 12px/1.1 var(--font-type);
+    font: 400 var(--text-xs) / 1.1 var(--font-sans);
     color: var(--muted);
-    text-transform: uppercase;
   }
 
   > b {
-    font: 600 14px/1.2 var(--font-sans);
+    font: 600 var(--text-md) / 1.2 var(--font-sans);
   }
 }
 
 .panelBandNote {
   grid-column: 1 / -1;
-  font: 400 13px/1.3 var(--font-sans);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -1964,7 +1974,7 @@ button.shellStatus:focus-visible {
   top: 8px;
   right: 10px;
   padding: 2px 4px;
-  font: 700 13px/1.2 var(--font-sans);
+  font: 700 var(--text-sm) / 1.2 var(--font-sans);
 }
 
 .tokenDrawerInfo {
@@ -1978,7 +1988,7 @@ button.shellStatus:focus-visible {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font: 700 15px/1.2 var(--font-sans);
+  font: 700 var(--text-lg) / 1.2 var(--font-sans);
 
   > span:first-child {
     min-width: 0;
@@ -1991,9 +2001,10 @@ button.shellStatus:focus-visible {
 .tokenDrawerBadge {
   flex: none;
   padding: 2px 5px;
-  @include caps-label(12px, 1, 0.04em);
+  @include label(12px, 1);
   color: var(--muted);
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .tokenDrawerFacts {
@@ -2008,14 +2019,13 @@ button.shellStatus:focus-visible {
   min-width: 0;
 
   > span {
-    font: 400 12px/1.1 var(--font-type);
+    font: 400 var(--text-xs) / 1.1 var(--font-sans);
     color: var(--muted);
-    text-transform: uppercase;
   }
 
   > b {
     overflow: hidden;
-    font: 600 14px/1.2 var(--font-sans);
+    font: 600 var(--text-md) / 1.2 var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -2025,7 +2035,7 @@ button.shellStatus:focus-visible {
   flex: none;
   margin: 0;
   padding-top: 8px;
-  font: 400 13px/1.3 var(--font-sans);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
   color: var(--muted);
   border-top: 1px solid var(--line);
 }
@@ -2050,7 +2060,7 @@ button.shellStatus:focus-visible {
   height: 100%;
   touch-action: none;
   container-type: inline-size;
-  background: var(--color-board-edge);
+  background: var(--bg);
 
   &[data-tool="pan"] {
     cursor: grab;
@@ -2072,7 +2082,7 @@ button.shellStatus:focus-visible {
   }
 
   &[data-dropping] {
-    outline: 3px dashed var(--color-manila);
+    outline: 3px dashed var(--brand);
     outline-offset: -12px;
   }
 }
@@ -2144,7 +2154,7 @@ button.shellStatus:focus-visible {
 
 .stageFocusRing {
   fill: none;
-  stroke: var(--color-manila);
+  stroke: var(--brand);
   stroke-width: 4;
   opacity: 0;
 }
@@ -2159,7 +2169,7 @@ button.shellStatus:focus-visible {
 
 .stageDrawingSelection {
   fill: none;
-  stroke: var(--color-chalk);
+  stroke: var(--text);
   stroke-opacity: 0.5;
   stroke-dasharray: 7 9;
   pointer-events: none;
@@ -2167,7 +2177,7 @@ button.shellStatus:focus-visible {
 
 .stageSelection {
   fill: none;
-  stroke: var(--color-chalk);
+  stroke: var(--text);
   stroke-width: 2.5;
   stroke-dasharray: 7 9;
 }
@@ -2223,19 +2233,19 @@ button.shellStatus:focus-visible {
     margin: 0;
     font: 400 22px/1 var(--font-stencil);
     letter-spacing: 0.04em;
-    color: var(--color-chalk);
+    color: var(--text);
   }
 
   p {
     margin: 0;
     text-wrap: balance;
-    font: 400 14px/1.4 var(--font-type);
-    color: var(--color-chalk-dim);
+    font: 400 var(--text-md) / 1.4 var(--font-sans);
+    color: var(--muted);
   }
 }
 
 .stageStampOutline {
-  color: var(--color-board-edge);
+  color: var(--bg);
 
   * {
     stroke: currentColor;
