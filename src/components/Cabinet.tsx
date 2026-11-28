@@ -57,7 +57,6 @@ export function CabinetDrawer({ current, onSelect, to, ...front }: CabinetDrawer
       onClick={onSelect}
     >
       <DrawerFront {...front} />
-      <span className={styles.cabinetHandle} aria-hidden="true" />
     </Link>
   );
 }

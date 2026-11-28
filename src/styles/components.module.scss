@@ -1918,8 +1918,8 @@ textarea.textFieldInput {
 
 .pageHeaderTitle {
   margin: 0;
-  font: 800 clamp(26px, 7vw, 34px) / 1.1 var(--font-sans);
-  letter-spacing: -0.015em;
+  font: 700 clamp(24px, 6vw, var(--text-2xl)) / 1.15 var(--font-sans);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   color: var(--text);
 }
@@ -1936,7 +1936,7 @@ textarea.textFieldInput {
 .pageHeaderActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
@@ -1954,12 +1954,14 @@ textarea.textFieldInput {
 
 .pageHeaderHint {
   flex-basis: 100%;
-  margin: -6px 0 0;
-  font: 400 15px/1.4 var(--font-sans);
-  color: var(--color-manila-muted);
+  margin: calc(var(--space-1) * -1) 0 0;
+  font: 400 var(--text-lg) / 1.45 var(--font-sans);
+  color: var(--muted);
 
   a {
-    color: var(--color-manila);
+    color: var(--brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
 
@@ -1995,22 +1997,25 @@ textarea.textFieldInput {
 .pageTabsTabs {
   display: flex;
   flex-wrap: wrap;
-  padding: 1px 0 0 1px;
+  gap: 6px;
 }
 
 .pageTabsTab {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin: -1px 0 0 -1px;
-  padding: 8px 13px;
-  @include caps-label(12px, 1, 0.06em);
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-3) 0 14px;
+  font: 600 var(--text-sm) / 1 var(--font-sans);
   text-decoration: none;
-  color: var(--color-manila);
-  border: 1px solid var(--color-manila);
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
   transition:
     background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out);
 
   svg {
@@ -2020,28 +2025,41 @@ textarea.textFieldInput {
   }
 
   @media (hover: hover) {
-    &:hover {
-      background: var(--color-desk-raised);
+    &:hover:not([aria-current="page"]) {
+      color: var(--text);
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
   }
 
   &[aria-current="page"] {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 
   &:focus-visible {
     z-index: 1;
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
 
 .pageTabsCount {
-  margin-left: 7px;
-  font: 400 12px/1 var(--font-stencil);
-  letter-spacing: 0;
-  opacity: 0.7;
+  min-width: 20px;
+  margin-left: 2px;
+  padding: 3px 6px;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--muted);
+  background: var(--raised);
+  border-radius: var(--radius-pill);
+
+  [aria-current="page"] > & {
+    color: var(--on-brand);
+    background: #1a161021;
+  }
 }
 
 .indexListIndex {
@@ -2267,32 +2285,32 @@ textarea.textFieldInput {
 .cabinetDrawers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  padding: 8px;
-  background: var(--color-desk-deep);
-  box-shadow: var(--shadow-well);
+  gap: var(--space-2);
 }
 
 .cabinetDrawer,
 .cabinetTrigger {
   position: relative;
-  color: var(--color-manila);
+  color: var(--text);
   text-decoration: none;
-  background: linear-gradient(var(--color-desk-glow), var(--color-desk-raised));
-  border: 1px solid var(--color-desk-line);
-  box-shadow:
-    inset 0 1px 0 #ffffff14,
-    0 3px 0 #00000090;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   &:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
   @media (hover: hover) {
-    &:hover {
-      background: var(--color-desk-glow);
+    &:hover:not([aria-current]) {
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
   }
 }
@@ -2300,28 +2318,19 @@ textarea.textFieldInput {
 .cabinetDrawer {
   display: grid;
   justify-items: center;
-  gap: 12px;
-  padding: 16px 8px 10px;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-2);
 
   &[aria-current] {
     color: var(--on-brand);
-    background: var(--color-manila);
-    box-shadow: var(--shadow-drawer);
-    translate: 0 -3px;
-
-    .cabinetHandle {
-      background: var(--brand);
-    }
+    background: var(--brand);
+    border-color: var(--brand);
 
     .cabinetCount {
-      color: var(--muted);
+      color: var(--on-brand);
     }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition:
-      translate var(--duration-state) var(--ease-out),
-      background-color var(--duration-state) var(--ease-out);
   }
 }
 
@@ -2330,62 +2339,52 @@ textarea.textFieldInput {
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 6px 9px 5px;
-  @include caps-label(11px, 1, 0.06em);
-  color: var(--text);
-  background: var(--surface);
-  box-shadow:
-    0 0 0 2px var(--color-manila-line),
-    0 0 0 3px #00000080;
+  font: 600 var(--text-md) / 1.2 var(--font-sans);
 
   svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     flex: none;
   }
 }
 
 .cabinetCount {
   position: absolute;
-  top: 5px;
-  right: 7px;
-  font: 400 13px/1 var(--font-stencil);
-  color: var(--color-manila-muted);
-}
-
-.cabinetHandle {
-  width: 36px;
-  height: 7px;
-  border-radius: 4px;
-  background: linear-gradient(var(--color-manila), var(--color-manila-line));
-  box-shadow: 0 2px 2px #00000090;
+  top: 6px;
+  right: 8px;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 
 .cabinetTrigger {
   display: flex;
   align-items: center;
   width: 100%;
-  gap: 12px;
-  padding: 10px 12px 10px 14px;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3) var(--space-2) 14px;
 
   .cabinetCount {
     position: static;
-    font-size: 15px;
+    padding: 3px 6px;
+    background: var(--surface);
+    border-radius: var(--radius-pill);
   }
 }
 
 .cabinetHint {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin-left: auto;
-  @include caps-label(11px, 1, 0.08em);
-  color: var(--color-manila-muted);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  color: var(--muted);
 
   svg {
     width: 18px;
     height: 18px;
-    color: var(--color-manila);
+    color: var(--brand);
   }
 }
 
