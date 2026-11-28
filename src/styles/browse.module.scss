@@ -438,19 +438,11 @@
 
 .browseSearch {
   display: flex;
+  gap: var(--space-2);
   min-width: 0;
 
   > :first-child {
     flex: 1;
-  }
-
-  &:has(input:focus-visible) {
-    outline: 2px solid var(--color-manila);
-    outline-offset: 1px;
-  }
-
-  [data-tone] input[type="search"]:focus-visible {
-    outline: none;
   }
 }
 
@@ -459,31 +451,56 @@
   flex: none;
   align-items: center;
   gap: 7px;
-  height: var(--control-height, 34px);
-  padding: 0 12px;
-  font: 700 14px/1 var(--font-sans);
-  color: var(--color-manila-text);
-  background: var(--color-desk-deep);
-  border: 1px solid var(--color-desk-line);
-  border-bottom: 2px solid var(--color-manila-line);
-  border-left: 1px solid var(--color-manila-line);
+  height: max(40px, var(--control-height, 0px));
+  padding: 0 var(--space-3);
+  font: 600 var(--text-md) / 1 var(--font-sans);
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out);
 
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hover);
+      border-color: var(--line-strong);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.browseButton {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  height: max(40px, var(--control-height, 0px));
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.browseFilterButton {
   svg {
     width: 17px;
     height: 17px;
   }
 
-  &[data-active],
-  &[data-popup-open] {
-    color: var(--text);
-    background: var(--surface);
-    border-bottom: 3px solid var(--color-manila-line);
+  &[data-active] {
+    color: var(--brand);
+    background: var(--brand-soft);
+    border-color: transparent;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--color-manila);
-    outline-offset: 1px;
+  &[data-popup-open] {
+    border-color: var(--line-strong);
   }
 
   @media (max-width: 560px) {
@@ -491,19 +508,6 @@
       display: none;
     }
   }
-}
-
-.browseButton {
-  display: inline-flex;
-  flex: none;
-  height: var(--control-height, 34px);
-  font: 700 14px/1 var(--font-sans);
-  color: var(--color-manila-text);
-  background: var(--color-desk-deep);
-  border: 1px solid var(--color-desk-line);
-  border-bottom: 2px solid var(--color-manila-line);
-  border-left: 1px solid var(--color-manila-line);
-  cursor: pointer;
 }
 
 .browsePositioner {
@@ -515,14 +519,17 @@
   grid-template-rows: minmax(0, 1fr) auto;
   width: min(380px, calc(100vw - 32px));
   max-height: min(560px, var(--available-height, 75dvh));
+  overflow: hidden;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .browsePopupScroll {
   overflow-y: auto;
-  padding: 4px 16px 14px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
 }
@@ -570,26 +577,40 @@
 
 .browseViewItem {
   display: inline-flex;
-  gap: 7px;
-  height: var(--control-height, 34px);
-  padding: 0 12px;
-  font: 700 14px / 1 var(--font-sans);
-  color: var(--color-manila-text);
-  background: transparent;
-  border: 0;
-  cursor: pointer;
   align-items: center;
   justify-content: center;
+  gap: 7px;
+  padding: 0 var(--space-3);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   svg {
     width: 17px;
     height: 17px;
   }
 
+  @media (hover: hover) {
+    &:hover:not([data-pressed]) {
+      color: var(--text);
+      background: var(--hover);
+    }
+  }
+
   &[data-pressed] {
-    color: var(--text);
-    background: var(--surface);
-    border-bottom: 3px solid var(--color-manila-line);
+    color: var(--on-brand);
+    background: var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
   }
 }
 

@@ -47,6 +47,7 @@ export function DeleteSection() {
         title="Excluir a conta de vez?"
         description="Tudo o que é seu no DiceNode some. Quem participa das suas campanhas perde o acesso a elas."
         confirmLabel="Excluir a conta"
+        tone="danger"
         pending={remove.isPending}
         confirmDisabled={!matches}
         error={remove.isError ? describeError(remove.error, DELETE_MESSAGES) : null}

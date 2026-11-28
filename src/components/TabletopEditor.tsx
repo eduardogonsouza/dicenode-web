@@ -1185,6 +1185,7 @@ export function TabletopEditor({
         title={`Apagar ${removingScene?.name ?? "a cena"}?`}
         description="Esta cena está no ar. Os jogadores passam a ver outra cena assim que ela sumir. Ctrl+Z desfaz."
         confirmLabel="Apagar a cena"
+        tone="danger"
         onConfirm={() => {
           if (removingSceneId) {
             removeScene(removingSceneId);

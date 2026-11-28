@@ -886,7 +886,7 @@ button.shellStatus:focus-visible {
 .commandPaletteBackdrop {
   position: fixed;
   inset: 0;
-  background: color-mix(in srgb, var(--color-desk-deep) 72%, transparent);
+  background: #000000b3;
   transition: opacity var(--duration-state) var(--ease-out);
 }
 
@@ -902,61 +902,69 @@ button.shellStatus:focus-visible {
   top: 14vh;
   left: 50%;
   width: min(560px, calc(100vw - 32px));
+  overflow: hidden;
   translate: -50% 0;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-folder);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   transition: opacity var(--duration-state) var(--ease-out);
 }
 
 .commandPaletteInput {
   width: 100%;
   height: 52px;
-  padding: 0 18px;
-  font: 400 17px/1 var(--font-type);
+  padding: 0 var(--space-4);
+  font: 500 17px/1 var(--font-sans);
   color: var(--text);
-  background: var(--bg);
+  background: transparent;
   border: none;
-  border-bottom: 2px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
+  caret-color: var(--brand);
+
+  &::placeholder {
+    color: var(--muted);
+  }
 
   &:focus-visible {
     outline: none;
-    background: var(--bg);
   }
 }
 
 .commandPaletteList {
   max-height: min(52vh, 420px);
   margin: 0;
-  padding: 6px 0;
+  padding: var(--space-1);
   overflow-y: auto;
   list-style: none;
 }
 
 .commandPaletteOption {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 0 18px;
-  font: 400 14px/34px var(--font-type);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  font: 500 var(--text-md) / 1.3 var(--font-sans);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &[aria-selected="true"] {
-    color: var(--on-brand);
-    background: var(--brand);
+    background: var(--hover);
   }
 }
 
 .commandPaletteGroup {
   min-width: 82px;
-  @include caps-label(11px, 1, 0.1em);
-  opacity: 0.7;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  color: var(--muted);
 }
 
 .commandPaletteEmpty {
-  padding: 0 18px;
-  font: 400 14px/34px var(--font-type);
+  padding: var(--space-2) var(--space-3);
+  font: 500 var(--text-md) / 1.5 var(--font-sans);
   color: var(--muted);
 }
 
@@ -965,17 +973,19 @@ button.shellStatus:focus-visible {
   grid-template-columns: auto 1fr;
   gap: 2px 18px;
   margin: 0;
-  font: 400 13px/26px var(--font-type);
+  font: 500 var(--text-sm) / 26px var(--font-sans);
 
   dt {
     text-align: right;
   }
 
   kbd {
-    padding: 1px 6px;
-    font: 700 12px/1 var(--font-type);
-    color: var(--on-brand);
-    background: var(--brand);
+    padding: 2px 6px;
+    font: 600 var(--text-xs) / 1 var(--font-sans);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
   }
 
   dd {
@@ -985,8 +995,9 @@ button.shellStatus:focus-visible {
 
 .commandPaletteKeyGroup {
   margin: 14px 0 4px;
-  @include caps-label(11px, 24px);
-  border-bottom: 2px solid var(--line-strong);
+  @include caps-label(12px, 24px);
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
 }
 
 .commandPaletteKeyRow {

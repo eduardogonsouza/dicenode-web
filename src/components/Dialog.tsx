@@ -23,6 +23,7 @@ interface ConfirmDialogProps {
   pending?: boolean;
   error?: string | null;
   confirmDisabled?: boolean;
+  tone?: "primary" | "danger";
   onConfirm: () => void;
   children?: ReactNode;
 }
@@ -64,6 +65,7 @@ export function ConfirmDialog({
   pending = false,
   error = null,
   confirmDisabled = false,
+  tone = "primary",
   onConfirm,
   children,
 }: ConfirmDialogProps) {
@@ -84,7 +86,7 @@ export function ConfirmDialog({
           )}
           <DialogActions>
             <AlertDialog.Close render={<Button tone="secondary">Cancelar</Button>} />
-            <Button tone="primary" disabled={pending || confirmDisabled} onClick={onConfirm}>
+            <Button tone={tone} disabled={pending || confirmDisabled} onClick={onConfirm}>
               {pending ? "Aguarde…" : confirmLabel}
             </Button>
           </DialogActions>

@@ -721,12 +721,13 @@
 }
 
 .tooltipPopup {
-  padding: 5px 9px;
-  font: 700 11px/1.3 var(--font-type);
-  letter-spacing: 0.06em;
+  padding: 6px 10px;
+  font: 600 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--shadow-tooltip);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--duration-state) var(--ease-out),
@@ -739,39 +740,46 @@
   }
 
   kbd {
-    margin-left: 8px;
+    margin-left: var(--space-2);
+    padding: 1px 5px;
     font: inherit;
     color: var(--muted);
+    background: var(--surface);
+    border-radius: 4px;
   }
 }
 
 .toasterToast {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3);
   box-sizing: border-box;
   width: min(520px, calc(100vw - 32px));
   margin: 0;
-  padding: 8px 14px;
-  font: 700 13px/1.4 var(--font-type);
+  padding: var(--space-3) var(--space-4);
+  font: 500 var(--text-md) / 1.4 var(--font-sans);
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .toasterAction {
+  flex: none;
   margin-left: auto;
-  padding: 0;
-  font: 700 13px/26px var(--font-type);
-  color: var(--text);
-  background: none;
+  padding: 6px var(--space-3);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  color: var(--brand);
+  background: transparent;
   border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
-      text-decoration-thickness: 2px;
+      background: var(--brand-soft);
     }
   }
 
@@ -785,7 +793,7 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--color-desk-deep) 72%, transparent);
+  background: #000000b3;
   transition: opacity var(--duration-state) var(--ease-out);
 }
 
@@ -802,14 +810,16 @@
   top: 50%;
   left: 50%;
   display: grid;
-  gap: 13px;
+  gap: var(--space-3);
   width: min(calc(100vw - 32px), 460px);
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
-  padding: clamp(18px, 5vw, 26px);
+  padding: clamp(18px, 5vw, var(--space-6));
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   transform: translate(-50%, -50%);
   transition: opacity var(--duration-state) var(--ease-out);
 
@@ -830,7 +840,9 @@
     overflow: hidden;
     padding: 0;
     background: var(--surface);
-    box-shadow: var(--shadow-drawer);
+    border-width: 0 0 0 1px;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     transform: none;
     transition:
       opacity var(--duration-state) var(--ease-out),
@@ -863,15 +875,19 @@
   width: 36px;
   height: 36px;
   margin: 0;
-  color: var(--text);
-  background: none;
-  border: none;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--duration-state) var(--ease-out);
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
-      background: var(--bg);
+      color: var(--text);
+      background: var(--hover);
     }
   }
 
@@ -881,8 +897,8 @@
   }
 
   svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -1058,21 +1074,22 @@
 .dialogTitle {
   margin: 0;
   padding-right: 44px;
-  font: 800 22px/26px var(--font-sans);
+  font: 700 var(--text-xl) / 1.3 var(--font-sans);
   letter-spacing: -0.01em;
 }
 
 .dialogDescription {
   margin: 0;
-  font: 400 14px/26px var(--font-type);
+  font: 400 var(--text-md) / 1.55 var(--font-sans);
+  color: var(--muted);
 }
 
 .dialogActions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 13px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .textFieldField {
@@ -1972,25 +1989,34 @@ textarea.textFieldInput {
 .optionsMenuPopup {
   min-width: min(240px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  padding: 6px 0;
+  padding: var(--space-1);
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .optionsMenuItem {
-  padding: 0 16px;
-  font: 600 14px/44px var(--font-sans);
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font: 500 var(--text-md) / 1.3 var(--font-sans);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   outline: none;
 
   &[data-danger] {
-    color: var(--color-stamp-ink);
+    color: var(--danger);
   }
 
   &[data-highlighted] {
-    color: var(--on-brand);
-    background: var(--brand);
+    background: var(--hover);
+  }
+
+  &[data-danger][data-highlighted] {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
   }
 }
 

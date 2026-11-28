@@ -202,6 +202,7 @@ export function TrashPage() {
         title="Excluir de vez?"
         description={destroying ? `"${destroying.name}" some para sempre. Isso não tem volta.` : ""}
         confirmLabel="Excluir de vez"
+        tone="danger"
         pending={destroy.isPending}
         error={destroy.isError ? describeError(destroy.error) : null}
         onConfirm={() =>
