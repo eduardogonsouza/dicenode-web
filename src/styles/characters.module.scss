@@ -131,10 +131,11 @@
   gap: 5px;
   height: 26px;
   padding: 0 9px;
-  @include caps-label(11px, 1, 0.06em);
+  @include label(11px, 1);
   color: var(--text);
   background: transparent;
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
 
   svg {
     width: 14px;
@@ -162,7 +163,7 @@
   cursor: pointer;
 
   &:hover:not(:disabled) .charactersAttributeValue {
-    color: var(--color-manila-muted);
+    color: var(--muted);
   }
 
   &:focus-visible {
@@ -182,7 +183,7 @@
   gap: 4px;
 
   > span {
-    @include caps-label(11px, 1.2, 0.1em);
+    @include label(11px, 1.2);
     color: var(--muted);
   }
 }
@@ -196,6 +197,7 @@
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .charactersAgentName {
@@ -213,7 +215,7 @@
 
   @media (hover: hover) {
     input:hover {
-      border-bottom-color: var(--color-manila-line);
+      border-bottom-color: var(--line-strong);
     }
   }
 
@@ -228,7 +230,7 @@
     align-items: center;
     gap: 4px 12px;
     margin: 2px 0 0;
-    font: 700 13px/1.4 var(--font-type);
+    font: 700 var(--text-sm) / 1.4 var(--font-sans);
   }
 }
 
@@ -239,8 +241,7 @@
 }
 
 .charactersNexLabel {
-  font: 700 12px/1 var(--font-type);
-  letter-spacing: 0.1em;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
 }
 
 .charactersNexValue {
@@ -256,24 +257,24 @@
   margin: 0;
 
   dt {
-    @include caps-label(11px, 1.2, 0.1em);
+    @include label(11px, 1.2);
   }
 
   dd {
     max-width: 26ch;
     margin: 2px 0 0;
     overflow-wrap: anywhere;
-    font: 400 14px/1.3 var(--font-type);
+    font: 400 var(--text-md) / 1.3 var(--font-sans);
   }
 
   input {
     width: 140px;
     padding: 0;
-    font: 400 14px/1.3 var(--font-type);
+    font: 400 var(--text-md) / 1.3 var(--font-sans);
     color: var(--text);
     background: none;
     border: none;
-    border-bottom: 1px solid var(--color-manila-line);
+    border-bottom: 1px solid var(--line-strong);
   }
 
   input:focus-visible {
@@ -286,8 +287,9 @@
   margin: 0;
   justify-self: end;
   padding: 2px 6px;
-  font: 400 12px/1.2 var(--font-type);
+  font: 400 var(--text-xs) / 1.2 var(--font-sans);
   border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
 
   &:not([data-state="saved"]):not([data-state="saving"]) {
     font-weight: 700;
@@ -343,12 +345,12 @@
 
 .charactersVitalLabel {
   b {
-    font: 700 13px/1 var(--font-type);
+    font: 700 var(--text-sm) / 1 var(--font-sans);
     letter-spacing: 0.08em;
   }
 
   small {
-    font: 400 11px/1 var(--font-type);
+    font: 400 11px/1 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -361,7 +363,7 @@
   button {
     height: 34px;
     padding: 0;
-    font: 400 14px/1 var(--font-stencil);
+    font: 400 var(--text-md) / 1 var(--font-stencil);
     color: var(--text);
     background: var(--bg);
     border: 1px solid var(--line-strong);
@@ -382,6 +384,7 @@
   min-width: 0;
   background: var(--bg);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   isolation: isolate;
 
@@ -399,11 +402,7 @@
     content: "";
     position: absolute;
     inset: 3px;
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--color-manila-line) 0 3px,
-      var(--color-manila) 3px 6px
-    );
+    background: repeating-linear-gradient(-45deg, var(--line-strong) 0 3px, var(--brand) 3px 6px);
     clip-path: inset(
       0 calc(100% - (var(--fill) + var(--temp, 0)) * 100%) 0 calc(var(--fill) * 100%)
     );
@@ -446,7 +445,7 @@
 
 .charactersVital {
   &[data-vital="pe"] .charactersMeter::before {
-    background: var(--color-manila-line);
+    background: var(--line-strong);
   }
 
   &[data-vital="san"] .charactersMeter::before {
@@ -513,10 +512,11 @@
 
 .charactersTempBadge {
   padding: 3px 6px 2px;
-  @include caps-label(10px, 1.2, 0.06em);
+  @include label(10px, 1.2);
   color: var(--on-brand);
-  background: var(--color-manila);
+  background: var(--brand);
   border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
 
   @media (hover: hover) {
     &:hover {
@@ -554,7 +554,7 @@
   color: var(--text);
   background: var(--surface);
   border: 2px solid var(--line-strong);
-  box-shadow: 3px 3px 0 var(--color-manila-line);
+  box-shadow: var(--shadow-md);
 
   img {
     width: 100%;
@@ -568,7 +568,7 @@
 
   &[data-shape="token"] {
     border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--color-manila-line);
+    box-shadow: 0 0 0 3px var(--line-strong);
   }
 
   &[data-borrowed] {
@@ -608,10 +608,11 @@
 .charactersToggle {
   height: 26px;
   padding: 0 9px;
-  @include caps-label(11px, 1, 0.06em);
+  @include label(11px, 1);
   color: var(--text);
   background: transparent;
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 
   &[aria-pressed="true"] {
     color: var(--on-brand);
@@ -622,7 +623,7 @@
 .charactersTable {
   width: 100%;
   border-collapse: collapse;
-  font: 400 13px/1.3 var(--font-type);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
   font-variant-numeric: tabular-nums;
 
   th,
@@ -645,7 +646,7 @@
 
   thead th {
     padding-bottom: 5px;
-    @include caps-label(10px, 1.2, 0.1em);
+    @include label(10px, 1.2);
     white-space: nowrap;
     color: var(--muted);
     border-bottom-color: var(--line-strong);
@@ -717,12 +718,13 @@
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
   transition:
     background-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out);
 
   small {
-    @include caps-label(11px, 1, 0.08em);
+    @include label(11px, 1);
     color: var(--muted);
     transition: color var(--duration-state) var(--ease-out);
   }
@@ -766,7 +768,7 @@
 .charactersLimits {
   width: 100%;
   border-collapse: collapse;
-  font: 400 13px/1 var(--font-type);
+  font: 400 var(--text-sm) / 1 var(--font-sans);
 
   th,
   td {
@@ -777,7 +779,7 @@
 
   thead th,
   tbody th {
-    @include caps-label(10px, 1.2, 0.08em);
+    @include label(10px, 1.2);
     color: var(--muted);
   }
 
@@ -786,7 +788,7 @@
   }
 
   td {
-    font: 400 15px/1 var(--font-stencil);
+    font: 400 var(--text-lg) / 1 var(--font-stencil);
   }
 
   td[data-over] {
@@ -813,10 +815,11 @@
   align-items: baseline;
   gap: 6px;
   padding: 9px 13px 8px;
-  @include caps-label(11px, 1.2, 0.1em);
+  @include label(11px, 1.2);
   color: var(--muted);
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
   border-bottom: none;
   transition:
     color var(--duration-state) var(--ease-out),
@@ -842,7 +845,7 @@
 }
 
 .charactersPartCount {
-  font: 400 12px/1 var(--font-stencil);
+  font: 400 var(--text-xs) / 1 var(--font-stencil);
   letter-spacing: 0;
 }
 
@@ -856,7 +859,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -873,7 +876,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
-  font: 400 13px/1 var(--font-type);
+  font: 400 var(--text-sm) / 1 var(--font-sans);
   border-top: 1px solid var(--line);
 }
 
@@ -890,7 +893,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 0;
-  font: 700 14px/1.2 var(--font-type);
+  font: 700 var(--text-md) / 1.2 var(--font-sans);
   text-align: left;
   color: var(--text);
   background: none;
@@ -925,7 +928,7 @@
   align-items: center;
   gap: 6px;
   padding-left: 15px;
-  font: 400 12px/1 var(--font-type);
+  font: 400 var(--text-xs) / 1 var(--font-sans);
   white-space: nowrap;
   color: var(--muted);
 }
@@ -964,7 +967,7 @@
   text-align: right;
 
   span {
-    font: 700 13px/1 var(--font-type);
+    font: 700 var(--text-sm) / 1 var(--font-sans);
   }
 }
 
@@ -972,7 +975,7 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  font: 400 12px/1 var(--font-type);
+  font: 400 var(--text-xs) / 1 var(--font-sans);
   color: var(--muted);
 
   span {
@@ -1029,7 +1032,7 @@
   bottom: 0;
   z-index: 2;
   padding: 12px max(24px, calc((100vw - 1392px) / 2)) calc(12px + env(safe-area-inset-bottom));
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 
   button {
     display: grid;
@@ -1150,17 +1153,17 @@
   dt {
     display: grid;
     gap: 3px;
-    font: 800 15px/1.2 var(--font-sans);
+    font: 800 var(--text-lg) / 1.2 var(--font-sans);
   }
 
   dt small {
-    font: 400 11.5px/1.4 var(--font-type);
+    font: 400 11.5px/1.4 var(--font-sans);
     color: var(--muted);
   }
 
   dd {
     margin: 0;
-    font: 400 28px/1 var(--font-stencil);
+    font: 400 var(--text-2xl) / 1 var(--font-stencil);
     white-space: nowrap;
   }
 
@@ -1178,7 +1181,7 @@
 
   h3 {
     margin: 0;
-    @include caps-label;
+    @include label;
   }
 
   ul {
@@ -1196,7 +1199,7 @@
     align-items: center;
     gap: 2px 6px;
     padding: 4px 8px;
-    font: 400 15px/1 var(--font-stencil);
+    font: 400 var(--text-lg) / 1 var(--font-stencil);
     background: var(--bg);
     border: 1px dashed var(--line-strong);
   }
@@ -1207,12 +1210,12 @@
   }
 
   li b {
-    @include caps-label(11px, 1, 0.06em);
+    @include label(11px, 1);
   }
 
   li small {
     flex-basis: 100%;
-    font: 400 10.5px/1.2 var(--font-type);
+    font: 400 10.5px/1.2 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -1246,19 +1249,19 @@
 .charactersPortraitTab {
   height: 26px;
   padding: 0 14px;
-  @include caps-label(11px, 1, 0.1em);
-  color: var(--color-manila-text);
-  background: var(--color-folder);
+  @include label(11px, 1);
+  color: var(--brand);
+  background: var(--surface);
   border: none;
-  border-radius: var(--radius-tab) var(--radius-tab) 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 
   &[aria-selected="true"] {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -1279,7 +1282,7 @@
 .charactersPortraitNote {
   display: block;
   height: 12px;
-  @include caps-label(9px, 1.2, 0.08em);
+  @include label(9px, 1.2);
   color: var(--muted);
 }
 
@@ -1303,7 +1306,7 @@
 .charactersTempHint {
   grid-column: 2;
   margin-top: -2px;
-  font: 400 9px/1.3 var(--font-type);
+  font: 400 9px/1.3 var(--font-sans);
   text-align: center;
   color: var(--muted);
 }
@@ -1324,18 +1327,19 @@
   padding: 8px 10px;
   background: var(--bg);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 
   > span:first-child {
-    @include caps-label(11px, 1, 0.1em);
+    @include label(11px, 1);
   }
 
   b {
-    font: 400 20px/1 var(--font-stencil);
+    font: 400 var(--text-xl) / 1 var(--font-stencil);
   }
 
   small {
     grid-column: 1 / -1;
-    font: 700 11px/1.2 var(--font-type);
+    font: 700 11px/1.2 var(--font-sans);
   }
 }
 
@@ -1343,6 +1347,7 @@
   position: relative;
   height: 10px;
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 
   &::before {
     content: "";
@@ -1379,10 +1384,10 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  font: 400 15px/1.3 var(--font-type);
+  font: 400 var(--text-lg) / 1.3 var(--font-sans);
 
   > span {
-    @include caps-label;
+    @include label;
     color: var(--muted);
   }
 
@@ -1406,10 +1411,11 @@
 .charactersWear {
   height: 28px;
   padding: 0 10px;
-  @include caps-label(11px, 1, 0.06em);
+  @include label(11px, 1);
   color: var(--muted);
   background: var(--bg);
   border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
 
   &[aria-pressed="true"] {
     color: var(--on-brand);
@@ -1437,12 +1443,11 @@
   height: 22px;
   padding: 0 4px;
   appearance: none;
-  font: 700 11px/1 var(--font-type);
-  letter-spacing: 0.06em;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 6px;
   cursor: pointer;
 
   @media (hover: hover) {
@@ -1469,7 +1474,7 @@
 .charactersSkillAttribute {
   &[data-borrowed] {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
     border-color: var(--line-strong);
   }
 
@@ -1496,7 +1501,7 @@
 
   b {
     min-width: 3.4ch;
-    font: 400 13px/1.4 var(--font-stencil);
+    font: 400 var(--text-sm) / 1.4 var(--font-stencil);
   }
 }
 
@@ -1505,11 +1510,11 @@
   gap: 6px;
 
   > span {
-    @include caps-label(11px, 1.2, 0.1em);
+    @include label(11px, 1.2);
   }
 
   small {
-    font: 400 12px/1.3 var(--font-type);
+    font: 400 var(--text-xs) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -1524,7 +1529,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  @include caps-label(11px, 1.3, 0.06em);
+  @include label(11px, 1.3);
   color: var(--muted);
 
   svg {
@@ -1536,7 +1541,7 @@
 
 .traitsNote {
   margin: 0;
-  font: 400 12px/1.5 var(--font-type);
+  font: 400 var(--text-xs) / 1.5 var(--font-sans);
   color: var(--muted);
 }
 
@@ -1544,12 +1549,12 @@
   display: grid;
   gap: 10px;
   padding: 12px 22px 14px;
-  border-bottom: 2px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
 }
 
 .traitsDrawerCount {
   margin: 0;
-  font: 400 13px/1 var(--font-stencil);
+  font: 400 var(--text-sm) / 1 var(--font-stencil);
   color: var(--muted);
 }
 
@@ -1562,10 +1567,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 22px calc(26px + env(safe-area-inset-bottom));
-  background: var(--color-desk-raised);
+  background: var(--raised);
 
   > .traitsDrawerEmpty {
-    color: var(--color-manila-text);
+    color: var(--brand);
   }
 }
 
@@ -1575,10 +1580,10 @@
   align-items: baseline;
   gap: 4px 10px;
   margin: 0;
-  font: 400 13px/1.5 var(--font-type);
+  font: 400 var(--text-sm) / 1.5 var(--font-sans);
 
   b {
-    font: 800 15px/1.3 var(--font-sans);
+    font: 800 var(--text-lg) / 1.3 var(--font-sans);
   }
 }
 
@@ -1607,7 +1612,7 @@
 
   &[data-word] {
     padding-top: 13px;
-    @include caps-label(10px, 1.2, 0.1em);
+    @include label(10px, 1.2);
     color: var(--muted);
   }
 }
@@ -1633,10 +1638,11 @@
   margin: 0;
   padding: 10px 12px 12px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   legend {
     padding: 0 4px;
-    @include caps-label(11px, 1.2, 0.08em);
+    @include label(11px, 1.2);
   }
 }
 
@@ -1654,23 +1660,23 @@
     gap: 8px;
     padding: 8px 4px 8px 10px;
     background: var(--bg);
-    border: 1px solid var(--line-strong);
-    border-left: 2px solid var(--line-strong);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
   }
 
   li[data-curse] {
-    border-left-color: var(--element, var(--line-strong));
+    border-color: var(--element, var(--line-strong));
   }
 
   b {
-    font: 800 14px/1.3 var(--font-sans);
+    font: 800 var(--text-md) / 1.3 var(--font-sans);
   }
 
   p {
     display: -webkit-box;
     margin: 2px 0 0;
     overflow: hidden;
-    font: 400 12px/1.45 var(--font-type);
+    font: 400 var(--text-xs) / 1.45 var(--font-sans);
     color: var(--muted);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -1733,7 +1739,7 @@
   }
 
   &[data-kind="origem"] {
-    --kind: var(--color-manila-line);
+    --kind: var(--line-strong);
   }
 
   &[data-kind="poder"] {
@@ -1862,11 +1868,11 @@ button.traitsEntryToggle:focus-visible {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 12px;
-  font: 500 14px/1.35 var(--font-sans);
+  font: 500 var(--text-md) / 1.35 var(--font-sans);
   color: var(--muted);
 
   b {
-    @include caps-label(12px, 1.35, 0.08em);
+    @include label(12px, 1.35);
     color: var(--text);
   }
 }
@@ -1923,7 +1929,7 @@ button.traitsEntryToggle:focus-visible {
   gap: 10px;
   max-width: 68ch;
   white-space: pre-line;
-  font: 500 15px/1.55 var(--font-sans);
+  font: 500 var(--text-lg) / 1.55 var(--font-sans);
   color: var(--text);
 
   p {
@@ -1939,29 +1945,32 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .richDice {
-  font: 400 14px/1.45 var(--font-stencil);
+  font: 400 var(--text-md) / 1.45 var(--font-stencil);
   background: var(--surface);
-  border: 1px solid var(--color-manila-line);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
 .richCost {
   padding: 0 6px;
-  font: 700 13px/1.5 var(--font-type);
+  font: 700 var(--text-sm) / 1.5 var(--font-sans);
   color: var(--on-brand);
   background: var(--brand);
 }
 
 .richDt {
-  font: 700 13px/1.5 var(--font-type);
+  font: 700 var(--text-sm) / 1.5 var(--font-sans);
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
 .richEffect {
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  background: var(--surface);
-  border-left: 2px solid var(--line-strong);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 }
 
 .richEffectHead {
@@ -1972,14 +1981,14 @@ button.traitsEntryToggle:focus-visible {
   color: var(--muted);
 
   b {
-    font: 800 15px/1.3 var(--font-sans);
+    font: 800 var(--text-lg) / 1.3 var(--font-sans);
     color: var(--text);
   }
 }
 
 .richHeading {
   padding-bottom: 4px;
-  @include caps-label;
+  @include label;
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
@@ -2000,7 +2009,7 @@ button.traitsEntryToggle:focus-visible {
   padding: 2px 0 2px 12px;
   color: var(--muted);
   font-style: italic;
-  border-left: 2px solid var(--color-manila-line);
+  border-left: 2px solid var(--line-strong);
 }
 
 .richToggle {
@@ -2018,6 +2027,7 @@ button.traitsEntryToggle:focus-visible {
   display: block;
   max-width: 100%;
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 .richMention {
@@ -2045,7 +2055,7 @@ button.traitsEntryToggle:focus-visible {
   }
 
   dt {
-    @include caps-label(12px, 1.2, 0.08em);
+    @include label(12px, 1.2);
     color: var(--muted);
   }
 
@@ -2056,7 +2066,6 @@ button.traitsEntryToggle:focus-visible {
     color: var(--text);
 
     &::first-letter {
-      text-transform: uppercase;
     }
   }
 }
@@ -2131,7 +2140,7 @@ button.traitsEntryToggle:focus-visible {
   border-top: 1px solid var(--line);
 
   small {
-    font: 600 13px/1.35 var(--font-sans);
+    font: 600 var(--text-sm) / 1.35 var(--font-sans);
     color: var(--muted);
   }
 }
@@ -2200,12 +2209,12 @@ button.traitsEntryToggle:focus-visible {
   padding: 8px 10px;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--color-manila-line);
-  border-left: 2px solid var(--color-manila-line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   p {
     margin: 0;
-    font: 400 12.5px/1.5 var(--font-type);
+    font: 400 12.5px/1.5 var(--font-sans);
   }
 }
 
@@ -2214,12 +2223,12 @@ button.traitsEntryToggle:focus-visible {
   gap: 2px;
   min-width: 82px;
   padding: 4px 6px 3px;
-  @include caps-label(10px, 1.2, 0.1em);
+  @include label(10px, 1.2);
   color: var(--on-brand);
-  background: var(--color-manila);
+  background: var(--brand);
 
   b {
-    font: 400 13px/1 var(--font-stencil);
+    font: 400 var(--text-sm) / 1 var(--font-stencil);
     letter-spacing: 0.02em;
     text-transform: none;
   }
@@ -2251,7 +2260,7 @@ button.traitsEntryToggle:focus-visible {
   gap: 4px;
 
   > span {
-    @include caps-label;
+    @include label;
     color: var(--muted);
   }
 }
@@ -2271,6 +2280,7 @@ button.traitsEntryToggle:focus-visible {
   overflow: hidden;
   background: var(--surface);
   border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
 
   img {
     width: 100%;
@@ -2336,11 +2346,11 @@ button.traitsEntryToggle:focus-visible {
   gap: 8px;
   height: 40px;
   padding: 0 12px;
-  @include caps-label(11px, 1, 0.08em);
+  @include label(11px, 1);
   color: var(--on-brand);
   background: var(--brand);
   border: 0;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
 
   svg {
@@ -2368,7 +2378,8 @@ button.traitsEntryToggle:focus-visible {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line-strong);
-  box-shadow: 4px 4px 0 var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .rollHistoryHead {
@@ -2377,8 +2388,8 @@ button.traitsEntryToggle:focus-visible {
   justify-content: space-between;
   margin: 0 12px;
   padding: 10px 0 6px;
-  border-bottom: 2px solid var(--line-strong);
-  @include caps-label;
+  border-bottom: 1px solid var(--line);
+  @include label;
 
   h2 {
     margin: 0;
@@ -2400,11 +2411,12 @@ button.traitsEntryToggle:focus-visible {
 .rollHistoryScope {
   display: flex;
   border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
 
   button {
     flex: 1;
     height: 30px;
-    @include caps-label(11px, 1, 0.06em);
+    @include label(11px, 1);
     color: var(--text);
     background: transparent;
     border: 0;
@@ -2424,7 +2436,7 @@ button.traitsEntryToggle:focus-visible {
   button {
     height: 26px;
     padding: 0 8px;
-    font: 400 12px/1 var(--font-type);
+    font: 400 var(--text-xs) / 1 var(--font-sans);
     color: var(--muted);
     background: transparent;
     border: 1px dashed var(--line);
@@ -2433,7 +2445,7 @@ button.traitsEntryToggle:focus-visible {
 
   button[aria-pressed="true"] {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
     border: 1px solid var(--line-strong);
     text-decoration: none;
   }
@@ -2460,7 +2472,7 @@ button.traitsEntryToggle:focus-visible {
 
 .rollHistoryLabel {
   overflow: hidden;
-  font: 700 13px/1.2 var(--font-type);
+  font: 700 var(--text-sm) / 1.2 var(--font-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2479,7 +2491,7 @@ button.traitsEntryToggle:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: 3px;
-  font: 400 11px/1 var(--font-type);
+  font: 400 11px/1 var(--font-sans);
   color: var(--muted);
 
   time {
@@ -2490,6 +2502,7 @@ button.traitsEntryToggle:focus-visible {
 .rollDie {
   padding: 2px 4px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
 
   &[data-kept] {
     font-weight: 700;
@@ -2512,7 +2525,7 @@ button.traitsEntryToggle:focus-visible {
 .rollHistoryEmpty {
   margin: 0;
   padding: 12px;
-  font: 400 12px/1.45 var(--font-type);
+  font: 400 var(--text-xs) / 1.45 var(--font-sans);
   color: var(--muted);
 }
 
@@ -2528,8 +2541,8 @@ button.traitsEntryToggle:focus-visible {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
     max(4px, env(safe-area-inset-left));
-  background: var(--color-desk-deep);
-  border-top: 1px solid var(--color-desk-line);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   box-shadow: 0 -8px 20px #00000080;
 
   button {
@@ -2539,8 +2552,8 @@ button.traitsEntryToggle:focus-visible {
     gap: 5px;
     height: 58px;
     padding: 0;
-    @include caps-label(9.5px, 1, 0.05em);
-    color: var(--color-manila-muted);
+    @include label(9.5px, 1);
+    color: var(--muted);
     background: none;
     border: none;
     border-top: 3px solid transparent;
@@ -2548,12 +2561,12 @@ button.traitsEntryToggle:focus-visible {
   }
 
   button[aria-current] {
-    color: var(--color-manila);
-    border-top-color: var(--color-manila);
+    color: var(--brand);
+    border-top-color: var(--brand);
   }
 
   button:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: -4px;
   }
 
@@ -2583,7 +2596,7 @@ button.traitsEntryToggle:focus-visible {
     list-style: none;
     color: var(--text);
     background: var(--surface);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-md);
     cursor: pointer;
 
     &::-webkit-details-marker {
@@ -2591,7 +2604,7 @@ button.traitsEntryToggle:focus-visible {
     }
 
     &:focus-visible {
-      outline: 2px solid var(--color-manila);
+      outline: 2px solid var(--brand);
       outline-offset: 2px;
     }
 
@@ -2607,7 +2620,7 @@ button.traitsEntryToggle:focus-visible {
 
   details[open] > summary {
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
 
     svg:last-child {
       rotate: 180deg;
@@ -2696,7 +2709,7 @@ button.traitsEntryToggle:focus-visible {
     grid-template-columns: auto auto minmax(0, 1fr);
     gap: 12px;
     padding-top: 8px;
-    border-top: 1px solid var(--color-manila-line);
+    border-top: 1px solid var(--line-strong);
 
     dt {
       font-size: 12px;
@@ -2740,11 +2753,11 @@ button.traitsEntryToggle:focus-visible {
     right: calc(50% + 19px);
     width: calc(100% - 38px);
     height: 2px;
-    background: var(--color-manila-line);
+    background: var(--line-strong);
   }
 
   li[data-done] + li::before {
-    background: var(--color-manila-muted);
+    background: var(--muted);
   }
 
   button {
@@ -2755,24 +2768,24 @@ button.traitsEntryToggle:focus-visible {
     gap: 6px;
     width: 100%;
     padding: 0;
-    @include caps-label(10px, 1.1, 0.06em);
-    color: var(--color-manila-muted);
+    @include label(10px, 1.1);
+    color: var(--muted);
     background: none;
     border: none;
     cursor: pointer;
   }
 
   button:disabled {
-    color: var(--color-manila-line);
+    color: var(--line-strong);
     cursor: default;
   }
 
   button[aria-current="step"] {
-    color: var(--color-manila);
+    color: var(--brand);
   }
 
   button:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -2782,10 +2795,10 @@ button.traitsEntryToggle:focus-visible {
   place-items: center;
   width: 30px;
   height: 30px;
-  font: 400 15px/1 var(--font-stencil);
-  color: var(--color-manila-muted);
-  background: var(--color-desk);
-  border: 2px solid var(--color-manila-line);
+  font: 400 var(--text-lg) / 1 var(--font-stencil);
+  color: var(--muted);
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
   border-radius: 50%;
 
   svg {
@@ -2796,14 +2809,14 @@ button.traitsEntryToggle:focus-visible {
 
   [data-done] & {
     color: var(--text);
-    background: var(--color-manila-muted);
-    border-color: var(--color-manila-muted);
+    background: var(--muted);
+    border-color: var(--muted);
   }
 
   [aria-current="step"] & {
     color: var(--on-brand);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
   }
 }
 
@@ -2820,7 +2833,7 @@ button.traitsEntryToggle:focus-visible {
     padding: 16px 16px 20px;
     color: var(--text);
     background: var(--surface);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -2833,8 +2846,8 @@ button.traitsEntryToggle:focus-visible {
   gap: 10px;
   margin-inline: -16px;
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  background: var(--color-desk-deep);
-  border-top: 1px solid var(--color-desk-line);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   box-shadow: 0 -8px 20px #00000070;
 
   > button:last-child {
@@ -2845,15 +2858,15 @@ button.traitsEntryToggle:focus-visible {
 .wizardNotice {
   flex: 1;
   margin: 0;
-  font: 400 12px/1.35 var(--font-type);
-  color: var(--color-manila-muted);
+  font: 400 var(--text-xs) / 1.35 var(--font-sans);
+  color: var(--muted);
 }
 
 .wizardEmpty,
 .wizardCount {
   margin: 0;
-  font: 400 13px/1.4 var(--font-type);
-  color: var(--color-manila-muted);
+  font: 400 var(--text-sm) / 1.4 var(--font-sans);
+  color: var(--muted);
 }
 
 .wizardChosen {
@@ -2861,7 +2874,7 @@ button.traitsEntryToggle:focus-visible {
   align-items: center;
   gap: 6px;
   margin: 0;
-  @include caps-label(12px, 1, 0.08em);
+  @include label(12px, 1);
 
   svg {
     width: 16px;
@@ -2883,8 +2896,8 @@ button.traitsEntryToggle:focus-visible {
 
 .wizardQuestionHint {
   margin: -4px 0 4px;
-  font: 400 15px/1.45 var(--font-sans);
-  color: var(--color-chalk-dim);
+  font: 400 var(--text-lg) / 1.45 var(--font-sans);
+  color: var(--muted);
 }
 
 .wizardOriginList {
@@ -2894,14 +2907,14 @@ button.traitsEntryToggle:focus-visible {
   list-style: none;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 
   > li + li {
     border-top: 1px solid var(--line);
   }
 
   > li[data-open] {
-    background: var(--color-manila);
+    background: var(--brand);
   }
 
   .wizardEmpty {
@@ -2923,7 +2936,7 @@ button.traitsEntryToggle:focus-visible {
   cursor: pointer;
 
   &[aria-current] {
-    box-shadow: inset 4px 0 0 var(--line-strong);
+    background: var(--brand-soft);
   }
 
   &:focus-visible {
@@ -2945,7 +2958,7 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .wizardOriginSkills {
-  font: 400 12px/1.3 var(--font-type);
+  font: 400 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -2958,7 +2971,7 @@ button.traitsEntryToggle:focus-visible {
   p {
     margin: 0;
     max-width: 62ch;
-    font: 400 14px/1.5 var(--font-sans);
+    font: 400 var(--text-md) / 1.5 var(--font-sans);
     white-space: pre-line;
   }
 }
@@ -3003,9 +3016,9 @@ button.traitsEntryToggle:focus-visible {
   min-height: 48px;
   padding: 10px 12px 9px;
   text-align: left;
-  color: var(--color-manila);
-  background: linear-gradient(var(--color-desk-glow), var(--color-desk-raised));
-  border: 1.5px solid var(--color-manila-line);
+  color: var(--brand);
+  background: linear-gradient(var(--surface), var(--raised));
+  border: 1.5px solid var(--line-strong);
   box-shadow:
     inset 0 1px 0 #ffffff14,
     0 3px 0 #00000090;
@@ -3013,7 +3026,7 @@ button.traitsEntryToggle:focus-visible {
 
   @media (hover: hover) {
     &:hover:not([aria-selected="true"]) {
-      border-color: var(--color-manila-muted);
+      border-color: var(--muted);
       translate: 0 -2px;
       box-shadow:
         inset 0 1px 0 #ffffff14,
@@ -3023,10 +3036,10 @@ button.traitsEntryToggle:focus-visible {
 
   &[aria-selected="true"] {
     color: var(--on-brand);
-    background: var(--color-manila);
-    border-color: var(--color-manila);
+    background: var(--brand);
+    border-color: var(--brand);
     translate: 0 -3px;
-    box-shadow: var(--shadow-drawer);
+    box-shadow: var(--shadow-lg);
   }
 
   &[data-chosen] {
@@ -3035,7 +3048,7 @@ button.traitsEntryToggle:focus-visible {
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
   }
 
@@ -3051,7 +3064,7 @@ button.traitsEntryToggle:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  @include caps-label(12px, 1.1, 0.05em);
+  @include label(12px, 1.1);
 
   svg {
     width: 15px;
@@ -3110,12 +3123,12 @@ button.traitsEntryToggle:focus-visible {
   padding: 16px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 
   p {
     margin: 0;
     max-width: 62ch;
-    font: 400 14px/1.5 var(--font-sans);
+    font: 400 var(--text-md) / 1.5 var(--font-sans);
   }
 }
 
@@ -3144,11 +3157,11 @@ button.traitsEntryToggle:focus-visible {
 
   dd {
     margin: 0;
-    font: 400 28px/1 var(--font-stencil);
+    font: 400 var(--text-2xl) / 1 var(--font-stencil);
   }
 
   dt {
-    @include caps-label(10px, 1.3, 0.08em);
+    @include label(10px, 1.3);
     text-align: center;
   }
 
@@ -3161,8 +3174,8 @@ button.traitsEntryToggle:focus-visible {
 .wizardSubhead {
   margin: 6px 0 0;
   padding-bottom: 5px;
-  @include caps-label(11px, 1, 0.12em);
-  border-bottom: 2px solid var(--line-strong);
+  @include label(11px, 1);
+  border-bottom: 1px solid var(--line);
 }
 
 .wizardAttributes {
@@ -3171,12 +3184,12 @@ button.traitsEntryToggle:focus-visible {
   padding: 14px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .wizardRule {
   margin: 0;
-  font: 400 13px/1.45 var(--font-type);
+  font: 400 var(--text-sm) / 1.45 var(--font-sans);
   color: var(--muted);
 }
 
@@ -3185,7 +3198,7 @@ button.traitsEntryToggle:focus-visible {
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  @include caps-label(12px, 1, 0.08em);
+  @include label(12px, 1);
 
   b {
     font: 400 34px/1 var(--font-stencil);
@@ -3205,7 +3218,7 @@ button.traitsEntryToggle:focus-visible {
   gap: 8px;
   margin: -16px -16px 0;
   padding: 12px 16px;
-  background: var(--color-manila);
+  background: var(--brand);
   box-shadow: 0 6px 12px #00000040;
 }
 
@@ -3214,7 +3227,7 @@ button.traitsEntryToggle:focus-visible {
   justify-content: space-between;
   align-items: baseline;
   margin: 0;
-  @include caps-label(11px, 1, 0.12em);
+  @include label(11px, 1);
 
   b {
     font: 400 18px/1 var(--font-stencil);
@@ -3233,7 +3246,7 @@ button.traitsEntryToggle:focus-visible {
 
   li[data-granted] {
     padding: 5px 8px 4px;
-    @include caps-label(11px, 1.2, 0.05em);
+    @include label(11px, 1.2);
     color: var(--muted);
     border: 1px dashed var(--line);
   }
@@ -3243,7 +3256,7 @@ button.traitsEntryToggle:focus-visible {
     align-items: center;
     gap: 4px;
     padding: 5px 6px 4px 8px;
-    @include caps-label(11px, 1.2, 0.05em);
+    @include label(11px, 1.2);
     color: var(--on-brand);
     background: var(--brand);
     border: 1px solid var(--line-strong);
@@ -3268,7 +3281,7 @@ button.traitsEntryToggle:focus-visible {
     width: 100%;
     margin-bottom: 8px;
     padding: 0 0 5px;
-    @include caps-label(11px, 1.3, 0.1em);
+    @include label(11px, 1.3);
     border-bottom: 2px solid var(--line-strong);
   }
 }
@@ -3284,7 +3297,7 @@ button.traitsEntryToggle:focus-visible {
   padding: 14px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .wizardPreview {
@@ -3294,8 +3307,8 @@ button.traitsEntryToggle:focus-visible {
 
 .wizardPreviewHead {
   margin: 0;
-  @include caps-label(11px, 1, 0.12em);
-  color: var(--color-manila-muted);
+  @include label(11px, 1);
+  color: var(--muted);
 }
 
 .wizardPreviewBand {
@@ -3305,8 +3318,8 @@ button.traitsEntryToggle:focus-visible {
   gap: 12px;
   padding: 12px 14px;
   color: var(--on-brand);
-  background: var(--color-manila);
-  box-shadow: var(--shadow-card);
+  background: var(--brand);
+  box-shadow: var(--shadow-md);
 }
 
 .wizardPortrait {
@@ -3319,8 +3332,9 @@ button.traitsEntryToggle:focus-visible {
   font: 400 24px/1 var(--font-stencil);
   color: var(--text);
   background: var(--surface);
-  border: 2px dashed var(--line-strong);
-  box-shadow: 3px 3px 0 var(--color-manila-line);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   cursor: pointer;
 
   &:has(img) {
@@ -3355,13 +3369,13 @@ button.traitsEntryToggle:focus-visible {
 
   b {
     overflow: hidden;
-    font: 800 20px/1.15 var(--font-sans);
+    font: 800 var(--text-xl) / 1.15 var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   small {
-    @include caps-label(11px, 1.2, 0.05em);
+    @include label(11px, 1.2);
   }
 }
 
@@ -3375,7 +3389,7 @@ button.traitsEntryToggle:focus-visible {
   padding: 14px;
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 
   .charactersStar {
     width: min(100%, 300px);
@@ -3402,14 +3416,14 @@ button.traitsEntryToggle:focus-visible {
   }
 
   small {
-    @include caps-label(10px, 1.2, 0.1em);
+    @include label(10px, 1.2);
   }
 }
 
 .wizardMore {
   color: var(--text);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 
   summary {
     display: flex;
@@ -3417,7 +3431,7 @@ button.traitsEntryToggle:focus-visible {
     align-items: center;
     min-height: 48px;
     padding: 0 14px;
-    font: 800 15px/1 var(--font-sans);
+    font: 800 var(--text-lg) / 1 var(--font-sans);
     list-style: none;
     cursor: pointer;
 
@@ -3427,11 +3441,11 @@ button.traitsEntryToggle:focus-visible {
 
     &::after {
       content: "+";
-      font: 400 20px/1 var(--font-stencil);
+      font: 400 var(--text-xl) / 1 var(--font-stencil);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--color-manila);
+      outline: 2px solid var(--brand);
       outline-offset: 2px;
     }
   }
@@ -3463,7 +3477,7 @@ button.traitsEntryToggle:focus-visible {
   align-items: center;
   gap: 12px 16px;
   padding: 14px 16px;
-  background: var(--color-manila);
+  background: var(--brand);
 }
 
 .charactersImportInitials {
@@ -3474,7 +3488,8 @@ button.traitsEntryToggle:focus-visible {
   height: 64px;
   font: 400 22px/1 var(--font-stencil);
   background: var(--surface);
-  border: 1px solid var(--color-manila-line);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
 }
 
 .charactersImportWho {
@@ -3489,7 +3504,7 @@ button.traitsEntryToggle:focus-visible {
   }
 
   span {
-    @include caps-label;
+    @include label;
   }
 }
 
@@ -3497,10 +3512,10 @@ button.traitsEntryToggle:focus-visible {
   display: grid;
   justify-items: end;
   gap: 4px;
-  font: 400 28px/1 var(--font-stencil);
+  font: 400 var(--text-2xl) / 1 var(--font-stencil);
 
   small {
-    @include caps-label;
+    @include label;
   }
 }
 
@@ -3529,13 +3544,13 @@ button.traitsEntryToggle:focus-visible {
   }
 
   dt {
-    @include caps-label;
+    @include label;
     color: var(--muted);
   }
 
   dd {
     margin: 4px 0 0;
-    font: 400 20px/1 var(--font-stencil);
+    font: 400 var(--text-xl) / 1 var(--font-stencil);
   }
 }
 
@@ -3550,7 +3565,7 @@ button.traitsEntryToggle:focus-visible {
 
   h3 {
     margin: 0 0 4px;
-    @include caps-label;
+    @include label;
     color: var(--muted);
   }
 
@@ -3574,9 +3589,10 @@ button.traitsEntryToggle:focus-visible {
 .charactersImportOrigin {
   flex: none;
   padding: 4px 6px;
-  @include caps-label(10px, 1, 0.1em);
+  @include label(10px, 1);
   color: var(--muted);
   border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   &[data-from="jogador"] {
     color: var(--on-brand);
@@ -3588,7 +3604,7 @@ button.traitsEntryToggle:focus-visible {
 .charactersImportNotice {
   margin: 0;
   padding-top: 10px;
-  font: 400 12.5px/1.5 var(--font-type);
+  font: 400 12.5px/1.5 var(--font-sans);
   color: var(--muted);
   border-top: 1px dashed var(--line);
 }
@@ -3603,7 +3619,7 @@ button.traitsEntryToggle:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font: 400 14px/1.4 var(--font-sans);
+  font: 400 var(--text-md) / 1.4 var(--font-sans);
 
   input {
     flex: none;
@@ -3616,7 +3632,7 @@ button.traitsEntryToggle:focus-visible {
 
 .charactersTokenVariants {
   grid-column: 1 / -1;
-  border-top: 1px solid var(--color-manila-line);
+  border-top: 1px solid var(--line-strong);
   padding-top: 8px;
 
   summary {
@@ -3719,7 +3735,7 @@ button.traitsEntryToggle:focus-visible {
 .charactersPrintTitle {
   margin: 0;
   padding: 1mm 2mm;
-  @include caps-label(8.5pt, 1.2, 0.12em);
+  @include label(8.5pt, 1.2);
   color: var(--print-paper);
   background: var(--print-ink);
 }
@@ -3731,7 +3747,7 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .charactersPrintLabel {
-  @include caps-label(6.5pt, 1.2, 0.08em);
+  @include label(6.5pt, 1.2);
 }
 
 .charactersPrintValue {
@@ -3783,7 +3799,7 @@ button.traitsEntryToggle:focus-visible {
 .charactersPrintTable {
   width: 100%;
   border-collapse: collapse;
-  font: 400 8pt/1.25 var(--font-type);
+  font: 400 8pt/1.25 var(--font-sans);
 
   th,
   td {
@@ -3796,7 +3812,7 @@ button.traitsEntryToggle:focus-visible {
 
   thead th {
     height: auto;
-    @include caps-label(6.5pt, 1.2, 0.08em);
+    @include label(6.5pt, 1.2);
     border-bottom: 0.4mm solid var(--print-ink);
   }
 
@@ -3820,7 +3836,7 @@ button.traitsEntryToggle:focus-visible {
 
 .charactersPrintNote {
   margin: 0;
-  font: 400 6.5pt/1.2 var(--font-type);
+  font: 400 6.5pt/1.2 var(--font-sans);
 }
 
 .charactersPrintStory {
