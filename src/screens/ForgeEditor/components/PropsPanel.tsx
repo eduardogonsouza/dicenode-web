@@ -124,7 +124,7 @@ export function PropsPanel({
         {number("left", "X", selection.left)}
         {number("top", "Y", selection.top)}
         {number("w", "Largura", selection.width, { min: 1 })}
-        {number("h", "Altura", selection.height, { min: 1 })}
+        {!isText && number("h", "Altura", selection.height, { min: 1 })}
         {number("angle", "Rotação", selection.angle)}
         <label className={styles.forgeEditorProp}>
           Mesclagem
@@ -153,12 +153,12 @@ export function PropsPanel({
         </label>
         {hasFill && (
           <div className={styles.forgeEditorProp} data-wide="">
-            Preenchimento
+            {isText ? "Cor do texto" : "Preenchimento"}
             <span className={styles.forgeEditorPropRow}>
               <span className={styles.forgeEditorSwatch}>
                 <input
                   type="color"
-                  aria-label="Cor de preenchimento"
+                  aria-label={isText ? "Cor do texto" : "Cor de preenchimento"}
                   value={selection.fill ?? "#000000"}
                   onChange={(event) => {
                     onProp("fill", event.currentTarget.value, "");
@@ -166,14 +166,16 @@ export function PropsPanel({
                   }}
                 />
               </span>
-              <label className={styles.forgeEditorCheck}>
-                <input
-                  type="checkbox"
-                  checked={!selection.fill}
-                  onChange={(event) => onProp("noFill", event.currentTarget.checked)}
-                />
-                Sem preenchimento
-              </label>
+              {!isText && (
+                <label className={styles.forgeEditorCheck}>
+                  <input
+                    type="checkbox"
+                    checked={!selection.fill}
+                    onChange={(event) => onProp("noFill", event.currentTarget.checked)}
+                  />
+                  Sem preenchimento
+                </label>
+              )}
             </span>
           </div>
         )}
