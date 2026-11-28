@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   IconArrowBackUp,
@@ -64,6 +72,27 @@ function fitInsets(width: number, panels: boolean) {
   return { top: 136, right: panels ? 336 : 32, bottom: 56, left: 96 };
 }
 const SMALL = "(max-width: 760px)";
+
+interface ImageInputProps {
+  inputRef: RefObject<HTMLInputElement | null>;
+  onFile: (file: File) => void;
+}
+
+function ImageInput({ inputRef, onFile }: ImageInputProps) {
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      accept="image/*"
+      hidden
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) onFile(file);
+      }}
+    />
+  );
+}
 
 function Frame({ children }: { children: ReactNode }) {
   return <div className={styles.forgeEditorOutside}>{children}</div>;
@@ -442,10 +471,22 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     engine?.commitProperty(label ?? "Mudar propriedade");
   };
 
-  const hasSelection = !!state.selection;
-  const isImage = state.selection?.kind === "image";
+  const noSelection = !state.selection;
   const canUndo = state.history.index > 0;
   const canRedo = state.history.index < state.history.entries.length - 1;
+  const item = (label: string, onSelect: () => void, shortcut?: string, disabled = false) => ({
+    label,
+    onSelect,
+    disabled,
+    ...(shortcut ? { shortcut } : {}),
+  });
+  const cmd = (label: string, id: EditorCommand, shortcut?: string, disabled = false) =>
+    item(label, () => run(id), shortcut, disabled);
+  const exports = [
+    item("Exportar PNG, com transparência", () => void exportAs("png")),
+    item("Exportar JPG, fundo branco", () => void exportAs("jpg")),
+    item("Exportar PDF, uma página", () => void exportAs("pdf")),
+  ];
   const menus: MenuDef[] = [
     {
       label: "Arquivo",
@@ -457,58 +498,37 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           onSelect: () => onUi("importImage"),
         },
         "separator",
-        { label: "Exportar PNG", onSelect: () => void exportAs("png") },
-        { label: "Exportar JPG", onSelect: () => void exportAs("jpg") },
-        { label: "Exportar PDF", onSelect: () => void exportAs("pdf") },
+        ...exports,
         "separator",
-        { label: `Voltar aos ${backLabel.toLowerCase()}`, onSelect: () => void navigate(backTo) },
+        item(`Voltar aos ${backLabel.toLowerCase()}`, () => void navigate(backTo)),
       ],
     },
     {
       label: "Editar",
       entries: [
-        { label: "Desfazer", shortcut: "Ctrl Z", disabled: !canUndo, onSelect: () => run("undo") },
-        {
-          label: "Refazer",
-          shortcut: "Ctrl Shift Z",
-          disabled: !canRedo,
-          onSelect: () => run("redo"),
-        },
+        cmd("Desfazer", "undo", "Ctrl Z", !canUndo),
+        cmd("Refazer", "redo", "Ctrl Shift Z", !canRedo),
         "separator",
-        {
-          label: "Duplicar",
-          shortcut: "Ctrl D",
-          disabled: !hasSelection,
-          onSelect: () => run("duplicate"),
-        },
-        {
-          label: "Apagar",
-          shortcut: "Del",
-          disabled: !hasSelection,
-          onSelect: () => run("remove"),
-        },
+        cmd("Duplicar", "duplicate", "Ctrl D", noSelection),
+        cmd("Apagar", "remove", "Del", noSelection),
         "separator",
-        { label: "Selecionar tudo", shortcut: "Ctrl A", onSelect: () => run("selectAll") },
-        { label: "Tirar a seleção", shortcut: "Esc", onSelect: () => run("deselect") },
+        cmd("Selecionar tudo", "selectAll", "Ctrl A"),
+        cmd("Tirar a seleção", "deselect", "Esc"),
       ],
     },
     {
       label: "Imagem",
       entries: [
-        { label: "Recortar documento", shortcut: "C", onSelect: () => run("crop") },
+        cmd("Recortar documento", "crop", "C"),
         "separator",
-        { label: "Girar seleção 90°", disabled: !hasSelection, onSelect: () => run("rotate90") },
-        { label: "Espelhar na horizontal", disabled: !hasSelection, onSelect: () => run("flipH") },
-        { label: "Espelhar na vertical", disabled: !hasSelection, onSelect: () => run("flipV") },
-        {
-          label: "Centralizar no documento",
-          disabled: !hasSelection,
-          onSelect: () => run("center"),
-        },
+        cmd("Girar seleção 90°", "rotate90", undefined, noSelection),
+        cmd("Espelhar na horizontal", "flipH", undefined, noSelection),
+        cmd("Espelhar na vertical", "flipV", undefined, noSelection),
+        cmd("Centralizar no documento", "center", undefined, noSelection),
         "separator",
         {
           label: "Substituir imagem da camada…",
-          disabled: !isImage,
+          disabled: state.selection?.kind !== "image",
           onSelect: () => replaceRef.current?.click(),
         },
       ],
@@ -516,45 +536,25 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     {
       label: "Camada",
       entries: [
-        { label: "Nova camada de texto", onSelect: () => run("newText") },
+        cmd("Nova camada de texto", "newText"),
         { label: "Nova camada de imagem…", onSelect: () => onUi("importImage") },
         "separator",
-        {
-          label: "Trazer para a frente",
-          shortcut: "Ctrl Shift ]",
-          disabled: !hasSelection,
-          onSelect: () => run("toFront"),
-        },
-        {
-          label: "Subir uma camada",
-          shortcut: "Ctrl ]",
-          disabled: !hasSelection,
-          onSelect: () => run("forward"),
-        },
-        {
-          label: "Descer uma camada",
-          shortcut: "Ctrl [",
-          disabled: !hasSelection,
-          onSelect: () => run("backward"),
-        },
-        {
-          label: "Mandar para o fundo",
-          shortcut: "Ctrl Shift [",
-          disabled: !hasSelection,
-          onSelect: () => run("toBack"),
-        },
+        cmd("Trazer para a frente", "toFront", "Ctrl Shift ]", noSelection),
+        cmd("Subir uma camada", "forward", "Ctrl ]", noSelection),
+        cmd("Descer uma camada", "backward", "Ctrl [", noSelection),
+        cmd("Mandar para o fundo", "toBack", "Ctrl Shift [", noSelection),
         "separator",
-        { label: "Travar ou destravar", disabled: !hasSelection, onSelect: () => run("lock") },
-        { label: "Ocultar camada", disabled: !hasSelection, onSelect: () => run("visibility") },
+        cmd("Travar ou destravar", "lock", undefined, noSelection),
+        cmd("Ocultar camada", "visibility", undefined, noSelection),
       ],
     },
     {
       label: "Exibir",
       entries: [
-        { label: "Aproximar", shortcut: "+", onSelect: () => run("zoomIn") },
-        { label: "Afastar", shortcut: "−", onSelect: () => run("zoomOut") },
-        { label: "Ajustar à tela", shortcut: "Ctrl 0", onSelect: () => run("fit") },
-        { label: "Tamanho real", shortcut: "Ctrl 1", onSelect: () => run("actual") },
+        cmd("Aproximar", "zoomIn", "+"),
+        cmd("Afastar", "zoomOut", "−"),
+        cmd("Ajustar à tela", "fit", "Ctrl 0"),
+        cmd("Tamanho real", "actual", "Ctrl 1"),
         "separator",
         {
           label: "Mostrar ou esconder painéis",
@@ -663,11 +663,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           label="Exportar"
           className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} ${styles.forgeEditorLate}`}
           icon={<IconDownload aria-hidden="true" />}
-          entries={[
-            { label: "PNG, com transparência", onSelect: () => void exportAs("png") },
-            { label: "JPG, fundo branco", onSelect: () => void exportAs("jpg") },
-            { label: "PDF, uma página", onSelect: () => void exportAs("pdf") },
-          ]}
+          entries={exports}
         />
         <span className={styles.forgeEditorRule} aria-hidden="true" />
         <SaveControl
@@ -689,7 +685,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             tool={state.tool}
             ink={state.ink}
             cropSize={state.cropSize}
-            hasSelection={hasSelection}
+            hasSelection={!noSelection}
             onInk={ink}
             onCommand={run}
           />
@@ -706,7 +702,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
                 layers: (
                   <LayersPanel
                     layers={state.layers}
-                    hasSelection={hasSelection}
+                    hasSelection={!noSelection}
                     onSelect={(uid) => engine.selectLayer(uid)}
                     onToggle={(uid, flag) => engine.toggleLayer(uid, flag)}
                     onRename={(uid, name) => engine.renameLayer(uid, name)}
@@ -803,37 +799,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </div>
       )}
 
-      <input
-        ref={importRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file) void engine?.addImage(file);
-        }}
+      <ImageInput inputRef={importRef} onFile={(file) => void engine?.addImage(file)} />
+      <ImageInput
+        inputRef={replaceRef}
+        onFile={(file) => void engine?.replaceSelectedImage(file)}
       />
-      <input
-        ref={replaceRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file) void engine?.replaceSelectedImage(file);
-        }}
-      />
-      <input
-        ref={startRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (!file || !engine) return;
+      <ImageInput
+        inputRef={startRef}
+        onFile={(file) => {
+          if (!engine) return;
           setDocName(file.name.replace(/\.[^.]+$/, "") || "Documento sem nome");
           void openWith(
             () => engine.open({ image: file }),
