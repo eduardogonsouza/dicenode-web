@@ -964,7 +964,13 @@ export function createEditorEngine(
     }
     ready = true;
     fit();
-    history.push({ objects: serializeObjects(), w: doc.w, h: doc.h, label: "Abrir" });
+    const openLabel =
+      "template" in source
+        ? "Abrir modelo"
+        : "design" in source
+          ? "Abrir documento"
+          : "Abrir imagem";
+    history.push({ objects: serializeObjects(), w: doc.w, h: doc.h, label: openLabel });
     setTool("select");
     hint = missing
       ? `${missing} imagem(ns) não carregaram; o resto do documento está pronto.`
