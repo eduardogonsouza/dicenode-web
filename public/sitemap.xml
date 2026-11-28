@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/</loc>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/guest</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/sobre</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/termos</loc>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/privacidade</loc>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://dicenode-web.dicenode-app.workers.dev/creditos</loc>
+    <priority>0.3</priority>
+  </url>
+</urlset>
