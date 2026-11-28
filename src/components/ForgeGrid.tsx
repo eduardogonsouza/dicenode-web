@@ -62,6 +62,7 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
             <button
               type="button"
               className={styles.forgeTileOpen}
+              title={document.title}
               aria-label={`${document.title}, ${kindLabel(document.kind)}${fresh ? ", novo" : ""}${document.shared ? "" : ", rascunho: só você vê"}`}
               onClick={() => onOpen(document)}
             >
@@ -73,7 +74,7 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
               </span>
               {!document.shared && (
                 <span className={styles.forgeTileDraft} aria-hidden="true">
-                  <Tag>Rascunho: só você vê</Tag>
+                  <Tag>Rascunho</Tag>
                 </span>
               )}
               {fresh && (
