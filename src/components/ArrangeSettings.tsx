@@ -6,11 +6,7 @@ import { dockArrangement, PANELS } from "@/components/PanelDock";
 import { SortableArea } from "@/components/SortableArea";
 import { TextButton } from "@/components/TextButton";
 import { RAIL_ITEMS, railArrangement } from "@/components/ToolRail";
-import {
-  moveWithin,
-  toggleHidden,
-  type Arrangement,
-} from "@/utils/tabletop/editor/preferences";
+import { moveWithin, toggleHidden, type Arrangement } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 import styles from "@/styles/components.module.scss";
 
@@ -63,7 +59,12 @@ function ArrangeRow({ item: { id, label, icon: Icon }, index, shown, onToggle }:
   );
 }
 
-function ArrangeList<T extends string>({ title, items, arrangement, onChange }: ArrangeListProps<T>) {
+function ArrangeList<T extends string>({
+  title,
+  items,
+  arrangement,
+  onChange,
+}: ArrangeListProps<T>) {
   const ordered = arrangement.order.flatMap((id) => items.filter((item) => item.id === id));
   const ids = ordered.map(({ id }) => id);
   return (
@@ -99,8 +100,8 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
       <header className={styles.tableSettingsHead}>
         <h3 className={styles.tableSettingsTitle}>Trilho e painéis</h3>
         <p className={styles.tableSettingsNote}>
-          Arraste para mudar a ordem, aqui ou direto nas barras. O que ficar desligado vai para
-          Mais ferramentas ou para o Ctrl+K.
+          Arraste para mudar a ordem, aqui ou direto nas barras. O que ficar desligado vai para Mais
+          ferramentas ou para o Ctrl+K.
         </p>
       </header>
       <ArrangeList
