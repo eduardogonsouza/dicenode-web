@@ -22,15 +22,6 @@
   --print-ink: #1c1915;
   --print-paper: #ffffff;
 
-  --color-paper: #e8e2d4;
-  --color-paper-rule: #9cb4cf55;
-  --color-ink: #1c1915;
-  --color-ink-soft: #5b5244;
-  --color-ink-hover: #36312a;
-  --color-paper-field: #f5f1e7;
-  --color-paper-field-focus: #fffdf7;
-  --color-paper-edge: #b9b09c;
-
   --color-desk: var(--bg);
   --color-desk-raised: var(--raised);
   --color-desk-glow: var(--surface);
@@ -222,11 +213,6 @@ summary {
 
 :root {
   --shell-bar: 0px;
-  --paper-ruling: repeating-linear-gradient(
-    to bottom,
-    transparent 0 25px,
-    var(--color-paper-rule) 25px 26px
-  );
   color-scheme: dark;
   background: var(--bg);
   accent-color: var(--brand);
@@ -404,8 +390,6 @@ button {
   :root {
     --muted: var(--text);
     --line: var(--line-strong);
-    --color-ink-soft: var(--color-ink);
-    --color-paper-edge: var(--color-ink-soft);
   }
 }
 
@@ -431,6 +415,12 @@ button {
   @page {
     size: A4 portrait;
     margin: 10mm;
+  }
+
+  :root,
+  body {
+    color: var(--print-ink);
+    background: var(--print-paper);
   }
 
   html,

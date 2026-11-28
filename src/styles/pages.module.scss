@@ -12,13 +12,13 @@
   z-index: 10;
   padding: 10px 14px;
   @include caps-label(12px, 1, 0.08em);
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--color-manila);
   transform: translateY(-200%);
 
   &:focus-visible {
     transform: none;
-    outline-color: var(--color-paper);
+    outline-color: var(--brand);
   }
 }
 
@@ -67,7 +67,7 @@
   padding: 10px 8px 8px;
   font: 700 14px/1.05 var(--font-hand);
   text-decoration: none;
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--note);
   box-shadow: 2px 4px 7px #00000070;
   rotate: var(--tilt);
@@ -151,7 +151,7 @@
   }
 
   &:focus-visible {
-    outline-color: var(--color-paper);
+    outline-color: var(--brand);
     outline-offset: 3px;
   }
 
@@ -298,8 +298,8 @@
       letter-spacing: 0;
       text-transform: none;
       white-space: nowrap;
-      color: var(--color-ink);
-      background: var(--color-paper);
+      color: var(--text);
+      background: var(--surface);
       box-shadow: var(--shadow-tooltip);
       opacity: 0;
       pointer-events: none;
@@ -486,7 +486,7 @@
     margin: 0;
     font: inherit;
     font-weight: 800;
-    color: var(--color-paper);
+    color: var(--text);
   }
 }
 
@@ -538,7 +538,7 @@
   overflow: hidden;
   font: 800 30px/1.1 var(--font-sans);
   letter-spacing: -0.015em;
-  color: var(--color-paper);
+  color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -575,7 +575,7 @@
 .campaignsLinkedName {
   margin: 13px 0 0;
   font: 800 26px/1.2 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .campaignCover {
@@ -694,14 +694,14 @@
 }
 
 .campaignCoverOpen {
-  color: var(--color-ink);
-  background: var(--color-chalk);
-  border-color: var(--color-chalk);
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--brand);
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-ink);
-      background: var(--color-paper-field-focus);
+      color: var(--on-brand);
+      background: var(--brand-hi);
     }
   }
 }
@@ -759,7 +759,7 @@
 .campaignHomeRolls {
   max-height: 420px;
   overflow: auto;
-  border-top: 2px solid var(--color-ink);
+  border-top: 2px solid var(--line-strong);
 }
 
 .campaignHomeCardHead {
@@ -777,11 +777,11 @@
 
 .campaignHomeLink {
   font: 700 14px/1.2 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
   text-underline-offset: 3px;
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
   }
 }
@@ -822,7 +822,7 @@
   margin: 0;
   padding: 0 0 12px;
   list-style: none;
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--line-strong);
 
   li {
     display: flex;
@@ -832,9 +832,9 @@
     font: 700 12px/1.2 var(--font-sans);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--color-ink-soft);
-    background: var(--color-paper-field);
-    border: 1px solid var(--color-paper-edge);
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
   }
 
   @media (max-width: 560px) {
@@ -845,7 +845,7 @@
 .membersCount {
   font: 400 18px/1 var(--font-stencil);
   font-variant-numeric: tabular-nums;
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .membersPart {
@@ -863,7 +863,7 @@
 
 .membersPartCount {
   font: 400 15px/1 var(--font-stencil);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .membersList {
@@ -876,8 +876,8 @@
 
 .membersCard {
   padding: 12px;
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  background: var(--bg);
+  border: 1px solid var(--line);
 }
 
 .membersWaiting {
@@ -897,7 +897,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 4px;
   }
 }
@@ -916,7 +916,7 @@
 
 .membersHint {
   font: 400 14px/1.35 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .membersManage {
@@ -926,7 +926,7 @@
   min-height: 40px;
   padding: 0 12px;
   font: 700 14px/1 var(--font-sans);
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--line-strong);
 
   svg {
     width: 16px;
@@ -934,8 +934,8 @@
   }
 
   &[aria-expanded="true"] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 
   @media (max-width: 560px) {
@@ -950,7 +950,7 @@
   gap: 12px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid var(--color-paper-edge);
+  border-top: 1px solid var(--line);
 
   &[hidden] {
     display: none;
@@ -968,7 +968,7 @@
   font: 700 12px/1.2 var(--font-sans);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .membersRemove {
@@ -978,7 +978,7 @@
 
 .membersInvite {
   padding: 14px;
-  border: 2px dashed var(--color-ink-soft);
+  border: 2px dashed var(--line);
 }
 
 .membersInviteToggle {
@@ -988,8 +988,8 @@
   min-height: 42px;
   padding: 0 16px;
   font: 700 14px/1 var(--font-sans);
-  color: var(--color-paper);
-  background: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
   list-style: none;
   cursor: pointer;
 
@@ -1003,7 +1003,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
   }
 }
@@ -1026,7 +1026,7 @@
   margin: 0;
 
   svg {
-    border: 1px solid var(--color-paper-edge);
+    border: 1px solid var(--line);
   }
 }
 
@@ -1049,8 +1049,8 @@
   display: grid;
   gap: 4px;
   padding: 12px 12px 12px 40px;
-  background: var(--color-paper);
-  border: 1px solid var(--color-ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   cursor: pointer;
 
   input {
@@ -1061,23 +1061,23 @@
     height: 18px;
     margin: 0;
     appearance: none;
-    background: var(--color-paper);
-    border: 2px solid var(--color-ink);
+    background: var(--surface);
+    border: 2px solid var(--line-strong);
     border-radius: 50%;
     cursor: pointer;
 
     &:checked {
-      background: var(--color-ink);
-      box-shadow: inset 0 0 0 3px var(--color-paper);
+      background: var(--brand);
+      box-shadow: inset 0 0 0 3px var(--line);
     }
   }
 
   &:has(input:checked) {
-    box-shadow: inset 0 0 0 2px var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--line-strong);
   }
 
   &:has(input:focus-visible) {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -1088,7 +1088,7 @@
 
 .membersWayDetail {
   font: 400 14px/1.4 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .membersLive {
@@ -1099,9 +1099,9 @@
 
 .membersGuide {
   padding: 16px;
-  color: var(--color-ink);
-  background: var(--color-note-sand);
-  box-shadow: var(--shadow-card);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
 
   @media (max-width: 860px) {
     order: -1;
@@ -1126,7 +1126,7 @@
     content: "Abrir";
     padding: 8px 10px;
     font: 700 13px/1 var(--font-sans);
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--line-strong);
   }
 
   .membersGuide[open] &::after {
@@ -1134,7 +1134,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
   }
 }
@@ -1181,7 +1181,7 @@
   }
 
   dd {
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -1191,12 +1191,12 @@
   font: 400 13px/1 var(--font-type);
   letter-spacing: 0;
   text-transform: none;
-  color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
 
   &:focus-visible {
-    outline-color: var(--color-ink);
+    outline-color: var(--brand);
   }
 }
 
@@ -1216,9 +1216,9 @@
   width: min(600px, var(--banner-room));
   padding: 14px 18px;
   translate: -50% 0;
-  color: var(--color-ink);
-  background-color: var(--color-paper);
-  background-image: var(--paper-ruling);
+  color: var(--text);
+  background-color: var(--surface);
+  background-image: none;
   box-shadow: var(--shadow-card);
 }
 
@@ -1267,7 +1267,7 @@
 
   dt {
     @include caps-label(11px, 26px);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   dd {
@@ -1290,14 +1290,14 @@
   justify-self: start;
   padding: 0;
   font: 700 13px/1.4 var(--font-type);
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
   text-decoration: underline;
   text-underline-offset: 3px;
 
   &:focus-visible {
-    outline-color: var(--color-ink);
+    outline-color: var(--brand);
   }
 }
 
@@ -1337,7 +1337,7 @@
   margin: 0;
   padding: 14px 20px 8px;
   @include caps-label(12px, 1.2, 0.08em);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .trashList {
@@ -1352,12 +1352,12 @@
   align-items: center;
   gap: 4px 16px;
   padding: 12px 20px;
-  border-top: 1px solid var(--color-paper-edge);
+  border-top: 1px solid var(--line);
   transition: background-color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
-      background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+      background: var(--hover);
     }
   }
 }
@@ -1367,8 +1367,8 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--brand);
+  background: var(--brand-soft);
 
   svg {
     width: 20px;
@@ -1389,7 +1389,7 @@
 
 .trashDetail {
   @include caps-label(12px, 1.4, 0.06em);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .trashDays {
@@ -1397,11 +1397,11 @@
   justify-items: end;
   min-width: 64px;
   font: 400 13px/1.1 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   b {
     font: 400 24px/1 var(--font-stencil);
-    color: var(--color-ink);
+    color: var(--text);
   }
 }
 
@@ -1409,8 +1409,8 @@
   justify-self: end;
   padding: 5px 8px;
   @include caps-label(11px, 1, 0.08em);
-  color: var(--color-paper);
-  background: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .trashActions {
@@ -1424,7 +1424,7 @@
   place-items: center;
   width: max(36px, var(--control-height, 0px));
   height: max(36px, var(--control-height, 0px));
-  color: var(--color-ink-soft);
+  color: var(--muted);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -1436,13 +1436,13 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-ink);
-      background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+      color: var(--text);
+      background: var(--hover);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 1px;
   }
 }
@@ -1455,8 +1455,8 @@
   margin: 4px 0 0;
   padding: 8px 10px;
   font: 400 14px/1.5 var(--font-sans);
-  color: var(--color-ink);
-  border: 1px dashed var(--color-ink-soft);
+  color: var(--text);
+  border: 1px dashed var(--line);
 
   > svg {
     flex: none;
@@ -1494,7 +1494,7 @@
 .playStyleLead {
   margin: 0;
   font: 400 14px/26px var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .playStyleCork {
@@ -1541,10 +1541,10 @@
   min-height: 52px;
   margin: 13px 0 0;
   font: 400 14px/26px var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   strong {
-    color: var(--color-ink);
+    color: var(--text);
   }
 }
 
@@ -1556,7 +1556,7 @@
   justify-content: space-between;
   margin-top: 13px;
   font: 400 12px/1.4 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 @media (max-width: 560px) {
@@ -1619,7 +1619,7 @@
   font: 700 11px/1 var(--font-type);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-ink);
+  color: inherit;
 }
 
 .appShellCut {
@@ -1627,14 +1627,14 @@
   width: 100%;
   margin: 2px 0;
   border: 0;
-  border-top: 1px dashed color-mix(in oklab, var(--color-paper) 35%, transparent);
+  border-top: 1px dashed var(--line);
 }
 
 .appShellCampaignMenu {
   min-width: 220px;
   padding: 6px 0;
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -1645,15 +1645,15 @@
   outline: none;
 
   &[data-highlighted] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 }
 
 .appShellCampaignSeparator {
   height: 1px;
   margin: 6px 0;
-  background: var(--color-paper-rule);
+  background: var(--line);
 }
 
 @media (min-width: 761px) {
@@ -1724,19 +1724,19 @@
 .homebrewNameInput {
   padding: 2px 0 4px;
   border: 0;
-  border-bottom: 2px solid var(--color-paper-edge);
+  border-bottom: 2px solid var(--line);
   background: transparent;
-  color: var(--color-ink);
+  color: var(--text);
   font: 800 24px/1.2 var(--font-sans);
 
   &::placeholder {
-    color: var(--color-ink-soft);
+    color: var(--muted);
     opacity: 0.6;
   }
 
   &:focus-visible {
     outline: none;
-    border-bottom-color: var(--color-ink);
+    border-bottom-color: var(--line-strong);
   }
 }
 
@@ -1788,7 +1788,7 @@
   align-content: start;
   gap: 18px;
   padding: 18px 22px 26px;
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .homebrewSheetBar {
@@ -1797,13 +1797,13 @@
   align-items: center;
   gap: 8px;
   padding-bottom: 12px;
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--line-strong);
 }
 
 .homebrewSheetStatus {
   margin-left: auto;
   @include caps-label(11px);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .homebrewVitals {
@@ -1818,8 +1818,8 @@
   align-content: start;
   gap: 8px;
   padding: 10px 12px 12px;
-  border: 1px solid var(--color-ink);
-  background: var(--color-paper-field);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
 }
 
 .homebrewVitalName {
@@ -1836,7 +1836,7 @@
 
 .homebrewPickCount {
   @include caps-label(10px);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .homebrewFreeSkills {
@@ -1845,8 +1845,8 @@
   align-items: center;
   gap: 10px 16px;
   padding: 12px 14px;
-  border: 1px solid var(--color-ink);
-  background: var(--color-paper-field);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
 
   > div:first-child {
     flex: 1 1 240px;
@@ -1858,7 +1858,7 @@
     p {
       margin: 4px 0 0;
       font: 400 14px/1.4 var(--font-sans);
-      color: var(--color-ink-soft);
+      color: var(--muted);
     }
   }
 
@@ -1885,11 +1885,11 @@
 }
 
 .homebrewGroup {
-  border: 1px solid var(--color-paper-edge);
+  border: 1px solid var(--line);
 
   &[data-open] {
-    border-color: var(--color-ink);
-    background: var(--color-paper-field);
+    border-color: var(--line-strong);
+    background: var(--bg);
   }
 }
 
@@ -1902,7 +1902,7 @@
   padding: 6px 12px;
   border: 0;
   background: none;
-  color: var(--color-ink);
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 
@@ -1919,7 +1919,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
 }
@@ -1934,7 +1934,7 @@
   min-width: 0;
   overflow: hidden;
   font: 400 14px/1.3 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1950,14 +1950,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--color-paper-edge);
+  border-top: 1px solid var(--line);
 }
 
 .homebrewGroupItem {
   display: grid;
   gap: 8px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--color-paper-edge);
+  border-bottom: 1px solid var(--line);
 }
 
 .homebrewGroupItemHead {
@@ -1970,7 +1970,7 @@
 .homebrewGroupMove {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--line-strong);
 }
 
 .homebrewGroupWhere {
@@ -2005,21 +2005,21 @@
 .homebrewGroupAdder {
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid var(--color-ink);
-  background: var(--color-paper);
-  color: var(--color-ink);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
   font: 700 14px/1.25 var(--font-sans);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-ink);
-      color: var(--color-paper);
+      background: var(--brand);
+      color: var(--on-brand);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -2031,8 +2031,8 @@
   max-width: 220px;
   aspect-ratio: 1;
   overflow: hidden;
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-ink);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
 
   img {
     width: 100%;

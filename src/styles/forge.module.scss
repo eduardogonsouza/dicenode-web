@@ -11,7 +11,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--color-manila);
   border: none;
   border-radius: var(--radius-tab);
@@ -52,9 +52,9 @@
   height: 20px;
   padding: 0 5px;
   font: 700 12px/20px var(--font-type);
-  color: var(--color-paper);
+  color: var(--on-brand);
   text-align: center;
-  background: var(--color-ink);
+  background: var(--brand);
   border-radius: 0;
   box-shadow: var(--shadow-card);
 }
@@ -134,7 +134,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--color-manila);
   border: none;
   border-radius: var(--radius-tab);
@@ -195,7 +195,7 @@
   overflow: hidden;
   color: var(--color-chalk);
   text-align: left;
-  background: var(--color-paper);
+  background: var(--surface);
   border: none;
   cursor: pointer;
 
@@ -234,15 +234,15 @@
   left: 8px;
   padding: 3px 6px;
   @include caps-label(10px, 1, 0.08em);
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--color-manila);
 }
 
 .forgeTileNew {
   top: auto;
   bottom: 62px;
-  color: var(--color-paper);
-  background: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .forgeTileName {
@@ -275,9 +275,9 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  color: var(--color-ink);
-  background: var(--color-paper);
-  border: 1px solid var(--color-paper-edge);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
   cursor: pointer;
 
   svg {
@@ -286,7 +286,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -371,8 +371,8 @@
 .forgeMarkdown {
   margin: 0;
   padding: 18px 18px 22px;
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -412,7 +412,7 @@
   h2 {
     font-size: 1.33em;
     padding-bottom: 4px;
-    border-bottom: 2px solid var(--color-ink);
+    border-bottom: 2px solid var(--line-strong);
   }
 
   h3 {
@@ -429,7 +429,7 @@
   }
 
   a {
-    color: var(--color-ink);
+    color: var(--text);
     text-decoration: underline;
   }
 
@@ -458,13 +458,13 @@
   code {
     font: 400 0.92em var(--font-type);
     padding: 0 3px;
-    background: var(--color-paper-field);
+    background: var(--bg);
   }
 
   pre {
     padding: 10px 12px;
     overflow-x: auto;
-    background: var(--color-paper-field);
+    background: var(--bg);
 
     code {
       padding: 0;
@@ -474,13 +474,13 @@
 
   blockquote {
     padding: 2px 0 2px 12px;
-    color: var(--color-ink-soft);
-    border-left: 3px solid var(--color-ink);
+    color: var(--muted);
+    border-left: 3px solid var(--line-strong);
   }
 
   hr {
     border: none;
-    border-top: 1px solid var(--color-paper-edge);
+    border-top: 1px solid var(--line);
   }
 
   img {
@@ -498,7 +498,7 @@
   th,
   td {
     padding: 4px 8px;
-    border: 1px solid var(--color-paper-edge);
+    border: 1px solid var(--line);
   }
 }
 
@@ -814,8 +814,8 @@ label.forgeDrop {
   > span {
     padding: 3px 6px;
     font: 600 12px/1.2 var(--font-sans);
-    color: var(--color-paper);
-    background: var(--color-ink);
-    border-color: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
+    border-color: var(--line-strong);
   }
 }

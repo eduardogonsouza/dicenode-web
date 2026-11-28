@@ -1,13 +1,13 @@
 .richEditor,
 .richEditorLoading {
   min-height: 96px;
-  color: var(--color-ink);
-  background-color: var(--color-paper-field);
-  border-bottom: 2px solid var(--color-ink);
+  color: var(--text);
+  background-color: var(--bg);
+  border-bottom: 2px solid var(--line-strong);
   transition: background-color var(--duration-state) var(--ease-out);
 
   &:focus-within {
-    background-color: var(--color-paper-field-focus);
+    background-color: var(--bg);
   }
 }
 
@@ -20,19 +20,19 @@
   :global(.bn-container) {
     --bn-font-family: var(--font-sans);
     --bn-border-radius: 0;
-    --bn-colors-editor-text: var(--color-ink);
+    --bn-colors-editor-text: var(--text);
     --bn-colors-editor-background: transparent;
-    --bn-colors-menu-text: var(--color-ink);
-    --bn-colors-menu-background: var(--color-paper-field);
+    --bn-colors-menu-text: var(--text);
+    --bn-colors-menu-background: var(--surface);
     --bn-colors-tooltip-text: var(--color-chalk);
     --bn-colors-tooltip-background: var(--color-desk);
-    --bn-colors-hovered-text: var(--color-ink);
-    --bn-colors-hovered-background: var(--color-paper);
-    --bn-colors-selected-text: var(--color-paper-field);
-    --bn-colors-selected-background: var(--color-ink);
-    --bn-colors-disabled-text: var(--color-ink-soft);
-    --bn-colors-disabled-background: var(--color-paper);
-    --bn-colors-border: var(--color-paper-edge);
+    --bn-colors-hovered-text: var(--text);
+    --bn-colors-hovered-background: var(--hover);
+    --bn-colors-selected-text: var(--on-brand);
+    --bn-colors-selected-background: var(--brand);
+    --bn-colors-disabled-text: var(--disabled-text);
+    --bn-colors-disabled-background: var(--disabled-bg);
+    --bn-colors-border: var(--line);
   }
 
   :global(.bn-toolbar.bn-formatting-toolbar) {
@@ -43,7 +43,7 @@
     padding: 2px 4px;
     background: transparent;
     border: 0;
-    border-bottom: 1px solid var(--color-paper-edge);
+    border-bottom: 1px solid var(--line);
     border-radius: 0;
     box-shadow: none;
 
@@ -71,5 +71,6 @@
 .mention {
   padding: 0 4px;
   font-weight: 700;
-  background: var(--color-note-yellow);
+  color: var(--brand);
+  background: var(--brand-soft);
 }

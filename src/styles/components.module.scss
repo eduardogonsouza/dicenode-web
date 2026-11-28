@@ -2,24 +2,24 @@
 
 .fieldPaperField {
   font: 500 15px/1.5 var(--font-sans);
-  color: var(--color-ink);
-  background-color: var(--color-paper-field);
+  color: var(--text);
+  background-color: var(--bg);
   border: 0;
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--line-strong);
   border-radius: 0;
-  caret-color: var(--color-ink);
+  caret-color: var(--text);
   transition: background-color var(--duration-state) var(--ease-out);
 
   &::placeholder {
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   &:focus {
-    background-color: var(--color-paper-field-focus);
+    background-color: var(--bg);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 1px;
   }
 
@@ -39,21 +39,21 @@
   display: grid;
   gap: 26px;
   padding: 26px;
-  color: var(--color-ink);
-  background: var(--paper-ruling), var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
 }
 
 .sheetSectionTitle {
   margin: 0 0 13px;
   @include caps-label(11px, 24px);
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--line-strong);
 }
 
 .sheetMuted {
   margin: 0;
   max-width: 64ch;
   font: 500 15px/1.5 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .sheetError {
@@ -63,7 +63,7 @@
   gap: 8px;
   margin: 0;
   font: 700 15px/1.45 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
 
   &::before {
     content: "!" / "";
@@ -73,8 +73,8 @@
     width: 18px;
     height: 18px;
     font: 800 12px/1 var(--font-sans);
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
     transform: translateY(2px);
   }
 }
@@ -125,7 +125,7 @@
 
 .sheetRole {
   @include caps-label(12px, 26px, 0.08em);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .sheetStack,
@@ -152,7 +152,7 @@
   --notch: 11px;
   position: relative;
   height: calc(var(--notch) * 2);
-  background: var(--color-paper);
+  background: var(--surface);
   mask:
     radial-gradient(circle at 0 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px))
       left / 51% 100% no-repeat,
@@ -168,7 +168,7 @@
 }
 
 .logo {
-  --logo-word: var(--color-paper);
+  --logo-word: var(--text);
   --logo-accent: var(--color-manila);
   display: inline-flex;
   align-items: center;
@@ -178,8 +178,8 @@
   color: var(--logo-word);
 
   &[data-tone="paper"] {
-    --logo-word: var(--color-ink);
-    --logo-accent: var(--color-ink-soft);
+    --logo-word: var(--text);
+    --logo-accent: var(--brand);
   }
 }
 
@@ -339,32 +339,32 @@
 }
 
 .buttonInk {
-  color: var(--color-paper);
-  background: var(--color-ink);
-  border-color: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
+  border-color: var(--line-strong);
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-ink-hover);
+      background: var(--brand-hi);
     }
   }
 }
 
 .buttonOutline {
-  color: var(--color-ink);
+  color: var(--text);
   background: transparent;
-  border-color: var(--color-ink);
+  border-color: var(--line-strong);
 
   @media (hover: hover) {
     &:hover {
-      background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+      background: var(--hover);
     }
   }
 }
 
 .buttonInk:focus-visible,
 .buttonOutline:focus-visible {
-  outline-color: var(--color-ink);
+  outline-color: var(--brand);
 }
 
 .buttonInk:disabled,
@@ -420,7 +420,7 @@
 }
 
 .textButtonInk {
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .textButtonManila {
@@ -434,24 +434,24 @@
   width: var(--control-height, 28px);
   height: var(--control-height, 28px);
   padding: 0;
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
   transition: background-color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &:disabled {
     cursor: not-allowed;
-    color: var(--color-paper-edge);
+    color: var(--muted);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
 
@@ -495,8 +495,8 @@
   min-height: min(52vh, 460px);
   padding: clamp(32px, 7vw, 64px) clamp(18px, 5vw, 40px);
   text-align: center;
-  color: var(--color-ink);
-  background: var(--paper-ruling), var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 
   &[data-bare] {
@@ -515,8 +515,8 @@
   height: 84px;
   margin-bottom: 22px;
   overflow: hidden;
-  color: var(--color-ink-soft);
-  background: var(--color-paper-field);
+  color: var(--muted);
+  background: var(--bg);
   border-radius: 50%;
   box-shadow: 0 6px 16px var(--color-shade-faint);
 
@@ -529,12 +529,12 @@
 
   &::before {
     inset: 6px;
-    border: 1px solid var(--color-paper-edge);
+    border: 1px solid var(--line);
   }
 
   &::after {
     inset: 0;
-    border: 1.5px dashed var(--color-ink-soft);
+    border: 1.5px dashed var(--line);
   }
 }
 
@@ -659,7 +659,7 @@
   max-width: 54ch;
   margin: 10px 0 0;
   font: 400 14px/24px var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
   text-wrap: pretty;
 }
 
@@ -675,8 +675,8 @@
   padding: 5px 9px;
   font: 700 11px/1.3 var(--font-type);
   letter-spacing: 0.06em;
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-tooltip);
   transform-origin: var(--transform-origin);
   transition:
@@ -692,7 +692,7 @@
   kbd {
     margin-left: 8px;
     font: inherit;
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -705,8 +705,8 @@
   margin: 0;
   padding: 8px 14px;
   font: 700 13px/1.4 var(--font-type);
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -714,7 +714,7 @@
   margin-left: auto;
   padding: 0;
   font: 700 13px/26px var(--font-type);
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
   text-decoration: underline;
@@ -727,7 +727,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -758,8 +758,8 @@
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
   padding: clamp(18px, 5vw, 26px);
-  color: var(--color-ink);
-  background: var(--paper-ruling), var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
   transform: translate(-50%, -50%);
   transition: opacity var(--duration-state) var(--ease-out);
@@ -780,7 +780,7 @@
     height: 100dvh;
     overflow: hidden;
     padding: 0;
-    background: var(--color-paper);
+    background: var(--surface);
     box-shadow: var(--shadow-drawer);
     transform: none;
     transition:
@@ -814,7 +814,7 @@
   width: 36px;
   height: 36px;
   margin: 0;
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
   cursor: pointer;
@@ -822,12 +822,12 @@
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
@@ -846,7 +846,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 22px calc(28px + env(safe-area-inset-bottom));
-  border-top: 2px solid var(--color-ink);
+  border-top: 2px solid var(--line-strong);
   margin-top: 16px;
 }
 
@@ -859,19 +859,19 @@
   display: grid;
   gap: 4px;
   padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-ink);
+  border-bottom: 1px solid var(--line-strong);
 }
 
 .tableSettingsTitle {
   margin: 0;
   @include caps-label(12px, 1.3);
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .tableSettingsNote {
   margin: 0;
   font: 400 14px/1.4 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .tableSettingsList {
@@ -887,7 +887,7 @@
   justify-content: space-between;
   gap: 20px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--color-paper-edge);
+  border-bottom: 1px solid var(--line);
 
   &:last-child {
     border-bottom: none;
@@ -902,13 +902,13 @@
 
 .tableSettingsName {
   font: 600 16px/1.35 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
   cursor: pointer;
 }
 
 .tableSettingsHint {
   font: 400 14px/1.4 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
   max-width: 52ch;
 }
 
@@ -921,7 +921,7 @@
   margin: 0;
   padding-bottom: 2px;
   font: 600 14px/1.4 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .arrangeRow {
@@ -929,8 +929,8 @@
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  background: var(--color-paper);
-  border-bottom: 1px solid var(--color-paper-edge);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
 
   &:last-child {
     border-bottom: none;
@@ -952,7 +952,7 @@
   height: 36px;
   margin-left: -8px;
   padding: 0;
-  color: var(--color-ink-soft);
+  color: var(--muted);
   background: none;
   border: 0;
   border-radius: var(--radius-tool);
@@ -966,18 +966,18 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-ink);
+      color: var(--text);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 1px;
   }
 
   [data-dragging] > & {
     cursor: grabbing;
-    color: var(--color-ink);
+    color: var(--text);
   }
 }
 
@@ -985,18 +985,18 @@
   flex: none;
   width: 20px;
   height: 20px;
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .arrangeName {
   flex: 1;
   min-width: 0;
   font: 600 16px/1.35 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
   cursor: pointer;
 
   &[data-hidden] {
-    color: var(--color-ink-soft);
+    color: var(--muted);
     font-weight: 400;
   }
 }
@@ -1033,7 +1033,7 @@
 
 .textFieldLabel {
   @include caps-label;
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .textFieldOptional {
@@ -1058,7 +1058,7 @@
 
   &:disabled {
     cursor: default;
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -1075,9 +1075,9 @@
   justify-items: center;
   min-height: 44px;
   padding: 9px 6px;
-  border: 1px solid var(--color-ink);
-  background: var(--color-paper-field);
-  color: var(--color-ink);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--text);
   text-align: center;
   cursor: pointer;
 
@@ -1090,39 +1090,39 @@
 
   small {
     @include caps-label(10px);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   &[data-muted]:not([aria-pressed="true"]) {
-    color: var(--color-ink-soft);
-    border-color: var(--color-paper-edge);
+    color: var(--muted);
+    border-color: var(--line);
   }
 
   &[aria-pressed="true"] {
-    background: var(--color-ink);
-    color: var(--color-paper);
+    background: var(--brand);
+    color: var(--on-brand);
 
     small {
-      color: var(--color-paper-edge);
+      color: var(--muted);
     }
   }
 
   &:disabled {
     cursor: default;
-    color: var(--color-ink-soft);
+    color: var(--muted);
     background: transparent;
     border-style: dashed;
-    border-color: var(--color-paper-edge);
+    border-color: var(--line);
   }
 
   @media (hover: hover) {
     &:hover:not([aria-pressed="true"]):not(:disabled) {
-      background: var(--color-paper-field-focus);
+      background: var(--bg);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -1149,7 +1149,7 @@
 
 .formControlsLabel {
   @include caps-label(11px);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .formControlsInput {
@@ -1173,20 +1173,20 @@
 
 .formControlsHelper {
   padding: 3px 8px;
-  border: 1px solid var(--color-paper-edge);
+  border: 1px solid var(--line);
   background: transparent;
-  color: var(--color-ink-soft);
+  color: var(--muted);
   cursor: pointer;
   @include caps-label(11px);
 
   &[aria-pressed="true"] {
-    border-color: var(--color-ink);
-    background: var(--color-ink);
-    color: var(--color-paper);
+    border-color: var(--line-strong);
+    background: var(--brand);
+    color: var(--on-brand);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
@@ -1202,7 +1202,7 @@
 }
 
 .formControlsMore {
-  border-top: 1px solid var(--color-paper-edge);
+  border-top: 1px solid var(--line);
 
   > summary {
     padding: 12px 0;
@@ -1236,7 +1236,7 @@
   flex-wrap: wrap;
   gap: 8px;
   padding-top: 12px;
-  border-top: 2px solid var(--color-ink);
+  border-top: 2px solid var(--line-strong);
 }
 
 .textFieldInput {
@@ -1266,18 +1266,18 @@ textarea.textFieldInput {
   width: 40px;
   height: 100%;
   padding: 0;
-  color: var(--color-ink-soft);
+  color: var(--muted);
   background: none;
   border: none;
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-ink);
+      color: var(--text);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -4px;
   }
 
@@ -1314,10 +1314,10 @@ textarea.textFieldInput {
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  border-top: 1px solid var(--color-paper-rule);
+  border-top: 1px solid var(--line);
 
   li {
-    border-bottom: 1px solid var(--color-paper-rule);
+    border-bottom: 1px solid var(--line);
   }
 }
 
@@ -1326,7 +1326,7 @@ textarea.textFieldInput {
   gap: 3px;
   width: 100%;
   padding: 8px 10px;
-  color: var(--color-ink);
+  color: var(--text);
   text-align: left;
   background: transparent;
   border: 0;
@@ -1338,26 +1338,26 @@ textarea.textFieldInput {
 
   small {
     font: 500 14px/1.3 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   @media (hover: hover) {
     &:hover:not([aria-expanded="true"]) {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &[aria-expanded="true"] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
 
     small {
-      color: var(--color-paper-edge);
+      color: var(--muted);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
 }
@@ -1367,7 +1367,7 @@ textarea.textFieldInput {
   justify-items: start;
   gap: 8px;
   padding: 10px 10px 12px;
-  background: var(--color-paper-field);
+  background: var(--bg);
 
   p {
     margin: 0;
@@ -1412,8 +1412,8 @@ textarea.textFieldInput {
     gap: 6px;
     min-height: 84px;
     padding: 14px 16px;
-    background: var(--color-paper-field);
-    border: 1px solid var(--color-paper-edge);
+    background: var(--bg);
+    border: 1px solid var(--line);
     box-shadow: 0 2px 6px var(--color-shade-faint);
     transition:
       translate var(--duration-state) var(--ease-out),
@@ -1423,14 +1423,14 @@ textarea.textFieldInput {
     @media (hover: hover) {
       &:hover:not([aria-expanded="true"]) {
         translate: 0 -2px;
-        background: var(--color-paper-field-focus);
-        border-color: var(--color-ink-soft);
+        background: var(--bg);
+        border-color: var(--line);
         box-shadow: 0 8px 18px var(--color-shade-faint);
       }
     }
 
     &[aria-expanded="true"] {
-      border-color: var(--color-ink);
+      border-color: var(--line-strong);
     }
 
     &:focus-visible {
@@ -1442,12 +1442,12 @@ textarea.textFieldInput {
     align-content: start;
     gap: 14px;
     padding: 16px 20px;
-    border: 1px solid var(--color-ink);
+    border: 1px solid var(--line-strong);
     border-left: 0;
 
     @media (max-width: 760px) {
       border-top: 0;
-      border-left: 1px solid var(--color-ink);
+      border-left: 1px solid var(--line-strong);
     }
   }
 }
@@ -1467,10 +1467,10 @@ textarea.textFieldInput {
   gap: 2px;
   padding: 3px 8px 2px;
   font: 600 14px/1.3 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
   vertical-align: middle;
-  background-color: var(--color-paper-field);
-  border-bottom: 2px solid var(--color-ink);
+  background-color: var(--bg);
+  border-bottom: 2px solid var(--line-strong);
 
   &[data-removable] {
     padding-right: 0;
@@ -1481,7 +1481,7 @@ textarea.textFieldInput {
     --control-height: 24px;
 
     &:hover:not(:disabled) {
-      background: var(--color-paper-field-focus);
+      background: var(--bg);
     }
   }
 
@@ -1511,7 +1511,7 @@ textarea.textFieldInput {
 
 .searchFieldField {
   &[data-tone="desk"] .searchFieldInput {
-    color: var(--color-paper);
+    color: var(--text);
     background: var(--color-desk-deep);
     border: 1px solid var(--color-desk-line);
     border-bottom: 2px solid var(--color-manila-line);
@@ -1547,17 +1547,17 @@ textarea.textFieldInput {
 
 .searchFieldField {
   &[data-tone="paper"] .searchFieldClear {
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   @media (hover: hover) {
     &[data-tone="paper"] .searchFieldClear:hover {
-      color: var(--color-ink);
+      color: var(--text);
     }
   }
 
   &[data-tone="paper"] .searchFieldClear:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -4px;
   }
 
@@ -1587,25 +1587,25 @@ textarea.textFieldInput {
     width: var(--control-height, 30px);
     height: var(--control-height, 30px);
     padding: 0;
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
     border: none;
     transition: background-color var(--duration-state) var(--ease-out);
   }
 
   @media (hover: hover) {
     button:hover:not(:disabled) {
-      background: var(--color-ink-hover);
+      background: var(--brand-hi);
     }
   }
 
   button:disabled {
     cursor: not-allowed;
-    background: var(--color-paper-edge);
+    background: var(--line);
   }
 
   button:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
@@ -1622,15 +1622,15 @@ textarea.textFieldInput {
   gap: 8px;
   min-width: 0;
   padding: 14px 16px 12px;
-  color: var(--color-ink);
-  background-color: var(--color-paper);
+  color: var(--text);
+  background-color: var(--surface);
   box-shadow: var(--shadow-card);
 
   &[data-ruled] {
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0 calc(var(--line) - 1px),
-      var(--color-paper-rule) calc(var(--line) - 1px) var(--line)
+      var(--line) calc(var(--line) - 1px) var(--line)
     );
     background-position: 0 40px;
 
@@ -1646,7 +1646,7 @@ textarea.textFieldInput {
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 5px;
-  border-bottom: 2px solid var(--color-ink);
+  border-bottom: 2px solid var(--line-strong);
   @include caps-label;
 
   h2 {
@@ -1665,7 +1665,7 @@ textarea.textFieldInput {
   }
 
   span {
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -1674,8 +1674,8 @@ textarea.textFieldInput {
   flex: 0 1 auto;
   flex-wrap: wrap;
   max-width: 100%;
-  border-top: 1px solid var(--color-ink);
-  border-left: 1px solid var(--color-ink);
+  border-top: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
 
   &[data-swatches] {
     flex-wrap: wrap;
@@ -1689,24 +1689,24 @@ textarea.textFieldInput {
   height: 28px;
   padding: 0 9px;
   @include caps-label(12px, 1, 0.04em);
-  color: var(--color-ink);
+  color: var(--text);
   background: transparent;
   border: none;
-  border-right: 1px solid var(--color-ink);
-  border-bottom: 1px solid var(--color-ink);
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
   transition:
     background-color var(--duration-state) var(--ease-out),
     color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &[data-pressed] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 }
 
@@ -1716,7 +1716,7 @@ textarea.textFieldInput {
 .paperControlsSwitch:focus-visible,
 .paperControlsInput:focus-visible,
 .paperControlsColor:focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -1733,14 +1733,14 @@ textarea.textFieldInput {
 .paperControlsSwatch {
   width: 18px;
   height: 18px;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
   transition: transform var(--duration-state) var(--ease-out);
 }
 
 .paperControlsSwatchItem {
   &[data-pressed] .paperControlsSwatch {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
@@ -1767,19 +1767,19 @@ textarea.textFieldInput {
   position: relative;
   width: 100%;
   height: 2px;
-  background: var(--color-paper-edge);
+  background: var(--line);
 }
 
 .paperControlsIndicator {
   height: 100%;
-  background: var(--color-ink);
+  background: var(--brand);
 }
 
 .paperControlsThumb {
   width: 14px;
   height: 14px;
-  background: var(--color-paper-field-focus);
-  border: 2px solid var(--color-ink);
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
   border-radius: 50%;
 }
 
@@ -1798,7 +1798,7 @@ textarea.textFieldInput {
 
 .paperControlsRowLabel {
   font: 400 13px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .paperControlsInput {
@@ -1834,12 +1834,12 @@ textarea.textFieldInput {
   width: 38px;
   height: 20px;
   padding: 0;
-  background: var(--color-paper-field);
-  border: 2px solid var(--color-ink);
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
   transition: background-color var(--duration-state) var(--ease-out);
 
   &[data-checked] {
-    background: var(--color-ink);
+    background: var(--brand);
   }
 }
 
@@ -1849,14 +1849,14 @@ textarea.textFieldInput {
   left: 2px;
   width: 12px;
   height: 12px;
-  background: var(--color-ink);
+  background: var(--brand);
   transition:
     transform var(--duration-state) var(--ease-out),
     background-color var(--duration-state) var(--ease-out);
 }
 
 .paperControlsSwitch[data-checked] .paperControlsSwitchThumb {
-  background: var(--color-paper);
+  background: var(--surface);
   transform: translateX(18px);
 }
 
@@ -1865,7 +1865,7 @@ textarea.textFieldInput {
   height: 26px;
   padding: 0;
   background: none;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--line-strong);
   border-radius: 0;
 }
 
@@ -1908,7 +1908,7 @@ textarea.textFieldInput {
   font: 800 clamp(26px, 7vw, 34px) / 1.1 var(--font-sans);
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
-  color: var(--color-paper);
+  color: var(--text);
 }
 
 .pageHeaderTitleHidden {
@@ -1958,8 +1958,8 @@ textarea.textFieldInput {
   min-width: min(240px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   padding: 6px 0;
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -1974,8 +1974,8 @@ textarea.textFieldInput {
   }
 
   &[data-highlighted] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 }
 
@@ -2013,7 +2013,7 @@ textarea.textFieldInput {
   }
 
   &[aria-current="page"] {
-    color: var(--color-ink);
+    color: var(--on-brand);
     background: var(--color-manila);
   }
 
@@ -2036,10 +2036,10 @@ textarea.textFieldInput {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  color: var(--color-ink);
+  color: var(--text);
 
   &[data-paper] {
-    background: var(--color-paper);
+    background: var(--surface);
     box-shadow: var(--shadow-card);
   }
 }
@@ -2056,7 +2056,7 @@ textarea.textFieldInput {
   overscroll-behavior: contain;
   list-style: none;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-paper-edge) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 .indexListEntry {
@@ -2067,44 +2067,44 @@ textarea.textFieldInput {
   font: 500 14px/1.4 var(--font-sans);
   text-align: left;
   text-decoration: none;
-  color: var(--color-ink-soft);
+  color: var(--muted);
   background: none;
   border: none;
-  border-bottom: 1px solid var(--color-paper-rule);
+  border-bottom: 1px solid var(--line);
 }
 
 .indexListEntryName {
   min-width: 0;
   font: 700 16px/1.25 var(--font-sans);
-  color: var(--color-ink);
+  color: var(--text);
 }
 
 .indexListEntry {
   @media (hover: hover) {
     &:hover {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &[aria-current="page"],
   &[aria-checked="true"] {
-    color: color-mix(in oklab, var(--color-paper) 80%, var(--color-ink));
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 
   &[aria-current="page"] .indexListEntryName,
   &[aria-checked="true"] .indexListEntryName {
-    color: var(--color-paper);
+    color: var(--on-brand);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: -2px;
   }
 
   &[aria-current="page"]:focus-visible,
   &[aria-checked="true"]:focus-visible {
-    outline-color: var(--color-paper);
+    outline-color: var(--brand);
   }
 }
 
@@ -2124,8 +2124,8 @@ textarea.textFieldInput {
   align-self: start;
   width: 34px;
   height: 34px;
-  color: var(--color-paper);
-  background: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
 
   svg {
     width: 18px;
@@ -2134,8 +2134,8 @@ textarea.textFieldInput {
 }
 
 [aria-current="page"] > .indexListEntryIcon {
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
 }
 
 .indexListIndex[data-cards] {
@@ -2144,12 +2144,12 @@ textarea.textFieldInput {
   }
 
   .indexListEntry {
-    background: var(--color-paper);
+    background: var(--surface);
     border-bottom: 0;
     box-shadow: var(--shadow-card);
 
     &[aria-current="page"] {
-      background: var(--color-ink);
+      background: var(--brand);
     }
   }
 }
@@ -2213,7 +2213,7 @@ textarea.textFieldInput {
   color: var(--color-manila);
 
   &[data-tone="paper"] {
-    color: var(--color-ink);
+    color: var(--text);
   }
 
   @media (hover: hover) {
@@ -2291,17 +2291,17 @@ textarea.textFieldInput {
   padding: 16px 8px 10px;
 
   &[aria-current] {
-    color: var(--color-ink);
+    color: var(--on-brand);
     background: var(--color-manila);
     box-shadow: var(--shadow-drawer);
     translate: 0 -3px;
 
     .cabinetHandle {
-      background: var(--color-ink);
+      background: var(--brand);
     }
 
     .cabinetCount {
-      color: var(--color-ink-soft);
+      color: var(--muted);
     }
   }
 
@@ -2319,8 +2319,8 @@ textarea.textFieldInput {
   max-width: 100%;
   padding: 6px 9px 5px;
   @include caps-label(11px, 1, 0.06em);
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow:
     0 0 0 2px var(--color-manila-line),
     0 0 0 3px #00000080;
@@ -2386,13 +2386,13 @@ textarea.textFieldInput {
 
 .splitButtonMore {
   padding: 0 12px;
-  border-left-color: var(--color-ink-soft);
+  border-left-color: var(--line);
 }
 
 .splitButtonMenu {
   width: min(360px, calc(100vw - 32px));
   padding: 0;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--line-strong);
 }
 
 .splitButtonOption {
@@ -2410,7 +2410,7 @@ textarea.textFieldInput {
     width: 36px;
     height: 36px;
     padding: 8px;
-    color: var(--color-ink);
+    color: var(--on-brand);
     background: var(--color-manila);
   }
 
@@ -2420,16 +2420,16 @@ textarea.textFieldInput {
 
   span {
     font: 500 14px/1.45 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   & + & {
-    border-top: 1px solid var(--color-paper-edge);
+    border-top: 1px solid var(--line);
   }
 
   &[data-highlighted] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
 
     span {
       color: var(--color-manila-text);
@@ -2446,9 +2446,9 @@ textarea.textFieldInput {
 
   &[data-variant="panel"] {
     padding: 12px 14px 14px;
-    color: var(--color-ink);
-    background: var(--color-paper-field);
-    border: 1px solid var(--color-paper-edge);
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--line);
   }
 
   &[data-variant="rail"] {

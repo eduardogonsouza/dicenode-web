@@ -19,7 +19,7 @@
 .formsFine {
   margin: 0;
   font: 400 12px/1.55 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   a {
     color: inherit;
@@ -52,13 +52,13 @@
   align-items: center;
   gap: 12px;
   @include caps-label(11px, 1);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   &::before,
   &::after {
     content: "";
     flex: 1;
-    border-top: 1px solid var(--color-paper-edge);
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -68,8 +68,8 @@
   gap: 10px;
   padding: 10px 12px;
   font: 700 13px/1.5 var(--font-type);
-  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+  background: var(--raised);
+  border: 1px solid var(--line);
 
   svg {
     width: 18px;
@@ -91,7 +91,7 @@
 
 .authSheetSheet {
   width: min(100%, 460px);
-  color: var(--color-ink);
+  color: var(--text);
   box-shadow: var(--shadow-card);
 
   &[data-wide] {
@@ -101,7 +101,7 @@
 
 .authSheetHeader,
 .authSheetBody {
-  background: var(--color-paper);
+  background: var(--surface);
 }
 
 .authSheetHeader {
@@ -113,7 +113,7 @@
   text-decoration: none;
 
   &:focus-visible {
-    outline-color: var(--color-ink);
+    outline-color: var(--brand);
   }
 }
 
@@ -164,7 +164,7 @@
     box-shadow var(--duration-state) var(--ease-out);
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }

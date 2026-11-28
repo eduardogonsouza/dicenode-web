@@ -15,7 +15,7 @@
   font: 400 calc(var(--size) * 0.36) / 1 var(--font-stencil);
   color: var(--color-chalk);
   background: linear-gradient(160deg, var(--color-rule), var(--color-carbon));
-  border: 2px solid var(--color-paper-field);
+  border: 2px solid var(--line);
   border-radius: 50%;
   box-shadow: 0 2px 5px #0006;
 
@@ -65,9 +65,9 @@
   width: min(330px, calc(100vw - 32px));
   max-height: var(--available-height, 75dvh);
   overflow-y: auto;
-  color: var(--color-ink);
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
   box-shadow: var(--shadow-drawer);
 }
 
@@ -80,7 +80,7 @@
 .profileCardStatus {
   padding: 16px;
   font: 400 14px/1.4 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileCardHead {
@@ -95,7 +95,7 @@
 
 .profileCardPronouns {
   font: 400 14px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileBadge {
@@ -103,8 +103,8 @@
   margin-top: 4px;
   padding: 2px 6px;
   @include caps-label(11px, 1.3, 0.06em);
-  color: var(--color-paper);
-  background: var(--color-ink);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 .profileLabel {
@@ -113,7 +113,7 @@
   align-items: center;
   margin-bottom: 4px;
   @include caps-label(12px, 1.3, 0.08em);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   &[data-plain] {
     font: 700 13px/1.3 var(--font-sans);
@@ -138,15 +138,15 @@
   gap: 10px;
   align-items: center;
   padding: 8px;
-  background: var(--color-paper);
-  border: 1px solid var(--color-paper-edge);
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
 .profileAgentPicture {
   width: 40px;
   height: 48px;
   flex: none;
-  background: linear-gradient(160deg, var(--color-chalk-dim), var(--color-ink-soft));
+  background: linear-gradient(160deg, var(--hover), var(--raised));
 }
 
 .profileAgentName {
@@ -155,13 +155,13 @@
 
 .profileAgentDetail {
   font: 400 13px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileCardLimits {
   padding: 10px;
-  background: var(--color-paper);
-  border: 1.5px solid var(--color-ink);
+  background: var(--surface);
+  border: 1.5px solid var(--line-strong);
 }
 
 .profileChips {
@@ -178,13 +178,13 @@
   }
 
   li[data-kind="line"] {
-    color: var(--color-paper);
-    background: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
   }
 
   li[data-kind="veil"] {
-    background: var(--color-paper);
-    border: 1.5px dashed var(--color-ink);
+    background: var(--surface);
+    border: 1.5px dashed var(--line-strong);
   }
 }
 
@@ -229,7 +229,7 @@
 
   p {
     font: 400 15px/1.4 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -247,13 +247,13 @@
   i {
     flex: 1;
     height: 10px;
-    background: var(--color-note-sand);
-    border: 1px solid var(--color-paper-edge);
+    background: var(--raised);
+    border: 1px solid var(--line);
   }
 
   i[data-on] {
-    background: var(--color-ink);
-    border-color: var(--color-ink);
+    background: var(--brand);
+    border-color: var(--line-strong);
   }
 }
 
@@ -262,7 +262,7 @@
   justify-content: space-between;
   margin-top: 3px;
   font: 400 12px/1.3 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileElement {
@@ -276,7 +276,7 @@
   height: 32px;
   flex: none;
   background: var(--element);
-  border: 3px solid var(--color-ink);
+  border: 3px solid var(--line-strong);
   border-radius: 50%;
 }
 
@@ -285,7 +285,7 @@
   border-collapse: separate;
   border-spacing: 3px;
   font: 400 12px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   th {
     font-weight: 600;
@@ -297,8 +297,8 @@
 
   td {
     height: 22px;
-    background: var(--color-paper);
-    border: 1px solid var(--color-paper-edge);
+    background: var(--surface);
+    border: 1px solid var(--line);
   }
 
   td[data-on] {
@@ -326,7 +326,7 @@
 
   p:last-child {
     font: 400 13px/1.4 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   svg {
@@ -342,8 +342,8 @@
   gap: 18px;
   align-content: start;
   padding-bottom: 22px;
-  color: var(--color-ink);
-  background: var(--paper-ruling), var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -385,9 +385,9 @@
   min-height: var(--control-height, 38px);
   padding: 0 12px;
   @include caps-label(12px, 1, 0.06em);
-  color: var(--color-ink);
-  background: var(--color-paper);
-  border: 1px solid var(--color-ink);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   box-shadow: 0 2px 6px #0006;
   cursor: pointer;
 
@@ -399,12 +399,12 @@
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-paper-field);
+      background: var(--bg);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-paper);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
@@ -419,8 +419,8 @@
   margin: 0;
   padding: 6px 10px;
   font: 600 14px/1.4 var(--font-sans);
-  color: var(--color-ink);
-  background: var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
 }
 
 .profileIdentity {
@@ -449,26 +449,7 @@
 
   p {
     font: 400 15px/1.4 var(--font-type);
-    color: var(--color-ink-soft);
-  }
-}
-
-.profilePage > nav {
-  border-color: var(--color-ink-soft);
-
-  a {
-    color: var(--color-ink-soft);
-    border-color: var(--color-ink-soft);
-  }
-
-  a[aria-current="page"] {
-    color: var(--color-ink);
-  }
-
-  @media (hover: hover) {
-    a:hover {
-      background: var(--color-paper-field);
-    }
+    color: var(--muted);
   }
 }
 
@@ -480,7 +461,7 @@
 
 .profileStrangerNote {
   font: 400 16px/1.4 var(--font-sans);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileTabBody {
@@ -509,14 +490,14 @@
   gap: 6px 14px;
   align-items: center;
   padding: 10px 12px;
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  background: var(--bg);
+  border: 1px solid var(--line);
 }
 
 a.profileCampaign {
   @media (hover: hover) {
     &:hover {
-      background: var(--color-paper-field-focus);
+      background: var(--bg);
     }
   }
 }
@@ -527,19 +508,19 @@ a.profileCampaign {
 
 .profileCampaignPlayers {
   font: 400 14px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileRole {
   margin-left: auto;
   padding: 3px 8px;
   @include caps-label(12px, 1.3, 0.06em);
-  border: 1px solid var(--color-ink-soft);
+  border: 1px solid var(--line);
 
   &[data-master] {
-    color: var(--color-paper);
-    background: var(--color-ink);
-    border-color: var(--color-ink);
+    color: var(--on-brand);
+    background: var(--brand);
+    border-color: var(--line-strong);
   }
 }
 
@@ -553,8 +534,8 @@ a.profileCampaign {
   display: grid;
   gap: 2px;
   padding: 10px 12px;
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  background: var(--bg);
+  border: 1px solid var(--line);
 
   b {
     font: 400 32px/1 var(--font-stencil);
@@ -562,7 +543,7 @@ a.profileCampaign {
 
   small {
     font: 400 14px/1.3 var(--font-type);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -577,8 +558,8 @@ a.profileCampaign {
   gap: 2px 14px;
   align-items: baseline;
   padding: 8px 12px;
-  background: var(--color-paper-field);
-  border: 1px solid var(--color-paper-edge);
+  background: var(--bg);
+  border: 1px solid var(--line);
 
   strong {
     font: 400 22px/1 var(--font-stencil);
@@ -587,7 +568,7 @@ a.profileCampaign {
   time {
     grid-column: 1 / -1;
     font: 400 12px/1.3 var(--font-type);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -600,7 +581,7 @@ a.profileCampaign {
 
   span {
     font: 400 14px/1.3 var(--font-sans);
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 }
 
@@ -610,7 +591,7 @@ a.profileCampaign {
   gap: 3px;
   align-items: center;
   font: 400 13px/1 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 }
 
 .profileEdit {
@@ -636,9 +617,9 @@ a.profileCampaign {
   }
 
   a[aria-current] {
-    color: var(--color-ink);
-    background: var(--color-paper-field);
-    border-left-color: var(--color-ink);
+    color: var(--text);
+    background: var(--bg);
+    border-left-color: var(--line-strong);
   }
 
   @media (max-width: 760px) {
@@ -652,7 +633,7 @@ a.profileCampaign {
     }
 
     a[aria-current] {
-      border-bottom-color: var(--color-ink);
+      border-bottom-color: var(--line-strong);
     }
   }
 }
@@ -704,7 +685,7 @@ a.profileCampaign {
   border-collapse: separate;
   border-spacing: 3px;
   font: 400 12px/1.3 var(--font-type);
-  color: var(--color-ink-soft);
+  color: var(--muted);
 
   th {
     font-weight: 600;
@@ -720,12 +701,12 @@ a.profileCampaign {
     min-width: 0;
     height: 34px;
     cursor: pointer;
-    background: var(--color-paper);
+    background: var(--surface);
 
     @media (pointer: coarse) {
       height: 44px;
     }
-    border: 1.5px solid var(--color-paper-edge);
+    border: 1.5px solid var(--line);
   }
 
   button[aria-pressed="true"] {
@@ -763,12 +744,12 @@ a.profileCampaign {
 
 .profileEditPreview > div[role="group"],
 .profileEditPreview > [aria-label="Ver como"] {
-  background: var(--color-paper);
+  background: var(--surface);
 }
 
 .profileEditPreviewCard {
-  color: var(--color-ink);
-  background: var(--color-paper-field);
+  color: var(--text);
+  background: var(--bg);
 }
 
 @media (max-width: 760px) {

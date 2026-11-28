@@ -125,14 +125,14 @@
   font: 800 clamp(38px, 4.4vw, 64px) / 1.04 var(--font-sans);
   letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--color-paper);
+  color: var(--text);
 }
 
 .landingPageLede {
   margin: 0;
   max-width: 52ch;
   font: 400 17px/1.6 var(--font-type);
-  color: var(--color-paper);
+  color: var(--text);
 }
 
 .landingPageScrollCue {
@@ -152,14 +152,14 @@
 
   @media (hover: hover) {
     &:hover {
-      color: var(--color-paper);
+      color: var(--text);
     }
   }
 }
 
 .landingPagePanel {
   align-self: center;
-  color: var(--color-ink);
+  color: var(--text);
   box-shadow: var(--shadow-card);
 }
 
@@ -167,14 +167,14 @@
   display: grid;
   gap: 13px;
   padding: 26px;
-  background: var(--paper-ruling), var(--color-paper);
+  background: var(--surface);
 }
 
 .landingPageInvite {
   margin: 0;
   padding-left: 12px;
   font: 700 13px/1.5 var(--font-type);
-  border-left: 1px solid var(--color-ink);
+  border-left: 1px solid var(--line-strong);
 }
 
 @media (max-height: 860px) and (min-width: 1101px) {
@@ -282,14 +282,14 @@
   font: 800 clamp(28px, 3vw, 40px) / 1.1 var(--font-sans);
   letter-spacing: -0.015em;
   text-wrap: balance;
-  color: var(--color-paper);
+  color: var(--text);
 }
 
 .landingSectionsText {
   margin: 0 0 14px;
   max-width: 52ch;
   font: 400 16px/1.65 var(--font-type);
-  color: var(--color-paper);
+  color: var(--text);
 }
 
 .landingSectionsPair {
@@ -307,7 +307,7 @@
   display: inline-block;
   padding: 7px 14px 6px;
   @include caps-label(11px, 1.2, 0.1em);
-  color: var(--color-ink);
+  color: var(--on-brand);
   background: var(--color-manila);
   border-radius: var(--radius-tab) var(--radius-tab) 0 0;
 }
@@ -391,7 +391,7 @@
     margin: 0;
     max-width: 52ch;
     font: 400 16px/1.65 var(--font-type);
-    color: var(--color-paper);
+    color: var(--text);
   }
 }
 
@@ -410,8 +410,8 @@
   margin: 24px auto 112px;
   padding: 52px 32px;
   text-align: center;
-  color: var(--color-ink);
-  background: var(--paper-ruling), var(--color-paper);
+  color: var(--text);
+  background: var(--surface);
   box-shadow: var(--shadow-card);
 }
 
