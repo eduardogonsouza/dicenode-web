@@ -161,21 +161,21 @@ export function ToolOptions({
         {tool === "crop" && (
           <span className={styles.forgeEditorOption}>
             <output>{cropSize}</output>
-            <Button tone="ink" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
+            <Button tone="primary" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
               <IconCheck aria-hidden="true" />
               <span className={styles.forgeEditorOptionLabel}>Aplicar recorte</span>
             </Button>
-            <Button tone="outline" onClick={() => onCommand("cancelCrop")}>
+            <Button tone="secondary" onClick={() => onCommand("cancelCrop")}>
               Cancelar
             </Button>
           </span>
         )}
         {tool === "hand" && (
           <span className={styles.forgeEditorOption}>
-            <Button tone="outline" onClick={() => onCommand("fit")}>
+            <Button tone="secondary" onClick={() => onCommand("fit")}>
               Ajustar à tela
             </Button>
-            <Button tone="outline" onClick={() => onCommand("actual")}>
+            <Button tone="secondary" onClick={() => onCommand("actual")}>
               Tamanho real
             </Button>
           </span>

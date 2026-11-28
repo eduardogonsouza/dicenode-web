@@ -37,7 +37,7 @@ export function DeleteSection() {
         Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
         volta.
       </p>
-      <Button tone="outline" onClick={() => setOpen(true)}>
+      <Button tone="danger" onClick={() => setOpen(true)}>
         <IconUserX aria-hidden="true" />
         Excluir minha conta…
       </Button>

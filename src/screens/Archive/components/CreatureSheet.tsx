@@ -275,7 +275,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </p>
         )}
         <div>
-          <Button tone="ink" onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}>
+          <Button
+            tone="primary"
+            onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}
+          >
             <IconPlus aria-hidden="true" />
             Criar ataque
           </Button>

@@ -55,7 +55,7 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
     if (entry.campaignId === null) {
       return (
         <Button
-          tone="outline"
+          tone="secondary"
           disabled={actions.create.isPending}
           onClick={() => create(entryKind, entry)}
         >
@@ -66,10 +66,10 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
     if (entry.campaignId !== master.id) return undefined;
     return (
       <>
-        <Button tone="ink" onClick={() => openEdit(entry, "1")}>
+        <Button tone="primary" onClick={() => openEdit(entry, "1")}>
           Editar
         </Button>
-        <Button tone="outline" onClick={() => askRemove(entry)}>
+        <Button tone="secondary" onClick={() => askRemove(entry)}>
           Apagar
         </Button>
       </>
@@ -85,7 +85,7 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
       >
         <p>Usada por {blocked?.agents.join(", ")}. Troque nas fichas antes de apagar.</p>
         <DialogActions>
-          <Button tone="ink" onClick={() => setBlocked(null)}>
+          <Button tone="primary" onClick={() => setBlocked(null)}>
             Entendi
           </Button>
         </DialogActions>

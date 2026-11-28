@@ -118,7 +118,7 @@ interface PickButtonProps {
 function PickButton({ verb, name, icon: PickIcon, blocked, onPick }: PickButtonProps) {
   if (!blocked) {
     return (
-      <Button tone="ink" aria-label={`${verb} ${name}`} onClick={onPick}>
+      <Button tone="primary" aria-label={`${verb} ${name}`} onClick={onPick}>
         <PickIcon aria-hidden="true" />
         {verb}
       </Button>
@@ -127,7 +127,7 @@ function PickButton({ verb, name, icon: PickIcon, blocked, onPick }: PickButtonP
   return (
     <span className={styles.traitsBlocked}>
       <Locked>{blocked}</Locked>
-      <Button tone="outline" aria-label={`${verb} ${name} mesmo assim`} onClick={onPick}>
+      <Button tone="secondary" aria-label={`${verb} ${name} mesmo assim`} onClick={onPick}>
         <PickIcon aria-hidden="true" />
         {verb} mesmo assim
       </Button>

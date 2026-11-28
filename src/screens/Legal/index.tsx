@@ -97,7 +97,7 @@ function LegalDocument({
         <Link to="/" className={styles.siteHome} aria-label="DiceNode, página inicial">
           <Logo className={styles.siteTopbarLogo} />
         </Link>
-        <Link to="/#entrar" className={buttonClass("plain")}>
+        <Link to="/#entrar" className={buttonClass("secondary")}>
           Entrar
         </Link>
       </header>

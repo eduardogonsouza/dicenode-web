@@ -57,7 +57,7 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
           onFocus={(event) => event.target.select()}
         />
       </label>
-      <Button tone="ink" className={styles.membersStart} onClick={copy}>
+      <Button tone="primary" className={styles.membersStart} onClick={copy}>
         <IconCopy aria-hidden="true" />
         {copied ? "Copiado" : "Copiar link"}
       </Button>
@@ -138,7 +138,7 @@ export function InviteCard({
         )}
         <Button
           type="submit"
-          tone="ink"
+          tone="primary"
           className={styles.membersStart}
           disabled={create.isPending}
         >
@@ -180,7 +180,7 @@ export function PendingInvites({
                 </span>
               </span>
               <Button
-                tone="outline"
+                tone="secondary"
                 disabled={revoke.isPending}
                 onClick={() => revoke.mutate(invite.id)}
               >

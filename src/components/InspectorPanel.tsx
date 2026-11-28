@@ -274,7 +274,7 @@ function GroupInspector({
           <h3 className={styles.panelSectionTitle}>Alinhar e distribuir</h3>
           <OptionsMenu
             label="Alinhar"
-            tone="outline"
+            tone="secondary"
             options={[
               ...ALIGNMENTS.map(({ value, label }) => ({
                 label,

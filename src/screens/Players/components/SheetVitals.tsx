@@ -223,14 +223,14 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
           />
         ))}
         <div className={styles.charactersTempActions}>
-          <Button tone="outline" onClick={onEditTemps}>
+          <Button tone="secondary" onClick={onEditTemps}>
             <IconPlus aria-hidden="true" />
             Temporários
           </Button>
           {hasTempVitals(data) && (
             <>
               <Button
-                tone="outline"
+                tone="secondary"
                 aria-describedby={sceneEndHint}
                 onClick={() => onVitals(clearedTemps(data))}
                 style={{ flexDirection: "column" }}

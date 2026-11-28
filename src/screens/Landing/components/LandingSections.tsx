@@ -173,10 +173,10 @@ export function ClosingSection() {
         Abra a mesa rápida agora, sem conta, ou entre na sua conta.
       </p>
       <div className={styles.landingSectionsClosingActions}>
-        <Link to="/guest" className={buttonClass("ink")}>
+        <Link to="/guest" className={buttonClass("primary")}>
           Abrir mesa rápida
         </Link>
-        <a href="#entrar" className={buttonClass("ink")}>
+        <a href="#entrar" className={buttonClass("primary")}>
           Entrar na conta
         </a>
       </div>

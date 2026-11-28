@@ -64,10 +64,10 @@ function RenameDialog({
           maxLength={160}
         />
         <DialogActions>
-          <Button tone="outline" onClick={onClose}>
+          <Button tone="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button tone="ink" type="submit">
+          <Button tone="primary" type="submit">
             Salvar
           </Button>
         </DialogActions>

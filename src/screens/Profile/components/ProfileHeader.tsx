@@ -26,7 +26,7 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
           {line && <p>{line}</p>}
         </div>
         {relation === "self" && (
-          <Link to="/perfil/editar" className={buttonClass("ink")}>
+          <Link to="/perfil/editar" className={buttonClass("primary")}>
             <IconPencil aria-hidden="true" />
             Editar perfil
           </Link>

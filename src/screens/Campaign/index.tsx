@@ -129,7 +129,7 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
         )}
       </ul>
       {isMaster && (
-        <Link to={membersPath} className={buttonClass("ink", styles.campaignHomeInvite)}>
+        <Link to={membersPath} className={buttonClass("primary", styles.campaignHomeInvite)}>
           <IconUserPlus aria-hidden="true" />
           Convidar jogador
         </Link>

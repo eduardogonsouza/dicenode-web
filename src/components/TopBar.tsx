@@ -137,7 +137,7 @@ function RedoMenu({ enabled, onRedo }: { enabled: boolean; onRedo: () => void })
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("plain", styles.shellHistoryMore)}
+        className={buttonClass("secondary", styles.shellHistoryMore)}
         aria-label="Mais opções de desfazer"
       >
         <IconChevronDown aria-hidden="true" />

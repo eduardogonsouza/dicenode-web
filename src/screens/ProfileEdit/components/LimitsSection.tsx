@@ -86,7 +86,7 @@ export function LimitsSection({ value, onChange, onSaved }: SectionProps<"limits
             {suggestions.map((suggestion) => (
               <Button
                 key={suggestion}
-                tone="outline"
+                tone="secondary"
                 onClick={() => onChange({ ...value, lines: [...value.lines, suggestion] })}
               >
                 + {suggestion}

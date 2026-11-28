@@ -84,7 +84,7 @@ export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsPro
         </EntryList>
       )}
       <div className={styles.charactersCardFootActions}>
-        <Button tone="outline" onClick={() => setPicking(true)}>
+        <Button tone="secondary" onClick={() => setPicking(true)}>
           <IconBook aria-hidden="true" />
           Condição do livro
         </Button>

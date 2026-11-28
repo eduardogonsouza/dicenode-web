@@ -73,10 +73,10 @@ function SignedOutActions({ token }: { token: string }) {
   const path = invitePath(token);
   return (
     <div className={formStyles.formsForm}>
-      <Link to="/" state={{ from: path }} className={buttonClass("ink")}>
+      <Link to="/" state={{ from: path }} className={buttonClass("primary")}>
         Entrar para aceitar
       </Link>
-      <Link to="/auth/cadastro" className={buttonClass("outline")}>
+      <Link to="/auth/cadastro" className={buttonClass("secondary")}>
         Criar conta
       </Link>
       <p className={formStyles.formsDivider}>ou entre com</p>
@@ -118,7 +118,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
           <p>{describeError(accept.error, ACCEPT_MESSAGES)}</p>
         </FormMessage>
       )}
-      <Button tone="ink" disabled={accept.isPending} onClick={() => accept.mutate()}>
+      <Button tone="primary" disabled={accept.isPending} onClick={() => accept.mutate()}>
         <IconCheck aria-hidden="true" />
         {accept.isPending ? "Aceitando…" : "Aceitar convite"}
       </Button>

@@ -56,10 +56,10 @@ function NameDialog({
           </p>
         )}
         <div className={sheet.sheetFormActions}>
-          <Button tone="outline" onClick={() => onOpenChange(false)}>
+          <Button tone="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit" tone="ink" disabled={pending}>
+          <Button type="submit" tone="primary" disabled={pending}>
             {pending ? "Salvando…" : "Salvar"}
           </Button>
         </div>
@@ -190,7 +190,7 @@ export function CampaignCover({ campaign, readiness, options }: CampaignCoverPro
           {tabletopId ? (
             <Link
               to={master ? `/mesa/${tabletopId}` : `/mesa/${tabletopId}/jogadores`}
-              className={buttonClass("plain", styles.campaignCoverOpen)}
+              className={buttonClass("secondary", styles.campaignCoverOpen)}
             >
               <IconPlayerPlay aria-hidden="true" />
               {master ? "Abrir a mesa" : "Entrar na mesa"}

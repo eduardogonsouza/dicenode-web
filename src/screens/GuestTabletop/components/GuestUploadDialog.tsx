@@ -86,10 +86,10 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
           {pending ? progress : ""}
         </p>
         <div className={sheet.sheetFormActions}>
-          <Button tone="outline" onClick={() => onOpenChange(false)}>
+          <Button tone="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="submit" tone="ink" disabled={pending}>
+          <Button type="submit" tone="primary" disabled={pending}>
             <IconCloudUpload aria-hidden="true" />
             {pending ? "Enviando…" : "Guardar na conta"}
           </Button>

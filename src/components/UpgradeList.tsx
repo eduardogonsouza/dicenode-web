@@ -85,13 +85,13 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
       )}
       <div className={styles.traitsUpgradeActions}>
         {catalog && (
-          <Button tone="ink" onClick={() => setPicking(true)}>
+          <Button tone="primary" onClick={() => setPicking(true)}>
             <IconBook aria-hidden="true" />
             Escolher do livro
           </Button>
         )}
         <Button
-          tone="outline"
+          tone="secondary"
           onClick={() => onChange([...upgrades, { name: "", description: "" }])}
         >
           <IconPlus aria-hidden="true" />

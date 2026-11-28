@@ -17,7 +17,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
   const page = `/campanhas/${campaign.id}`;
   if (!campaign.tabletopId) {
     return campaign.role === "master" ? (
-      <Link to={page} className={buttonClass("outline")}>
+      <Link to={page} className={buttonClass("secondary")}>
         Criar a mesa
       </Link>
     ) : null;
@@ -26,7 +26,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       to={master ? `/mesa/${campaign.tabletopId}` : `/mesa/${campaign.tabletopId}/jogadores`}
-      className={buttonClass("ink")}
+      className={buttonClass("primary")}
     >
       <IconPlayerPlay aria-hidden="true" />
       {master ? "Abrir a mesa" : "Entrar na mesa"}
@@ -69,7 +69,7 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
               aria-label={`Ações de ${campaign.name}`}
             >
               <TableAction campaign={campaign} />
-              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("outline")}>
+              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("secondary")}>
                 Ver campanha
               </Link>
             </span>

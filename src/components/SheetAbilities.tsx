@@ -102,7 +102,7 @@ function GainRow({
         quick={
           choose && (
             <Button
-              tone="ink"
+              tone="primary"
               aria-label={`Escolher ${choose} do NEX ${gain.nex}%`}
               onClick={() => onChoose(choose)}
             >

@@ -48,7 +48,7 @@ export function HomebrewPage() {
       <div className={styles.homebrewTabs}>
         {homebrew.listKind && (
           <Button
-            tone="ink"
+            tone="primary"
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
           >

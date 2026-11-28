@@ -78,15 +78,15 @@ export function InlineEditor({ title, onCancel, onSave, children }: InlineEditor
       <div className={styles.inlineEditorActions}>
         {onSave ? (
           <>
-            <Button tone="ink" type="submit">
+            <Button tone="primary" type="submit">
               Salvar
             </Button>
-            <Button tone="outline" onClick={onCancel}>
+            <Button tone="secondary" onClick={onCancel}>
               Cancelar
             </Button>
           </>
         ) : (
-          <Button tone="ink" onClick={onCancel}>
+          <Button tone="primary" onClick={onCancel}>
             Pronto
           </Button>
         )}

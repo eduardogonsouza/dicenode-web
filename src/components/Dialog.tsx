@@ -83,8 +83,8 @@ export function ConfirmDialog({
             </p>
           )}
           <DialogActions>
-            <AlertDialog.Close render={<Button tone="outline">Cancelar</Button>} />
-            <Button tone="ink" disabled={pending || confirmDisabled} onClick={onConfirm}>
+            <AlertDialog.Close render={<Button tone="secondary">Cancelar</Button>} />
+            <Button tone="primary" disabled={pending || confirmDisabled} onClick={onConfirm}>
               {pending ? "Aguarde…" : confirmLabel}
             </Button>
           </DialogActions>

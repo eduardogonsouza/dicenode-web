@@ -25,7 +25,7 @@ export function TableMenu({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("plain", styles.tableMenuTrigger)}
+        className={buttonClass("secondary", styles.tableMenuTrigger)}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />

@@ -67,12 +67,12 @@ export function ImageField({
       <span>{label}</span>
       <div className={styles.traitsImageRow}>
         <span className={styles.traitsImagePreview}>{url && <img src={url} alt="" />}</span>
-        <Button tone="outline" disabled={uploading} onClick={pick}>
+        <Button tone="secondary" disabled={uploading} onClick={pick}>
           <IconPhoto aria-hidden="true" />
           {uploading ? "Enviando…" : assetId ? "Trocar imagem" : "Pôr imagem"}
         </Button>
         {assetId && !uploading && (
-          <Button tone="outline" onClick={() => onChange("")}>
+          <Button tone="secondary" onClick={() => onChange("")}>
             <IconTrash aria-hidden="true" />
             Remover
           </Button>

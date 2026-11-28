@@ -92,7 +92,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           Senha salva. As outras sessões foram encerradas.
         </p>
       )}
-      <Button type="submit" tone="ink" disabled={save.isPending}>
+      <Button type="submit" tone="primary" disabled={save.isPending}>
         {save.isPending ? "Salvando…" : hasPassword ? "Alterar senha" : "Definir senha"}
       </Button>
     </form>
@@ -170,12 +170,12 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     if (!open) remove.reset();
   };
   const action = unknown ? undefined : email ? (
-    <Button tone="outline" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
+    <Button tone="secondary" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
       Desvincular
     </Button>
   ) : (
     <Button
-      tone="outline"
+      tone="secondary"
       aria-label={`Vincular ${label}`}
       disabled={link.isPending}
       onClick={() => link.mutate()}

@@ -134,7 +134,11 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
             {describeError(changeRole.error, MESSAGES)}
           </p>
         )}
-        <Button tone="outline" className={styles.membersRemove} onClick={() => setConfirming(true)}>
+        <Button
+          tone="secondary"
+          className={styles.membersRemove}
+          onClick={() => setConfirming(true)}
+        >
           <IconUserMinus aria-hidden="true" />
           Remover da campanha
         </Button>

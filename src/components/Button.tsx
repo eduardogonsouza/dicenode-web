@@ -1,23 +1,24 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 import styles from "@/styles/components.module.scss";
 
-type ButtonTone = "plain" | "live" | "ink" | "outline";
+export type ButtonTone = "primary" | "secondary" | "ghost" | "live" | "danger";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: ButtonTone;
   ref?: Ref<HTMLButtonElement>;
 }
 const TONE_CLASS = {
-  plain: styles.buttonPlain,
+  primary: styles.buttonPrimary,
+  secondary: styles.buttonSecondary,
+  ghost: styles.buttonGhost,
   live: styles.buttonLive,
-  ink: styles.buttonInk,
-  outline: styles.buttonOutline,
+  danger: styles.buttonDanger,
 } satisfies Record<ButtonTone, string | undefined>;
 
-export function buttonClass(tone: ButtonTone = "plain", className?: string) {
+export function buttonClass(tone: ButtonTone = "secondary", className?: string) {
   return [styles.button, TONE_CLASS[tone], className].filter(Boolean).join(" ");
 }
 
-export function Button({ tone = "plain", className, type = "button", ...props }: ButtonProps) {
+export function Button({ tone = "secondary", className, type = "button", ...props }: ButtonProps) {
   return <button type={type} className={buttonClass(tone, className)} {...props} />;
 }

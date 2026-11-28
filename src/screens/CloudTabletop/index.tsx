@@ -59,11 +59,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
       <div className={styles.cloudBannerActions}>
-        <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
+        <Button tone="secondary" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           <IconCloudDownload aria-hidden="true" />
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>
-        <Button tone="ink" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
+        <Button tone="primary" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
           <IconCloudUpload aria-hidden="true" />
           {busy === "mine" ? "Enviando…" : "Manter a minha"}
         </Button>

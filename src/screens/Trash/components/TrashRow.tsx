@@ -51,7 +51,7 @@ function BlockNote({ entry, onRestoreWithCampaign, restoring }: TrashRowProps) {
       {entry.block.reason === "campaign-trashed" ? (
         <span>
           A campanha dela também está na lixeira.{" "}
-          <Button tone="outline" disabled={restoring} onClick={onRestoreWithCampaign}>
+          <Button tone="secondary" disabled={restoring} onClick={onRestoreWithCampaign}>
             {restoring ? "Restaurando…" : "Restaurar a campanha junto"}
           </Button>
         </span>
@@ -81,7 +81,7 @@ export function TrashRow(props: TrashRowProps) {
       </span>
       <Countdown daysLeft={entry.daysLeft} />
       <span className={styles.trashActions}>
-        <Button tone="outline" disabled={restoring || entry.block !== null} onClick={onRestore}>
+        <Button tone="secondary" disabled={restoring || entry.block !== null} onClick={onRestore}>
           <IconRestore aria-hidden="true" />
           {restoring && !entry.block ? "Restaurando…" : "Restaurar"}
         </Button>

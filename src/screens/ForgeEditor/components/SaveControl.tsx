@@ -44,7 +44,7 @@ export function SaveControl({
       </span>
       {canShare && (
         <Button
-          tone="plain"
+          tone="secondary"
           className={`${styles.forgeEditorShareButton} ${styles.forgeEditorHideSmall}`}
           disabled={sharing}
           title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
@@ -56,7 +56,7 @@ export function SaveControl({
           </span>
         </Button>
       )}
-      <Button tone="plain" disabled={status === "saving"} onClick={onSave}>
+      <Button tone="secondary" disabled={status === "saving"} onClick={onSave}>
         <IconDeviceFloppy aria-hidden="true" />
         {status === "error" ? "Tentar de novo" : "Salvar"}
       </Button>

@@ -39,7 +39,7 @@ export function EntryPanel({ returnTo }: { returnTo: string }) {
         <p className={formStyles.formsRuled}>
           Sem conta e sem servidor: a mesa fica guardada neste navegador.
         </p>
-        <Link to="/guest" className={buttonClass("ink")}>
+        <Link to="/guest" className={buttonClass("primary")}>
           Abrir mesa rápida
         </Link>
       </section>

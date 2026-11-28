@@ -44,7 +44,7 @@ export function CampaignsPage() {
       <PageHeader title="Campanhas">
         <div className={browse.browseHeader}>
           {!empty && (
-            <Button tone="ink" onClick={() => setCreating(true)} disabled={creating}>
+            <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
               Criar campanha
             </Button>
@@ -99,7 +99,7 @@ export function CampaignsPage() {
             icon={IconFolderPlus}
             title="Nenhuma campanha ainda"
             actions={
-              <Button tone="outline" onClick={() => setCreating(true)}>
+              <Button tone="secondary" onClick={() => setCreating(true)}>
                 <IconPlus aria-hidden="true" />
                 Criar campanha
               </Button>

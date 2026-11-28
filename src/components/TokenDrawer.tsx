@@ -170,7 +170,7 @@ export function TokenDrawer({
           </button>
         }
       >
-        <div className={buttonClass("ink", styles.tokenDrawerCreate)}>
+        <div className={buttonClass("primary", styles.tokenDrawerCreate)}>
           <span className={styles.tokenDrawerCreateIcon}>
             <IconPlus aria-hidden="true" />
           </span>

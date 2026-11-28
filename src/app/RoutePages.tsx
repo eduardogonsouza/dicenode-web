@@ -27,7 +27,7 @@ export function RouteError() {
         <p className={styles.formsText}>
           Esta página travou. O que já estava salvo continua guardado.
         </p>
-        <Button tone="ink" onClick={() => window.location.reload()}>
+        <Button tone="primary" onClick={() => window.location.reload()}>
           <IconRefresh aria-hidden="true" />
           Tentar de novo
         </Button>

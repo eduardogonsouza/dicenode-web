@@ -114,11 +114,11 @@ export function AddBar({
 }) {
   return (
     <div className={styles.charactersAddBar}>
-      <Button tone="ink" onClick={() => onAdd("create")}>
+      <Button tone="primary" onClick={() => onAdd("create")}>
         <IconPlus aria-hidden="true" />
         {createLabel}
       </Button>
-      <Button tone="outline" onClick={() => onAdd("catalog")}>
+      <Button tone="secondary" onClick={() => onAdd("catalog")}>
         <IconBook aria-hidden="true" />
         {catalogLabel}
       </Button>

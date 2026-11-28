@@ -266,134 +266,148 @@
 .button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: var(--control-height, 34px);
-  padding: 0 12px;
-  @include caps-label(12px, 1, 0.08em);
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: max(40px, var(--control-height, 0px));
+  padding: 0 var(--space-4);
+  font: 600 var(--text-md) / 1 var(--font-sans);
   white-space: nowrap;
+  text-decoration: none;
   border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out),
+    box-shadow var(--duration-state) var(--ease-out);
 
   @media (max-width: 480px) {
     padding-block: 6px;
     line-height: 1.3;
     white-space: normal;
   }
-  border-radius: 0;
-  transition:
-    background-color var(--duration-state) var(--ease-out),
-    border-color var(--duration-state) var(--ease-out),
-    color var(--duration-state) var(--ease-out);
 
   svg {
     width: 16px;
     height: 16px;
     flex: none;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"]:not(.buttonLive) {
+    cursor: not-allowed;
+    color: var(--disabled-text);
+    background: var(--disabled-bg);
+    border-color: transparent;
+    box-shadow: none;
+  }
 }
 
-.buttonPlain {
-  color: var(--color-manila);
-  background: transparent;
-  border-color: var(--color-manila-line);
+.buttonPrimary {
+  color: var(--on-brand);
+  background: var(--brand);
 
   @media (hover: hover) {
-    &:hover {
-      background: var(--color-desk-raised);
-      border-color: var(--color-manila-muted);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--brand-hi);
+      box-shadow: 0 0 0 4px var(--brand-soft);
+    }
+  }
+}
+
+.buttonSecondary {
+  color: var(--text);
+  background: var(--raised);
+  border-color: var(--line);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--hover);
+      border-color: var(--line-strong);
+    }
+  }
+}
+
+.buttonGhost {
+  color: var(--brand);
+  background: transparent;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      color: var(--brand-hi);
+      background: var(--brand-soft);
     }
   }
 
+  &:disabled,
   &[aria-disabled="true"] {
-    cursor: default;
-    color: var(--color-manila-muted);
-    border-style: dashed;
     background: transparent;
   }
 }
 
-.buttonLive {
-  color: var(--color-stamp-light);
+.buttonDanger {
+  color: var(--danger);
   background: transparent;
-  border-color: var(--color-stamp);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 
   @media (hover: hover) {
-    &:hover {
-      color: var(--color-on-stamp);
-      background: color-mix(in srgb, var(--color-stamp) 35%, transparent);
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: color-mix(in srgb, var(--danger) 14%, transparent);
+      border-color: var(--danger);
+    }
+  }
+}
+
+.buttonLive {
+  color: var(--live-soft);
+  background: var(--raised);
+  border-color: var(--live);
+
+  @media (hover: hover) {
+    &:hover:not([aria-disabled="true"]) {
+      color: var(--on-live);
+      background: color-mix(in srgb, var(--live) 40%, var(--raised));
     }
   }
 
   &[aria-disabled="true"] {
     cursor: default;
-    color: var(--color-on-stamp);
-    background: var(--color-stamp);
-  }
-}
+    color: var(--on-live);
+    background: var(--live);
 
-.buttonInk,
-.buttonOutline {
-  justify-content: center;
-  min-height: max(42px, var(--control-height, 0px));
-  padding: 0 16px;
-  text-decoration: none;
-}
-
-.buttonInk {
-  color: var(--on-brand);
-  background: var(--brand);
-  border-color: var(--line-strong);
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--brand-hi);
+    &::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--on-live);
     }
   }
-}
-
-.buttonOutline {
-  color: var(--text);
-  background: transparent;
-  border-color: var(--line-strong);
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--hover);
-    }
-  }
-}
-
-.buttonInk:focus-visible,
-.buttonOutline:focus-visible {
-  outline-color: var(--brand);
-}
-
-.buttonInk:disabled,
-.buttonOutline:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.buttonLive[aria-disabled="true"]::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-on-stamp);
 }
 
 .textButtonText {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   justify-self: start;
-  padding: 0;
-  font: 700 13px/26px var(--font-type);
+  min-height: 28px;
+  margin-inline: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  font: 600 var(--text-sm) / 1 var(--font-sans);
   white-space: nowrap;
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   svg {
     width: 14px;
@@ -402,62 +416,82 @@
   }
 
   @media (hover: hover) {
-    &:hover {
-      text-decoration-thickness: 2px;
+    &:hover:not(:disabled) {
+      background: var(--brand-soft);
     }
   }
 
   &:disabled {
     cursor: not-allowed;
-    text-decoration: none;
-    opacity: 0.6;
+    color: var(--disabled-text);
   }
 
   &:focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }
 
 .textButtonInk {
   color: var(--text);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      color: var(--brand-hi);
+    }
+  }
 }
 
 .textButtonManila {
-  color: var(--color-manila);
+  color: var(--brand);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      color: var(--brand-hi);
+    }
+  }
 }
 
 .iconButtonIcon {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--control-height, 28px);
-  height: var(--control-height, 28px);
+  width: var(--control-height, 32px);
+  height: var(--control-height, 32px);
   padding: 0;
   color: var(--text);
-  background: none;
-  border: none;
-  transition: background-color var(--duration-state) var(--ease-out);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--bg);
+      color: var(--brand);
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
   }
 
   &:disabled {
     cursor: not-allowed;
-    color: var(--muted);
+    color: var(--disabled-text);
+    background: var(--disabled-bg);
+    border-color: transparent;
   }
 
   &:focus-visible {
     outline: 2px solid var(--brand);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 
   svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 }
 

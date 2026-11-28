@@ -66,10 +66,10 @@ function AgentList({
         title="Nenhum agente ainda"
         actions={
           <>
-            <Link to="/fichas/nova" className={buttonClass("ink")}>
+            <Link to="/fichas/nova" className={buttonClass("primary")}>
               Criar o primeiro agente
             </Link>
-            <Button tone="outline" onClick={onImport}>
+            <Button tone="secondary" onClick={onImport}>
               Importar do C.R.I.S.
             </Button>
           </>

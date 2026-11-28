@@ -131,7 +131,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
           </ul>
         )}
         <div className={styles.charactersCardFootActions}>
-          <Button tone="outline" onClick={() => setAdding(true)}>
+          <Button tone="secondary" onClick={() => setAdding(true)}>
             <IconPlus aria-hidden="true" />
             Anotar resistência
           </Button>

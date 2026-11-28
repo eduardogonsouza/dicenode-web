@@ -128,13 +128,13 @@ function EntryFooter({
       {(onEdit || onRemove) && (
         <span className={styles.traitsEntryManage}>
           {onEdit && (
-            <Button tone="outline" aria-label={`Editar ${name}`} onClick={onEdit}>
+            <Button tone="secondary" aria-label={`Editar ${name}`} onClick={onEdit}>
               <IconPencil aria-hidden="true" />
               Editar
             </Button>
           )}
           {onRemove && (
-            <Button tone="ink" aria-label={`Remover ${name}`} onClick={onRemove}>
+            <Button tone="primary" aria-label={`Remover ${name}`} onClick={onRemove}>
               <IconTrash aria-hidden="true" />
               Remover
             </Button>

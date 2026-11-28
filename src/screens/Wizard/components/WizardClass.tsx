@@ -76,7 +76,7 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
           Classe escolhida
         </p>
       ) : (
-        <Button tone="ink" className={styles.wizardChoose} onClick={onChoose}>
+        <Button tone="primary" className={styles.wizardChoose} onClick={onChoose}>
           <IconCheck aria-hidden="true" />
           Escolher {klass.name}
         </Button>

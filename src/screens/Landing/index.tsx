@@ -58,7 +58,7 @@ export function LandingPage() {
           ))}
         </nav>
         <span className={styles.landingPageDemo}>mesa de exemplo ao fundo</span>
-        <a href="#entrar" className={buttonClass("plain", styles.landingPageSignIn)}>
+        <a href="#entrar" className={buttonClass("secondary", styles.landingPageSignIn)}>
           Entrar
         </a>
       </header>

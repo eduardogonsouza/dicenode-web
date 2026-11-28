@@ -34,7 +34,7 @@ function SectionCard({ anchor, label, filled, own, note, invite, children }: Sec
       <PaperCard label={label}>
         <div className={styles.profileInvite}>
           <p>{invite}</p>
-          <Link to={`/perfil/editar#${anchor}`} className={buttonClass("outline")}>
+          <Link to={`/perfil/editar#${anchor}`} className={buttonClass("secondary")}>
             Preencher
           </Link>
         </div>

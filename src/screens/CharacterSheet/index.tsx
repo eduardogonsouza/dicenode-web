@@ -43,7 +43,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
       <div className={styles.charactersSheetTools}>
-        <Link to="/fichas" className={buttonClass("plain")}>
+        <Link to="/fichas" className={buttonClass("secondary")}>
           <IconArrowLeft aria-hidden="true" />
           <span className={styles.charactersToolsLong}>Todas as </span>fichas
         </Link>

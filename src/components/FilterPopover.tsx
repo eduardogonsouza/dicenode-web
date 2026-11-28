@@ -35,7 +35,7 @@ export function FilterPopover({ active, results, value, onChange, children }: Fi
         <Popover.Positioner className={styles.browsePositioner} sideOffset={8} align="end">
           <Popover.Popup className={styles.browsePopup} aria-label="Filtros">
             <div className={styles.browsePopupScroll}>{children}</div>
-            <Popover.Close className={buttonClass("ink", styles.browsePopupDone)}>
+            <Popover.Close className={buttonClass("primary", styles.browsePopupDone)}>
               Ver {plural(results, "resultado", "resultados")}
             </Popover.Close>
           </Popover.Popup>

@@ -57,7 +57,7 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
       />
       {missing.length > 0 && (
         <div>
-          <Button tone="outline" onClick={() => setOpen(true)}>
+          <Button tone="secondary" onClick={() => setOpen(true)}>
             <IconSchool aria-hidden="true" />
             Aprender proficiência
           </Button>

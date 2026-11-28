@@ -775,10 +775,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
                 tamanho dela (até 2400 px no lado maior).
               </p>
               <div className={styles.forgeEditorMessageRow}>
-                <Button tone="plain" onClick={() => startRef.current?.click()}>
+                <Button tone="secondary" onClick={() => startRef.current?.click()}>
                   Escolher imagem
                 </Button>
-                <Link to={forgeTemplatesPath(campaign.id)} className={buttonClass("plain")}>
+                <Link to={forgeTemplatesPath(campaign.id)} className={buttonClass("secondary")}>
                   Voltar aos modelos
                 </Link>
               </div>
@@ -791,11 +791,11 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
               <p>{phase.detail}</p>
               <div className={styles.forgeEditorMessageRow}>
                 {phase.retry && engine && (
-                  <Button tone="plain" onClick={() => start(engine)}>
+                  <Button tone="secondary" onClick={() => start(engine)}>
                     Tentar de novo
                   </Button>
                 )}
-                <Link to={backTo} className={buttonClass("plain")}>
+                <Link to={backTo} className={buttonClass("secondary")}>
                   Voltar aos {backLabel.toLowerCase()}
                 </Link>
               </div>

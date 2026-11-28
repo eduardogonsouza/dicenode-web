@@ -49,7 +49,7 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
         reading={(agent) => (
           <>
             <Button
-              tone="ink"
+              tone="primary"
               disabled={full}
               onClick={() => onChange({ characterIds: [...characterIds, agent.id] })}
             >

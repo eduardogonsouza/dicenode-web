@@ -9,7 +9,7 @@ function CampaignMissing() {
     <Notice
       tone="status"
       actions={
-        <Link to="/campanhas" className={buttonClass("plain")}>
+        <Link to="/campanhas" className={buttonClass("secondary")}>
           Todas as campanhas
         </Link>
       }

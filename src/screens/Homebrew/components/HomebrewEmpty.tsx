@@ -45,7 +45,7 @@ export function HomebrewEmpty({
         bare
         title={emptyTitle(kind)}
         actions={
-          <Button tone="ink" disabled={creating} onClick={onCreate}>
+          <Button tone="primary" disabled={creating} onClick={onCreate}>
             <IconPlus aria-hidden="true" />
             {creating ? "Criando…" : `Criar ${KIND_NAME[kind]}`}
           </Button>

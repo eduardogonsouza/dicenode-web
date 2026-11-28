@@ -12,7 +12,7 @@ export function ForgeCreateButton({ campaignId, newTab = false }: ForgeCreateBut
   return (
     <Link
       to={forgeTemplatesPath(campaignId)}
-      className={buttonClass("ink")}
+      className={buttonClass("primary")}
       target={newTab ? "_blank" : undefined}
       rel={newTab ? "noopener" : undefined}
     >

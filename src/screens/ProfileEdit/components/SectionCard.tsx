@@ -54,7 +54,7 @@ export function SectionCard<S extends DraftSection>({
             {describeError(save.error, SAVE_MESSAGES)}
           </p>
         )}
-        <Button tone="ink" type="submit" disabled={save.isPending}>
+        <Button tone="primary" type="submit" disabled={save.isPending}>
           Salvar
         </Button>
       </form>

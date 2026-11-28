@@ -233,7 +233,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             </p>
           )}
           <DialogActions>
-            <Button type="submit" tone="ink" disabled={lookup.isPending}>
+            <Button type="submit" tone="primary" disabled={lookup.isPending}>
               {lookup.isPending ? "Buscando…" : "Buscar ficha"}
             </Button>
           </DialogActions>
@@ -264,11 +264,11 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
           </p>
         )}
         <DialogActions>
-          <Button tone="outline" onClick={() => close(false)}>
+          <Button tone="secondary" onClick={() => close(false)}>
             Cancelar
           </Button>
           <Button
-            tone="ink"
+            tone="primary"
             disabled={!agreed || create.isPending}
             onClick={() => create.mutate(result)}
           >

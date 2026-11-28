@@ -179,7 +179,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   const createButton = (
     <Button
-      tone="ink"
+      tone="primary"
       disabled={createCreature.isPending}
       onClick={() =>
         createCreature.mutate(
@@ -193,7 +193,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
     </Button>
   );
 
-  const importButton = (tone?: "outline") => (
+  const importButton = (tone?: "secondary") => (
     <Button tone={tone} disabled={importing} onClick={() => fileRef.current?.click()}>
       <IconUpload aria-hidden="true" />
       {importing ? "Enviando…" : view === "creatures" ? "Importar retratos" : "Importar objetos"}
@@ -220,7 +220,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             entries.length === 0 && (
               <>
                 {createButton}
-                {importButton("outline")}
+                {importButton("secondary")}
               </>
             )
           }
@@ -233,7 +233,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         <EmptyState
           icon={query ? IconSearchOff : IconBox}
           title={query ? "Nada com esse nome" : "Nenhum objeto ainda"}
-          actions={!scope && !query && importButton("outline")}
+          actions={!scope && !query && importButton("secondary")}
         >
           {!query && "Importe imagens de móveis, portas e cenário para pôr nas mesas."}
         </EmptyState>

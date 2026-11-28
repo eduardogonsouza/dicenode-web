@@ -72,7 +72,7 @@ export function PlayStyleDialog() {
       <div className={styles.playStyleFoot}>
         <span>Dá para trocar depois em Configurações.</span>
         <Button
-          tone="ink"
+          tone="primary"
           disabled={!picked || save.isPending}
           onClick={() => picked && save.mutate(picked)}
         >

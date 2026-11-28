@@ -31,7 +31,7 @@ export function CreateAgentButton({ campaignId, label, onImport }: CreateAgentBu
         },
       ]}
     >
-      <Link to={wizard} className={buttonClass("ink")}>
+      <Link to={wizard} className={buttonClass("primary")}>
         <IconPlus aria-hidden="true" />
         {label}
       </Link>

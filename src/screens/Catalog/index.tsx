@@ -199,7 +199,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           />
           {hasFilters && (
             <Button
-              tone="outline"
+              tone="secondary"
               className={styles.catalogFiltersButton}
               onClick={() => setFiltersOpen(true)}
             >
@@ -210,7 +210,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         </div>
         {homebrew.listKind && (
           <Button
-            tone="outline"
+            tone="secondary"
             className={styles.catalogCreate}
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
@@ -286,7 +286,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         <Dialog open={filtersOpen} onOpenChange={setFiltersOpen} title="Filtros" side>
           {filters}
           <DialogActions>
-            <Button tone="ink" onClick={() => setFiltersOpen(false)}>
+            <Button tone="primary" onClick={() => setFiltersOpen(false)}>
               Ver {plural(browse.visible.length, "resultado", "resultados")}
             </Button>
           </DialogActions>
