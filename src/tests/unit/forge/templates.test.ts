@@ -4,8 +4,8 @@ import { DOCUMENT_FONTS } from "@/utils/forge/fonts";
 import { FORGE_IMAGES } from "@/utils/forge/credits";
 
 describe("FORGE_TEMPLATES", () => {
-  it("tem os 21 modelos do protótipo e mais 150", () => {
-    expect(FORGE_TEMPLATES.length).toBe(171);
+  it("tem os 21 modelos do protótipo e mais 180", () => {
+    expect(FORGE_TEMPLATES.length).toBe(201);
   });
 
   it("só usa fontes da lista do editor", () => {

@@ -15,7 +15,8 @@ export type TemplateCategory =
   | "papeis"
   | "placas"
   | "impressos"
-  | "tecnologia";
+  | "tecnologia"
+  | "redes";
 
 export type TemplateOrder = "categoria" | "nome";
 
