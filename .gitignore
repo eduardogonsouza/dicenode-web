@@ -9,10 +9,8 @@ dist/
 .migration/
 test-results/
 playwright-report/
-CLAUDE.md
 .impeccable/
 .superpowers/
 commits.ps1
 docs/
 PRODUCT.md
-DESIGN.md

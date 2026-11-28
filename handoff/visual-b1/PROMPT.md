@@ -4,7 +4,8 @@ Leia antes de começar, todos dentro de `dicenode-web`:
 - `handoff/visual-b1/spec.md`: o design aprovado. Leia inteiro.
 - `handoff/visual-b1/plano.md`: o plano de implementação, com 15 tarefas em 4 fases. Faça na ordem, uma de cada vez, sem começar a próxima com a verificação falhando.
 - `handoff/visual-b1/prototipo.html`: o comparativo aprovado. A direção escolhida é a coluna **B1 · Grafite**; as outras colunas são só referência. Os valores de cor da spec saem dela.
-- `handoff/visual-b1/CLAUDE.md`: cópia do `CLAUDE.md` do projeto, que fica fora do git. Leia inteiro: são as regras e as decisões do projeto, e valem como se estivesse na raiz. Onde ele falar do visual antigo (papel, Courier, `PaperCard`, tons antigos do `Button`, `DESIGN.md`), a spec manda.
+- `handoff/visual-b1/CLAUDE.md`: cópia do `CLAUDE.md` do projeto, que fica fora do git. Leia inteiro: são as regras e as decisões do projeto, e valem como se estivesse na raiz. Onde ele falar do visual antigo (papel, Courier, `PaperCard`, tons antigos do `Button`), a spec manda.
+- `handoff/visual-b1/DESIGN.md`: cópia do `DESIGN.md` do projeto, também fora do git. Descreve o visual **antigo** (tampo, pasta manila, papel pautado): use como referência do que existe hoje e das regras que continuam valendo (uso de cada componente, "Cartão único", lista de "Movimento"), nunca como direção visual. Onde ele divergir da spec, a spec manda.
 
 ## Como trabalhar
 
@@ -74,7 +75,7 @@ Leia antes de começar, todos dentro de `dicenode-web`:
 ## Ao terminar
 
 - **DESIGN.md e CLAUDE.md (Tarefa 15, passo 6):** edite as cópias **dentro de `handoff/visual-b1/`**, nunca na raiz (na raiz os dois são ignorados pelo git).
-  - Crie `handoff/visual-b1/DESIGN.md` com o sistema visual entregue (tokens, escala, kit de componentes, regras de hover/foco/desativado, quando usar cada tom e cada componente), derivado do código final. Use `/impeccable document` se existir.
+  - Reescreva `handoff/visual-b1/DESIGN.md` para o sistema visual entregue, derivado do código final: troque o mundo antigo (tampo, pasta, papel, Courier, carimbo) e os tokens pelos da B1, e acrescente a escala, o kit de componentes, as regras de hover/foco/desativado e quando usar cada tom. Mantenha as seções que continuam verdadeiras (uso de cada componente, "Cartão único", "Movimento"), atualizando nomes como `PaperCard` → `Card`. Use `/impeccable document` se existir.
   - Atualize `handoff/visual-b1/CLAUDE.md`: a seção "Visual", e toda menção a papel, Courier, `caps-label`, `PaperCard`, `fieldPaperField`, tons antigos do `Button` e cores antigas em outras seções.
   - Durante as tarefas, se uma decisão nova merecer registro no `CLAUDE.md`, anote na cópia também.
 - **Não apague a pasta `handoff/`.** O dono copia `CLAUDE.md` e `DESIGN.md` de volta para a raiz e apaga a pasta ele mesmo.
