@@ -213,3 +213,130 @@ export function stripes(
   }
   return { path: parts.join(" "), stroke: color, sw: gap / 2.2, name };
 }
+
+export function qr(
+  name: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  seed = 7,
+): TemplateLayer[] {
+  const cells = 25;
+  const unit = size / cells;
+  let state = seed;
+  const random = () => {
+    state = (state * 1103515245 + 12345) % 2147483648;
+    return state / 2147483648;
+  };
+  const finder = (cx: number, cy: number) =>
+    cx < 8 && cy < 8 ? true : cx > cells - 9 && cy < 8 ? true : cx < 8 && cy > cells - 9;
+  const parts: string[] = [];
+  for (let row = 0; row < cells; row += 1) {
+    for (let col = 0; col < cells; col += 1) {
+      if (!finder(col, row) && random() > 0.52) {
+        parts.push(
+          `M ${(x + col * unit).toFixed(1)} ${(y + (row + 0.5) * unit).toFixed(1)} h ${unit.toFixed(1)}`,
+        );
+      }
+    }
+  }
+  const eye = (ex: number, ey: number, label: string): TemplateLayer[] => [
+    {
+      rect: {
+        x: ex + unit / 2,
+        y: ey + unit / 2,
+        w: unit * 6,
+        h: unit * 6,
+        stroke: color,
+        sw: unit,
+      },
+      name: `${name}: canto ${label}`,
+    },
+    {
+      rect: { x: ex + unit * 2, y: ey + unit * 2, w: unit * 3, h: unit * 3, fill: color },
+      name: `${name}: miolo ${label}`,
+    },
+  ];
+  return [
+    { path: parts.join(" "), stroke: color, sw: unit, name },
+    ...eye(x, y, "1"),
+    ...eye(x + unit * (cells - 7), y, "2"),
+    ...eye(x, y + unit * (cells - 7), "3"),
+  ];
+}
+
+export function heartbeat(
+  name: string,
+  x: number,
+  y: number,
+  w: number,
+  color: string,
+  sw = 4,
+): PathLayer {
+  const beat = w / 4;
+  const parts = [`M ${x} ${y}`];
+  for (let index = 0; index < 4; index += 1) {
+    const start = x + index * beat;
+    parts.push(
+      `L ${start + beat * 0.35} ${y} L ${start + beat * 0.42} ${y - 18} L ${start + beat * 0.5} ${y + 60} L ${start + beat * 0.58} ${y - 90} L ${start + beat * 0.66} ${y} L ${start + beat} ${y}`,
+    );
+  }
+  return { path: parts.join(" "), stroke: color, sw, name };
+}
+
+export function gauge(
+  name: string,
+  cx: number,
+  cy: number,
+  r: number,
+  value: number,
+  color: string,
+  needle: string,
+): TemplateLayer[] {
+  const angle = Math.PI * (1 - value);
+  return [
+    { circle: { x: cx, y: cy, r, stroke: color, sw: 6 }, name: `${name}: mostrador` },
+    {
+      path: `M ${cx} ${cy} L ${(cx + Math.cos(angle) * r * 0.85).toFixed(1)} ${(cy - Math.sin(angle) * r * 0.85).toFixed(1)}`,
+      stroke: needle,
+      sw: 6,
+      name: `${name}: ponteiro`,
+    },
+    { circle: { x: cx, y: cy, r: 8, fill: needle }, name: `${name}: centro` },
+  ];
+}
+
+export function windowChrome(
+  title: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  dark = false,
+): TemplateLayer[] {
+  const bar = dark ? "#2b2f36" : "#e7e9ec";
+  const body = dark ? "#16181d" : "#ffffff";
+  return [
+    {
+      rect: { x, y, w, h, fill: body, stroke: dark ? "#3a3f48" : "#c9ced6", sw: 1, rx: 8 },
+      name: "Janela",
+      shadow: "rgba(0,0,0,0.35) 0px 12px 30px",
+    },
+    { rect: { x, y, w, h: 40, fill: bar, rx: 8 }, name: "Barra da janela" },
+    { circle: { x: x + 22, y: y + 20, r: 6, fill: "#e5534b" }, name: "Botão fechar" },
+    { circle: { x: x + 42, y: y + 20, r: 6, fill: "#e2b340" }, name: "Botão minimizar" },
+    { circle: { x: x + 62, y: y + 20, r: 6, fill: "#57ab5a" }, name: "Botão ampliar" },
+    {
+      text: title,
+      x: x + 80,
+      y: y + 11,
+      w: w - 160,
+      size: 16,
+      font: PHONE,
+      color: dark ? "#c9d1d9" : "#333",
+      align: "center",
+      name: "Título da janela",
+    },
+  ];
+}
