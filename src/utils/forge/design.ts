@@ -122,3 +122,5 @@ export function resolveSources(
   });
   return { design: withObjects(design, objects), missing };
 }
+
+export const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;

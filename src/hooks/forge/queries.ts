@@ -84,12 +84,14 @@ export function useForgeDesignSave(path: string) {
   return {
     create: useMutation({
       scope: { id: "forge-design" },
+      networkMode: "always",
       mutationFn: (input: { image: Blob; design: ForgeDesign; title: string }) =>
         createForgeDesign(path, input),
       onSuccess: settle,
     }),
     replace: useMutation({
       scope: { id: "forge-design" },
+      networkMode: "always",
       mutationFn: ({
         documentId,
         ...input
