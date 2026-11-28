@@ -25,12 +25,8 @@ import { createEditorEngine, type EditorEngine } from "@/utils/forge/editor/engi
 import { useEditorState } from "@/utils/forge/editor/store";
 import { fileSlug } from "@/utils/forge/files";
 import { hasUnsavedChanges, initialSaveState, saveReducer } from "@/utils/forge/saveState";
-import {
-  findTemplate,
-  forgeEditorPath,
-  forgePagePath,
-  forgeTemplatesPath,
-} from "@/utils/forge/templates";
+import { forgeEditorPath, forgePagePath, forgeTemplatesPath } from "@/utils/forge/templates";
+import { findTemplate } from "@/utils/forge/catalog";
 import { ForgePlayerNotice } from "@/screens/Forge/components/ForgePlayerNotice";
 import { AdjustPanel } from "./components/AdjustPanel";
 import { ConflictBanner } from "./components/ConflictBanner";

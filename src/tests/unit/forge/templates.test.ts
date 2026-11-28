@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { FORGE_TEMPLATES } from "@/utils/forge/templates";
+import { FORGE_TEMPLATES } from "@/utils/forge/catalog";
+import { DOCUMENT_FONTS } from "@/utils/forge/fonts";
 import { FORGE_IMAGES } from "@/utils/forge/credits";
 
 describe("FORGE_TEMPLATES", () => {
-  it("tem os 21 modelos do protótipo", () => {
-    expect(FORGE_TEMPLATES.length).toBe(21);
+  it("tem os 21 modelos do protótipo e mais 100", () => {
+    expect(FORGE_TEMPLATES.length).toBe(121);
+  });
+
+  it("só usa fontes da lista do editor", () => {
+    const families = new Set(DOCUMENT_FONTS.map((font) => font.family));
+    for (const template of FORGE_TEMPLATES) {
+      for (const layer of template.layers) {
+        if ("text" in layer)
+          expect(families.has(layer.font), `${template.id}: ${layer.font}`).toBe(true);
+      }
+    }
+  });
+
+  it("tem camadas com nome", () => {
+    for (const template of FORGE_TEMPLATES) {
+      for (const layer of template.layers) expect(layer.name.length).toBeGreaterThan(0);
+    }
   });
 
   it("tem ids únicos", () => {

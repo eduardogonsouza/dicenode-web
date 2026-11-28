@@ -6,7 +6,15 @@ export type ForgeDocument = z.output<typeof forgeDocumentSchema>;
 export type ForgeKind = ForgeDocument["kind"];
 
 export type TemplateCategory =
-  "cartas" | "jornais" | "fichas" | "celular" | "identidade" | "livros" | "papeis";
+  | "cartas"
+  | "jornais"
+  | "fichas"
+  | "celular"
+  | "identidade"
+  | "livros"
+  | "papeis"
+  | "placas"
+  | "impressos";
 
 export type TemplateOrder = "categoria" | "nome";
 
