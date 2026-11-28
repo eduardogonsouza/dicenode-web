@@ -1,26 +1,37 @@
 @use "./type" as *;
 
 .fieldPaperField {
-  font: 500 15px/1.5 var(--font-sans);
+  font: 500 var(--text-lg) / 1.5 var(--font-sans);
   color: var(--text);
   background-color: var(--bg);
-  border: 0;
-  border-bottom: 2px solid var(--line-strong);
-  border-radius: 0;
-  caret-color: var(--text);
-  transition: background-color var(--duration-state) var(--ease-out);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  caret-color: var(--brand);
+  transition:
+    border-color var(--duration-state) var(--ease-out),
+    background-color var(--duration-state) var(--ease-out);
 
   &::placeholder {
     color: var(--muted);
   }
 
-  &:focus {
-    background-color: var(--bg);
+  @media (hover: hover) {
+    &:hover:not(:disabled, :focus-visible, [readonly]) {
+      border-color: var(--line-strong);
+    }
   }
 
   &:focus-visible {
+    border-color: transparent;
     outline: 2px solid var(--brand);
     outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    color: var(--disabled-text);
+    background-color: var(--disabled-bg);
+    border-color: transparent;
   }
 
   &[type="number"] {
@@ -1086,14 +1097,9 @@
   max-width: 100%;
   min-width: 0;
   height: var(--field-height, 40px);
-  padding-left: var(--field-pad, 10px);
-  color-scheme: light;
+  padding-left: var(--field-pad, 12px);
+  color-scheme: dark;
   cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-    color: var(--muted);
-  }
 }
 
 .formControlsPicks {
@@ -1189,7 +1195,7 @@
 .formControlsInput {
   composes: fieldPaperField;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   resize: vertical;
 }
 
@@ -1276,13 +1282,13 @@
 .textFieldInput {
   composes: fieldPaperField;
   width: 100%;
-  min-height: var(--control-height, 40px);
-  padding: 0 10px;
+  min-height: max(42px, var(--control-height, 0px));
+  padding: 0 var(--space-3);
 }
 
 textarea.textFieldInput {
   min-height: auto;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-3);
   line-height: 1.5;
   resize: vertical;
 }
@@ -1329,9 +1335,10 @@ textarea.textFieldInput {
 
 .numberFieldStepped input {
   width: 7ch;
-  height: var(--control-height, 30px);
-  padding: 0 4px;
+  height: var(--control-height, 32px);
+  padding: 0 var(--space-1);
   text-align: center;
+  border-radius: var(--radius-sm);
 }
 
 .searchPickRoot {
@@ -1532,81 +1539,49 @@ textarea.textFieldInput {
 }
 
 .searchFieldInput {
+  composes: fieldPaperField;
   width: 100%;
-  height: var(--control-height, 34px);
-  padding: 0 34px 0 10px;
-  font: 500 15px/1.5 var(--font-sans);
-  border-radius: 0;
+  height: max(40px, var(--control-height, 0px));
+  padding: 0 36px 0 var(--space-3);
 
   &::-webkit-search-cancel-button {
     appearance: none;
   }
 }
 
-.searchFieldField {
-  &[data-tone="desk"] .searchFieldInput {
-    color: var(--text);
-    background: var(--color-desk-deep);
-    border: 1px solid var(--color-desk-line);
-    border-bottom: 2px solid var(--color-manila-line);
-  }
-
-  &[data-tone="desk"] .searchFieldInput::placeholder {
-    color: var(--color-manila-muted);
-  }
-
-  &[data-tone="desk"] .searchFieldInput:focus-visible {
-    outline: 2px solid var(--color-manila);
-    outline-offset: 1px;
-  }
-}
-
 .searchFieldClear {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 50%;
+  right: 6px;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 100%;
+  width: 28px;
+  height: 28px;
   padding: 0;
+  color: var(--muted);
   background: none;
   border: none;
+  border-radius: var(--radius-sm);
+  translate: 0 -50%;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text);
+      background: var(--hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 0;
+  }
 
   svg {
     width: 15px;
     height: 15px;
-  }
-}
-
-.searchFieldField {
-  &[data-tone="paper"] .searchFieldClear {
-    color: var(--muted);
-  }
-
-  @media (hover: hover) {
-    &[data-tone="paper"] .searchFieldClear:hover {
-      color: var(--text);
-    }
-  }
-
-  &[data-tone="paper"] .searchFieldClear:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: -4px;
-  }
-
-  &[data-tone="desk"] .searchFieldClear {
-    color: var(--color-manila-muted);
-  }
-
-  @media (hover: hover) {
-    &[data-tone="desk"] .searchFieldClear:hover {
-      color: var(--color-manila);
-    }
-  }
-
-  &[data-tone="desk"] .searchFieldClear:focus-visible {
-    outline-offset: -4px;
   }
 }
 
@@ -1618,24 +1593,33 @@ textarea.textFieldInput {
   button {
     display: grid;
     place-items: center;
-    width: var(--control-height, 30px);
-    height: var(--control-height, 30px);
+    width: var(--control-height, 32px);
+    height: var(--control-height, 32px);
     padding: 0;
-    color: var(--on-brand);
-    background: var(--brand);
-    border: none;
-    transition: background-color var(--duration-state) var(--ease-out);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-state) var(--ease-out),
+      border-color var(--duration-state) var(--ease-out),
+      color var(--duration-state) var(--ease-out);
   }
 
   @media (hover: hover) {
     button:hover:not(:disabled) {
-      background: var(--brand-hi);
+      color: var(--brand);
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
   }
 
   button:disabled {
     cursor: not-allowed;
-    background: var(--line);
+    color: var(--disabled-text);
+    background: var(--disabled-bg);
+    border-color: transparent;
   }
 
   button:focus-visible {

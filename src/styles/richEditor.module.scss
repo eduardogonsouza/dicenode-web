@@ -3,29 +3,38 @@
   min-height: 96px;
   color: var(--text);
   background-color: var(--bg);
-  border-bottom: 2px solid var(--line-strong);
-  transition: background-color var(--duration-state) var(--ease-out);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-state) var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover:not(:focus-within) {
+      border-color: var(--line-strong);
+    }
+  }
 
   &:focus-within {
-    background-color: var(--bg);
+    border-color: transparent;
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
   }
 }
 
 .richEditorLoading {
-  padding: 8px 10px;
-  font: 500 15px/1.5 var(--font-sans);
+  padding: var(--space-2) var(--space-3);
+  font: 500 var(--text-lg) / 1.5 var(--font-sans);
 }
 
 .richEditor {
   :global(.bn-container) {
     --bn-font-family: var(--font-sans);
-    --bn-border-radius: 0;
+    --bn-border-radius: var(--radius-sm);
     --bn-colors-editor-text: var(--text);
     --bn-colors-editor-background: transparent;
     --bn-colors-menu-text: var(--text);
     --bn-colors-menu-background: var(--surface);
-    --bn-colors-tooltip-text: var(--color-chalk);
-    --bn-colors-tooltip-background: var(--color-desk);
+    --bn-colors-tooltip-text: var(--text);
+    --bn-colors-tooltip-background: var(--raised);
     --bn-colors-hovered-text: var(--text);
     --bn-colors-hovered-background: var(--hover);
     --bn-colors-selected-text: var(--on-brand);
@@ -33,6 +42,8 @@
     --bn-colors-disabled-text: var(--disabled-text);
     --bn-colors-disabled-background: var(--disabled-bg);
     --bn-colors-border: var(--line);
+    --bn-colors-side-menu: var(--muted);
+    --bn-colors-shadow: #000000;
   }
 
   :global(.bn-toolbar.bn-formatting-toolbar) {
@@ -55,8 +66,8 @@
   }
 
   :global(.bn-editor) {
-    padding: 8px 10px;
-    font-size: 15px;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-lg);
     line-height: 1.5;
   }
 }

@@ -139,7 +139,7 @@ export default function RichEditor({ label, value, onChange, placeholder }: Rich
     <div className={styles.richEditor} role="group" aria-label={label}>
       <BlockNoteView
         editor={editor}
-        theme="light"
+        theme="dark"
         slashMenu={false}
         sideMenu={false}
         formattingToolbar={false}
