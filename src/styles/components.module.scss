@@ -56,14 +56,14 @@
 
 .sheetSectionTitle {
   margin: 0 0 13px;
-  @include caps-label(11px, 24px);
+  @include label(11px, 24px);
   border-bottom: 2px solid var(--line-strong);
 }
 
 .sheetMuted {
   margin: 0;
   max-width: 64ch;
-  font: 500 15px/1.5 var(--font-sans);
+  font: 500 var(--text-lg) / 1.5 var(--font-sans);
   color: var(--muted);
 }
 
@@ -73,7 +73,7 @@
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font: 700 15px/1.45 var(--font-sans);
+  font: 700 var(--text-lg) / 1.45 var(--font-sans);
   color: var(--text);
 
   &::before {
@@ -83,7 +83,7 @@
     place-items: center;
     width: 18px;
     height: 18px;
-    font: 800 12px/1 var(--font-sans);
+    font: 800 var(--text-xs) / 1 var(--font-sans);
     color: var(--on-brand);
     background: var(--brand);
     transform: translateY(2px);
@@ -110,7 +110,7 @@
   justify-content: space-between;
   gap: 4px 16px;
   min-height: 52px;
-  font: 400 14px/26px var(--font-type);
+  font: 400 var(--text-md) / 26px var(--font-sans);
 
   > :last-child:not(:first-child) {
     margin-left: auto;
@@ -131,11 +131,11 @@
 }
 
 .sheetRowName {
-  font: 800 15px/26px var(--font-sans);
+  font: 800 var(--text-lg) / 26px var(--font-sans);
 }
 
 .sheetRole {
-  @include caps-label(12px, 26px, 0.08em);
+  @include label(12px, 26px);
   color: var(--muted);
 }
 
@@ -174,17 +174,17 @@
     content: "";
     position: absolute;
     inset: 50% calc(var(--notch) + 6px) auto;
-    border-top: 2px dashed var(--color-manila-line);
+    border-top: 2px dashed var(--line-strong);
   }
 }
 
 .logo {
   --logo-word: var(--text);
-  --logo-accent: var(--color-manila);
+  --logo-accent: var(--brand);
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  font: 800 15px/1 var(--font-sans);
+  font: 800 var(--text-lg) / 1 var(--font-sans);
   letter-spacing: 0.02em;
   color: var(--logo-word);
 
@@ -215,8 +215,8 @@
   z-index: 5;
   display: grid;
   place-content: center;
-  background: var(--color-desk);
-  color: var(--color-manila);
+  background: var(--bg);
+  color: var(--brand);
 
   &[data-contained] {
     position: absolute;
@@ -243,9 +243,9 @@
 
   .loading[data-contained] & {
     padding: 32px 44px 24px;
-    border: 1px solid var(--color-desk-line);
+    border: 1px solid var(--line);
     border-radius: 8px;
-    background: var(--color-desk-raised);
+    background: var(--raised);
     box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
   }
 }
@@ -256,7 +256,7 @@
 }
 
 .loadingShadow {
-  fill: var(--color-desk-deep);
+  fill: var(--bg);
   stroke: none;
 }
 
@@ -270,8 +270,8 @@
 
 .loadingLabel {
   margin: 0;
-  font: 400 14px/1.5 var(--font-type);
-  color: var(--color-chalk-dim);
+  font: 400 var(--text-md) / 1.5 var(--font-sans);
+  color: var(--muted);
 }
 
 .button {
@@ -929,13 +929,13 @@
 
 .tableSettingsTitle {
   margin: 0;
-  @include caps-label(12px, 1.3);
+  @include label(12px, 1.3);
   color: var(--text);
 }
 
 .tableSettingsNote {
   margin: 0;
-  font: 400 14px/1.4 var(--font-sans);
+  font: 400 var(--text-md) / 1.4 var(--font-sans);
   color: var(--muted);
 }
 
@@ -972,7 +972,7 @@
 }
 
 .tableSettingsHint {
-  font: 400 14px/1.4 var(--font-sans);
+  font: 400 var(--text-md) / 1.4 var(--font-sans);
   color: var(--muted);
   max-width: 52ch;
 }
@@ -985,7 +985,7 @@
 .arrangeTitle {
   margin: 0;
   padding-bottom: 2px;
-  font: 600 14px/1.4 var(--font-sans);
+  font: 600 var(--text-md) / 1.4 var(--font-sans);
   color: var(--muted);
 }
 
@@ -1005,7 +1005,7 @@
     position: relative;
     z-index: 1;
     border-bottom-color: transparent;
-    box-shadow: var(--shadow-tooltip);
+    box-shadow: var(--shadow-md);
   }
 }
 
@@ -1020,7 +1020,7 @@
   color: var(--muted);
   background: none;
   border: 0;
-  border-radius: var(--radius-tool);
+  border-radius: var(--radius-sm);
   cursor: grab;
   touch-action: none;
 
@@ -1098,7 +1098,7 @@
 }
 
 .textFieldLabel {
-  @include caps-label;
+  @include label;
   color: var(--muted);
 }
 
@@ -1136,21 +1136,25 @@
   justify-items: center;
   min-height: 44px;
   padding: 9px 6px;
-  border: 1px solid var(--line-strong);
-  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--raised);
   color: var(--text);
   text-align: center;
   cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out);
 
   b {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font: 800 14px/1.2 var(--font-sans);
+    font: 600 var(--text-md) / 1.2 var(--font-sans);
   }
 
   small {
-    @include caps-label(10px);
+    font: 500 var(--text-xs) / 1.2 var(--font-sans);
     color: var(--muted);
   }
 
@@ -1160,12 +1164,9 @@
   }
 
   &[aria-pressed="true"] {
-    background: var(--brand);
-    color: var(--on-brand);
-
-    small {
-      color: var(--muted);
-    }
+    color: var(--brand);
+    background: var(--brand-soft);
+    border-color: var(--brand);
   }
 
   &:disabled {
@@ -1178,7 +1179,8 @@
 
   @media (hover: hover) {
     &:hover:not([aria-pressed="true"]):not(:disabled) {
-      background: var(--bg);
+      background: var(--hover);
+      border-color: var(--line-strong);
     }
   }
 
@@ -1209,7 +1211,7 @@
 }
 
 .formControlsLabel {
-  @include caps-label(11px);
+  @include label(11px);
   color: var(--muted);
 }
 
@@ -1238,7 +1240,7 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  @include caps-label(11px);
+  @include label(11px);
 
   &[aria-pressed="true"] {
     border-color: var(--line-strong);
@@ -1268,7 +1270,7 @@
   > summary {
     padding: 12px 0;
     cursor: pointer;
-    @include caps-label(12px);
+    @include label(12px);
   }
 }
 
@@ -1399,13 +1401,13 @@ textarea.textFieldInput {
   }
 
   small {
-    font: 500 14px/1.3 var(--font-sans);
+    font: 500 var(--text-md) / 1.3 var(--font-sans);
     color: var(--muted);
   }
 
   @media (hover: hover) {
     &:hover:not([aria-expanded="true"]) {
-      background: var(--bg);
+      background: var(--hover);
     }
   }
 
@@ -1433,7 +1435,7 @@ textarea.textFieldInput {
 
   p {
     margin: 0;
-    font: 500 15px/1.5 var(--font-sans);
+    font: 500 var(--text-lg) / 1.5 var(--font-sans);
     white-space: pre-line;
   }
 }
@@ -1485,7 +1487,7 @@ textarea.textFieldInput {
     @media (hover: hover) {
       &:hover:not([aria-expanded="true"]) {
         translate: 0 -2px;
-        background: var(--bg);
+        background: var(--hover);
         border-color: var(--line);
         box-shadow: 0 8px 18px var(--color-shade-faint);
       }
@@ -1834,7 +1836,7 @@ textarea.textFieldInput {
 }
 
 .paperControlsRowLabel {
-  font: 400 13px/1.3 var(--font-type);
+  font: 400 var(--text-sm) / 1.3 var(--font-sans);
   color: var(--muted);
 }
 
@@ -1908,7 +1910,7 @@ textarea.textFieldInput {
 
 .paperControlsValue {
   min-width: 42px;
-  font: 700 12px/1 var(--font-type);
+  font: 700 var(--text-xs) / 1 var(--font-sans);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -2270,7 +2272,7 @@ textarea.textFieldInput {
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: var(--color-manila-line) transparent;
+    scrollbar-color: var(--line-strong) transparent;
   }
 
   &:not([data-pinned]) > .splitViewList {
@@ -2281,10 +2283,10 @@ textarea.textFieldInput {
 .splitViewBack {
   display: none;
   align-self: start;
-  font: 700 13px/1 var(--font-type);
+  font: 700 var(--text-sm) / 1 var(--font-sans);
   text-decoration: underline;
   text-underline-offset: 4px;
-  color: var(--color-manila);
+  color: var(--brand);
 
   &[data-tone="paper"] {
     color: var(--text);
@@ -2466,7 +2468,7 @@ textarea.textFieldInput {
     height: 36px;
     padding: 8px;
     color: var(--on-brand);
-    background: var(--color-manila);
+    background: var(--brand);
   }
 
   b {
@@ -2474,7 +2476,7 @@ textarea.textFieldInput {
   }
 
   span {
-    font: 500 14px/1.45 var(--font-sans);
+    font: 500 var(--text-md) / 1.45 var(--font-sans);
     color: var(--muted);
   }
 
@@ -2487,7 +2489,7 @@ textarea.textFieldInput {
     background: var(--brand);
 
     span {
-      color: var(--color-manila-text);
+      color: var(--brand);
     }
   }
 }
@@ -2497,7 +2499,7 @@ textarea.textFieldInput {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   width: 100%;
-  color: var(--color-manila-text);
+  color: var(--brand);
 
   &[data-variant="panel"] {
     padding: 12px 14px 14px;
@@ -2514,7 +2516,7 @@ textarea.textFieldInput {
 }
 
 .storageMeterLabel {
-  @include caps-label(12px, 1.2, 0.08em);
+  @include label(12px, 1.2);
 }
 
 .storageMeterValues {
@@ -2522,12 +2524,12 @@ textarea.textFieldInput {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 8px;
-  font: 500 13px/1.35 var(--font-sans);
+  font: 500 var(--text-sm) / 1.35 var(--font-sans);
   opacity: 0.85;
 }
 
 .storageMeterValue {
-  font: 400 14px/1 var(--font-stencil);
+  font: 400 var(--text-md) / 1 var(--font-stencil);
 }
 
 .storageMeterTrack {
