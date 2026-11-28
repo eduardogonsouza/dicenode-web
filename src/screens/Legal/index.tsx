@@ -12,6 +12,7 @@ import {
   ORDEM_RIGHTS,
 } from "@/utils/legal/links";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FORGE_IMAGE_KEYS, FORGE_IMAGES } from "@/utils/forge/credits";
 import styles from "@/styles/legal.module.scss";
 
 const LICENSES = {
@@ -350,10 +351,35 @@ export function CreditsPage() {
           </ul>
         </section>
       ))}
+      <section>
+        <h2>Imagens da Forja</h2>
+        <p>Fundos e fotos dos modelos da Forja, todos do Wikimedia Commons.</p>
+        <ul>
+          {FORGE_IMAGE_KEYS.map((key) => {
+            const { file, page, author, license, licenseUrl } = FORGE_IMAGES[key];
+            return (
+              <li key={key}>
+                <a href={page} target="_blank" rel="noreferrer">
+                  {file}
+                </a>
+                : {author}.{" "}
+                {licenseUrl ? (
+                  <a href={licenseUrl} target="_blank" rel="noreferrer">
+                    {license}
+                  </a>
+                ) : (
+                  license
+                )}
+                .
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <h2>Bibliotecas</h2>
       <p>
         O código usa bibliotecas de código aberto com licenças MIT e semelhantes, como React, React
-        Router, TanStack Query, Base UI, zod, cmdk, sonner, idb e match-sorter.
+        Router, TanStack Query, Base UI, zod, cmdk, sonner, idb, match-sorter, Fabric.js e jsPDF.
       </p>
     </LegalDocument>
   );
