@@ -88,10 +88,7 @@ export function ForgePanel({
   const path = forgePath({ tabletopId });
   const count = useForge(path).data?.documents.length ?? 0;
   return (
-    <Card
-      label="Forja"
-      meta={count > 0 ? plural(count, "documento", "documentos") : undefined}
-    >
+    <Card label="Forja" meta={count > 0 ? plural(count, "documento", "documentos") : undefined}>
       <div className={styles.forgePanel}>
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManager path={path} onChanged={onChanged} editInNewTab />
