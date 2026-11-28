@@ -39,12 +39,6 @@ export function SaveControl({
 }: SaveControlProps) {
   return (
     <div className={styles.forgeEditorSave}>
-      {shared && (
-        <span className={`${styles.forgeEditorShared} ${styles.forgeEditorHideMedium}`}>
-          <IconEye aria-hidden="true" />
-          Visível para os jogadores
-        </span>
-      )}
       <span className={styles.forgeEditorSaveStatus} data-status={status} role="status">
         {statusLabel(status, shared)}
       </span>
@@ -53,10 +47,13 @@ export function SaveControl({
           tone="plain"
           className={`${styles.forgeEditorShareButton} ${styles.forgeEditorHideSmall}`}
           disabled={sharing}
+          title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
           onClick={() => onShare(!shared)}
         >
           {shared ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
-          {shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
+          <span className={styles.forgeEditorShareLabel}>
+            {shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
+          </span>
         </Button>
       )}
       <Button tone="plain" disabled={status === "saving"} onClick={onSave}>

@@ -624,7 +624,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </div>
         <div className={`${styles.forgeEditorZoom} ${styles.forgeEditorLate}`}>
           <IconButton
-            className={styles.forgeEditorIcon}
+            className={`${styles.forgeEditorIcon} ${styles.forgeEditorHideSmall}`}
             label="Afastar"
             onClick={() => run("zoomOut")}
           >
@@ -637,7 +637,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             {Math.round(state.zoom * 100)}%
           </output>
           <IconButton
-            className={styles.forgeEditorIcon}
+            className={`${styles.forgeEditorIcon} ${styles.forgeEditorHideSmall}`}
             label="Aproximar"
             onClick={() => run("zoomIn")}
           >
@@ -685,7 +685,12 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             tool={state.tool}
             ink={state.ink}
             cropSize={state.cropSize}
-            hasSelection={!noSelection}
+            engine={engine}
+            selectionColor={
+              state.selection?.kind === "image" || state.selection?.kind === "multiple"
+                ? null
+                : (state.selection?.fill ?? state.selection?.stroke ?? null)
+            }
             onInk={ink}
             onCommand={run}
           />

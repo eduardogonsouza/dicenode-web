@@ -127,11 +127,15 @@ export function useEditorKeys(
       if (event.key === " ") engine.setSpace(false);
     };
 
+    const blur = () => engine.setSpace(false);
+
     window.addEventListener("keydown", keydown);
     window.addEventListener("keyup", keyup);
+    window.addEventListener("blur", blur);
     return () => {
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
+      window.removeEventListener("blur", blur);
     };
   }, [engine, enabled, onUi]);
 }
