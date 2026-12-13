@@ -171,7 +171,7 @@ export function InvitePage() {
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
-          <Link to="/" className={formStyles.link}>
+          <Link to="/" className={buttonClass("secondary")}>
             Ir para a entrada
           </Link>
         </div>
@@ -194,7 +194,7 @@ export function InvitePage() {
               <FormMessage tone="error">
                 <p>{CLOSED_MESSAGES[preview.data.status]}</p>
               </FormMessage>
-              <Link to={session ? "/campanhas" : "/"} className={formStyles.link}>
+              <Link to={session ? "/campanhas" : "/"} className={buttonClass("secondary")}>
                 {session ? "Ir para as suas campanhas" : "Ir para a entrada"}
               </Link>
             </>

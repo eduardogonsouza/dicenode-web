@@ -1,34 +1,29 @@
 ---
 name: DiceNode
-description: Mesa virtual para RPG; interface escura de grafite com a manila como cor da marca.
+description: Mesa virtual para RPG; interface preta e neutra com um roxo elétrico como única cor.
 colors:
-  bg: "#0b0b0a"
-  surface: "#151412"
-  raised: "#1e1c19"
-  hover: "#2a261f"
-  line: "#2c2924"
-  line-strong: "#4d4538"
-  brand: "#d6c194"
-  brand-hi: "#e8d9b8"
-  brand-soft: "#d6c19424"
-  on-brand: "#1a1610"
-  text: "#f4efe4"
-  muted: "#a39985"
-  disabled-bg: "#171614"
-  disabled-text: "#6f675a"
+  bg: "#080808"
+  surface: "#121212"
+  raised: "#1b1b1b"
+  hover: "#090909"
+  hover-raised: "#0e0e0e"
+  line: "#262626"
+  line-strong: "#474747"
+  brand: "#b026ff"
+  brand-dark: "#8d1ecc"
+  brand-ink: "#c051ff"
+  brand-soft: "#b026ff26"
+  on-brand: "#ffffff"
+  text: "#f5f5f5"
+  muted: "#a3a3a3"
+  disabled-bg: "#161616"
+  disabled-text: "#6b6b6b"
   live: "#c0312a"
   live-soft: "#f2d6cf"
   on-live: "#ffffff"
   danger: "#f0857a"
   print-ink: "#1c1915"
   print-paper: "#ffffff"
-  cork: "#4f3b28"
-  note-yellow: "#e2cf7c"
-  note-rose: "#e8a99a"
-  note-green: "#a9c9a4"
-  note-blue: "#a6c1da"
-  note-lilac: "#cdb8e0"
-  note-sand: "#d8d1c0"
 typography:
   page-title:
     fontFamily: "Libre Franklin Variable, Libre Franklin, system-ui, sans-serif"
@@ -71,7 +66,6 @@ spacing:
   "4": "16px"
   "5": "20px"
   "6": "24px"
-  "7": "28px"
   "8": "32px"
   "10": "40px"
   "12": "48px"
@@ -79,148 +73,101 @@ components:
   button-primary:
     backgroundColor: "{colors.brand}"
     textColor: "{colors.on-brand}"
-    typography: "{typography.body}"
     rounded: "{rounded.md}"
     height: "40px"
     padding: "0 16px"
   button-primary-hover:
-    backgroundColor: "{colors.brand-hi}"
+    backgroundColor: "{colors.brand-dark}"
     textColor: "{colors.on-brand}"
   button-secondary:
     backgroundColor: "{colors.raised}"
     textColor: "{colors.text}"
     rounded: "{rounded.md}"
     height: "40px"
-    padding: "0 16px"
   button-secondary-hover:
-    backgroundColor: "{colors.hover}"
+    backgroundColor: "{colors.hover-raised}"
     textColor: "{colors.text}"
   button-ghost:
-    textColor: "{colors.brand}"
+    textColor: "{colors.text}"
     rounded: "{rounded.md}"
     height: "40px"
-    padding: "0 16px"
   button-ghost-hover:
-    backgroundColor: "{colors.brand-soft}"
-    textColor: "{colors.brand-hi}"
+    backgroundColor: "{colors.hover}"
+    textColor: "{colors.text}"
   button-danger:
     textColor: "{colors.danger}"
     rounded: "{rounded.md}"
-    height: "40px"
   button-live-on-air:
     backgroundColor: "{colors.live}"
     textColor: "{colors.on-live}"
     rounded: "{rounded.md}"
-  button-disabled:
-    backgroundColor: "{colors.disabled-bg}"
-    textColor: "{colors.disabled-text}"
-  icon-button:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.sm}"
-    size: "32px"
-  icon-button-hover:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.brand}"
-  field:
-    backgroundColor: "{colors.bg}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.md}"
-    height: "42px"
-    padding: "0 12px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     padding: "16px"
-  tab:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.muted}"
-    rounded: "{rounded.pill}"
-    height: "36px"
-  tab-hover:
-    backgroundColor: "{colors.hover}"
-    textColor: "{colors.text}"
-  tab-current:
-    backgroundColor: "{colors.brand}"
-    textColor: "{colors.on-brand}"
-  tag:
+  selected:
     backgroundColor: "{colors.brand-soft}"
-    textColor: "{colors.brand}"
-    rounded: "{rounded.sm}"
-  tag-neutral:
-    backgroundColor: "{colors.raised}"
-    textColor: "{colors.text}"
-    rounded: "{rounded.sm}"
-  notice:
-    backgroundColor: "{colors.raised}"
     textColor: "{colors.text}"
     rounded: "{rounded.md}"
-  list-row-hover:
-    backgroundColor: "{colors.hover}"
-    rounded: "{rounded.sm}"
-  list-row-current:
+  nav-item-current:
     backgroundColor: "{colors.brand-soft}"
-    textColor: "{colors.brand}"
-  popup:
-    backgroundColor: "{colors.surface}"
     textColor: "{colors.text}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.md}"
 ---
 
-# DiceNode: Grafite (B1)
+# DiceNode: Tinta e roxo
 
 ## Overview
 
-O DiceNode é uma mesa virtual para RPG (foco em Ordem Paranormal). O mestre monta e conduz a sessão; os jogadores veem a cena projetada. O visual é a direção **B1 "Grafite"**: uma interface escura e moderna, quase preta, em que a **manila (`#d6c194`) é a cor da marca**. Ela marca a ação principal, a aba atual, o foco e os destaques. Não há papel claro em tela nenhuma: ficha, Arquivo, Catálogo, diálogos e menus são superfícies escuras em camadas.
+O DiceNode é uma mesa virtual para RPG (foco em Ordem Paranormal). O mestre monta e conduz a sessão; os jogadores veem a cena projetada. O visual é **"Tinta e roxo"** (2026-11-28): preto puro e neutro, branco e **um roxo elétrico (`#b026ff`) como única cor**. A B1 anterior (grafite quente com manila e mural de post-its) foi abandonada: o manila parecia nota, o fundo tingido de amarelo não deixava nenhuma cor nova combinar e a cortiça e os post-its competiam com tudo.
 
-Todas as superfícies do app são **Operate** (o mestre e os jogadores fazem uma tarefa): precisão, contraste e hover que aparece valem mais que ornamento. A entrada (`/`) é **Persuade**, com a mesa de exemplo em tela cheia, mas usa os mesmos tokens e componentes.
+Todas as superfícies do app são **Operate**: precisão, contraste e hover que aparece valem mais que ornamento. A entrada (`/`) é **Persuade**, mas usa os mesmos tokens e componentes.
 
-Três coisas definem o sistema:
+Quatro coisas definem o sistema:
 
-1. **Hover que aparece.** Todo elemento clicável muda de forma perceptível no hover (fundo, borda ou cor), sempre dentro de `@media (hover: hover)`.
-2. **Uma escala só.** Cor, tipo, espaço, raio e sombra vêm dos tokens de `src/styles/base.scss`. Tela nenhuma escreve cor, fonte ou raio solto.
-3. **Componentes arredondados e com fundo.** Botões, campos, cartões, abas e menus têm raio e superfície; nada é mais quadrado ou transparente sobre o fundo.
+1. **O roxo só aparece em ação e seleção.** Botão principal, controle marcado, anel de foco e, em tom suave, a coisa selecionada. Números, links, barras e títulos ficam em branco ou cinza.
+2. **Todo hover escurece**, nunca clareia. Sobre quase-preto escurecer sozinho some, então o controle com borda também leva a borda para `--muted`.
+3. **Seleção é tom suave**: fundo `--brand-soft`, borda `--brand` de 1px por dentro, texto `--text`, ícone `--brand-ink`. Nunca um bloco cheio de cor.
+4. **Uma escala só.** Cor, tipo, espaço, raio e sombra vêm dos tokens de `src/styles/base.scss`.
 
-Ficam do mundo anterior, por decisão do dono: o mural de post-its em cortiça (navegação), o selo de arquivo como logo, o Saira Stencil nos números e o vermelho reservado para "no ar".
+Ficam: o selo de arquivo como logo, o Saira Stencil nos números e o vermelho reservado para "no ar". Saíram: cortiça, post-its, Kalam e o manila.
 
 ## Colors
 
-Todos em `:root` no `base.scss`, com nomes curtos. Um teste (`src/tests/unit/styles/tokens.test.ts`) lê esse bloco e exige 4,5:1 nos pares de texto abaixo.
+Todos em `:root` no `base.scss`. O teste `src/tests/unit/styles/tokens.test.ts` lê o bloco e exige 4,5:1 nos pares de texto.
 
-### Primary
-- **`--brand` #d6c194 (manila):** botão primário, aba atual, contorno de foco, seleção de texto, ícone no hover de botão de ícone, número em selo. Sobre `--bg`/`--surface`/`--raised`/`--hover` passa de 8,5:1.
-- **`--brand-hi` #e8d9b8:** primário no hover.
-- **`--brand-soft` #d6c19424:** fundo tingido (hover fantasma, etiqueta, item atual de lista, ícone do aviso, selo). `--brand` sobre ele passa de 7:1.
-- **`--on-brand` #1a1610:** texto sobre manila (10,2:1).
+### Marca
+- **`--brand` #b026ff:** fundo do botão primário e de controle marcado (interruptor, caixa, rádio), anel de foco e a borda da seleção. Texto branco em cima: 4,60:1. Como anel: 4,36:1 sobre `--bg`, 4,07:1 sobre `--surface`.
+- **`--brand-dark` #8d1ecc:** hover do primário (roxo 20% mais escuro); branco em cima 6,58:1.
+- **`--brand-ink` #c051ff:** o roxo como **texto ou ícone** sobre escuro (5,23:1 em `--surface`, 4,81:1 em `--raised`): ícone da página atual, ícone do aviso, sublinhado de link no hover.
+- **`--brand-soft` #b026ff26:** fundo do tom suave. `--text` em cima 15,3:1; `--brand-ink` 4,66:1.
+- **`--on-brand` #ffffff:** texto sobre `--brand`.
 
-### Neutral (as camadas)
-- **`--bg` #0b0b0a:** fundo da página e miolo dos campos.
-- **`--surface` #151412:** cartão, painel, folha, diálogo, menu.
-- **`--raised` #1e1c19:** botão secundário, campo sobre superfície, item elevado, aviso.
-- **`--hover` #2a261f:** fundo de hover sobre superfície.
-- **`--line` #2c2924 / `--line-strong` #4d4538:** borda de repouso e borda de hover/separador forte.
-- **`--text` #f4efe4 / `--muted` #a39985:** texto principal (13:1 ou mais) e secundário (5,3:1 ou mais).
-- **`--disabled-bg` #171614 / `--disabled-text` #6f675a:** desativado (isento de contraste, como no WCAG).
+### Neutro (as camadas)
+- **`--bg` #080808** fundo e miolo dos campos; **`--surface` #121212** cartão, painel, barra lateral, diálogo; **`--raised` #1b1b1b** controle secundário, campo sobre superfície, aviso.
+- **`--hover` #090909 / `--hover-raised` #0e0e0e:** fundo de hover sobre `--surface` / `--raised` (mais escuros). Sobre `--bg`, o hover usa `#000000`.
+- **`--line` #262626 / `--line-strong` #474747:** divisória e borda de **todo controle interativo** (2,0:1 sobre `--surface`).
+- **`--text` #f5f5f5 / `--muted` #a3a3a3:** 17,2:1 e 7,4:1 sobre `--surface`.
+- **`--disabled-bg` #161616 / `--disabled-text` #6b6b6b:** desativado (isento de contraste).
 
 ### Semânticas
-- **`--live` #c0312a, `--live-soft` #f2d6cf, `--on-live` #fff:** só "no ar" (5,65:1 de `--on-live` sobre `--live`).
-- **`--danger` #f0857a:** ação destrutiva, só como texto e contorno (6,7:1 ou mais).
-- **`--print-ink` #1c1915 e `--print-paper` #fff:** só na impressão da ficha.
-
-### Fora dos tokens de interface
-Post-its (`--color-note-*`), cortiça (`--color-cork*`), marcas de terceiros (`--brand-google-*`, `--brand-discord-*`) e `--color-carbon` (fundo de retrato sem foto) continuam. As cores do palco da mesa vêm de `utils/tabletop/stage/canvasTheme.ts`, fora deste sistema.
+- **`--live` #c0312a, `--live-soft` #f2d6cf, `--on-live` #fff:** só "no ar".
+- **`--danger` #f0857a:** ação destrutiva, só texto e contorno (6,9:1 ou mais).
+- **`--print-ink` / `--print-paper`:** só na impressão da ficha.
+- Cores dos elementos de Ordem (sangue `#e0374a`, morte `#8d8d8d`, conhecimento `#e9ad4f`, energia `#7b4fe0`, medo `#3aa76d`): ponto, ícone ou borda de etiqueta; **nunca fundo cheio de botão ou de área clicável** (Energia seria lida como ação).
+- Marcas de terceiros (`--brand-google-*`, `--brand-discord-*`), `--color-carbon` e o palco da mesa (`canvasTheme.ts`) ficam fora deste sistema.
 
 ### Named Rules
-- **O vermelho só significa "no ar".** Preenchido, é o botão/pílula "No ar" e a aba ao vivo. Destrutivo usa `--danger` em texto e contorno, nunca preenchido.
-- **Texto secundário não entra em fundo tingido elevado.** `--muted` sobre `--brand-soft` em cima de `--raised` dá 4,45:1; ali use `--text`.
-- **Texto sobre post-it é `--on-brand`.** Notas são claras; texto claro some nelas.
+- **O roxo é raro.** Se uma tela tem mais roxo que botão principal, seleção e foco, algo está errado.
+- **O vermelho só significa "no ar".**
+- **Hover escurece.** Fundo mais escuro e, com borda, borda em `--muted`. Primário vai para `--brand-dark`.
+- **Botão não some no fundo.** Se o fundo do botão é quase o do contêiner, a borda `--line-strong` é obrigatória.
 
 ## Typography
 
 - **Libre Franklin** (variável, `--font-sans`) em toda a interface, inclusive rótulos, botões e dados.
 - **Saira Stencil One** (`--font-stencil`) só em números: VD, NEX, prazos da lixeira, contagens grandes, vitais e dados.
-- **Kalam** (`--font-hand`) só nos post-its do mural.
 - **Courier Prime** (`--font-type`) continua carregado só para modelos de documento da Forja (texto do documento, não da interface); hoje nenhuma classe de interface o usa.
 
 Escala (`--text-*`): `xs` 12px, `sm` 13px, `md` 14px, `lg` 15px, `xl` 20px, `2xl` 28px. Corpo padrão `500 14px/1.35`; texto longo 15px/1.55 até ~60–70ch.
@@ -238,7 +185,7 @@ Escala (`--text-*`): `xs` 12px, `sm` 13px, `md` 14px, `lg` 15px, `xl` 20px, `2xl
 ## Layout
 
 - Espaço em passos de 4px (`--space-1` 4px … `--space-12` 48px).
-- Shell logado: mural de post-its à esquerda (em cima no celular), conteúdo à direita; `.main[data-wide]` faz o último filho crescer.
+- Shell logado: barra lateral de ícones (232px aberta, 64px recolhida) à esquerda e conteúdo à direita; `.main[data-wide]` faz o último filho crescer. No celular não há barra lateral: uma barra flutuante no pé (ver Navegação).
 - `SplitView` (`index` e `wall`) e `IndexList` resolvem lista + detalhe com a coluna presa até o fim da tela.
 - Celular (≤760px): `PageTabs` vira `Cabinet`, a ficha mostra uma parte por vez (barra no pé), ações de cabeçalho em largura toda.
 - Toque (`pointer: coarse`): `<button>` (menos `role="switch"`) com no mínimo 44px; todo `input` em 16px com `!important`.
@@ -248,7 +195,7 @@ Escala (`--text-*`): `xs` 12px, `sm` 13px, `md` 14px, `lg` 15px, `xl` 20px, `2xl
 Sobre fundo quase preto a sombra quase some, então a profundidade vem do **degrau de superfície** (`bg` → `surface` → `raised` → `hover`) mais **borda**. Toda camada flutuante (popover, menu, diálogo, dica, aviso, paleta) leva borda `--line` e sombra forte.
 
 - `--shadow-sm` `0 1px 3px #00000099`: selos sobre foto.
-- `--shadow-md` `0 10px 24px #000000b3`: dica, cartões presos no mural.
+- `--shadow-md` `0 10px 24px #000000b3`: dica e barra flutuante do celular.
 - `--shadow-lg` `0 24px 56px #000000d9`: diálogo, menu, popover, paleta, aviso, gaveta.
 - Fundo de diálogo: `#000000b3`.
 
@@ -267,11 +214,12 @@ Sem sombra dura deslocada (`4px 4px 0`) e sem barra numa lateral só de caixa ar
 Todos em `src/components/`, estilos em `src/styles/components.module.scss` (prefixo do componente em cada classe).
 
 ### Regras de estado (valem para todo componente)
-- **Hover** dentro de `@media (hover: hover)`, mudando pelo menos duas coisas ou trocando o fundo de forma forte: primário `--brand` → `--brand-hi` com anel `0 0 0 4px --brand-soft`; secundário `--raised` → `--hover` e borda `--line` → `--line-strong`; fantasma transparente → `--brand-soft`; aba `--muted` → `--text` com fundo `--hover`; linha de lista transparente → `--hover`; botão de ícone `--raised` → `--hover` com ícone `--brand`; cartão clicável com borda `--line-strong`.
-- **Foco:** `outline: 2px solid var(--brand); outline-offset: 2px` em tudo (global no `base.scss`).
-- **Desativado:** `--disabled-bg` e `--disabled-text`, sem hover, `cursor: not-allowed`.
-- **Toque:** nada depende de hover para aparecer.
-- **Cores forçadas:** todo tom de botão tem borda de 1px (transparente quando não aparece), para não sumir.
+- **Hover** dentro de `@media (hover: hover)`, sempre **escurecendo**: primário `--brand` → `--brand-dark`; secundário `--raised` → `--hover-raised` com borda `--line-strong` → `--muted`; fantasma transparente → `--hover` com sublinhado `--line-strong` → `--brand-ink`; aba, linha de lista e item de menu → `--hover`; sobre `--bg` o fundo vai a `#000000`; dentro do tom suave o fundo vira `#b026ff40`.
+- **Seleção** (aba ativa, item atual, segmento, opção marcada): tom suave (`--brand-soft`, borda `--brand` inset 1px, texto `--text`, ícone `--brand-ink`).
+- **Foco:** `outline: 2px solid var(--brand); outline-offset: 2px` em tudo; o offset separa o anel da borda do item atual.
+- **Desativado:** `--disabled-bg` e `--disabled-text`, sem hover.
+- **Toque:** nada depende de hover; botão com mínimo de 44px.
+- **Cores forçadas:** todo tom de botão tem borda de 1px.
 
 ### Button (`Button.tsx`, `buttonClass(tone, className)`)
 Tons `primary`, `secondary` (padrão), `ghost`, `live`, `danger`. 40px (ou `--control-height` no toque), Libre Franklin 600 14px, raio `md`.
@@ -279,39 +227,45 @@ Tons `primary`, `secondary` (padrão), `ghost`, `live`, `danger`. 40px (ou `--co
 - Acrescentar é sempre "Criar …" em `primary` com `IconPlus`; pegar do livro vem ao lado em `secondary`.
 
 ### IconButton e TextButton
-- **`IconButton`:** 32px, fundo `--raised`, borda `--line`, raio `sm`; hover `--hover` com ícone `--brand`. Sempre com `label` (vira `aria-label` e dica).
-- **`TextButton`:** fantasma em Libre Franklin 600 13px, sem sublinhado; tons `ink` (texto) e `manila` (marca); hover `--brand-soft`.
+- **`IconButton`:** 32px, fundo `--raised`, borda `--line-strong`, raio `sm`; hover `--hover-raised` com borda `--muted`. Sempre com `label`.
+- **`TextButton`:** fantasma em Libre Franklin 600 13px; hover `--hover`.
 
 ### Campos (`TextField`, `FormControls`, `NumberField`, `SearchField`, `Stepper`, `select`)
-Material único `fieldBase` (`components.module.scss`), composto por todo campo: fundo `--bg`, borda `--line`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; hover borda `--line-strong`; foco com anel manila e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens (`richEditor.module.scss`).
+Material único `fieldBase` (`components.module.scss`), composto por todo campo: fundo `--bg`, borda `--line-strong`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; borda `--line-strong`, hover `--muted` e fundo `#000000`; foco com anel roxo e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens (`richEditor.module.scss`).
 
 ### Card (`Card.tsx`, antigo `PaperCard`)
 Superfície `--surface`, borda `--line`, raio `lg`, 16px de respiro; cabeça com o título (600 14px, ou 700 20px com `title`) e filete `--line`. `editor` troca o corpo pelo formulário (`InlineEditor`), nunca em janela.
 
 ### Cartão único (`EntryCard.tsx`)
-Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a mesma peça, na ficha e nas gavetas: superfície com borda `--line` e raio `md`, cabeça clicável (hover `--hover` e borda `--line-strong`) com o selo do tipo (44px, raio `sm`, material do tipo: classe/ataque em `--raised`, trilha em `--brand`, origem em `--line-strong`, poder em `--color-carbon`, item e condição em `--hover`), nome em 700 17px e resumo em `--muted`. Aberto, os dados em blocos com rótulo em cima e a descrição embaixo; ações no pé sobre `--raised`. Toda entrada que a pessoa pôs na ficha tem Editar e Remover (com Desfazer).
+Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a mesma peça, na ficha e nas gavetas: superfície com borda `--line` e raio `md`, cabeça clicável (hover `--hover` e borda `--line-strong`) com o selo do tipo (44px, raio `sm`, material do tipo: classe/ataque em `--raised`, trilha em `--hover-raised`, origem em `--line-strong`, poder em `--color-carbon`, item e condição em `--hover`), nome em 700 17px e resumo em `--muted`. Aberto, os dados em blocos com rótulo em cima e a descrição embaixo; ações no pé sobre `--raised`. Toda entrada que a pessoa pôs na ficha tem Editar e Remover (com Desfazer).
 
 ### Notice, EmptyState, Tags
-- **`Notice`:** superfície `--raised`, borda, raio `md`, ícone (`IconInfoCircle`, ou `IconAlertTriangle` em `alert`) num quadrado `--brand-soft`; ações com `Button`. Altura limitada ao conteúdo.
+- **`Notice`:** superfície `--raised`, borda `--line-strong`, raio `md`, ícone `--brand-ink` num quadrado `--brand-soft`; ações com `Button`.
 - **`EmptyState`:** superfície com borda e raio `lg`, selo do ícone em quadrado `--brand-soft`, título 700 20px, texto `--muted` e um `Button`. `bare` tira a superfície.
-- **`Tags` / `Tag`:** etiqueta raio `sm`, 600 13px. `Tag` em `--brand-soft`/`--brand` (ex.: "Só nesta mesa"); a lista `Tags` usa a neutra (`--raised`, borda `--line`).
+- **`Tags` / `Tag`:** etiqueta raio `sm`, 600 13px, `--raised` com borda `--line-strong` e texto `--text`. Nenhuma etiqueta é roxa.
 
 ### PageHeader, PageTabs, Cabinet
 - **`PageHeader`:** título 700 até 28px, dica `--muted`, ações à direita.
-- **`PageTabs`** (e `KindPicker`): pílulas com contador em etiqueta; atual em `--brand` com `--on-brand`.
-- **`Cabinet`** (celular): gatilho `--raised` raio `md`; gavetas em grade 2 colunas, cada uma um bloco `--raised` com hover, a atual em `--brand`.
-- **`Choice`** (`PaperControls`): controle segmentado sobre `--bg` com borda e raio `md`; segmentos raio `sm`, o escolhido em `--brand`.
+- **`PageTabs`** (e `KindPicker`): pílulas com contador; a atual em tom suave.
+- **`Cabinet`** (celular): gatilho `--raised` raio `md`; gavetas em grade 2 colunas, a atual em tom suave.
+- **`Choice`** (`PaperControls`): controle segmentado sobre `--bg` com borda e raio `md`; o segmento escolhido em tom suave.
 
 ### Camadas flutuantes
 `Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas.
 
 ### Listas e cartões clicáveis
-- **`IndexList`:** linhas raio `sm`, hover `--hover`, atual em `--brand-soft` com o nome em `--brand`; ícone em quadrado `--brand-soft`.
-- **`BrowseCard`** (lista e grade, Agentes/Bestiário/Campanhas): superfície com borda e raio `lg`, hover de borda `--line-strong`; selo em estêncil sobre `--brand-soft`; barras de vitais em pílula; ações fora da superfície clicável, visíveis sem hover.
-- **`ViewSwitch`** e botão de filtros: segmentado e botão secundário; filtro ativo em `--brand-soft`.
+- **`IndexList`:** linhas raio `sm`, hover `--hover`, atual em tom suave.
+- **`BrowseCard`** (lista e grade, Agentes/Bestiário/Campanhas): superfície com borda e raio `lg`, hover de borda `--line-strong`; selo em estêncil (`--text`) ou etiqueta neutra; barras de vitais em pílula, em `--text`; ações fora da superfície clicável, visíveis sem hover.
+- **`ViewSwitch`** e botão de filtros: segmentado e botão secundário; filtro ativo em tom suave.
+
+### Navegação (`AppShell`)
+- **Computador, aberta:** coluna de 232px em `--surface`, borda direita `--line`. Topo: selo do logo + "DiceNode". Campanha aberta: cartão (`--raised`, borda `--line`) com iniciais em estêncil, "campanha aberta" e o nome, que abre o `CampaignSwitcher`. Itens de 40px: ícone Tabler 19px + nome, `--muted`; hover `--hover`; **página atual em tom suave**. Pé: `StorageMeter`, conta e "Recolher o menu".
+- **Computador, recolhida:** 64px, quadrados de 44px só com ícone, o nome aparece como dica no hover e no foco.
+- **Celular (≤760px):** sem barra lateral. Uma **barra flutuante no pé** (`MobileBar`: `--surface`, borda `--line`, raio `lg`, 10px de margem) com os 3 primeiros itens da ordem (`fixedNotes`) mais "Mais"; página atual em tom suave. "Mais" abre uma folha (`MoreSheet`) com campanha, o resto das páginas, recentes, perfil, configurações, mesa rápida e sair. Na ficha (`/fichas/:id`) a barra flutuante dá lugar à `SheetBar` (mesmo visual), que ganha o item "Menu" para abrir a mesma folha. A mesa, a Forja em tela cheia e a tela dos jogadores não usam o shell.
+- Sem post-its, cortiça, rotação ou alfinete.
 
 ### Mesa (aparência)
-Barra, trilho, dock e painéis seguem os mesmos tokens e raios; a aba de cena no ar leva a pílula vermelha "no ar". O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
+Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
 
 ### Impressão
 `PrintSheet` sai em tinta sobre branco: dentro de `.charactersPrint` os tokens de tela são redefinidos para `--print-ink`/`--print-paper`, então qualquer componente aninhado (pentágono de atributos) imprime certo. `@page` A4 em pé.
@@ -325,14 +279,16 @@ Barra, trilho, dock e painéis seguem os mesmos tokens e raios; a aba de cena no
 
 ### Do
 - Usar os tokens de `base.scss` e os componentes do kit; apagar a cópia local quando um componente cobre o padrão.
-- Dar hover, foco e desativado a todo elemento clicável, com hover dentro de `@media (hover: hover)`.
+- Dar hover (que escurece), foco e desativado a todo elemento clicável, com hover dentro de `@media (hover: hover)`.
 - Manter uma ação `primary` por grupo e deixar o resto `secondary` ou `ghost`.
 - Conferir contraste de 4,5:1 em texto sobre cada fundo em que aparece, inclusive os tingidos.
 
 ### Don't
+- Não usar roxo em número, link, barra, título ou ícone solto; não usar bloco cheio de roxo para seleção.
+- Não clarear no hover.
 - Não usar papel claro, Courier na interface, caixa-alta nem cantos retos em controles.
-- Não usar vermelho preenchido para nada além de "no ar"; destrutivo é `--danger` em texto e contorno.
-- Não usar barra numa lateral só de caixa arredondada nem sombra dura deslocada; use fundo tingido, borda inteira ou ícone.
+- Não usar vermelho preenchido para nada além de "no ar".
+- Não usar barra numa lateral só de caixa arredondada nem sombra dura deslocada.
 - Não escrever cor, fonte ou raio solto numa tela; se faltar um valor, ele vira token.
 - Não depender de hover para mostrar uma ação no toque.
 - Não usar logotipos ou identidade visual oficial de Ordem Paranormal / Ordo Realitas.

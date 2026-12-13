@@ -23,6 +23,11 @@ const LEGACY = [
   "text-transform: uppercase",
   "border-radius: 0;",
   "var(--font-type)",
+  "--brand-hi",
+  "--color-note-",
+  "--color-cork",
+  "--color-wax-red",
+  "--font-hand",
 ];
 
 const ALLOWED: Record<string, { file: string; reason: string }[]> = {

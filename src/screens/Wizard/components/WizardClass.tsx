@@ -1,7 +1,8 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { IconCheck, IconHandFinger } from "@tabler/icons-react";
+import { IconCheck } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { Notice } from "@/components/Notice";
 import { Tag, Tags } from "@/components/Tags";
 import { proficiencyLabel } from "@/utils/catalog/details";
 import { selectClass } from "@/utils/characters/draft";
@@ -97,10 +98,9 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
       onValueChange={(value) => setReading(String(value))}
     >
       {undecided && (
-        <p className={styles.wizardNote}>
-          <IconHandFinger aria-hidden="true" />
+        <Notice>
           Toque numa classe para ler sobre ela. Para ficar com ela, use o botão no fim da página.
-        </p>
+        </Notice>
       )}
       <Tabs.List
         className={styles.wizardClassTabs}
