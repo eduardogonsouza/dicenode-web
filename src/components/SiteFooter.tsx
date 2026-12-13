@@ -1,3 +1,4 @@
+import { IconExternalLink } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { Logo } from "@/components/Logo";
 import {
@@ -11,12 +12,15 @@ import styles from "@/styles/legal.module.scss";
 
 export function SiteFooter() {
   return (
-    <footer className={styles.siteFooter}>
+    <footer className={`${styles.siteFooter} max-sm:px-4`}>
       <div className={styles.siteFooterTop}>
         <Link to="/" className={styles.siteHome} aria-label="DiceNode, página inicial">
           <Logo />
         </Link>
-        <nav className={styles.siteFooterLinks} aria-label="Termos e créditos">
+        <nav
+          className={`${styles.siteFooterLinks} max-sm:grid-rows-none max-sm:grid-flow-row`}
+          aria-label="Termos e créditos"
+        >
           {LEGAL_LINKS.map(({ to, label }) => (
             <Link key={to} to={to}>
               {label}
@@ -25,6 +29,8 @@ export function SiteFooter() {
           {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`}>Entre em contato</a>}
           <a href={BUY_ORDEM_URL} target="_blank" rel="noreferrer" className={styles.siteFooterBuy}>
             Compre Ordem Paranormal
+            <IconExternalLink aria-hidden="true" />
+            <span className="sr-only"> (abre em outra aba)</span>
           </a>
         </nav>
       </div>

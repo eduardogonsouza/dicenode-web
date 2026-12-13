@@ -22,17 +22,17 @@ function Section({ id, title, visual, flipped = false, children }: SectionProps)
   return (
     <section
       id={id}
-      className={styles.landingSectionsSection}
+      className={`${styles.landingSectionsSection} max-[961px]:grid-cols-1 max-[961px]:gap-9 max-[961px]:py-[72px] max-[961px]:px-4`}
       data-flipped={flipped || undefined}
       aria-labelledby={`${id}-titulo`}
     >
-      <div className={styles.landingSectionsCopy}>
+      <div className={`${styles.landingSectionsCopy} max-[961px]:in-data-flipped:order-none`}>
         <h2 id={`${id}-titulo`} className={styles.landingSectionsTitle}>
           {title}
         </h2>
         {children}
       </div>
-      <div className={styles.visual}>{visual}</div>
+      <div>{visual}</div>
     </section>
   );
 }
@@ -69,7 +69,7 @@ export function LiveSection({ scene }: { scene: TabletopScene }) {
       id="mesa-ao-vivo"
       title="Você vê tudo. Eles veem o que você liberou."
       visual={
-        <div className={styles.landingSectionsPair}>
+        <div className={`${styles.landingSectionsPair} max-[601px]:grid-cols-1`}>
           <FolderView scene={scene} audience="master" tab="Você vê" />
           <FolderView scene={scene} audience="players" tab="Os jogadores veem" />
         </div>
@@ -140,14 +140,20 @@ export function OrdemSection({ scene, initiative }: OrdemSectionProps) {
       id="ordem-paranormal"
       title="Feita primeiro para Ordem Paranormal."
       visual={
-        <div className={styles.landingSectionsCards}>
-          <TokenSheet
-            token={scene.tokens[index]}
-            sceneHasTokens
-            number={index + 1}
-            cellSize={scene.grid.size}
-          />
-          <InitiativeList initiative={initiative} />
+        <div
+          className={`${styles.landingSectionsCards} max-[601px]:grid-cols-1`}
+          role="img"
+          aria-label="Exemplo da ficha de um token e da ordem de ação na mesa"
+        >
+          <div className="contents" aria-hidden="true">
+            <TokenSheet
+              token={scene.tokens[index]}
+              sceneHasTokens
+              number={index + 1}
+              cellSize={scene.grid.size}
+            />
+            <InitiativeList initiative={initiative} />
+          </div>
         </div>
       }
     >
@@ -165,18 +171,21 @@ export function OrdemSection({ scene, initiative }: OrdemSectionProps) {
 
 export function ClosingSection() {
   return (
-    <section className={styles.landingSectionsClosing} aria-labelledby="comece-titulo">
+    <section
+      className={`${styles.landingSectionsClosing} max-[961px]:mx-4 max-[961px]:mt-2 max-[961px]:mb-[72px]`}
+      aria-labelledby="comece-titulo"
+    >
       <h2 id="comece-titulo" className={styles.landingSectionsClosingTitle}>
         A próxima sessão começa aqui.
       </h2>
       <p className={styles.landingSectionsClosingText}>
         Abra a mesa rápida agora, sem conta, ou entre na sua conta.
       </p>
-      <div className={styles.landingSectionsClosingActions}>
+      <div className={`${styles.landingSectionsClosingActions} max-[601px]:grid-cols-1`}>
         <Link to="/guest" className={buttonClass("primary")}>
           Abrir mesa rápida
         </Link>
-        <a href="#entrar" className={buttonClass("primary")}>
+        <a href="#entrar" className={buttonClass("secondary")}>
           Entrar na conta
         </a>
       </div>

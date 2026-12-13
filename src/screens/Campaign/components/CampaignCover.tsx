@@ -120,7 +120,11 @@ function CreateTable({ campaign }: { campaign: Campaign }) {
   );
   return (
     <>
-      <Button className={styles.campaignCoverOpen} onClick={() => setCreating(true)}>
+      <Button
+        tone="primary"
+        className={`${styles.campaignCoverOpen} max-sm:flex-[1_1_100%] max-sm:justify-center`}
+        onClick={() => setCreating(true)}
+      >
         <IconPlus aria-hidden="true" />
         Criar a mesa
       </Button>
@@ -151,7 +155,9 @@ function EmptyCover({ campaign }: { campaign: Campaign }) {
       ? "A campanha ainda não tem mesa."
       : "O mestre ainda não criou a mesa desta campanha.";
   return (
-    <div className={styles.campaignCoverEmpty}>
+    <div
+      className={`${styles.campaignCoverEmpty} max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video max-sm:pb-0`}
+    >
       <span className={styles.campaignCoverInitials} aria-hidden="true">
         {initials(campaign.name)}
       </span>
@@ -165,14 +171,21 @@ export function CampaignCover({ campaign, readiness, options }: CampaignCoverPro
   const RoleIcon = master ? IconCrown : IconUser;
   const { tabletopId } = campaign;
   return (
-    <section className={styles.campaignCover} aria-labelledby="campanha-nome">
+    <section
+      className={`${styles.campaignCover} max-sm:min-h-0 max-sm:bg-bg max-sm:after:content-none`}
+      aria-labelledby="campanha-nome"
+    >
       <PageTitle title={campaign.name} />
       {campaign.coverUrl ? (
-        <img className={styles.campaignCoverImage} src={campaign.coverUrl} alt="" />
+        <img
+          className={`${styles.campaignCoverImage} max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video`}
+          src={campaign.coverUrl}
+          alt=""
+        />
       ) : (
         <EmptyCover campaign={campaign} />
       )}
-      <div className={styles.campaignCoverBody}>
+      <div className={`${styles.campaignCoverBody} max-sm:px-4 max-sm:py-[18px]`}>
         <div className={styles.campaignCoverText}>
           <p className={styles.campaignCoverMeta}>
             <RoleIcon aria-hidden="true" />
@@ -186,11 +199,13 @@ export function CampaignCover({ campaign, readiness, options }: CampaignCoverPro
             <p className={styles.campaignCoverDescription}>{campaign.description}</p>
           )}
         </div>
-        <div className={styles.campaignCoverActions}>
+        <div
+          className={`${styles.campaignCoverActions} max-sm:basis-full max-sm:*:flex-[1_1_100%] max-sm:*:justify-center`}
+        >
           {tabletopId ? (
             <Link
               to={master ? `/mesa/${tabletopId}` : `/mesa/${tabletopId}/jogadores`}
-              className={buttonClass("secondary", styles.campaignCoverOpen)}
+              className={`${buttonClass("primary", styles.campaignCoverOpen)} max-sm:flex-[1_1_100%] max-sm:justify-center`}
             >
               <IconPlayerPlay aria-hidden="true" />
               {master ? "Abrir a mesa" : "Entrar na mesa"}
