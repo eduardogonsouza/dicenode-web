@@ -9,7 +9,7 @@ import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
 import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
-import { RollReadout } from "@/screens/Archive/components/RollReadout";
+import { AttackReadout } from "./AttackReadout";
 import type { SaveState } from "@/types/character";
 import { patente, setNex } from "@/utils/characters/sheet";
 import { AttributesCard, SkillsCard } from "./SheetCards";
@@ -50,7 +50,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
-  const { roll, toss, clear } = useSheetRoll(record.id, recorded);
+  const { roll, attack, toss, strike, clear } = useSheetRoll(record.id, recorded);
+  const shown = attack ?? (roll && { test: roll, damage: null, critical: false });
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === record.campaignId);
   const campaignName = record.campaignId ? (campaign?.name ?? "—") : "sem campanha";
@@ -78,7 +79,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   return (
     <div
       className={styles.charactersSheetPage}
-      data-rolling={roll ? "" : undefined}
+      data-rolling={attack ? "attack" : roll ? "" : undefined}
       data-sections={narrow || undefined}
       style={{ zoom: scale }}
     >
@@ -190,7 +191,13 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         )}
         {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
         {narrow && section === "mais" && (
-          <SheetMore data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+          <SheetMore
+            data={data}
+            catalog={catalog}
+            onChange={setData}
+            onRoll={toss}
+            onAttack={strike}
+          />
         )}
         {shows(part) && (
           <SheetTabs
@@ -198,6 +205,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             catalog={catalog}
             onChange={setData}
             onRoll={toss}
+            onAttack={strike}
             part={part}
             onPartChange={setPart}
           />
@@ -215,15 +223,21 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       )}
 
       <AnimatePresence>
-        {roll && (
-          <RollReadout key="roll" roll={roll} className={styles.charactersRollDock}>
-            <button type="button" aria-label="Fechar a rolagem" onClick={clear}>
-              <IconX aria-hidden="true" />
-            </button>
-          </RollReadout>
+        {shown && (
+          <AttackReadout key="roll" attack={shown}>
+            <CloseRoll onClick={clear} />
+          </AttackReadout>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function CloseRoll({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" aria-label="Fechar a rolagem" onClick={onClick}>
+      <IconX aria-hidden="true" />
+    </button>
   );
 }
 

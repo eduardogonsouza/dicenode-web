@@ -14,7 +14,7 @@ import type {
   InventoryItem,
   SheetAttack,
 } from "@/types/character";
-import type { RollRequest } from "@/types/dice";
+import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
 import type {
   AttributeKey,
   OrdemCatalog,
@@ -242,10 +242,17 @@ export function readCritical(text: string): { critical: number; multiplier: numb
   };
 }
 
+const threatOf = (attack: SheetAttack) => attack.critical ?? DEFAULT_THREAT;
+
+const multiplierOf = (attack: SheetAttack) => attack.multiplier ?? DEFAULT_MULTIPLIER;
+
 export function criticalText(attack: SheetAttack): string {
-  const threat = attack.critical ?? DEFAULT_THREAT;
-  const multiplier = attack.multiplier ?? DEFAULT_MULTIPLIER;
-  return `${threat < DEFAULT_THREAT ? `${threat}/` : ""}x${multiplier}`;
+  const threat = threatOf(attack);
+  return `${threat < DEFAULT_THREAT ? `${threat}/` : ""}x${multiplierOf(attack)}`;
+}
+
+export function isCritical(test: RollResult, threat: number): boolean {
+  return test.sides === 20 && test.total - test.modifier >= threat;
 }
 
 export function attackTest(attack: CreatureAttack): RollRequest {
@@ -277,6 +284,40 @@ export function damageRoll(
     attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
   const total = { ...expression, modifier: expression.modifier + bonus };
   return { ...total, mode: "sum", label: `${attack.name} · ${formatExpression(total)}` };
+}
+
+export function criticalDamageRoll(
+  attack: SheetAttack,
+  attributeValues?: Record<AttributeKey, number>,
+): RollRequest | null {
+  const normal = damageRoll(attack, attributeValues);
+  if (!normal) {
+    return null;
+  }
+  const multiplier = multiplierOf(attack);
+  const expression = {
+    count: (normal.count ?? 1) * multiplier,
+    sides: normal.sides,
+    modifier: normal.modifier ?? 0,
+  };
+  return {
+    ...normal,
+    count: expression.count,
+    label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})`,
+  };
+}
+
+const prefixed = (prefix: string, request: RollRequest | null) =>
+  request && { ...request, label: `${prefix} · ${request.label}` };
+
+export function attackPlan(data: CharacterData, attack: SheetAttack): AttackPlan {
+  const test = sheetAttackTest(data, attack);
+  return {
+    test: { ...test, label: `Teste · ${test.label}` },
+    damage: prefixed("Dano", damageRoll(attack, data.attributes)),
+    critical: prefixed("Dano crítico", criticalDamageRoll(attack, data.attributes)),
+    threat: threatOf(attack),
+  };
 }
 
 export function extraDamageRoll(attack: SheetAttack): RollRequest | null {

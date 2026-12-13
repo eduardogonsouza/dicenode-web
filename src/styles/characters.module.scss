@@ -1049,8 +1049,42 @@
   gap: 8px;
 }
 
+.charactersSheetPage {
+  --roll-dock: 88px;
+
+  &[data-rolling="attack"] {
+    --roll-dock: 130px;
+  }
+}
+
 .charactersSheetPage[data-rolling] {
-  padding-bottom: 88px;
+  padding-bottom: var(--roll-dock);
+}
+
+.charactersAttackDock {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--raised);
+}
+
+.charactersAttackRows {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.charactersAttackDamage {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.charactersCritical {
+  padding: 4px 10px;
+  font: 400 16px/1 var(--font-stencil);
+  border: 1px solid var(--text);
+  border-radius: var(--radius-pill);
 }
 
 .charactersRollDock {
@@ -2184,8 +2218,12 @@ button.traitsEntryToggle:focus-visible {
     bottom: var(--sheet-bar);
   }
 
+  &[data-rolling="attack"] {
+    --roll-dock: 180px;
+  }
+
   &[data-rolling] {
-    padding-bottom: calc(var(--sheet-bar) + 88px);
+    padding-bottom: calc(var(--sheet-bar) + var(--roll-dock));
   }
 }
 
@@ -2207,7 +2245,7 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .charactersSheetPage[data-rolling] .rollHistory {
-  --history-bottom: calc(88px + env(safe-area-inset-bottom));
+  --history-bottom: calc(var(--roll-dock) + env(safe-area-inset-bottom));
 }
 
 .charactersSheetPage[data-sections] .rollHistory {
@@ -2215,7 +2253,7 @@ button.traitsEntryToggle:focus-visible {
 }
 
 .charactersSheetPage[data-sections][data-rolling] .rollHistory {
-  --history-bottom: calc(var(--sheet-bar) + 84px);
+  --history-bottom: calc(var(--sheet-bar) + var(--roll-dock) - 4px);
 }
 
 .rollHistoryTab {

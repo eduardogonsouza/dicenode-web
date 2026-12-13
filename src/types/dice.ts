@@ -25,6 +25,19 @@ export interface RollRequest {
   label?: string;
 }
 
+export interface AttackPlan {
+  test: RollRequest;
+  damage: RollRequest | null;
+  critical: RollRequest | null;
+  threat: number;
+}
+
+export interface AttackRoll {
+  test: RollResult;
+  damage: RollResult | null;
+  critical: boolean;
+}
+
 export interface DiceExpression {
   count: number;
   sides: number;
