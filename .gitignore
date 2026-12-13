@@ -14,3 +14,5 @@ playwright-report/
 commits.ps1
 docs/
 PRODUCT.md
+scripts/*
+handoff/*
