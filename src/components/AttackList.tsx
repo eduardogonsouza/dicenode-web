@@ -27,14 +27,15 @@ export function AttackList({ attacks, onRoll }: AttackListProps) {
               </span>
               <button
                 type="button"
-                className={panel.panelInk}
+                className={`${panel.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
                 onClick={() => onRoll(attackTest(attack))}
               >
                 Teste
               </button>
               <button
                 type="button"
-                className={panel.panelInk}
+                className={`${panel.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+                data-tone="secondary"
                 disabled={!damage}
                 onClick={() => damage && onRoll(damage)}
               >

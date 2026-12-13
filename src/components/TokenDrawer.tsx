@@ -29,8 +29,10 @@ interface TokenDrawerProps {
 
 const ROW_HEIGHT = 84;
 
-const CREATE_TEXT = "Clique no mapa. Cada token novo vira criatura no bestiário da campanha.";
-const GUEST_CREATE_TEXT = "Clique no mapa. Cada token novo vai para a biblioteca desta mesa.";
+const CREATE_TEXT =
+  "Escolha um lugar no mapa para criar. Cada token novo vira criatura no bestiário da campanha.";
+const GUEST_CREATE_TEXT =
+  "Escolha um lugar no mapa para criar. Cada token novo vai para a biblioteca desta mesa.";
 
 const SEARCH_LABEL: Record<DrawerKind, string> = {
   sheets: "Procurar ficha",
@@ -130,7 +132,12 @@ export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
           <IconChevronLeft aria-hidden="true" />
           Lista
         </button>
-        <button type="button" className={styles.panelClose} aria-label="Fechar" onClick={onClose}>
+        <button
+          type="button"
+          className={`${styles.panelClose} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+          aria-label="Fechar"
+          onClick={onClose}
+        >
           <IconX aria-hidden="true" />
         </button>
       </div>
@@ -161,11 +168,19 @@ export function TokenDrawer({
   ] as const;
 
   return (
-    <aside className={styles.tokenDrawer} data-stage-cover>
+    <aside
+      className={`${styles.tokenDrawer} max-md:top-auto max-md:right-(--edge) max-md:bottom-[calc(var(--edge)+64px)] max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(60dvh,520px)]`}
+      data-stage-cover
+    >
       <Card
         label="Pôr token"
         meta={
-          <button type="button" className={styles.panelClose} aria-label="Fechar" onClick={onClose}>
+          <button
+            type="button"
+            className={`${styles.panelClose} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+            aria-label="Fechar"
+            onClick={onClose}
+          >
             <IconX aria-hidden="true" />
           </button>
         }
@@ -206,9 +221,11 @@ export function TokenDrawer({
             </VirtualTiles>
           )}
         </div>
-        <p className={styles.tokenDrawerHint}>
-          Toque para pôr no centro · arraste para escolher o lugar
-        </p>
+        {entries.length > 0 && (
+          <p className={styles.tokenDrawerHint}>
+            Escolha um token da lista para pôr no centro, ou arraste até o lugar.
+          </p>
+        )}
       </Card>
     </aside>
   );
