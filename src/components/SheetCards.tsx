@@ -14,6 +14,7 @@ import { Button } from "@/components/Button";
 import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
 import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/characters/normalize";
+import { plural } from "@/utils/format";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -154,7 +155,7 @@ export function AttributesCard({
           editing ? (
             <NumberField
               aria-label={label}
-              className={styles.charactersAttributeInput}
+              className={`${styles.charactersAttributeInput} pointer-coarse:text-[12cqi]`}
               live
               value={data.attributes[key]}
               min={MIN_ATTRIBUTE}
@@ -165,7 +166,7 @@ export function AttributesCard({
           ) : (
             <button
               type="button"
-              className={styles.charactersAttributeRoll}
+              className={`${styles.charactersAttributeRoll} pointer-coarse:min-w-11`}
               onClick={() => onRoll(attributeTest(data, key))}
             >
               <span className="visually-hidden">Rolar {label}</span>
@@ -207,7 +208,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const shown = onlyTrained ? skills.filter((skill) => data.skills[skill.key]) : skills;
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
-    <Card label="Perícias" meta={`${trainedCount} treinadas`}>
+    <Card label="Perícias" meta={plural(trainedCount, "treinada", "treinadas")}>
       <div className={styles.charactersTableBar}>
         <button
           type="button"
@@ -226,7 +227,10 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
           </span>
         </span>
       </div>
-      <table className={styles.charactersTable} data-skills>
+      <table
+        className={`${styles.charactersTable} pointer-coarse:[&_thead_th:nth-child(2)]:w-[68px] pointer-coarse:[&_thead_th:nth-child(3)]:w-[54px]`}
+        data-skills
+      >
         <thead>
           <tr>
             <th scope="col">Perícia</th>
@@ -244,7 +248,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
             return (
               <tr key={skill.key} data-trained={entry.trained > 0 || undefined}>
                 <th scope="row">
-                  <span className={styles.charactersSkillCell}>
+                  <span className={`${styles.charactersSkillCell} pointer-coarse:grid`}>
                     <button
                       type="button"
                       className={styles.charactersSkillName}
@@ -256,7 +260,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                     </button>
                     <span className={styles.charactersSkillFacts}>
                       <select
-                        className={styles.charactersSkillAttribute}
+                        className={`${styles.charactersSkillAttribute} pointer-coarse:h-8 pointer-coarse:min-h-8 pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:text-[12px]`}
                         aria-label={`Atributo de ${skill.label}`}
                         title={
                           borrowed
@@ -329,7 +333,7 @@ export function IdentityCard({ data, onChange }: CardProps) {
   ] as const;
   return (
     <Card label="Descrição">
-      <div className={styles.charactersIdentity}>
+      <div className={`${styles.charactersIdentity} @max-[721px]/sheet:grid-cols-1`}>
         {fields.map(([key, label]) => (
           <div key={key} className={styles.charactersLabelled}>
             <span>{label}</span>
