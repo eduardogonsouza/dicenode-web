@@ -1,6 +1,6 @@
 import { clamp } from "@/utils/schema";
 import { DOOR_FOG_PADDING, WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
-import type { GridKind, Point, Segment } from "@/types/tabletop";
+import type { GridKind, Point, Segment, TokenEntity } from "@/types/tabletop";
 
 interface GridShape {
   kind: GridKind;
@@ -9,6 +9,10 @@ interface GridShape {
 
 function snapValue(value: number, gridSize: number, shouldSnap = true): number {
   return shouldSnap && gridSize > 0 ? Math.round(value / gridSize) * gridSize : value;
+}
+
+export function tokenHeight(token: Pick<TokenEntity, "size" | "height">): number {
+  return token.height ?? token.size;
 }
 
 export function normalizeRotation(value: number): number {

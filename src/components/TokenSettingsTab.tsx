@@ -20,6 +20,8 @@ import {
 } from "@/utils/tabletop/editor/imageFiles";
 import { duplicateToken, removeEntities } from "@/utils/tabletop/model/entities";
 import { linkSheet } from "@/utils/tabletop/model/linkedVitals";
+import { tokenHeight } from "@/utils/tabletop/model/geometry";
+import { clampTokenSize } from "@/utils/live/projection";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { createId } from "@/utils/id";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
@@ -141,6 +143,15 @@ export function TokenSettingsTab({
     }
   };
 
+  const resize = (cells: number) => {
+    const size = clampTokenSize(cells * cell);
+    const height =
+      token.height && !token.freeAspect
+        ? clampTokenSize((token.height * size) / token.size)
+        : token.height;
+    patch({ size, height });
+  };
+
   const chooseImage = async (file: File | undefined) => {
     if (!file) {
       return;
@@ -160,12 +171,27 @@ export function TokenSettingsTab({
     <>
       <TextInput label="Nome" value={token.name} onCommit={(name) => patch({ name })} />
       <NumberInput
-        label="Tamanho em quadros"
+        label={token.freeAspect ? "Largura em quadros" : "Tamanho em quadros"}
         value={token.size / cell}
         min={0.5}
         max={12}
         step={0.5}
-        onCommit={(cells) => patch({ size: Math.max(12, Math.min(600, cells * cell)) })}
+        onCommit={resize}
+      />
+      {token.freeAspect && (
+        <NumberInput
+          label="Altura em quadros"
+          value={tokenHeight(token) / cell}
+          min={0.5}
+          max={12}
+          step={0.5}
+          onCommit={(cells) => patch({ height: clampTokenSize(cells * cell) })}
+        />
+      )}
+      <SwitchRow
+        label="Manter a proporção"
+        checked={token.freeAspect !== true}
+        onChange={(keep) => patch({ freeAspect: keep ? undefined : true })}
       />
       <Choice
         label="Cor do token"
@@ -267,12 +293,24 @@ export function TokenSettingsTab({
       <section className={styles.panelSection} aria-label="Imagem">
         <h3 className={styles.panelSectionTitle}>Imagem</h3>
         {token.imageDataUrl && (
-          <Choice
-            label="Moldura"
-            value={token.frame}
-            options={FRAMES}
-            onChange={(frame) => patch({ frame })}
-          />
+          <>
+            <Choice
+              label="Moldura"
+              value={token.frame}
+              options={FRAMES}
+              onChange={(frame) => patch({ frame })}
+            />
+            <SwitchRow
+              label="Espelhar na horizontal"
+              checked={token.mirrorX}
+              onChange={(mirrorX) => patch({ mirrorX })}
+            />
+            <SwitchRow
+              label="Espelhar na vertical"
+              checked={token.mirrorY}
+              onChange={(mirrorY) => patch({ mirrorY })}
+            />
+          </>
         )}
         <div className={styles.panelActions}>
           <TextButton onClick={() => fileRef.current?.click()}>

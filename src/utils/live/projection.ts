@@ -8,6 +8,10 @@ import { clampToWorld } from "@/utils/tabletop/model/geometry";
 import { createId } from "@/utils/id";
 
 export const MIN_TOKEN_SIZE = 12;
+
+export function clampTokenSize(size: number): number {
+  return Math.min(MAX_TOKEN_SIZE, Math.max(MIN_TOKEN_SIZE, size));
+}
 export const PLAYER_STROKE_SIZE = 6;
 import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
 import type { LinkedSheets } from "@/types/editor";
@@ -246,7 +250,10 @@ export function playerTokenPatch(
     }
   }
   if (request.sizeDelta && !token.locked) {
-    patch.size = Math.min(MAX_TOKEN_SIZE, Math.max(MIN_TOKEN_SIZE, token.size + request.sizeDelta));
+    patch.size = clampTokenSize(token.size + request.sizeDelta);
+    if (token.height) {
+      patch.height = clampTokenSize((token.height * patch.size) / token.size);
+    }
   }
   return Object.keys(patch).length > 0
     ? createPatchTokenCommand(document, scene.id, token.id, patch)

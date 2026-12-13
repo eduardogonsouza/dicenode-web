@@ -1,4 +1,5 @@
 import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import type { ObjectEntity, Point, TokenEntity } from "@/types/tabletop";
 
 type Corner = "nw" | "ne" | "se" | "sw";
@@ -35,7 +36,7 @@ const isToken = (entity: Entity): entity is TokenEntity => "size" in entity;
 
 export function entityBox(entity: Entity): Box {
   const width = isToken(entity) ? entity.size : entity.width;
-  const height = isToken(entity) ? entity.size : entity.height;
+  const height = isToken(entity) ? tokenHeight(entity) : entity.height;
   return { x: entity.x, y: entity.y, width, height, rotation: entity.rotation };
 }
 
@@ -54,7 +55,7 @@ export function boundsOf(boxes: Box[]): Box {
 }
 
 export function keepsRatio(entity: Entity) {
-  return isToken(entity) || entity.lockAspectRatio;
+  return isToken(entity) ? entity.freeAspect !== true : entity.lockAspectRatio;
 }
 
 function turn({ x, y }: Point, degrees: number): Point {
@@ -120,7 +121,11 @@ interface EntityPatch extends Point {
 export function patchOf(entity: Entity, box: Box): EntityPatch {
   const moved = { x: box.x, y: box.y, rotation: box.rotation };
   return isToken(entity)
-    ? { ...moved, size: Math.min(box.width, MAX_TOKEN_SIZE) }
+    ? {
+        ...moved,
+        size: Math.min(box.width, MAX_TOKEN_SIZE),
+        height: box.height === box.width ? undefined : Math.min(box.height, MAX_TOKEN_SIZE),
+      }
     : {
         ...moved,
         width: Math.min(box.width, WORLD_WIDTH),

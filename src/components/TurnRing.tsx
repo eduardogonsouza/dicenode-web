@@ -8,7 +8,7 @@ export function TurnRing({ token }: { token: TokenEntity }) {
       className={styles.stageTurnRing}
       cx={token.x}
       cy={token.y}
-      r={token.size / 2 + 20}
+      r={Math.max(token.size, token.height ?? 0) / 2 + 20}
       fill="none"
       stroke={canvasTheme.chalk}
       strokeWidth={4}

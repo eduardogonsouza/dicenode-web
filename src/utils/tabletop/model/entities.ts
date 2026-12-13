@@ -1,5 +1,5 @@
 import { clamp } from "@/utils/schema";
-import { clampToWorld, normalizeRotation, uniqueName } from "./geometry";
+import { clampToWorld, normalizeRotation, tokenHeight, uniqueName } from "./geometry";
 import { patchScene } from "./operations";
 import {
   MAX_MAP_TEXT,
@@ -172,7 +172,7 @@ function placedOf(scene: TabletopScene, refs: EntityRef[]): Placed[] {
     }
     const half =
       "size" in entity
-        ? { x: entity.size / 2, y: entity.size / 2 }
+        ? { x: entity.size / 2, y: tokenHeight(entity) / 2 }
         : { x: entity.width / 2, y: entity.height / 2 };
     return [{ ref, x: entity.x, y: entity.y, half }];
   });

@@ -97,6 +97,8 @@ export const token = z
     x: number(WORLD_WIDTH / 2, 0, WORLD_WIDTH),
     y: number(WORLD_HEIGHT / 2, 0, WORLD_HEIGHT),
     size: number(80, 12, limits.MAX_TOKEN_SIZE),
+    height: z.number().min(12).max(limits.MAX_TOKEN_SIZE).optional().catch(undefined),
+    freeAspect: z.literal(true).optional().catch(undefined),
     rotation,
     color: color(DEFAULT_TOKEN_COLOR),
     imageDataUrl,

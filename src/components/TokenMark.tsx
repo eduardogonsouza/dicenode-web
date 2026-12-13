@@ -3,6 +3,7 @@ import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { initials } from "@/utils/format";
 import { isDown } from "@/utils/tabletop/model/dying";
+import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { ConditionBadges } from "./ConditionBadges";
 import styles from "@/styles/tabletop.module.scss";
 
@@ -22,13 +23,13 @@ interface TokenMarkProps {
 interface HpBarProps {
   current: number;
   max: number;
-  radius: number;
+  half: Point;
   color: string;
 }
 
 interface FaceProps {
   token: TokenEntity;
-  radius: number;
+  half: Point;
   circleClip: string;
 }
 
@@ -36,18 +37,18 @@ export function tokenTransform({ x, y }: Point) {
   return `translate(${x}px, ${y}px)`;
 }
 
-function HpBar({ current, max, radius, color }: HpBarProps) {
-  const width = radius * 1.6;
+function HpBar({ current, max, half, color }: HpBarProps) {
+  const width = half.x * 1.6;
   const ratio = max > 0 ? Math.min(Math.max(current / max, 0), 1) : 0;
   return (
-    <g transform={`translate(${-width / 2} ${radius + 10})`}>
+    <g transform={`translate(${-width / 2} ${half.y + 10})`}>
       <rect width={width} height={7} fill={canvasTheme.track} />
       <rect width={width * ratio} height={7} fill={color} />
     </g>
   );
 }
 
-function Ring({ token, radius }: Omit<FaceProps, "circleClip">) {
+function Ring({ token, half }: Omit<FaceProps, "circleClip">) {
   const paint = {
     fill: "none",
     stroke: token.color,
@@ -55,23 +56,23 @@ function Ring({ token, radius }: Omit<FaceProps, "circleClip">) {
     strokeDasharray: token.visible ? undefined : "9 7",
   };
   return token.frame === "square" ? (
-    <rect x={-radius} y={-radius} width={radius * 2} height={radius * 2} {...paint} />
+    <rect x={-half.x} y={-half.y} width={half.x * 2} height={half.y * 2} {...paint} />
   ) : (
-    <circle r={radius} {...paint} />
+    <ellipse rx={half.x} ry={half.y} {...paint} />
   );
 }
 
-function Face({ token, radius, circleClip }: FaceProps) {
+function Face({ token, half, circleClip }: FaceProps) {
   if (!token.imageDataUrl) {
     return (
       <>
-        <circle r={radius} fill={canvasTheme.tokenFill} fillOpacity={0.88} />
-        <Ring token={{ ...token, frame: "circle" }} radius={radius} />
+        <ellipse rx={half.x} ry={half.y} fill={canvasTheme.tokenFill} fillOpacity={0.88} />
+        <Ring token={{ ...token, frame: "circle" }} half={half} />
         <text
           fill={token.color}
           fontFamily={canvasFonts.type}
           fontWeight={700}
-          fontSize={radius * 0.66}
+          fontSize={Math.min(half.x, half.y) * 0.66}
           textAnchor="middle"
           dominantBaseline="central"
         >
@@ -85,14 +86,14 @@ function Face({ token, radius, circleClip }: FaceProps) {
     <g transform={`rotate(${token.rotation}) ${flip}`}>
       <image
         href={token.imageDataUrl}
-        x={-radius}
-        y={-radius}
-        width={radius * 2}
-        height={radius * 2}
+        x={-half.x}
+        y={-half.y}
+        width={half.x * 2}
+        height={half.y * 2}
         preserveAspectRatio="xMidYMid slice"
         clipPath={token.frame === "circle" ? `url(#${circleClip})` : undefined}
       />
-      {token.frame !== "none" && <Ring token={token} radius={radius} />}
+      {token.frame !== "none" && <Ring token={token} half={half} />}
     </g>
   );
 }
@@ -107,7 +108,8 @@ export const TokenMark = memo(function TokenMark({
   showConditions = true,
   onSelect,
 }: TokenMarkProps) {
-  const radius = token.size / 2;
+  const half = { x: token.size / 2, y: tokenHeight(token) / 2 };
+  const radius = Math.max(half.x, half.y);
   const interactive = onSelect !== undefined;
   const ref: EntityRef = { kind: "token", id: token.id };
   const selectWithKey = (event: KeyboardEvent) => {
@@ -158,20 +160,15 @@ export const TokenMark = memo(function TokenMark({
         {interactive && <circle className={styles.stageFocusRing} r={radius + 12} />}
         {selected && <circle className={styles.stageSelection} r={radius + 14} />}
         <g className={down ? styles.stageTokenDown : undefined}>
-          <Face token={token} radius={radius} circleClip={circleClip} />
+          <Face token={token} half={half} circleClip={circleClip} />
         </g>
         {showConditions && <ConditionBadges conditions={conditions} radius={radius} />}
         {showHp && token.hp && (
-          <HpBar
-            current={token.hp.current}
-            max={token.hp.max}
-            radius={radius}
-            color={token.color}
-          />
+          <HpBar current={token.hp.current} max={token.hp.max} half={half} color={token.color} />
         )}
         {token.showLabel && (
           <text
-            y={radius + 42}
+            y={half.y + 42}
             fill={canvasTheme.chalkDim}
             fontFamily={canvasFonts.type}
             fontWeight={700}
