@@ -2,7 +2,8 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
 import { rollDice, rollFromRecord } from "@/utils/dice/dice";
-import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
+import { isCritical } from "@/utils/characters/sheet";
+import type { AttackPlan, AttackRoll, RollRecord, RollRequest, RollResult } from "@/types/dice";
 
 const rollKeys = {
   all: ["rolls"],
@@ -63,6 +64,8 @@ function unrecorded(request: RollRequest): RollResult {
 export function useSheetRoll(characterId: string, recorded: boolean) {
   const client = useQueryClient();
   const [roll, setRoll] = useState<RollResult | null>(null);
+  const [attack, setAttack] = useState<AttackRoll | null>(null);
+  const [tossed, setTossed] = useState<string | null>(null);
   const record = useMutation({
     mutationFn: (request: RollRequest) => rollForCharacter(characterId, request),
     onSuccess: (saved) => {
@@ -71,11 +74,42 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     },
     onError: (_error, request) => setRoll(unrecorded(request)),
   });
+  const settle = (request: RollRequest): Promise<RollResult> =>
+    recorded
+      ? rollForCharacter(characterId, request).then(rollFromRecord, () => unrecorded(request))
+      : Promise.resolve(rollDice(request));
+  const rolledTest = (plan: AttackPlan) =>
+    roll && !record.isPending && tossed === plan.test.label ? roll : null;
+  const strike = async (plan: AttackPlan) => {
+    const test = rolledTest(plan) ?? (await settle(plan.test));
+    const critical = isCritical(test, plan.threat);
+    const damage = critical ? plan.critical : plan.damage;
+    const result = {
+      test,
+      damage: damage && (await settle(damage)),
+      critical,
+    };
+    setRoll(null);
+    setAttack(result);
+    void client.invalidateQueries({ queryKey: rollKeys.all });
+  };
   return {
     roll,
-    toss: (request: RollRequest) =>
-      recorded ? record.mutate(request) : setRoll(rollDice(request)),
-    clear: () => setRoll(null),
+    attack,
+    toss: (request: RollRequest) => {
+      setAttack(null);
+      setTossed(request.label ?? null);
+      if (recorded) {
+        record.mutate(request);
+      } else {
+        setRoll(rollDice(request));
+      }
+    },
+    strike: (plan: AttackPlan) => void strike(plan),
+    clear: () => {
+      setRoll(null);
+      setAttack(null);
+    },
     pending: record.isPending,
     delivered: record.isSuccess,
     failed: record.isError,

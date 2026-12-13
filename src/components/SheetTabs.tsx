@@ -7,7 +7,7 @@ import {
   IconSwords,
 } from "@tabler/icons-react";
 import type { CharacterData } from "@/types/character";
-import type { RollRequest } from "@/types/dice";
+import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
 import { progression } from "@/utils/characters/progression";
 import { AbilitiesCard } from "./SheetAbilities";
@@ -23,6 +23,7 @@ export interface PartProps {
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
+  onAttack: (plan: AttackPlan) => void;
 }
 
 interface SheetTabsProps extends PartProps {
@@ -44,7 +45,15 @@ export function isPart(value: string): value is Part {
   return PARTS.some((entry) => entry.value === value);
 }
 
-export function SheetTabs({ data, catalog, onChange, onRoll, part, onPartChange }: SheetTabsProps) {
+export function SheetTabs({
+  data,
+  catalog,
+  onChange,
+  onRoll,
+  onAttack,
+  part,
+  onPartChange,
+}: SheetTabsProps) {
   const counts: Record<Part, number> = {
     combate: data.attacks.length,
     habilidades: progression(data, catalog).gains.filter((gain) => !gain.choose).length,
@@ -72,19 +81,19 @@ export function SheetTabs({ data, catalog, onChange, onRoll, part, onPartChange 
       </Tabs.List>
       {PARTS.map((entry) => (
         <Tabs.Panel key={entry.value} value={entry.value} className={styles.charactersPartPanel}>
-          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} />
+          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} onAttack={onAttack} />
         </Tabs.Panel>
       ))}
     </Tabs.Root>
   );
 }
 
-export function PartContent({ part, onRoll, ...cardProps }: PartProps & { part: Part }) {
+export function PartContent({ part, onRoll, onAttack, ...cardProps }: PartProps & { part: Part }) {
   switch (part) {
     case "combate":
       return (
         <>
-          <AttacksCard {...cardProps} onRoll={onRoll} />
+          <AttacksCard {...cardProps} onRoll={onRoll} onAttack={onAttack} />
           <ProficienciesCard {...cardProps} />
         </>
       );
