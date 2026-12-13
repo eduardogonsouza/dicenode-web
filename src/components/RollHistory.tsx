@@ -92,13 +92,13 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
       )}
       <button
         type="button"
-        className={styles.rollHistoryTab}
+        className={`${styles.rollHistoryTab} in-data-sections:h-11 in-data-sections:gap-1.5`}
         aria-expanded={open}
         aria-controls={drawerId}
         onClick={() => setOpen((value) => !value)}
       >
         <IconHistory aria-hidden="true" />
-        Histórico
+        <span className="in-data-sections:sr-only">Histórico</span>
         {sheetRolls.data && <b>{sheetRolls.data.length}</b>}
       </button>
     </div>

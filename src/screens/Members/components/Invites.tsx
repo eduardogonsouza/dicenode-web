@@ -1,7 +1,7 @@
 import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { invitePath } from "@/utils/auth/returnPath";
 import { describeError } from "@/api/describeError";
@@ -112,7 +112,7 @@ export function InviteCard({
 
   return (
     <details className={styles.membersInvite}>
-      <summary className={styles.membersInviteToggle}>
+      <summary className={buttonClass("primary", styles.membersInviteToggle)}>
         <IconPlus aria-hidden="true" />
         Convidar jogador
       </summary>

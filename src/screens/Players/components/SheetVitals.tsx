@@ -80,7 +80,7 @@ export function VitalMeter({
   const setCurrent = (value: number) => onVitals({ [vital]: clampVital(value, limit) - current });
   return (
     <div
-      className={styles.charactersVital}
+      className={`${styles.charactersVital} max-md:gap-2`}
       data-vital={vital}
       data-low={limit && current <= limit / 4 ? "" : undefined}
     >
@@ -93,7 +93,7 @@ export function VitalMeter({
             aria-label={`${name}: ${current}${limit !== null ? ` de ${limit}` : ""}`}
           >
             <NumberField
-              className={styles.charactersVitalInput}
+              className={`${styles.charactersVitalInput} pointer-coarse:text-[24px]`}
               aria-label={`${name} atual`}
               value={current}
               min={0}
@@ -107,6 +107,7 @@ export function VitalMeter({
                 className={`${styles.charactersVitalInput} ${styles.charactersVitalMax}`}
                 aria-label={`${name} máximo`}
                 value={limit}
+                placeholder="—"
                 min={0}
                 onFocus={selectAll}
                 onCommit={(next) => onChange(setVitalMax(data, vital, next, limit))}
@@ -129,11 +130,13 @@ export function VitalMeter({
           )}
         </span>
       </span>
-      <span className={styles.charactersVitalRow}>
+      <span
+        className={`${styles.charactersVitalRow} max-md:grid-cols-4 max-md:gap-2 max-md:[&_button]:h-11 max-md:[&_button]:rounded-sm max-md:[&_button:not(:hover,:active)]:bg-raised max-md:[&_button:active]:bg-bg`}
+      >
         <StepButton step={-5} label={label} onClick={step(-5)} />
         <StepButton step={-1} label={label} onClick={step(-1)} />
         <span
-          className={styles.charactersMeter}
+          className={`${styles.charactersMeter} max-md:before:bg-text max-md:col-span-full max-md:-order-1 max-md:h-8 max-md:bg-raised`}
           data-unknown={limit === null || undefined}
           style={{ "--fill": share(current), "--temp": share(temp) } as CSSProperties}
         >
@@ -210,7 +213,7 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
   const sceneEndHint = useId();
   return (
     <>
-      <div className={styles.charactersVitals} hidden={editingTemps || undefined}>
+      <div className={`${styles.charactersVitals} max-md:gap-6`} hidden={editingTemps || undefined}>
         {shownVitals(data).map((key) => (
           <VitalMeter
             key={key}
