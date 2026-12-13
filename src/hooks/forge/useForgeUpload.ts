@@ -16,15 +16,15 @@ export function useForgeUpload(path: string, onChanged?: () => void) {
   const { upload } = useForgeActions(path, onChanged);
   const [failures, setFailures] = useState<string[]>([]);
 
-  const uploadOne = (file: File) =>
+  const uploadOne = (file: File, shared: boolean) =>
     compactForgeImage(file)
-      .then((compact) => upload.mutateAsync({ file: compact }))
+      .then((compact) => upload.mutateAsync({ file: compact, shared }))
       .then(
         () => null,
         (failure: unknown) => `${file.name}: ${describeError(failure, UPLOAD_ERRORS)}`,
       );
 
-  const send = async (files: readonly File[]) => {
+  const send = async (files: readonly File[], { shared = true }: { shared?: boolean } = {}) => {
     const refused = files
       .filter((file) => !looksSupported(file))
       .map((file) => `${file.name}: ${UNSUPPORTED_FILE}`);
@@ -32,7 +32,7 @@ export function useForgeUpload(path: string, onChanged?: () => void) {
       .filter(looksSupported)
       .reduce<Promise<string[]>>(async (previous, file) => {
         const done = await previous;
-        const failure = await uploadOne(file);
+        const failure = await uploadOne(file, shared);
         return failure ? [...done, failure] : done;
       }, Promise.resolve([]));
     const all = [...refused, ...failed];

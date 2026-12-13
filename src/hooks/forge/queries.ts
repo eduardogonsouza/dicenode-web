@@ -58,8 +58,8 @@ export function useForgeActions(path: string, onChanged?: () => void) {
   };
   return {
     upload: useMutation({
-      mutationFn: ({ file, title }: { file: File; title?: string }) =>
-        uploadForgeDocument(path, file, title),
+      mutationFn: ({ file, shared }: { file: File; shared: boolean }) =>
+        uploadForgeDocument(path, file, shared),
       onSuccess: settle,
     }),
     update: useMutation({

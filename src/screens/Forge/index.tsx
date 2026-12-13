@@ -4,21 +4,21 @@ import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
-import { ForgeManager } from "./components/ForgePanel";
 import { forgePath } from "@/api/forge";
-import { useForge } from "@/hooks/forge/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { DOCUMENT_FACETS, DOCUMENT_ORDERS, kindLabel, sortDocuments } from "@/utils/forge/files";
 import { searchBy } from "@/utils/search";
+import type { ForgeDocument } from "@/types/forge";
+import { ForgeBoard } from "./components/ForgeBoard";
+import { ForgeCreateMenu } from "./components/ForgeCreateMenu";
+import { ForgeManagerSection, useForgeManager } from "./components/ForgePanel";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
 import browse from "@/styles/browse.module.scss";
-import sheet from "@/styles/components.module.scss";
 import styles from "@/styles/forge.module.scss";
 
-function useDocumentBrowse(path: string | null, query: string) {
-  const all = useForge(path).data?.documents ?? [];
+function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
   const found = searchBy(all, query, ["title", (document) => kindLabel(document.kind)]);
   const filters = useBrowseFilters({
     all,
@@ -27,52 +27,61 @@ function useDocumentBrowse(path: string | null, query: string) {
     orders: DOCUMENT_ORDERS,
     defaultOrder: "recentes",
   });
-  return { total: all.length, filters, shown: sortDocuments(filters.visible, filters.order) };
+  return { filters, shown: sortDocuments(filters.visible, filters.order) };
 }
 
-export function ForgePage() {
-  const { campaign, fallback } = useCampaignRoute();
-  const path = campaign ? forgePath({ campaignId: campaign.id }) : null;
+function MasterForge({ campaignId }: { campaignId: string }) {
+  const manager = useForgeManager(forgePath({ campaignId }));
   const [query, setQuery] = useState("");
-  const { total, filters, shown } = useDocumentBrowse(path, query);
-  if (!campaign) return fallback;
-  if (campaign.role !== "master") return <ForgePlayerNotice campaign={campaign} />;
+  const { filters, shown } = useDocumentBrowse(manager.documents, query);
 
   return (
     <>
       <PageHeader title="Forja">
-        <BrowseTools>
-          <ForgeTabs campaignId={campaign.id} current="documentos" />
-          {total > 0 && (
-            <div
-              className={`${browse.browseSearch} ${browse.browseSearchEnd}`}
-              data-browse-search=""
-            >
-              <SearchField
-                tone="desk"
-                label="Procurar nos documentos"
-                placeholder="Mapa, carta, pista…"
-                value={query}
-                onChange={setQuery}
-              />
-              <FilterPopover active={filters.active} results={shown.length}>
-                <BrowseFilters
-                  groups={filters.groups}
-                  selection={filters.selection}
-                  order={filters.order}
-                  orders={DOCUMENT_ORDERS}
-                  onOrder={filters.setOrder}
-                  onToggle={filters.toggle}
-                  onClear={filters.clear}
+        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
+          <ForgeCreateMenu
+            campaignId={campaignId}
+            onFiles={(files) => void manager.upload.send(files, { shared: false })}
+          />
+          <BrowseTools>
+            <ForgeTabs campaignId={campaignId} current="documentos" />
+            {manager.documents.length > 0 && (
+              <div className={browse.browseSearch} data-browse-search="">
+                <SearchField
+                  tone="desk"
+                  label="Procurar nos documentos"
+                  placeholder="Mapa, carta, pista…"
+                  value={query}
+                  onChange={setQuery}
                 />
-              </FilterPopover>
-            </div>
-          )}
-        </BrowseTools>
+                <FilterPopover active={filters.active} results={shown.length}>
+                  <BrowseFilters
+                    groups={filters.groups}
+                    selection={filters.selection}
+                    order={filters.order}
+                    orders={DOCUMENT_ORDERS}
+                    onOrder={filters.setOrder}
+                    onToggle={filters.toggle}
+                    onClear={filters.clear}
+                  />
+                </FilterPopover>
+              </div>
+            )}
+          </BrowseTools>
+        </div>
       </PageHeader>
-      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.forgePage}`}>
-        <ForgeManager path={forgePath({ campaignId: campaign.id })} visible={shown} />
+      <div className={styles.forgePage}>
+        <ForgeManagerSection manager={manager}>
+          <ForgeBoard manager={manager} visible={shown} />
+        </ForgeManagerSection>
       </div>
     </>
   );
+}
+
+export function ForgePage() {
+  const { campaign, fallback } = useCampaignRoute();
+  if (!campaign) return fallback;
+  if (campaign.role !== "master") return <ForgePlayerNotice campaign={campaign} />;
+  return <MasterForge campaignId={campaign.id} />;
 }
