@@ -25,11 +25,11 @@ export function TableMenu({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("plain", styles.tableMenuTrigger)}
+        className={buttonClass("secondary", styles.tableMenuTrigger)}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />
-        <span className={styles.tableMenuLabel}>Mesa</span>
+        <span className="max-md:hidden">Mesa</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6}>

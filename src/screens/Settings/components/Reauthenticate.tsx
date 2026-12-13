@@ -14,7 +14,7 @@ export function ReauthenticateButton() {
     void navigate("/", { state: { from: "/configuracoes" } });
   };
   return (
-    <Button tone="outline" onClick={() => void reauthenticate()}>
+    <Button tone="secondary" onClick={() => void reauthenticate()}>
       <IconLogin aria-hidden="true" />
       Entrar de novo
     </Button>

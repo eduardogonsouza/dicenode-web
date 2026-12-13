@@ -557,6 +557,7 @@ export function Board({
           label={`Mapa da cena ${scene.name}`}
           rulers
           framing={viewBoxOf(viewport)}
+          zoom={viewport.zoom}
           selection={selectedIds}
           objectImages={objectImages}
           onSelect={onSelectEntity}
@@ -571,13 +572,15 @@ export function Board({
           }
         />
         {isEmpty(scene) && (
-          <div className={styles.stageEmpty}>
-            <h3>Cena em branco</h3>
-            <p className={styles.stagePointerHint}>Solte uma imagem aqui para virar o mapa.</p>
-            <p className={styles.stagePointerHint}>
+          <div className={`${styles.stageEmpty} max-md:pr-[calc(16px+var(--tray-space,0px))]`}>
+            <h2>Cena em branco</h2>
+            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
+              Solte uma imagem aqui para virar o mapa.
+            </p>
+            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
               <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
             </p>
-            <p className={styles.stageTouchHint}>
+            <p className={`${styles.stageTouchHint} pointer-coarse:block`}>
               O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo.
             </p>
             {!live && (

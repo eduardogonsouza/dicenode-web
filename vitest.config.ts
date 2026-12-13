@@ -8,6 +8,7 @@ export default mergeConfig(
       include: ["src/tests/unit/**/*.test.{ts,tsx}"],
       environment: "node",
       passWithNoTests: true,
+      css: { include: [/\/src\/styles\//] },
     },
   }),
 );

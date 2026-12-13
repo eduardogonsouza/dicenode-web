@@ -45,7 +45,7 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
           {free.map((record) => (
             <li key={record.id}>
               <Button
-                tone="outline"
+                tone="secondary"
                 disabled={bring.isPending}
                 onClick={() => bring.mutate(record.id, { onSuccess: () => onOpenChange(false) })}
               >
@@ -80,7 +80,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
               label="Criar agente para a campanha"
               onImport={() => setImporting(true)}
             />
-            <Button tone="outline" onClick={() => setBringing(true)}>
+            <Button tone="secondary" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>
           </>

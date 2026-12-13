@@ -26,7 +26,7 @@ function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
   return (
     <input
       aria-label={label}
-      className={styles.charactersAttributeInput}
+      className={`${styles.charactersAttributeInput} pointer-coarse:text-[12cqi]`}
       inputMode="numeric"
       autoComplete="off"
       maxLength={1}

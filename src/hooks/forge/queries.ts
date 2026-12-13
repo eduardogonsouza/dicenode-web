@@ -1,10 +1,13 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createForgeDesign,
   deleteForgeDocument,
   listForge,
-  renameForgeDocument,
+  replaceForgeDesign,
+  updateForgeDocument,
   uploadForgeDocument,
 } from "@/api/forge";
+import type { ForgeDesign } from "@/types/forge";
 import { profileKeys } from "@/hooks/profile/queries";
 
 const LIST_REFRESH_MS = 120_000;
@@ -55,13 +58,13 @@ export function useForgeActions(path: string, onChanged?: () => void) {
   };
   return {
     upload: useMutation({
-      mutationFn: ({ file, title }: { file: File; title?: string }) =>
-        uploadForgeDocument(path, file, title),
+      mutationFn: ({ file, shared }: { file: File; shared: boolean }) =>
+        uploadForgeDocument(path, file, shared),
       onSuccess: settle,
     }),
-    rename: useMutation({
-      mutationFn: ({ id, title }: { id: string; title: string }) =>
-        renameForgeDocument(path, id, title),
+    update: useMutation({
+      mutationFn: ({ id, patch }: { id: string; patch: { title?: string; shared?: boolean } }) =>
+        updateForgeDocument(path, id, patch),
       onSuccess: settle,
     }),
     remove: useMutation({
@@ -69,4 +72,42 @@ export function useForgeActions(path: string, onChanged?: () => void) {
       onSuccess: settle,
     }),
   };
+}
+
+export function useForgeDesignSave(path: string) {
+  const refresh = useRefreshForge();
+  const client = useQueryClient();
+  const settle = async () => {
+    await refresh();
+    void client.invalidateQueries({ queryKey: profileKeys.storage });
+  };
+  return {
+    create: useMutation({
+      scope: { id: "forge-design" },
+      networkMode: "always",
+      mutationFn: (input: { image: Blob; design: ForgeDesign; title: string }) =>
+        createForgeDesign(path, input),
+      onSuccess: settle,
+    }),
+    replace: useMutation({
+      scope: { id: "forge-design" },
+      networkMode: "always",
+      mutationFn: ({
+        documentId,
+        ...input
+      }: {
+        documentId: string;
+        image: Blob;
+        design: ForgeDesign;
+        revision: number;
+      }) => replaceForgeDesign(path, documentId, input),
+      onSuccess: settle,
+    }),
+  };
+}
+
+export function useForgeDocument(path: string | null, documentId: string | null) {
+  const query = useForge(documentId ? path : null);
+  const document = query.data?.documents.find((item) => item.id === documentId) ?? null;
+  return { ...query, document };
 }

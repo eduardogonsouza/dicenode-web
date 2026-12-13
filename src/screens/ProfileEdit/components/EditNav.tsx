@@ -13,7 +13,10 @@ type EditSectionKey = (typeof EDIT_SECTIONS)[number]["key"];
 
 export function EditNav({ current }: { current: EditSectionKey }) {
   return (
-    <nav className={styles.profileEditNav} aria-label="Seções do perfil">
+    <nav
+      className={`${styles.profileEditNav} max-md:flex max-md:overflow-x-auto max-md:[&_a]:whitespace-nowrap`}
+      aria-label="Seções do perfil"
+    >
       {EDIT_SECTIONS.map(({ key, label }) => (
         <Link key={key} to={`#${key}`} replace aria-current={key === current ? "page" : undefined}>
           {label}

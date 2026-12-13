@@ -17,7 +17,7 @@ export function AuthSheet({ title, children, wide = false, brand = true }: AuthS
     <main className={styles.authSheetDesk}>
       <PageTitle title={title} />
       <article className={styles.authSheetSheet} data-wide={wide || undefined}>
-        <header className={styles.authSheetHeader}>
+        <header className={`${styles.authSheetHeader} max-sm:px-5`}>
           {brand && (
             <Link to="/" className={styles.authSheetBrand} aria-label="DiceNode, página inicial">
               <Logo tone="paper" />
@@ -26,7 +26,7 @@ export function AuthSheet({ title, children, wide = false, brand = true }: AuthS
           <h1 className={styles.authSheetTitle}>{title}</h1>
         </header>
         <Perforation />
-        <div className={styles.authSheetBody}>{children}</div>
+        <div className={`${styles.authSheetBody} max-sm:px-5`}>{children}</div>
       </article>
     </main>
   );

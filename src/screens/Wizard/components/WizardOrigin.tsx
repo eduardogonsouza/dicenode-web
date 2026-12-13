@@ -49,7 +49,7 @@ function OriginDetail({
           Origem escolhida
         </p>
       ) : (
-        <Button tone="ink" onClick={onChoose}>
+        <Button tone="primary" onClick={onChoose}>
           <IconCheck aria-hidden="true" />
           Escolher {origin.name}
         </Button>

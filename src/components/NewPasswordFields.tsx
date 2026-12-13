@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TextField } from "@/components/TextField";
 import { MIN_PASSWORD_LENGTH } from "@/utils/auth/password";
 
@@ -8,6 +9,8 @@ interface NewPasswordFieldsProps {
 }
 
 export function NewPasswordFields({ name, label, confirmLabel }: NewPasswordFieldsProps) {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   return (
     <>
       <TextField
@@ -18,6 +21,8 @@ export function NewPasswordFields({ name, label, confirmLabel }: NewPasswordFiel
         required
         minLength={MIN_PASSWORD_LENGTH}
         hint={`Pelo menos ${MIN_PASSWORD_LENGTH} caracteres, com letras e números.`}
+        value={password}
+        onValueChange={setPassword}
       />
       <TextField
         label={confirmLabel}
@@ -25,6 +30,8 @@ export function NewPasswordFields({ name, label, confirmLabel }: NewPasswordFiel
         type="password"
         autoComplete="new-password"
         required
+        value={confirmation}
+        onValueChange={setConfirmation}
       />
     </>
   );

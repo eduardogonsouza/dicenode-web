@@ -10,7 +10,9 @@ interface TextButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function textButtonClass(tone: TextTone = "ink", className?: string) {
-  return [styles.textButtonText, TONES[tone], className].filter(Boolean).join(" ");
+  return [styles.textButtonText, "pointer-coarse:min-h-11", TONES[tone], className]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function TextButton({ tone, className, type = "button", ...props }: TextButtonProps) {

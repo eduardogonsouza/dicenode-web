@@ -45,7 +45,7 @@ export function BookPick({ label, entries, lineOf, limit, onPick, columns }: Boo
       reading={(entry) => (
         <>
           {descriptionOf(entry) && <p>{descriptionOf(entry)}</p>}
-          <Button tone="ink" onClick={() => onPick(entry)}>
+          <Button tone="primary" onClick={() => onPick(entry)}>
             Partir desta
           </Button>
         </>
@@ -108,12 +108,12 @@ export function HomebrewSheetEditor({
 
   return (
     <section
-      className={`${sheet.sheetPaper} ${styles.homebrewSheet}`}
+      className={`${sheet.sheetPaper} max-md:p-5 ${styles.homebrewSheet}`}
       aria-label={`Editar ${entry.name}`}
     >
       <div className={styles.homebrewSheetBar}>
         {bookEntries.length > 0 && (
-          <Button tone="outline" onClick={() => setChoosing(true)}>
+          <Button tone="secondary" onClick={() => setChoosing(true)}>
             <IconBook aria-hidden="true" />
             Partir do livro
           </Button>
@@ -122,11 +122,11 @@ export function HomebrewSheetEditor({
           {status}
         </span>
         {fresh && (
-          <Button tone="outline" disabled={actions.remove.isPending} onClick={discard}>
+          <Button tone="secondary" disabled={actions.remove.isPending} onClick={discard}>
             Excluir
           </Button>
         )}
-        <Button tone="ink" disabled={!named(values)} onClick={finish}>
+        <Button tone="primary" disabled={!named(values)} onClick={finish}>
           Salvar
         </Button>
       </div>

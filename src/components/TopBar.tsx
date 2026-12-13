@@ -71,7 +71,11 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   const online = useOnline();
   if (saveStatus !== "ok" || !cloud) {
     return (
-      <span className={styles.shellStatus} data-status={saveStatus} role="status">
+      <span
+        className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
+        data-status={saveStatus}
+        role="status"
+      >
         {SAVE_LABELS[saveStatus]}
       </span>
     );
@@ -81,10 +85,8 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   const state = cloud.status === "synced" ? "ok" : offline ? "pending" : cloud.status;
   const label = (
     <>
-      <span className={styles.shellStatusLong}>
-        {offline ? OFFLINE_LABEL : CLOUD_LABELS[cloud.status]}
-      </span>
-      <span className={styles.shellStatusShort}>
+      <span className="max-md:hidden">{offline ? OFFLINE_LABEL : CLOUD_LABELS[cloud.status]}</span>
+      <span className={`${styles.shellStatusShort} max-md:inline`}>
         {offline ? "sem internet" : CLOUD_SHORT_LABELS[cloud.status]}
       </span>
     </>
@@ -94,14 +96,17 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
       {waiting && !offline ? (
         <button
           type="button"
-          className={styles.shellStatus}
+          className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
           data-status={state}
           onClick={cloud.onSyncNow}
         >
           {label}
         </button>
       ) : (
-        <span className={styles.shellStatus} data-status={state}>
+        <span
+          className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
+          data-status={state}
+        >
           {label}
         </span>
       )}
@@ -120,14 +125,14 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
       }
     >
       <Button
-        className={styles.shellHistory}
+        className="max-md:px-[9px]"
         aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
         onClick={enabled ? onClick : undefined}
       >
         <Icon aria-hidden="true" />
-        <span className={styles.shellLabel}>{label}</span>
+        <span className="max-md:hidden">{label}</span>
       </Button>
     </Tooltip>
   );
@@ -137,7 +142,7 @@ function RedoMenu({ enabled, onRedo }: { enabled: boolean; onRedo: () => void })
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("plain", styles.shellHistoryMore)}
+        className={buttonClass("secondary", styles.shellHistoryMore)}
         aria-label="Mais opções de desfazer"
       >
         <IconChevronDown aria-hidden="true" />
@@ -171,12 +176,18 @@ export function TopBar({
   menu,
 }: TopBarProps) {
   return (
-    <header className={styles.shellTop}>
-      <PageTitle title={title} />
+    <header
+      className={`${styles.shellTop} max-md:gap-1 max-md:pr-2 max-md:pl-3 max-md:py-0 max-md:[&_button]:px-2`}
+    >
+      <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
       <Link to="/" className={styles.shellBrand} aria-label="DiceNode, página inicial">
         <LogoMark className={styles.shellBrandMark} />
       </Link>
-      <Crumbs items={trail} className={styles.shellCrumbs} currentAs="h1" />
+      <Crumbs
+        items={trail}
+        className={`${styles.shellCrumbs} max-md:[&_ol_li:not(:nth-last-child(-n+2))]:hidden max-md:[&_ol_li:last-child:not(:first-child)]:sr-only max-md:[&_ol_li+li:not(:nth-last-child(2))]:before:content-none max-md:[&_ol_li:nth-last-child(2)]:before:content-['‹'] max-md:[&_ol_li:nth-last-child(2)]:before:text-muted`}
+        currentAs="h1"
+      />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
       <div className={styles.shellHistoryGroup}>
         <HistoryButton
@@ -197,13 +208,9 @@ export function TopBar({
         {activeIsLive ? "No ar" : "Pôr no ar"}
       </Button>
       <Tooltip label="Configurações da mesa">
-        <Button
-          className={styles.shellHistory}
-          aria-label="Configurações da mesa"
-          onClick={onSettings}
-        >
+        <Button className="max-md:px-[9px]" aria-label="Configurações da mesa" onClick={onSettings}>
           <IconSettings aria-hidden="true" />
-          <span className={styles.shellLabel}>Configurações</span>
+          <span className="max-md:hidden">Configurações</span>
         </Button>
       </Tooltip>
       <Tooltip
@@ -215,7 +222,7 @@ export function TopBar({
         }
       >
         <Button
-          className={`${styles.shellHistory} ${styles.shellHelp}`}
+          className={`max-md:px-[9px] ${styles.shellHelp} pointer-coarse:hidden`}
           aria-label="Atalhos do teclado"
           onClick={menu.onHelp}
         >

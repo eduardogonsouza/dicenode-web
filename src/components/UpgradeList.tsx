@@ -53,16 +53,16 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
                     <p>{upgrade.description}</p>
                   </div>
                 ) : (
-                  <div className={styles.traitsUpgradeFields}>
+                  <div className={`${styles.traitsUpgradeFields} max-sm:grid-cols-1`}>
                     <input
-                      className={field.fieldPaperField}
+                      className={field.fieldBase}
                       aria-label={`Nome da melhoria ${index + 1}`}
                       placeholder="Nome"
                       value={upgrade.name}
                       onChange={(event) => change(index, { name: event.currentTarget.value })}
                     />
                     <input
-                      className={field.fieldPaperField}
+                      className={field.fieldBase}
                       aria-label={`Efeito da melhoria ${index + 1}`}
                       placeholder="O que ela muda"
                       value={upgrade.description}
@@ -85,13 +85,13 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
       )}
       <div className={styles.traitsUpgradeActions}>
         {catalog && (
-          <Button tone="ink" onClick={() => setPicking(true)}>
+          <Button tone="primary" onClick={() => setPicking(true)}>
             <IconBook aria-hidden="true" />
             Escolher do livro
           </Button>
         )}
         <Button
-          tone="outline"
+          tone="secondary"
           onClick={() => onChange([...upgrades, { name: "", description: "" }])}
         >
           <IconPlus aria-hidden="true" />

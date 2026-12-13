@@ -270,7 +270,7 @@ export function WizardPage() {
         <footer className={styles.wizardFoot}>
           {!asking && (step > 0 || asksCampaign) && (
             <Button
-              tone="plain"
+              tone="secondary"
               aria-label="Voltar"
               onClick={() => (step === 0 ? askCampaign() : goTo(step - 1))}
             >
@@ -281,13 +281,13 @@ export function WizardPage() {
             {asking ? null : (status.blocked ?? status.warning)}
           </p>
           {asking ? (
-            <Button tone="ink" onClick={() => answerCampaign(campaignId)}>
+            <Button tone="primary" onClick={() => answerCampaign(campaignId)}>
               Continuar
               <IconArrowRight aria-hidden="true" />
             </Button>
           ) : (
             <Button
-              tone="ink"
+              tone="primary"
               disabled={status.blocked !== null || !ready || creating}
               onClick={() => (step === LAST ? void create() : goTo(step + 1))}
             >

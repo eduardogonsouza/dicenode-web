@@ -186,7 +186,10 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           placeholder="Rodadas"
           className={inputClass}
         />
-        <button type="submit" className={styles.panelInk}>
+        <button
+          type="submit"
+          className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+        >
           Pôr
         </button>
       </form>

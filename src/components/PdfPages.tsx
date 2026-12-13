@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import styles from "@/styles/forge.module.scss";
+import { plural } from "@/utils/format";
 
 interface PdfPagesProps {
   url: string;
@@ -154,7 +155,10 @@ export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
   }
   const pages = Array.from({ length: loaded.pdf.numPages }, (_, index) => index + 1);
   return (
-    <div className={styles.forgePdf} aria-label={`${title}, ${pages.length} páginas`}>
+    <div
+      className={styles.forgePdf}
+      aria-label={`${title}, ${plural(pages.length, "página", "páginas")}`}
+    >
       {pages.map((number) => (
         <PdfPage
           key={number}

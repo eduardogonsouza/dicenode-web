@@ -73,10 +73,10 @@ function SignedOutActions({ token }: { token: string }) {
   const path = invitePath(token);
   return (
     <div className={formStyles.formsForm}>
-      <Link to="/" state={{ from: path }} className={buttonClass("ink")}>
+      <Link to="/" state={{ from: path }} className={buttonClass("primary")}>
         Entrar para aceitar
       </Link>
-      <Link to="/auth/cadastro" className={buttonClass("outline")}>
+      <Link to="/auth/cadastro" className={buttonClass("secondary")}>
         Criar conta
       </Link>
       <p className={formStyles.formsDivider}>ou entre com</p>
@@ -118,7 +118,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
           <p>{describeError(accept.error, ACCEPT_MESSAGES)}</p>
         </FormMessage>
       )}
-      <Button tone="ink" disabled={accept.isPending} onClick={() => accept.mutate()}>
+      <Button tone="primary" disabled={accept.isPending} onClick={() => accept.mutate()}>
         <IconCheck aria-hidden="true" />
         {accept.isPending ? "Aceitando…" : "Aceitar convite"}
       </Button>
@@ -171,7 +171,7 @@ export function InvitePage() {
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
-          <Link to="/" className={formStyles.link}>
+          <Link to="/" className={buttonClass("secondary")}>
             Ir para a entrada
           </Link>
         </div>
@@ -194,7 +194,7 @@ export function InvitePage() {
               <FormMessage tone="error">
                 <p>{CLOSED_MESSAGES[preview.data.status]}</p>
               </FormMessage>
-              <Link to={session ? "/campanhas" : "/"} className={formStyles.link}>
+              <Link to={session ? "/campanhas" : "/"} className={buttonClass("secondary")}>
                 {session ? "Ir para as suas campanhas" : "Ir para a entrada"}
               </Link>
             </>

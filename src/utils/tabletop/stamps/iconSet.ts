@@ -20,6 +20,9 @@ const loaded = new Map<IconSetId, IconBodies>();
 const pending = new Map<IconSetId, Promise<void>>();
 const listeners = new Set<() => void>();
 
+export const iconSetOf = (name: string): IconSetId =>
+  name.startsWith(GAME_ICON_PREFIX) ? "game" : "tabler";
+
 function readSet({ icons, aliases = {}, width = 16 }: IconSetData, prefix: string): IconBodies {
   const bodies = new Map(
     Object.entries(icons).map(([name, icon]) => [
@@ -36,7 +39,7 @@ function readSet({ icons, aliases = {}, width = 16 }: IconSetData, prefix: strin
   return bodies;
 }
 
-function loadIconSet(id: IconSetId) {
+function loadIconSet(id: IconSetId): Promise<void> {
   if (!pending.has(id)) {
     const { prefix, load } = SETS[id];
     pending.set(
@@ -47,6 +50,11 @@ function loadIconSet(id: IconSetId) {
       }),
     );
   }
+  return pending.get(id) ?? Promise.resolve();
+}
+
+export function loadIconSets(names: readonly string[]) {
+  return Promise.all([...new Set(names.map(iconSetOf))].map(loadIconSet));
 }
 
 function subscribe(listener: () => void) {
@@ -56,11 +64,9 @@ function subscribe(listener: () => void) {
   };
 }
 
-export const iconSetOf = (name: string): IconSetId =>
-  name.startsWith(GAME_ICON_PREFIX) ? "game" : "tabler";
-
 export function useIconSet(id: IconSetId, active = true): IconBodies | null {
-  const bodies = useSyncExternalStore(subscribe, () => loaded.get(id) ?? null);
+  const snapshot = () => loaded.get(id) ?? null;
+  const bodies = useSyncExternalStore(subscribe, snapshot, snapshot);
   useEffect(() => {
     if (active && !bodies) {
       loadIconSet(id);

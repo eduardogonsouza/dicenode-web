@@ -56,7 +56,7 @@ export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: Obj
               <li key={item.id}>
                 <Link
                   to={pathOf(item.id)}
-                  className={styles.archivePin}
+                  className={`${styles.archivePin} max-sm:w-[100px]`}
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
                 >
@@ -124,11 +124,14 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   };
 
   return (
-    <article className={styles.archivePage} aria-label={`Página de ${item.name}`}>
+    <article
+      className={`${styles.archivePage} max-sm:p-[18px_16px_22px]`}
+      aria-label={`Página de ${item.name}`}
+    >
       <div className={styles.archiveObjectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
       <div className={styles.archiveNameLine}>
         <input
-          className={styles.archiveNameInput}
+          className={`${styles.archiveNameInput} pointer-coarse:text-[30px]`}
           aria-label="Nome"
           value={name}
           maxLength={160}

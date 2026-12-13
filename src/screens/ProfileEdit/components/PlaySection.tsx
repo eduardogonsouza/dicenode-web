@@ -13,7 +13,7 @@ interface WeekProps {
 
 function Week({ slots, onToggle }: WeekProps) {
   return (
-    <table className={styles.profileEditWeek}>
+    <table className={`${styles.profileEditWeek} pointer-coarse:[&_button]:h-11`}>
       <thead>
         <tr>
           <td />

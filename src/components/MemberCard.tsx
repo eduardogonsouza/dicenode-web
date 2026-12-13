@@ -111,7 +111,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         {head}
         <button
           type="button"
-          className={styles.membersManage}
+          className={`${styles.membersManage} pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -134,7 +134,11 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
             {describeError(changeRole.error, MESSAGES)}
           </p>
         )}
-        <Button tone="outline" className={styles.membersRemove} onClick={() => setConfirming(true)}>
+        <Button
+          tone="secondary"
+          className={styles.membersRemove}
+          onClick={() => setConfirming(true)}
+        >
           <IconUserMinus aria-hidden="true" />
           Remover da campanha
         </Button>

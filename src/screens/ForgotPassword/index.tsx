@@ -59,7 +59,7 @@ export function ForgotPasswordPage() {
             <Link to="/" className={textButtonClass()}>
               Voltar
             </Link>
-            <Button type="submit" tone="ink" disabled={pending}>
+            <Button type="submit" tone="primary" disabled={pending}>
               {pending ? "Enviando…" : "Enviar link"}
             </Button>
           </div>

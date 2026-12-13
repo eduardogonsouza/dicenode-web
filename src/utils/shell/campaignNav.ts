@@ -19,7 +19,6 @@ export interface NavNote {
   to: string;
   label: string;
   icon: Icon;
-  color: string;
   audience?: Audience;
 }
 
@@ -28,17 +27,15 @@ const TRASH: NavNote = {
   to: "/lixeira",
   label: "Lixeira",
   icon: IconTrash,
-  color: "lilac",
 };
 
 const BASE_NOTES: NavNote[] = [
-  { key: "campanhas", to: "/campanhas", label: "Campanhas", icon: IconMap, color: "yellow" },
+  { key: "campanhas", to: "/campanhas", label: "Campanhas", icon: IconMap },
   {
     key: "agentes",
     to: "/fichas",
     label: "Agentes",
     icon: IconId,
-    color: "green",
     audience: "play",
   },
   {
@@ -46,45 +43,40 @@ const BASE_NOTES: NavNote[] = [
     to: "/arquivo",
     label: "Bestiário",
     icon: IconArchive,
-    color: "rose",
     audience: "master",
   },
-  { key: "catalogo", to: "/catalogo", label: "Catálogo", icon: IconBooks, color: "blue" },
+  { key: "catalogo", to: "/catalogo", label: "Catálogo", icon: IconBooks },
   TRASH,
 ];
 
 export function campaignNotes(campaign: Campaign): NavNote[] {
   const scoped = (path: string) => withCampaign(path, campaign.id);
   const notes: NavNote[] = [
-    { key: "mesa", to: `/campanhas/${campaign.id}`, label: "Mesa", icon: IconMap, color: "yellow" },
-    { key: "agentes", to: scoped("/fichas"), label: "Agentes", icon: IconId, color: "green" },
+    { key: "mesa", to: `/campanhas/${campaign.id}`, label: "Mesa", icon: IconMap },
+    { key: "agentes", to: scoped("/fichas"), label: "Agentes", icon: IconId },
     {
       key: "bestiario",
       to: scoped("/arquivo"),
       label: "Bestiário",
       icon: IconArchive,
-      color: "rose",
     },
     {
       key: "homebrew",
       to: scoped(HOMEBREW_ROOT),
       label: "Homebrew",
       icon: IconFlask,
-      color: "lilac",
     },
     {
       key: "forja",
       to: `/campanhas/${campaign.id}/forja`,
       label: "Forja",
       icon: IconForge,
-      color: "blue",
     },
     {
       key: "membros",
       to: `/campanhas/${campaign.id}/membros`,
       label: "Membros",
       icon: IconUsers,
-      color: "sand",
     },
   ];
   const masterOnly = new Set(["bestiario", "forja"]);
@@ -99,7 +91,6 @@ export function generalNotes(campaign: Campaign | null): NavNote[] {
       to: withCampaign("/catalogo", campaign.id),
       label: "Catálogo",
       icon: IconBooks,
-      color: "blue",
     },
     TRASH,
   ];

@@ -38,7 +38,12 @@ export function Rulers({ cellSize }: RulersProps) {
         stroke={canvasTheme.rulerTick}
         strokeWidth={2}
       />
-      <g fill={canvasTheme.rulerInk} textAnchor="middle" dominantBaseline="central">
+      <g
+        className={styles.stageRulerLabels}
+        fill={canvasTheme.rulerInk}
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
         {Array.from({ length: columns }, (_, index) => (
           <text key={index} className={labelClass(index)} x={index * cellSize + half} y={-20}>
             {index + 1}

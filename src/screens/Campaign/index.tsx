@@ -3,8 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
-import { OptionsMenu, type MenuOption } from "./components/OptionsMenu";
-import { PageHeader } from "@/components/PageHeader";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
@@ -16,7 +15,7 @@ import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
 import { CampaignForm } from "@/components/CampaignForm";
 import { MemberCard } from "@/components/MemberCard";
-import { TabletopSection } from "./components/TabletopSection";
+import { CampaignCover } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
 import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
 import sheet from "@/styles/components.module.scss";
@@ -100,7 +99,10 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
   const membersPath = `/campanhas/${campaign.id}/membros`;
 
   return (
-    <section className={`${sheet.sheetPaper} ${styles.campaignHomeCard}`} aria-labelledby="grupo">
+    <section
+      className={`${sheet.sheetPaper} max-md:p-5 ${styles.campaignHomeCard}`}
+      aria-labelledby="grupo"
+    >
       <header className={styles.campaignHomeCardHead}>
         <h2 id="grupo" className={styles.campaignHomeCardTitle}>
           Grupo
@@ -130,7 +132,10 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
         )}
       </ul>
       {isMaster && (
-        <Link to={membersPath} className={buttonClass("ink", styles.campaignHomeInvite)}>
+        <Link
+          to={membersPath}
+          className={`${buttonClass("primary", styles.campaignHomeInvite)} max-sm:justify-self-stretch max-sm:justify-center`}
+        >
           <IconUserPlus aria-hidden="true" />
           Convidar jogador
         </Link>
@@ -150,33 +155,18 @@ export function CampaignPage() {
   const agents = agentsByOwner(characters.data ?? []);
 
   return (
-    <>
-      <PageHeader
-        title={campaign.name}
-        hint={campaign.description}
-        actions={
+    <AssetScope campaignId={campaign.id}>
+      <CampaignCover
+        campaign={campaign}
+        readiness={agentReadiness(list, agents)}
+        options={
           <CampaignOptions campaign={campaign} me={list.find(({ userId }) => userId === myId)} />
         }
       />
-      <AssetScope campaignId={campaign.id}>
-        <div className={styles.campaignHome}>
-          <section
-            className={`${sheet.sheetPaper} ${styles.campaignHomeCard}`}
-            aria-labelledby="mesa"
-          >
-            <h2 id="mesa" className={styles.campaignHomeCardTitle}>
-              Mesa
-            </h2>
-            <TabletopSection
-              campaign={campaign}
-              isMaster={campaign.role === "master"}
-              readiness={agentReadiness(list, agents)}
-            />
-          </section>
-          <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
-          {campaign.role === "master" && <CampaignRolls campaignId={campaign.id} />}
-        </div>
-      </AssetScope>
-    </>
+      <div className={styles.campaignHome}>
+        <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
+        {campaign.role === "master" && <CampaignRolls campaignId={campaign.id} />}
+      </div>
+    </AssetScope>
   );
 }

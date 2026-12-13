@@ -1,6 +1,6 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { PageTitle } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
 import { AuthSheet } from "@/components/AuthSheet";
@@ -12,7 +12,7 @@ export function NotFoundPage() {
     <AuthSheet title="Página não encontrada">
       <div className={styles.formsForm}>
         <p className={styles.formsText}>Este endereço não existe ou mudou de lugar.</p>
-        <Link to="/" className={textButtonClass()}>
+        <Link to="/" className={buttonClass("secondary")}>
           Ir para a entrada
         </Link>
       </div>
@@ -27,7 +27,7 @@ export function RouteError() {
         <p className={styles.formsText}>
           Esta página travou. O que já estava salvo continua guardado.
         </p>
-        <Button tone="ink" onClick={() => window.location.reload()}>
+        <Button tone="primary" onClick={() => window.location.reload()}>
           <IconRefresh aria-hidden="true" />
           Tentar de novo
         </Button>

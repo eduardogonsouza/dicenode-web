@@ -447,8 +447,13 @@ function TrailReading({
       <Section title="Habilidades">
         <ol className={styles.catalogTrack}>
           {trail.abilities.map((ability) => (
-            <li key={ability.name} className={styles.catalogStep}>
-              <span className={styles.catalogMark}>
+            <li
+              key={ability.name}
+              className={`${styles.catalogStep} @max-[561px]/reading:grid-cols-[62px_minmax(0,1fr)]`}
+            >
+              <span
+                className={`${styles.catalogMark} @max-[561px]/reading:pr-2.5 @max-[561px]/reading:[&_span]:text-[18px]`}
+              >
                 {ability.nex > 0 && (
                   <>
                     <small>NEX</small> <span>{ability.nex}%</span>
@@ -744,7 +749,7 @@ export function Reading({ entry, kind, catalog, entries, campaignName, actions }
   const imageUrl = useAssetUrl(typeof imageId === "string" ? imageId : null);
   return (
     <motion.article
-      className={styles.catalogReading}
+      className={`${styles.catalogReading} max-[801px]:p-[20px_16px_16px]`}
       aria-label={entry.name}
       initial={{ opacity: 0, y: 14, rotate: -0.5 }}
       animate={{ opacity: 1, y: 0, rotate: 0 }}
@@ -752,7 +757,9 @@ export function Reading({ entry, kind, catalog, entries, campaignName, actions }
     >
       <header className={styles.catalogHead}>
         {imageUrl && <img className={styles.catalogReadingImage} src={imageUrl} alt="" />}
-        <h2 className={styles.catalogReadingName}>{entry.name}</h2>
+        <h2 className={`${styles.catalogReadingName} @max-[561px]/reading:text-[24px]`}>
+          {entry.name}
+        </h2>
         <p className={styles.catalogKind}>
           <b>{kind.singular}</b>
           {line && <EntryLine line={line} />}

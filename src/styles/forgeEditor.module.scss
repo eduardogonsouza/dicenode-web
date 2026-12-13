@@ -1,0 +1,1021 @@
+@use "./type" as *;
+
+.forgeEditor {
+  --bar: 54px;
+  --edge: 12px;
+  --rail: 70px;
+  --panel: 300px;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: hidden;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.forgeEditorStage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(#ffffff0a 1px, transparent 1px);
+  background-size: 22px 22px;
+  touch-action: none;
+
+  :global(.canvas-container) {
+    position: absolute !important;
+    inset: 0;
+  }
+}
+
+.forgeEditorBoard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  background-color: #fff;
+  background-image: conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0);
+  background-size: 20px 20px;
+  box-shadow:
+    0 0 0 1px #00000099,
+    var(--shadow-lg);
+}
+
+.forgeEditorMessage {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+
+  strong {
+    font: 600 17px/1.3 var(--font-sans);
+    color: var(--text);
+  }
+
+  p {
+    max-width: 48ch;
+    font: 400 var(--text-md) / 1.5 var(--font-sans);
+  }
+}
+
+.forgeEditorMessageRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.forgeEditorSpinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--line-strong);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: forgeEditorSpin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes forgeEditorSpin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.forgeEditorDark {
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.forgeEditorTop {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--bar);
+  min-width: 0;
+  padding: 0 12px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.forgeEditorBack {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px 0 6px;
+  color: var(--text);
+  cursor: pointer;
+  @include label(12px, 1);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.forgeEditorName {
+  flex: 0 1 260px;
+  min-width: 120px;
+  height: 34px;
+  padding: 0 10px;
+  font: 600 var(--text-lg) / 1 var(--font-sans);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  text-overflow: ellipsis;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--line);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--brand);
+    background: var(--bg);
+  }
+}
+
+.forgeEditorRule {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+
+.forgeEditorSpacer {
+  flex: 1;
+}
+
+.forgeEditorMenus {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+
+.forgeEditorMenuTrigger {
+  height: 32px;
+  padding: 0 10px;
+  font: 500 var(--text-md) / 1 var(--font-sans);
+  color: var(--text);
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text);
+      background: #000;
+    }
+  }
+
+  &[data-popup-open] {
+    color: var(--text);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+}
+
+.forgeEditorMenuPopup {
+  min-width: 260px;
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  padding: 6px 0;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  outline: none;
+}
+
+.forgeEditorMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 14px;
+  font: 500 var(--text-md) / 38px var(--font-sans);
+  cursor: pointer;
+  outline: none;
+
+  kbd {
+    font: 400 var(--text-xs) / 1 var(--font-sans);
+    color: var(--muted);
+  }
+
+  &[data-highlighted] {
+    color: var(--text);
+    background: var(--hover);
+
+    kbd {
+      color: var(--muted);
+    }
+  }
+
+  &[data-disabled] {
+    cursor: default;
+    color: var(--muted);
+  }
+}
+
+.forgeEditorMenuSeparator {
+  height: 1px;
+  margin: 5px 0;
+  background: var(--line);
+}
+
+.forgeEditorIcon {
+  --control-height: 34px;
+  color: var(--text);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      color: var(--text);
+      background: #000;
+    }
+  }
+
+  &:disabled {
+    color: var(--line-strong);
+  }
+
+  &:focus-visible {
+    outline-color: var(--brand);
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+}
+
+.forgeEditorZoom {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.forgeEditorZoomLevel {
+  min-width: 5ch;
+  font: 700 var(--text-xs) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.forgeEditorSave {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.forgeEditorSaveStatus {
+  padding: 3px 7px;
+  white-space: nowrap;
+  font: 400 var(--text-xs) / 1.2 var(--font-sans);
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+
+  &[data-status="dirty"],
+  &[data-status="new"],
+  &[data-status="saving"] {
+    color: var(--text);
+    border-style: solid;
+    border-color: var(--muted);
+  }
+
+  &[data-status="error"],
+  &[data-status="conflict"] {
+    color: var(--text);
+    background: var(--raised);
+    border-style: solid;
+    border-color: var(--danger);
+  }
+}
+
+.forgeEditorOptions {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--bar) + var(--edge));
+  left: calc(var(--rail) + var(--edge) * 2);
+  right: calc(var(--panel) + var(--edge) * 2);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.forgeEditorOptionsStrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 4px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.forgeEditorFloat {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 22px #0000005c;
+  translate: -50% 0;
+  animation: forgeEditorFloatIn 140ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  &[data-above] {
+    translate: -50% -100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes forgeEditorFloatIn {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.forgeEditorFloatSwatch {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+
+  .forgeEditorSwatch {
+    border-radius: var(--radius-sm);
+  }
+}
+
+.forgeEditorFloatButton {
+  --control-height: 34px;
+  color: var(--text);
+  border-radius: var(--radius-sm);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: #000;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+}
+
+.forgeEditorOptionsTool {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  @include label(12px, 1);
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.forgeEditorOptionsRule {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 0;
+  background: var(--line);
+}
+
+.forgeEditorOption {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+
+  input[type="range"] {
+    width: 110px;
+    accent-color: var(--text);
+  }
+
+  output {
+    min-width: 4ch;
+    font: 700 var(--text-xs) / 1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.forgeEditorOptionNumber {
+  width: 64px;
+}
+
+.forgeEditorOptionFont {
+  width: 180px;
+}
+
+.forgeEditorOptionsHint {
+  flex: 1 1 auto;
+  min-width: 12ch;
+  margin: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 var(--text-sm) / 1.2 var(--font-sans);
+  color: var(--muted);
+}
+
+.forgeEditorSwatch {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 2px var(--line);
+
+  input {
+    position: absolute;
+    inset: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    cursor: pointer;
+    border: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+}
+
+.forgeEditorRail {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--bar) + var(--edge));
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-height: calc(100% - var(--bar) - var(--edge) * 2 - 34px);
+  padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.forgeEditorTool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--muted);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    color var(--duration-state) var(--ease-out),
+    background-color var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out);
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text);
+      background: var(--hover-raised);
+      border-color: var(--muted);
+    }
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.forgeEditorRailRule {
+  flex: none;
+  width: 60%;
+  height: 1px;
+  margin: 2px 0;
+  background: var(--line);
+}
+
+.forgeEditorInks {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 46px;
+
+  .forgeEditorSwatch {
+    position: absolute;
+    border-color: var(--line);
+    box-shadow: inset 0 0 0 2px var(--bg);
+
+    &:first-child {
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    &:last-child {
+      right: 0;
+      bottom: 0;
+    }
+
+    &:focus-within {
+      outline-color: var(--brand);
+    }
+  }
+}
+
+.forgeEditorPanels {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--bar) + var(--edge));
+  right: var(--edge);
+  bottom: calc(var(--edge) + 34px);
+  display: flex;
+  flex-direction: column;
+  width: var(--panel);
+  min-height: 0;
+}
+
+.forgeEditorTabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.forgeEditorTab {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 6px;
+  color: var(--muted);
+  cursor: pointer;
+  font: 600 var(--text-sm) / 1 var(--font-sans);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  &[data-active] {
+    color: var(--text);
+    border-bottom-color: var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+}
+
+.forgeEditorPanel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  outline: none;
+}
+
+.forgeEditorPanelTitle {
+  margin-bottom: 10px;
+  @include label(12px, 1.2);
+  color: var(--muted);
+}
+
+.forgeEditorEmpty {
+  font: 400 var(--text-sm) / 1.5 var(--font-sans);
+  color: var(--muted);
+}
+
+.forgeEditorLayers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.forgeEditorLayer {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 38px;
+  padding: 0 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+
+  @media (hover: hover) {
+    &:hover:not([data-selected]) {
+      background: var(--hover);
+    }
+  }
+
+  &[data-selected] {
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+
+  &[data-hidden] .forgeEditorLayerName {
+    opacity: 0.5;
+  }
+}
+
+.forgeEditorLayerName {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 6px;
+  text-align: left;
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+  color: var(--text);
+  cursor: pointer;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+}
+
+.forgeEditorLayerRename {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 6px;
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.forgeEditorPanelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.forgeEditorProps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.forgeEditorProp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font: 500 var(--text-xs) / 1.2 var(--font-sans);
+  color: var(--muted);
+
+  &[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--brand);
+  }
+
+  output {
+    min-width: 4ch;
+    font: 700 var(--text-xs) / 1 var(--font-sans);
+    color: var(--text);
+  }
+}
+
+.forgeEditorPropRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.forgeEditorCheck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+  color: var(--text);
+  cursor: pointer;
+
+  input {
+    accent-color: var(--brand);
+  }
+}
+
+.forgeEditorFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+  font: 400 var(--text-sm) / 1.4 var(--font-sans);
+
+  dt {
+    @include label(12px, 1.4);
+    color: var(--muted);
+  }
+
+  dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.forgeEditorAdjust {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  label {
+    display: grid;
+    grid-template-columns: 82px 1fr 4ch;
+    align-items: center;
+    gap: 8px;
+    font: 500 var(--text-sm) / 1 var(--font-sans);
+  }
+
+  input[type="range"] {
+    accent-color: var(--brand);
+  }
+
+  output {
+    font: 700 var(--text-xs) / 1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+.forgeEditorToggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.forgeEditorToggle {
+  height: 32px;
+  padding: 0 10px;
+  font: 500 var(--text-sm) / 1 var(--font-sans);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+    border-color: var(--brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
+  }
+}
+
+.forgeEditorHistory {
+  display: flex;
+  flex-direction: column;
+
+  button {
+    width: 100%;
+    padding: 7px 8px;
+    text-align: left;
+    font: 400 var(--text-sm) / 1.2 var(--font-sans);
+    color: var(--text);
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    transition: background-color var(--duration-state) var(--ease-out);
+
+    @media (hover: hover) {
+      &:hover:not([aria-current="step"]) {
+        background: var(--hover);
+      }
+    }
+
+    &[aria-current="step"] {
+      color: var(--text);
+      background: var(--brand-soft);
+      box-shadow: inset 0 0 0 1px var(--brand);
+    }
+
+    &[data-future] {
+      color: var(--muted);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.forgeEditorStatus {
+  position: absolute;
+  z-index: 4;
+  left: var(--edge);
+  right: calc(var(--panel) + var(--edge) * 2);
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  white-space: nowrap;
+  font: 400 var(--text-xs) / 1 var(--font-sans);
+  color: var(--muted);
+
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.forgeEditorStatusHint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.forgeEditorBanner {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--bar) + var(--edge));
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: calc(100% - var(--edge) * 2);
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-md);
+  font: 600 var(--text-md) / 1.3 var(--font-sans);
+}
+
+.forgeEditorHidden {
+  @include visually-hidden;
+}
+
+.forgeEditorMenuLayer {
+  z-index: 30;
+}
+
+.forgeEditorFactsRow {
+  display: contents;
+}
+
+.forgeEditorTabsRoot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.forgeEditorOutside {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.forgeEditorMessageIcon {
+  width: 30px;
+  height: 30px;
+  color: var(--brand-ink);
+}
+
+.forgeEditorMenuIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+
+  &[data-popup-open] {
+    color: var(--text);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+  }
+}
+
+.forgeEditorShareButton {
+  white-space: nowrap;
+}
+
+.forgeEditorBackLabel {
+  white-space: nowrap;
+}

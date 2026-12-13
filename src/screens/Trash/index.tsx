@@ -1,121 +1,85 @@
-import { IconRefresh, IconRestore, IconTrashX } from "@tabler/icons-react";
-import type { QueryKey, UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { IconSearchOff, IconTrash } from "@tabler/icons-react";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
+import { EmptyState } from "@/components/EmptyState";
+import { Notice } from "@/components/Notice";
+import { PageHeader } from "@/components/PageHeader";
+import { Choice } from "@/components/PaperControls";
+import { SearchField } from "@/components/SearchField";
 import { deleteCampaign, deleteTabletop, restoreCampaign, restoreTabletop } from "@/api/campaigns";
+import { deleteCharacter, restoreCharacter } from "@/api/characters";
+import { describeError } from "@/api/describeError";
 import {
   queryKeys,
   useAction,
+  useCampaigns,
   useTrashedCampaigns,
   useTrashedTabletops,
 } from "@/hooks/campaigns/queries";
-import { deleteCharacter, restoreCharacter } from "@/api/characters";
 import { characterKeys, useTrashedCharacters } from "@/hooks/characters/queries";
-import { PageHeader } from "@/components/PageHeader";
-import { describeError } from "@/api/describeError";
-import { formatDate } from "@/utils/format";
+import { searchBy } from "@/utils/search";
+import { TRASH_DAYS, trashEntries, type TrashEntry, type TrashKind } from "@/utils/trash/entries";
+import { TrashRow } from "./components/TrashRow";
+import browse from "@/styles/browse.module.scss";
 import sheet from "@/styles/components.module.scss";
-import type { TrashedItem } from "@/types/campaigns";
 import styles from "@/styles/pages.module.scss";
-import { TextButton } from "@/components/TextButton";
-import { toast } from "sonner";
 
-interface TrashSectionProps<T extends TrashedItem> {
-  title: string;
-  emptyText: string;
-  query: UseQueryResult<T[]>;
-  restore: (id: string) => Promise<unknown>;
-  destroy: (id: string) => Promise<unknown>;
-  restoreMessages?: Record<string, string>;
-  invalidates?: readonly QueryKey[];
+type KindFilter = TrashKind | "all";
+
+const INVALIDATES = [
+  queryKeys.campaigns,
+  queryKeys.trashedCampaigns,
+  queryKeys.trashedTabletops,
+  characterKeys.list,
+  characterKeys.trash,
+];
+
+const RESTORE_MESSAGES = {
+  conflict: "A campanha dessa mesa já tem outra mesa ativa. Mande a outra para a lixeira antes.",
+  not_found: "A campanha dessa mesa está na lixeira. Restaure a campanha primeiro.",
+};
+
+const RESTORE: Record<TrashKind, (id: string) => Promise<unknown>> = {
+  campaign: restoreCampaign,
+  tabletop: restoreTabletop,
+  character: restoreCharacter,
+};
+
+const DESTROY: Record<TrashKind, (id: string) => Promise<unknown>> = {
+  campaign: (id) => deleteCampaign(id, true),
+  tabletop: (id) => deleteTabletop(id, true),
+  character: (id) => deleteCharacter(id, true),
+};
+
+const PLURAL: Record<TrashKind, string> = {
+  campaign: "Campanhas",
+  tabletop: "Mesas",
+  character: "Fichas",
+};
+
+async function restoreEntry(entry: TrashEntry) {
+  if (entry.block?.reason === "campaign-trashed") {
+    await restoreCampaign(entry.block.campaignId);
+  }
+  await RESTORE[entry.kind](entry.id);
 }
 
-const CAMPAIGN_KEYS = [queryKeys.campaigns, queryKeys.trashedCampaigns, queryKeys.trashedTabletops];
+function SourceError({ query, what }: { query: UseQueryResult; what: string }) {
+  if (!query.isError) return null;
+  return (
+    <Notice tone="alert" onRetry={() => void query.refetch()}>
+      Não foi possível abrir {what}. {describeError(query.error)}
+    </Notice>
+  );
+}
 
-function TrashSection<T extends TrashedItem>({
-  title,
-  emptyText,
-  query,
-  restore,
-  destroy,
-  restoreMessages,
-  invalidates = CAMPAIGN_KEYS,
-}: TrashSectionProps<T>) {
-  const [destroying, setDestroying] = useState<T | null>(null);
-  const restoreAction = useAction(restore, invalidates);
-  const destroyAction = useAction(destroy, invalidates);
-  const restoring = (id: string) => restoreAction.isPending && restoreAction.variables === id;
-
+function TrashGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className={sheet.sheetSectionTitle}>{title}</h2>
-      {query.isPending && (
-        <p className={sheet.sheetMuted} role="status">
-          Abrindo a lixeira…
-        </p>
-      )}
-      {query.isError && (
-        <p className={sheet.sheetError} role="alert">
-          {describeError(query.error)}{" "}
-          <TextButton onClick={() => void query.refetch()}>
-            <IconRefresh aria-hidden="true" />
-            Tentar de novo
-          </TextButton>
-        </p>
-      )}
-      {query.data?.length === 0 && <p className={sheet.sheetMuted}>{emptyText}</p>}
-      {query.data && query.data.length > 0 && (
-        <ul className={sheet.sheetList}>
-          {query.data.map((item) => (
-            <li key={item.id} className={sheet.sheetRow}>
-              <span className={sheet.sheetRowMain}>
-                <span className={sheet.sheetRowName}>{item.name}</span>
-                {item.deletedAt && (
-                  <span className={sheet.sheetMuted}>
-                    {" "}
-                    · na lixeira desde {formatDate(item.deletedAt)}
-                  </span>
-                )}
-              </span>
-              <span className={sheet.sheetInlineActions}>
-                <TextButton
-                  disabled={restoring(item.id)}
-                  onClick={() =>
-                    restoreAction.mutate(item.id, {
-                      onSuccess: () => toast(`${item.name} voltou da lixeira.`),
-                    })
-                  }
-                >
-                  <IconRestore aria-hidden="true" />
-                  {restoring(item.id) ? "Restaurando…" : "Restaurar"}
-                </TextButton>
-                <TextButton onClick={() => setDestroying(item)}>
-                  <IconTrashX aria-hidden="true" />
-                  Excluir de vez
-                </TextButton>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {restoreAction.isError && (
-        <p className={sheet.sheetError} role="alert">
-          {describeError(restoreAction.error, restoreMessages)}
-        </p>
-      )}
-      <ConfirmDialog
-        open={destroying !== null}
-        onOpenChange={(open) => !open && setDestroying(null)}
-        title="Excluir de vez?"
-        description={destroying ? `"${destroying.name}" some para sempre. Isso não tem volta.` : ""}
-        confirmLabel="Excluir de vez"
-        pending={destroyAction.isPending}
-        error={destroyAction.isError ? describeError(destroyAction.error) : null}
-        onConfirm={() =>
-          destroying &&
-          destroyAction.mutate(destroying.id, { onSuccess: () => setDestroying(null) })
-        }
-      />
+      <h2 className={styles.trashGroupTitle}>{title}</h2>
+      <ul className={styles.trashList}>{children}</ul>
     </section>
   );
 }
@@ -124,41 +88,127 @@ export function TrashPage() {
   const campaigns = useTrashedCampaigns();
   const tabletops = useTrashedTabletops();
   const characters = useTrashedCharacters();
+  const active = useCampaigns();
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<KindFilter>("all");
+  const [destroying, setDestroying] = useState<TrashEntry | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [now] = useState(() => Date.now());
+  const restore = useAction(restoreEntry, INVALIDATES);
+  const destroy = useAction((entry: TrashEntry) => DESTROY[entry.kind](entry.id), INVALIDATES);
+
+  const all = trashEntries({
+    campaigns: campaigns.data ?? [],
+    tabletops: tabletops.data ?? [],
+    characters: characters.data ?? [],
+    activeCampaigns: active.data ?? [],
+    now,
+  });
+  const found = searchBy(all, query, ["name", "detail"]);
+  const shown = kind === "all" ? found : found.filter((entry) => entry.kind === kind);
+  const soon = shown.filter((entry) => entry.soon);
+  const later = shown.filter((entry) => !entry.soon);
+  const loading = campaigns.isPending || tabletops.isPending || characters.isPending;
+  const kindOptions = [
+    { value: "all" as const, label: `Tudo ${found.length}` },
+    ...(Object.keys(PLURAL) as TrashKind[]).map((value) => ({
+      value,
+      label: `${PLURAL[value]} ${found.filter((entry) => entry.kind === value).length}`,
+    })),
+  ];
+
+  const runRestore = (entry: TrashEntry) => {
+    setErrors((current) =>
+      Object.fromEntries(Object.entries(current).filter(([id]) => id !== entry.id)),
+    );
+    restore.mutate(entry, {
+      onSuccess: () => toast(`${entry.name} voltou da lixeira.`),
+      onError: (error) =>
+        setErrors((current) => ({
+          ...current,
+          [entry.id]: describeError(error, RESTORE_MESSAGES),
+        })),
+    });
+  };
+
+  const row = (entry: TrashEntry) => (
+    <TrashRow
+      key={`${entry.kind}:${entry.id}`}
+      entry={entry}
+      restoring={restore.isPending && restore.variables?.id === entry.id}
+      error={errors[entry.id] ?? null}
+      onRestore={() => runRestore(entry)}
+      onRestoreWithCampaign={() => runRestore(entry)}
+      onDestroy={() => {
+        destroy.reset();
+        setDestroying(entry);
+      }}
+    />
+  );
+
   return (
     <>
-      <PageHeader title="Lixeira" />
-      <p className={styles.trashPageLede}>
-        O que vai para a lixeira fica aqui até você restaurar ou excluir de vez.
+      <PageHeader title="Lixeira">
+        {all.length > 0 && (
+          <div className={browse.browseSearch}>
+            <SearchField
+              tone="desk"
+              label="Buscar na lixeira"
+              placeholder="Buscar na lixeira…"
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
+        )}
+      </PageHeader>
+      <p className={styles.trashLede}>
+        Fica aqui por {TRASH_DAYS} dias até você restaurar ou excluir de vez.
       </p>
-      <div className={`${sheet.sheetPaper} ${styles.trashPageSheet}`}>
-        <TrashSection
-          title="Campanhas"
-          emptyText="Nenhuma campanha na lixeira."
-          query={campaigns}
-          restore={restoreCampaign}
-          destroy={(id) => deleteCampaign(id, true)}
-        />
-        <TrashSection
-          title="Mesas"
-          emptyText="Nenhuma mesa na lixeira."
-          query={tabletops}
-          restore={restoreTabletop}
-          destroy={(id) => deleteTabletop(id, true)}
-          restoreMessages={{
-            conflict:
-              "A campanha dessa mesa já tem outra mesa ativa. Mande a outra para a lixeira antes.",
-            not_found: "A campanha dessa mesa está na lixeira. Restaure a campanha primeiro.",
-          }}
-        />
-        <TrashSection
-          title="Fichas"
-          emptyText="Nenhuma ficha na lixeira."
-          query={characters}
-          restore={restoreCharacter}
-          destroy={(id) => deleteCharacter(id, true)}
-          invalidates={[characterKeys.list, characterKeys.trash]}
-        />
+      <div className={styles.trashErrors}>
+        <SourceError query={campaigns} what="as campanhas da lixeira" />
+        <SourceError query={tabletops} what="as mesas da lixeira" />
+        <SourceError query={characters} what="as fichas da lixeira" />
       </div>
+      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.trashSheet}`}>
+        {loading && (
+          <p className={sheet.sheetMuted} role="status">
+            Abrindo a lixeira…
+          </p>
+        )}
+        {!loading && all.length === 0 && (
+          <EmptyState icon={IconTrash} title="A lixeira está vazia." bare>
+            O que você mandar para a lixeira fica aqui por {TRASH_DAYS} dias.
+          </EmptyState>
+        )}
+        {all.length > 0 && (
+          <div className={styles.trashFilter}>
+            <Choice
+              label="Mostrar na lixeira"
+              value={kind}
+              options={kindOptions}
+              onChange={setKind}
+            />
+          </div>
+        )}
+        {all.length > 0 && shown.length === 0 && (
+          <EmptyState icon={IconSearchOff} title="Nada na lixeira com essa busca." bare />
+        )}
+        {soon.length > 0 && <TrashGroup title="Somem esta semana">{soon.map(row)}</TrashGroup>}
+        {later.length > 0 && <TrashGroup title="Depois">{later.map(row)}</TrashGroup>}
+      </div>
+      <ConfirmDialog
+        open={destroying !== null}
+        onOpenChange={(open) => !open && setDestroying(null)}
+        title="Excluir de vez?"
+        description={destroying ? `"${destroying.name}" some para sempre. Isso não tem volta.` : ""}
+        confirmLabel="Excluir de vez"
+        tone="danger"
+        pending={destroy.isPending}
+        error={destroy.isError ? describeError(destroy.error) : null}
+        onConfirm={() =>
+          destroying && destroy.mutate(destroying, { onSuccess: () => setDestroying(null) })
+        }
+      />
     </>
   );
 }

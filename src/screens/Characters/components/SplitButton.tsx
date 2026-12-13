@@ -23,7 +23,7 @@ export function SplitButton({ children, menuLabel, options }: SplitButtonProps) 
       {children}
       <Menu.Root>
         <Menu.Trigger
-          className={`${buttonClass("ink")} ${styles.splitButtonMore}`}
+          className={`${buttonClass("primary")} ${styles.splitButtonMore}`}
           aria-label={menuLabel}
         >
           <IconChevronDown aria-hidden="true" />

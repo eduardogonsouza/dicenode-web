@@ -101,7 +101,7 @@ function TokenAppearance({
   return (
     <section className={styles.archiveSection} aria-label="Token">
       <h3 className={styles.archiveSectionTitle}>Token</h3>
-      <div className={styles.archiveAppearance}>
+      <div className={`${styles.archiveAppearance} max-sm:grid-cols-1`}>
         <div className={styles.archivePlate} style={{ "--cells": cells } as CSSProperties}>
           <span
             className={styles.archivePlateToken}
@@ -327,7 +327,7 @@ function NameLine({
   return (
     <div className={styles.archiveNameLine}>
       <input
-        className={styles.archiveNameInput}
+        className={`${styles.archiveNameInput} pointer-coarse:text-[30px]`}
         aria-label="Nome"
         value={name}
         maxLength={160}
@@ -404,7 +404,10 @@ export function CreaturePage({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <article className={styles.archivePage} aria-label={`Página de ${entry.name}`}>
+    <article
+      className={`${styles.archivePage} max-sm:p-[18px_16px_22px]`}
+      aria-label={`Página de ${entry.name}`}
+    >
       <div className={styles.archivePortraitPlate}>
         <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
       </div>

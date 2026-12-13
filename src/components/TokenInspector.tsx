@@ -1,4 +1,4 @@
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Choice } from "@/components/PaperControls";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
@@ -50,7 +50,7 @@ export function TokenInspector({
     edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
 
   return (
-    <PaperCard label="Token" title={token.name} meta={`Nº ${number}`}>
+    <Card label="Token" title={token.name} meta={`Nº ${number}`}>
       <div className={styles.panelBody}>
         <Choice label="Parte do token" value={tab} options={TABS} onChange={onTabChange} />
         {tab === "sheet" ? (
@@ -75,6 +75,6 @@ export function TokenInspector({
           />
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

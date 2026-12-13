@@ -1,4 +1,4 @@
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import type { ResourcePool } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
@@ -37,13 +37,13 @@ function PoolRow({ label, current, max }: { label: string; current: number; max:
 export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenSheetProps) {
   if (!token) {
     return (
-      <PaperCard label="Ficha do token">
+      <Card label="Ficha do token">
         <p className={sheet.sheetMuted}>
           {sceneHasTokens
             ? "Selecione um token no mapa para ler a ficha dele aqui."
             : "Esta cena ainda não tem tokens."}
         </p>
-      </PaperCard>
+      </Card>
     );
   }
 
@@ -53,7 +53,7 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
   });
 
   return (
-    <PaperCard label="Ficha do token" title={token.name} meta={`Nº ${number}`}>
+    <Card label="Ficha do token" title={token.name} meta={`Nº ${number}`}>
       <dl className={styles.sidePanelSheet}>
         {pools.map(({ key, label, current, max }) => (
           <PoolRow key={key} label={label} current={current} max={max} />
@@ -71,6 +71,6 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
           <dd>{token.visible ? (token.hpHiddenFromPlayers ? "sem os PV" : "sim") : "não"}</dd>
         </div>
       </dl>
-    </PaperCard>
+    </Card>
   );
 }

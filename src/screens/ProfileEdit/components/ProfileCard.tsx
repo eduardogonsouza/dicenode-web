@@ -86,13 +86,13 @@ export function ProfileCardView({
       <div className={styles.profileCardActions}>
         <Link
           to={`/perfil/${profile.userId}`}
-          className={buttonClass("ink", styles.profileCardMain)}
+          className={buttonClass("primary", styles.profileCardMain)}
         >
           <IconUser aria-hidden="true" />
           Ver perfil
         </Link>
         {discord && (
-          <Button tone="outline" onClick={() => copyDiscord(discord)}>
+          <Button tone="secondary" onClick={() => copyDiscord(discord)}>
             <IconCopy aria-hidden="true" />
             Discord
           </Button>

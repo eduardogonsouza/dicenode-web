@@ -8,7 +8,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { IMAGE_ACCEPT, readMapFile } from "@/utils/tabletop/editor/imageFiles";
 import { patchScene, patchSceneSection } from "@/utils/tabletop/model/operations";
 import { duplicateScene, moveScene } from "@/utils/tabletop/model/scenes";
@@ -101,7 +101,7 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
   };
 
   return (
-    <PaperCard label="Cena" title={scene.name} meta={`${index + 1} de ${document.scenes.length}`}>
+    <Card label="Cena" title={scene.name} meta={`${index + 1} de ${document.scenes.length}`}>
       <div className={styles.panelBody}>
         <TextInput
           label="Nome"
@@ -302,6 +302,6 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
           )}
         </section>
       </div>
-    </PaperCard>
+    </Card>
   );
 }

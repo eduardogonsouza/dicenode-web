@@ -1,41 +1,32 @@
 @use "./icon-motion";
 
 :root {
-  --color-desk: #232427;
-  --color-desk-raised: #2c2d31;
-  --color-desk-glow: #36383d;
-  --color-desk-deep: #151618;
-  --color-desk-line: #ffffff14;
+  --bg: #080808;
+  --surface: #121212;
+  --raised: #1b1b1b;
+  --hover: #090909;
+  --hover-raised: #0e0e0e;
+  --line: #262626;
+  --line-strong: #474747;
+  --brand: #b026ff;
+  --brand-dark: #8d1ecc;
+  --brand-ink: #c051ff;
+  --brand-soft: #b026ff26;
+  --on-brand: #ffffff;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --disabled-bg: #161616;
+  --disabled-text: #6b6b6b;
+  --live: #c0312a;
+  --live-soft: #f2d6cf;
+  --on-live: #ffffff;
+  --danger: #f0857a;
+  --print-ink: #1c1915;
+  --print-paper: #ffffff;
 
-  --color-folder: #3a2f22;
-  --color-folder-edge: #4c3d2b;
-  --color-manila: #d6c194;
-  --color-manila-text: #c9b58b;
-  --color-manila-muted: #a8956f;
-  --color-manila-line: #6b5a40;
-
-  --color-paper: #e8e2d4;
-  --color-paper-rule: #9cb4cf55;
-  --color-ink: #1c1915;
-  --color-ink-soft: #5b5244;
-  --color-ink-hover: #36312a;
-  --color-paper-field: #f5f1e7;
-  --color-paper-field-focus: #fffdf7;
-  --color-paper-edge: #b9b09c;
-
-  --color-stamp: #c0312a;
-  --color-stamp-light: #f2d6cf;
-  --color-stamp-bright: #f08a80;
-  --color-stamp-ink: #8f1f19;
-  --color-on-stamp: #ffffff;
-
-  --color-board: #121a1d;
-  --color-board-edge: #0d1416;
   --color-shade-faint: #00000018;
-  --color-rule: #6f8793;
-  --color-chalk: #e9e3cf;
-  --color-chalk-dim: #a9a593;
-  --color-wax-red: #e06a52;
+  --color-carbon: #2f4a5c;
+
   --brand-google-text: #1f1f1f;
   --brand-google-fill: #fff;
   --brand-google-stroke: #747775;
@@ -43,7 +34,6 @@
   --brand-discord-text: #fff;
   --brand-discord-fill: #5865f2;
   --brand-discord-hover: #4752c4;
-  --color-carbon: #2f4a5c;
 
   --color-cork: #4f3b28;
   --color-cork-pore: #00000030;
@@ -59,16 +49,33 @@
   --font-stencil: "Saira Stencil One", "Libre Franklin Variable", sans-serif;
   --font-hand: "Kalam", "Comic Sans MS", cursive;
 
-  --radius-tab: 6px;
-  --radius-tool: 3px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 15px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
 
-  --shadow-folder: 0 24px 60px #000000c0;
-  --shadow-card: 0 10px 30px #00000090;
-  --shadow-tooltip: 0 6px 18px #00000080;
-  --shadow-pin: 0 10px 20px #00000099;
-  --shadow-pin-lifted: 0 16px 28px #000000b0;
-  --shadow-well: inset 0 3px 14px #00000080;
-  --shadow-drawer: 0 20px 36px #000000a0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 3px #00000099;
+  --shadow-md: 0 10px 24px #000000b3;
+  --shadow-lg: 0 24px 56px #000000d9;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-state: 180ms;
@@ -103,6 +110,19 @@ h6 {
 a {
   color: inherit;
   text-decoration: inherit;
+}
+
+:where(a[href]:not([class])) {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  :where(a[href]:not([class])):hover {
+    text-decoration-color: var(--brand-ink);
+  }
 }
 
 ol,
@@ -178,20 +198,9 @@ summary {
 
 :root {
   --shell-bar: 0px;
-  --paper-ruling: repeating-linear-gradient(
-    to bottom,
-    transparent 0 25px,
-    var(--color-paper-rule) 25px 26px
-  );
   color-scheme: dark;
-  background: radial-gradient(
-      80% 80% at 45% 35%,
-      var(--color-desk-glow) 0%,
-      var(--color-desk) 60%,
-      var(--color-desk-deep) 100%
-    )
-    fixed var(--color-desk-deep);
-  accent-color: var(--color-manila);
+  background: var(--bg);
+  accent-color: var(--brand);
 }
 
 html,
@@ -210,7 +219,8 @@ html {
 
 body {
   margin: 0;
-  color: var(--color-paper);
+  color: var(--text);
+  background: var(--bg);
   font: 500 14px/1.35 var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -224,18 +234,23 @@ body {
 }
 
 ::selection {
-  color: var(--color-ink);
-  background: var(--color-manila);
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-manila);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+:is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-manila-line) transparent;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 :where(button, a[href], [role="button"]:not(g)):where(
@@ -248,51 +263,13 @@ select:not([multiple]):not([size]) {
   appearance: none;
   padding-right: 26px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--color-ink) 50%),
-    linear-gradient(135deg, var(--color-ink) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg, var(--text) 50%, transparent 50%);
   background-position:
     right 14px center,
     right 9px center;
   background-size: 5px 5px;
   background-repeat: no-repeat;
-}
-
-@media (pointer: fine) {
-  @supports (appearance: base-select) {
-    select:not([multiple]):not([size]),
-    select:not([multiple]):not([size])::picker(select) {
-      appearance: base-select;
-    }
-
-    select:not([multiple]):not([size]) {
-      align-items: center;
-      align-content: center;
-    }
-
-    select:not([multiple]):not([size])::picker-icon {
-      display: none;
-    }
-
-    select:not([multiple]):not([size])::picker(select) {
-      padding: 4px 0;
-      color: var(--color-ink);
-      background: var(--color-paper);
-      border: 1px solid var(--color-ink);
-      box-shadow: var(--shadow-card);
-    }
-
-    option {
-      padding: 6px 12px;
-      font: 500 15px/1.4 var(--font-sans);
-    }
-
-    option:hover,
-    option:focus-visible {
-      color: var(--color-paper);
-      background: var(--color-ink);
-      outline: none;
-    }
-  }
 }
 
 button {
@@ -308,29 +285,6 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (pointer: coarse) {
-  :root {
-    --control-height: 44px;
-  }
-
-  :where(input[type="range"]) {
-    min-height: 44px;
-  }
-
-  :where(
-    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
-    select,
-    textarea
-  ) {
-    font-size: 16px !important;
-  }
-
-  :where(button:not([role="switch"])) {
-    min-width: 44px;
-    min-height: 44px;
-  }
 }
 
 @mixin calm-motion {
@@ -357,12 +311,8 @@ button {
 
 @media (prefers-contrast: more) {
   :root {
-    --color-manila-muted: var(--color-manila-text);
-    --color-manila-line: var(--color-manila-text);
-    --color-ink-soft: var(--color-ink);
-    --color-chalk-dim: var(--color-chalk);
-    --color-paper-edge: var(--color-ink-soft);
-    --color-desk-line: color-mix(in srgb, var(--color-paper) 30%, transparent);
+    --muted: var(--text);
+    --line: var(--line-strong);
   }
 }
 
@@ -377,9 +327,30 @@ button {
     [aria-selected="true"],
     [aria-expanded="true"],
     [aria-current]:not([aria-current="false"]),
-    [data-pressed]
+    [data-pressed],
+    [data-highlighted],
+    li[data-open]
   ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  :root,
+  body {
+    color: var(--print-ink);
+    background: var(--print-paper);
+  }
+
+  html,
+  body,
+  #root {
+    height: auto;
   }
 }

@@ -45,10 +45,10 @@ export function HomebrewPage() {
   return (
     <>
       <PageHeader title="Homebrew" />
-      <div className={styles.homebrewTabs}>
+      <div className={`${styles.homebrewTabs} max-[1025px]:flex-col max-[1025px]:gap-2.5`}>
         {homebrew.listKind && (
           <Button
-            tone="ink"
+            tone="primary"
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
           >

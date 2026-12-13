@@ -20,11 +20,11 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  @include caps-label;
-  color: var(--color-manila-text);
+  @include label;
+  color: var(--text);
 
   &[data-element] {
-    color: color-mix(in oklab, var(--element) 50%, var(--color-paper));
+    color: color-mix(in oklab, var(--element) 50%, var(--text));
   }
 }
 
@@ -35,9 +35,9 @@
 }
 
 .archiveCount {
-  font: 400 13px/1 var(--font-stencil);
+  font: 400 var(--text-sm) / 1 var(--font-stencil);
   letter-spacing: 0;
-  color: var(--color-manila-muted);
+  color: var(--muted);
 }
 
 .archivePins {
@@ -56,29 +56,33 @@
   width: 116px;
   padding: 7px 7px 6px;
   text-decoration: none;
-  color: var(--color-ink);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-pin);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   transform: rotate(var(--tilt, 0deg));
   transition:
     transform var(--duration-state) var(--ease-out),
+    border-color var(--duration-state) var(--ease-out),
     box-shadow var(--duration-state) var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
+      border-color: var(--line-strong);
       transform: rotate(0deg) translateY(-3px);
-      box-shadow: var(--shadow-pin-lifted);
+      box-shadow: var(--shadow-lg);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-manila);
+    outline: 2px solid var(--brand);
     outline-offset: 4px;
   }
 
   &[aria-current="page"] {
     transform: rotate(0deg);
-    outline: 3px solid var(--color-manila);
+    outline: 3px solid var(--brand);
     outline-offset: 3px;
   }
 }
@@ -86,25 +90,26 @@
 .archivePinName {
   display: -webkit-box;
   overflow: hidden;
-  font: 800 12px/1.2 var(--font-sans);
+  font: 800 var(--text-xs) / 1.2 var(--font-sans);
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .archivePinMeta {
-  font: 400 12px/1 var(--font-stencil);
-  color: var(--color-ink-soft);
+  font: 400 var(--text-xs) / 1 var(--font-stencil);
+  color: var(--muted);
 }
 
 .archivePortrait {
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: var(--color-board);
+  background: var(--bg);
 
   &[data-size="wall"] {
     height: 96px;
+    border-radius: var(--radius-sm);
   }
 
   &[data-size="page"] {
@@ -139,7 +144,7 @@
 
 .archiveInitials {
   grid-area: 1 / 1;
-  font: 700 22px/1 var(--font-type);
+  font: 700 22px/1 var(--font-sans);
   color: var(--ring);
 }
 
@@ -147,7 +152,7 @@
   display: grid;
   place-items: center;
   height: 96px;
-  background: var(--color-board);
+  background: var(--bg);
 
   img {
     max-width: 90%;
@@ -157,27 +162,29 @@
 }
 
 .archivePage {
+  border-radius: var(--radius-lg);
   position: relative;
   display: grid;
   flex: 1 0 auto;
   align-content: start;
   gap: 4px;
   padding: 24px 28px 26px;
-  color: var(--color-ink);
-  background: var(--color-paper);
-  box-shadow: var(--shadow-card);
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
 }
 
 .archivePortraitPlate {
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
   height: 176px;
-  background-color: var(--color-board);
+  background-color: var(--bg);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--color-rule) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--line-strong) 20%, transparent) 1px, transparent 1px),
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--color-rule) 20%, transparent) 1px,
+      color-mix(in srgb, var(--line-strong) 20%, transparent) 1px,
       transparent 1px
     );
   background-size: 44px 44px;
@@ -189,12 +196,12 @@
   place-items: center;
   height: 200px;
   padding: 12px;
-  background-color: var(--color-board);
+  background-color: var(--bg);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--color-rule) 20%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--line-strong) 20%, transparent) 1px, transparent 1px),
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--color-rule) 20%, transparent) 1px,
+      color-mix(in srgb, var(--line-strong) 20%, transparent) 1px,
       transparent 1px
     );
   background-size: 44px 44px;
@@ -218,21 +225,20 @@
   padding: 0;
   font: 800 30px/1.15 var(--font-sans);
   letter-spacing: -0.015em;
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  border-radius: 0;
 
   @media (hover: hover) {
     &:hover {
-      border-bottom-color: var(--color-paper-edge);
+      border-bottom-color: var(--line);
     }
   }
 
   &:focus-visible {
     outline: none;
-    border-bottom-color: var(--color-ink);
+    border-bottom-color: var(--line-strong);
   }
 }
 
@@ -241,8 +247,8 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   margin: 0;
-  font: 400 13px/26px var(--font-type);
-  color: var(--color-ink-soft);
+  font: 400 var(--text-sm) / 26px var(--font-sans);
+  color: var(--muted);
 }
 
 .archiveStatus {
@@ -258,8 +264,8 @@
 
 .archiveSectionTitle {
   margin: 0;
-  @include caps-label(11px, 24px);
-  border-bottom: 2px solid var(--color-ink);
+  @include label(11px, 24px);
+  border-bottom: 1px solid var(--line);
 }
 
 .archiveTagAdd {
@@ -306,20 +312,20 @@
   justify-self: start;
   height: 28px;
   padding: 0 10px;
-  @include caps-label(12px, 1, 0.04em);
-  color: var(--color-paper);
-  background: var(--color-ink);
+  @include label(12px, 1);
+  color: var(--on-brand);
+  background: var(--brand);
   border: none;
 
   @media (hover: hover) {
     &:hover {
-      background: var(--color-ink-hover);
+      background: var(--brand-dark);
     }
   }
 
   &:disabled {
-    color: var(--color-paper-edge);
-    background: var(--color-ink-soft);
+    color: var(--muted);
+    background: var(--raised);
   }
 }
 
@@ -331,7 +337,7 @@
   gap: 4px 18px;
   margin-top: 22px;
   padding-top: 8px;
-  border-top: 1px solid var(--color-paper-edge);
+  border-top: 1px solid var(--line);
 }
 
 .archiveAppearance {
@@ -344,12 +350,13 @@
   display: grid;
   place-items: center;
   height: 150px;
-  background-color: var(--color-board);
+  border-radius: var(--radius-md);
+  background-color: var(--bg);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--color-rule) 25%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--line-strong) 25%, transparent) 1px, transparent 1px),
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--color-rule) 25%, transparent) 1px,
+      color-mix(in srgb, var(--line-strong) 25%, transparent) 1px,
       transparent 1px
     );
   background-size: 30px 30px;
@@ -363,7 +370,7 @@
   height: calc(var(--cells) * 30px);
   max-width: 140px;
   max-height: 140px;
-  background: var(--color-desk-raised);
+  background: var(--raised);
   border: 3px solid;
   border-radius: 50%;
 
@@ -393,8 +400,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 400 13px/1 var(--font-type);
-  color: var(--color-ink-soft);
+  font: 400 var(--text-sm) / 1 var(--font-sans);
+  color: var(--muted);
 }
 
 .archiveActionsRow {
@@ -425,8 +432,8 @@
   }
 
   label {
-    @include caps-label(11px, 1.2, 0.1em);
-    color: var(--color-ink-soft);
+    @include label(11px, 1.2);
+    color: var(--muted);
   }
 
   input {
@@ -469,7 +476,7 @@
   align-items: center;
   gap: 6px 10px;
   min-height: var(--control-height, 34px);
-  border-bottom: 1px solid var(--color-paper-rule);
+  border-bottom: 1px solid var(--line);
 }
 
 .archiveAttack > *,
@@ -493,7 +500,7 @@
   align-items: center;
   gap: 6px 10px;
   min-height: var(--control-height, 34px);
-  border-bottom: 1px solid var(--color-paper-rule);
+  border-bottom: 1px solid var(--line);
 }
 
 .archiveSkillRoll {
@@ -502,9 +509,9 @@
   gap: 6px;
   min-width: 0;
   padding: 0;
-  font: 700 13px/1.2 var(--font-type);
+  font: 700 var(--text-sm) / 1.2 var(--font-sans);
   text-align: left;
-  color: var(--color-ink);
+  color: var(--text);
   background: none;
   border: none;
 
@@ -512,60 +519,19 @@
     flex: none;
     width: 15px;
     height: 15px;
-    color: var(--color-ink-soft);
+    color: var(--muted);
   }
 
   @media (hover: hover) {
     &:hover svg {
-      color: var(--color-ink);
+      color: var(--text);
     }
   }
 }
 
 .archiveAttribute {
   font-weight: 400;
-  color: var(--color-ink-soft);
-}
-
-@media (max-width: 560px) {
-  .archivePage {
-    padding: 18px 16px 22px;
-  }
-
-  .archiveAppearance {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .archiveStats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .archiveAttack {
-    grid-template-columns: minmax(0, 1fr) 56px;
-  }
-
-  .archiveAttack input:nth-of-type(3),
-  .archiveAttackActions {
-    grid-column: 1 / -1;
-  }
-
-  .archiveSkill {
-    grid-template-columns: minmax(0, 1fr) 96px 52px auto;
-  }
-
-  .archivePin {
-    width: 100px;
-  }
-}
-
-@media (pointer: coarse) {
-  .archiveStat input {
-    font-size: 22px !important;
-  }
-
-  .archiveNameInput {
-    font-size: 30px !important;
-  }
+  color: var(--muted);
 }
 
 .dossierBody {
@@ -578,7 +544,7 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   margin: 0;
-  font: 400 13px/1.4 var(--font-type);
+  font: 400 var(--text-sm) / 1.4 var(--font-sans);
 }
 
 .dossierElement {
@@ -612,12 +578,13 @@
   display: grid;
   justify-items: center;
   padding: 4px 2px 6px;
-  border: 1px solid var(--color-paper-edge);
-  background: var(--color-paper-field);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
 
   dt {
-    @include caps-label(11px, 1.4, 0.1em);
-    color: var(--color-ink-soft);
+    @include label(11px, 1.4);
+    color: var(--muted);
   }
 
   dd {
@@ -633,8 +600,8 @@
 
 .dossierSectionTitle {
   margin: 0;
-  @include caps-label(11px, 24px);
-  border-bottom: 2px solid var(--color-ink);
+  @include label(11px, 24px);
+  border-bottom: 1px solid var(--line);
 }
 
 .dossierAttack {
@@ -643,17 +610,17 @@
   align-items: center;
   gap: 4px;
   padding-bottom: 4px;
-  border-bottom: 1px solid var(--color-paper-rule);
+  border-bottom: 1px solid var(--line);
 }
 
 .dossierAttackName {
   display: grid;
   min-width: 0;
-  font: 800 13px/1.3 var(--font-sans);
+  font: 800 var(--text-sm) / 1.3 var(--font-sans);
 
   small {
     overflow: hidden;
-    font: 400 12px/1.3 var(--font-type);
+    font: 400 var(--text-xs) / 1.3 var(--font-sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -673,17 +640,17 @@
     width: 100%;
     min-height: 28px;
     padding: 0;
-    font: 400 13px/1.2 var(--font-type);
+    font: 400 var(--text-sm) / 1.2 var(--font-sans);
     text-align: left;
-    color: var(--color-ink);
+    color: var(--text);
     background: none;
     border: none;
-    border-bottom: 1px solid var(--color-paper-rule);
+    border-bottom: 1px solid var(--line);
   }
 
   @media (hover: hover) {
     button:hover {
-      background: var(--color-paper-field);
+      background: var(--hover);
     }
   }
 
@@ -699,11 +666,11 @@
 
 .dossierProse {
   margin: 0;
-  font: 400 13px/1.5 var(--font-type);
+  font: 400 var(--text-sm) / 1.5 var(--font-sans);
   white-space: pre-line;
 }
 
 .dossierSkills button:focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }

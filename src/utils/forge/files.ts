@@ -25,7 +25,10 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
     return `${decimals.format(bytes / 1024)} KB`;
   }
-  return `${decimals.format(bytes / (1024 * 1024))} MB`;
+  if (bytes < 1024 ** 3) {
+    return `${decimals.format(bytes / 1024 ** 2)} MB`;
+  }
+  return `${decimals.format(bytes / 1024 ** 3)} GB`;
 }
 
 export function looksSupported(file: File): boolean {
@@ -92,5 +95,16 @@ export function sortDocuments(
     order === "nome"
       ? left.title.localeCompare(right.title, "pt-BR")
       : Date.parse(right.createdAt) - Date.parse(left.createdAt),
+  );
+}
+
+export function fileSlug(value: string): string {
+  return (
+    value
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "documento"
   );
 }

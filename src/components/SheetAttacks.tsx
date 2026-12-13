@@ -1,6 +1,6 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData, SheetAttack } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -125,7 +125,7 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
     )
   );
   return (
-    <PaperCard label="Ataques" meta={data.attacks.length || undefined} editor={editor}>
+    <Card label="Ataques" meta={data.attacks.length || undefined} editor={editor}>
       <AddBar catalogLabel="Arma do livro" createLabel="Criar ataque" onAdd={adding.start} />
       {data.attacks.length === 0 ? (
         <Empty>Nenhum ataque anotado. Uma arma do livro já vem com dano e crítico.</Empty>
@@ -188,6 +188,6 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
         </EntryList>
       )}
       <WeaponPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={take} />
-    </PaperCard>
+    </Card>
   );
 }

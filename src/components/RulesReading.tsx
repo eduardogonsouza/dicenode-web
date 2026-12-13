@@ -66,7 +66,11 @@ function FieldRows({ fields, skip, depth }: { fields: Fields; skip?: string; dep
   return (
     <dl className={styles.catalogRows}>
       {visible.map(([key, value]) => (
-        <div key={key} className={styles.catalogRow} data-stacked={!isScalar(value) || undefined}>
+        <div
+          key={key}
+          className={`${styles.catalogRow} @max-[561px]/reading:grid-cols-1`}
+          data-stacked={!isScalar(value) || undefined}
+        >
           <dt>{humanize(key)}</dt>
           <dd>
             {isScalar(value) ? (

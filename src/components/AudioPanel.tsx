@@ -1,7 +1,7 @@
 import { IconMusicOff, IconPlayerPlay, IconTrash, IconUpload } from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import {
   playEffect,
   setMasterVolume,
@@ -92,7 +92,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
     edit((document) => patchSceneSection(document, scene.id, "audio", { trackId }));
 
   return (
-    <PaperCard label="Áudio">
+    <Card label="Áudio">
       <div className={styles.panelBody}>
         <p className={sheet.sheetMuted}>
           {current ? `Trilha desta cena: ${current.name}.` : "Esta cena está sem trilha."}
@@ -172,7 +172,10 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               aria-label="Link do áudio"
               placeholder="https://…"
             />
-            <button type="submit" className={styles.panelInk}>
+            <button
+              type="submit"
+              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+            >
               Pôr
             </button>
           </form>
@@ -213,6 +216,6 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
           <SwitchRow label="Sem som" checked={preferences.muted} onChange={setMuted} />
         </section>
       </div>
-    </PaperCard>
+    </Card>
   );
 }

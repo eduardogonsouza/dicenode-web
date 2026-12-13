@@ -24,8 +24,14 @@ export const queryKeys = {
   invites: (campaignId: string) => ["invites", campaignId],
 } as const;
 
+const COVER_LINK_REFRESH_MS = 50 * 60 * 1000;
+
 export function useCampaigns() {
-  return useQuery({ queryKey: queryKeys.campaigns, queryFn: () => listCampaigns() });
+  return useQuery({
+    queryKey: queryKeys.campaigns,
+    queryFn: () => listCampaigns(),
+    refetchInterval: COVER_LINK_REFRESH_MS,
+  });
 }
 
 export function useCampaign(campaignId: string) {

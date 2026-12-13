@@ -11,7 +11,7 @@ interface PortraitProps {
 }
 
 export function Portrait({ name, url, element, size }: PortraitProps) {
-  const ring = element ? elementColor(element) : "var(--color-chalk)";
+  const ring = element ? elementColor(element) : "var(--text)";
   return (
     <span
       className={styles.archivePortrait}

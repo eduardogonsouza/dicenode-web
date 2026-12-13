@@ -23,8 +23,10 @@ import {
 } from "@/utils/cloud/assets";
 import { writeSyncMemory } from "@/utils/cloud/memory";
 import { cloudScope } from "@/utils/live/scopes";
+import { rememberPlace } from "@/utils/shell/recentPlaces";
 import { blankTabletop, loadCloudTabletop } from "@/utils/cloud/opening";
 import { createCloudSync } from "@/utils/cloud/sync";
+import { publishCover } from "@/utils/cloud/publishCover";
 import { textButtonClass } from "@/components/TextButton";
 import { IconCloudDownload, IconCloudUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
@@ -47,7 +49,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
   const error = choice.isError ? describeError(choice.error) : null;
 
   return (
-    <section className={styles.cloudBanner} role="alert" aria-label="Conflito na mesa">
+    <section
+      className={`${styles.cloudBanner} max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none`}
+      role="alert"
+      aria-label="Conflito na mesa"
+    >
       <div className={styles.cloudBannerText}>
         <h2>Esta mesa mudou em outra sessão</h2>
         <p>
@@ -57,11 +63,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
       <div className={styles.cloudBannerActions}>
-        <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
+        <Button tone="secondary" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           <IconCloudDownload aria-hidden="true" />
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>
-        <Button tone="ink" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
+        <Button tone="primary" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
           <IconCloudUpload aria-hidden="true" />
           {busy === "mine" ? "Enviando…" : "Manter a minha"}
         </Button>
@@ -81,7 +87,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       document: data.loaded.document,
       send: async (revision, document) => {
         const snapshot = await prepareSnapshot(document);
-        return (await putSnapshot(data.tabletopId, revision, snapshot)).revision;
+        const saved = await putSnapshot(data.tabletopId, revision, snapshot);
+        void publishCover(data.tabletopId, document);
+        return saved.revision;
       },
       persist: (state) => writeSyncMemory(data.tabletopId, { userId: data.userId, ...state }),
     }),
@@ -184,6 +192,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
 
 export function CloudTabletopPage() {
   const data = useLoaderData<typeof loadCloudTabletop>();
+  useEffect(() => {
+    rememberPlace("mesa", { userId: data.userId, to: `/mesa/${data.tabletopId}`, name: data.name });
+  }, [data.userId, data.tabletopId, data.name]);
   return <CloudEditor key={data.tabletopId} data={data} />;
 }
 

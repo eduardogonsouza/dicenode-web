@@ -59,10 +59,10 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         </FormMessage>
       )}
       <div className={sheet.sheetFormActions}>
-        <Button tone="outline" onClick={onDone}>
+        <Button tone="secondary" onClick={onDone}>
           Cancelar
         </Button>
-        <Button type="submit" tone="ink" disabled={save.isPending}>
+        <Button type="submit" tone="primary" disabled={save.isPending}>
           {save.isPending ? "Salvando…" : campaign ? "Salvar" : "Criar campanha"}
         </Button>
       </div>

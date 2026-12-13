@@ -65,7 +65,7 @@ const ELEMENT_OPTIONS = [
 function Stat({ label, value, onChange }: StatProps) {
   const id = useId();
   return (
-    <div className={styles.archiveStat}>
+    <div className={`${styles.archiveStat} pointer-coarse:[&_input]:text-[22px]`}>
       <label htmlFor={id}>{label}</label>
       <NumberField
         id={id}
@@ -119,9 +119,9 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
 
   return (
     <div className={styles.archiveSheet}>
-      <div className={styles.archiveStats}>
+      <div className={`${styles.archiveStats} max-sm:grid-cols-2`}>
         <Stat label="VD" value={readNumber(data, "vd")} onChange={(value) => set("vd", value)} />
-        <div className={styles.archiveStat} data-wide>
+        <div className={`${styles.archiveStat} pointer-coarse:[&_input]:text-[22px]`} data-wide>
           <label htmlFor="creature-element">Elemento</label>
           <Select
             id="creature-element"
@@ -189,7 +189,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           {roll && <RollReadout key="roll" roll={roll} className={styles.archiveRoll} />}
         </AnimatePresence>
         {attacks.map((attack, index) => (
-          <div key={attack.id} className={styles.archiveAttack}>
+          <div
+            key={attack.id}
+            className={`${styles.archiveAttack} max-sm:[&_input:nth-of-type(3)]:col-span-full max-sm:grid-cols-[minmax(0,1fr)_56px]`}
+          >
             <input
               className={inputClass}
               aria-label={`Nome do ataque ${index + 1}`}
@@ -212,7 +215,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               value={attack.damage}
               onChange={(event) => changeAttack(index, { damage: event.currentTarget.value })}
             />
-            <span className={styles.archiveAttackActions}>
+            <span className={`${styles.archiveAttackActions} max-sm:col-span-full`}>
               <button
                 type="button"
                 className={styles.archiveInkButton}
@@ -275,7 +278,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </p>
         )}
         <div>
-          <Button tone="ink" onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}>
+          <Button
+            tone="primary"
+            onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}
+          >
             <IconPlus aria-hidden="true" />
             Criar ataque
           </Button>
@@ -286,7 +292,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         <h3 className={styles.archiveSectionTitle}>Perícias</h3>
         {active.length === 0 && <p className={sheet.sheetMuted}>Nenhuma perícia anotada.</p>}
         {active.map((skill) => (
-          <div key={skill.key} className={styles.archiveSkill}>
+          <div
+            key={skill.key}
+            className={`${styles.archiveSkill} max-sm:grid-cols-[minmax(0,1fr)_96px_52px_auto]`}
+          >
             <button
               type="button"
               className={styles.archiveSkillRoll}

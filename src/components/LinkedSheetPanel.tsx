@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { ConditionsEditor } from "@/components/SheetConditions";
 import { VitalMeter } from "@/screens/Players/components/SheetVitals";
 import { Notice } from "@/components/Notice";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { textButtonClass } from "@/components/TextButton";
 import { defense } from "@/utils/characters/defenses";
 import { shownVitals } from "@/utils/characters/sheet";
@@ -97,7 +97,7 @@ export function LinkedSheetView({
 
 export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
   return (
-    <PaperCard label="Ficha" title={sheetById(links.sheets, characterId)?.name}>
+    <Card label="Ficha" title={sheetById(links.sheets, characterId)?.name}>
       <div className={styles.panelBody}>
         <LinkedSheetView
           characterId={characterId}
@@ -108,6 +108,6 @@ export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
           <OpenSheetLink characterId={characterId} />
         </div>
       </div>
-    </PaperCard>
+    </Card>
   );
 }

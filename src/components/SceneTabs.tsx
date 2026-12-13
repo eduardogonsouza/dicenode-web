@@ -1,7 +1,7 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { IconPlus } from "@tabler/icons-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
-import { OptionsMenu } from "@/screens/Campaign/components/OptionsMenu";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { isConfirmingEnter } from "@/utils/keys";
 import type { TabletopScene } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
@@ -128,7 +128,11 @@ export function SceneTabs({
             />
           </span>
         )}
-        <button type="button" className={styles.sceneTabsAdd} onClick={onAdd}>
+        <button
+          type="button"
+          className={`${styles.sceneTabsAdd} max-md:px-2.5 max-md:text-[0px] max-md:gap-0 max-md:[&_svg]:size-4`}
+          onClick={onAdd}
+        >
           <IconPlus aria-hidden="true" stroke={1.8} />
           Nova cena
         </button>

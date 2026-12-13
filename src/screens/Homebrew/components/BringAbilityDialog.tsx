@@ -59,7 +59,7 @@ export function BringAbilityDialog({
             {inBank(ability.name) ? (
               <p className={sheet.sheetMuted}>Já está no banco.</p>
             ) : (
-              <Button tone="ink" onClick={() => bring(ability)}>
+              <Button tone="primary" onClick={() => bring(ability)}>
                 Trazer para {target}
               </Button>
             )}
@@ -67,7 +67,7 @@ export function BringAbilityDialog({
         )}
         footer={(query) =>
           query && (
-            <Button tone="outline" onClick={() => bring({ name: query, description: "" })}>
+            <Button tone="secondary" onClick={() => bring({ name: query, description: "" })}>
               <IconPlus aria-hidden="true" />
               Escrever &quot;{query}&quot; como nova
             </Button>

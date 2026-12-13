@@ -1,4 +1,11 @@
-import { memo, useId, type DOMAttributes, type ReactNode, type Ref } from "react";
+import {
+  memo,
+  useId,
+  type CSSProperties,
+  type DOMAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
 import type { Audience } from "@/types/editor";
@@ -44,6 +51,7 @@ interface SceneCanvasProps extends Partial<SceneLayersProps>, PointerHandlers {
   label: string;
   overlay?: ReactNode;
   framing?: string;
+  zoom?: number;
   cover?: boolean;
   className?: string;
   ref?: Ref<SVGSVGElement>;
@@ -278,6 +286,7 @@ export function SceneCanvas({
   onSelect,
   overlay,
   framing,
+  zoom,
   cover = false,
   className,
   ref,
@@ -288,6 +297,7 @@ export function SceneCanvas({
       ref={ref}
       {...pointer}
       className={className}
+      style={zoom ? ({ "--stage-zoom": zoom } as CSSProperties) : undefined}
       viewBox={framing ?? viewBox(rulers)}
       preserveAspectRatio={cover ? "xMidYMid slice" : undefined}
       role="group"

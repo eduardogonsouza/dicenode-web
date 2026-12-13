@@ -7,8 +7,8 @@ import {
   IconLockOpen,
   IconTrash,
 } from "@tabler/icons-react";
-import { OptionsMenu } from "@/screens/Campaign/components/OptionsMenu";
-import { PaperCard } from "@/components/PaperCard";
+import { OptionsMenu } from "@/components/OptionsMenu";
+import { Card } from "@/components/Card";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
 import {
   alignEntities,
@@ -112,7 +112,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
   };
 
   return (
-    <PaperCard label="Ficha" title={object.name} meta={objectKind(object)}>
+    <Card label="Ficha" title={object.name} meta={objectKind(object)}>
       <div className={styles.panelBody}>
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         {object.text && (
@@ -231,7 +231,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           </TextButton>
         </div>
       </div>
-    </PaperCard>
+    </Card>
   );
 }
 
@@ -250,7 +250,7 @@ function GroupInspector({
     edit((document) => setEntityFlags(document, scene.id, selection, values));
 
   return (
-    <PaperCard label="Ficha" title={`${selection.length} selecionados`}>
+    <Card label="Ficha" title={`${selection.length} selecionados`}>
       <div className={styles.panelBody}>
         <div className={styles.panelActions}>
           <TextButton onClick={() => flags({ visible: true })}>
@@ -274,7 +274,7 @@ function GroupInspector({
           <h3 className={styles.panelSectionTitle}>Alinhar e distribuir</h3>
           <OptionsMenu
             label="Alinhar"
-            tone="outline"
+            tone="secondary"
             options={[
               ...ALIGNMENTS.map(({ value, label }) => ({
                 label,
@@ -318,7 +318,7 @@ function GroupInspector({
           </TextButton>
         </div>
       </div>
-    </PaperCard>
+    </Card>
   );
 }
 

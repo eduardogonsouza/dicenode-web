@@ -43,12 +43,12 @@ function Editor({ profile }: { profile: UserProfile }) {
       <PageHeader
         title="Editar perfil"
         actions={
-          <Link to="/perfil" className={buttonClass("plain")}>
+          <Link to="/perfil" className={buttonClass("secondary")}>
             Ver meu perfil
           </Link>
         }
       />
-      <div className={styles.profileEdit}>
+      <div className={`${styles.profileEdit} max-md:grid-cols-1`}>
         <EditNav current={current} />
         <div>
           {current === "identidade" && <IdentitySection {...sectionProps("identity")} />}

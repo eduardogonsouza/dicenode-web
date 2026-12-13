@@ -59,13 +59,13 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
         />
       )}
       <section
-        className={styles.handDrawer}
+        className={`${styles.handDrawer} md:data-open:right-4 md:data-open:left-auto md:data-open:w-[420px] [@media(max-height:500px)]:data-open:max-h-[92dvh]`}
         data-open={open || undefined}
         aria-label="Gaveta da ficha de mão"
       >
         <button
           type="button"
-          className={styles.handDrawerBar}
+          className={`${styles.handDrawerBar} max-[401px]:gap-2 [@media(max-height:500px)]:min-h-11 [@media(max-height:500px)]:pt-2.5 [@media(max-height:500px)]:not-in-data-open:pb-[max(6px,env(safe-area-inset-bottom))]`}
           aria-expanded={open}
           aria-controls="ficha-de-mao"
           onPointerDown={start}
@@ -76,11 +76,18 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
             if (!pull.current?.moved) onOpenChange(!open);
           }}
         >
-          <span className={styles.handDrawerHandle} aria-hidden="true" />
-          <span className={styles.handDrawerSituation}>{situation}</span>
+          <span
+            className={`${styles.handDrawerHandle} [@media(max-height:500px)]:top-1`}
+            aria-hidden="true"
+          />
+          <span className={`${styles.handDrawerSituation} [@media(max-height:500px)]:text-[15px]`}>
+            {situation}
+          </span>
           {detail && <span className={styles.handDrawerDetail}>{detail}</span>}
-          <span className={styles.handDrawerToggle}>
-            <span className={styles.handDrawerToggleText}>
+          <span
+            className={`${styles.handDrawerToggle} max-[401px]:px-[9px] [@media(max-height:500px)]:min-h-[30px]`}
+          >
+            <span className={`${styles.handDrawerToggleText} max-[401px]:sr-only`}>
               {open ? "Recolher" : "Ficha de mão"}
             </span>
             {open ? <IconChevronDown aria-hidden="true" /> : <IconChevronUp aria-hidden="true" />}

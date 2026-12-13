@@ -17,7 +17,7 @@ import {
   type PreviewEntry,
 } from "@/utils/characters/crisImport";
 import { maxVitals, shownVitals, VITALS, type VitalKey } from "@/utils/characters/sheet";
-import { initials } from "@/utils/format";
+import { initials, plural } from "@/utils/format";
 import { attributes } from "@/utils/ordem/skills";
 import type { OrdemCatalog } from "@/types/ordem";
 import sheet from "@/styles/components.module.scss";
@@ -65,7 +65,7 @@ function VitalPreview({
   const spec = VITALS.find((entry) => entry.key === vital);
   const fill = limit ? Math.min(1, current / limit) : 0;
   return (
-    <div className={styles.charactersVital} data-vital={vital}>
+    <div className={`${styles.charactersVital} max-md:gap-2`} data-vital={vital}>
       <span className={styles.charactersVitalLabel}>
         <b>{spec?.label}</b>
         <small>{spec?.name}</small>
@@ -77,7 +77,7 @@ function VitalPreview({
         </span>
       </span>
       <span
-        className={styles.charactersMeter}
+        className={`${styles.charactersMeter} max-md:before:bg-text`}
         data-unknown={limit === null || undefined}
         style={{ "--fill": fill } as CSSProperties}
       />
@@ -148,12 +148,15 @@ function Preview({ result, catalog }: { result: CrisImport; catalog: OrdemCatalo
           </div>
         ))}
       </dl>
-      <div className={styles.charactersImportColumns}>
+      <div className={`${styles.charactersImportColumns} max-sm:grid-cols-1`}>
         <PreviewColumn
           title={preview.hasRituals ? "Poderes, rituais e ataques" : "Poderes e ataques"}
           entries={preview.abilities}
         />
-        <PreviewColumn title={`Inventário · ${preview.itemCount} itens`} entries={preview.items} />
+        <PreviewColumn
+          title={`Inventário · ${plural(preview.itemCount, "item", "itens")}`}
+          entries={preview.items}
+        />
       </div>
       {result.skipped.length > 0 && (
         <p className={sheet.sheetMuted}>
@@ -233,7 +236,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             </p>
           )}
           <DialogActions>
-            <Button type="submit" tone="ink" disabled={lookup.isPending}>
+            <Button type="submit" tone="primary" disabled={lookup.isPending}>
               {lookup.isPending ? "Buscando…" : "Buscar ficha"}
             </Button>
           </DialogActions>
@@ -264,11 +267,11 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
           </p>
         )}
         <DialogActions>
-          <Button tone="outline" onClick={() => close(false)}>
+          <Button tone="secondary" onClick={() => close(false)}>
             Cancelar
           </Button>
           <Button
-            tone="ink"
+            tone="primary"
             disabled={!agreed || create.isPending}
             onClick={() => create.mutate(result)}
           >

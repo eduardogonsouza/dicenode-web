@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { signOut } from "@/api/auth";
 import { buttonClass } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
-import { StorageMeter } from "./StorageMeter";
+import { StorageMeter } from "@/components/StorageMeter";
 import { useOwnProfile } from "@/hooks/profile/queries";
 import { accountSummary } from "@/utils/shell/accountSummary";
 import { useSession } from "@/utils/session/store";
@@ -95,7 +95,7 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
             <Menu.LinkItem
               closeOnClick
               render={<Link to="/perfil" />}
-              className={buttonClass("ink", styles.accountMain)}
+              className={buttonClass("primary", styles.accountMain)}
             >
               <IconUser aria-hidden="true" />
               Ver meu perfil

@@ -58,7 +58,10 @@ export function TokenCard({
         : "Arraste o token no mapa para mover.";
 
   return (
-    <section className={styles.tokenCard} aria-label={`Token ${token.name}`}>
+    <section
+      className={`${styles.tokenCard} max-md:inset-x-0 max-md:bottom-0 max-md:w-auto max-md:max-h-[62%] max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:shadow-[0_-10px_30px_rgb(0_0_0/0.45)]`}
+      aria-label={`Token ${token.name}`}
+    >
       <header className={styles.tokenCardHead}>
         <span className={styles.tokenCardSwatch} style={{ background: token.color }} aria-hidden />
         <h2>{token.name}</h2>
@@ -89,7 +92,9 @@ export function TokenCard({
                   <small>/{pool.max}</small>
                 </span>
                 {poolsEditable && (
-                  <span className={styles.tokenCardSteps}>
+                  <span
+                    className={`${styles.tokenCardSteps} max-md:[&_button]:min-w-11 max-md:[&_button]:h-11`}
+                  >
                     {STEPS.map((step) => (
                       <button
                         key={step}
@@ -126,7 +131,9 @@ export function TokenCard({
           <span className={styles.tokenCardSizeValue}>
             {formatDecimal(cells)} {cells === 1 ? "quadro" : "quadros"}
           </span>
-          <span className={styles.tokenCardSteps}>
+          <span
+            className={`${styles.tokenCardSteps} max-md:[&_button]:min-w-11 max-md:[&_button]:h-11`}
+          >
             <button
               type="button"
               aria-label="Diminuir o token"

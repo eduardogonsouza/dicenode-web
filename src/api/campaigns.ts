@@ -63,6 +63,10 @@ export function renameTabletop(id: string, name: string) {
   return apiFetch(`/tabletops/${id}`, tabletopSchema, { method: "PATCH", body: { name } });
 }
 
+export function setTabletopCover(id: string, assetId: string | null) {
+  return apiFetch(`/tabletops/${id}/cover`, tabletopSchema, { method: "PUT", body: { assetId } });
+}
+
 export function restoreTabletop(id: string) {
   return apiFetch(`/tabletops/${id}/restore`, tabletopSchema, { method: "POST" });
 }

@@ -37,7 +37,7 @@ export function DeleteSection() {
         Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
         volta.
       </p>
-      <Button tone="outline" onClick={() => setOpen(true)}>
+      <Button tone="danger" onClick={() => setOpen(true)}>
         <IconUserX aria-hidden="true" />
         Excluir minha conta…
       </Button>
@@ -47,6 +47,7 @@ export function DeleteSection() {
         title="Excluir a conta de vez?"
         description="Tudo o que é seu no DiceNode some. Quem participa das suas campanhas perde o acesso a elas."
         confirmLabel="Excluir a conta"
+        tone="danger"
         pending={remove.isPending}
         confirmDisabled={!matches}
         error={remove.isError ? describeError(remove.error, DELETE_MESSAGES) : null}

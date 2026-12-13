@@ -11,10 +11,10 @@ import type { PlayStyle } from "@/types/auth";
 import styles from "@/styles/pages.module.scss";
 import { PLAY_STYLES } from "@/utils/shell/playStyle";
 
-const NOTES: Record<PlayStyle, { color: string; icons: (typeof IconId)[]; pins: string }> = {
-  play: { color: "green", icons: [IconId], pins: "Agentes" },
-  master: { color: "rose", icons: [IconArchive], pins: "Bestiário" },
-  both: { color: "yellow", icons: [IconId, IconArchive], pins: "Agentes e Bestiário" },
+const NOTES: Record<PlayStyle, { icons: (typeof IconId)[]; pins: string }> = {
+  play: { icons: [IconId], pins: "Agentes" },
+  master: { icons: [IconArchive], pins: "Bestiário" },
+  both: { icons: [IconId, IconArchive], pins: "Agentes e Bestiário" },
 };
 
 export function PlayStyleDialog() {
@@ -33,19 +33,22 @@ export function PlayStyleDialog() {
       <p className={styles.playStyleLead}>
         Escolha uma opção. O menu passa a mostrar só o que serve para ela.
       </p>
-      <div className={styles.playStyleCork} role="group" aria-label="Jogar ou mestrar">
+      <div
+        className={`${styles.playStyleOptions} max-sm:gap-2`}
+        role="group"
+        aria-label="Jogar ou mestrar"
+      >
         {PLAY_STYLES.map(({ value, label }) => {
-          const { color, icons } = NOTES[value];
+          const { icons } = NOTES[value];
           return (
             <button
               key={value}
               type="button"
-              className={`${styles.appShellNote} ${styles.playStyleNote}`}
-              data-color={color}
+              className={`${styles.playStyleNote} max-sm:min-h-[92px] max-sm:p-2.5 max-sm:text-[length:var(--text-md)]`}
               aria-pressed={picked === value}
               onClick={() => setPicked(value)}
             >
-              <span className={styles.playStyleIcons}>
+              <span className={`${styles.playStyleIcons} max-sm:[&_svg]:size-5`}>
                 {icons.map((Icon, index) => (
                   <Icon key={index} aria-hidden="true" />
                 ))}
@@ -72,7 +75,7 @@ export function PlayStyleDialog() {
       <div className={styles.playStyleFoot}>
         <span>Dá para trocar depois em Configurações.</span>
         <Button
-          tone="ink"
+          tone="primary"
           disabled={!picked || save.isPending}
           onClick={() => picked && save.mutate(picked)}
         >

@@ -60,10 +60,19 @@ export function AmountForm({ sceneId, tokens, edit, links }: AmountFormProps) {
         defaultValue={1}
         min={1}
       />
-      <button type="submit" value="damage" className={styles.panelInk}>
+      <button
+        type="submit"
+        value="damage"
+        className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+      >
         Dano
       </button>
-      <button type="submit" value="heal" className={styles.panelInk}>
+      <button
+        type="submit"
+        value="heal"
+        data-tone="secondary"
+        className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+      >
         Cura
       </button>
     </form>

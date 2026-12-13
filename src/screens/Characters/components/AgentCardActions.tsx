@@ -15,6 +15,7 @@ import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
 import styles from "@/styles/characters.module.scss";
+import browse from "@/styles/browse.module.scss";
 
 function DeliveryDialog({
   record,
@@ -143,32 +144,32 @@ export function AgentCardActions({
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={styles.agentCardSurface}
+        className={browse.browseSurface}
         tabIndex={-1}
         aria-hidden="true"
       />
       <span
-        className={styles.agentCardActions}
+        className={browse.browseActions}
         data-view={view}
         role="group"
         aria-label={`Ações de ${record.name}`}
       >
-        <Link to={`/fichas/${record.id}`} className={buttonClass("ink")}>
+        <Link to={`/fichas/${record.id}`} className={buttonClass("primary")}>
           Abrir ficha
         </Link>
         {campaigns.length > 0 && (
-          <Button tone="ink" onClick={() => setAction("deliver")}>
+          <Button tone="secondary" onClick={() => setAction("deliver")}>
             Entregar ficha
           </Button>
         )}
         {canArchive && !normalizeCharacter(record.data).readOnly && (
-          <Button tone="ink" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
+          <Button tone="ghost" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
             {duplicate.isPending ? "Duplicando…" : "Duplicar ficha"}
           </Button>
         )}
         {canArchive && (
           <Button
-            tone="ink"
+            tone="ghost"
             onClick={() => {
               archive.reset();
               setAction("archive");

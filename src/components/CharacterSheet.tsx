@@ -25,6 +25,8 @@ import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
 import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
+import { useSheetScale } from "@/utils/characters/sheetScale";
+import { PrintSheet } from "./PrintSheet";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -63,6 +65,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     savePortrait.mutate(imageAssetId);
   };
   const narrow = useMediaQuery("(max-width: 760px)");
+  const scale = useSheetScale();
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
   const shows = (target: SheetSection) => !narrow || target === section;
@@ -77,8 +80,16 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       className={styles.charactersSheetPage}
       data-rolling={roll ? "" : undefined}
       data-sections={narrow || undefined}
+      style={{ zoom: scale }}
     >
       {children}
+      <PrintSheet
+        name={header.name}
+        campaign={campaignName}
+        data={data}
+        catalog={catalog}
+        max={max}
+      />
 
       <AgentHeader
         name={header.name}
@@ -99,7 +110,9 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           })
         }
       >
-        <div className={styles.charactersAgentName}>
+        <div
+          className={`${styles.charactersAgentName} max-[601px]:not-in-data-sections:[&_input]:text-[24px] pointer-coarse:not-in-data-sections:[&_input]:text-[30px] pointer-coarse:max-[601px]:not-in-data-sections:[&_input]:text-[24px]`}
+        >
           <input
             aria-label="Nome do agente"
             value={header.name}
@@ -109,7 +122,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           />
           <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className={styles.charactersNex}>
+        <div className={`${styles.charactersNex} max-[601px]:not-in-data-sections:col-span-full`}>
           <span className={styles.charactersNexLabel}>NEX</span>
           <Stepper
             label="o NEX"
@@ -118,10 +131,16 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
             onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
           >
-            <span className={styles.charactersNexValue}>{data.progression.nex}%</span>
+            <span
+              className={`${styles.charactersNexValue} max-[601px]:not-in-data-sections:text-[30px] max-[601px]:not-in-data-sections:min-w-14`}
+            >
+              {data.progression.nex}%
+            </span>
           </Stepper>
         </div>
-        <dl className={styles.charactersAgentFacts}>
+        <dl
+          className={`${styles.charactersAgentFacts} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
+        >
           <div>
             <dt>Patente</dt>
             <dd>{rank?.name ?? "—"}</dd>
@@ -145,14 +164,21 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             </dd>
           </div>
         </dl>
-        <p className={styles.charactersSaveState} data-state={state} role="status">
+        <p
+          className={`${styles.charactersSaveState} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
+          data-state={state}
+          role="status"
+        >
           {SAVE_LABELS[state]}
         </p>
       </AgentHeader>
 
       <SheetNotice state={state} onReload={onReload} />
 
-      <fieldset className={styles.charactersBoard} disabled={locked}>
+      <fieldset
+        className={`${styles.charactersBoard} @max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] @max-[721px]/sheet:grid-cols-1`}
+        disabled={locked}
+      >
         <legend className="visually-hidden">Ficha de {header.name}</legend>
         {shows("status") && (
           <div className={styles.charactersStatus}>

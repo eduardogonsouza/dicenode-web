@@ -11,21 +11,29 @@
     min-width: 0;
     min-height: 64px;
     padding: 4px;
-    border: 1px solid var(--color-paper-edge);
-    border-radius: var(--radius-tool);
-    background: var(--color-paper-field);
-    color: var(--color-ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
     cursor: pointer;
 
     &:focus-visible {
-      outline: 2px solid var(--color-carbon);
+      outline: 2px solid var(--brand);
       outline-offset: 2px;
     }
 
     &[aria-pressed="true"] {
-      border-color: var(--color-carbon);
-      background: var(--color-carbon);
-      color: var(--color-chalk);
+      border-color: var(--brand);
+      background: var(--brand-soft);
+      box-shadow: inset 0 0 0 1px var(--brand);
+      color: var(--text);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled, [aria-pressed="true"]) {
+        background: var(--hover);
+        border-color: var(--line-strong);
+      }
     }
 
     &:disabled {

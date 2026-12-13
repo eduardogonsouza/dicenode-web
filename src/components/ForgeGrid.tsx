@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { OptionsMenu, type MenuOption } from "@/screens/Campaign/components/OptionsMenu";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
+import { Tag } from "@/components/Tags";
 import { useForgeText } from "@/hooks/forge/queries";
 import { formatBytes, kindLabel } from "@/utils/forge/files";
 import { formatRelative } from "@/utils/format";
@@ -25,7 +26,7 @@ function TextThumb({ document }: { document: ForgeDocument }) {
   return <pre className={`${styles.forgeText} ${styles.forgeThumbPaper}`}>{start}</pre>;
 }
 
-function Thumb({ document }: { document: ForgeDocument }) {
+export function ForgeThumb({ document }: { document: ForgeDocument }) {
   const { url } = document;
   if (!url) {
     return null;
@@ -61,15 +62,21 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
             <button
               type="button"
               className={styles.forgeTileOpen}
-              aria-label={`${document.title}, ${kindLabel(document.kind)}${fresh ? ", novo" : ""}`}
+              title={document.title}
+              aria-label={`${document.title}, ${kindLabel(document.kind)}${fresh ? ", novo" : ""}${document.shared ? "" : ", rascunho: só você vê"}`}
               onClick={() => onOpen(document)}
             >
               <span className={styles.forgeThumb} aria-hidden="true">
-                <Thumb document={document} />
+                <ForgeThumb document={document} />
               </span>
               <span className={styles.forgeTileTag} aria-hidden="true">
                 {kindLabel(document.kind)}
               </span>
+              {!document.shared && (
+                <span className={styles.forgeTileDraft} aria-hidden="true">
+                  <Tag>Rascunho</Tag>
+                </span>
+              )}
               {fresh && (
                 <span className={styles.forgeTileNew} aria-hidden="true">
                   Novo
