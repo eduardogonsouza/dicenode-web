@@ -171,6 +171,7 @@ interface SheetPeek {
 }
 
 const MAX_ROLLS = 20;
+const LABELS_MIN_WIDTH = 1101;
 
 function announceRolls(records: RollRecord[]) {
   const [only] = records;
@@ -218,10 +219,11 @@ export function TabletopEditor({
   const dock = useDock();
   const autoPanels = useAutoPanels();
   const playerRollAlerts = usePlayerRollAlerts();
-  const buttonLabels = useButtonLabels();
-  const dockLabels = useDockLabels();
-  const compact = useCompactLayout();
   const windowSize = useWindowSize();
+  const roomForLabels = windowSize.width >= LABELS_MIN_WIDTH;
+  const buttonLabels = useButtonLabels() && roomForLabels;
+  const dockLabels = useDockLabels() && roomForLabels;
+  const compact = useCompactLayout();
   const home = useMemo(
     () =>
       fitViewport(
@@ -974,7 +976,7 @@ export function TabletopEditor({
 
   return (
     <div
-      className={styles.shell}
+      className={`${styles.shell} max-xl:[--dock-card-width:270px] max-md:[--dock-card-width:min(300px,calc(100vw-72px))] max-md:[--bar:52px] max-md:[--rail-space:var(--edge)] max-md:[--tray-space:60px] md:data-labels:[--rail-space:200px] md:data-dock-labels:[--tray-width:224px] md:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]`}
       data-blocked={banner ? "" : undefined}
       data-labels={buttonLabels || undefined}
       data-dock-labels={dockLabels || undefined}

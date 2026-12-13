@@ -44,9 +44,20 @@ function initialOpen(): DockPanelId[] {
 }
 
 export function useDock() {
+  const compact = useCompactLayout();
   const [open, setOpen] = useState(initialOpen);
+  const [single, setSingle] = useState<DockPanelId | null>(null);
 
   useEffect(() => writeStored(DOCK_KEY, open), [open]);
+
+  if (compact) {
+    return {
+      isOpen: (panel: DockPanelId) => single === panel,
+      anyOpen: single !== null,
+      toggle: (panel: DockPanelId) => setSingle((current) => (current === panel ? null : panel)),
+      show: (panel: DockPanelId) => setSingle(panel),
+    };
+  }
 
   return {
     isOpen: (panel: DockPanelId) => open.includes(panel),
