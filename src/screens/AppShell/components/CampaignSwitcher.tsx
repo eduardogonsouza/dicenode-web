@@ -17,7 +17,7 @@ export function CampaignSwitcher({ campaign, onClose }: CampaignSwitcherProps) {
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={`${styles.appShellNote} md:in-data-collapsed:justify-center md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0 ${styles.appShellCampaignNote} md:in-data-collapsed:grid-cols-1 md:in-data-collapsed:[grid-template-areas:'initials'] md:in-data-collapsed:bg-transparent md:in-data-collapsed:border-transparent md:in-data-collapsed:hover:bg-hover md:in-data-collapsed:hover:border-muted`}
+        className={`${styles.appShellNote} md:in-data-collapsed:justify-center md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0 ${styles.appShellCampaignNote} md:in-data-collapsed:grid-cols-1 md:in-data-collapsed:place-items-center md:in-data-collapsed:[grid-template-areas:'initials'] md:in-data-collapsed:bg-transparent md:in-data-collapsed:border-transparent md:in-data-collapsed:hover:bg-hover md:in-data-collapsed:hover:border-muted`}
       >
         <span className={styles.appShellCampaignInitials} aria-hidden="true">
           {initialsOf(campaign.name)}
