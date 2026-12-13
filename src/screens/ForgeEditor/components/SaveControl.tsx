@@ -38,25 +38,29 @@ export function SaveControl({
   onShare,
 }: SaveControlProps) {
   return (
-    <div className={styles.forgeEditorSave}>
-      <span className={styles.forgeEditorSaveStatus} data-status={status} role="status">
+    <div className={`${styles.forgeEditorSave} max-md:order-1`}>
+      <span
+        className={`${styles.forgeEditorSaveStatus} ${status === "error" || status === "conflict" ? "" : "max-lg:sr-only"}`}
+        data-status={status}
+        role="status"
+      >
         {statusLabel(status, shared)}
       </span>
       {canShare && (
         <Button
-          tone="plain"
-          className={`${styles.forgeEditorShareButton} ${styles.forgeEditorHideSmall}`}
+          tone="secondary"
+          className={`${styles.forgeEditorShareButton} max-md:hidden`}
           disabled={sharing}
           title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
           onClick={() => onShare(!shared)}
         >
           {shared ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
-          <span className={styles.forgeEditorShareLabel}>
+          <span className={`${styles.forgeEditorShareLabel} max-[1501px]:sr-only`}>
             {shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
           </span>
         </Button>
       )}
-      <Button tone="plain" disabled={status === "saving"} onClick={onSave}>
+      <Button tone="secondary" disabled={status === "saving"} onClick={onSave}>
         <IconDeviceFloppy aria-hidden="true" />
         {status === "error" ? "Tentar de novo" : "Salvar"}
       </Button>

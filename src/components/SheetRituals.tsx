@@ -1,6 +1,6 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { parseDiceExpression } from "@/utils/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -166,7 +166,7 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
     )
   );
   return (
-    <PaperCard label="Rituais" meta={data.rituals.length || undefined} editor={editor}>
+    <Card label="Rituais" meta={data.rituals.length || undefined} editor={editor}>
       <AddBar catalogLabel="Ritual do livro" createLabel="Criar ritual" onAdd={adding.start} />
       {data.rituals.length === 0 ? (
         <Empty>Nenhum ritual conhecido.</Empty>
@@ -185,6 +185,6 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
         </EntryList>
       )}
       <RitualPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={learn} />
-    </PaperCard>
+    </Card>
   );
 }

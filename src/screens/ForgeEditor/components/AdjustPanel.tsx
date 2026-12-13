@@ -60,7 +60,7 @@ export function AdjustPanel({ adjust, onAdjust, onCommit, onReset }: AdjustPanel
               </button>
             ))}
           </div>
-          <Button tone="plain" onClick={onReset}>
+          <Button tone="ghost" onClick={onReset}>
             Voltar ao original
           </Button>
         </div>

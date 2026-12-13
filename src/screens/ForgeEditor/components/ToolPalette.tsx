@@ -40,7 +40,10 @@ interface ToolPaletteProps {
 
 export function ToolPalette({ tool, ink, onTool, onInk, onImage }: ToolPaletteProps) {
   return (
-    <nav className={`${styles.forgeEditorDark} ${styles.forgeEditorRail}`} aria-label="Ferramentas">
+    <nav
+      className={`${styles.forgeEditorDark} ${styles.forgeEditorRail} max-md:top-auto max-md:right-(--edge) max-md:bottom-(--edge) max-md:flex-row max-md:max-h-none max-md:max-w-[calc(100%-var(--edge)*2)] max-md:overflow-x-auto`}
+      aria-label="Ferramentas"
+    >
       {TOOLS.map((def) => {
         const Glyph = TOOL_ICONS[def.id];
         return (
@@ -57,7 +60,10 @@ export function ToolPalette({ tool, ink, onTool, onInk, onImage }: ToolPalettePr
           </Tooltip>
         );
       })}
-      <span className={styles.forgeEditorRailRule} aria-hidden="true" />
+      <span
+        className={`${styles.forgeEditorRailRule} max-md:w-px max-md:h-[60%] max-md:mx-0.5`}
+        aria-hidden="true"
+      />
       <Tooltip label="Importar imagem (Ctrl O)" side="right">
         <button
           type="button"

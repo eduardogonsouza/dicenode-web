@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import styles from "@/styles/components.module.scss";
 
+const STACKED_PANE = "@max-[861px]/split:static @max-[861px]/split:overflow-visible";
+
 interface SplitViewProps {
   list: ReactNode;
   detail: ReactNode;
@@ -22,19 +24,33 @@ export function SplitView({
   tone = "desk",
 }: SplitViewProps) {
   const swaps = open !== undefined;
+  const listHeight =
+    layout === "index" && !swaps
+      ? "@max-[861px]/split:h-[min(50dvh,420px)]"
+      : "@max-[861px]/split:h-auto";
+  const listShown = swaps && open ? "@max-[861px]/split:hidden" : "";
+  const detailShown = swaps && !open ? "@max-[861px]/split:hidden" : "";
   return (
     <div className={styles.splitViewFrame}>
       <div
-        className={styles.splitViewSplit}
+        className={`${styles.splitViewSplit} @max-[861px]/split:grid-cols-1`}
         data-layout={layout}
         data-swaps={swaps || undefined}
         data-open={open || undefined}
         data-pinned={pinned || undefined}
       >
-        <div className={styles.splitViewList}>{list}</div>
-        <div className={styles.splitViewDetail}>
+        <div className={`${styles.splitViewList} ${STACKED_PANE} ${listHeight} ${listShown}`}>
+          {list}
+        </div>
+        <div
+          className={`${styles.splitViewDetail} ${STACKED_PANE} @max-[861px]/split:h-auto ${detailShown}`}
+        >
           {back && (
-            <Link to={back.to} className={styles.splitViewBack} data-tone={tone}>
+            <Link
+              to={back.to}
+              className={`${styles.splitViewBack} @max-[861px]/split:inline-block`}
+              data-tone={tone}
+            >
               ← {back.label}
             </Link>
           )}

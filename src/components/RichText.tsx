@@ -49,15 +49,15 @@ export function RitualVersion({ text }: { text: string }) {
   const version = parseRitualVersion(text);
   if (!version) {
     return (
-      <li className={styles.traitsVersion}>
+      <li className={`${styles.traitsVersion} max-sm:grid-cols-1`}>
         <p>{text}</p>
       </li>
     );
   }
   const { name, cost, effect, requirement } = version;
   return (
-    <li className={styles.traitsVersion} data-version={name.toLowerCase()}>
-      <span className={styles.traitsVersionTag}>
+    <li className={`${styles.traitsVersion} max-sm:grid-cols-1`} data-version={name.toLowerCase()}>
+      <span className={`${styles.traitsVersionTag} max-sm:justify-self-start`}>
         {name}
         <b>{cost}</b>
       </span>

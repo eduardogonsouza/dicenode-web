@@ -213,8 +213,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     const stage = stageRef.current;
     if (!canvas || !stage) return;
     const accent =
-      getComputedStyle(document.documentElement).getPropertyValue("--color-manila").trim() ||
-      "#d6c194";
+      getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#d6c194";
     const created = createEditorEngine(canvas, {
       campaignId: campaign.id,
       accent,
@@ -568,7 +567,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   const ready = phase.kind === "ready" && !!engine;
 
   return (
-    <div className={styles.forgeEditor}>
+    <div className={`${styles.forgeEditor} max-md:[--panel:min(300px,calc(100vw-24px))]`}>
       <div ref={stageRef} className={styles.forgeEditorStage}>
         <div
           ref={boardRef}
@@ -582,13 +581,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <canvas ref={canvasRef} />
       </div>
 
-      <header className={styles.forgeEditorTop}>
+      <header
+        className={`${styles.forgeEditorTop} max-md:gap-1 max-md:px-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none]`}
+      >
         <Link to={backTo} className={styles.forgeEditorBack}>
           <IconArrowLeft aria-hidden="true" />
-          <span className={styles.forgeEditorBackLabel}>{backLabel}</span>
+          <span className={`${styles.forgeEditorBackLabel} max-lg:sr-only`}>{backLabel}</span>
         </Link>
         <input
-          className={styles.forgeEditorName}
+          className={`${styles.forgeEditorName} max-md:flex-[1_1_80px] max-md:min-w-20`}
           aria-label="Nome do documento"
           spellCheck={false}
           maxLength={160}
@@ -602,7 +603,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <span className={styles.forgeEditorRule} aria-hidden="true" />
         <MenuBar menus={menus} />
         <span className={styles.forgeEditorSpacer} />
-        <div className={styles.forgeEditorHideSmall}>
+        <div className="max-md:hidden">
           <IconButton
             className={styles.forgeEditorIcon}
             label="Desfazer (Ctrl Z)"
@@ -612,7 +613,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             <IconArrowBackUp aria-hidden="true" />
           </IconButton>
         </div>
-        <div className={styles.forgeEditorHideSmall}>
+        <div className="max-md:hidden">
           <IconButton
             className={styles.forgeEditorIcon}
             label="Refazer (Ctrl Shift Z)"
@@ -622,22 +623,19 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             <IconArrowForwardUp aria-hidden="true" />
           </IconButton>
         </div>
-        <div className={`${styles.forgeEditorZoom} ${styles.forgeEditorLate}`}>
+        <div className={`${styles.forgeEditorZoom} max-md:order-2`}>
           <IconButton
-            className={`${styles.forgeEditorIcon} ${styles.forgeEditorHideSmall}`}
+            className={`${styles.forgeEditorIcon} max-md:hidden`}
             label="Afastar"
             onClick={() => run("zoomOut")}
           >
             <IconZoomOut aria-hidden="true" />
           </IconButton>
-          <output
-            className={`${styles.forgeEditorZoomLevel} ${styles.forgeEditorHideSmall}`}
-            aria-label="Zoom"
-          >
+          <output className={`${styles.forgeEditorZoomLevel} max-md:hidden`} aria-label="Zoom">
             {Math.round(state.zoom * 100)}%
           </output>
           <IconButton
-            className={`${styles.forgeEditorIcon} ${styles.forgeEditorHideSmall}`}
+            className={`${styles.forgeEditorIcon} max-md:hidden`}
             label="Aproximar"
             onClick={() => run("zoomIn")}
           >
@@ -652,7 +650,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           </IconButton>
         </div>
         <IconButton
-          className={`${styles.forgeEditorIcon} ${styles.forgeEditorLate}`}
+          className={`${styles.forgeEditorIcon} max-md:order-2`}
           label={panelsOpen ? "Esconder painéis (Tab)" : "Mostrar painéis (Tab)"}
           aria-pressed={panelsOpen}
           onClick={() => onUi("togglePanels")}
@@ -661,7 +659,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </IconButton>
         <ActionMenu
           label="Exportar"
-          className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} ${styles.forgeEditorLate}`}
+          className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} max-md:order-2`}
           icon={<IconDownload aria-hidden="true" />}
           entries={exports}
         />
@@ -775,10 +773,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
                 tamanho dela (até 2400 px no lado maior).
               </p>
               <div className={styles.forgeEditorMessageRow}>
-                <Button tone="plain" onClick={() => startRef.current?.click()}>
+                <Button tone="secondary" onClick={() => startRef.current?.click()}>
                   Escolher imagem
                 </Button>
-                <Link to={forgeTemplatesPath(campaign.id)} className={buttonClass("plain")}>
+                <Link to={forgeTemplatesPath(campaign.id)} className={buttonClass("secondary")}>
                   Voltar aos modelos
                 </Link>
               </div>
@@ -791,11 +789,11 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
               <p>{phase.detail}</p>
               <div className={styles.forgeEditorMessageRow}>
                 {phase.retry && engine && (
-                  <Button tone="plain" onClick={() => start(engine)}>
+                  <Button tone="secondary" onClick={() => start(engine)}>
                     Tentar de novo
                   </Button>
                 )}
-                <Link to={backTo} className={buttonClass("plain")}>
+                <Link to={backTo} className={buttonClass("secondary")}>
                   Voltar aos {backLabel.toLowerCase()}
                 </Link>
               </div>

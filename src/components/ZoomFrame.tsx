@@ -179,7 +179,7 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
           <IconArrowsMinimize aria-hidden="true" />
           Ajustar
         </button>
-        <span className={styles.zoomHint}>
+        <span className={`${styles.zoomHint} max-xs:hidden`}>
           {mode === "page" ? "Pinça ou dois toques para aproximar" : "Pinça para mudar a letra"}
         </span>
       </div>

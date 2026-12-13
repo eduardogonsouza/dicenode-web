@@ -1,6 +1,6 @@
 import { IconBook } from "@tabler/icons-react";
 import { useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import type { ConditionDef, OrdemCatalog } from "@/types/ordem";
@@ -84,7 +84,7 @@ export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsPro
         </EntryList>
       )}
       <div className={styles.charactersCardFootActions}>
-        <Button tone="outline" onClick={() => setPicking(true)}>
+        <Button tone="secondary" onClick={() => setPicking(true)}>
           <IconBook aria-hidden="true" />
           Condição do livro
         </Button>
@@ -106,8 +106,8 @@ export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsPro
 export function ConditionsCard(props: ConditionsProps) {
   const { derived, chosen } = conditionGroups(props.data, props.max);
   return (
-    <PaperCard label="Condições" meta={derived.length + chosen.length || undefined}>
+    <Card label="Condições" meta={derived.length + chosen.length || undefined}>
       <ConditionsEditor {...props} />
-    </PaperCard>
+    </Card>
   );
 }

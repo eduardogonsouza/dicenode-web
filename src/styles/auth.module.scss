@@ -13,13 +13,13 @@
 
 .formsText {
   margin: 0;
-  font: 400 14px/1.55 var(--font-type);
+  font: 400 var(--text-md) / 1.55 var(--font-sans);
 }
 
 .formsFine {
   margin: 0;
-  font: 400 12px/1.55 var(--font-type);
-  color: var(--color-ink-soft);
+  font: 400 var(--text-xs) / 1.55 var(--font-sans);
+  color: var(--muted);
 
   a {
     color: inherit;
@@ -44,21 +44,21 @@
 
 .formsRuled {
   margin: 0;
-  font: 400 14px/26px var(--font-type);
+  font: 400 var(--text-md) / 26px var(--font-sans);
 }
 
 .formsDivider {
   display: flex;
   align-items: center;
   gap: 12px;
-  @include caps-label(11px, 1);
-  color: var(--color-ink-soft);
+  @include label(11px, 1);
+  color: var(--muted);
 
   &::before,
   &::after {
     content: "";
     flex: 1;
-    border-top: 1px solid var(--color-paper-edge);
+    border-top: 1px solid var(--line);
   }
 }
 
@@ -67,9 +67,10 @@
   grid-template-columns: 18px 1fr;
   gap: 10px;
   padding: 10px 12px;
-  font: 700 13px/1.5 var(--font-type);
-  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+  font: 700 var(--text-sm) / 1.5 var(--font-sans);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 
   svg {
     width: 18px;
@@ -79,6 +80,7 @@
 
   p {
     margin: 0;
+    text-wrap: wrap;
   }
 }
 
@@ -91,8 +93,12 @@
 
 .authSheetSheet {
   width: min(100%, 460px);
-  color: var(--color-ink);
-  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
 
   &[data-wide] {
     width: min(100%, 760px);
@@ -101,10 +107,12 @@
 
 .authSheetHeader,
 .authSheetBody {
-  background: var(--color-paper);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
 }
 
 .authSheetHeader {
+  border-radius: var(--radius-lg);
   padding: 26px 32px 18px;
 }
 
@@ -112,14 +120,20 @@
   display: inline-flex;
   text-decoration: none;
 
+  @media (hover: hover) {
+    &:hover {
+      filter: brightness(0.8);
+    }
+  }
+
   &:focus-visible {
-    outline-color: var(--color-ink);
+    outline-color: var(--brand);
   }
 }
 
 .authSheetTitle {
   margin: 14px 0 0;
-  font: 800 22px/1.2 var(--font-sans);
+  font: 700 var(--text-xl) / 1.25 var(--font-sans);
   letter-spacing: -0.01em;
 
   &:first-child {
@@ -128,14 +142,8 @@
 }
 
 .authSheetBody {
+  border-radius: var(--radius-lg);
   padding: 22px 32px 30px;
-}
-
-@media (max-width: 560px) {
-  .authSheetHeader,
-  .authSheetBody {
-    padding-inline: 20px;
-  }
 }
 
 /* Login social: botões nas regras de marca de cada provedor, iguais em tamanho e destaque. */
@@ -152,19 +160,19 @@
   height: 40px;
   padding: 0 12px;
   font:
-    500 14px/20px "Roboto",
+    500 var(--text-md) / 20px "Roboto",
     system-ui,
     sans-serif;
   letter-spacing: 0.25px;
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition:
     background-color var(--duration-state) var(--ease-out),
     box-shadow var(--duration-state) var(--ease-out);
 
   &:focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 }

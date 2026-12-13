@@ -39,22 +39,28 @@ function ProfileView({ profile }: { profile: UserProfile }) {
   const [params] = useSearchParams();
   if (profile.relation === "stranger") {
     return (
-      <article className={styles.profilePage}>
+      <article
+        className={`${styles.profilePage} max-md:shadow-none max-md:[&>button[aria-haspopup]]:w-[calc(100%-32px)] max-md:[&>button[aria-haspopup]]:mx-4`}
+      >
         <ProfileHeader profile={profile} />
-        <p className={styles.profileStrangerNote}>Vocês não dividem nenhuma campanha.</p>
+        <p className={`${styles.profileStrangerNote} max-md:mx-4`}>
+          Vocês não dividem nenhuma campanha.
+        </p>
       </article>
     );
   }
   const tabs = tabsOf(profile);
   const current = tabs.find(({ key }) => key === params.get("aba"))?.key ?? "sobre";
   return (
-    <article className={styles.profilePage}>
+    <article
+      className={`${styles.profilePage} max-md:shadow-none max-md:[&>button[aria-haspopup]]:w-[calc(100%-32px)] max-md:[&>button[aria-haspopup]]:mx-4`}
+    >
       <ProfileHeader profile={profile} />
       <PageTabs
         label="Seções do perfil"
         tabs={tabs.map((tab) => ({ ...tab, to: `?aba=${tab.key}`, current: tab.key === current }))}
       />
-      <div className={styles.profileTabBody}>
+      <div className={`${styles.profileTabBody} max-md:mx-4`}>
         <TabBody tab={current} profile={profile} />
       </div>
     </article>

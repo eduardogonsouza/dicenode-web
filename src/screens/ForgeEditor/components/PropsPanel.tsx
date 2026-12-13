@@ -85,11 +85,11 @@ export function PropsPanel({
           ))}
         </dl>
         <div className={styles.forgeEditorPropRow}>
-          <Button tone="plain" onClick={() => onCommand("crop")}>
+          <Button tone="secondary" onClick={() => onCommand("crop")}>
             <IconCrop aria-hidden="true" />
             Recortar
           </Button>
-          <Button tone="plain" onClick={() => onCommand("fit")}>
+          <Button tone="secondary" onClick={() => onCommand("fit")}>
             Ajustar à tela
           </Button>
         </div>
@@ -280,7 +280,7 @@ export function PropsPanel({
         )}
         {isImage && (
           <div className={styles.forgeEditorProp} data-wide="">
-            <Button tone="plain" onClick={onReplaceImage}>
+            <Button tone="secondary" onClick={onReplaceImage}>
               <IconPhotoUp aria-hidden="true" />
               Substituir imagem…
             </Button>

@@ -8,7 +8,7 @@ import {
   type FormValues,
   type SetValue,
 } from "@/components/FormControls";
-import { InlineEditor } from "@/components/PaperCard";
+import { InlineEditor } from "@/components/Card";
 import { VARIANT_KEY } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import type { CreatedValues, ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";

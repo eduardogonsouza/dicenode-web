@@ -49,7 +49,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
   const error = choice.isError ? describeError(choice.error) : null;
 
   return (
-    <section className={styles.cloudBanner} role="alert" aria-label="Conflito na mesa">
+    <section
+      className={`${styles.cloudBanner} max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none`}
+      role="alert"
+      aria-label="Conflito na mesa"
+    >
       <div className={styles.cloudBannerText}>
         <h2>Esta mesa mudou em outra sessão</h2>
         <p>
@@ -59,11 +63,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
       <div className={styles.cloudBannerActions}>
-        <Button tone="outline" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
+        <Button tone="secondary" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           <IconCloudDownload aria-hidden="true" />
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
         </Button>
-        <Button tone="ink" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
+        <Button tone="primary" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
           <IconCloudUpload aria-hidden="true" />
           {busy === "mine" ? "Enviando…" : "Manter a minha"}
         </Button>

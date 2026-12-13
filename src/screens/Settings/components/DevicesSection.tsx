@@ -15,7 +15,7 @@ export function DevicesSection() {
       <p className={sheet.sheetMuted}>
         Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta.
       </p>
-      <Button tone="outline" onClick={() => setConfirming(true)}>
+      <Button tone="secondary" onClick={() => setConfirming(true)}>
         <IconDevices aria-hidden="true" />
         Sair de todos os aparelhos
       </Button>

@@ -53,7 +53,7 @@ export function ForgeTemplatesPage() {
       <PageHeader title="Forja">
         <BrowseTools>
           <ForgeTabs campaignId={campaign.id} current="modelos" />
-          <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`}>
+          <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`} data-browse-search="">
             <SearchField
               tone="desk"
               label="Procurar nos modelos"
@@ -86,7 +86,10 @@ export function ForgeTemplatesPage() {
           Escolha um modelo para abrir no editor. Textos, fotos e formas são camadas separadas: tudo
           pode ser trocado.
         </p>
-        <Link to={forgeEditorPath(campaign.id, { image: true })} className={buttonClass("plain")}>
+        <Link
+          to={forgeEditorPath(campaign.id, { image: true })}
+          className={buttonClass("secondary")}
+        >
           <IconPhotoUp aria-hidden="true" />
           Começar com uma imagem minha
         </Link>

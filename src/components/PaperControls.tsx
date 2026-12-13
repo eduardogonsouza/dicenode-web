@@ -91,7 +91,11 @@ export function Choice<T extends string>({
           key={option.value}
           value={option.value}
           aria-label={option.name}
-          className={swatches ? styles.paperControlsSwatchItem : styles.paperControlsChoiceItem}
+          className={
+            swatches
+              ? styles.paperControlsSwatchItem
+              : `${styles.paperControlsChoiceItem} pointer-coarse:min-h-11`
+          }
         >
           {option.label}
         </Toggle>
@@ -115,10 +119,13 @@ export function Range({ label, value, min, max, step, onChange, onCommit }: Rang
       onValueChange={onChange}
       onValueCommitted={onCommit}
     >
-      <Slider.Control className={styles.paperControlsSliderControl}>
+      <Slider.Control className={`${styles.paperControlsSliderControl} pointer-coarse:h-11`}>
         <Slider.Track className={styles.paperControlsTrack}>
           <Slider.Indicator className={styles.paperControlsIndicator} />
-          <Slider.Thumb className={styles.paperControlsThumb} aria-label={label} />
+          <Slider.Thumb
+            className={`${styles.paperControlsThumb} pointer-coarse:size-[22px]`}
+            aria-label={label}
+          />
         </Slider.Track>
       </Slider.Control>
     </Slider.Root>
@@ -191,7 +198,7 @@ export function SwitchRow({ label, checked, onChange }: SwitchRowProps) {
       {(id) => (
         <Switch.Root
           id={id}
-          className={styles.paperControlsSwitch}
+          className={`${styles.paperControlsSwitch} pointer-coarse:before:absolute pointer-coarse:before:inset-x-[-6px] pointer-coarse:before:inset-y-[-14px] pointer-coarse:before:content-['']`}
           checked={checked}
           onCheckedChange={onChange}
         >

@@ -31,13 +31,13 @@ export function SettingsPage() {
   return (
     <div className={styles.settingsPage} data-section={secao ? "" : undefined}>
       <PageHeader title="Configurações" />
-      <div className={styles.settingsLayout}>
+      <div className={`${styles.settingsLayout} max-md:grid-cols-1`}>
         <SettingsNav current={section.key} />
         <section
-          className={`${sheet.sheetPaper} ${styles.settingsContent}`}
+          className={`${sheet.sheetPaper} max-md:p-5 ${styles.settingsContent} max-md:not-in-data-section:hidden`}
           aria-labelledby="settings-title"
         >
-          <Link to="/configuracoes" className={styles.settingsBack}>
+          <Link to="/configuracoes" className={`${styles.settingsBack} max-md:inline-flex`}>
             <IconChevronLeft aria-hidden="true" />
             Configurações
           </Link>

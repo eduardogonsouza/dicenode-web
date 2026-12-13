@@ -95,7 +95,7 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
             <Menu.LinkItem
               closeOnClick
               render={<Link to="/perfil" />}
-              className={buttonClass("ink", styles.accountMain)}
+              className={buttonClass("primary", styles.accountMain)}
             >
               <IconUser aria-hidden="true" />
               Ver meu perfil

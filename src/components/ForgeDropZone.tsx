@@ -4,17 +4,23 @@ import styles from "@/styles/forge.module.scss";
 import { FORGE_ACCEPT } from "@/utils/forge/files";
 
 interface ForgeDropZoneProps {
-  shape: "full" | "strip";
+  shape: "full" | "strip" | "line";
   onFiles: (files: File[]) => void;
   pending?: boolean;
+  title?: string;
 }
 
-function headline(pending: boolean, dragging: boolean) {
+function headline(pending: boolean, dragging: boolean, title: string) {
   if (pending) return "Mandando…";
-  return dragging ? "Solte para mandar" : "Arraste os arquivos para cá";
+  return dragging ? "Solte para mandar" : title;
 }
 
-export function ForgeDropZone({ shape, onFiles, pending = false }: ForgeDropZoneProps) {
+export function ForgeDropZone({
+  shape,
+  onFiles,
+  pending = false,
+  title = "Arraste os arquivos para cá",
+}: ForgeDropZoneProps) {
   const [dragging, setDragging] = useState(false);
 
   function handleDragOver(event: DragEvent<HTMLLabelElement>) {
@@ -56,7 +62,7 @@ export function ForgeDropZone({ shape, onFiles, pending = false }: ForgeDropZone
         data-dragging={dragging || undefined}
       >
         <IconArrowBarToDown aria-hidden="true" />
-        <b>{headline(pending, dragging)}</b>
+        <b>{headline(pending, dragging, title)}</b>
         <small>ou clique para escolher</small>
         {shape === "full" && (
           <small>PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md)</small>

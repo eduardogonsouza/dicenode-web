@@ -42,16 +42,16 @@ export function CampaignsPage() {
   return (
     <>
       <PageHeader title="Campanhas">
-        <div className={browse.browseHeader}>
+        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
           {!empty && (
-            <Button tone="ink" onClick={() => setCreating(true)} disabled={creating}>
+            <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
               Criar campanha
             </Button>
           )}
           {all.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch}>
+              <div className={browse.browseSearch} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nas campanhas"
@@ -99,7 +99,7 @@ export function CampaignsPage() {
             icon={IconFolderPlus}
             title="Nenhuma campanha ainda"
             actions={
-              <Button tone="outline" onClick={() => setCreating(true)}>
+              <Button tone="secondary" onClick={() => setCreating(true)}>
                 <IconPlus aria-hidden="true" />
                 Criar campanha
               </Button>

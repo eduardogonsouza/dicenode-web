@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { IconDots } from "@tabler/icons-react";
-import { buttonClass } from "@/components/Button";
+import { buttonClass, type ButtonTone } from "@/components/Button";
 import styles from "@/styles/components.module.scss";
 
 export interface MenuOption {
@@ -12,14 +12,14 @@ export interface MenuOption {
 interface OptionsMenuProps {
   label: string;
   options: readonly MenuOption[];
-  tone?: "plain" | "outline";
+  tone?: ButtonTone;
   triggerClassName?: string;
 }
 
 export function OptionsMenu({
   label,
   options,
-  tone = "plain",
+  tone = "secondary",
   triggerClassName,
 }: OptionsMenuProps) {
   if (options.length === 0) return null;

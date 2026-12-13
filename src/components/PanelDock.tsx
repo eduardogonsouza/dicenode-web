@@ -12,7 +12,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react";
 import { useSortable } from "@dnd-kit/react/sortable";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { IconForge } from "@/screens/Players/components/IconForge";
 import { PointerSortableArea } from "@/components/SortableArea";
 import {
@@ -72,14 +72,18 @@ function DockEar({ entry: { id, label, icon: Icon }, index, open, onToggle }: Do
     <button
       ref={ref}
       type="button"
-      className={styles.panelDockEar}
+      className={`${styles.panelDockEar} md:in-data-dock-labels:flex md:in-data-dock-labels:justify-start md:in-data-dock-labels:gap-2.5 md:in-data-dock-labels:w-[var(--dnd-width,auto)] md:in-data-dock-labels:pl-2.5 md:in-data-dock-labels:pr-3.5 max-md:size-[34px] pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
       aria-expanded={open}
       aria-controls={open ? panelId(id) : undefined}
       data-dragging={isDragging || undefined}
       onClick={() => onToggle(id)}
     >
       <Icon aria-hidden="true" stroke={1.6} />
-      <span className={styles.panelDockLabel}>{label}</span>
+      <span
+        className={`${styles.panelDockLabel} md:in-data-dock-labels:static md:in-data-dock-labels:w-auto md:in-data-dock-labels:h-auto md:in-data-dock-labels:overflow-hidden md:in-data-dock-labels:[clip-path:none] md:in-data-dock-labels:whitespace-nowrap md:in-data-dock-labels:text-ellipsis md:in-data-dock-labels:[font:600_12px/1_var(--font-sans)]`}
+      >
+        {label}
+      </span>
     </button>
   );
 }
@@ -91,9 +95,25 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
   const earIds = ears.map(({ id }) => id);
   const labels = useDockLabels();
   const LabelsIcon = labels ? IconChevronsRight : IconChevronsLeft;
+  const openKey = ordered
+    .filter(({ id }) => isOpen(id))
+    .map(({ id }) => id)
+    .join(" ");
+  const previousOpenKey = useRef(openKey);
+
+  useEffect(() => {
+    const before = previousOpenKey.current.split(" ");
+    previousOpenKey.current = openKey;
+    const opened = openKey.split(" ").find((id) => id && !before.includes(id));
+    if (opened) document.getElementById(`painel-${opened}`)?.scrollIntoView({ block: "nearest" });
+  }, [openKey]);
+
   return (
     <>
-      <nav className={styles.panelDockTray} aria-label="Painéis">
+      <nav
+        className={`${styles.panelDockTray} md:in-data-dock-labels:w-[var(--tray-width)] md:in-data-dock-labels:items-stretch max-md:top-[calc(var(--bar)+44px)] max-md:gap-1 max-md:p-1 max-lg:[&_[data-labels-toggle]]:hidden`}
+        aria-label="Painéis"
+      >
         <PointerSortableArea
           onMove={(from, to) =>
             dockArrangement.setArrangement({
@@ -115,17 +135,21 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
         <span className={styles.panelDockRule} aria-hidden="true" data-labels-toggle />
         <button
           type="button"
-          className={styles.panelDockEar}
+          className={`${styles.panelDockEar} md:in-data-dock-labels:flex md:in-data-dock-labels:justify-start md:in-data-dock-labels:gap-2.5 md:in-data-dock-labels:w-[var(--dnd-width,auto)] md:in-data-dock-labels:pl-2.5 md:in-data-dock-labels:pr-3.5 max-md:size-[34px] pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
           data-labels-toggle
           onClick={() => setDockLabels(!labels)}
         >
           <LabelsIcon aria-hidden="true" stroke={1.6} />
-          <span className={styles.panelDockLabel}>
+          <span
+            className={`${styles.panelDockLabel} md:in-data-dock-labels:static md:in-data-dock-labels:w-auto md:in-data-dock-labels:h-auto md:in-data-dock-labels:overflow-hidden md:in-data-dock-labels:[clip-path:none] md:in-data-dock-labels:whitespace-nowrap md:in-data-dock-labels:text-ellipsis md:in-data-dock-labels:[font:600_12px/1_var(--font-sans)]`}
+          >
             {labels ? "Recolher nomes" : "Mostrar nomes"}
           </span>
         </button>
       </nav>
-      <div className={styles.panelDockColumn}>
+      <div
+        className={`${styles.panelDockColumn} max-md:top-[calc(var(--bar)+44px)] max-md:bottom-[calc(var(--edge)+64px)] max-md:in-data-blocked:hidden`}
+      >
         {ordered
           .filter(({ id }) => isOpen(id))
           .map(({ id, content }) => (

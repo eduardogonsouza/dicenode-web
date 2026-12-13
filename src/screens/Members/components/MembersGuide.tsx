@@ -4,7 +4,7 @@ import styles from "@/styles/pages.module.scss";
 export function MembersGuide({ isMaster }: { isMaster: boolean }) {
   const wide = useMediaQuery("(min-width: 861px)");
   return (
-    <details className={styles.membersGuide} open={wide}>
+    <details className={`${styles.membersGuide} max-[861px]:-order-1`} open={wide}>
       <summary className={styles.membersGuideToggle}>Como funciona</summary>
       <div className={styles.membersGuideBody}>
         {isMaster && (

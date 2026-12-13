@@ -1,3 +1,4 @@
+import { IconRefresh } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -46,12 +47,12 @@ const LINK_MESSAGES: Record<string, string> = {
 
 function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [problem, setProblem] = useState<string | null>(null);
+  const [formKey, setFormKey] = useState(0);
   const save = useMutation({ mutationFn: (change: PasswordChange) => changePassword(change) });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(event.currentTarget);
     const newPassword = String(data.get("newPassword") ?? "");
     const issue = describePasswordProblem(newPassword, String(data.get("confirmation") ?? ""));
     setProblem(issue);
@@ -60,12 +61,12 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     }
     save.mutate(
       { currentPassword: String(data.get("currentPassword") ?? ""), newPassword },
-      { onSuccess: () => form.reset() },
+      { onSuccess: () => setFormKey((key) => key + 1) },
     );
   };
 
   return (
-    <form className={sheet.sheetDialogForm} onSubmit={submit}>
+    <form key={formKey} className={sheet.sheetDialogForm} onSubmit={submit}>
       {!hasPassword && (
         <p className={sheet.sheetMuted}>
           Você entra com Google ou Discord. Defina uma senha para entrar também com o e-mail.
@@ -92,7 +93,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
           Senha salva. As outras sessões foram encerradas.
         </p>
       )}
-      <Button type="submit" tone="ink" disabled={save.isPending}>
+      <Button type="submit" tone="primary" disabled={save.isPending}>
         {save.isPending ? "Salvando…" : hasPassword ? "Alterar senha" : "Definir senha"}
       </Button>
     </form>
@@ -170,12 +171,12 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     if (!open) remove.reset();
   };
   const action = unknown ? undefined : email ? (
-    <Button tone="outline" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
+    <Button tone="secondary" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
       Desvincular
     </Button>
   ) : (
     <Button
-      tone="outline"
+      tone="secondary"
       aria-label={`Vincular ${label}`}
       disabled={link.isPending}
       onClick={() => link.mutate()}
@@ -257,6 +258,16 @@ export function AccountSection() {
           />
         ))}
       </ul>
+      {identities.isError && (
+        <Button
+          tone="secondary"
+          disabled={identities.isFetching}
+          onClick={() => void identities.refetch()}
+        >
+          <IconRefresh aria-hidden="true" />
+          Tentar de novo
+        </Button>
+      )}
     </>
   );
 }

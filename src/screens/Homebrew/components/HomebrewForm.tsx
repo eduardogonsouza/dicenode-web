@@ -23,12 +23,12 @@ function ImagePick({ assetId, onImage }: { assetId: string; onImage: (assetId: s
   const url = useAssetUrl(assetId);
   return (
     <div className={styles.homebrewImagePick}>
-      <Button tone="outline" disabled={uploading} onClick={pick}>
+      <Button tone="secondary" disabled={uploading} onClick={pick}>
         <IconPhoto aria-hidden="true" />
         {uploading ? "Enviando…" : assetId ? "Trocar imagem" : "Pôr imagem"}
       </Button>
       {assetId && !uploading && (
-        <Button tone="outline" onClick={() => onImage("")}>
+        <Button tone="secondary" onClick={() => onImage("")}>
           <IconTrash aria-hidden="true" />
           Tirar imagem
         </Button>

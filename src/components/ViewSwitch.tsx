@@ -26,9 +26,15 @@ export function ViewSwitch({ value, onChange }: ViewSwitchProps) {
       }}
     >
       {VIEWS.map(({ value: view, label, Icon }) => (
-        <Toggle key={view} value={view} className={styles.browseViewItem} aria-label={label}>
+        <Toggle
+          key={view}
+          value={view}
+          className={styles.browseViewItem}
+          aria-label={label}
+          data-view-item=""
+        >
           <Icon aria-hidden="true" />
-          <span className={styles.browseViewText} aria-hidden="true">
+          <span className={styles.browseViewText} data-view-text="" aria-hidden="true">
             {label}
           </span>
         </Toggle>

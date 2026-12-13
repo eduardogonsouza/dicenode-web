@@ -53,7 +53,7 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
             {state.unconfirmed && state.email && <ResendVerification email={state.email} />}
           </FormMessage>
         )}
-        <Button type="submit" tone="ink" disabled={pending}>
+        <Button type="submit" tone="primary" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}
         </Button>
         <Link to="/auth/esqueci" className={textButtonClass()}>

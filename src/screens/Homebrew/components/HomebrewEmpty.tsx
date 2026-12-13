@@ -39,13 +39,15 @@ export function HomebrewEmpty({
   }
 
   return (
-    <div className={styles.catalogHomebrewEmptyLayout}>
+    <div
+      className={`${styles.catalogHomebrewEmptyLayout} md:flex-row-reverse md:justify-center md:gap-[clamp(20px,3vw,36px)] md:[&>section]:flex-[0_1_340px] md:[&>section]:min-w-0`}
+    >
       <EmptyState
         icon={icon}
         bare
         title={emptyTitle(kind)}
         actions={
-          <Button tone="ink" disabled={creating} onClick={onCreate}>
+          <Button tone="primary" disabled={creating} onClick={onCreate}>
             <IconPlus aria-hidden="true" />
             {creating ? "Criando…" : `Criar ${KIND_NAME[kind]}`}
           </Button>
@@ -54,7 +56,7 @@ export function HomebrewEmpty({
         Crie do zero ou parta de uma entrada do livro. Os jogadores veem nas gavetas da ficha.
       </EmptyState>
       {bookEntries.length > 0 && (
-        <div className={styles.catalogHomebrewEmptyBook}>
+        <div className={`${styles.catalogHomebrewEmptyBook} md:flex-[0_1_520px] md:w-auto`}>
           <p className={styles.catalogHomebrewEmptyDivider}>
             ou comece de {withArticle(kind)} do livro
           </p>

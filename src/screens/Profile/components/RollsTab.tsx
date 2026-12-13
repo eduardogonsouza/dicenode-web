@@ -79,7 +79,7 @@ function RollList({ userId }: { userId: string }) {
       </ol>
       {rolls.hasNextPage && (
         <Button
-          tone="outline"
+          tone="secondary"
           disabled={rolls.isFetchingNextPage}
           onClick={() => void rolls.fetchNextPage()}
         >

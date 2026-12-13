@@ -43,7 +43,7 @@ function MenuList({ entries, align }: { entries: readonly MenuEntry[]; align: "s
 
 export function MenuBar({ menus }: { menus: readonly MenuDef[] }) {
   return (
-    <nav className={styles.forgeEditorMenus} aria-label="Menus">
+    <nav className={`${styles.forgeEditorMenus} max-[1321px]:hidden`} aria-label="Menus">
       {menus.map((menu) => (
         <Menu.Root key={menu.label}>
           <Menu.Trigger className={styles.forgeEditorMenuTrigger}>{menu.label}</Menu.Trigger>

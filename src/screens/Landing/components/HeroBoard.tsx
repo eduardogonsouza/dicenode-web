@@ -41,10 +41,13 @@ export function HeroBoard({ scene }: { scene: TabletopScene }) {
   const staged = useMemo(() => stageHeroScene(scene), [scene]);
 
   return (
-    <div className={styles.landingPageHeroBoard} aria-hidden="true">
+    <div
+      className={`${styles.landingPageHeroBoard} max-lg:bottom-auto max-lg:h-[88svh]`}
+      aria-hidden="true"
+    >
       <SceneCanvas
         key={heroCycle(step)}
-        className={styles.landingPageHeroCanvas}
+        className={`${styles.landingPageHeroCanvas} max-lg:mask-none`}
         scene={heroScene(staged, step)}
         audience="players"
         label="Mesa de exemplo"

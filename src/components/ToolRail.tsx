@@ -152,7 +152,7 @@ function RailButton({ entry, shown, active, onPick, ref, dragging }: RailButtonP
       <button
         ref={ref}
         type="button"
-        className={styles.toolRailTool}
+        className={`${styles.toolRailTool} md:in-data-labels:flex md:in-data-labels:justify-start md:in-data-labels:gap-2.5 md:in-data-labels:w-[var(--dnd-width,auto)] md:in-data-labels:pl-3 md:in-data-labels:pr-4 md:max-xl:h-[42px] md:max-xl:not-in-data-labels:w-[42px] max-md:flex-[1_1_0] max-md:w-auto max-md:min-w-0 max-md:max-w-[46px] max-md:h-11`}
         aria-label={entryLabel(entry)}
         aria-pressed={active}
         aria-keyshortcuts={(family?.tools ?? [entry])
@@ -162,7 +162,10 @@ function RailButton({ entry, shown, active, onPick, ref, dragging }: RailButtonP
         onClick={() => onPick(shown.id)}
       >
         <Icon aria-hidden="true" stroke={1.6} />
-        <span className={styles.toolRailName} aria-hidden="true">
+        <span
+          className={`${styles.toolRailName} md:in-data-labels:inline md:in-data-labels:whitespace-nowrap md:in-data-labels:[font:600_12px/1_var(--font-sans)]`}
+          aria-hidden="true"
+        >
           {entryLabel(entry)}
         </span>
       </button>
@@ -193,7 +196,10 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
   });
 
   return (
-    <nav className={styles.toolRailRail} aria-label="Ferramentas">
+    <nav
+      className={`${styles.toolRailRail} md:in-data-labels:items-stretch max-md:top-auto max-md:right-(--edge) max-md:bottom-(--edge) max-md:flex-row max-md:justify-between max-md:gap-[3px] max-md:p-1 max-lg:[&_[data-labels-toggle]]:hidden`}
+      aria-label="Ferramentas"
+    >
       <PointerSortableArea
         onMove={(from, to) =>
           railArrangement.setArrangement({
@@ -206,13 +212,22 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
           <SortableRailButton key={entry} index={index} {...buttonProps(entry)} />
         ))}
       </PointerSortableArea>
-      <span className={styles.toolRailRule} aria-hidden="true" />
+      <span
+        className={`${styles.toolRailRule} md:in-data-labels:self-center max-md:self-center max-md:w-px max-md:h-[60%]`}
+        aria-hidden="true"
+      />
       {promoted && <RailButton {...buttonProps(promoted)} />}
       <Menu.Root>
         <Tooltip side="right" label="Mais ferramentas">
-          <Menu.Trigger className={styles.toolRailTool} aria-label="Mais ferramentas">
+          <Menu.Trigger
+            className={`${styles.toolRailTool} md:in-data-labels:flex md:in-data-labels:justify-start md:in-data-labels:gap-2.5 md:in-data-labels:w-[var(--dnd-width,auto)] md:in-data-labels:pl-3 md:in-data-labels:pr-4 md:max-xl:h-[42px] md:max-xl:not-in-data-labels:w-[42px] max-md:flex-[1_1_0] max-md:w-auto max-md:min-w-0 max-md:max-w-[46px] max-md:h-11`}
+            aria-label="Mais ferramentas"
+          >
             <IconDots aria-hidden="true" stroke={1.6} />
-            <span className={styles.toolRailName} aria-hidden="true">
+            <span
+              className={`${styles.toolRailName} md:in-data-labels:inline md:in-data-labels:whitespace-nowrap md:in-data-labels:[font:600_12px/1_var(--font-sans)]`}
+              aria-hidden="true"
+            >
               Mais
             </span>
           </Menu.Trigger>
@@ -248,16 +263,23 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
-      <span className={styles.toolRailRule} data-labels-toggle aria-hidden="true" />
+      <span
+        className={`${styles.toolRailRule} md:in-data-labels:self-center max-md:self-center max-md:w-px max-md:h-[60%]`}
+        data-labels-toggle
+        aria-hidden="true"
+      />
       <button
         type="button"
-        className={styles.toolRailTool}
+        className={`${styles.toolRailTool} md:in-data-labels:flex md:in-data-labels:justify-start md:in-data-labels:gap-2.5 md:in-data-labels:w-[var(--dnd-width,auto)] md:in-data-labels:pl-3 md:in-data-labels:pr-4 md:max-xl:h-[42px] md:max-xl:not-in-data-labels:w-[42px] max-md:flex-[1_1_0] max-md:w-auto max-md:min-w-0 max-md:max-w-[46px] max-md:h-11`}
         aria-label={labels ? "Recolher nomes" : "Mostrar nomes"}
         data-labels-toggle
         onClick={() => setButtonLabels(!labels)}
       >
         <LabelsIcon aria-hidden="true" stroke={1.6} />
-        <span className={styles.toolRailName} aria-hidden="true">
+        <span
+          className={`${styles.toolRailName} md:in-data-labels:inline md:in-data-labels:whitespace-nowrap md:in-data-labels:[font:600_12px/1_var(--font-sans)]`}
+          aria-hidden="true"
+        >
           Recolher nomes
         </span>
       </button>

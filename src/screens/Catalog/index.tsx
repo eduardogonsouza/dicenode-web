@@ -199,8 +199,8 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           />
           {hasFilters && (
             <Button
-              tone="outline"
-              className={styles.catalogFiltersButton}
+              tone="secondary"
+              className={`${styles.catalogFiltersButton} @max-[1125px]/catalog:inline-flex`}
               onClick={() => setFiltersOpen(true)}
             >
               <IconAdjustmentsHorizontal aria-hidden="true" />
@@ -210,7 +210,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         </div>
         {homebrew.listKind && (
           <Button
-            tone="outline"
+            tone="secondary"
             className={styles.catalogCreate}
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
@@ -259,8 +259,15 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
 
   return (
     <div className={styles.catalogFrame}>
-      <div className={styles.catalogBrowse} data-filters={hasFilters || undefined}>
-        {hasFilters && <div className={styles.catalogFilterColumn}>{filters}</div>}
+      <div
+        className={`${styles.catalogBrowse} ${hasFilters ? "@max-[1125px]/catalog:grid-cols-1" : ""}`}
+        data-filters={hasFilters || undefined}
+      >
+        {hasFilters && (
+          <div className={`${styles.catalogFilterColumn} @max-[1125px]/catalog:hidden`}>
+            {filters}
+          </div>
+        )}
         <SplitView
           open={Boolean(slug)}
           back={{ to: `/catalogo/${kind.path}${browse.suffix}`, label: kind.label }}
@@ -286,7 +293,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         <Dialog open={filtersOpen} onOpenChange={setFiltersOpen} title="Filtros" side>
           {filters}
           <DialogActions>
-            <Button tone="ink" onClick={() => setFiltersOpen(false)}>
+            <Button tone="primary" onClick={() => setFiltersOpen(false)}>
               Ver {plural(browse.visible.length, "resultado", "resultados")}
             </Button>
           </DialogActions>

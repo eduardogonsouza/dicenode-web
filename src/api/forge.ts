@@ -16,12 +16,10 @@ export function listForge(path: string) {
   return apiFetch(path, forgeListSchema);
 }
 
-export function uploadForgeDocument(path: string, file: File, title?: string) {
+export function uploadForgeDocument(path: string, file: File, shared: boolean) {
   const body = new FormData();
   body.append("file", file);
-  if (title?.trim()) {
-    body.append("title", title.trim());
-  }
+  body.append("shared", String(shared));
   return apiFetch(path, forgeDocumentSchema, { method: "POST", body });
 }
 

@@ -1,6 +1,6 @@
 import { IconCheck, IconRoute } from "@tabler/icons-react";
 import { useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TextButton } from "@/components/TextButton";
 import { createId } from "@/utils/id";
@@ -102,7 +102,7 @@ function GainRow({
         quick={
           choose && (
             <Button
-              tone="ink"
+              tone="primary"
               aria-label={`Escolher ${choose} do NEX ${gain.nex}%`}
               onClick={() => onChoose(choose)}
             >
@@ -163,7 +163,7 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
     )
   );
   return (
-    <PaperCard label="Habilidades" meta={`${owned} em uso`} editor={editor}>
+    <Card label="Habilidades" meta={`${owned} em uso`} editor={editor}>
       <AddBar catalogLabel="Poder do livro" createLabel="Criar poder" onAdd={adding.start} />
       {klass ? (
         <p className={styles.traitsTrailLine}>
@@ -230,6 +230,6 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
           setChoosingTrail(false);
         }}
       />
-    </PaperCard>
+    </Card>
   );
 }

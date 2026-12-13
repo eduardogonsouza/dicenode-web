@@ -169,7 +169,7 @@ export function TrashPage() {
         <SourceError query={tabletops} what="as mesas da lixeira" />
         <SourceError query={characters} what="as fichas da lixeira" />
       </div>
-      <div className={`${sheet.sheetPaper} ${styles.trashSheet}`}>
+      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.trashSheet}`}>
         {loading && (
           <p className={sheet.sheetMuted} role="status">
             Abrindo a lixeira…
@@ -202,6 +202,7 @@ export function TrashPage() {
         title="Excluir de vez?"
         description={destroying ? `"${destroying.name}" some para sempre. Isso não tem volta.` : ""}
         confirmLabel="Excluir de vez"
+        tone="danger"
         pending={destroy.isPending}
         error={destroy.isError ? describeError(destroy.error) : null}
         onConfirm={() =>

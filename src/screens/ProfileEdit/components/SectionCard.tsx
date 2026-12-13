@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
 import { Button } from "@/components/Button";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { useSaveProfileSection } from "@/hooks/profile/queries";
 import type { DraftSection, SectionBodies } from "@/utils/profile/sections";
 import sheet from "@/styles/components.module.scss";
@@ -40,7 +40,7 @@ export function SectionCard<S extends DraftSection>({
       },
     });
   return (
-    <PaperCard label={title} meta={meta}>
+    <Card label={title} meta={meta}>
       <form
         className={styles.profileEditForm}
         onSubmit={(event) => {
@@ -54,10 +54,10 @@ export function SectionCard<S extends DraftSection>({
             {describeError(save.error, SAVE_MESSAGES)}
           </p>
         )}
-        <Button tone="ink" type="submit" disabled={save.isPending}>
+        <Button tone="primary" type="submit" disabled={save.isPending}>
           Salvar
         </Button>
       </form>
-    </PaperCard>
+    </Card>
   );
 }

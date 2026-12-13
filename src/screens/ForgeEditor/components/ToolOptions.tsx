@@ -54,7 +54,7 @@ export function ToolOptions({
   const Glyph = TOOL_ICONS[tool];
   const shows = (key: string) => SHOWS[key]?.includes(tool) ?? false;
   return (
-    <div className={styles.forgeEditorOptions}>
+    <div className={`${styles.forgeEditorOptions} max-md:inset-x-(--edge)`}>
       <div
         className={styles.forgeEditorOptionsStrip}
         role="toolbar"
@@ -62,7 +62,7 @@ export function ToolOptions({
       >
         <span className={styles.forgeEditorOptionsTool}>
           <Glyph aria-hidden="true" />
-          <span className={styles.forgeEditorOptionLabel}>{def.label}</span>
+          <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>{def.label}</span>
         </span>
         <span className={styles.forgeEditorOptionsRule} aria-hidden="true" />
         {shows("color") && (
@@ -161,26 +161,28 @@ export function ToolOptions({
         {tool === "crop" && (
           <span className={styles.forgeEditorOption}>
             <output>{cropSize}</output>
-            <Button tone="ink" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
+            <Button tone="primary" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
               <IconCheck aria-hidden="true" />
-              <span className={styles.forgeEditorOptionLabel}>Aplicar recorte</span>
+              <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>
+                Aplicar recorte
+              </span>
             </Button>
-            <Button tone="outline" onClick={() => onCommand("cancelCrop")}>
+            <Button tone="secondary" onClick={() => onCommand("cancelCrop")}>
               Cancelar
             </Button>
           </span>
         )}
         {tool === "hand" && (
           <span className={styles.forgeEditorOption}>
-            <Button tone="outline" onClick={() => onCommand("fit")}>
+            <Button tone="secondary" onClick={() => onCommand("fit")}>
               Ajustar à tela
             </Button>
-            <Button tone="outline" onClick={() => onCommand("actual")}>
+            <Button tone="secondary" onClick={() => onCommand("actual")}>
               Tamanho real
             </Button>
           </span>
         )}
-        <span className={styles.forgeEditorOptionsHint}>{def.hint}</span>
+        <span className={`${styles.forgeEditorOptionsHint} max-lg:hidden`}>{def.hint}</span>
       </div>
     </div>
   );

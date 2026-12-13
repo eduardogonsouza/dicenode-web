@@ -1,4 +1,11 @@
-import { IconChevronDown, IconDots, IconListCheck, IconPentagon } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconDots,
+  IconListCheck,
+  IconMenu2,
+  IconPentagon,
+} from "@tabler/icons-react";
+import { useShellMenu } from "@/hooks/shellMenu";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
 import type { CharacterData } from "@/types/character";
@@ -15,6 +22,7 @@ interface SheetBarProps {
 }
 
 export function SheetBar({ data, section, onPick }: SheetBarProps) {
+  const openMenu = useShellMenu();
   const bar = [
     { value: "status", label: "Status", icon: IconPentagon },
     { value: "pericias", label: "Perícias", icon: IconListCheck },
@@ -23,6 +31,12 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
   ] as const;
   return (
     <nav className={styles.charactersSheetBar} aria-label="Partes da ficha">
+      {openMenu && (
+        <button type="button" onClick={openMenu}>
+          <IconMenu2 aria-hidden="true" />
+          Menu
+        </button>
+      )}
       {bar.map(({ value, label, icon: PartIcon }) => (
         <button
           key={value}

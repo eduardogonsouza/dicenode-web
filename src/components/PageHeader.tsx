@@ -19,7 +19,13 @@ export function PageHeader({ title, actions, children, hint }: PageHeaderProps) 
         {title}
       </h1>
       {children}
-      {actions && <div className={styles.pageHeaderActions}>{actions}</div>}
+      {actions && (
+        <div
+          className={`${styles.pageHeaderActions} max-sm:basis-full max-sm:ml-0 max-sm:*:flex-auto max-sm:*:justify-center`}
+        >
+          {actions}
+        </div>
+      )}
       {hint && <p className={styles.pageHeaderHint}>{hint}</p>}
     </header>
   );

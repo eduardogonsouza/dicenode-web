@@ -1,6 +1,6 @@
 import { IconMilitaryRank, IconTool } from "@tabler/icons-react";
 import { useState, type CSSProperties } from "react";
-import { InlineEditor, PaperCard } from "@/components/PaperCard";
+import { InlineEditor, Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
@@ -243,10 +243,10 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
     )
   );
   return (
-    <PaperCard label="Inventário" meta={inventory.items.length || undefined} editor={editor}>
+    <Card label="Inventário" meta={inventory.items.length || undefined} editor={editor}>
       <div className={styles.charactersAddRow}>
         <AddBar catalogLabel="Item do livro" createLabel="Criar item" onAdd={adding.start} />
-        <Button tone="outline" onClick={() => setRankOpen(true)}>
+        <Button tone="secondary" onClick={() => setRankOpen(true)}>
           <IconMilitaryRank aria-hidden="true" />
           Patente: {patente(data, catalog)?.name ?? "—"}
         </Button>
@@ -285,7 +285,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                     ["Defesa", kind === "protecao" ? `+${item.defense ?? 0}` : ""],
                   ]}
                   actions={
-                    <Button tone="outline" onClick={() => setUpgrading(index)}>
+                    <Button tone="secondary" onClick={() => setUpgrading(index)}>
                       <IconTool aria-hidden="true" />
                       Pôr melhoria
                     </Button>
@@ -329,6 +329,6 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
           setUpgrading(null);
         }}
       />
-    </PaperCard>
+    </Card>
   );
 }

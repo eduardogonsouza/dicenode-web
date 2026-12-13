@@ -11,10 +11,10 @@ export function ConflictBanner({ busy, onOpenSaved, onOverwrite }: ConflictBanne
   return (
     <div className={styles.forgeEditorBanner} role="alert">
       Este documento foi salvo em outro lugar.
-      <Button tone="outline" disabled={busy} onClick={onOpenSaved}>
+      <Button tone="secondary" disabled={busy} onClick={onOpenSaved}>
         Abrir a versão salva
       </Button>
-      <Button tone="ink" disabled={busy} onClick={onOverwrite}>
+      <Button tone="primary" disabled={busy} onClick={onOverwrite}>
         Salvar a minha por cima
       </Button>
     </div>

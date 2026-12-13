@@ -51,29 +51,31 @@ function ImageSlot({
 
   return (
     <div className={styles.charactersPortraitSlot}>
-      <button
-        type="button"
-        className={styles.charactersPortraitFrame}
-        data-shape={noun}
-        data-borrowed={!previewUrl && !own && url ? "" : undefined}
-        aria-label={action}
-        title={uploading ? "Enviando…" : action}
-        disabled={locked || uploading}
-        data-busy={uploading || undefined}
-        data-initials={url ? undefined : initials(name) || "?"}
-        onClick={pick}
-      >
-        {url && <img src={url} alt="" />}
-      </button>
-      {assetId && !locked && (
-        <IconButton
-          label={`Remover ${noun}`}
-          className={styles.charactersPortraitRemove}
-          onClick={() => onChange(null)}
+      <div className={styles.charactersPortraitFrameBox}>
+        <button
+          type="button"
+          className={`${styles.charactersPortraitFrame} max-[601px]:not-in-data-sections:size-16 max-[601px]:not-in-data-sections:text-[24px]`}
+          data-shape={noun}
+          data-borrowed={!previewUrl && !own && url ? "" : undefined}
+          aria-label={action}
+          title={uploading ? "Enviando…" : action}
+          disabled={locked || uploading}
+          data-busy={uploading || undefined}
+          data-initials={url ? undefined : initials(name) || "?"}
+          onClick={pick}
         >
-          <IconX aria-hidden="true" />
-        </IconButton>
-      )}
+          {url && <img src={url} alt="" />}
+        </button>
+        {assetId && !locked && (
+          <IconButton
+            label={`Remover ${noun}`}
+            className={styles.charactersPortraitRemove}
+            onClick={() => onChange(null)}
+          >
+            <IconX aria-hidden="true" />
+          </IconButton>
+        )}
+      </div>
       <small className={styles.charactersPortraitNote}>
         {noun === "token" && !previewUrl && !own ? "usa o retrato" : ""}
       </small>
@@ -123,7 +125,9 @@ export function AgentHeader({
           Token
         </Tabs.Tab>
       </Tabs.List>
-      <header className={styles.charactersAgent}>
+      <header
+        className={`${styles.charactersAgent} max-[901px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)_auto] max-[601px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)]`}
+      >
         <Tabs.Panel value="retrato" className={styles.charactersPortrait}>
           <ImageSlot
             noun="retrato"

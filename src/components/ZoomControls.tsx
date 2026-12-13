@@ -12,7 +12,7 @@ interface ZoomControlsProps {
 export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) {
   return (
     <div
-      className={styles.zoomControlsZoom}
+      className={`${styles.zoomControlsZoom} max-md:hidden [@media(max-height:760px)]:hidden`}
       role="group"
       aria-label="Zoom do mapa"
       data-board-chrome

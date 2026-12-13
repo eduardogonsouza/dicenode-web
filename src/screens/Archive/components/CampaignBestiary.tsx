@@ -69,10 +69,10 @@ function LinkedEntry({
         {meta} · da sua coleção. Mudanças feitas na coleção aparecem aqui também.
       </p>
       <div className={sheet.sheetInlineActions}>
-        <Button tone="ink" disabled={pending} onClick={onDetach}>
+        <Button tone="primary" disabled={pending} onClick={onDetach}>
           Editar só nesta campanha
         </Button>
-        <Button tone="outline" disabled={pending} onClick={onUnlink}>
+        <Button tone="secondary" disabled={pending} onClick={onUnlink}>
           Tirar da campanha
         </Button>
         <Link to={collectionPath} className={textButtonClass()}>
@@ -129,7 +129,7 @@ function BringDialog({
           nameOf={(choice) => choice.name}
           empty="Nada para trazer."
           reading={(choice) => (
-            <Button tone="ink" disabled={pending} onClick={() => onPick(choice.id)}>
+            <Button tone="primary" disabled={pending} onClick={() => onPick(choice.id)}>
               Trazer {choice.name}
             </Button>
           )}
@@ -262,7 +262,7 @@ export function CampaignBestiary({
     <>
       {renderHeader(
         <>
-          <Button tone="ink" disabled={actions.create.isPending} onClick={create}>
+          <Button tone="primary" disabled={actions.create.isPending} onClick={create}>
             <IconPlus aria-hidden="true" />
             {kind === "objects" ? "Criar objeto para a campanha" : "Criar criatura para a campanha"}
           </Button>

@@ -4,13 +4,14 @@ import styles from "@/styles/settings.module.scss";
 
 export function SettingsNav({ current }: { current: SettingsSection }) {
   return (
-    <nav className={styles.settingsNav} aria-label="Seções">
+    <nav className={`${styles.settingsNav} max-md:in-data-section:hidden`} aria-label="Seções">
       {SETTINGS_SECTIONS.map(({ key, label, icon: Icon }) => (
         <Link
           key={key}
           to={`/configuracoes/${key}`}
           aria-current={key === current ? "page" : undefined}
           data-danger={key === "excluir" || undefined}
+          className="max-md:aria-[current=page]:not-data-danger:text-muted max-md:aria-[current=page]:not-data-danger:[background:none]"
         >
           <Icon aria-hidden="true" />
           {label}

@@ -37,11 +37,7 @@ export function SearchField({
       <input
         ref={ref}
         type="search"
-        className={
-          tone === "paper"
-            ? `${field.searchFieldInput} ${field.fieldPaperField}`
-            : field.searchFieldInput
-        }
+        className={field.searchFieldInput}
         aria-label={label}
         placeholder={placeholder}
         value={value}

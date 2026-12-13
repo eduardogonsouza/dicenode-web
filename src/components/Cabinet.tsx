@@ -41,7 +41,7 @@ function DrawerFront({ label, icon: DrawerIcon, count }: DrawerFrontProps) {
     <>
       <span className={styles.cabinetPlate}>
         {DrawerIcon && <DrawerIcon aria-hidden="true" />}
-        {label}
+        <span>{label}</span>
       </span>
       {count !== undefined && <span className={styles.cabinetCount}>{count}</span>}
     </>
@@ -57,7 +57,6 @@ export function CabinetDrawer({ current, onSelect, to, ...front }: CabinetDrawer
       onClick={onSelect}
     >
       <DrawerFront {...front} />
-      <span className={styles.cabinetHandle} aria-hidden="true" />
     </Link>
   );
 }

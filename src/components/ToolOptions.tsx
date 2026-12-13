@@ -411,7 +411,7 @@ export function ToolOptions({
   return (
     content && (
       <div
-        className={styles.toolOptionsStrip}
+        className={`${styles.toolOptionsStrip} max-md:inset-x-(--edge) max-md:bottom-[calc(var(--edge)+64px)] max-md:max-w-none`}
         role="group"
         aria-label="Opções da ferramenta"
         data-board-chrome

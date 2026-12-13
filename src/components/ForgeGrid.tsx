@@ -26,7 +26,7 @@ function TextThumb({ document }: { document: ForgeDocument }) {
   return <pre className={`${styles.forgeText} ${styles.forgeThumbPaper}`}>{start}</pre>;
 }
 
-function Thumb({ document }: { document: ForgeDocument }) {
+export function ForgeThumb({ document }: { document: ForgeDocument }) {
   const { url } = document;
   if (!url) {
     return null;
@@ -67,7 +67,7 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
               onClick={() => onOpen(document)}
             >
               <span className={styles.forgeThumb} aria-hidden="true">
-                <Thumb document={document} />
+                <ForgeThumb document={document} />
               </span>
               <span className={styles.forgeTileTag} aria-hidden="true">
                 {kindLabel(document.kind)}

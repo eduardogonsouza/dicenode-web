@@ -1,6 +1,6 @@
 import { IconTrash, IconUpload } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { SearchField } from "@/components/SearchField";
 import {
   IMAGE_ACCEPT,
@@ -16,7 +16,7 @@ import {
   tokenItemFrom,
 } from "@/utils/tabletop/model/library";
 import { LIBRARY_MIME } from "@/components/Board";
-import { initials } from "@/utils/format";
+import { initials, plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
@@ -75,7 +75,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   };
 
   return (
-    <PaperCard label="Biblioteca" meta={`${entries.length} itens`}>
+    <Card label="Biblioteca" meta={plural(entries.length, "item", "itens")}>
       <div className={styles.panelBody}>
         <Choice
           label="Tipo de item"
@@ -168,7 +168,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                 {!entry.source && (
                   <button
                     type="button"
-                    className={styles.panelTileRemove}
+                    className={`${styles.panelTileRemove} pointer-coarse:after:absolute pointer-coarse:after:inset-[-10px] pointer-coarse:after:content-['']`}
                     aria-label={`Tirar ${entry.name} da biblioteca`}
                     onClick={() =>
                       edit(
@@ -185,6 +185,6 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           </VirtualTiles>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }

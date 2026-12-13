@@ -84,7 +84,7 @@ export function SignUpPage() {
               <p>{message}</p>
             </FormMessage>
           )}
-          <Button type="submit" tone="ink" disabled={pending}>
+          <Button type="submit" tone="primary" disabled={pending}>
             {pending ? "Criando…" : "Criar conta"}
           </Button>
         </form>

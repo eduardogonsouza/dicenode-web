@@ -1,13 +1,14 @@
-import { IconBook2, IconFileUpload, IconSearchOff } from "@tabler/icons-react";
-import { useState, type FormEvent } from "react";
+import { IconBook2, IconFileUpload } from "@tabler/icons-react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
+import { toastUndo } from "@/components/Toaster";
 import { describeError } from "@/api/describeError";
 import { forgePath } from "@/api/forge";
 import { useForge, useForgeActions } from "@/hooks/forge/queries";
@@ -21,13 +22,6 @@ import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
 import styles from "@/styles/forge.module.scss";
 import sheet from "@/styles/components.module.scss";
-
-interface ForgeManagerProps {
-  path: string;
-  onChanged?: () => void;
-  visible?: readonly ForgeDocument[];
-  editInNewTab?: boolean;
-}
 
 function RenameDialog({
   document,
@@ -64,10 +58,10 @@ function RenameDialog({
           maxLength={160}
         />
         <DialogActions>
-          <Button tone="outline" onClick={onClose}>
+          <Button tone="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button tone="ink" type="submit">
+          <Button tone="primary" type="submit">
             Salvar
           </Button>
         </DialogActions>
@@ -76,43 +70,128 @@ function RenameDialog({
   );
 }
 
-export function ForgePanel({
-  tabletopId,
-  campaignId,
-  onChanged,
+function visibilityNotice(document: ForgeDocument, shared: boolean) {
+  return shared
+    ? `“${document.title}” apareceu para os jogadores.`
+    : `“${document.title}” sumiu da tela dos jogadores.`;
+}
+
+export function useForgeManager(
+  path: string,
+  { onChanged, editInNewTab = false }: { onChanged?: () => void; editInNewTab?: boolean } = {},
+) {
+  const navigate = useNavigate();
+  const list = useForge(path);
+  const actions = useForgeActions(path, onChanged);
+  const upload = useForgeUpload(path, onChanged);
+  const [reading, setReading] = useState<string | null | false>(false);
+  const [removing, setRemoving] = useState<ForgeDocument | null>(null);
+  const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
+  const documents = list.data?.documents ?? [];
+
+  const edit = (document: ForgeDocument) => {
+    const target = forgeEditorPath(document.campaignId, { documentId: document.id });
+    if (editInNewTab) window.open(target, "_blank", "noopener");
+    else void navigate(target);
+  };
+  const setShared = (document: ForgeDocument, shared: boolean, onSuccess?: () => void) =>
+    actions.update.mutate({ id: document.id, patch: { shared } }, { onSuccess });
+  const toggleShared = (document: ForgeDocument) => {
+    const shared = !document.shared;
+    setShared(document, shared, () =>
+      toastUndo(visibilityNotice(document, shared), () => setShared(document, !shared)),
+    );
+  };
+  const menuOf = (document: ForgeDocument, extra: MenuOption[] = []): MenuOption[] => [
+    ...(document.editable ? [{ label: "Editar", onSelect: () => edit(document) }] : []),
+    ...extra,
+    { label: "Renomear", onSelect: () => setRenaming(document) },
+    { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
+  ];
+
+  return {
+    list,
+    documents,
+    actions,
+    upload,
+    reading,
+    removing,
+    renaming,
+    setReading,
+    setRemoving,
+    setRenaming,
+    toggleShared,
+    menuOf,
+    updatingId: actions.update.isPending ? (actions.update.variables?.id ?? null) : null,
+    error: upload.error ?? (actions.update.isError ? describeError(actions.update.error) : null),
+  };
+}
+
+export type ForgeManagerState = ReturnType<typeof useForgeManager>;
+
+export function ForgeManagerSection({
+  manager,
+  children,
 }: {
-  tabletopId: string;
-  campaignId: string | null;
-  onChanged?: () => void;
+  manager: ForgeManagerState;
+  children: ReactNode;
 }) {
-  const path = forgePath({ tabletopId });
-  const count = useForge(path).data?.documents.length ?? 0;
+  const { list, documents, actions, reading, removing, renaming } = manager;
+
+  if (list.isPending) {
+    return <p className={styles.forgeStatus}>Abrindo a forja…</p>;
+  }
+  if (list.isError) {
+    return (
+      <p className={sheet.sheetError} role="alert">
+        {describeError(list.error)}
+      </p>
+    );
+  }
+
   return (
-    <PaperCard
-      label="Forja"
-      meta={count > 0 ? plural(count, "documento", "documentos") : undefined}
-    >
-      <div className={styles.forgePanel}>
-        {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
-        <ForgeManager path={path} onChanged={onChanged} editInNewTab />
-      </div>
-    </PaperCard>
+    <section className={styles.forgeManager} aria-label="Documentos da forja">
+      {children}
+      {manager.error && (
+        <p className={sheet.sheetError} role="alert">
+          {manager.error}
+        </p>
+      )}
+      {reading !== false && (
+        <ForgeShelf
+          documents={reading === null ? documents.filter((document) => document.shared) : documents}
+          initialId={reading}
+          onClose={() => manager.setReading(false)}
+        />
+      )}
+      <RenameDialog
+        document={renaming}
+        onClose={() => manager.setRenaming(null)}
+        onRename={(document, newTitle) =>
+          actions.update.mutate({ id: document.id, patch: { title: newTitle } })
+        }
+      />
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && manager.setRemoving(null)}
+        title="Tirar o documento da forja?"
+        description={`“${removing?.title ?? ""}” some da forja e do celular dos jogadores. O arquivo é apagado.`}
+        confirmLabel="Tirar da forja"
+        pending={actions.remove.isPending}
+        error={actions.remove.isError ? describeError(actions.remove.error) : null}
+        onConfirm={() =>
+          removing &&
+          actions.remove.mutate(removing.id, {
+            onSuccess: () => manager.setRemoving(null),
+          })
+        }
+      />
+    </section>
   );
 }
 
-function ForgeContents({
-  documents,
-  visible,
-  upload,
-  onOpen,
-  optionsOf,
-}: {
-  documents: readonly ForgeDocument[];
-  visible: readonly ForgeDocument[];
-  upload: ReturnType<typeof useForgeUpload>;
-  onOpen: (document: ForgeDocument) => void;
-  optionsOf: (document: ForgeDocument) => MenuOption[];
-}) {
+function ForgeContents({ manager }: { manager: ForgeManagerState }) {
+  const { documents, upload } = manager;
   const drop = (files: File[]) => void upload.send(files);
   if (documents.length === 0) {
     return (
@@ -131,111 +210,48 @@ function ForgeContents({
   }
   return (
     <>
-      {visible.length > 0 ? (
-        <ForgeGrid documents={visible} onOpen={onOpen} optionsOf={optionsOf} />
-      ) : (
-        <EmptyState bare icon={IconSearchOff} title="Nenhum documento encontrado">
-          Tente outra palavra ou tire os filtros.
-        </EmptyState>
-      )}
-      <ForgeDropZone shape="strip" pending={upload.pending} onFiles={drop} />
-    </>
-  );
-}
-
-export function ForgeManager({
-  path,
-  onChanged,
-  visible,
-  editInNewTab = false,
-}: ForgeManagerProps) {
-  const navigate = useNavigate();
-  const forgeList = useForge(path);
-  const actions = useForgeActions(path, onChanged);
-  const upload = useForgeUpload(path, onChanged);
-  const [reading, setReading] = useState<string | null | false>(false);
-  const [removing, setRemoving] = useState<ForgeDocument | null>(null);
-  const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
-  const documents = forgeList.data?.documents ?? [];
-  const sharedDocuments = documents.filter((document) => document.shared);
-  const edit = (document: ForgeDocument) => {
-    const target = forgeEditorPath(document.campaignId, { documentId: document.id });
-    if (editInNewTab) window.open(target, "_blank", "noopener");
-    else void navigate(target);
-  };
-  const optionsOf = (document: ForgeDocument): MenuOption[] => [
-    ...(document.editable ? [{ label: "Editar", onSelect: () => edit(document) }] : []),
-    {
-      label: document.shared ? "Esconder dos jogadores" : "Mostrar aos jogadores",
-      onSelect: () =>
-        actions.update.mutate({ id: document.id, patch: { shared: !document.shared } }),
-    },
-    { label: "Renomear", onSelect: () => setRenaming(document) },
-    { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
-  ];
-  const error =
-    upload.error ?? (actions.update.isError ? describeError(actions.update.error) : null);
-
-  if (forgeList.isPending) {
-    return <p className={styles.forgeStatus}>Abrindo a forja…</p>;
-  }
-  if (forgeList.isError) {
-    return (
-      <p className={sheet.sheetError} role="alert">
-        {describeError(forgeList.error)}
-      </p>
-    );
-  }
-
-  return (
-    <section className={styles.forgeManager} aria-label="Documentos da forja">
-      <ForgeContents
+      <ForgeGrid
         documents={documents}
-        visible={visible ?? documents}
-        upload={upload}
-        onOpen={(document) => setReading(document.id)}
-        optionsOf={optionsOf}
+        onOpen={(document) => manager.setReading(document.id)}
+        optionsOf={(document) =>
+          manager.menuOf(document, [
+            {
+              label: document.shared ? "Esconder dos jogadores" : "Mostrar aos jogadores",
+              onSelect: () => manager.toggleShared(document),
+            },
+          ])
+        }
       />
-      {error && (
-        <p className={sheet.sheetError} role="alert">
-          {error}
-        </p>
-      )}
-      {sharedDocuments.length > 0 && (
-        <TextButton tone="ink" onClick={() => setReading(null)}>
+      <ForgeDropZone shape="strip" pending={upload.pending} onFiles={drop} />
+      {documents.some((document) => document.shared) && (
+        <TextButton tone="ink" onClick={() => manager.setReading(null)}>
           <IconBook2 aria-hidden="true" />
           Ver como os jogadores
         </TextButton>
       )}
-      {reading !== false && (
-        <ForgeShelf
-          documents={reading === null ? sharedDocuments : documents}
-          initialId={reading}
-          onClose={() => setReading(false)}
-        />
-      )}
-      <RenameDialog
-        document={renaming}
-        onClose={() => setRenaming(null)}
-        onRename={(document, newTitle) =>
-          actions.update.mutate({ id: document.id, patch: { title: newTitle } })
-        }
-      />
-      <ConfirmDialog
-        open={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        title="Tirar o documento da forja?"
-        description={`“${removing?.title ?? ""}” some da forja e do celular dos jogadores. O arquivo é apagado.`}
-        confirmLabel="Tirar da forja"
-        pending={actions.remove.isPending}
-        error={actions.remove.isError ? describeError(actions.remove.error) : null}
-        onConfirm={() =>
-          removing &&
-          actions.remove.mutate(removing.id, {
-            onSuccess: () => setRemoving(null),
-          })
-        }
-      />
-    </section>
+    </>
+  );
+}
+
+export function ForgePanel({
+  tabletopId,
+  campaignId,
+  onChanged,
+}: {
+  tabletopId: string;
+  campaignId: string | null;
+  onChanged?: () => void;
+}) {
+  const manager = useForgeManager(forgePath({ tabletopId }), { onChanged, editInNewTab: true });
+  const count = manager.documents.length;
+  return (
+    <Card label="Forja" meta={count > 0 ? plural(count, "documento", "documentos") : undefined}>
+      <div className={styles.forgePanel}>
+        {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
+        <ForgeManagerSection manager={manager}>
+          <ForgeContents manager={manager} />
+        </ForgeManagerSection>
+      </div>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { IconCopy, IconEraser, IconExternalLink } from "@tabler/icons-react";
 import { PollControl } from "@/components/PollControl";
 import { useEffect, useState } from "react";
-import { PaperCard } from "@/components/PaperCard";
+import { Card } from "@/components/Card";
 import { SwitchRow, inputClass } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import { plural } from "@/utils/format";
@@ -100,7 +100,7 @@ export function LiveConsole({
   };
 
   return (
-    <PaperCard ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
+    <Card ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
       <p className={styles.liveConsoleStatus} role="status">
         {STATUS_TEXT[status]}
       </p>
@@ -162,6 +162,6 @@ export function LiveConsole({
           </TextButton>
         )}
       </div>
-    </PaperCard>
+    </Card>
   );
 }
