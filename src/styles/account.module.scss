@@ -7,11 +7,18 @@
   min-width: 0;
   min-height: 44px;
   padding: 2px;
-  color: var(--brand);
+  color: var(--text);
   text-align: left;
   background: none;
   border: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hover);
+    }
+  }
 
   &:focus-visible {
     outline: 2px solid var(--brand);
@@ -82,7 +89,7 @@
   > span {
     width: 60px;
     height: 80px;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 
   &::before {
@@ -94,7 +101,7 @@
     width: 10px;
     height: 22px;
     border: 2px solid var(--line-strong);
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     translate: -50% 0;
   }
 }
@@ -134,8 +141,9 @@
   border-radius: var(--radius-sm);
 
   &[data-role="master"] {
-    color: var(--on-brand);
-    background: var(--brand);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
   }
 }
 
@@ -189,7 +197,6 @@
   }
 
   &[data-highlighted] {
-    color: var(--on-brand);
-    background: var(--brand);
+    background: var(--hover);
   }
 }

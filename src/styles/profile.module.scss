@@ -104,8 +104,9 @@
   margin-top: 4px;
   padding: 2px 6px;
   @include label(11px, 1.3);
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
 }
 
 .profileLabel {
@@ -176,12 +177,13 @@
   li {
     padding: 5px 10px;
     font: 600 var(--text-md) / 1.2 var(--font-sans);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   li[data-kind="line"] {
-    color: var(--on-brand);
-    background: var(--brand);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
   }
 
   li[data-kind="veil"] {
@@ -254,7 +256,7 @@
   }
 
   i[data-on] {
-    background: var(--brand);
+    background: var(--text);
     border-color: var(--line-strong);
   }
 }
@@ -304,8 +306,8 @@
   }
 
   td[data-on] {
-    background: var(--brand);
-    border-color: var(--brand);
+    background: var(--muted);
+    border-color: var(--muted);
   }
 }
 
@@ -355,9 +357,7 @@
   aspect-ratio: 5 / 1;
   min-height: 110px;
   overflow: hidden;
-  background:
-    radial-gradient(var(--color-cork-pore) 1px, transparent 1.5px) 0 0 / 7px 7px,
-    var(--color-cork);
+  background: var(--surface);
 
   img {
     width: 100%;
@@ -523,8 +523,8 @@ a.profileCampaign {
   border-radius: var(--radius-sm);
 
   &[data-master] {
-    color: var(--on-brand);
-    background: var(--brand);
+    color: var(--text);
+    background: var(--raised);
     border-color: var(--line-strong);
   }
 }
@@ -606,10 +606,6 @@ a.profileCampaign {
   grid-template-columns: 200px minmax(0, 1fr) 290px;
   gap: 18px;
   align-items: start;
-
-  @media (max-width: 760px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .profileEditNav {
@@ -634,17 +630,9 @@ a.profileCampaign {
   }
 
   a[aria-current] {
-    color: var(--brand);
+    color: var(--text);
     background: var(--brand-soft);
-  }
-
-  @media (max-width: 760px) {
-    display: flex;
-    overflow-x: auto;
-
-    a {
-      white-space: nowrap;
-    }
+    box-shadow: inset 0 0 0 1px var(--brand);
   }
 }
 
@@ -712,10 +700,6 @@ a.profileCampaign {
     height: 34px;
     cursor: pointer;
     background: var(--surface);
-
-    @media (pointer: coarse) {
-      height: 44px;
-    }
     border: 1.5px solid var(--line);
   }
 
@@ -732,10 +716,6 @@ a.profileCampaign {
   gap: 10px;
   padding: 12px;
   background: var(--raised);
-
-  @media (max-width: 760px) {
-    position: static;
-  }
 }
 
 .profileEditPreviewTitle {
@@ -743,7 +723,7 @@ a.profileCampaign {
   gap: 6px;
   align-items: center;
   font: 400 var(--text-sm) / 1.3 var(--font-sans);
-  color: var(--brand);
+  color: var(--muted);
 
   svg {
     width: 15px;
@@ -760,35 +740,4 @@ a.profileCampaign {
 .profileEditPreviewCard {
   color: var(--text);
   background: var(--bg);
-}
-
-@media (max-width: 760px) {
-  .profilePage {
-    box-shadow: none;
-  }
-
-  .profilePage > button[aria-haspopup] {
-    width: calc(100% - 32px);
-    margin-inline: 16px;
-  }
-
-  .profileTabBody,
-  .profileStrangerNote {
-    margin-inline: 16px;
-  }
-
-  .profileIdentity {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 22px 16px 0;
-
-    &[data-covered] {
-      margin-top: -56px;
-    }
-  }
-
-  .profileIdentityText {
-    width: 100%;
-    padding-top: 4px;
-  }
 }

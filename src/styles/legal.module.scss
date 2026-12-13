@@ -38,6 +38,12 @@
 .siteHome {
   display: inline-flex;
   text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover {
+      filter: brightness(0.8);
+    }
+  }
 }
 
 .siteFooterLinks {
@@ -50,14 +56,22 @@
     font: 700 var(--text-sm) / 1.2 var(--font-sans);
     text-decoration: underline 1px transparent;
     text-underline-offset: 4px;
-    color: var(--brand);
+    color: var(--text);
     transition:
       color var(--duration-state) var(--ease-out),
       text-decoration-color var(--duration-state) var(--ease-out);
   }
 
   .siteFooterBuy {
-    color: var(--danger);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text);
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
   }
 
   @media (hover: hover) {
@@ -121,22 +135,18 @@
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 3px;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--text);
+        text-decoration-color: var(--brand-ink);
+        text-decoration-thickness: 2px;
+      }
+    }
   }
 }
 
 .legalUpdated {
   @include label(11px);
   color: var(--muted);
-}
-
-@media (max-width: 560px) {
-  .siteTopbar,
-  .siteFooter {
-    padding-inline: 16px;
-  }
-
-  .siteFooterLinks {
-    grid-template-rows: none;
-    grid-auto-flow: row;
-  }
 }

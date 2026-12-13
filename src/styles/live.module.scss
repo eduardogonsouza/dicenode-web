@@ -4,8 +4,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--raised);
 }
 
 .rollReadoutResult {
@@ -426,8 +426,9 @@
   }
 
   button[aria-pressed="true"] {
-    color: var(--on-brand);
-    background: var(--brand);
+    color: var(--text);
+    background: var(--brand-soft);
+    border-color: var(--brand);
   }
 }
 
@@ -447,20 +448,21 @@
   min-height: 36px;
   padding: 0 12px;
   @include label(12px, 1);
-  color: var(--brand);
+  color: var(--text);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   cursor: pointer;
 
   &[aria-pressed="true"] {
-    color: var(--on-brand);
-    background: var(--brand);
+    background: var(--brand-soft);
+    border-color: var(--brand);
   }
 
   svg {
     width: 18px;
     height: 18px;
+    color: var(--brand-ink);
   }
 }
 
@@ -501,13 +503,15 @@
     color var(--duration-state) var(--ease-out);
 
   &:focus-visible {
-    color: var(--brand);
+    color: var(--text);
     opacity: 1;
   }
 
   @media (hover: hover) {
     &:hover {
-      color: var(--brand);
+      color: var(--text);
+      background: var(--bg);
+      border-color: var(--muted);
       opacity: 1;
     }
   }
@@ -528,8 +532,8 @@
   margin: 0;
   padding: 10px 16px 9px;
   @include label(13px, 1.2);
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--raised);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
   box-shadow: var(--shadow-md);
   pointer-events: none;
@@ -696,17 +700,6 @@
 
 .playerScreenWhere {
   margin-top: 14px;
-}
-
-@media (max-width: 760px) {
-  .playerScreenMark {
-    gap: 5px;
-    padding-inline: 8px;
-  }
-
-  .playerScreenSceneTag {
-    left: 10px;
-  }
 }
 
 .playerScreenMineOpen {
@@ -931,23 +924,6 @@
   }
 }
 
-@media (max-width: 760px) {
-  .tokenCard {
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    max-height: 62%;
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
-    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.45);
-  }
-
-  .tokenCardSteps button {
-    min-width: 44px;
-    height: 44px;
-  }
-}
-
 /* Gaveta da ficha de mão: barra embaixo; aberta, folha por cima do mapa. */
 .handDrawer {
   position: relative;
@@ -1014,8 +990,8 @@
 
   @media (hover: hover) {
     &:hover .handDrawerToggle {
-      color: var(--on-brand);
-      background: var(--brand);
+      background: var(--hover);
+      border-color: var(--muted);
     }
   }
 }
@@ -1032,7 +1008,7 @@
   width: 40px;
   height: 4px;
   background: var(--line-strong);
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   translate: -50% 0;
 }
 
@@ -1056,7 +1032,7 @@
   min-height: 36px;
   padding: 0 10px 0 12px;
   @include label(12px, 1);
-  color: var(--brand);
+  color: var(--text);
   white-space: nowrap;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
@@ -1067,12 +1043,13 @@
   svg {
     width: 16px;
     height: 16px;
+    color: var(--brand-ink);
   }
 }
 
 .handDrawer[data-open] .handDrawerToggle {
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--brand-soft);
   border-color: var(--brand);
 }
 
@@ -1082,28 +1059,6 @@
     max(12px, env(safe-area-inset-left));
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-
-@media (max-width: 400px) {
-  .handDrawerBar {
-    gap: 8px;
-  }
-
-  .handDrawerToggle {
-    padding: 0 9px;
-  }
-
-  .handDrawerToggleText {
-    @include visually-hidden;
-  }
-}
-
-@media (min-width: 761px) {
-  .handDrawer[data-open] {
-    right: 16px;
-    left: auto;
-    width: 420px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1117,42 +1072,3 @@
 }
 
 /* Celular deitado: a régua e a gaveta encolhem para o mapa ficar com a altura. */
-@media (max-height: 500px) {
-  .playerScreenRuler {
-    height: 40px;
-  }
-
-  .playerScreenMark {
-    padding-top: 12px;
-  }
-
-  .playerScreenMarkNumber {
-    font-size: 14px;
-  }
-
-  .playerScreenMarkName {
-    font-size: 12px;
-  }
-
-  .handDrawerBar {
-    min-height: 44px;
-    padding-top: 10px;
-    padding-bottom: max(6px, env(safe-area-inset-bottom));
-  }
-
-  .handDrawerHandle {
-    top: 4px;
-  }
-
-  .handDrawerSituation {
-    font-size: 15px;
-  }
-
-  .handDrawerToggle {
-    min-height: 30px;
-  }
-
-  .handDrawer[data-open] {
-    max-height: 92dvh;
-  }
-}

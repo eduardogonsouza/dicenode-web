@@ -80,6 +80,7 @@
 
   p {
     margin: 0;
+    text-wrap: wrap;
   }
 }
 
@@ -106,16 +107,24 @@
 
 .authSheetHeader,
 .authSheetBody {
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
 .authSheetHeader {
+  border-radius: var(--radius-lg);
   padding: 26px 32px 18px;
 }
 
 .authSheetBrand {
   display: inline-flex;
   text-decoration: none;
+
+  @media (hover: hover) {
+    &:hover {
+      filter: brightness(0.8);
+    }
+  }
 
   &:focus-visible {
     outline-color: var(--brand);
@@ -133,14 +142,8 @@
 }
 
 .authSheetBody {
+  border-radius: var(--radius-lg);
   padding: 22px 32px 30px;
-}
-
-@media (max-width: 560px) {
-  .authSheetHeader,
-  .authSheetBody {
-    padding-inline: 20px;
-  }
 }
 
 /* Login social: botões nas regras de marca de cada provedor, iguais em tamanho e destaque. */
@@ -163,7 +166,7 @@
   letter-spacing: 0.25px;
   text-decoration: none;
   white-space: nowrap;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition:
     background-color var(--duration-state) var(--ease-out),
     box-shadow var(--duration-state) var(--ease-out);
