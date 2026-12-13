@@ -35,9 +35,30 @@ interface BrowseCardProps {
   description?: string | null;
 }
 
-function Photo({ name, imageUrl }: { name: string; imageUrl: string | undefined }) {
+const LIST_CARD = "@max-[561px]/browse:grid-cols-[72px_minmax(0,1fr)] @max-[561px]/browse:gap-3";
+const WIDE_LIST_CARD = "@max-[561px]/browse:grid-cols-1 @max-[561px]/browse:gap-3";
+const LIST_PHOTO = "@max-[561px]/browse:w-[72px] @max-[561px]/browse:h-[88px]";
+const WIDE_LIST_PHOTO = "@max-[561px]/browse:w-full @max-[561px]/browse:h-auto";
+const NARROW_GRID = "max-[421px]:grid-cols-2 max-[421px]:gap-3";
+
+function cardClasses(view: BrowseView, wide: boolean | undefined) {
+  if (view !== "list") return { card: "", photo: "" };
+  return wide
+    ? { card: WIDE_LIST_CARD, photo: WIDE_LIST_PHOTO }
+    : { card: LIST_CARD, photo: LIST_PHOTO };
+}
+
+function Photo({
+  name,
+  imageUrl,
+  className,
+}: {
+  name: string;
+  imageUrl: string | undefined;
+  className: string;
+}) {
   return (
-    <span className={styles.browsePhoto}>
+    <span className={`${styles.browsePhoto} ${className}`}>
       {imageUrl ? (
         <img src={imageUrl} alt="" loading="lazy" draggable={false} />
       ) : (
@@ -61,7 +82,9 @@ function Fact({ fact, className }: { fact: BrowseFact; className: string | undef
 function Stat({ stat }: { stat: BrowseStat }) {
   const share = stat.max ? Math.min(100, Math.max(0, (stat.value / stat.max) * 100)) : null;
   return (
-    <span className={styles.browseStat}>
+    <span
+      className={`${styles.browseStat} @max-[561px]/browse:flex-[1_1_96px] @max-[561px]/browse:w-auto`}
+    >
       <span className={styles.browseStatHead}>
         <span className={styles.browseLabel}>{stat.label}</span>
         <span className={styles.browseValue}>
@@ -89,18 +112,32 @@ function ListBody({
 }: BrowseCardProps) {
   return (
     <span className={styles.browseBody}>
-      <span className={styles.browseTop}>
-        <span className={styles.browseName}>{name}</span>
-        {badge && <span className={styles.browseTag}>{badge}</span>}
+      <span
+        className={`${styles.browseTop} @max-[561px]/browse:[&>:not([data-fixed])]:basis-full @max-[561px]/browse:[&>:not([data-fixed])]:justify-start @max-[561px]/browse:[&>:not([data-fixed])]:ml-0`}
+      >
+        <span className={styles.browseName} data-fixed="">
+          {name}
+        </span>
+        {badge && (
+          <span className={styles.browseTag} data-fixed="">
+            {badge}
+          </span>
+        )}
         {actions ??
           (openLabel && (
-            <span className={styles.browseOpen} aria-hidden="true">
+            <span
+              className={`${styles.browseOpen} @max-[561px]/browse:hidden`}
+              data-fixed=""
+              aria-hidden="true"
+            >
               {openLabel}
             </span>
           ))}
       </span>
       {description && <span className={styles.browseDescription}>{description}</span>}
-      <span className={styles.browseFacts}>
+      <span
+        className={`${styles.browseFacts} @max-[561px]/browse:gap-x-[18px] @max-[561px]/browse:gap-y-2.5`}
+      >
         {facts.map((fact) => (
           <Fact key={fact.label} fact={fact} className={styles.browseFact} />
         ))}
@@ -122,7 +159,11 @@ function ListBody({
 function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
   return (
     <>
-      {seal && <span className={styles.browseSeal}>{seal}</span>}
+      {seal && (
+        <span className={styles.browseSeal} data-numeric={/\d/.test(seal) || undefined}>
+          {seal}
+        </span>
+      )}
       {badge && <span className={styles.browseBadge}>{badge}</span>}
       <span className={styles.browseCaption}>
         <span className={styles.browseName}>{name}</span>
@@ -136,8 +177,9 @@ function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
 
 export function BrowseCard(props: BrowseCardProps) {
   const { to, view, name, imageUrl, tint, current, wide } = props;
+  const narrow = cardClasses(view, wide);
   const shared = {
-    className: styles.browseCard,
+    className: `${styles.browseCard} ${narrow.card}`,
     "data-view": view,
     "data-wide": wide ? "" : undefined,
     "data-tinted": tint ? "" : undefined,
@@ -145,7 +187,7 @@ export function BrowseCard(props: BrowseCardProps) {
   };
   const body = (
     <>
-      <Photo name={name} imageUrl={imageUrl} />
+      <Photo name={name} imageUrl={imageUrl} className={narrow.photo} />
       {view === "list" ? (
         <ListBody {...props} />
       ) : (
@@ -173,7 +215,11 @@ interface BrowseCardsProps {
 
 export function BrowseCards({ view, wide, children }: BrowseCardsProps) {
   return (
-    <ul className={styles.browseCards} data-view={view} data-wide={wide || undefined}>
+    <ul
+      className={`${styles.browseCards} ${view === "grid" && !wide ? NARROW_GRID : ""}`}
+      data-view={view}
+      data-wide={wide || undefined}
+    >
       {children}
     </ul>
   );

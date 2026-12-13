@@ -14,7 +14,10 @@ const TABS: readonly { id: PanelTab; label: string }[] = [
 export function EditorPanels({ panels }: { panels: Record<PanelTab, ReactNode> }) {
   const [tab, setTab] = useState<PanelTab>("layers");
   return (
-    <aside className={`${styles.forgeEditorDark} ${styles.forgeEditorPanels}`} aria-label="Painéis">
+    <aside
+      className={`${styles.forgeEditorDark} ${styles.forgeEditorPanels} max-md:bottom-[calc(var(--edge)+72px)]`}
+      aria-label="Painéis"
+    >
       <Tabs.Root
         className={styles.forgeEditorTabsRoot}
         value={tab}

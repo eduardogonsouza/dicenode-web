@@ -136,7 +136,11 @@ export default function RichEditor({ label, value, onChange, placeholder }: Rich
     );
 
   return (
-    <div className={styles.richEditor} role="group" aria-label={label}>
+    <div
+      className={`${styles.richEditor} pointer-coarse:[&_.bn-formatting-toolbar_button]:min-w-11 pointer-coarse:[&_.bn-formatting-toolbar_button]:min-h-11`}
+      role="group"
+      aria-label={label}
+    >
       <BlockNoteView
         editor={editor}
         theme="dark"

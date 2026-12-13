@@ -169,7 +169,7 @@ export function TrashPage() {
         <SourceError query={tabletops} what="as mesas da lixeira" />
         <SourceError query={characters} what="as fichas da lixeira" />
       </div>
-      <div className={`${sheet.sheetPaper} ${styles.trashSheet}`}>
+      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.trashSheet}`}>
         {loading && (
           <p className={sheet.sheetMuted} role="status">
             Abrindo a lixeira…

@@ -20,7 +20,7 @@ interface SummaryItem {
 
 function GroupSummary({ items }: { items: readonly SummaryItem[] }) {
   return (
-    <ul className={styles.membersSummary} aria-label="Resumo do grupo">
+    <ul className={`${styles.membersSummary} max-sm:grid-cols-2`} aria-label="Resumo do grupo">
       {items.map((item) => (
         <li key={item.many}>
           <span className={styles.membersCount}>{item.count}</span>
@@ -79,8 +79,11 @@ export function MembersPage() {
   return (
     <>
       <PageHeader title="Membros" />
-      <div className={styles.membersLayout}>
-        <section className={`${sheet.sheetPaper} ${styles.membersSheet}`} aria-labelledby="grupo">
+      <div className={`${styles.membersLayout} max-[861px]:grid-cols-1`}>
+        <section
+          className={`${sheet.sheetPaper} max-md:p-5 ${styles.membersSheet}`}
+          aria-labelledby="grupo"
+        >
           <h2 id="grupo" className={styles.membersTitle}>
             Grupo da campanha
           </h2>

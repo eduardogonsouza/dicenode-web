@@ -142,7 +142,7 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
         />
         <button
           type="submit"
-          className={styles.panelInk}
+          className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
           disabled={resources.length >= MAX_RESOURCES}
         >
           Criar
@@ -219,7 +219,11 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
             className={inputClass}
             maxLength={80}
           />
-          <button type="submit" className={styles.panelInk} disabled={clocks.length >= MAX_CLOCKS}>
+          <button
+            type="submit"
+            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+            disabled={clocks.length >= MAX_CLOCKS}
+          >
             Criar
           </button>
         </form>

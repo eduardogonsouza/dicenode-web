@@ -49,7 +49,7 @@ function ArrangeRow({ item: { id, label, icon: Icon }, index, shown, onToggle }:
       </label>
       <Switch.Root
         id={switchId}
-        className={styles.paperControlsSwitch}
+        className={`${styles.paperControlsSwitch} pointer-coarse:before:absolute pointer-coarse:before:inset-x-[-6px] pointer-coarse:before:inset-y-[-14px] pointer-coarse:before:content-['']`}
         checked={shown}
         onCheckedChange={onToggle}
       >

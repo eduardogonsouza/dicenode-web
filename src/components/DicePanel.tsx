@@ -68,7 +68,10 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
             placeholder="2d6+3"
             autoComplete="off"
           />
-          <button type="submit" className={styles.panelInk}>
+          <button
+            type="submit"
+            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+          >
             Rolar
           </button>
         </form>

@@ -129,7 +129,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             />
             <button
               type="button"
-              className={styles.panelInk}
+              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
               disabled={markedCount === 0 || !expression}
               onClick={rollMarked}
             >
@@ -146,7 +146,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             placeholder="Nome de quem entra"
             maxLength={60}
           />
-          <button type="submit" className={styles.panelInk}>
+          <button
+            type="submit"
+            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+          >
             Pôr
           </button>
         </form>

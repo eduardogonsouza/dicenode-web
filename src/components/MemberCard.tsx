@@ -111,7 +111,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         {head}
         <button
           type="button"
-          className={styles.membersManage}
+          className={`${styles.membersManage} pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >

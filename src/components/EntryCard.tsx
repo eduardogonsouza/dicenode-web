@@ -99,11 +99,13 @@ function PaperClip() {
 function EntryPhoto({ url, name }: { url: string; name: string }) {
   const [viewing, setViewing] = useState(false);
   return (
-    <figure className={styles.traitsEntryPhoto}>
+    <figure
+      className={`${styles.traitsEntryPhoto} @max-[441px]/entry:col-[1] @max-[441px]/entry:row-auto @max-[441px]/entry:-order-1 @max-[441px]/entry:justify-self-start @max-[441px]/entry:mt-2.5`}
+    >
       <PaperClip />
       <button
         type="button"
-        className={styles.traitsEntryPhotoButton}
+        className={`${styles.traitsEntryPhotoButton} @max-[441px]/entry:[&_img]:w-[120px] @max-[441px]/entry:[&_img]:max-h-[150px]`}
         aria-label={`Ver a imagem de ${name}`}
         onClick={() => setViewing(true)}
       >
@@ -126,7 +128,9 @@ function EntryFooter({
     <div className={styles.traitsEntryActions}>
       {actions}
       {(onEdit || onRemove) && (
-        <span className={styles.traitsEntryManage}>
+        <span
+          className={`${styles.traitsEntryManage} @max-[441px]/entry:flex-[1_1_100%] @max-[441px]/entry:*:flex-1`}
+        >
           {onEdit && (
             <Button tone="secondary" aria-label={`Editar ${name}`} onClick={onEdit}>
               <IconPencil aria-hidden="true" />
@@ -194,11 +198,11 @@ export function EntryCard({
       aria-label={name}
       style={element ? ({ "--element": elementColor(element) } as CSSProperties) : undefined}
     >
-      <div className={styles.traitsEntryHead}>
+      <div className={`${styles.traitsEntryHead} @max-[441px]/entry:[--seal:38px]`}>
         {hasBody ? (
           <button
             type="button"
-            className={styles.traitsEntryToggle}
+            className={`${styles.traitsEntryToggle} @max-[441px]/entry:gap-3`}
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
           >
@@ -206,9 +210,15 @@ export function EntryCard({
             <IconChevronDown className={styles.traitsChevron} aria-hidden="true" />
           </button>
         ) : (
-          <div className={styles.traitsEntryToggle}>{head}</div>
+          <div className={`${styles.traitsEntryToggle} @max-[441px]/entry:gap-3`}>{head}</div>
         )}
-        {quick && <div className={styles.traitsEntryQuick}>{quick}</div>}
+        {quick && (
+          <div
+            className={`${styles.traitsEntryQuick} @max-[441px]/entry:flex-[1_1_100%] @max-[441px]/entry:pt-0`}
+          >
+            {quick}
+          </div>
+        )}
       </div>
       <AnimatePresence initial={false}>
         {hasBody && open && (
@@ -222,7 +232,10 @@ export function EntryCard({
           >
             <div className={styles.traitsEntryBody}>
               {hasDetails && (
-                <div className={styles.traitsEntryDetails} data-photo={imageUrl ? "" : undefined}>
+                <div
+                  className={`${styles.traitsEntryDetails} @max-[441px]/entry:data-photo:grid-cols-1`}
+                  data-photo={imageUrl ? "" : undefined}
+                >
                   {shownFacts.length > 0 && (
                     <dl className={styles.traitsEntryFacts}>
                       {shownFacts.map(([factLabel, value]) => (

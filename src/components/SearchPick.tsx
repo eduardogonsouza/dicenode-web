@@ -6,6 +6,8 @@ import { Choice } from "./PaperControls";
 import { SearchField } from "./SearchField";
 import styles from "@/styles/components.module.scss";
 
+const COLUMN_READING = "max-md:border-t-0 max-md:border-l max-md:border-l-line-strong";
+
 const EVERY = "todos";
 
 interface SearchPickFilter<T> {
@@ -80,7 +82,7 @@ export function SearchPick<T>({
           const id = idOf(item);
           const open = id === openId;
           return (
-            <li key={id}>
+            <li key={id} className={open && columns ? "max-md:grid-cols-1" : undefined}>
               <button
                 type="button"
                 data-row=""
@@ -92,7 +94,11 @@ export function SearchPick<T>({
                 <b>{nameOf(item)}</b>
                 {detailOf && <small>{detailOf(item)}</small>}
               </button>
-              {open && <div className={styles.searchPickReading}>{reading(item)}</div>}
+              {open && (
+                <div className={`${styles.searchPickReading} ${columns ? COLUMN_READING : ""}`}>
+                  {reading(item)}
+                </div>
+              )}
             </li>
           );
         })}

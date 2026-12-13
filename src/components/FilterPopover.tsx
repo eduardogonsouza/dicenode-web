@@ -25,7 +25,7 @@ export function FilterPopover({ active, results, value, onChange, children }: Fi
         data-active={active > 0 || undefined}
       >
         <IconFilter aria-hidden="true" />
-        <span className={styles.browseFilterWord} aria-hidden="true">
+        <span className={`${styles.browseFilterWord} max-sm:hidden`} aria-hidden="true">
           Filtros
         </span>
         {active > 0 && <span aria-hidden="true">· {active}</span>}

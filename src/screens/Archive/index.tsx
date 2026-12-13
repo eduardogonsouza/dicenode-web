@@ -278,8 +278,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   const header = (scopeActions?: ReactNode) => (
     <PageHeader title="Bestiário">
-      <div className={browse.browseHeader}>
-        <div className={browse.browseHeaderActions}>
+      <div className={`${browse.browseHeader} max-md:*:basis-full`}>
+        <div className={`${browse.browseHeaderActions} max-md:*:flex-auto max-md:*:justify-center`}>
           {scope ? (
             scopeActions
           ) : (
@@ -321,7 +321,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             ]}
           />
           {(!scope || view === "creatures") && (
-            <div className={browse.browseSearch}>
+            <div className={browse.browseSearch} data-browse-search="">
               <SearchField
                 tone="desk"
                 label="Procurar no arquivo"

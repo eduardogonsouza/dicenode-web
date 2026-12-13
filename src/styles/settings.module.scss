@@ -44,8 +44,9 @@
   }
 
   a[aria-current] {
-    color: var(--brand);
+    color: var(--text);
     background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
   }
 
   a[data-danger] {
@@ -119,7 +120,16 @@
 }
 
 summary.settingsRowHead {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hover);
+    }
+  }
 }
 
 .settingsRowText {
@@ -177,26 +187,6 @@ summary.settingsRowHead {
 
 .settingsContent > div > button {
   justify-self: start;
-}
-
-@media (max-width: 760px) {
-  .settingsLayout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .settingsPage[data-section] .settingsNav,
-  .settingsPage:not([data-section]) .settingsContent {
-    display: none;
-  }
-
-  .settingsBack {
-    display: inline-flex;
-  }
-
-  .settingsNav a[aria-current]:not([data-danger]) {
-    color: var(--muted);
-    background: none;
-  }
 }
 
 .settingsLinks a {

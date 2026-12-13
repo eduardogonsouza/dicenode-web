@@ -14,19 +14,19 @@ interface StatusBarProps {
 export function StatusBar({ engine, doc, hint, images }: StatusBarProps) {
   const live = useEditorLive(engine);
   return (
-    <footer className={`${styles.forgeEditorDark} ${styles.forgeEditorStatus}`}>
+    <footer className={`${styles.forgeEditorDark} ${styles.forgeEditorStatus} max-md:hidden`}>
       <output aria-label="Zoom">{Math.round(live.viewport[0] * 100)}%</output>
       <output aria-label="Tamanho do documento">
         {doc.w} × {doc.h} px
       </output>
-      <output className={styles.forgeEditorHideMedium} aria-label="Posição do cursor">
+      <output className="max-[1321px]:hidden" aria-label="Posição do cursor">
         {live.pointer ? `x ${live.pointer.x}  y ${live.pointer.y}` : "x –  y –"}
       </output>
       <span className={styles.forgeEditorStatusHint} role="status">
         {hint}
       </span>
       {images.length > 0 && (
-        <span className={styles.forgeEditorHideMedium}>
+        <span className="max-[1321px]:hidden">
           Imagens:{" "}
           {images.map((image, index) => (
             <span key={image}>

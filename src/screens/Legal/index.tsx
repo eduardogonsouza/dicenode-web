@@ -93,7 +93,7 @@ function LegalDocument({
 }) {
   return (
     <>
-      <header className={styles.siteTopbar}>
+      <header className={`${styles.siteTopbar} max-sm:px-4`}>
         <Link to="/" className={styles.siteHome} aria-label="DiceNode, página inicial">
           <Logo className={styles.siteTopbarLogo} />
         </Link>

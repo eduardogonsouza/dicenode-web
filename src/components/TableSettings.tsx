@@ -54,7 +54,7 @@ function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
       <Switch.Root
         id={id}
         aria-describedby={`${id}-hint`}
-        className={styles.paperControlsSwitch}
+        className={`${styles.paperControlsSwitch} pointer-coarse:before:absolute pointer-coarse:before:inset-x-[-6px] pointer-coarse:before:inset-y-[-14px] pointer-coarse:before:content-['']`}
         checked={checked}
         onCheckedChange={onChange}
       >

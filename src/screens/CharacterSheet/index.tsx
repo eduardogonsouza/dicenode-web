@@ -42,15 +42,19 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
-      <div className={styles.charactersSheetTools}>
+      <div
+        className={`${styles.charactersSheetTools} max-md:*:min-h-11 max-md:[&>button]:w-11 max-md:[&>button]:p-0 max-md:[&>button]:justify-center`}
+      >
         <Link to="/fichas" className={buttonClass("secondary")}>
           <IconArrowLeft aria-hidden="true" />
-          <span className={styles.charactersToolsLong}>Todas as </span>fichas
+          <span>
+            <span className={`${styles.charactersToolsLong} max-md:hidden`}>Todas as </span>fichas
+          </span>
         </Link>
         {!sheet.locked && (
           <Button onClick={() => setDeleting(true)}>
             <IconTrash aria-hidden="true" />
-            <span className={styles.charactersToolsLabel}>Para a lixeira</span>
+            <span className={`${styles.charactersToolsLabel} max-md:sr-only`}>Para a lixeira</span>
           </Button>
         )}
       </div>

@@ -38,20 +38,24 @@ export function SaveControl({
   onShare,
 }: SaveControlProps) {
   return (
-    <div className={styles.forgeEditorSave}>
-      <span className={styles.forgeEditorSaveStatus} data-status={status} role="status">
+    <div className={`${styles.forgeEditorSave} max-md:order-1`}>
+      <span
+        className={`${styles.forgeEditorSaveStatus} ${status === "error" || status === "conflict" ? "" : "max-lg:sr-only"}`}
+        data-status={status}
+        role="status"
+      >
         {statusLabel(status, shared)}
       </span>
       {canShare && (
         <Button
           tone="secondary"
-          className={`${styles.forgeEditorShareButton} ${styles.forgeEditorHideSmall}`}
+          className={`${styles.forgeEditorShareButton} max-md:hidden`}
           disabled={sharing}
           title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
           onClick={() => onShare(!shared)}
         >
           {shared ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
-          <span className={styles.forgeEditorShareLabel}>
+          <span className={`${styles.forgeEditorShareLabel} max-[1501px]:sr-only`}>
             {shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
           </span>
         </Button>

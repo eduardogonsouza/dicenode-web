@@ -200,7 +200,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           {hasFilters && (
             <Button
               tone="secondary"
-              className={styles.catalogFiltersButton}
+              className={`${styles.catalogFiltersButton} @max-[1125px]/catalog:inline-flex`}
               onClick={() => setFiltersOpen(true)}
             >
               <IconAdjustmentsHorizontal aria-hidden="true" />
@@ -259,8 +259,15 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
 
   return (
     <div className={styles.catalogFrame}>
-      <div className={styles.catalogBrowse} data-filters={hasFilters || undefined}>
-        {hasFilters && <div className={styles.catalogFilterColumn}>{filters}</div>}
+      <div
+        className={`${styles.catalogBrowse} ${hasFilters ? "@max-[1125px]/catalog:grid-cols-1" : ""}`}
+        data-filters={hasFilters || undefined}
+      >
+        {hasFilters && (
+          <div className={`${styles.catalogFilterColumn} @max-[1125px]/catalog:hidden`}>
+            {filters}
+          </div>
+        )}
         <SplitView
           open={Boolean(slug)}
           back={{ to: `/catalogo/${kind.path}${browse.suffix}`, label: kind.label }}

@@ -99,7 +99,10 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
   const membersPath = `/campanhas/${campaign.id}/membros`;
 
   return (
-    <section className={`${sheet.sheetPaper} ${styles.campaignHomeCard}`} aria-labelledby="grupo">
+    <section
+      className={`${sheet.sheetPaper} max-md:p-5 ${styles.campaignHomeCard}`}
+      aria-labelledby="grupo"
+    >
       <header className={styles.campaignHomeCardHead}>
         <h2 id="grupo" className={styles.campaignHomeCardTitle}>
           Grupo
@@ -129,7 +132,10 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
         )}
       </ul>
       {isMaster && (
-        <Link to={membersPath} className={buttonClass("primary", styles.campaignHomeInvite)}>
+        <Link
+          to={membersPath}
+          className={`${buttonClass("primary", styles.campaignHomeInvite)} max-sm:justify-self-stretch max-sm:justify-center`}
+        >
           <IconUserPlus aria-hidden="true" />
           Convidar jogador
         </Link>

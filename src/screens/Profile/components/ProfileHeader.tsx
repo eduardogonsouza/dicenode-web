@@ -19,9 +19,12 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
           {relation === "self" && <CoverEdit profile={profile} />}
         </div>
       )}
-      <div className={styles.profileIdentity} data-covered={covered || undefined}>
+      <div
+        className={`${styles.profileIdentity} max-md:flex-col max-md:items-start max-md:p-[22px_16px_0] max-md:data-covered:-mt-14`}
+        data-covered={covered || undefined}
+      >
         <Avatar name={name} url={avatarUrl} size="xl" />
-        <div className={styles.profileIdentityText}>
+        <div className={`${styles.profileIdentityText} max-md:w-full max-md:pt-1`}>
           <h1>{name}</h1>
           {line && <p>{line}</p>}
         </div>

@@ -54,7 +54,7 @@ export function ToolOptions({
   const Glyph = TOOL_ICONS[tool];
   const shows = (key: string) => SHOWS[key]?.includes(tool) ?? false;
   return (
-    <div className={styles.forgeEditorOptions}>
+    <div className={`${styles.forgeEditorOptions} max-md:inset-x-(--edge)`}>
       <div
         className={styles.forgeEditorOptionsStrip}
         role="toolbar"
@@ -62,7 +62,7 @@ export function ToolOptions({
       >
         <span className={styles.forgeEditorOptionsTool}>
           <Glyph aria-hidden="true" />
-          <span className={styles.forgeEditorOptionLabel}>{def.label}</span>
+          <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>{def.label}</span>
         </span>
         <span className={styles.forgeEditorOptionsRule} aria-hidden="true" />
         {shows("color") && (
@@ -163,7 +163,9 @@ export function ToolOptions({
             <output>{cropSize}</output>
             <Button tone="primary" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
               <IconCheck aria-hidden="true" />
-              <span className={styles.forgeEditorOptionLabel}>Aplicar recorte</span>
+              <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>
+                Aplicar recorte
+              </span>
             </Button>
             <Button tone="secondary" onClick={() => onCommand("cancelCrop")}>
               Cancelar
@@ -180,7 +182,7 @@ export function ToolOptions({
             </Button>
           </span>
         )}
-        <span className={styles.forgeEditorOptionsHint}>{def.hint}</span>
+        <span className={`${styles.forgeEditorOptionsHint} max-lg:hidden`}>{def.hint}</span>
       </div>
     </div>
   );

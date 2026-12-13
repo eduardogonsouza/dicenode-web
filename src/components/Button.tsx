@@ -7,6 +7,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: ButtonTone;
   ref?: Ref<HTMLButtonElement>;
 }
+const NARROW = "max-xs:py-1.5 max-xs:leading-[1.3] max-xs:whitespace-normal";
+
 const TONE_CLASS = {
   primary: styles.buttonPrimary,
   secondary: styles.buttonSecondary,
@@ -16,7 +18,7 @@ const TONE_CLASS = {
 } satisfies Record<ButtonTone, string | undefined>;
 
 export function buttonClass(tone: ButtonTone = "secondary", className?: string) {
-  return [styles.button, TONE_CLASS[tone], className].filter(Boolean).join(" ");
+  return [styles.button, NARROW, TONE_CLASS[tone], className].filter(Boolean).join(" ");
 }
 
 export function Button({ tone = "secondary", className, type = "button", ...props }: ButtonProps) {

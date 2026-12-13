@@ -44,7 +44,10 @@ export function ForgePage() {
         <BrowseTools>
           <ForgeTabs campaignId={campaign.id} current="documentos" />
           {total > 0 && (
-            <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`}>
+            <div
+              className={`${browse.browseSearch} ${browse.browseSearchEnd}`}
+              data-browse-search=""
+            >
               <SearchField
                 tone="desk"
                 label="Procurar nos documentos"
@@ -67,7 +70,7 @@ export function ForgePage() {
           )}
         </BrowseTools>
       </PageHeader>
-      <div className={`${sheet.sheetPaper} ${styles.forgePage}`}>
+      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.forgePage}`}>
         <ForgeManager path={forgePath({ campaignId: campaign.id })} visible={shown} />
       </div>
     </>

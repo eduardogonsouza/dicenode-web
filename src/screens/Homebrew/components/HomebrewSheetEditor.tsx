@@ -108,7 +108,7 @@ export function HomebrewSheetEditor({
 
   return (
     <section
-      className={`${sheet.sheetPaper} ${styles.homebrewSheet}`}
+      className={`${sheet.sheetPaper} max-md:p-5 ${styles.homebrewSheet}`}
       aria-label={`Editar ${entry.name}`}
     >
       <div className={styles.homebrewSheetBar}>

@@ -56,7 +56,7 @@ export function SheetTabs({ data, catalog, onChange, onRoll, part, onPartChange 
 
   return (
     <Tabs.Root
-      className={styles.charactersParts}
+      className={`${styles.charactersParts} @max-[1281px]/sheet:col-span-full @max-[721px]/sheet:col-auto`}
       value={part}
       onValueChange={(value) => onPartChange(value as Part)}
     >

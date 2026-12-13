@@ -172,7 +172,10 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               aria-label="Link do áudio"
               placeholder="https://…"
             />
-            <button type="submit" className={styles.panelInk}>
+            <button
+              type="submit"
+              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+            >
               Pôr
             </button>
           </form>

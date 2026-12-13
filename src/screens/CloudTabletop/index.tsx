@@ -49,7 +49,11 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
   const error = choice.isError ? describeError(choice.error) : null;
 
   return (
-    <section className={styles.cloudBanner} role="alert" aria-label="Conflito na mesa">
+    <section
+      className={`${styles.cloudBanner} max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none`}
+      role="alert"
+      aria-label="Conflito na mesa"
+    >
       <div className={styles.cloudBannerText}>
         <h2>Esta mesa mudou em outra sessão</h2>
         <p>

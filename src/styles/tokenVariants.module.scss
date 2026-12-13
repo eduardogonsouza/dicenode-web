@@ -25,7 +25,8 @@
     &[aria-pressed="true"] {
       border-color: var(--brand);
       background: var(--brand-soft);
-      color: var(--brand);
+      box-shadow: inset 0 0 0 1px var(--brand);
+      color: var(--text);
     }
 
     @media (hover: hover) {

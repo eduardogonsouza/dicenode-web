@@ -29,7 +29,7 @@ export function TableMenu({
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />
-        <span className={styles.tableMenuLabel}>Mesa</span>
+        <span className="max-md:hidden">Mesa</span>
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={6}>

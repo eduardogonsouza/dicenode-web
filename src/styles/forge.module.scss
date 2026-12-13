@@ -52,9 +52,9 @@
   height: 20px;
   padding: 0 5px;
   font: 700 var(--text-xs) / 20px var(--font-sans);
-  color: var(--on-brand);
+  color: var(--bg);
   text-align: center;
-  background: var(--brand);
+  background: var(--text);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);
 }
@@ -99,9 +99,8 @@
 
 .forgeShelfTitle {
   margin: 0;
-  font: 400 26px/1 var(--font-stencil);
-  color: var(--brand);
-  letter-spacing: 0.04em;
+  font: 800 var(--text-2xl) / 1.1 var(--font-sans);
+  color: var(--text);
 }
 
 .forgeShelfBack {
@@ -111,7 +110,7 @@
   min-height: 40px;
   padding: 0 12px 0 8px;
   @include label(13px, 1);
-  color: var(--brand);
+  color: var(--text);
   background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
@@ -234,15 +233,16 @@
   left: 8px;
   padding: 3px 6px;
   @include label(10px, 1);
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
 }
 
 .forgeTileNew {
   top: auto;
   bottom: 62px;
-  color: var(--on-brand);
-  background: var(--brand);
+  color: var(--text);
+  background: var(--bg);
 }
 
 .forgeTileName {
@@ -334,7 +334,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--brand);
+    color: var(--text);
 
     svg {
       width: 14px;
@@ -655,12 +655,13 @@ label.forgeDrop {
     }
 
     &:hover b {
-      color: var(--brand);
+      color: var(--text);
     }
   }
 }
 
 .forgeTemplateThumb {
+  border-radius: var(--radius-sm);
   display: block;
   overflow: hidden;
   background: var(--raised);
@@ -738,7 +739,7 @@ label.forgeDrop {
     height: 40px;
     padding: 0 8px;
     @include label(12px, 1);
-    color: var(--brand);
+    color: var(--text);
     background: transparent;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-md);
@@ -778,10 +779,6 @@ label.forgeDrop {
   margin-left: auto;
   font: 400 var(--text-xs) / 1.3 var(--font-sans);
   color: var(--muted);
-
-  @media (max-width: 480px) {
-    display: none;
-  }
 }
 
 .zoomScroll {
@@ -816,8 +813,8 @@ label.forgeDrop {
   > span {
     padding: 3px 6px;
     font: 600 var(--text-xs) / 1.2 var(--font-sans);
-    color: var(--on-brand);
-    background: var(--brand);
+    color: var(--text);
+    background: var(--bg);
     border-color: var(--line-strong);
   }
 }

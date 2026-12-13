@@ -113,7 +113,7 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
   const numbers = new Map(scene.tokens.map((token, at) => [token.id, at + 1]));
   return (
     <div
-      className={styles.playerScreenRuler}
+      className={`${styles.playerScreenRuler} [@media(max-height:500px)]:h-10`}
       style={{ "--count": initiative.combatants.length, "--turn": index } as CSSProperties}
     >
       <ol
@@ -125,13 +125,21 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
           return (
             <li
               key={entry.id}
-              className={styles.playerScreenMark}
+              className={`${styles.playerScreenMark} max-md:gap-[5px] max-md:px-2 [@media(max-height:500px)]:pt-3`}
               aria-current={entry.id === initiative.currentId ? "step" : undefined}
             >
               {number !== undefined && (
-                <span className={styles.playerScreenMarkNumber}>{number}</span>
+                <span
+                  className={`${styles.playerScreenMarkNumber} [@media(max-height:500px)]:text-[14px]`}
+                >
+                  {number}
+                </span>
               )}
-              <span className={styles.playerScreenMarkName}>{entry.name}</span>
+              <span
+                className={`${styles.playerScreenMarkName} [@media(max-height:500px)]:text-[12px]`}
+              >
+                {entry.name}
+              </span>
             </li>
           );
         })}
@@ -575,7 +583,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
               onClose={() => setSelectedId(null)}
             />
           )}
-          <p className={styles.playerScreenSceneTag}>
+          <p className={`${styles.playerScreenSceneTag} max-md:left-2.5`}>
             <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
             {scene.name}
           </p>

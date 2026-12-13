@@ -42,7 +42,7 @@ export function CampaignsPage() {
   return (
     <>
       <PageHeader title="Campanhas">
-        <div className={browse.browseHeader}>
+        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
           {!empty && (
             <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
@@ -51,7 +51,7 @@ export function CampaignsPage() {
           )}
           {all.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch}>
+              <div className={browse.browseSearch} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nas campanhas"

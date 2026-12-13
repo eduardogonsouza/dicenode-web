@@ -53,7 +53,7 @@ export function ForgeTemplatesPage() {
       <PageHeader title="Forja">
         <BrowseTools>
           <ForgeTabs campaignId={campaign.id} current="modelos" />
-          <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`}>
+          <div className={`${browse.browseSearch} ${browse.browseSearchEnd}`} data-browse-search="">
             <SearchField
               tone="desk"
               label="Procurar nos modelos"

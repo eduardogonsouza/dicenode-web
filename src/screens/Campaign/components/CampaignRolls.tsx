@@ -20,7 +20,7 @@ export function CampaignRolls({ campaignId }: { campaignId: string }) {
 
   return (
     <section
-      className={`${sheet.sheetPaper} ${styles.campaignHomeCard} ${styles.campaignHomeWide}`}
+      className={`${sheet.sheetPaper} max-md:p-5 ${styles.campaignHomeCard} ${styles.campaignHomeWide}`}
       aria-labelledby="rolagens"
     >
       <h2 id="rolagens" className={styles.campaignHomeCardTitle}>

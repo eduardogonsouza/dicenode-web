@@ -9,7 +9,8 @@
 
   @media (hover: hover) {
     &:hover:not(:focus-within) {
-      border-color: var(--line-strong);
+      background-color: #000000;
+      border-color: var(--muted);
     }
   }
 
@@ -26,7 +27,21 @@
 }
 
 .richEditor {
-  :global(.bn-container) {
+  display: flex;
+  flex-direction: column;
+
+  > :global(.bn-container) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :global(.bn-editor) {
+    flex: 1;
+  }
+
+  :global(.bn-container),
+  :global(.bn-container[data-color-scheme]) {
     --bn-font-family: var(--font-sans);
     --bn-border-radius: var(--radius-sm);
     --bn-colors-editor-text: var(--text);
@@ -37,8 +52,8 @@
     --bn-colors-tooltip-background: var(--raised);
     --bn-colors-hovered-text: var(--text);
     --bn-colors-hovered-background: var(--hover);
-    --bn-colors-selected-text: var(--on-brand);
-    --bn-colors-selected-background: var(--brand);
+    --bn-colors-selected-text: var(--text);
+    --bn-colors-selected-background: var(--brand-soft);
     --bn-colors-disabled-text: var(--disabled-text);
     --bn-colors-disabled-background: var(--disabled-bg);
     --bn-colors-border: var(--line);
@@ -72,16 +87,9 @@
   }
 }
 
-@media (pointer: coarse) {
-  .richEditor :global(.bn-formatting-toolbar button) {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-
 .mention {
   padding: 0 4px;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--brand-ink);
   background: var(--brand-soft);
 }

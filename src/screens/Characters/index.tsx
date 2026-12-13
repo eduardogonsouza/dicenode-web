@@ -128,7 +128,7 @@ export function CharactersPage() {
   return (
     <>
       <PageHeader title="Agentes">
-        <div className={browse.browseHeader}>
+        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
           {!emptyOffersCreate && (
             <CreateAgentButton
               campaignId={scope?.id ?? null}
@@ -138,7 +138,7 @@ export function CharactersPage() {
           )}
           {agents.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch}>
+              <div className={browse.browseSearch} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nos agentes"

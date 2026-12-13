@@ -14,7 +14,7 @@ const VIEWERS = [
 export function ProfilePreview({ profile }: { profile: UserProfile }) {
   const [relation, setRelation] = useState<(typeof VIEWERS)[number]["value"]>("member");
   return (
-    <aside className={styles.profileEditPreview} aria-label="Prévia do perfil">
+    <aside className={`${styles.profileEditPreview} max-md:static`} aria-label="Prévia do perfil">
       <span className={styles.profileEditPreviewTitle}>
         <IconEye aria-hidden="true" />
         Como outras pessoas veem

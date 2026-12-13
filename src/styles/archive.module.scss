@@ -21,7 +21,7 @@
   gap: 8px;
   margin: 0 0 12px;
   @include label;
-  color: var(--brand);
+  color: var(--text);
 
   &[data-element] {
     color: color-mix(in oklab, var(--element) 50%, var(--text));
@@ -162,6 +162,7 @@
 }
 
 .archivePage {
+  border-radius: var(--radius-lg);
   position: relative;
   display: grid;
   flex: 1 0 auto;
@@ -174,6 +175,7 @@
 }
 
 .archivePortraitPlate {
+  border-radius: var(--radius-lg);
   display: grid;
   place-items: center;
   height: 176px;
@@ -317,7 +319,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background: var(--brand-hi);
+      background: var(--brand-dark);
     }
   }
 
@@ -530,47 +532,6 @@
 .archiveAttribute {
   font-weight: 400;
   color: var(--muted);
-}
-
-@media (max-width: 560px) {
-  .archivePage {
-    padding: 18px 16px 22px;
-  }
-
-  .archiveAppearance {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .archiveStats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .archiveAttack {
-    grid-template-columns: minmax(0, 1fr) 56px;
-  }
-
-  .archiveAttack input:nth-of-type(3),
-  .archiveAttackActions {
-    grid-column: 1 / -1;
-  }
-
-  .archiveSkill {
-    grid-template-columns: minmax(0, 1fr) 96px 52px auto;
-  }
-
-  .archivePin {
-    width: 100px;
-  }
-}
-
-@media (pointer: coarse) {
-  .archiveStat input {
-    font-size: 22px !important;
-  }
-
-  .archiveNameInput {
-    font-size: 30px !important;
-  }
 }
 
 .dossierBody {

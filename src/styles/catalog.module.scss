@@ -20,6 +20,7 @@
 }
 
 .catalogFilterColumn {
+  border-radius: var(--radius-lg);
   position: sticky;
   top: calc(var(--shell-bar) + 16px);
   align-self: start;
@@ -84,6 +85,7 @@
 }
 
 .catalogResults {
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -177,21 +179,8 @@
   }
 }
 
-@container catalog (max-width: 1124px) {
-  .catalogBrowse[data-filters] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .catalogFilterColumn {
-    display: none;
-  }
-
-  .catalogFiltersButton {
-    display: inline-flex;
-  }
-}
-
 .catalogReading {
+  border-radius: var(--radius-lg);
   container: reading / inline-size;
   display: grid;
   flex: 1 0 auto;
@@ -888,34 +877,6 @@
   }
 }
 
-@container reading (max-width: 560px) {
-  .catalogReadingName {
-    font-size: 26px;
-  }
-
-  .catalogRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .catalogStep {
-    grid-template-columns: 62px minmax(0, 1fr);
-  }
-
-  .catalogMark {
-    padding-right: 10px;
-
-    span {
-      font-size: 18px;
-    }
-  }
-}
-
-@media (max-width: 800px) {
-  .catalogReading {
-    padding: 20px 16px 16px;
-  }
-}
-
 .catalogHomebrewEmptyBook {
   display: grid;
   gap: 12px;
@@ -945,11 +906,6 @@
   flex-flow: row-reverse nowrap;
   justify-content: space-between;
   margin: -8px 0 20px;
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    gap: 10px;
-  }
 }
 
 .homebrewHeader {
@@ -986,21 +942,5 @@
   > section {
     flex: none;
     padding-block: 0;
-  }
-
-  @media (min-width: 761px) {
-    flex-direction: row-reverse;
-    justify-content: center;
-    gap: clamp(20px, 3vw, 36px);
-
-    > section {
-      flex: 0 1 340px;
-      min-width: 0;
-    }
-
-    .catalogHomebrewEmptyBook {
-      flex: 0 1 520px;
-      width: auto;
-    }
   }
 }

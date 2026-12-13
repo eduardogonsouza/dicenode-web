@@ -53,7 +53,7 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
                     <p>{upgrade.description}</p>
                   </div>
                 ) : (
-                  <div className={styles.traitsUpgradeFields}>
+                  <div className={`${styles.traitsUpgradeFields} max-sm:grid-cols-1`}>
                     <input
                       className={field.fieldBase}
                       aria-label={`Nome da melhoria ${index + 1}`}

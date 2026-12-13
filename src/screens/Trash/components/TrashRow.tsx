@@ -46,7 +46,7 @@ function Countdown({ daysLeft }: { daysLeft: number }) {
 function BlockNote({ entry, onRestoreWithCampaign, restoring }: TrashRowProps) {
   if (!entry.block) return null;
   return (
-    <p className={styles.trashNote}>
+    <p className={`${styles.trashNote} max-md:col-span-full`}>
       <IconInfoCircle aria-hidden="true" />
       {entry.block.reason === "campaign-trashed" ? (
         <span>
@@ -69,7 +69,9 @@ export function TrashRow(props: TrashRowProps) {
   const { entry, restoring, error, onRestore, onDestroy } = props;
   const KindIcon = KIND_ICON[entry.kind];
   return (
-    <li className={styles.trashRow}>
+    <li
+      className={`${styles.trashRow} max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:px-3.5 max-md:py-3`}
+    >
       <span className={styles.trashKind} aria-hidden="true">
         <KindIcon />
       </span>
@@ -80,7 +82,7 @@ export function TrashRow(props: TrashRowProps) {
         </span>
       </span>
       <Countdown daysLeft={entry.daysLeft} />
-      <span className={styles.trashActions}>
+      <span className={`${styles.trashActions} max-md:col-[2/-1]`}>
         <Button tone="secondary" disabled={restoring || entry.block !== null} onClick={onRestore}>
           <IconRestore aria-hidden="true" />
           {restoring && !entry.block ? "Restaurando…" : "Restaurar"}
@@ -93,7 +95,7 @@ export function TrashRow(props: TrashRowProps) {
       </span>
       <BlockNote {...props} />
       {error && (
-        <p className={`${sheet.sheetError} ${styles.trashError}`} role="alert">
+        <p className={`${sheet.sheetError} ${styles.trashError} max-md:col-span-full`} role="alert">
           {error}
         </p>
       )}
