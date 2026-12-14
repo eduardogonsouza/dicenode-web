@@ -32,6 +32,7 @@ export function useTokenVariants(
     queryFn: () => tokenVariantImages(source, scope),
     enabled: source.length > 0,
     staleTime: Infinity,
+    refetchInterval: false,
   });
   const images = token ? tokenPoses(token, shared.data) : [];
   const loading = source.length > 0 && shared.isPending;

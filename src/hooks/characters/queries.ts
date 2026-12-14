@@ -76,6 +76,7 @@ function catalogQuery(campaignId: string | null, enabled = true) {
         : undefined,
     initialDataUpdatedAt: 0,
     staleTime: (query) => (query.state.dataUpdatedAt === 0 ? 0 : Number.POSITIVE_INFINITY),
+    refetchInterval: false,
   });
 }
 

@@ -9,6 +9,7 @@ import { useMotionMode } from "@/utils/shell/motion";
 import { router } from "./router";
 
 const MAX_RETRIES = 2;
+const AUTO_REFRESH_MS = 30_000;
 
 function shouldRetry(failures: number, error: unknown) {
   const clientError = error instanceof ApiError && error.status >= 400 && error.status < 500;
@@ -17,7 +18,7 @@ function shouldRetry(failures: number, error: unknown) {
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, retry: shouldRetry },
+    queries: { staleTime: 30_000, refetchInterval: AUTO_REFRESH_MS, retry: shouldRetry },
   },
 });
 
