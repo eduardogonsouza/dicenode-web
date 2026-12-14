@@ -50,10 +50,13 @@ export interface EditorSnapshot {
   canRedo: boolean;
 }
 
+export type ChangeOrigin = "local" | "peer";
+
 export type DocumentChangeListener = (
   before: TabletopDocument,
   after: TabletopDocument,
   command: ReversibleDocumentCommand | null,
+  origin: ChangeOrigin,
 ) => void;
 
 export type EditorStore = ReturnType<typeof createEditorStore>;
@@ -164,6 +167,7 @@ export interface LiveHost {
   assetIdOf?: (image: string) => string | undefined;
   assetVersion?: number;
   onMissingAssets?: () => void;
+  leading?: boolean;
 }
 
 export interface MenuExtra {

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { ApiError } from "@/api/http";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
@@ -62,6 +62,16 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     },
     onError: (error) => setState(saveFailureState(error)),
   });
+
+  const idle = (state === "saved" || state === "readonly") && local === saved;
+  useEffect(() => {
+    if (!idle || saveData.isPending || record.revision <= revision.current) {
+      return;
+    }
+    revision.current = record.revision;
+    setLocal(live.data);
+    setSaved(live.data);
+  }, [idle, saveData.isPending, record.revision, live.data]);
 
   useDebouncedSave(local, saved, (value: CharacterData) => {
     setSaved(value);

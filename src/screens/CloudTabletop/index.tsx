@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import type { ChangeOrigin } from "@/types/editor";
+import { usePeerSession } from "@/hooks/live/usePeerSession";
+import { createPeerSession, type PeerCloud } from "@/utils/live/peerSession";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import { AuthSheet } from "@/components/AuthSheet";
 import forms from "@/styles/auth.module.scss";
@@ -13,13 +17,23 @@ import { describeError } from "@/api/describeError";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { useDrawerSource } from "@/hooks/campaigns/useDrawerSource";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
-import { getCloudTabletop, getSnapshot, putSnapshot } from "@/api/cloud";
+import {
+  getCloudTabletop,
+  getSnapshot,
+  getTabletopVersion,
+  keepTabletopVersion,
+  putSnapshot,
+} from "@/api/cloud";
+import { RestoreBlockedError } from "@/utils/cloud/versions";
+import { VersionsSheet } from "./components/VersionsSheet";
 import {
   imageOfAsset,
   knownAssetId,
   MissingAssetsError,
   prepareSnapshot,
+  resolveAssetRefs,
   resolveSnapshot,
+  withAssetRefs,
 } from "@/utils/cloud/assets";
 import { writeSyncMemory } from "@/utils/cloud/memory";
 import { cloudScope } from "@/utils/live/scopes";
@@ -58,7 +72,7 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
         <h2>Esta mesa mudou em outra sessão</h2>
         <p>
           Outra aba ou outro computador salvou na nuvem depois da última vez que esta mesa subiu.
-          Escolha qual versão continua. A outra se perde.
+          Escolha qual versão continua. A outra fica em Mesa › Versões anteriores.
         </p>
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
@@ -79,17 +93,29 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
 export { loadCloudTabletop };
 
 function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
+  const [peers] = useState(() =>
+    createPeerSession({
+      toRemote: withAssetRefs,
+      fromRemote: (value) => resolveAssetRefs(value, data.tabletopId),
+    }),
+  );
   const [sync] = useState(() =>
     createCloudSync({
       revision: data.revision,
       dirty: data.dirty,
       conflict: data.conflict,
       document: data.loaded.document,
-      send: async (revision, document) => {
+      send: async (revision, document, keepVersion) => {
+        const seen = peers.seenNow();
         const snapshot = await prepareSnapshot(document);
-        const saved = await putSnapshot(data.tabletopId, revision, snapshot);
+        const saved = await putSnapshot(data.tabletopId, revision, snapshot, keepVersion);
+        peers.announceSaved(saved.revision, seen);
         void publishCover(data.tabletopId, document);
         return saved.revision;
+      },
+      resolveConflict: async () => {
+        const remote = await getCloudTabletop(data.tabletopId);
+        return (await peers.waitForSaved(remote.revision)) ? remote.revision : null;
       },
       persist: (state) => writeSyncMemory(data.tabletopId, { userId: data.userId, ...state }),
     }),
@@ -97,9 +123,54 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   const { store, saveStatus } = useTabletopSession(
     cloudScope(data.tabletopId),
     data.loaded,
-    (_before, after) => sync.markDirty(after),
+    (before, after, _command, origin) => {
+      sync.markDirty(after);
+      peers.local(before, after, origin);
+    },
+  );
+  const replaceWithCloud = useCallback(
+    async (origin: ChangeOrigin) => {
+      const remote = await getSnapshot(data.tabletopId);
+      const document =
+        remote.snapshot != null
+          ? await resolveSnapshot(remote.snapshot, data.tabletopId)
+          : blankTabletop(remote.name);
+      store.replace(document, origin);
+      sync.settle({ revision: remote.revision, dirty: false });
+    },
+    [data.tabletopId, store, sync],
+  );
+  const keepThisCopy = useCallback(
+    async () =>
+      keepTabletopVersion(data.tabletopId, await prepareSnapshot(store.getSnapshot().document)),
+    [data.tabletopId, store],
+  );
+  const peerCloud = useMemo<PeerCloud>(
+    () => ({
+      sync: sync.sync,
+      getRevision: sync.getRevision,
+      getStatus: sync.getStatus,
+      adopt: sync.adopt,
+      setLeading: sync.setLeading,
+      pull: async (keepMine) => {
+        if (keepMine) {
+          await keepThisCopy();
+          toast("As mudanças desta sessão que a outra não tinha ficaram em Versões anteriores.");
+        }
+        await replaceWithCloud("peer");
+      },
+    }),
+    [sync, keepThisCopy, replaceWithCloud],
+  );
+  const leading = usePeerSession(
+    peers,
+    store,
+    cloudScope(data.tabletopId),
+    data.tabletopId,
+    peerCloud,
   );
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const revision = useSyncExternalStore(sync.subscribe, sync.getRevision);
   const members = useMembers(data.campaignId ?? "");
   const characters = useCampaignCharacters(data.campaignId);
@@ -125,12 +196,13 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       assetIdOf: knownAssetId,
       assetVersion: revision,
       onMissingAssets: () => void sync.sync(),
+      leading,
     }),
-    [data.tabletopId, members.data, characters.data, revision, sync],
+    [data.tabletopId, members.data, characters.data, revision, sync, leading],
   );
   const account = useAccountLibrary(true, data.campaignId);
   const drawerSource = useDrawerSource(data.campaignId, account);
-  useLeaveWarning(status !== "synced");
+  useLeaveWarning(leading && status !== "synced");
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === data.campaignId);
   const trail = campaign
@@ -159,34 +231,54 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   }, [sync]);
 
   const takeCloud = async () => {
-    const remote = await getSnapshot(data.tabletopId);
-    const document =
-      remote.snapshot != null
-        ? await resolveSnapshot(remote.snapshot, data.tabletopId)
-        : blankTabletop(remote.name);
-    store.replace(document);
-    sync.settle({ revision: remote.revision, dirty: false });
+    await keepThisCopy();
+    await replaceWithCloud("local");
+  };
+
+  const restoreVersion = async (versionId: string) => {
+    await sync.sync();
+    const status = sync.getStatus();
+    if (status === "conflict") {
+      throw new RestoreBlockedError("Resolva o aviso de conflito antes de restaurar uma versão.");
+    }
+    if (status !== "synced") {
+      throw new RestoreBlockedError(
+        "A mesa tem mudanças que ainda não subiram. Espere aparecer “salva na nuvem” e tente de novo.",
+      );
+    }
+    const version = await getTabletopVersion(data.tabletopId, versionId);
+    store.replace(await resolveSnapshot(version.snapshot, data.tabletopId));
+    sync.settle({ revision: sync.getRevision(), dirty: true }, true);
   };
 
   const keepMine = async () => {
     const remote = await getCloudTabletop(data.tabletopId);
-    sync.settle({ revision: remote.revision, dirty: true });
+    sync.settle({ revision: remote.revision, dirty: true }, true);
   };
 
   return (
-    <TabletopEditor
-      store={store}
-      saveStatus={saveStatus}
-      trail={trail}
-      createBlankDocument={() => blankTabletop(data.name)}
-      cloud={{ status, onSyncNow: () => void sync.sync() }}
-      banner={
-        status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
-      }
-      account={account}
-      drawerSource={data.campaignId ? drawerSource : undefined}
-      live={live}
-    />
+    <>
+      <TabletopEditor
+        store={store}
+        saveStatus={saveStatus}
+        trail={trail}
+        createBlankDocument={() => blankTabletop(data.name)}
+        cloud={{ status, onSyncNow: () => void sync.sync() }}
+        banner={
+          status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
+        }
+        account={account}
+        drawerSource={data.campaignId ? drawerSource : undefined}
+        menuExtras={[{ label: "Versões anteriores…", run: () => setVersionsOpen(true) }]}
+        live={live}
+      />
+      <VersionsSheet
+        tabletopId={data.tabletopId}
+        open={versionsOpen}
+        onOpenChange={setVersionsOpen}
+        onRestore={restoreVersion}
+      />
+    </>
   );
 }
 

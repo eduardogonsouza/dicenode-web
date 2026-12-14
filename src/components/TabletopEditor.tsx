@@ -264,6 +264,7 @@ export function TabletopEditor({
     assetIdOf: live.assetIdOf,
     assetVersion: live.assetVersion,
     onMissingAssets: live.onMissingAssets,
+    leading: live.leading,
     onMoveRequest: playerMoves.receive,
     onTokenPatch: (request, from, allowed) =>
       store.execute(playerTokenPatch(store.getSnapshot().document, request, from, allowed)),
@@ -295,7 +296,7 @@ export function TabletopEditor({
     () => new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
     [document.objectLibrary],
   );
-  useSoundtrack(liveScene, document.audioLibrary);
+  useSoundtrack(liveScene, document.audioLibrary, live.leading ?? true);
   useTriggerZones(liveScene, (token, zone) => {
     if (!document.options.triggerAlerts) {
       return;

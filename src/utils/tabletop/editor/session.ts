@@ -51,9 +51,9 @@ function startSession(scope: string, loaded: LoadedTabletop, onChange?: Document
   );
   return {
     queue,
-    store: createEditorStore(loaded.document, (before, after, command) => {
+    store: createEditorStore(loaded.document, (before, after, command, origin) => {
       queue.record(before, after, command);
-      onChange?.(before, after, command);
+      onChange?.(before, after, command, origin);
     }),
   };
 }
