@@ -143,7 +143,7 @@ export function VitalMeter({
           {limit !== null && limit > 0 && (
             <input
               type="range"
-              className={styles.charactersMeterRange}
+              className={`${styles.charactersMeterRange} pointer-coarse:pointer-events-none`}
               aria-label={`${name} pela barra`}
               min={0}
               max={scale}

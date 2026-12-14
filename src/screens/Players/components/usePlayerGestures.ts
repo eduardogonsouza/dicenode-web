@@ -113,8 +113,9 @@ export function usePlayerGestures({
     const points = [...pointers.current.values()];
     if (!inverse || points.length < 2) return;
     const current = gesture.current;
-    if (current?.kind === "drag") {
-      onDrag(current.tokenId, toWorld(inverse, middleOf(points)), true);
+    const dragFinger = current?.kind === "drag" && pointers.current.get(current.pointerId);
+    if (current?.kind === "drag" && dragFinger) {
+      onDrag(current.tokenId, toWorld(inverse, dragFinger), true);
     }
     if (current?.kind === "draw") {
       pen?.onPreview(null);
