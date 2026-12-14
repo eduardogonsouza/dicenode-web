@@ -33,17 +33,24 @@ export async function assetIdFor(image: string) {
   return id;
 }
 
-export async function prepareSnapshot(
-  document: TabletopDocument,
+export async function withAssetRefs(
+  value: unknown,
   onProgress?: (done: number, total: number) => void,
 ) {
-  const images = [...collectImages(document)];
+  const images = [...collectImages(value)];
   for (const [index, image] of images.entries()) {
     onProgress?.(index, images.length);
     await assetIdFor(image);
   }
   onProgress?.(images.length, images.length);
-  return toAssetRefs(document, (image) => assetIdByImage.get(image));
+  return toAssetRefs(value, (image) => assetIdByImage.get(image));
+}
+
+export function prepareSnapshot(
+  document: TabletopDocument,
+  onProgress?: (done: number, total: number) => void,
+) {
+  return withAssetRefs(document, onProgress);
 }
 
 async function download(url: string): Promise<string> {
@@ -55,7 +62,12 @@ async function download(url: string): Promise<string> {
 }
 
 export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
-  const ids = collectAssetIds(snapshot);
+  return normalizeTabletopDocument(await resolveAssetRefs(snapshot, tabletopId));
+}
+
+export async function resolveAssetRefs(value: unknown, tabletopId?: string) {
+  const known = new Map([...assetIdByImage].map(([image, id]) => [id, image]));
+  const ids = collectAssetIds(value).filter((id) => !known.has(id));
   const images = new Map<string, string>();
   for (let start = 0; start < ids.length; start += SIGN_BATCH) {
     const batch = ids.slice(start, start + SIGN_BATCH);
@@ -83,7 +95,7 @@ export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
   for (const [id, image] of images) {
     assetIdByImage.set(image, id);
   }
-  return normalizeTabletopDocument(fromAssetRefs(snapshot, (id) => images.get(id)));
+  return fromAssetRefs(value, (id) => images.get(id) ?? known.get(id));
 }
 
 export async function tokenVariantImages(ids: readonly string[], campaignId: string | null) {

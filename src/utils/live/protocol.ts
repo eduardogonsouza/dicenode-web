@@ -207,7 +207,47 @@ export const upMessageSchema = z.discriminatedUnion("type", [
 
 export const stampedSchema = z.object({ from: z.string(), message: z.unknown() });
 
+const peerSession = z.string().min(1).max(80);
+const peerClock = z.number().int().nonnegative();
+const peerEditSchema = z.object({
+  key: z.string().min(1).max(200),
+  clock: peerClock,
+  session: peerSession,
+  value: z.unknown(),
+});
+const peerHeader = {
+  type: z.literal("peer"),
+  session: peerSession,
+  active: peerClock,
+  joining: z.boolean(),
+};
+
+export const peerMessageSchema = z.discriminatedUnion("kind", [
+  z.object({ ...peerHeader, kind: z.literal("hello") }),
+  z.object({ ...peerHeader, kind: z.literal("present") }),
+  z.object({ ...peerHeader, kind: z.literal("bye") }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("change"),
+    seq: peerClock,
+    edits: z.array(peerEditSchema),
+  }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("state"),
+    revision: z.number().int().nullable(),
+    edits: z.array(peerEditSchema),
+  }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("saved"),
+    revision: z.number().int(),
+    seen: z.record(z.string(), z.number()),
+    pull: z.boolean(),
+  }),
+]);
+
 export const localEnvelopeSchema = z.object({
-  direction: z.enum(["down", "up"]),
+  direction: z.enum(["down", "up", "peer"]),
   message: z.unknown(),
 });

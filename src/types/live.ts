@@ -3,6 +3,7 @@ import type * as schema from "@/utils/live/protocol";
 import type { Point, TabletopScene, TokenDisplay } from "./tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
+export type PeerMessage = z.output<typeof schema.peerMessageSchema>;
 export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
 export type SnapshotMessage = z.output<typeof schema.snapshotMessageSchema>;
 export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
@@ -16,7 +17,7 @@ export type LivePoll = z.output<typeof schema.pollSchema>;
 export type LiveSoundtrack = z.output<typeof schema.soundtrackSchema>;
 export type DrawRequestMessage = z.output<typeof schema.drawRequestMessageSchema>;
 
-export type LiveRole = "master" | "player";
+export type LiveRole = "master" | "player" | "peer";
 
 export type LiveStatus = "local" | "connecting" | "online" | "offline" | "unauthorized";
 

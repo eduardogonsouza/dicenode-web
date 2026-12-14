@@ -69,6 +69,7 @@ interface BroadcasterOptions {
   assetIdOf?: (image: string) => string | undefined;
   assetVersion?: number;
   onMissingAssets?: () => void;
+  leading?: boolean;
   onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
   onDrawRequest?: (request: DrawRequestMessage, from: string | null, allowed: boolean) => void;
@@ -102,6 +103,7 @@ export function useLiveBroadcaster({
   assetIdOf,
   assetVersion = 0,
   onMissingAssets,
+  leading = true,
   onMoveRequest,
   onTokenPatch,
   onDrawRequest,
@@ -237,6 +239,9 @@ export function useLiveBroadcaster({
   });
 
   useEffect(() => {
+    if (!leading) {
+      return;
+    }
     const channel = openLiveChannel({
       target,
       role: "master",
@@ -248,7 +253,7 @@ export function useLiveBroadcaster({
       channel.close();
       channelRef.current = null;
     };
-  }, [target]);
+  }, [target, leading]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -349,6 +354,7 @@ export function useLiveBroadcaster({
     assetVersion,
     greetings,
     status,
+    leading,
     links.sheets,
     links.catalog,
   ]);

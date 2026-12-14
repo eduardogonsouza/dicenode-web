@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePeerSession } from "@/hooks/live/usePeerSession";
+import { createPeerSession } from "@/utils/live/peerSession";
 import { useLoaderData, useNavigate } from "react-router";
 import {
   forgetPendingGuestUpload,
@@ -36,7 +38,14 @@ export function loadGuestTabletop() {
 
 export function GuestTabletopPage() {
   const loaded = useLoaderData<typeof loadGuestTabletop>();
-  const { store, saveStatus } = useTabletopSession(GUEST_SCOPE, loaded);
+  const [peers] = useState(() => createPeerSession());
+  const { store, saveStatus } = useTabletopSession(
+    GUEST_SCOPE,
+    loaded,
+    (before, after, _command, origin) => peers.local(before, after, origin),
+  );
+  const leading = usePeerSession(peers, store, GUEST_SCOPE, null);
+  const live = useMemo(() => ({ ...GUEST_LIVE, leading }), [leading]);
   const session = useSession();
   const navigate = useNavigate();
   const signedIn = env.remoteEnabled && session !== null;
@@ -63,7 +72,7 @@ export function GuestTabletopPage() {
         saveStatus={saveStatus}
         trail={GUEST_TRAIL}
         createBlankDocument={createGuestDocument}
-        live={GUEST_LIVE}
+        live={live}
         account={signedIn ? account : undefined}
         menuExtras={menuExtras}
       />
