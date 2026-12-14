@@ -285,7 +285,7 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 - **`Choice`** (`PaperControls`): controle segmentado sobre `--bg` com borda e raio `md`; o segmento escolhido em tom suave.
 
 ### Camadas flutuantes
-`Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas.
+`Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas. `Dialog side` (folha lateral, 640px, tela inteira no celular) é para consultar uma lista com a mesa ainda à vista atrás, como "Versões anteriores": dia como rótulo `--muted`, linhas numa lista com borda e raio `md`, hora em Saira Stencil, ação `secondary` por linha e confirmação em `ConfirmDialog`.
 
 ### Listas e cartões clicáveis
 - **`IndexList`:** linhas raio `sm`, hover `--hover`, atual em tom suave.

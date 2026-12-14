@@ -14,6 +14,12 @@ const dateTimeFormat = new Intl.DateTimeFormat("pt-BR", {
   minute: "2-digit",
 });
 const relativeFormat = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+const timeFormat = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const weekdayFormat = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 
 const STEPS: readonly { unit: Intl.RelativeTimeFormatUnit; ms: number }[] = [
   { unit: "year", ms: 365 * DAY_MS },
@@ -30,6 +36,23 @@ export function formatDate(iso: string): string {
 
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso));
+}
+
+export function formatTime(iso: string): string {
+  return timeFormat.format(new Date(iso));
+}
+
+function calendarDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+export function formatDayHeading(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const daysAgo = Math.round((calendarDay(now) - calendarDay(date)) / DAY_MS);
+  if (daysAgo === 0) return "Hoje";
+  if (daysAgo === 1) return "Ontem";
+  const label = weekdayFormat.format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function formatRelative(iso: string, now = Date.now()): string {

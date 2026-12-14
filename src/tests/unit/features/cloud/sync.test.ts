@@ -48,6 +48,27 @@ describe("createCloudSync", () => {
     expect(persisted.at(-1)).toEqual({ revision: 2, dirty: true });
   });
 
+  it("keeps the cloud version only on the send that replaces it on purpose", async () => {
+    const send = vi.fn().mockResolvedValueOnce(5).mockResolvedValueOnce(6);
+    const sync = createCloudSync({
+      revision: 3,
+      dirty: false,
+      conflict: true,
+      document: "mesa",
+      send,
+      persist: () => undefined,
+    });
+
+    sync.settle({ revision: 4, dirty: true }, true);
+    await sync.sync();
+    sync.markDirty("mudou");
+    await sync.sync();
+    expect(send.mock.calls.map(([revision, , keep]) => [revision, keep])).toEqual([
+      [4, true],
+      [5, false],
+    ]);
+  });
+
   it("retries after a network failure", async () => {
     vi.useFakeTimers();
     const send = vi
