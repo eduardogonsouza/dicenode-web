@@ -35,19 +35,9 @@
   --brand-discord-fill: #5865f2;
   --brand-discord-hover: #4752c4;
 
-  --color-cork: #4f3b28;
-  --color-cork-pore: #00000030;
-  --color-note-yellow: #e2cf7c;
-  --color-note-rose: #e8a99a;
-  --color-note-green: #a9c9a4;
-  --color-note-blue: #a6c1da;
-  --color-note-lilac: #cdb8e0;
-  --color-note-sand: #d8d1c0;
-
   --font-sans: "Libre Franklin Variable", "Libre Franklin", system-ui, sans-serif;
   --font-type: "Courier Prime", "Courier New", monospace;
   --font-stencil: "Saira Stencil One", "Libre Franklin Variable", sans-serif;
-  --font-hand: "Kalam", "Comic Sans MS", cursive;
 
   --text-xs: 12px;
   --text-sm: 13px;
@@ -56,6 +46,7 @@
   --text-xl: 20px;
   --text-2xl: 28px;
 
+  --bottom-bar: calc(66px + env(safe-area-inset-bottom));
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

@@ -1091,6 +1091,12 @@
   display: flex;
 }
 
+.textFieldHint {
+  margin: 0;
+  font: 400 var(--text-xs) / 1.45 var(--font-sans);
+  color: var(--muted);
+}
+
 .formControlsSelect {
   composes: fieldBase;
   max-width: 100%;
@@ -1450,7 +1456,7 @@ textarea.textFieldInput {
 
   > :first-child {
     justify-self: center;
-    width: min(100%, 440px);
+    width: calc(100% - 8px);
   }
 
   .searchPickList {
@@ -1479,6 +1485,7 @@ textarea.textFieldInput {
     padding: 14px 16px;
     background: var(--bg);
     border: 1px solid var(--line);
+    border-radius: var(--radius-md);
     box-shadow: 0 2px 6px var(--color-shade-faint);
     transition:
       translate var(--duration-state) var(--ease-out),
@@ -1496,6 +1503,7 @@ textarea.textFieldInput {
 
     &[aria-expanded="true"] {
       border-color: transparent;
+      border-radius: var(--radius-md) 0 0 var(--radius-md);
       box-shadow: inset 0 0 0 1px var(--brand);
     }
 
@@ -1510,6 +1518,7 @@ textarea.textFieldInput {
     padding: 16px 20px;
     border: 1px solid var(--line-strong);
     border-left: 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
   }
 }
 
@@ -1645,7 +1654,7 @@ textarea.textFieldInput {
     cursor: not-allowed;
     color: var(--disabled-text);
     background: var(--disabled-bg);
-    border-color: transparent;
+    border-color: var(--line);
   }
 
   button:focus-visible {
@@ -1714,6 +1723,44 @@ textarea.textFieldInput {
     flex-wrap: wrap;
     gap: 2px;
     border: none;
+  }
+
+  &[data-wide] {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    border-color: var(--line-strong);
+
+    .paperControlsChoiceItem {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+      min-height: 40px;
+      padding: 4px var(--space-2);
+      line-height: 1.15;
+      text-align: center;
+      text-wrap: balance;
+
+      svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+
+  &[data-tiles] {
+    gap: var(--space-1);
+
+    .paperControlsChoiceItem {
+      flex-direction: column;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-1);
+      font-size: var(--text-xs);
+    }
   }
 }
 
@@ -1834,6 +1881,14 @@ textarea.textFieldInput {
   gap: 10px;
   min-height: 26px;
 
+  &:not([data-stack]):has(> .paperControlsInput:not(.paperControlsNumberInput), > select) {
+    grid-template-columns: auto minmax(0, 1fr);
+
+    > .paperControlsRowLabel {
+      white-space: nowrap;
+    }
+  }
+
   &[data-stack] {
     grid-template-columns: minmax(0, 1fr);
     gap: 3px;
@@ -1851,6 +1906,14 @@ textarea.textFieldInput {
   height: 30px;
   min-width: 0;
   padding: 0 6px;
+}
+
+textarea.paperControlsInput {
+  height: auto;
+  min-height: 76px;
+  padding: 6px 8px;
+  line-height: 1.4;
+  resize: vertical;
 }
 
 .paperControlsNumberInput {
@@ -1955,6 +2018,10 @@ textarea.textFieldInput {
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   color: var(--text);
+
+  &:not(:last-child, :has(+ .pageHeaderHint)) {
+    margin-bottom: var(--space-6);
+  }
 }
 
 .pageHeaderTitleHidden {
@@ -1974,8 +2041,8 @@ textarea.textFieldInput {
 }
 
 .pageHeaderHint {
-  flex-basis: 100%;
-  margin: calc(var(--space-1) * -1) 0 0;
+  max-width: 64ch;
+  margin: var(--space-1) 0 var(--space-5);
   font: 400 var(--text-lg) / 1.45 var(--font-sans);
   color: var(--muted);
 
@@ -1993,30 +2060,71 @@ textarea.textFieldInput {
   }
 }
 
-.optionsMenuPositioner {
+.menuPositioner {
   z-index: 30;
 }
 
-.optionsMenuPopup {
+.menuPopup {
   min-width: min(240px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
+  max-height: min(calc(100dvh - 32px), var(--available-height, 100dvh));
+  overflow-y: auto;
   padding: var(--space-1);
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--duration-state) var(--ease-out),
+    transform var(--duration-state) var(--ease-out);
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
-.optionsMenuItem {
+.menuSeparator {
+  height: 1px;
+  margin: var(--space-1) var(--space-2);
+  background: var(--line);
+}
+
+.menuGroupLabel {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  @include label(12px, 1.2);
+  color: var(--muted);
+}
+
+.menuItem {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-height: 40px;
   padding: 0 var(--space-3);
   font: 500 var(--text-md) / 1.3 var(--font-sans);
-  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--radius-md);
   cursor: pointer;
   outline: none;
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  kbd {
+    margin-left: auto;
+    padding-left: var(--space-4);
+    font: 400 var(--text-xs) / 1 var(--font-sans);
+    color: var(--muted);
+  }
 
   &[data-danger] {
     color: var(--danger);
@@ -2026,8 +2134,9 @@ textarea.textFieldInput {
     background: var(--hover);
   }
 
-  &[data-danger][data-highlighted] {
-    background: var(--hover);
+  &[data-disabled] {
+    cursor: default;
+    color: var(--muted);
   }
 }
 
@@ -2035,6 +2144,18 @@ textarea.textFieldInput {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+
+  &[data-variant="group"] {
+    gap: var(--space-2);
+    margin-bottom: var(--space-1);
+
+    .pageTabsTab {
+      min-height: 44px;
+      padding: 0 var(--space-5);
+      font-size: var(--text-lg);
+      font-weight: 700;
+    }
+  }
 }
 
 .pageTabsTab {
@@ -2261,6 +2382,26 @@ textarea.textFieldInput {
   min-width: 0;
 }
 
+@container split (max-width: 861px) {
+  .splitViewSplit[data-swaps]:not([data-open]) {
+    .indexListEntry[aria-current="page"] {
+      color: var(--muted);
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .indexListIndex[data-cards] .indexListEntry[aria-current="page"] {
+      background: var(--surface);
+      border-color: var(--line);
+      box-shadow: none;
+    }
+
+    [aria-current="page"] > .indexListEntryIcon {
+      background: var(--brand-soft);
+    }
+  }
+}
+
 .splitViewSplit {
   display: grid;
   flex: 1 0 auto;
@@ -2306,6 +2447,9 @@ textarea.textFieldInput {
 .splitViewBack {
   display: none;
   align-self: start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   font: 700 var(--text-sm) / 1 var(--font-sans);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -2397,6 +2541,16 @@ textarea.textFieldInput {
     height: 16px;
     flex: none;
   }
+
+  .cabinetDrawer > & {
+    flex-direction: column;
+    gap: 6px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
 }
 
 .cabinetCount {
@@ -2459,7 +2613,6 @@ textarea.textFieldInput {
 
 .splitButtonMenu {
   width: min(360px, calc(100vw - 32px));
-  padding: 0;
   border: 1px solid var(--line-strong);
 }
 
@@ -2468,9 +2621,7 @@ textarea.textFieldInput {
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: start;
   gap: 2px 12px;
-  padding: 14px 16px;
-  cursor: pointer;
-  outline: none;
+  padding: 12px;
 
   svg {
     grid-row: span 2;
@@ -2480,6 +2631,7 @@ textarea.textFieldInput {
     padding: 8px;
     color: var(--brand-ink);
     background: var(--brand-soft);
+    border-radius: var(--radius-sm);
   }
 
   b {
@@ -2489,14 +2641,6 @@ textarea.textFieldInput {
   span {
     font: 500 var(--text-md) / 1.45 var(--font-sans);
     color: var(--muted);
-  }
-
-  & + & {
-    border-top: 1px solid var(--line);
-  }
-
-  &[data-highlighted] {
-    background: var(--hover);
   }
 }
 
@@ -2553,5 +2697,69 @@ textarea.textFieldInput {
   .storageMeter[data-nearly-full] & {
     outline: 1px solid currentcolor;
     outline-offset: 1px;
+  }
+}
+
+.bottomBar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 6;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.bottomBarItem {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0 2px;
+  overflow: hidden;
+  @include label(11px, 1);
+  font-size: clamp(9px, 2.6vw, 11px);
+  letter-spacing: -0.01em;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-state) var(--ease-out),
+    color var(--duration-state) var(--ease-out);
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  @media (hover: hover) {
+    &:hover:not([aria-current]) {
+      color: var(--text);
+      background: var(--hover);
+    }
+  }
+
+  &[aria-current] {
+    color: var(--text);
+    background: var(--brand-soft);
+    box-shadow: inset 0 0 0 1px var(--brand);
+
+    svg {
+      color: var(--brand-ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
   }
 }

@@ -1,11 +1,15 @@
 import {
   IconChevronDown,
   IconDots,
+  IconHistory,
   IconListCheck,
   IconMenu2,
   IconPentagon,
 } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { useShellMenu } from "@/hooks/shellMenu";
+import { BottomBar, bottomBarItemClass } from "@/components/BottomBar";
+import { Button } from "@/components/Button";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
 import type { CharacterData } from "@/types/character";
@@ -22,7 +26,6 @@ interface SheetBarProps {
 }
 
 export function SheetBar({ data, section, onPick }: SheetBarProps) {
-  const openMenu = useShellMenu();
   const bar = [
     { value: "status", label: "Status", icon: IconPentagon },
     { value: "pericias", label: "Perícias", icon: IconListCheck },
@@ -30,17 +33,12 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
     { value: "mais", label: "Mais", icon: IconDots },
   ] as const;
   return (
-    <nav className={styles.charactersSheetBar} aria-label="Partes da ficha">
-      {openMenu && (
-        <button type="button" onClick={openMenu}>
-          <IconMenu2 aria-hidden="true" />
-          Menu
-        </button>
-      )}
+    <BottomBar label="Partes da ficha">
       {bar.map(({ value, label, icon: PartIcon }) => (
         <button
           key={value}
           type="button"
+          className={bottomBarItemClass}
           aria-current={value === section || undefined}
           onClick={() => onPick(value)}
         >
@@ -48,11 +46,12 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
           {label}
         </button>
       ))}
-    </nav>
+    </BottomBar>
   );
 }
 
-export function SheetMore(props: PartProps) {
+export function SheetMore({ rolls, ...props }: PartProps & { rolls?: ReactNode }) {
+  const openMenu = useShellMenu();
   return (
     <div className={styles.charactersSheetMore}>
       {mobileParts(props.data)
@@ -67,6 +66,22 @@ export function SheetMore(props: PartProps) {
             <PartContent part={value} {...props} />
           </details>
         ))}
+      {rolls && (
+        <details>
+          <summary>
+            <IconHistory aria-hidden="true" />
+            Rolagens
+            <IconChevronDown aria-hidden="true" />
+          </summary>
+          {rolls}
+        </details>
+      )}
+      {openMenu && (
+        <Button className="mt-2 w-full" onClick={openMenu}>
+          <IconMenu2 aria-hidden="true" />
+          Menu do DiceNode
+        </Button>
+      )}
     </div>
   );
 }
