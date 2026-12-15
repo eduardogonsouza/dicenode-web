@@ -29,6 +29,7 @@ function createGuestDocument() {
     title: "Mesa rápida",
     scenes: [{ id: FIRST_SCENE_ID, name: "Cena 1" }],
     playerSceneId: FIRST_SCENE_ID,
+    shownToPlayers: false,
   });
 }
 
@@ -61,9 +62,9 @@ export function GuestTabletopPage() {
     void navigate("/auth/cadastro");
   };
   const menuExtras = signedIn
-    ? [{ label: "Guardar na conta…", run: () => setUploading(true) }]
+    ? [{ label: "Levar para uma campanha…", run: () => setUploading(true) }]
     : env.remoteEnabled
-      ? [{ label: "Criar conta e guardar…", run: signUpToSave }]
+      ? [{ label: "Criar conta e levar para uma campanha…", run: signUpToSave }]
       : [];
   return (
     <>

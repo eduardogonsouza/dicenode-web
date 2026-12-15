@@ -376,6 +376,7 @@ export const tabletopDocument = libraries.extend({
   scenes: entities(scene, limits.MAX_SCENES),
   activeSceneId: optionalText,
   playerSceneId: optionalText,
+  shownToPlayers: flag(true),
   initiative: withDefaults(initiative),
   clocks: entities(progressClock, limits.MAX_CLOCKS),
   resources: entities(partyResource, limits.MAX_RESOURCES),

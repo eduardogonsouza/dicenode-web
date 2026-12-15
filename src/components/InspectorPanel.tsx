@@ -301,7 +301,7 @@ function GroupInspector({
           {tokens.length > 0 && (
             <TextButton onClick={() => onAddToInitiative(tokens)}>
               <IconListNumbers aria-hidden="true" />
-              Pôr na iniciativa
+              Pôr na ordem de ação
             </TextButton>
           )}
           <TextButton

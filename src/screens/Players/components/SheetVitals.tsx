@@ -69,6 +69,7 @@ export function VitalMeter({
   onVitals,
   onEditTemps,
 }: VitalMeterProps) {
+  const maxId = useId();
   const spec = VITALS.find((entry) => entry.key === vital);
   const label = spec?.label ?? vital;
   const name = spec?.name ?? vital;
@@ -104,6 +105,7 @@ export function VitalMeter({
             <span aria-hidden="true">/</span>
             {onChange ? (
               <NumberField
+                id={maxId}
                 className={`${styles.charactersVitalInput} ${styles.charactersVitalMax}`}
                 aria-label={`${name} máximo`}
                 value={limit}
@@ -140,17 +142,31 @@ export function VitalMeter({
           data-unknown={limit === null || undefined}
           style={{ "--fill": share(current), "--temp": share(temp) } as CSSProperties}
         >
-          {limit !== null && limit > 0 && (
-            <input
-              type="range"
-              className={`${styles.charactersMeterRange} pointer-coarse:pointer-events-none`}
-              aria-label={`${name} pela barra`}
-              min={0}
-              max={scale}
-              step={1}
-              value={current}
-              onChange={(event) => setCurrent(Number(event.currentTarget.value))}
-            />
+          {limit === null ? (
+            onChange ? (
+              <button
+                type="button"
+                className={styles.charactersMeterUnknown}
+                onClick={() => document.getElementById(maxId)?.focus()}
+              >
+                Definir máximo
+              </button>
+            ) : (
+              <span className={styles.charactersMeterUnknown}>Sem máximo</span>
+            )
+          ) : (
+            limit > 0 && (
+              <input
+                type="range"
+                className={`${styles.charactersMeterRange} pointer-coarse:pointer-events-none`}
+                aria-label={`${name} pela barra`}
+                min={0}
+                max={scale}
+                step={1}
+                value={current}
+                onChange={(event) => setCurrent(Number(event.currentTarget.value))}
+              />
+            )
           )}
         </span>
         <StepButton step={1} label={label} onClick={step(1)} />

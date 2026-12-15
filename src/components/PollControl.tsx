@@ -36,6 +36,7 @@ function Results({ poll, votes }: { poll: LivePoll; votes: PollControlProps["vot
 }
 
 export function PollControl({ poll, votes, onPoll }: PollControlProps) {
+  const [composing, setComposing] = useState(false);
   const [question, setQuestion] = useState("");
   const [choices, setChoices] = useState("");
   const options = optionsOf(choices);
@@ -50,6 +51,14 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
           Encerrar a votação
         </TextButton>
       </>
+    );
+  }
+  if (!composing) {
+    return (
+      <TextButton onClick={() => setComposing(true)}>
+        <IconCheckbox aria-hidden="true" />
+        Nova votação
+      </TextButton>
     );
   }
   return (
@@ -70,13 +79,19 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={choices}
         onChange={(event) => setChoices(event.currentTarget.value)}
       />
-      <TextButton
-        disabled={options.length < 2}
-        onClick={() => onPoll({ id: createId("poll"), question: question.trim(), options })}
-      >
-        <IconCheckbox aria-hidden="true" />
-        Abrir a votação
-      </TextButton>
+      <div className={styles.liveConsoleActions}>
+        <TextButton
+          disabled={options.length < 2}
+          onClick={() => {
+            onPoll({ id: createId("poll"), question: question.trim(), options });
+            setComposing(false);
+          }}
+        >
+          <IconCheckbox aria-hidden="true" />
+          Abrir a votação
+        </TextButton>
+        <TextButton onClick={() => setComposing(false)}>Cancelar</TextButton>
+      </div>
     </>
   );
 }

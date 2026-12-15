@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
-import { TOOLS } from "@/components/ToolRail";
+import { familyOf, TOOLS } from "@/components/ToolRail";
 import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import type { EditorAction } from "@/types/editor";
 
@@ -15,12 +15,15 @@ interface Shortcut {
 const NUDGE = 1;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  ...TOOLS.map(({ id, shortcut, label }) => ({
-    key: shortcut.toLowerCase(),
-    action: { type: "tool", tool: id } as const,
-    keys: shortcut,
-    label,
-  })),
+  ...TOOLS.map(({ id, shortcut, label }) => {
+    const family = familyOf(id);
+    return {
+      key: shortcut.toLowerCase(),
+      action: { type: "tool", tool: id } as const,
+      keys: shortcut,
+      label: family ? `${family.label}: ${label.toLowerCase()}` : label,
+    };
+  }),
   ...Array.from({ length: TOKEN_POSE_SLOTS }, (_, index) => ({
     key: String(index + 1),
     keys: String(index + 1),

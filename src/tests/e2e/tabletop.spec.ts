@@ -16,8 +16,7 @@ test("places, drags and undoes a token", async ({ page }) => {
 
   await page.keyboard.press("Control+z");
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
-  await page.getByRole("button", { name: "Mais opções de desfazer" }).click();
-  await page.getByRole("menuitem", { name: /Refazer/ }).click();
+  await page.getByRole("button", { name: "Refazer" }).click();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(825, 475));
 
   await page.locator(":focus").blur();

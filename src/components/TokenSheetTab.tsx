@@ -271,7 +271,7 @@ export function TokenSheetTab({
         )}
         <TextButton onClick={() => onAddToInitiative([token])}>
           <IconListNumbers aria-hidden="true" />
-          Pôr na iniciativa
+          Pôr na ordem de ação
         </TextButton>
       </div>
     </>

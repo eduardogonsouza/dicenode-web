@@ -1,18 +1,17 @@
-import { IconEye, IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
 import { Tooltip } from "@/components/Tooltip";
 import type { EditorAction } from "@/types/editor";
 import styles from "@/styles/tabletop.module.scss";
 
 interface ZoomControlsProps {
   zoom: number;
-  playerView: boolean;
   onAction: (action: EditorAction) => void;
 }
 
-export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) {
+export function ZoomControls({ zoom, onAction }: ZoomControlsProps) {
   return (
     <div
-      className={`${styles.zoomControlsZoom} max-md:hidden [@media(max-height:760px)]:hidden`}
+      className={`${styles.zoomControlsZoom} in-data-compact:hidden [@media(max-height:760px)]:hidden`}
       role="group"
       aria-label="Zoom do mapa"
       data-board-chrome
@@ -66,23 +65,6 @@ export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) 
           onClick={() => onAction({ type: "resetView" })}
         >
           <IconMaximize aria-hidden="true" />
-        </button>
-      </Tooltip>
-      <Tooltip
-        label={
-          <>
-            Ver como os jogadores <kbd>G</kbd>
-          </>
-        }
-        side="right"
-      >
-        <button
-          type="button"
-          aria-label="Ver como os jogadores"
-          aria-pressed={playerView}
-          onClick={() => onAction({ type: "playerView" })}
-        >
-          <IconEye aria-hidden="true" />
         </button>
       </Tooltip>
     </div>
