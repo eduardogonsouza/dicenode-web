@@ -1,12 +1,12 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useState, type ReactNode } from "react";
-import { TokenVariantStrip } from "@/screens/Archive/components/TokenVariantStrip";
-import { characterPoseIds } from "@/utils/tabletop/model/tokenVariants";
+import { ArchiveVariants } from "@/components/TokenVariants";
+import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { toastUndo } from "@/components/Toaster";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { initials } from "@/utils/format";
-import { useImageUpload } from "./ImageField";
+import { useImageUpload } from "@/components/ImageField";
 import styles from "@/styles/characters.module.scss";
 import sheet from "@/styles/components.module.scss";
 
@@ -26,11 +26,11 @@ interface PortraitProps {
   name: string;
   portraitId: string | null;
   tokenId: string | null;
-  variantIds?: string[];
+  variantData?: unknown;
   locked: boolean;
   onPortrait: (assetId: string | null) => void;
   onToken: (assetId: string | null) => void;
-  onVariants: (assetId: string) => void;
+  onVariants: (data: Record<string, unknown>) => void;
   children: ReactNode;
 }
 
@@ -104,7 +104,7 @@ export function AgentHeader({
   name,
   portraitId,
   tokenId,
-  variantIds,
+  variantData,
   locked,
   onPortrait,
   onToken,
@@ -114,14 +114,12 @@ export function AgentHeader({
   const [view, setView] = useState<View>("retrato");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const baseId = tokenId ?? portraitId;
-  const ids = characterPoseIds(variantIds, baseId);
+  const saved = readArchiveVariants(variantData).map((entry) => entry.assetId);
+  const fallback = baseId ? [baseId] : [];
+  const ids = saved.length ? saved : fallback;
   const urls = useAssetUrls(view === "token" ? [...ids] : []);
   const selected = previewId && ids.includes(previewId) ? previewId : null;
   const active = selected ?? baseId ?? ids[0] ?? null;
-  const { uploading, error, input, pick } = useImageUpload((id) => {
-    onVariants(id);
-    setPreviewId(id);
-  });
   return (
     <Tabs.Root
       className={styles.charactersAgentFolder}
@@ -166,19 +164,14 @@ export function AgentHeader({
         {view === "token" && (
           <details className={styles.charactersTokenVariants}>
             <summary>Variantes</summary>
-            <TokenVariantStrip
-              poses={ids.map((id) => ({ id, image: urls.get(id) }))}
-              active={active}
-              onSelect={setPreviewId}
-              onAdd={locked ? undefined : pick}
-              adding={uploading}
+            <ArchiveVariants
+              data={variantData}
+              fallbackAssetIds={fallback}
+              previewAssetId={active}
+              onPreview={setPreviewId}
+              onChange={onVariants}
+              locked={locked}
             />
-            {input}
-            {error && (
-              <p className={sheet.sheetError} role="alert">
-                {error}
-              </p>
-            )}
           </details>
         )}
       </header>

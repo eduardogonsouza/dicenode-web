@@ -56,8 +56,13 @@ export const soundtrackSchema = z.object({
   loop: z.boolean(),
 });
 
+export const LIVE_PROTOCOL = 3;
+
+const dragId = z.string().min(1).max(80);
+
 export const snapshotMessageSchema = z.object({
   type: z.literal("snapshot"),
+  protocol: z.number().optional(),
   revision: z.number(),
   title: text,
   sceneNumber: z.string().max(8),
@@ -87,6 +92,23 @@ export const moveMessageSchema = z.object({
   x: finite,
   y: finite,
   revision: z.number().optional(),
+  dragId: dragId.optional(),
+});
+
+export const holdMessageSchema = z.object({
+  type: z.literal("hold"),
+  tokenId: z.string(),
+  name: text.nullable(),
+});
+
+export const dragDeniedMessageSchema = z.object({
+  type: z.literal("drag-denied"),
+  tokenId: z.string(),
+  dragId,
+  x: finite,
+  y: finite,
+  reason: z.enum(["locked", "held", "hidden", "preempted"]),
+  name: text.nullable().optional(),
 });
 
 const cameraMessageSchema = z.object({
@@ -135,6 +157,8 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   rulerMessageSchema,
   pauseMessageSchema,
   pollMessageSchema,
+  holdMessageSchema,
+  dragDeniedMessageSchema,
 ]);
 
 const helloMessageSchema = z.object({
@@ -158,13 +182,14 @@ const pointerMessageSchema = z.object({
   point: pointSchema.nullable(),
 });
 
-export const moveRequestMessageSchema = z.object({
-  type: z.literal("move-request"),
+export const dragMessageSchema = z.object({
+  type: z.literal("drag"),
+  phase: z.enum(["grab", "move", "drop"]),
   sceneId: z.string(),
   tokenId: z.string(),
+  dragId,
   x: finite,
   y: finite,
-  final: z.boolean(),
 });
 
 export const TOKEN_POOLS = ["hp", "pe", "san", "pd"] as const;
@@ -200,7 +225,7 @@ export const upMessageSchema = z.discriminatedUnion("type", [
   helloMessageSchema,
   presenceMessageSchema,
   pointerMessageSchema,
-  moveRequestMessageSchema,
+  dragMessageSchema,
   tokenPatchMessageSchema,
   voteMessageSchema,
   drawRequestMessageSchema,

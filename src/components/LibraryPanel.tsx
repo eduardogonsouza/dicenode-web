@@ -1,5 +1,6 @@
 import { IconTrash, IconUpload } from "@tabler/icons-react";
 import { useDeferredValue, useRef, useState } from "react";
+import { useMediaQuery } from "@/hooks/browser";
 import { Card } from "@/components/Card";
 import { SearchField } from "@/components/SearchField";
 import {
@@ -45,6 +46,7 @@ const KINDS = [
 ] as const;
 
 export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryPanelProps) {
+  const touch = useMediaQuery("(pointer: coarse)");
   const [kind, setKind] = useState<EntityKind>("token");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,9 +68,15 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
     setBusy(false);
     setErrors(failures);
     if (drafts.length > 0) {
+      const made = kind === "token" ? drafts.map(tokenItemFrom) : [];
       edit((current) =>
         kind === "token"
-          ? addLibraryItems(current, drafts.map(tokenItemFrom), [])
+          ? addLibraryItems(
+              current,
+              made.map((draft) => draft.item),
+              [],
+              Object.assign({}, ...made.map((draft) => draft.images)),
+            )
           : addLibraryItems(current, [], drafts.map(objectItemFrom)),
       );
     }
@@ -131,8 +139,9 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
         ) : (
           <VirtualTiles
             items={entries}
-            columns={COLUMNS}
-            rowHeight={ROW_HEIGHT}
+            key={`${kind}-${touch}`}
+            columns={touch ? 1 : COLUMNS}
+            rowHeight={touch ? 74 : ROW_HEIGHT}
             itemKey={(entry) => entry.id}
           >
             {(entry) => (
@@ -140,6 +149,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                 <button
                   type="button"
                   className={styles.panelTile}
+                  title={entry.name}
                   draggable
                   aria-label={
                     kind === "token" && count > 1
@@ -168,7 +178,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                 {!entry.source && (
                   <button
                     type="button"
-                    className={`${styles.panelTileRemove} pointer-coarse:after:absolute pointer-coarse:after:inset-[-10px] pointer-coarse:after:content-['']`}
+                    className={styles.panelTileRemove}
                     aria-label={`Tirar ${entry.name} da biblioteca`}
                     onClick={() =>
                       edit(

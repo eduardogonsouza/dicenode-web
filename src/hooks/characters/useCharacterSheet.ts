@@ -1,3 +1,4 @@
+import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { normalizeCharacter } from "@/utils/characters/normalize";
@@ -49,8 +50,8 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
       revision.current = next.revision;
       vitals.receive(next);
       if (
-        (normalizeCharacter(next.data).data.tokenVariantAssetIds ?? []).join() !==
-        (live.data.tokenVariantAssetIds ?? []).join()
+        JSON.stringify(readArchiveVariants(normalizeCharacter(next.data).data)) !==
+        JSON.stringify(readArchiveVariants(live.data))
       ) {
         void client.invalidateQueries({ queryKey: characterKeys.list, exact: true });
         void client.invalidateQueries({

@@ -7,10 +7,15 @@ export const COVER_HEIGHT = 560;
 
 export function coverScene(document: TabletopDocument): TabletopScene {
   const scene = playerScene(document);
-  return liveScene({
-    ...scene,
-    tokens: scene.tokens.map((token) => ({ ...token, hpHiddenFromPlayers: true })),
-  }) as TabletopScene;
+  return liveScene(
+    {
+      ...scene,
+      tokens: scene.tokens.map((token) => ({ ...token, hpHiddenFromPlayers: true })),
+    },
+    undefined,
+    undefined,
+    document,
+  ) as TabletopScene;
 }
 
 export function coverKey(scene: TabletopScene): string {

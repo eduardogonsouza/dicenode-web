@@ -1,6 +1,7 @@
 import courierBold from "@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?inline";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SceneCanvas } from "@/components/SceneCanvas";
+import { liveTokenImages } from "@/utils/live/projection";
 import { COVER_HEIGHT, COVER_WIDTH } from "@/utils/campaigns/cover";
 import { encodeCanvas } from "@/utils/tabletop/editor/imageFiles";
 import { loadIconSets } from "@/utils/tabletop/stamps/iconSet";
@@ -23,6 +24,7 @@ function sceneMarkup(scene: TabletopScene, objectImages: ReadonlyMap<string, str
       audience="players"
       label={scene.name}
       objectImages={objectImages}
+      tokenImages={liveTokenImages(scene)}
       cover
     />,
   );

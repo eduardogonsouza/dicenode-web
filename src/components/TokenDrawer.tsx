@@ -31,7 +31,7 @@ interface TokenDrawerProps {
 
 const ROW_HEIGHT = 80;
 
-const PLACE_TEXT = "“Pôr” coloca o token no centro do mapa. Arraste para escolher outro lugar.";
+const PLACE_TEXT = "Arraste até o local desejado ou use “Pôr” para colocar no centro.";
 
 const SEARCH_LABEL: Record<DrawerKind, string> = {
   sheets: "Procurar ficha",
@@ -142,7 +142,7 @@ export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
       <div className={styles.focusDrawerBar}>
         <button type="button" className={textButtonClass()} onClick={onBack}>
           <IconChevronLeft aria-hidden="true" />
-          Lista
+          Voltar à lista
         </button>
         <button
           type="button"

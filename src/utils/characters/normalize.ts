@@ -15,6 +15,7 @@ import {
   withDefaults,
 } from "@/utils/schema";
 import type { CharacterData, NormalizedCharacter } from "@/types/character";
+import { archiveVariantList, legacyAssetIds } from "@/utils/tabletop/model/tokenVariants";
 
 const CHARACTER_DATA_VERSION = 1;
 
@@ -192,7 +193,8 @@ const characterData = z.object({
   rituals: list(ritualRef, MAX_CONTENT_REFS),
   defenses: withDefaults(z.object({ resistances: list(resistance, 30) })),
   tokenAssetId: optionalText,
-  tokenVariantAssetIds: z.array(z.uuid()).max(4).catch([]),
+  tokenVariantAssetIds: legacyAssetIds,
+  tokenVariants: archiveVariantList,
   inventory: withDefaults(
     z.object({
       credit: funds,

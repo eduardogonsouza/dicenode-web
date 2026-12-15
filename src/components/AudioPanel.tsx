@@ -120,7 +120,15 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
 
         <section className={styles.panelSection} aria-label="Sons">
           <h3 className={styles.panelSectionTitle}>Sons</h3>
-          <Choice label="Tipo de som" value={kind} options={KINDS} onChange={setKind} />
+          <Choice
+            label="Tipo de som"
+            value={kind}
+            options={KINDS}
+            onChange={(next) => {
+              setError(null);
+              setKind(next);
+            }}
+          />
           {tracks.length === 0 ? (
             <p className={sheet.sheetMuted}>
               {kind === "music"
@@ -170,6 +178,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               type="url"
               className={inputClass}
               aria-label="Link do áudio"
+              onChange={() => setError(null)}
               placeholder="https://…"
             />
             <button

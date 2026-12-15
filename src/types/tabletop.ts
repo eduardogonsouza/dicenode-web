@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type * as schema from "@/utils/tabletop/model/schema";
+import type * as tokenSchema from "@/utils/tabletop/model/schema";
 
 export type Point = z.output<typeof schema.point>;
 export type Segment = z.output<typeof schema.segment>;
@@ -23,8 +24,12 @@ export type ShapeKind = (typeof schema.SHAPE_KINDS)[number];
 export type TableOptions = z.output<typeof schema.tableOptions>;
 export type TokenDisplay = Pick<TableOptions, "conditionIcons" | "auras">;
 
+export type Variant = z.output<typeof tokenSchema.variant>;
+export type Framing = Variant["framing"];
+export type { ImageId } from "@/utils/tabletop/model/schema";
+
 export type TabletopDocument = Omit<z.output<typeof schema.tabletopDocument>, "activeSceneId"> & {
-  version: 2;
+  version: 3;
   activeSceneId: string;
 };
 
@@ -45,6 +50,7 @@ export type ScenePatch = Partial<Omit<TabletopScene, "id">>;
 export type DocumentMetadata = Pick<
   TabletopDocument,
   | "title"
+  | "images"
   | "activeSceneId"
   | "playerSceneId"
   | "tokenLibrary"

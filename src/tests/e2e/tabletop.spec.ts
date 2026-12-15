@@ -1,5 +1,54 @@
 import { expect, test } from "@playwright/test";
-import { at, clickAt, dragBetween, openBlankTable, tokenNode } from "./table";
+import v2Table from "./fixtures/tabletop-v2.json" with { type: "json" };
+import { at, board, clickAt, dragBetween, openBlankTable, panelButton, tokenNode } from "./table";
+
+test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  await openBlankTable(page);
+  const map = board(page);
+  const empty = page.getByRole("heading", { name: "Cena em branco" });
+  const initial = await map.getAttribute("viewBox");
+  const position = await empty.boundingBox();
+  const clocks = panelButton(page, "Relógios e recursos");
+  await clocks.click();
+  await expect(clocks).toHaveAttribute("aria-expanded", "true");
+  await expect(map).toHaveAttribute("viewBox", initial!);
+  expect(await empty.boundingBox()).toEqual(position);
+  await clocks.click();
+  await page.keyboard.press("t");
+  await clickAt(page, 660, 340);
+  await page.keyboard.press("Escape");
+  const token = tokenNode(page, "Criatura 1");
+  const before = await token.boundingBox();
+  await clocks.click();
+  await expect(map).toHaveAttribute("viewBox", initial!);
+  expect(await token.boundingBox()).toEqual(before);
+  await clocks.click();
+  await expect(map).toHaveAttribute("viewBox", initial!);
+});
+
+test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
+  await openBlankTable(page);
+  const menu = page.getByRole("button", { name: "Menu da mesa" });
+  for (const width of [1366, 1025, 768, 360, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect(menu).toBeInViewport({ ratio: 1 });
+  }
+  for (const key of ["s", "e"]) {
+    await page.keyboard.press(key);
+    const options = page.getByRole("region", { name: /^Opções de / });
+    await expect(options).toBeVisible();
+    expect(
+      await options
+        .locator("button")
+        .evaluateAll((buttons) =>
+          buttons
+            .filter((button) => button.scrollWidth > button.clientWidth + 1)
+            .map((button) => button.textContent),
+        ),
+    ).toEqual([]);
+  }
+});
 
 test("places, drags and undoes a token", async ({ page }) => {
   await openBlankTable(page);
@@ -24,4 +73,35 @@ test("places, drags and undoes a token", async ({ page }) => {
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(875, 475));
   await page.keyboard.press("Delete");
   await expect(tokenNode(page, "Criatura 1")).toHaveCount(0);
+});
+
+test("opens a saved v2 table with every token image, served as blob URLs", async ({ page }) => {
+  await page.addInitScript((doc) => {
+    localStorage.setItem("dicenode-journal:guest", JSON.stringify(doc));
+  }, v2Table);
+  await openBlankTable(page);
+
+  const withImage = v2Table.scenes[0]!.tokens.filter((token) => token.imageDataUrl);
+  const images = board(page).locator("[data-token-id] image");
+  await expect(images).toHaveCount(withImage.length);
+  const hrefs = await images.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
+  expect(hrefs.every((href) => href?.startsWith("blob:"))).toBe(true);
+  await expect(board(page).locator('[data-token-id="sem-imagem"] image')).toHaveCount(0);
+
+  const preV3 = await page.evaluate(
+    () =>
+      new Promise<number | null>((resolve, reject) => {
+        const request = indexedDB.open("dicenode");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const read = request.result
+            .transaction("tabletops")
+            .objectStore("tabletops")
+            .get("guest:pre-v3");
+          read.onsuccess = () => resolve(read.result?.document?.version ?? null);
+          read.onerror = () => reject(read.error);
+        };
+      }),
+  );
+  expect(preV3).toBe(2);
 });

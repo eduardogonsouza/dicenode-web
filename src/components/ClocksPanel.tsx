@@ -211,34 +211,37 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
       <div className={styles.panelBody}>
         <WorldHour hour={worldHour} edit={edit} />
         <PartyResources resources={resources} edit={edit} />
-        <form className={styles.panelInline} onSubmit={create}>
-          <input
-            name="clock"
-            aria-label="Nome do relógio"
-            placeholder="O ritual se completa…"
-            className={inputClass}
-            maxLength={80}
-          />
-          <button
-            type="submit"
-            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-            disabled={clocks.length >= MAX_CLOCKS}
-          >
-            Criar
-          </button>
-        </form>
-        <Choice label="Fatias" value={segments} options={SEGMENTS} onChange={setSegments} />
-        {clocks.length === 0 ? (
-          <p className={sheet.sheetMuted}>
-            Um relógio enche fatia a fatia: a polícia chega, o ritual termina.
-          </p>
-        ) : (
-          <ul className={styles.clocksList}>
-            {clocks.map((clock) => (
-              <ClockRow key={clock.id} clock={clock} edit={edit} />
-            ))}
-          </ul>
-        )}
+        <section className={styles.panelSection} aria-label="Relógios">
+          <h3 className={styles.panelSectionTitle}>Relógios</h3>
+          <form className={styles.panelInline} onSubmit={create}>
+            <input
+              name="clock"
+              aria-label="Nome do relógio"
+              placeholder="Nome do relógio"
+              className={inputClass}
+              maxLength={80}
+            />
+            <button
+              type="submit"
+              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
+              disabled={clocks.length >= MAX_CLOCKS}
+            >
+              Criar
+            </button>
+          </form>
+          <Choice label="Fatias" value={segments} options={SEGMENTS} onChange={setSegments} />
+          {clocks.length === 0 ? (
+            <p className={sheet.sheetMuted}>
+              Um relógio enche fatia a fatia: a polícia chega, o ritual termina.
+            </p>
+          ) : (
+            <ul className={styles.clocksList}>
+              {clocks.map((clock) => (
+                <ClockRow key={clock.id} clock={clock} edit={edit} />
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </Card>
   );

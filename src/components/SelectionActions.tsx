@@ -1,6 +1,8 @@
 import {
   IconEye,
   IconEyeOff,
+  IconFlipHorizontal,
+  IconFlipVertical,
   IconId,
   IconLock,
   IconLockOpen,
@@ -29,6 +31,14 @@ export function SelectionActions({
 
   return (
     <>
+      <TextButton onClick={() => onAction({ type: "mirror", axis: "mirrorX" })}>
+        <IconFlipVertical aria-hidden="true" />
+        Espelhar
+      </TextButton>
+      <TextButton onClick={() => onAction({ type: "mirror", axis: "mirrorY" })}>
+        <IconFlipHorizontal aria-hidden="true" />
+        De ponta-cabeça
+      </TextButton>
       <TextButton onClick={() => onAction({ type: "toggleVisible" })}>
         {anyHidden ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
         {anyHidden ? "Mostrar" : "Esconder"}

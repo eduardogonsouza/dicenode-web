@@ -260,6 +260,10 @@ test("new map shows loading state while upload takes 2 s and appears once upload
     const playerPage = await playerContext.newPage();
     const freshMap = await sampleMapImage(masterPage, "#5b2a4a");
     const room = createRoomHandlers();
+    let finishUpload!: () => void;
+    const upload = new Promise<void>((resolve) => {
+      finishUpload = resolve;
+    });
 
     const localDocument = {
       version: 2,
@@ -294,7 +298,7 @@ test("new map shows loading state while upload takes 2 s and appears once upload
       masterPage,
       baseMasterRoutes({
         "POST /assets/upload": async () => {
-          await new Promise((resolve) => setTimeout(resolve, 2_000));
+          await Promise.all([upload, new Promise((resolve) => setTimeout(resolve, 2_000))]);
           return {
             status: 201,
             body: {
@@ -347,6 +351,7 @@ test("new map shows loading state while upload takes 2 s and appears once upload
     ).toBeVisible();
 
     await expect(playerPage.getByText("Carregando o mapa…")).toBeVisible();
+    finishUpload();
 
     const playerBoard = playerPage.getByRole("group", { name: /^Cena 01/ });
     await expect(playerBoard.locator("image").first()).toBeVisible({ timeout: 10_000 });
@@ -431,6 +436,7 @@ test("player shows Imagem indisponível after three empty sign responses", async
             client.send(
               JSON.stringify({
                 type: "snapshot",
+                protocol: 3,
                 revision: 1,
                 title: "Mansão",
                 sceneNumber: "01",
@@ -464,4 +470,171 @@ test("player shows Imagem indisponível after three empty sign responses", async
 
   await page.waitForTimeout(2_000);
   expect(signCalls).toBe(3);
+});
+
+function fakeMaster() {
+  const live = ws.link(`${FAKE_API.replace(/^http/, "ws")}/tabletops/${TABLETOP_ID}/live`);
+  const state: { client: WsClient | null; drags: Array<Record<string, unknown>>; hp: number } = {
+    client: null,
+    drags: [],
+    hp: 10,
+  };
+  const snapshot = (revision: number) =>
+    JSON.stringify({
+      type: "snapshot",
+      protocol: 3,
+      revision,
+      title: "Mansão",
+      sceneNumber: "01",
+      scene: {
+        id: "s1",
+        name: "Porão",
+        tokens: [
+          {
+            id: "agente",
+            name: "Agente",
+            x: 400,
+            y: 500,
+            size: 80,
+            ownerId: playerProfile.id,
+            hp: { current: state.hp, max: 10 },
+          },
+        ],
+      },
+      objectImages: {},
+      images: {},
+      assets: {},
+      initiative: null,
+      camera: null,
+      ownTokensMovable: true,
+    });
+  const handler = live.addEventListener("connection", ({ client }) => {
+    state.client = client;
+    client.addEventListener("message", (event) => {
+      const data = JSON.parse(String(event.data)) as Record<string, unknown>;
+      if (data.type === "auth") {
+        client.send(JSON.stringify({ type: "ready", as: "player" }));
+      }
+      if (data.type === "hello") {
+        client.send(snapshot(1));
+      }
+      if (data.type === "drag") {
+        state.drags.push(data);
+      }
+    });
+  });
+  return { handler, state, snapshot };
+}
+
+test("jogador no celular acompanha turnos longos e acessa a forja e a ficha", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const master = fakeMaster();
+  await storeSession(page, tokens("player-mobile", playerProfile));
+  await mockApi(page, basePlayerRoutes(), [master.handler]);
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await expect(page.locator('[data-token-id="agente"]')).toBeVisible();
+  const snapshot = JSON.parse(master.snapshot(2));
+  snapshot.playersDraw = true;
+  snapshot.initiative = {
+    round: 3,
+    currentId: "p9",
+    combatants: Array.from({ length: 10 }, (_, index) => ({
+      id: `p${index}`,
+      tokenId: null,
+      color: null,
+      name: `Participante ${index}`,
+    })),
+  };
+  master.state.client?.send(JSON.stringify(snapshot));
+  const active = page.getByLabel("Ordem de ação, rodada 3").locator('[aria-current="step"]');
+  await expect(active).toBeInViewport({ ratio: 0.95 });
+  await page.getByRole("button", { name: "Abrir a forja" }).click();
+  await expect(page.getByRole("dialog", { name: "Forja" })).toBeVisible();
+  await page.getByLabel("Fechar a forja e voltar à mesa").click();
+  await page.getByRole("button", { name: /Minha ficha/ }).click();
+  await page.getByRole("button", { name: "Agente", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Token Agente" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("region", { name: "Token Agente" })).toBeHidden();
+  await page.getByRole("link", { name: "Sair da mesa" }).click({ trial: true });
+});
+
+async function tokenX(page: Page) {
+  return page.locator('[data-token-id="agente"]').evaluate((node) => {
+    const matrix = new DOMMatrix(getComputedStyle(node).transform);
+    return matrix.m41;
+  });
+}
+
+async function tokenCenter(page: Page) {
+  const box = await page.locator('[data-token-id="agente"]').boundingBox();
+  if (!box) throw new Error("token fora da tela");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("a player's drag does not jump when the master edits the same token's HP", async ({
+  page,
+}) => {
+  const master = fakeMaster();
+  await storeSession(page, tokens("player-drag", playerProfile));
+  await mockApi(page, basePlayerRoutes(), [master.handler]);
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await expect(page.locator('[data-token-id="agente"]')).toBeVisible();
+
+  const start = await tokenCenter(page);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  const seen: number[] = [];
+  for (let step = 1; step <= 24; step += 1) {
+    await page.mouse.move(start.x + step * 6, start.y);
+    if (step === 12) {
+      master.state.hp = 4;
+      master.state.client?.send(master.snapshot(2));
+      await page.waitForTimeout(50);
+    }
+    seen.push(await tokenX(page));
+  }
+  await page.mouse.up();
+
+  for (let index = 1; index < seen.length; index += 1) {
+    expect(seen[index]!).toBeGreaterThanOrEqual(seen[index - 1]! - 2);
+  }
+  expect(master.state.drags[0]).toMatchObject({ phase: "grab", tokenId: "agente" });
+  expect(master.state.drags.at(-1)).toMatchObject({ phase: "drop" });
+});
+
+test("a player's drag is cancelled with a notice when the master takes the token", async ({
+  page,
+}) => {
+  const master = fakeMaster();
+  await storeSession(page, tokens("player-preempt", playerProfile));
+  await mockApi(page, basePlayerRoutes(), [master.handler]);
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await expect(page.locator('[data-token-id="agente"]')).toBeVisible();
+
+  const start = await tokenCenter(page);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  for (let step = 1; step <= 8; step += 1) {
+    await page.mouse.move(start.x + step * 8, start.y);
+  }
+  await expect.poll(() => master.state.drags.length).toBeGreaterThan(0);
+  const dragId = master.state.drags[0]!.dragId;
+  master.state.client?.send(
+    JSON.stringify({
+      type: "drag-denied",
+      tokenId: "agente",
+      dragId,
+      x: 900,
+      y: 500,
+      reason: "preempted",
+      name: "Mestre",
+    }),
+  );
+  master.state.client?.send(
+    JSON.stringify({ type: "move", sceneId: "s1", kind: "token", id: "agente", x: 900, y: 500 }),
+  );
+  await expect(page.getByText("O mestre pegou este token")).toBeVisible();
+  await page.mouse.up();
+  await expect.poll(() => tokenX(page)).toBe(900);
 });

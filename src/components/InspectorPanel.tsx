@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   IconEye,
   IconEyeOff,
@@ -37,10 +37,7 @@ import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import styles from "@/styles/tabletop.module.scss";
 import { TextButton } from "@/components/TextButton";
 
-import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
-
 interface InspectorPanelProps {
-  variants?: TokenVariantControls;
   scene: TabletopScene;
   selection: EntityRef[];
   edit: EditDocument;
@@ -49,6 +46,8 @@ interface InspectorPanelProps {
   owners?: TokenOwner[];
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
+  imageOf?: (token: TokenEntity) => string | null;
+  renderVariants?: (token: TokenEntity) => ReactNode;
 }
 
 interface ObjectInspectorProps {
@@ -331,7 +330,8 @@ export function InspectorPanel({
   owners,
   links,
   creatureLinks,
-  variants,
+  imageOf,
+  renderVariants,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<TokenTab>("sheet");
   const present = selection.filter((ref) => findEntity(scene, ref));
@@ -368,7 +368,8 @@ export function InspectorPanel({
           owners={owners}
           links={links}
           creatureLinks={creatureLinks}
-          variants={variants}
+          image={imageOf?.(token) ?? null}
+          variants={renderVariants?.(token)}
         />
       )
     );

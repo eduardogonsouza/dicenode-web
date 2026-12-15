@@ -12,6 +12,7 @@ import { z } from "zod";
 import { IconButton } from "@/components/IconButton";
 import { Choice, Range } from "@/components/PaperControls";
 import { readStored, writeStored } from "@/utils/storage";
+import { useCompactLayout } from "@/utils/tabletop/editor/layout";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { WAX_OPTIONS } from "./waxOptions";
 import styles from "@/styles/tabletop.module.scss";
@@ -137,6 +138,7 @@ interface PanelCap {
   cap: number | null;
   onResize: (height: number) => void;
   onCommit: (height: number) => void;
+  enabled: boolean;
 }
 
 export function usePanelCap(key: string) {
@@ -149,8 +151,9 @@ export function usePanelCap(key: string) {
     },
     [key],
   );
-  const grip: PanelCap = { panelRef, cap, onResize: setCap, onCommit };
-  const style = cap ? ({ "--panel-cap": `${cap}px` } as CSSProperties) : undefined;
+  const enabled = useCompactLayout();
+  const grip: PanelCap = { panelRef, cap, onResize: setCap, onCommit, enabled };
+  const style = enabled && cap ? ({ "--panel-cap": `${cap}px` } as CSSProperties) : undefined;
   return { panelRef, style, grip };
 }
 
@@ -173,23 +176,38 @@ function smallestHeight(panel: HTMLElement | null) {
   return Math.max(MIN_HEIGHT, Math.ceil(fixed + SHRINK_MIN));
 }
 
-export function PanelGrip({ panelRef, cap, onResize, onCommit, label, className }: PanelGripProps) {
+export function PanelGrip({
+  panelRef,
+  cap,
+  onResize,
+  onCommit,
+  enabled,
+  label,
+  className,
+}: PanelGripProps) {
   const drag = useRef<{ y: number; from: number; floor: number } | null>(null);
   const fit = (height: number, floor: number) => Math.max(floor, Math.round(height));
 
   useEffect(() => {
     const floor = smallestHeight(panelRef.current);
-    if (cap !== null && cap < floor) {
+    if (enabled && cap !== null && cap < floor) {
       onCommit(floor);
     }
-  }, [cap, panelRef, onCommit]);
+  }, [enabled, cap, panelRef, onCommit]);
 
+  if (!enabled) {
+    return null;
+  }
   return (
     <button
       type="button"
       aria-label={`Mudar a altura ${label} (arraste ou use as setas)`}
       className={[styles.toolPanelGrip, className].filter(Boolean).join(" ")}
+      onLostPointerCapture={() => {
+        drag.current = null;
+      }}
       onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         const panel = panelRef.current;
         drag.current = { y: event.clientY, from: panelHeight(panel), floor: smallestHeight(panel) };
@@ -210,6 +228,7 @@ export function PanelGrip({ panelRef, cap, onResize, onCommit, label, className 
       onKeyDown={(event) => {
         if (event.key === "ArrowUp" || event.key === "ArrowDown") {
           event.preventDefault();
+          event.stopPropagation();
           const panel = panelRef.current;
           const step = event.key === "ArrowUp" ? KEY_STEP : -KEY_STEP;
           onCommit(fit(panelHeight(panel) + step, smallestHeight(panel)));

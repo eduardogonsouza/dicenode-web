@@ -1,7 +1,10 @@
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { parseScene } from "@/utils/tabletop/model/schema";
 import type {
+  DragDeniedMessage,
+  DragMessage,
   LiveImageKeys,
   LiveStatus,
   LiveTarget,
@@ -19,9 +22,9 @@ import {
   playerRetryDelay,
   type ImageState,
 } from "@/utils/live/imageRetry";
-import { packedKeyOf, packedKeys, unpackImages } from "@/utils/live/projection";
-import { downMessageSchema } from "@/utils/live/protocol";
-import { usePings, useSketches } from "./usePings";
+import { liveTokenImages, packedKeyOf, packedKeys, unpackImages } from "@/utils/live/projection";
+import { downMessageSchema, LIVE_PROTOCOL } from "@/utils/live/protocol";
+import { usePings, useSketches } from "@/hooks/live/usePings";
 
 const PRESENCE_MS = 5_000;
 const HELLO_MS = 2_000;
@@ -58,8 +61,8 @@ function extractImageKeys(message: SnapshotMessage): LiveImageKeys {
   if (Array.isArray(message.scene.tokens)) {
     for (const item of message.scene.tokens) {
       if (item && typeof item === "object") {
-        const entry = item as { id?: unknown; imageDataUrl?: unknown };
-        const key = packedKeyOf(entry.imageDataUrl);
+        const entry = item as { id?: unknown; image?: { src?: unknown } | null };
+        const key = packedKeyOf(entry.image?.src);
         if (typeof entry.id === "string" && key) {
           tokens.set(entry.id, key);
         }
@@ -85,7 +88,8 @@ function buildLiveView(
   const imageKeys = extractImageKeys(message);
   const imageOf = (key: string) => imageByKey.get(key);
   const rawObjectImages = unpackImages(message.objectImages, imageOf) as Record<string, string>;
-  let scene = parseScene(unpackImages(message.scene, imageOf));
+  const unpackedScene = unpackImages(message.scene, imageOf);
+  let scene = parseScene(unpackedScene);
   const sameScene = current !== null && current.scene.id === scene.id;
 
   if (
@@ -104,24 +108,13 @@ function buildLiveView(
     };
   }
 
-  if (sameScene && imageKeys.tokens.size > 0) {
-    const previousImages = new Map(
-      current.scene.tokens.map((token) => [token.id, token.imageDataUrl]),
-    );
-    let changed = false;
-    const tokens = scene.tokens.map((token) => {
-      const key = imageKeys.tokens.get(token.id);
-      if (key && !imageByKey.has(key) && !unavailableImages.has(key)) {
-        const previous = previousImages.get(token.id);
-        if (previous) {
-          changed = true;
-          return { ...token, imageDataUrl: previous };
-        }
-      }
-      return token;
-    });
-    if (changed) {
-      scene = { ...scene, tokens };
+  const tokenImages = new Map<string, TokenImage>();
+  for (const [id, image] of liveTokenImages(unpackedScene)) {
+    const key = imageKeys.tokens.get(id);
+    const waiting = key !== undefined && !imageByKey.has(key) && !unavailableImages.has(key);
+    const shown = waiting && sameScene ? current.tokenImages.get(id) : image;
+    if (shown && !shown.href.startsWith("live-image:")) {
+      tokenImages.set(id, shown);
     }
   }
 
@@ -141,6 +134,7 @@ function buildLiveView(
     sceneNumber: message.sceneNumber,
     scene,
     objectImages,
+    tokenImages,
     initiative: message.initiative,
     camera: message.camera,
     ownTokensMovable: message.ownTokensMovable,
@@ -184,15 +178,19 @@ function withMove(view: LiveView, move: MoveMessage): LiveView {
 
 interface ReceiverOptions {
   onForge?: () => void;
+  onDragDenied?: (message: DragDeniedMessage) => void;
+  onDragMove?: (dragId: string) => void;
 }
 
 export function useLiveReceiver(
   target: LiveTarget,
   identity: Identity,
-  { onForge }: ReceiverOptions = {},
+  { onForge, onDragDenied, onDragMove }: ReceiverOptions = {},
 ) {
   const [view, setView] = useState<LiveView | null>(null);
   const [status, setStatus] = useState<LiveStatus>("local");
+  const [holds, setHolds] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [outdated, setOutdated] = useState(false);
   const channelRef = useRef<LiveChannel | null>(null);
   const latest = useRef(0);
   const latestSnapshot = useRef<SnapshotMessage | null>(null);
@@ -426,8 +424,32 @@ export function useLiveReceiver(
     }
     const message = parsed.data;
     if (message.type === "snapshot") {
+      if (message.protocol !== LIVE_PROTOCOL) {
+        setOutdated(true);
+        return;
+      }
+      setOutdated(false);
       apply(message);
       return;
+    }
+    if (message.type === "hold") {
+      setHolds((current) => {
+        const next = new Map(current);
+        if (message.name === null) {
+          next.delete(message.tokenId);
+        } else {
+          next.set(message.tokenId, message.name);
+        }
+        return next;
+      });
+      return;
+    }
+    if (message.type === "drag-denied") {
+      onDragDenied?.(message);
+      return;
+    }
+    if (message.type === "move" && message.dragId) {
+      onDragMove?.(message.dragId);
     }
     if (message.type === "forge") {
       onForge?.();
@@ -529,9 +551,9 @@ export function useLiveReceiver(
     [identity, sendUp],
   );
 
-  const requestMove = useCallback(
-    (sceneId: string, tokenId: string, at: Point, final: boolean) =>
-      sendUp({ type: "move-request", sceneId, tokenId, ...at, final }),
+  const drag = useCallback(
+    (phase: DragMessage["phase"], sceneId: string, tokenId: string, dragId: string, at: Point) =>
+      sendUp({ type: "drag", phase, sceneId, tokenId, dragId, ...at }),
     [sendUp],
   );
 
@@ -556,5 +578,17 @@ export function useLiveReceiver(
     [sendUp],
   );
 
-  return { view, status, point, requestMove, patchToken, vote, draw, pings, sketches };
+  return {
+    view,
+    status,
+    holds,
+    outdated,
+    point,
+    drag,
+    patchToken,
+    vote,
+    draw,
+    pings,
+    sketches,
+  };
 }

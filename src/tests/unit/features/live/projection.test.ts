@@ -143,12 +143,13 @@ describe("live projection", () => {
 
   it("moves a token only for its owner, when allowed and not locked", () => {
     const request = {
-      type: "move-request" as const,
+      type: "drag" as const,
+      phase: "drop" as const,
+      dragId: "d1",
       sceneId: "s1",
       tokenId: "agatha",
       x: 400,
       y: 120,
-      final: true,
     };
     const command = acceptMoveRequest(document, request, "bia", true);
     expect(command).not.toBeNull();
@@ -160,5 +161,49 @@ describe("live projection", () => {
     expect(acceptMoveRequest(document, request, null, true)).toBeNull();
     expect(acceptMoveRequest(document, { ...request, tokenId: "porta" }, "bia", true)).toBeNull();
     expect(acceptMoveRequest(document, { ...request, sceneId: "outra" }, "bia", true)).toBeNull();
+  });
+});
+
+describe("token images in the projection", () => {
+  const image = (letter: string) => `data:image/png;base64,${letter.repeat(4)}`;
+  const doc = normalizeTabletopDocument({
+    version: 3,
+    images: { "sha:1": image("A"), "sha:2": image("B"), "sha:3": image("C") },
+    tokenLibrary: [
+      {
+        id: "zumbi",
+        variants: [
+          { id: "v1", imageId: "sha:1", framing: { zoom: 2, x: 0.1, y: 0 } },
+          { id: "v2", imageId: "sha:2" },
+          { id: "v3", imageId: "sha:3" },
+        ],
+      },
+    ],
+    scenes: [
+      {
+        id: "s1",
+        name: "Porão",
+        tokens: [
+          { id: "seen", libraryId: "zumbi", variantId: "v1" },
+          { id: "hidden", libraryId: "zumbi", variantId: "v2", visible: false },
+        ],
+      },
+    ],
+  });
+  const shown = liveScene(doc.scenes[0]!, undefined, undefined, doc);
+
+  it("sends only the image of the variant a visible token uses, with its framing", () => {
+    expect(shown.tokens).toHaveLength(1);
+    expect(shown.tokens[0]).toMatchObject({
+      image: { src: image("A"), framing: { zoom: 2, x: 0.1, y: 0 } },
+    });
+    const sent = JSON.stringify(shown);
+    expect(sent).not.toContain(image("B"));
+    expect(sent).not.toContain(image("C"));
+  });
+
+  it("does not send the variant list or library ids", () => {
+    expect(shown.tokens[0]).not.toHaveProperty("variantId");
+    expect(shown.tokens[0]).not.toHaveProperty("libraryId");
   });
 });

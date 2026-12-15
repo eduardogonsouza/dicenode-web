@@ -6,7 +6,7 @@ import {
   IconSortDescending,
   IconX,
 } from "@tabler/icons-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Card } from "@/components/Card";
 import {
   addCombatants,
@@ -19,6 +19,7 @@ import {
   updateInitiative,
 } from "@/utils/tabletop/model/initiative";
 import { parseDiceExpression, rollDice } from "@/utils/dice/dice";
+import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { InitiativeState } from "@/types/tabletop";
 import { inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
@@ -43,9 +44,25 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
   const { combatants, round, currentTurnIndex } = initiative;
   const markedCount = combatants.filter((combatant) => marked.has(combatant.id)).length;
   const expression = parseDiceExpression(dice);
+  const list = useRef<HTMLOListElement>(null);
+  const active = combatants[currentTurnIndex];
+  const full = combatants.length >= MAX_INITIATIVE_COMBATANTS;
+
+  useEffect(() => {
+    const container = list.current;
+    const row = container?.children[currentTurnIndex];
+    if (!container || !(row instanceof HTMLElement)) return;
+    const top = row.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < container.scrollTop) container.scrollTop = top;
+    else if (bottom > container.scrollTop + container.clientHeight) {
+      container.scrollTop = bottom - container.clientHeight;
+    }
+  }, [currentTurnIndex, active?.id]);
 
   const add = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (full) return;
     const field = event.currentTarget.elements.namedItem("combatant");
     if (field instanceof HTMLInputElement && field.value.trim()) {
       const name = field.value;
@@ -82,13 +99,32 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
         </>
       }
     >
-      <div className={styles.panelBody}>
+      <div className={styles.initiativeBody}>
+        {active && (
+          <div className={styles.turnControls}>
+            <IconButton
+              label="Voltar turno"
+              disabled={currentTurnIndex === 0 && round === 1}
+              onClick={() => edit((document) => advanceCombat(document, -1))}
+            >
+              <IconPlayerTrackPrev aria-hidden="true" />
+            </IconButton>
+            <button
+              className={styles.panelInk}
+              type="button"
+              onClick={() => edit((document) => advanceCombat(document, 1))}
+            >
+              Próximo turno
+              <IconPlayerTrackNext aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {combatants.length === 0 ? (
           <p className={sheet.sheetMuted}>
             Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na ordem de ação” na ficha.
           </p>
         ) : (
-          <ol className={styles.panelCombatants}>
+          <ol ref={list} className={styles.initiativeList} aria-label="Participantes">
             {combatants.map((combatant, index) => (
               <li
                 key={combatant.id}
@@ -103,10 +139,14 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                 />
                 <NumberField
                   aria-label={`Iniciativa de ${combatant.name}`}
+                  min={-MAX_INITIATIVE_SCORE}
+                  max={MAX_INITIATIVE_SCORE}
                   value={combatant.score}
                   onCommit={(score) => change((state) => setScore(state, combatant.id, score))}
                 />
-                <span className={styles.panelCombatantName}>{combatant.name}</span>
+                <span title={combatant.name} className={styles.panelCombatantName}>
+                  {combatant.name}
+                </span>
                 <IconButton
                   label={`Tirar ${combatant.name} da ordem`}
                   onClick={() => change((state) => removeCombatant(state, combatant.id))}
@@ -118,56 +158,72 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </ol>
         )}
         {combatants.length > 0 && (
-          <div className={styles.panelInline}>
-            <input
-              className={inputClass}
-              aria-label="Dado da iniciativa"
-              aria-invalid={expression ? undefined : true}
-              value={dice}
-              maxLength={12}
-              onChange={(event) => setDice(event.currentTarget.value)}
-            />
-            <button
-              type="button"
-              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-              disabled={markedCount === 0 || !expression}
-              onClick={rollMarked}
-            >
-              <IconDice5 aria-hidden="true" />
-              {markedCount > 0 ? `Rolar ${markedCount}` : "Marque quem rola"}
-            </button>
-          </div>
+          <>
+            <div className={styles.initiativeTools}>
+              <TextButton
+                onClick={() =>
+                  setMarked(
+                    markedCount === combatants.length
+                      ? new Set()
+                      : new Set(combatants.map((entry) => entry.id)),
+                  )
+                }
+              >
+                {markedCount === combatants.length ? "Desmarcar todos" : "Marcar todos"}
+              </TextButton>
+              <TextButton onClick={() => change(sortByScore)}>
+                <IconSortDescending aria-hidden="true" />
+                Ordenar
+              </TextButton>
+            </div>
+            <div className={styles.initiativeForm}>
+              <input
+                className={inputClass}
+                aria-label="Dado da iniciativa"
+                aria-invalid={expression ? undefined : true}
+                value={dice}
+                maxLength={12}
+                onChange={(event) => setDice(event.currentTarget.value)}
+              />
+              <button
+                type="button"
+                className={styles.panelInk}
+                data-tone="secondary"
+                disabled={markedCount === 0 || !expression}
+                onClick={rollMarked}
+              >
+                <IconDice5 aria-hidden="true" />
+                {markedCount > 0 ? `Rolar ${markedCount}` : "Rolar"}
+              </button>
+            </div>
+            {!expression && (
+              <p role="alert" className={sheet.sheetError}>
+                Dado inválido. Use 1d20 ou 1d20+2.
+              </p>
+            )}
+          </>
         )}
-        <form className={styles.panelInline} onSubmit={add}>
+        <form className={styles.initiativeForm} onSubmit={add}>
           <input
             name="combatant"
             className={inputClass}
             aria-label="Nome de quem entra na ordem"
-            placeholder="Nome de quem entra"
+            disabled={full}
+            placeholder={full ? "Lista cheia" : "Nome"}
             maxLength={60}
           />
-          <button
-            type="submit"
-            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-          >
-            Pôr
+          <button type="submit" disabled={full} data-tone="secondary" className={styles.panelInk}>
+            Adicionar
           </button>
         </form>
         {combatants.length > 0 && (
-          <div className={styles.panelActions}>
-            <TextButton onClick={() => edit((document) => advanceCombat(document, 1))}>
-              <IconPlayerTrackNext aria-hidden="true" />
-              Próximo turno
-            </TextButton>
-            <TextButton onClick={() => edit((document) => advanceCombat(document, -1))}>
-              <IconPlayerTrackPrev aria-hidden="true" />
-              Voltar turno
-            </TextButton>
-            <TextButton onClick={() => change(sortByScore)}>
-              <IconSortDescending aria-hidden="true" />
-              Ordenar
-            </TextButton>
-            <TextButton onClick={() => change(endCombat)}>
+          <div className={styles.initiativeEnd}>
+            <TextButton
+              onClick={() => {
+                change(endCombat);
+                setMarked(new Set());
+              }}
+            >
               <IconFlag aria-hidden="true" />
               Encerrar combate
             </TextButton>

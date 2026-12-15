@@ -1,7 +1,8 @@
+import type { ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import type { z } from "zod";
 import type * as schema from "@/utils/characters/schema";
-import type { CreatureAttack, ResourceMode } from "./archive";
-import type { AttributeKey, SkillSpec } from "./ordem";
+import type { CreatureAttack, ResourceMode } from "@/types/archive";
+import type { AttributeKey, SkillSpec } from "@/types/ordem";
 
 export type CreatedValues = Record<string, string>;
 
@@ -103,6 +104,7 @@ export interface CharacterData {
   vitalBonus: CharacterVitals;
   tokenAssetId: string | null;
   tokenVariantAssetIds?: string[];
+  tokenVariants?: ArchiveVariant[];
   tempVitals: CharacterVitals;
   resource: ResourceMode;
   powers: ContentRef[];

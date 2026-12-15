@@ -51,61 +51,61 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
         {!compact && <IconChevronUp aria-hidden="true" className={styles.accountTriggerArrow} />}
       </Menu.Trigger>
       <MenuPopup side={side} align={align} sideOffset={10} className={styles.accountPopup}>
-            <div className={styles.accountHead}>
-              <span className={styles.accountPhoto}>
-                <Avatar name={name} url={profile?.avatarUrl} size="lg" />
-              </span>
-              <div className={styles.accountWho}>
-                <p className={styles.accountName}>{name}</p>
-                {details && <p className={styles.accountDetails}>{details}</p>}
-                {summary.roles.length > 0 && (
-                  <p className={styles.accountRoles}>
-                    {summary.roles.map((role) => (
-                      <span key={role} className={styles.accountRole} data-role={role}>
-                        {ROLE_LABELS[role]}
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </div>
-            </div>
-            {folded && !narrow && (
-              <dl className={styles.accountNumbers}>
-                <div>
-                  <dt>Mestrou</dt>
-                  <dd>{summary.mastered}</dd>
-                </div>
-                <div>
-                  <dt>Jogou</dt>
-                  <dd>{summary.played}</dd>
-                </div>
-                <div>
-                  <dt>20 natural</dt>
-                  <dd>{summary.naturalTwenties}</dd>
-                </div>
-              </dl>
+        <div className={styles.accountHead}>
+          <span className={styles.accountPhoto}>
+            <Avatar name={name} url={profile?.avatarUrl} size="lg" />
+          </span>
+          <div className={styles.accountWho}>
+            <p className={styles.accountName}>{name}</p>
+            {details && <p className={styles.accountDetails}>{details}</p>}
+            {summary.roles.length > 0 && (
+              <p className={styles.accountRoles}>
+                {summary.roles.map((role) => (
+                  <span key={role} className={styles.accountRole} data-role={role}>
+                    {ROLE_LABELS[role]}
+                  </span>
+                ))}
+              </p>
             )}
-            {narrow && <StorageMeter variant="panel" />}
-            <Menu.LinkItem
-              closeOnClick
-              render={<Link to="/perfil" />}
-              className={buttonClass("primary", styles.accountMain)}
-            >
-              <IconUser aria-hidden="true" />
-              Ver meu perfil
-            </Menu.LinkItem>
-            <MenuLinkItem closeOnClick render={<Link to="/configuracoes" />}>
-              <IconSettings aria-hidden="true" />
-              Configurações
-            </MenuLinkItem>
-            <MenuLinkItem closeOnClick render={<Link to="/guest" />}>
-              <IconBolt aria-hidden="true" />
-              Mesa rápida, sem campanha
-            </MenuLinkItem>
-            <MenuItem onClick={() => void signOut()}>
-              <IconLogout aria-hidden="true" />
-              Sair da conta
-            </MenuItem>
+          </div>
+        </div>
+        {folded && !narrow && (
+          <dl className={styles.accountNumbers}>
+            <div>
+              <dt>Mestrou</dt>
+              <dd>{summary.mastered}</dd>
+            </div>
+            <div>
+              <dt>Jogou</dt>
+              <dd>{summary.played}</dd>
+            </div>
+            <div>
+              <dt>20 natural</dt>
+              <dd>{summary.naturalTwenties}</dd>
+            </div>
+          </dl>
+        )}
+        {narrow && <StorageMeter variant="panel" />}
+        <Menu.LinkItem
+          closeOnClick
+          render={<Link to="/perfil" />}
+          className={buttonClass("primary", styles.accountMain)}
+        >
+          <IconUser aria-hidden="true" />
+          Ver meu perfil
+        </Menu.LinkItem>
+        <MenuLinkItem closeOnClick render={<Link to="/configuracoes" />}>
+          <IconSettings aria-hidden="true" />
+          Configurações
+        </MenuLinkItem>
+        <MenuLinkItem closeOnClick render={<Link to="/guest" />}>
+          <IconBolt aria-hidden="true" />
+          Mesa rápida, sem campanha
+        </MenuLinkItem>
+        <MenuItem onClick={() => void signOut()}>
+          <IconLogout aria-hidden="true" />
+          Sair da conta
+        </MenuItem>
       </MenuPopup>
     </Menu.Root>
   );

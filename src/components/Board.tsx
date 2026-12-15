@@ -1,8 +1,10 @@
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import { IconBroadcast, IconPhoto, IconUser } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -19,7 +21,7 @@ import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
 import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
-import { DraftLayer } from "./DraftLayer";
+import { DraftLayer } from "@/components/DraftLayer";
 import {
   beginGesture,
   findEntity,
@@ -29,11 +31,11 @@ import {
   type GestureContext,
   type PointerSample,
 } from "@/utils/tabletop/stage/gestures";
-import { objectTransform } from "./ObjectMark";
-import { SceneCanvas } from "./SceneCanvas";
-import { tokenTransform, type SelectEntity } from "./TokenMark";
-import { SelectionBar } from "./SelectionBar";
-import { TransformHandles } from "./TransformHandles";
+import { objectTransform } from "@/components/ObjectMark";
+import { SceneCanvas } from "@/components/SceneCanvas";
+import { tokenTransform, type SelectEntity } from "@/components/TokenMark";
+import { SelectionBar } from "@/components/SelectionBar";
+import { TransformHandles } from "@/components/TransformHandles";
 import {
   boundsOf,
   CORNERS,
@@ -63,6 +65,8 @@ interface BoardProps {
   viewport: Viewport;
   selection: EntityRef[];
   objectImages: ReadonlyMap<string, string | null>;
+  tokenImages?: ReadonlyMap<string, TokenImage>;
+  glidingTokens?: ReadonlySet<string>;
   options?: ReactNode;
   marks?: ReactNode;
   selectionActions?: ReactNode;
@@ -182,6 +186,8 @@ export function Board({
   viewport,
   selection,
   objectImages,
+  tokenImages,
+  glidingTokens,
   options,
   marks,
   selectionActions,
@@ -211,6 +217,7 @@ export function Board({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const activeRef = useRef<ActiveGesture | null>(null);
+  const previews = useRef(new Map<string, { ref: EntityRef; preview: EntityPreview }>());
   const suppressClick = useRef(false);
   const touches = useRef(new Map<number, Point>());
   const pinch = useRef<{ distance: number; mid: Point } | null>(null);
@@ -261,7 +268,7 @@ export function Board({
     shiftKey: event.shiftKey,
   });
 
-  const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
+  const applyPreview = (ref: EntityRef, preview: EntityPreview | null) => {
     const entity = findEntity(scene, ref);
     const attribute = ref.kind === "token" ? "data-token-id" : "data-object-id";
     const node = svgRef.current?.querySelector<SVGGElement>(
@@ -282,6 +289,20 @@ export function Board({
     }
   };
 
+  const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
+    const key = `${ref.kind}:${ref.id}`;
+    if (preview) {
+      previews.current.set(key, { ref, preview });
+    } else {
+      previews.current.delete(key);
+    }
+    applyPreview(ref, preview);
+  };
+
+  useLayoutEffect(() => {
+    previews.current.forEach(({ ref, preview }) => applyPreview(ref, preview));
+  });
+
   const previewDrawing = (strokeId: string, delta: Point | null) => {
     const node = svgRef.current?.querySelector<SVGElement>(
       `[data-drawing-id="${CSS.escape(strokeId)}"]`,
@@ -291,13 +312,23 @@ export function Board({
     }
   };
 
-  const finish = useCallback((active: ActiveGesture) => {
+  const finishGesture = (cancelled: boolean, event?: PointerEvent<HTMLDivElement>) => {
+    const active = activeRef.current;
+    if (!active || (event && event.pointerId !== active.pointerId)) {
+      return;
+    }
     activeRef.current = null;
     setPanning(false);
     if (surfaceRef.current?.hasPointerCapture(active.pointerId)) {
       surfaceRef.current.releasePointerCapture(active.pointerId);
     }
-  }, []);
+    if (cancelled || !event) {
+      active.gesture.cancel();
+    } else {
+      active.gesture.end(sample(event), active.moved);
+    }
+  };
+  const cancelFromWindow = useEffectEvent(() => finishGesture(true));
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -326,16 +357,17 @@ export function Board({
       if (event.key !== "Escape") {
         return;
       }
-      const active = activeRef.current;
-      if (active) {
-        finish(active);
-        active.gesture.cancel();
-      }
+      cancelFromWindow();
       setOwned(null);
     };
+    const leave = () => cancelFromWindow();
     window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [finish]);
+    window.addEventListener("blur", leave);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("blur", leave);
+    };
+  }, []);
 
   const spread = () => {
     const [first, second] = [...touches.current.values()];
@@ -356,11 +388,7 @@ export function Board({
     if (touches.current.size !== 2) {
       return pinch.current !== null;
     }
-    const active = activeRef.current;
-    if (active) {
-      finish(active);
-      active.gesture.cancel();
-    }
+    finishGesture(true);
     pinch.current = spread();
     return true;
   };
@@ -480,21 +508,12 @@ export function Board({
 
   const endGesture = (event: PointerEvent<HTMLDivElement>) => {
     endPinch(event);
-    const active = activeRef.current;
-    if (!active || event.pointerId !== active.pointerId) {
-      return;
-    }
-    finish(active);
-    active.gesture.end(sample(event), active.moved);
+    finishGesture(false, event);
   };
 
   const cancelGesture = (event: PointerEvent<HTMLDivElement>) => {
     endPinch(event);
-    const active = activeRef.current;
-    if (active && event.pointerId === active.pointerId) {
-      finish(active);
-      active.gesture.cancel();
-    }
+    finishGesture(true, event);
   };
 
   const acceptsDrop = (event: DragEvent) =>
@@ -531,6 +550,7 @@ export function Board({
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
         onPointerCancel={cancelGesture}
+        onLostPointerCapture={(event) => finishGesture(true, event)}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.stopPropagation();
@@ -569,6 +589,8 @@ export function Board({
           zoom={viewport.zoom}
           selection={selectedIds}
           objectImages={objectImages}
+          tokenImages={tokenImages}
+          glidingTokens={glidingTokens}
           onSelect={onSelectEntity}
           overlay={
             <>

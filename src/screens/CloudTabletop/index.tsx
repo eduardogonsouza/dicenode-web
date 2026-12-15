@@ -313,6 +313,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       void enqueueDocument(store.getSnapshot().document);
     });
     void forgetDeadAssetLinks(store.getSnapshot().document, data.tabletopId).catch(() => undefined);
+    if (data.loaded.converted && !data.conflict) {
+      sync.settle({ revision: sync.getRevision(), dirty: data.dirty }, true);
+    }
     const flush = () => void sync.sync();
     const handleOnline = () => {
       imageQueue.retryNow();
@@ -334,7 +337,16 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       setImageQueue(null);
       imageQueue.stop();
     };
-  }, [sync, imageQueue, enqueueDocument, store, data.tabletopId]);
+  }, [
+    sync,
+    imageQueue,
+    enqueueDocument,
+    store,
+    data.tabletopId,
+    data.loaded.converted,
+    data.conflict,
+    data.dirty,
+  ]);
 
   const takeCloud = async () => {
     await keepThisCopy();
