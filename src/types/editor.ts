@@ -118,6 +118,7 @@ export interface CreatureLinks {
 
 export interface CloudControls {
   status: SyncStatus;
+  pendingImages: number;
   onSyncNow: () => void;
 }
 
@@ -164,9 +165,9 @@ export interface LiveHost {
   target: LiveTarget;
   playersPath: string;
   owners?: TokenOwner[];
-  assetIdOf?: (image: string) => string | undefined;
+  assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
-  onMissingAssets?: () => void;
+  pendingImages?: number;
   leading?: boolean;
 }
 

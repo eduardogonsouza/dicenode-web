@@ -180,6 +180,12 @@ export function packImages(value: unknown, keyOf: (image: string) => string | un
   });
 }
 
+export function packedKeyOf(value: unknown): string | null {
+  return typeof value === "string" && value.startsWith(IMAGE_PREFIX)
+    ? value.slice(IMAGE_PREFIX.length)
+    : null;
+}
+
 export function packedKeys(value: unknown): string[] {
   const keys = new Set<string>();
   mapStrings(value, (text) => {

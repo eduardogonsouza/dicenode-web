@@ -1,4 +1,5 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
+import type { LiveImageStatus } from "@/types/live";
 import type { EntityRef, ObjectEntity, Point } from "@/types/tabletop";
 import { IconGlyph } from "@/components/IconGlyph";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
@@ -9,6 +10,7 @@ interface ObjectMarkProps {
   object: ObjectEntity;
   image: string | null;
   selected: boolean;
+  imageStatus?: LiveImageStatus;
   onSelect?: SelectEntity;
 }
 
@@ -63,6 +65,7 @@ export const ObjectMark = memo(function ObjectMark({
   object,
   image,
   selected,
+  imageStatus,
   onSelect,
 }: ObjectMarkProps) {
   const box = {
@@ -128,16 +131,47 @@ export const ObjectMark = memo(function ObjectMark({
             <IconGlyph name={object.icon} {...box} style={{ color: object.color }} />
           </>
         ) : image ? (
-          <image href={image} {...box} preserveAspectRatio="none" />
+          <>
+            <image href={image} {...box} preserveAspectRatio="none" />
+            {imageStatus === "loading" && (
+              <rect
+                className={styles.stageImageLoading}
+                {...box}
+                fill="none"
+                stroke={canvasTheme.chalkDim}
+                strokeWidth={3}
+                strokeDasharray="10 8"
+                pointerEvents="none"
+              />
+            )}
+          </>
         ) : (
-          <rect
-            {...box}
-            fill={canvasTheme.tokenFill}
-            stroke={canvasTheme.chalkDim}
-            strokeDasharray="8 6"
-          />
+          <>
+            <rect
+              className={imageStatus === "loading" ? styles.stageImageLoading : undefined}
+              {...box}
+              fill={canvasTheme.tokenFill}
+              stroke={canvasTheme.chalkDim}
+              strokeDasharray="8 6"
+            />
+          </>
         )}
       </g>
+      {!object.text && !object.shape && !object.icon && !image && imageStatus === "unavailable" && (
+        <text
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill={canvasTheme.chalkDim}
+          stroke={canvasTheme.outline}
+          strokeWidth={4}
+          paintOrder="stroke"
+          fontFamily={canvasFonts.type}
+          fontWeight={600}
+          fontSize={Math.min(18, Math.max(11, object.width * 0.12))}
+        >
+          Imagem indisponível
+        </text>
+      )}
       {!object.visible && (
         <rect
           {...box}
