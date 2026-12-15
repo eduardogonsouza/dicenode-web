@@ -1,4 +1,15 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  useSyncExternalStore,
+} from "react";
+import { toast } from "sonner";
+import { createId } from "@/utils/id";
+import { HOLD_TIMEOUT_MS, isOwnEcho } from "@/hooks/live/usePlayerMovePreviews";
 import { Card } from "@/components/Card";
 import { parseScene } from "@/utils/tabletop/model/schema";
 import { SceneCanvas } from "@/components/SceneCanvas";
@@ -11,6 +22,7 @@ import { polylinePoints } from "@/utils/tabletop/stage/shapes";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { PLAYER_STROKE_SIZE } from "@/utils/live/projection";
 import type {
+  DragDeniedMessage,
   LiveCamera,
   LiveImageStatus,
   LiveInitiative,
@@ -21,7 +33,7 @@ import type {
   LiveView,
 } from "@/types/live";
 import type { AudioLibraryItem, Point, TabletopScene, TokenEntity } from "@/types/tabletop";
-import { HandSheet } from "./HandSheet";
+import { HandSheet } from "@/screens/Players/components/HandSheet";
 import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import styles from "@/styles/live.module.scss";
 import { PageTitle } from "@/components/PageHeader";
@@ -43,12 +55,11 @@ import {
   IconVolumeOff,
 } from "@tabler/icons-react";
 import { usePlayback } from "@/utils/tabletop/editor/audio";
-import { TokenCard } from "./TokenCard";
-import { HandDrawer } from "./HandDrawer";
-import { keepOnMap, usePlayerGestures } from "./usePlayerGestures";
-import { useSyncExternalStore } from "react";
+import { TokenCard } from "@/screens/Players/components/TokenCard";
+import { HandDrawer } from "@/screens/Players/components/HandDrawer";
+import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
 import sheet from "@/styles/components.module.scss";
-import { ForgeCube } from "./ForgeCube";
+import { ForgeCube } from "@/screens/Players/components/ForgeCube";
 import { useRefreshForge } from "@/hooks/forge/queries";
 
 interface PlayerScreenProps {
@@ -60,7 +71,7 @@ interface PlayerScreenProps {
 }
 
 const LOCAL_WAITING =
-  "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, use o botão Tela dos jogadores, no alto.";
+  "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, abra o painel Jogadores veem e use Abrir em outra janela.";
 
 interface SheetChoice {
   characters: CharacterRecord[] | undefined;
@@ -71,7 +82,20 @@ interface SheetChoice {
 interface Held {
   tokenId: string;
   at: Point;
-  revision: number;
+  dragId: string;
+  dropped: boolean;
+}
+
+const OUTDATED = "Atualize a página para continuar na mesa.";
+const HOLD_KEEPALIVE_MS = 2_000;
+
+function deniedText(message: DragDeniedMessage) {
+  if (message.reason === "held") {
+    return `${message.name ?? "Outra pessoa"} está movendo`;
+  }
+  return message.reason === "preempted"
+    ? "O mestre pegou este token"
+    : "O mestre bloqueou este token";
 }
 
 const EMPTY_SCENE = parseScene({ id: "aguardando", name: "" });
@@ -119,11 +143,21 @@ function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
 
 function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: TabletopScene }) {
   const index = initiative.combatants.findIndex((entry) => entry.id === initiative.currentId);
+  const current = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const row = current.current;
+    if (!row) return;
+    const reveal = () => row.scrollIntoView({ block: "nearest", inline: "nearest" });
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(row.parentElement ?? row);
+    return () => observer.disconnect();
+  }, [index, initiative.currentId, initiative.combatants.length]);
   const numbers = new Map(scene.tokens.map((token, at) => [token.id, at + 1]));
   return (
     <div
       className={`${styles.playerScreenRuler} [@media(max-height:500px)]:h-10`}
-      style={{ "--count": initiative.combatants.length, "--turn": index } as CSSProperties}
+      style={{ "--count": initiative.combatants.length } as CSSProperties}
     >
       <ol
         className={styles.playerScreenMarks}
@@ -134,6 +168,8 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
           return (
             <li
               key={entry.id}
+              ref={entry.id === initiative.currentId ? current : undefined}
+              title={entry.name}
               className={`${styles.playerScreenMark} max-md:gap-[5px] max-md:px-2 [@media(max-height:500px)]:pt-3`}
               aria-current={entry.id === initiative.currentId ? "step" : undefined}
             >
@@ -153,30 +189,6 @@ function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: T
           );
         })}
       </ol>
-      {index >= 0 && (
-        <svg
-          className={styles.playerScreenChalk}
-          viewBox="0 0 100 10"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <filter id="regua-giz">
-              <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} result="noise" />
-              <feDisplacementMap in="SourceGraphic" in2="noise" scale={2.5} />
-            </filter>
-          </defs>
-          <path
-            d="M3 6 C 30 4.5, 70 6.5, 97 5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={5}
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            filter="url(#regua-giz)"
-          />
-        </svg>
-      )}
     </div>
   );
 }
@@ -335,7 +347,9 @@ function FullscreenButton() {
     return null;
   }
   const toggle = () =>
-    void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+    void (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(
+      () => toast.error("Não foi possível alternar a tela cheia."),
+    );
   return (
     <button
       type="button"
@@ -350,20 +364,36 @@ function FullscreenButton() {
 
 export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
   const exit = exitTo && (
-    <Link to={exitTo} className={styles.playerScreenTool}>
+    <Link to={exitTo} className={styles.playerScreenTool} title="Sair da mesa">
       <IconArrowLeft aria-hidden="true" />
-      Sair da mesa
+      <span>Sair da mesa</span>
     </Link>
   );
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
   const refreshForge = useRefreshForge();
-  const { view, status, point, requestMove, patchToken, vote, draw, pings, sketches } =
-    useLiveReceiver(target, identity, { onForge: () => void refreshForge() });
+  const [held, setHeld] = useState<Held | null>(null);
+  const dragRef = useRef<string | null>(null);
+  const blockedRef = useRef<string | null>(null);
+  const { view, status, holds, outdated, point, drag, patchToken, vote, draw, pings, sketches } =
+    useLiveReceiver(target, identity, {
+      onForge: () => void refreshForge(),
+      onDragDenied: (message) => {
+        if (message.dragId !== dragRef.current) return;
+        dragRef.current = null;
+        blockedRef.current = message.tokenId;
+        setHeld(null);
+        toast(deniedText(message));
+      },
+      onDragMove: (dragId) =>
+        setHeld((current) =>
+          current?.dropped && isOwnEcho(dragId, current.dragId) ? null : current,
+        ),
+    });
   const [penOn, setPenOn] = useState(false);
   const [penPoints, setPenPoints] = useState<Point[] | null>(null);
   const canDraw = Boolean(view?.playersDraw) && userId !== null;
-  const drawing = penOn && canDraw;
+  const drawing = penOn && canDraw && !view?.pause;
   const [soundOn, setSoundOn] = useState(false);
   const soundtrack = view?.soundtrack ?? null;
   const track = useMemo(
@@ -389,16 +419,33 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const [held, setHeld] = useState<Held | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [ownCamera, setOwnCamera] = useState<LiveCamera | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const activeHeld = held && view && held.revision === view.revision ? held : null;
-  const scene = useMemo(
-    () => (view ? moveToken(view.scene, activeHeld) : null),
-    [view, activeHeld],
+  const scene = useMemo(() => (view ? moveToken(view.scene, held) : null), [view, held]);
+  const gliding = useMemo(
+    () => new Set(scene?.tokens.flatMap((token) => (token.id === held?.tokenId ? [] : [token.id]))),
+    [scene, held?.tokenId],
   );
+  const heldDropped = held?.dropped ? held.dragId : null;
+  useEffect(() => {
+    if (!heldDropped) return;
+    const timer = setTimeout(
+      () => setHeld((current) => (current?.dragId === heldDropped ? null : current)),
+      HOLD_TIMEOUT_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [heldDropped]);
+  const heldLive = held && !held.dropped ? held : null;
+  useEffect(() => {
+    if (!heldLive || !scene) return;
+    const timer = setInterval(
+      () => drag("move", scene.id, heldLive.tokenId, heldLive.dragId, heldLive.at),
+      HOLD_KEEPALIVE_MS,
+    );
+    return () => clearInterval(timer);
+  }, [heldLive, scene, drag]);
   const mapImageStatus: LiveImageStatus | null = useMemo(() => {
     const key = view?.imageKeys.background;
     if (!view || !key) {
@@ -441,6 +488,24 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     return map.size > 0 ? map : undefined;
   }, [view]);
   const [dragCamera, setDragCamera] = useState<LiveCamera | null>(null);
+  const [cameraScene, setCameraScene] = useState(scene?.id);
+  if (cameraScene !== scene?.id) {
+    setCameraScene(scene?.id);
+    setOwnCamera(null);
+    setDragCamera(null);
+    setHeld(null);
+    setSelectedId(null);
+    setPenPoints(null);
+    setPenOn(false);
+  }
+  useEffect(() => {
+    if (!selectedId || expanded) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setSelectedId(null);
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [selectedId, expanded]);
   const camera =
     ownCamera ?? dragCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
   const controls = (token: TokenEntity) => userId !== null && token.ownerId === userId;
@@ -453,9 +518,28 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     onDrag: (tokenId, at, final) => {
       if (!view || !scene) return;
       const clamped = { x: clamp(at.x, 0, WORLD_WIDTH), y: clamp(at.y, 0, WORLD_HEIGHT) };
-      setHeld({ tokenId, at: clamped, revision: view.revision });
+      const fresh = !(held && held.tokenId === tokenId && !held.dropped);
+      let dragId = held?.dragId ?? "";
+      if (fresh) {
+        if (blockedRef.current === tokenId) {
+          if (final) blockedRef.current = null;
+          return;
+        }
+        const holder = holds.get(tokenId);
+        if (holder) {
+          if (blockedRef.current !== tokenId) toast(`${holder} está movendo`);
+          blockedRef.current = final ? null : tokenId;
+          return;
+        }
+        dragId = createId("drag");
+        drag("grab", scene.id, tokenId, dragId, clamped);
+      }
+      dragRef.current = dragId;
+      setHeld({ tokenId, at: clamped, dragId, dropped: final });
       setDragCamera(final ? null : (current) => current ?? camera);
-      requestMove(scene.id, tokenId, clamped, final);
+      if (!fresh || final) {
+        drag(final ? "drop" : "move", scene.id, tokenId, dragId, clamped);
+      }
     },
     onCamera: setOwnCamera,
     onPoint: point,
@@ -502,7 +586,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
           <div className={styles.playerScreenWaiting} role="status">
             <h1>Aguardando a mesa</h1>
             <p className="text-balance">
-              {STATUS_TEXT[status] ??
+              {(outdated ? OUTDATED : STATUS_TEXT[status]) ??
                 (target.tabletopId === null
                   ? LOCAL_WAITING
                   : "Quando o mestre abrir a mesa, a cena aparece aqui.")}
@@ -539,6 +623,8 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             audience="players"
             label={`Cena ${view.sceneNumber}, ${scene.name}`}
             objectImages={view.objectImages}
+            tokenImages={view.tokenImages}
+            glidingTokens={gliding}
             tokenImageStatus={tokenImageStatus}
             objectImageStatus={objectImageStatus}
             display={view.display}
@@ -570,7 +656,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             }
             {...gestures}
           />
-          {(view.clocks.length > 0 || view.resources.length > 0) && (
+          {!view.pause && (view.clocks.length > 0 || view.resources.length > 0) && (
             <div className={styles.playerScreenCorner}>
               {view.clocks.length > 0 && (
                 <ul className={styles.playerScreenClocks} aria-label="Relógios">
@@ -594,29 +680,55 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               )}
             </div>
           )}
-          {view.poll && <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />}
-          <div className={styles.playerScreenTools}>
+          {view.poll && (
+            <div hidden={Boolean(view.pause || selected)}>
+              <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />
+            </div>
+          )}
+          <div
+            className={styles.playerScreenTools}
+            data-forge={target.tabletopId !== null || undefined}
+          >
+            {!view.pause && (
+              <p className={styles.playerScreenSceneTag} title={scene.name}>
+                <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
+                <span>{scene.name}</span>
+              </p>
+            )}
+            {!view.pause && ownCamera && (
+              <button
+                type="button"
+                className={`${styles.playerScreenTool} ${styles.playerScreenFollow}`}
+                title="Voltar à vista do mestre"
+                onClick={() => setOwnCamera(null)}
+              >
+                <IconFocusCentered aria-hidden="true" />
+                <span>Voltar à vista do mestre</span>
+              </button>
+            )}
             {exit}
             {view.soundtrack && (
               <button
                 type="button"
                 className={styles.playerScreenTool}
+                title={soundOn ? "Desligar o som" : "Ligar o som"}
                 aria-pressed={soundOn}
                 onClick={() => setSoundOn((current) => !current)}
               >
                 {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
-                {soundOn ? "Som ligado" : "Ligar o som"}
+                <span>{soundOn ? "Som ligado" : "Ligar o som"}</span>
               </button>
             )}
-            {canDraw && (
+            {!view.pause && canDraw && (
               <button
                 type="button"
                 className={styles.playerScreenTool}
+                title={penOn ? "Parar de desenhar" : "Desenhar"}
                 aria-pressed={penOn}
                 onClick={() => setPenOn((current) => !current)}
               >
                 <IconPencil aria-hidden="true" />
-                {penOn ? "Parar de desenhar" : "Desenhar"}
+                <span>{penOn ? "Parar de desenhar" : "Desenhar"}</span>
               </button>
             )}
           </div>
@@ -629,17 +741,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             </div>
           )}
           <FullscreenButton />
-          {ownCamera && (
-            <button
-              type="button"
-              className={styles.playerScreenFollow}
-              onClick={() => setOwnCamera(null)}
-            >
-              <IconFocusCentered aria-hidden="true" />
-              Voltar à vista do mestre
-            </button>
-          )}
-          {selected && (
+          {!view.pause && selected && (
             <TokenCard
               key={selected.id}
               token={selected}
@@ -651,7 +753,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               onClose={() => setSelectedId(null)}
             />
           )}
-          {!view.pause && mapImageStatus && (
+          {!view.pause && !view.poll && !selected && mapImageStatus && (
             <div
               className={styles.playerScreenMapStatus}
               data-floating={scene.background.imageDataUrl ? true : undefined}
@@ -669,12 +771,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
                 </>
               )}
             </div>
-          )}
-          {!view.pause && (
-            <p className={`${styles.playerScreenSceneTag} max-md:left-2.5`}>
-              <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
-              {scene.name}
-            </p>
           )}
           {status === "offline" && (
             <p className={styles.playerScreenOffline} role="status">

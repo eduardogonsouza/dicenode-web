@@ -1,20 +1,16 @@
-import { Menu } from "@base-ui/react/menu";
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconBroadcast,
-  IconDeviceTv,
   IconHelp,
   IconSettings,
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { toast } from "sonner";
 import { plural } from "@/utils/format";
-import { Button, buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { Crumbs, type Crumb } from "@/components/Crumbs";
 import { LogoMark } from "@/components/Logo";
-import { MenuItem, MenuPopup } from "@/components/Menu";
 import { Tooltip } from "@/components/Tooltip";
 import type { SyncStatus } from "@/types/cloud";
 import type { CloudControls, SaveStatus } from "@/types/editor";
@@ -34,20 +30,12 @@ interface TopBarProps {
   activeIsLive: boolean;
   waiting: boolean;
   screens: number;
-  players: PlayersScreen;
   onUndo: () => void;
   onRedo: () => void;
   onGoLive: () => void;
   onSettings: () => void;
   onGuide: () => void;
   menu: TableMenuActions;
-}
-
-export interface PlayersScreen {
-  path: string;
-  remote: boolean;
-  playerView: boolean;
-  onTogglePlayerView: () => void;
 }
 
 interface LiveStateProps {
@@ -88,7 +76,7 @@ const CLOUD_SHORT_LABELS: Record<SyncStatus, string> = {
   conflict: "conflito",
 };
 
-const STATUS_CLASS = `${styles.shellStatus} max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`;
+const STATUS_CLASS = `${styles.shellStatus} max-[480px]:data-[status=ok]:sr-only max-md:whitespace-normal max-md:max-w-[94px] max-md:text-[12px]`;
 
 const OFFLINE_LABEL = "sem internet · sobe quando voltar";
 
@@ -97,7 +85,14 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   if (saveStatus !== "ok" || !cloud) {
     return (
       <span className={STATUS_CLASS} data-status={saveStatus} role="status">
-        {SAVE_LABELS[saveStatus]}
+        <span className="max-[1200px]:hidden">{SAVE_LABELS[saveStatus]}</span>
+        <span className="min-[1200px]:hidden">
+          {saveStatus === "ok"
+            ? "Salva aqui"
+            : saveStatus === "failed"
+              ? "Falha ao salvar"
+              : "Sem salvamento"}
+        </span>
       </span>
     );
   }
@@ -123,8 +118,8 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
       : CLOUD_SHORT_LABELS[cloud.status];
   const label = (
     <>
-      <span className="max-md:hidden">{longText}</span>
-      <span className={`${styles.shellStatusShort} max-md:inline`}>{shortText}</span>
+      <span className="max-[1200px]:hidden">{longText}</span>
+      <span className={`${styles.shellStatusShort} max-[1200px]:inline`}>{shortText}</span>
     </>
   );
   return (
@@ -165,14 +160,14 @@ function HistoryButton({
       }
     >
       <Button
-        className="max-lg:px-[9px]"
+        className="max-[1200px]:px-[9px]"
         aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
         onClick={enabled ? onClick : undefined}
       >
         <Icon aria-hidden="true" />
-        {!iconOnly && <span className="max-lg:hidden">{label}</span>}
+        {!iconOnly && <span className="max-[1200px]:hidden">{label}</span>}
       </Button>
     </Tooltip>
   );
@@ -182,8 +177,12 @@ function LiveState({ activeIsLive, waiting, screens, onGoLive }: LiveStateProps)
   if (waiting) {
     return (
       <Tooltip label="Até você liberar, a tela dos jogadores mostra que a mesa está sendo preparada.">
-        <Button tone="live" className="max-md:px-3 whitespace-nowrap" onClick={onGoLive}>
-          <IconBroadcast aria-hidden="true" />
+        <Button
+          tone="live"
+          className="max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
+          onClick={onGoLive}
+        >
+          <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
           <span className="max-md:hidden">Mostrar aos jogadores</span>
           <span className="whitespace-nowrap md:hidden">Pôr no ar</span>
         </Button>
@@ -200,63 +199,16 @@ function LiveState({ activeIsLive, waiting, screens, onGoLive }: LiveStateProps)
     );
   }
   return (
-    <Button tone="live" className="max-md:px-3 whitespace-nowrap" onClick={onGoLive}>
-      <IconBroadcast aria-hidden="true" />
+    <Button
+      tone="live"
+      className="max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
+      onClick={onGoLive}
+    >
+      <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
       <span className="whitespace-nowrap">
         Pôr <span className="max-md:hidden">esta cena </span>no ar
       </span>
     </Button>
-  );
-}
-
-function copyPlayersLink(path: string) {
-  void navigator.clipboard
-    .writeText(`${window.location.origin}${path}`)
-    .then(() => toast("Link da tela dos jogadores copiado."))
-    .catch(() => toast("Não deu para copiar o link. Tente de novo."));
-}
-
-function PlayersItems({
-  path,
-  remote,
-  playerView,
-  onTogglePlayerView,
-  className,
-}: PlayersScreen & { className?: string }) {
-  return (
-    <>
-      <MenuItem className={className} onClick={() => window.open(path, "dicenode-jogadores")}>
-        Abrir a tela dos jogadores (TV ou outra janela)
-      </MenuItem>
-      {remote && (
-        <MenuItem className={className} onClick={() => copyPlayersLink(path)}>
-          Copiar link para jogadores online
-        </MenuItem>
-      )}
-      <MenuItem className={className} onClick={onTogglePlayerView}>
-        {playerView ? "Voltar à vista do mestre" : "Ver aqui o que eles veem"}
-        <kbd>G</kbd>
-      </MenuItem>
-    </>
-  );
-}
-
-function PlayersMenu(players: PlayersScreen) {
-  return (
-    <Menu.Root>
-      <Tooltip label="Tela dos jogadores">
-        <Menu.Trigger
-          className={buttonClass("secondary", "max-[920px]:px-[9px] max-md:hidden")}
-          aria-label="Tela dos jogadores"
-        >
-          <IconDeviceTv aria-hidden="true" />
-          <span className="max-[920px]:hidden">Tela dos jogadores</span>
-        </Menu.Trigger>
-      </Tooltip>
-      <MenuPopup>
-        <PlayersItems {...players} />
-      </MenuPopup>
-    </Menu.Root>
   );
 }
 
@@ -270,7 +222,6 @@ export function TopBar({
   activeIsLive,
   waiting,
   screens,
-  players,
   onUndo,
   onRedo,
   onGoLive,
@@ -286,7 +237,7 @@ export function TopBar({
 
   return (
     <header
-      className={`${styles.shellTop} max-lg:gap-2 max-lg:px-3 max-md:gap-1.5 max-md:px-2.5 max-md:py-0`}
+      className={`${styles.shellTop} max-[1500px]:gap-2 max-[1500px]:px-3 max-md:gap-1.5 max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-md:py-0`}
     >
       <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
       <Link
@@ -298,7 +249,7 @@ export function TopBar({
       </Link>
       <Crumbs
         items={trail}
-        className={`${styles.shellCrumbs} max-md:hidden pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center`}
+        className={`${styles.shellCrumbs} max-md:hidden max-[1200px]:min-w-0 pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center`}
         currentAs="h1"
       />
       <span className="hidden max-md:block max-md:flex-1" aria-hidden="true" />
@@ -326,30 +277,27 @@ export function TopBar({
         screens={screens}
         onGoLive={onGoLive}
       />
-      <PlayersMenu {...players} />
       <Tooltip label="Configurações da mesa">
         <Button
-          className="max-[1321px]:px-[9px] max-md:hidden"
+          className="max-[1500px]:px-[9px] max-md:hidden"
           aria-label="Configurações da mesa"
           onClick={onSettings}
         >
           <IconSettings aria-hidden="true" />
-          <span className="max-[1321px]:hidden">Configurações</span>
+          <span className="max-[1500px]:hidden">Configurações</span>
         </Button>
       </Tooltip>
       <Tooltip label="Como usar a mesa">
         <Button
-          className={`max-[1321px]:px-[9px] max-md:hidden ${styles.shellHelp}`}
+          className={`max-[1500px]:px-[9px] max-md:hidden ${styles.shellHelp}`}
           aria-label="Como usar"
           onClick={onGuide}
         >
           <IconHelp aria-hidden="true" />
-          <span className="max-[1321px]:sr-only">Como usar</span>
+          <span className="max-[1500px]:sr-only">Como usar</span>
         </Button>
       </Tooltip>
-      <TableMenu {...menu} onSettings={onSettings} onGuide={onGuide} backLink={backLink}>
-        <PlayersItems {...players} className="md:hidden" />
-      </TableMenu>
+      <TableMenu {...menu} onSettings={onSettings} onGuide={onGuide} backLink={backLink} />
     </header>
   );
 }

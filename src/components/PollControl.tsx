@@ -14,11 +14,6 @@ interface PollControlProps {
   onPoll: (poll: LivePoll | null) => void;
 }
 
-function optionsOf(text: string): string[] {
-  const lines = text.split("\n").map((line) => line.trim().slice(0, 60));
-  return [...new Set(lines.filter(Boolean))].slice(0, MAX_POLL_OPTIONS);
-}
-
 function Results({ poll, votes }: { poll: LivePoll; votes: PollControlProps["votes"] }) {
   const counts = poll.options.map(
     (_, index) => [...votes.values()].filter((choice) => choice === index).length,
@@ -39,7 +34,18 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
   const [composing, setComposing] = useState(false);
   const [question, setQuestion] = useState("");
   const [choices, setChoices] = useState("");
-  const options = optionsOf(choices);
+  const options = choices
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const error =
+    options.length > MAX_POLL_OPTIONS
+      ? `Use até ${MAX_POLL_OPTIONS} opções.`
+      : options.some((line) => line.length > 60)
+        ? "Cada opção pode ter até 60 caracteres."
+        : new Set(options).size < options.length
+          ? "Há opções repetidas."
+          : null;
 
   if (poll) {
     return (
@@ -71,7 +77,11 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={question}
         onChange={(event) => setQuestion(event.currentTarget.value)}
       />
+      <p className={styles.liveConsoleStatus}>
+        Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.
+      </p>
       <textarea
+        aria-invalid={error ? true : undefined}
         className={inputClass}
         aria-label="Opções da votação, uma por linha"
         placeholder={"Porão\nSótão"}
@@ -79,9 +89,14 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={choices}
         onChange={(event) => setChoices(event.currentTarget.value)}
       />
+      {error && (
+        <p className={styles.liveConsoleStatus} role="alert">
+          {error}
+        </p>
+      )}
       <div className={styles.liveConsoleActions}>
         <TextButton
-          disabled={options.length < 2}
+          disabled={options.length < 2 || Boolean(error)}
           onClick={() => {
             onPoll({ id: createId("poll"), question: question.trim(), options });
             setComposing(false);

@@ -1,6 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
 import { IconMenu2 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
@@ -30,24 +29,17 @@ export function TableMenu({
   onGuide,
   backLink,
   extras,
-  children,
-}: TableMenuActions & { children?: ReactNode }) {
+}: TableMenuActions) {
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("secondary", `${styles.tableMenuTrigger} max-lg:px-[9px]`)}
+        className={buttonClass("secondary", `${styles.tableMenuTrigger} max-[1200px]:px-[9px]`)}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />
-        <span className="max-lg:hidden">Mesa</span>
+        <span className="max-[1200px]:hidden">Mesa</span>
       </Menu.Trigger>
       <MenuPopup>
-        {children && (
-          <>
-            {children}
-            <MenuSeparator className="md:hidden" />
-          </>
-        )}
         {backLink && (
           <MenuItem className="md:hidden" render={<Link to={backLink.to} />}>
             Voltar para {backLink.label}

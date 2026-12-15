@@ -41,6 +41,8 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
   const above = top.y - lift - GAP - bar.offsetHeight;
   const y = above > area.top + MARGIN ? above : bottom.y + GAP;
   const span = freeSpan(area, y, bar.offsetHeight);
+  const available = Math.max(0, span.right - span.left);
+  bar.style.maxWidth = `${available}px`;
   const x = Math.min(
     Math.max(top.x - bar.offsetWidth / 2, span.left),
     span.right - bar.offsetWidth,
@@ -50,7 +52,8 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
     top.x > span.right ||
     bottom.y < area.top ||
     top.y > area.bottom ||
-    span.right - span.left < bar.offsetWidth;
+    y + bar.offsetHeight > area.bottom ||
+    available < 140;
   bar.style.visibility = hidden ? "hidden" : "visible";
   bar.style.transform = `translate(${x - area.left}px, ${y - area.top}px)`;
 }

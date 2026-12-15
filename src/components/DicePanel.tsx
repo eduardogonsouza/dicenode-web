@@ -32,6 +32,11 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [latest] = rolls;
 
+  const roll = (request: RollRequest) => {
+    setError(null);
+    onRoll(request);
+  };
+
   const rollExpression = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("expression");
@@ -41,8 +46,7 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
       setError("Escreva algo como 2d6+3 ou 3d20.");
       return;
     }
-    setError(null);
-    onRoll({ ...expression, mode, label: formatExpression(expression) });
+    roll({ ...expression, mode, label: formatExpression(expression) });
   };
 
   return (
@@ -54,7 +58,7 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
               key={die}
               type="button"
               className={styles.panelDie}
-              onClick={() => onRoll({ sides: DIE_SIDES[die], mode, label: `1${die}` })}
+              onClick={() => roll({ sides: DIE_SIDES[die], mode, label: `1${die}` })}
             >
               {die}
             </button>
@@ -65,6 +69,8 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
             name="expression"
             className={inputClass}
             aria-label="Expressão de dados"
+            aria-invalid={error ? true : undefined}
+            onChange={() => setError(null)}
             placeholder="2d6+3"
             autoComplete="off"
           />

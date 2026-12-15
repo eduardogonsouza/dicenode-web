@@ -1,3 +1,6 @@
+import { useTokenImages, useArchiveMirror } from "@/hooks/tabletop/useTokenVariants";
+import { TokenVariantsSection } from "@/components/TokenVariants";
+import { chooseVariant, nextVariantId, tokenImageData } from "@/utils/tabletop/model/tokenVariants";
 import {
   useCallback,
   useDeferredValue,
@@ -89,7 +92,7 @@ import {
 import type { Crumb } from "@/components/Crumbs";
 import { TopBar } from "@/components/TopBar";
 import { Board } from "@/components/Board";
-import { findEntity, sameKind, sameRef } from "@/utils/tabletop/stage/gestures";
+import { findEntity, sameKind, sameRef, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { searchBy } from "@/utils/search";
 import { centerAt, fitViewport, frameBox, zoomAt } from "@/utils/tabletop/stage/viewport";
 import {
@@ -102,12 +105,9 @@ import {
 import { usePings, useSketches } from "@/hooks/live/usePings";
 import { PingMarks } from "@/components/PingMarks";
 import { SketchMarks } from "@/components/SketchMarks";
-import type { Sketch } from "@/utils/tabletop/stage/gestures";
 import { TurnRing } from "@/components/TurnRing";
 import { DoorSelection } from "@/components/DoorSelection";
 import { boundsOf, entityBox } from "@/utils/tabletop/stage/transform";
-import { useTokenVariants } from "@/hooks/tabletop/useTokenVariants";
-import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
 import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
@@ -252,9 +252,9 @@ export function TabletopEditor({
       fitViewport(
         windowSize.width,
         windowSize.height,
-        chromeInsets(compact, dock.anyOpen, buttonLabels, dockLabels),
+        chromeInsets(compact, buttonLabels, dockLabels),
       ),
-    [windowSize.width, windowSize.height, compact, dock.anyOpen, buttonLabels, dockLabels],
+    [windowSize.width, windowSize.height, compact, buttonLabels, dockLabels],
   );
   const revealPanel = (panel: DockPanelId) => {
     if (autoPanels) {
@@ -268,7 +268,6 @@ export function TabletopEditor({
     selection.length === 1 && selection[0]?.kind === "token"
       ? scene.tokens.find((token) => token.id === selection[0]?.id)
       : undefined;
-  const variants = useTokenVariants(selectedToken, account);
   const hasSelection = selection.some((ref) => findEntity(scene, ref));
   const peekedId =
     !hasSelection && sheetPeek?.selection === selection ? sheetPeek.characterId : null;
@@ -287,12 +286,13 @@ export function TabletopEditor({
     assetIdOf: live.assetIdOf,
     assetVersion: live.assetVersion,
     leading: live.leading,
-    onMoveRequest: playerMoves.receive,
+    drags: playerMoves,
     onTokenPatch: (request, from, allowed) =>
       store.execute(playerTokenPatch(store.getSnapshot().document, request, from, allowed)),
     onDrawRequest: (request, from, allowed) =>
       store.execute(acceptPlayerStroke(store.getSnapshot().document, request, from, allowed)),
   });
+  const playerMovers = useMemo(() => new Set(playerMoves.previews.keys()), [playerMoves.previews]);
   const boardScene = useMemo(() => {
     const moved =
       broadcast.settings.ownTokensMovable && scene.id === liveScene.id
@@ -322,6 +322,13 @@ export function TabletopEditor({
     () => new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl])),
     [document.objectLibrary],
   );
+  useArchiveMirror(store, live.target.tabletopId !== null ? account : undefined);
+  const boardTokenImages = useTokenImages(
+    boardScene.tokens,
+    document.tokenLibrary,
+    document.images,
+  );
+  const liveTokenImages = useTokenImages(liveScene.tokens, document.tokenLibrary, document.images);
   useSoundtrack(liveScene, document.audioLibrary, live.leading ?? true);
   useTriggerZones(liveScene, (token, zone) => {
     if (!document.options.triggerAlerts) {
@@ -414,11 +421,11 @@ export function TabletopEditor({
         const latest = store.getSnapshot().document;
         store.execute(
           drop.kind === "token"
-            ? addLibraryItems(latest, [copied as TokenLibraryItem], [])
-            : addLibraryItems(latest, [], [copied as ObjectLibraryItem]),
+            ? addLibraryItems(latest, [copied.item as TokenLibraryItem], [], copied.images)
+            : addLibraryItems(latest, [], [copied.item as ObjectLibraryItem]),
         );
       }
-      return copied ?? found ?? null;
+      return copied?.item ?? found ?? null;
     },
     [store, account],
   );
@@ -616,15 +623,26 @@ export function TabletopEditor({
       case "tool":
         setTool(action.tool);
         return;
+      case "nextVariant": {
+        const tokens = scene.tokens.filter((token) =>
+          selection.some((ref) => ref.kind === "token" && ref.id === token.id),
+        );
+        const first = tokens[0];
+        const item = document.tokenLibrary.find((entry) => entry.id === first?.libraryId);
+        const next = item && first ? nextVariantId(item, first.variantId) : null;
+        const sameSource = tokens
+          .filter((token) => token.libraryId === item?.id)
+          .map((token) => token.id);
+        if (next) {
+          edit((current) => chooseVariant(current, scene.id, sameSource, next));
+        }
+        return;
+      }
       case "tokenPose": {
-        const image = variants.images[action.index];
-        if (selectedToken && image && image !== selectedToken.imageDataUrl) {
-          edit((current) =>
-            createPatchTokenCommand(current, scene.id, selectedToken.id, {
-              imageDataUrl: image,
-              variants: variants.images,
-            }),
-          );
+        const variant = document.tokenLibrary.find((item) => item.id === selectedToken?.libraryId)
+          ?.variants[action.index];
+        if (selectedToken && variant) {
+          edit((current) => chooseVariant(current, scene.id, [selectedToken.id], variant.id));
         }
         return;
       }
@@ -657,6 +675,16 @@ export function TabletopEditor({
       case "toggleLabels":
         edit((current) => toggleTokenLabels(current, scene.id, selection));
         return;
+      case "mirror": {
+        const chosen = selectedEntities();
+        if (chosen.length > 0) {
+          const flipped = !chosen.every(({ entity }) => entity[action.axis]);
+          edit((current) =>
+            setEntityFlags(current, scene.id, selection, { [action.axis]: flipped }),
+          );
+        }
+        return;
+      }
       case "toggleLock": {
         const chosen = selectedEntities();
         if (chosen.length > 0) {
@@ -986,7 +1014,12 @@ export function TabletopEditor({
             waiting={!document.shownToPlayers}
             pause={broadcast.pause}
             objectImages={objectImages}
+            tokenImages={liveTokenImages}
             display={document.options}
+            linkPath={live.target.tabletopId !== null ? live.playersPath : null}
+            playerView={asPlayer}
+            onOpen={openPlayers}
+            onTogglePlayerView={() => runAction({ type: "playerView" })}
             overlay={
               <>
                 <PointerMarks pointers={broadcast.pointers} />
@@ -1057,12 +1090,6 @@ export function TabletopEditor({
         activeIsLive={document.shownToPlayers && scene.id === liveScene.id}
         waiting={!document.shownToPlayers}
         screens={broadcast.players.length}
-        players={{
-          path: live.playersPath,
-          remote: live.target.tabletopId !== null,
-          playerView: asPlayer,
-          onTogglePlayerView: () => runAction({ type: "playerView" }),
-        }}
         onUndo={store.undo}
         onRedo={store.redo}
         onGoLive={goLive}
@@ -1085,7 +1112,17 @@ export function TabletopEditor({
               owners={live.owners}
               links={links}
               creatureLinks={creatureLinks}
-              variants={variants}
+              imageOf={(entry) => tokenImageData(document, entry)}
+              renderVariants={(entry) => (
+                <TokenVariantsSection
+                  token={entry}
+                  document={document}
+                  sceneId={scene.id}
+                  edit={edit}
+                  account={account}
+                  cloud={live.target.tabletopId !== null}
+                />
+              )}
             />
           )}
         </FocusDrawer>
@@ -1131,6 +1168,8 @@ export function TabletopEditor({
             viewport={viewport}
             selection={selection}
             objectImages={objectImages}
+            tokenImages={boardTokenImages}
+            glidingTokens={playerMovers}
             audience={asPlayer ? "players" : "master"}
             display={document.options}
             onViewportChange={changeViewport}
@@ -1274,8 +1313,6 @@ export function TabletopEditor({
         onOpenChange={setSettingsOpen}
         options={document.options}
         onOptions={(patch) => edit((current) => setTableOptions(current, patch))}
-        live={broadcast.settings}
-        onLive={broadcast.updateSettings}
         remote={live.target.tabletopId !== null}
         panels={dockIds}
       />

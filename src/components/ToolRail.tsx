@@ -129,6 +129,8 @@ const TOOL_NAME_CLASS = `${styles.toolRailName} not-in-data-compact:in-data-labe
 const TOOL_RULE_CLASS = `${styles.toolRailRule} not-in-data-compact:in-data-labels:self-center in-data-compact:self-center in-data-compact:w-px in-data-compact:h-[60%]`;
 
 const COMPACT_LABELS: Partial<Record<ToolId, string>> = {
+  select: "Seleção",
+  draw: "Traços",
   pan: "Mover",
   token: "Token",
   template: "Área",
@@ -201,7 +203,8 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
   const arrangement = railArrangement.useArrangement();
   const compact = useCompactLayout();
   const phone = useMediaQuery("(max-width: 560px)");
-  const compactLimit = phone ? PHONE_COMPACT_LIMIT : TABLET_COMPACT_LIMIT;
+  const narrow = useMediaQuery("(max-width: 374px)");
+  const compactLimit = narrow ? 3 : phone ? PHONE_COMPACT_LIMIT : TABLET_COMPACT_LIMIT;
   const labels = useButtonLabels();
   const LabelsIcon = labels ? IconChevronsLeft : IconChevronsRight;
   const allVisible = arrangement.order.filter((entry) => !arrangement.hidden.includes(entry));

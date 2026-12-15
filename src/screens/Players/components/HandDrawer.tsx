@@ -25,6 +25,8 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
   }, [open, onOpenChange]);
 
   const start = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
     pull.current = { y: event.clientY, moved: false };
   };
   const move = (event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -67,13 +69,13 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
           type="button"
           className={`${styles.handDrawerBar} max-[401px]:gap-2 [@media(max-height:500px)]:min-h-11 [@media(max-height:500px)]:pt-2.5 [@media(max-height:500px)]:not-in-data-open:pb-[max(6px,env(safe-area-inset-bottom))]`}
           aria-expanded={open}
-          aria-controls="ficha-de-mao"
+          aria-controls={open ? "ficha-de-mao" : undefined}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
-          onClick={() => {
-            if (!pull.current?.moved) onOpenChange(!open);
+          onClick={(event) => {
+            if (event.detail === 0 || !pull.current?.moved) onOpenChange(!open);
           }}
         >
           <span

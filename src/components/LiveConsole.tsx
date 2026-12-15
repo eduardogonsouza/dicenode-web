@@ -53,7 +53,7 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
   local:
-    "Só neste computador: abra a tela dos jogadores numa TV ou segunda janela pelo botão Tela dos jogadores, no alto.",
+    "Transmissão local. Para mostrar a mesa numa TV, use “Abrir em outra janela”, acima.",
   connecting: "Conectando à transmissão…",
   online: "No ar pela internet e neste computador.",
   offline: "Sem conexão com o servidor. Este computador continua transmitindo.",
@@ -112,14 +112,17 @@ export function LiveConsole({
         onChange={(followMaster) => onSettings({ followMaster })}
       />
       {remote && (
-        <SwitchRow
-          label="Jogadores controlam os próprios tokens"
-          checked={settings.ownTokensMovable}
-          onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
-        />
-      )}
-      {remote && (
         <>
+          <SwitchRow
+            label="Jogadores controlam os próprios tokens"
+            checked={settings.ownTokensMovable}
+            onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
+          />
+          <SwitchRow
+            label="Trilha para jogadores online"
+            checked={settings.playerSound}
+            onChange={(playerSound) => onSettings({ playerSound })}
+          />
           <SwitchRow
             label="Jogadores desenham no mapa"
             checked={settings.playersDraw}
