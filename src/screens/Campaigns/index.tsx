@@ -1,9 +1,10 @@
-import { IconFolderPlus, IconPlus, IconSearchOff } from "@tabler/icons-react";
+import { IconFolderPlus, IconId, IconPlus, IconSearchOff } from "@tabler/icons-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { BrowseCards } from "@/components/BrowseCard";
 import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseTools } from "@/components/BrowseTools";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
@@ -14,6 +15,7 @@ import { describeError } from "@/api/describeError";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useBrowseView } from "@/hooks/useBrowseView";
+import { useAudiences } from "@/utils/shell/playStyle";
 import { searchBy } from "@/utils/search";
 import { CAMPAIGN_ORDERS, campaignFacets, sortCampaigns } from "@/utils/campaigns/campaignBrowse";
 import { CampaignCard } from "./components/CampaignCard";
@@ -38,6 +40,8 @@ export function CampaignsPage() {
   });
   const shown = sortCampaigns(filters.visible, filters.order);
   const empty = campaigns.isSuccess && all.length === 0;
+  const audiences = useAudiences();
+  const playsOnly = audiences.has("play") && !audiences.has("master");
 
   return (
     <>
@@ -99,14 +103,23 @@ export function CampaignsPage() {
             icon={IconFolderPlus}
             title="Nenhuma campanha ainda"
             actions={
-              <Button tone="secondary" onClick={() => setCreating(true)}>
-                <IconPlus aria-hidden="true" />
-                Criar campanha
-              </Button>
+              <>
+                {playsOnly && (
+                  <Link to="/fichas/nova" className={buttonClass("primary")}>
+                    <IconId aria-hidden="true" />
+                    Criar meu agente
+                  </Link>
+                )}
+                <Button tone="secondary" onClick={() => setCreating(true)}>
+                  <IconPlus aria-hidden="true" />
+                  Criar campanha
+                </Button>
+              </>
             }
           >
-            Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Os jogadores entram
-            por convite.
+            {playsOnly
+              ? "Para entrar numa campanha, peça ao mestre o link de convite. Enquanto isso, você já pode criar o seu agente."
+              : "Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Para jogar na campanha de outra pessoa, peça o link de convite ao mestre."}
           </EmptyState>
         )}
         {campaigns.isSuccess && all.length > 0 && shown.length === 0 && !creating && (

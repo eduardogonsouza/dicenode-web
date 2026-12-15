@@ -187,7 +187,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           Trocar a imagem
         </button>
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário"}
         </button>
       </div>
       <input
@@ -208,14 +208,16 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         title={onCampaignRemoved ? `Tirar ${item.name} da campanha?` : `Apagar ${item.name}?`}
         description={
           onCampaignRemoved
-            ? "Esta cópia é só da campanha e será apagada. A sua coleção não muda."
-            : "O objeto sai do arquivo da conta. As mesas que já usam este objeto continuam com a cópia delas."
+            ? "Esta cópia é só da campanha e será apagada. O seu bestiário não muda."
+            : "O objeto sai do seu bestiário. As mesas que já usam este objeto continuam com a cópia delas."
         }
         confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
         onConfirm={() => {
           setConfirming(false);
           remove(
-            onCampaignRemoved ? `${item.name} saiu da campanha.` : `${item.name} saiu do arquivo.`,
+            onCampaignRemoved
+              ? `${item.name} saiu da campanha.`
+              : `${item.name} saiu do bestiário.`,
             item.id,
           );
           if (onCampaignRemoved) {

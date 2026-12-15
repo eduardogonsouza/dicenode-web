@@ -458,7 +458,7 @@ export function CreaturePage({
           <TurnIntoSheet creature={entry.creature} campaignId={masterCampaignId} />
         )}
         <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do arquivo"}
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário"}
         </button>
       </div>
 
@@ -468,8 +468,8 @@ export function CreaturePage({
         title={onCampaignRemoved ? `Tirar ${entry.name} da campanha?` : `Apagar ${entry.name}?`}
         description={
           onCampaignRemoved
-            ? "Esta cópia é só da campanha e será apagada, com o token dela. A sua coleção não muda."
-            : "O token e a ficha saem do arquivo da conta. As mesas que já usam este token continuam com a cópia delas."
+            ? "Esta cópia é só da campanha e será apagada, com o token dela. O seu bestiário não muda."
+            : "O token e a ficha saem do seu bestiário. As mesas que já usam este token continuam com a cópia delas."
         }
         confirmLabel={onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
         onConfirm={() => {
@@ -477,7 +477,7 @@ export function CreaturePage({
           remove(
             onCampaignRemoved
               ? `${entry.name} saiu da campanha.`
-              : `${entry.name} saiu do arquivo.`,
+              : `${entry.name} saiu do bestiário.`,
             { token: entry.token, creature: entry.creature },
           );
           if (onCampaignRemoved) {

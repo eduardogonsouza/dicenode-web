@@ -33,10 +33,16 @@ interface TrashRowProps {
   onDestroy: () => void;
 }
 
+const COUNTDOWN_PHONE = "max-md:row-start-2 max-md:col-start-3 max-md:self-center";
+
 function Countdown({ daysLeft }: { daysLeft: number }) {
-  if (daysLeft <= 1) return <span className={styles.trashToday}>some hoje</span>;
+  if (daysLeft <= 1)
+    return <span className={`${styles.trashToday} ${COUNTDOWN_PHONE}`}>some hoje</span>;
   return (
-    <span className={styles.trashDays} aria-label={`some em ${daysLeft} dias`}>
+    <span
+      className={`${styles.trashDays} ${COUNTDOWN_PHONE}`}
+      aria-label={`some em ${daysLeft} dias`}
+    >
       <b>{daysLeft}</b>
       dias
     </span>
@@ -75,14 +81,14 @@ export function TrashRow(props: TrashRowProps) {
       <span className={styles.trashKind} aria-hidden="true">
         <KindIcon />
       </span>
-      <span className={styles.trashMain}>
+      <span className={`${styles.trashMain} max-md:col-[2/-1]`}>
         <span className={styles.trashName}>{entry.name}</span>
         <span className={styles.trashDetail}>
           {KIND_LABEL[entry.kind]} · {entry.detail}
         </span>
       </span>
       <Countdown daysLeft={entry.daysLeft} />
-      <span className={`${styles.trashActions} max-md:col-[2/-1]`}>
+      <span className={`${styles.trashActions} max-md:col-[2/3] max-md:row-start-2`}>
         <Button tone="secondary" disabled={restoring || entry.block !== null} onClick={onRestore}>
           <IconRestore aria-hidden="true" />
           {restoring && !entry.block ? "Restaurando…" : "Restaurar"}

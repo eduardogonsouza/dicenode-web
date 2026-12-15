@@ -193,6 +193,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
     </Button>
   );
 
+  const emptyLibrary =
+    !loading &&
+    !failure &&
+    (view === "creatures" ? entries.length === 0 : objectItems.length === 0 && !query);
+
   const importButton = (tone?: "secondary") => (
     <Button tone={tone} disabled={importing} onClick={() => fileRef.current?.click()}>
       <IconUpload aria-hidden="true" />
@@ -202,7 +207,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   const wall = (
     <>
-      {loading && <Notice tone="status">Abrindo o arquivo…</Notice>}
+      {loading && <Notice tone="status">Abrindo o bestiário…</Notice>}
       {failure && (
         <Notice tone="alert" onRetry={retry}>
           {describeError(failure)}
@@ -246,7 +251,9 @@ export function ArchivePage({ view }: ArchivePageProps) {
           view={cardView}
         />
       ) : (
-        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
+        objectItems.length > 0 && (
+          <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
+        )
       )}
     </>
   );
@@ -277,15 +284,18 @@ export function ArchivePage({ view }: ArchivePageProps) {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const header = (scopeActions?: ReactNode) => (
-    <PageHeader title="Bestiário">
+    <PageHeader
+      title="Bestiário"
+      hint="Suas criaturas e objetos, prontos para pôr em qualquer mesa."
+    >
       <div className={`${browse.browseHeader} max-md:*:basis-full`}>
         <div className={`${browse.browseHeaderActions} max-md:*:flex-auto max-md:*:justify-center`}>
           {scope ? (
             scopeActions
           ) : (
             <>
-              {view === "creatures" && createButton}
-              {importButton()}
+              {!emptyLibrary && view === "creatures" && createButton}
+              {!emptyLibrary && importButton()}
               <input
                 ref={fileRef}
                 type="file"
@@ -324,7 +334,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             <div className={browse.browseSearch} data-browse-search="">
               <SearchField
                 tone="desk"
-                label="Procurar no arquivo"
+                label="Procurar no bestiário"
                 placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
                 value={query}
                 onChange={setQuery}

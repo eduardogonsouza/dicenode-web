@@ -12,7 +12,8 @@ import { ResendVerification } from "@/components/ResendVerification";
 import styles from "@/styles/auth.module.scss";
 import { describeAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
-import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
+import { hasPendingInvite, returnPathAfterSignIn } from "@/utils/auth/returnPath";
+import { Notice } from "@/components/Notice";
 import { usePasswordCheck } from "@/hooks/auth/usePasswordCheck";
 import type { AuthFormState } from "@/types/auth";
 
@@ -62,6 +63,11 @@ export function SignUpPage() {
   return (
     <AuthSheet title="Criar conta">
       <div className={styles.formsForm}>
+        {hasPendingInvite() && (
+          <Notice tone="status">
+            Você recebeu um convite para uma campanha. Crie a conta para aceitar.
+          </Notice>
+        )}
         <form action={action} onSubmit={check} className={styles.formsForm}>
           <TextField
             label="Como quer ser chamado"

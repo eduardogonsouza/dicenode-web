@@ -18,23 +18,9 @@ interface RollHistoryProps {
 
 export function RollHistory({ characterId, campaignId, master }: RollHistoryProps) {
   const [open, setOpen] = useState(false);
-  const [scope, setScope] = useState<Scope>("sheet");
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const drawerId = useId();
-  const watchesCampaign = master && campaignId !== null;
   const sheetRolls = useCharacterRolls(characterId);
-  const campaignRolls = useCampaignRolls(campaignId, watchesCampaign && open);
-  const showsCampaign = watchesCampaign && scope === "campaign";
-  const members = useMembers(showsCampaign && open ? campaignId : "");
-  const source = showsCampaign ? campaignRolls : sheetRolls;
-  const rolls = (source.data ?? []).filter((roll) => !hidden.has(roll.characterId));
 
-  const toggleAgent = (id: string) =>
-    setHidden((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
   useEffect(() => {
     if (!open) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -47,61 +33,82 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
   return (
     <div className={styles.rollHistory}>
       {open && (
-        <section
+        <RollHistoryPanel
           id={drawerId}
           className={styles.rollHistoryDrawer}
-          aria-label="Histórico de rolagens"
-        >
-          <header className={styles.rollHistoryHead}>
-            <h2>Rolagens</h2>
-            <span>{showsCampaign ? "campanha" : "esta ficha"}</span>
-          </header>
-          {watchesCampaign && (
-            <div className={styles.rollHistoryTools}>
-              <div
-                className={styles.rollHistoryScope}
-                role="group"
-                aria-label="Mostrar rolagens de"
-              >
-                <ScopeButton scope="sheet" current={scope} onPick={setScope}>
-                  Esta ficha
-                </ScopeButton>
-                <ScopeButton scope="campaign" current={scope} onPick={setScope}>
-                  Campanha
-                </ScopeButton>
-              </div>
-              {showsCampaign && (
-                <AgentFilter
-                  rolls={campaignRolls.data ?? []}
-                  hidden={hidden}
-                  onToggle={toggleAgent}
-                />
-              )}
-            </div>
-          )}
-          <RollList
-            rolls={rolls}
-            loading={source.isPending}
-            failed={source.isError}
-            showsAgent={showsCampaign}
-            names={
-              new Map((members.data ?? []).map((member) => [member.userId, member.displayName]))
-            }
-          />
-        </section>
+          characterId={characterId}
+          campaignId={campaignId}
+          master={master}
+        />
       )}
       <button
         type="button"
-        className={`${styles.rollHistoryTab} in-data-sections:h-11 in-data-sections:gap-1.5`}
+        className={styles.rollHistoryTab}
         aria-expanded={open}
         aria-controls={drawerId}
         onClick={() => setOpen((value) => !value)}
       >
         <IconHistory aria-hidden="true" />
-        <span className="in-data-sections:sr-only">Histórico</span>
+        <span>Histórico</span>
         {sheetRolls.data && <b>{sheetRolls.data.length}</b>}
       </button>
     </div>
+  );
+}
+
+export function RollHistoryPanel({
+  id,
+  className,
+  characterId,
+  campaignId,
+  master,
+}: RollHistoryProps & { id?: string; className?: string }) {
+  const [scope, setScope] = useState<Scope>("sheet");
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const watchesCampaign = master && campaignId !== null;
+  const showsCampaign = watchesCampaign && scope === "campaign";
+  const sheetRolls = useCharacterRolls(characterId);
+  const campaignRolls = useCampaignRolls(campaignId, watchesCampaign);
+  const members = useMembers(showsCampaign ? campaignId : "");
+  const source = showsCampaign ? campaignRolls : sheetRolls;
+  const rolls = (source.data ?? []).filter((roll) => !hidden.has(roll.characterId));
+
+  const toggleAgent = (agentId: string) =>
+    setHidden((current) => {
+      const next = new Set(current);
+      if (!next.delete(agentId)) next.add(agentId);
+      return next;
+    });
+
+  return (
+    <section id={id} className={className} aria-label="Histórico de rolagens">
+      <header className={styles.rollHistoryHead}>
+        <h2>Rolagens</h2>
+        <span>{showsCampaign ? "campanha" : "esta ficha"}</span>
+      </header>
+      {watchesCampaign && (
+        <div className={styles.rollHistoryTools}>
+          <div className={styles.rollHistoryScope} role="group" aria-label="Mostrar rolagens de">
+            <ScopeButton scope="sheet" current={scope} onPick={setScope}>
+              Esta ficha
+            </ScopeButton>
+            <ScopeButton scope="campaign" current={scope} onPick={setScope}>
+              Campanha
+            </ScopeButton>
+          </div>
+          {showsCampaign && (
+            <AgentFilter rolls={campaignRolls.data ?? []} hidden={hidden} onToggle={toggleAgent} />
+          )}
+        </div>
+      )}
+      <RollList
+        rolls={rolls}
+        loading={source.isPending}
+        failed={source.isError}
+        showsAgent={showsCampaign}
+        names={new Map((members.data ?? []).map((member) => [member.userId, member.displayName]))}
+      />
+    </section>
   );
 }
 

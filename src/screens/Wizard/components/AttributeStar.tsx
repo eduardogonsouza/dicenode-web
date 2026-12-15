@@ -12,7 +12,7 @@ interface AttributeStarProps {
 export function AttributeStar({ values, controls }: AttributeStarProps) {
   return (
     <div
-      className={styles.charactersStar}
+      className={`${styles.charactersStar} max-md:w-[min(100%,300px)]`}
       style={{ "--star-art": `url(${starArt})` } as CSSProperties}
     >
       {attributes.map((attribute) => (

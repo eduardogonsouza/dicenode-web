@@ -45,24 +45,30 @@ export function HomebrewPage() {
   return (
     <>
       <PageHeader title="Homebrew" />
-      <div className={`${styles.homebrewTabs} max-[1025px]:flex-col max-[1025px]:gap-2.5`}>
-        {homebrew.listKind && (
-          <Button
-            tone="primary"
-            disabled={homebrew.creating}
-            onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
-          >
-            <IconPlus aria-hidden="true" />
-            Criar {KIND_NAME[homebrew.listKind]}
-          </Button>
-        )}
-        <KindPicker
-          kind={kind}
-          kinds={homebrewKinds()}
-          entries={entries.data?.filter((entry) => entry.campaignId !== null)}
-          root={HOMEBREW_ROOT}
-          suffix={suffix}
-        />
+      <div
+        className={`${styles.homebrewTabs} max-[1025px]:flex-col max-[1025px]:items-stretch max-[1025px]:gap-2.5`}
+      >
+        <div className={styles.homebrewPicker}>
+          <KindPicker
+            kind={kind}
+            kinds={homebrewKinds()}
+            entries={entries.data?.filter((entry) => entry.campaignId !== null)}
+            root={HOMEBREW_ROOT}
+            suffix={suffix}
+          />
+        </div>
+        {homebrew.listKind &&
+          (entries.data?.some((entry) => entry.campaignId !== null && entry.kind === kind.kind) ??
+            false) && (
+            <Button
+              tone="primary"
+              disabled={homebrew.creating}
+              onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
+            >
+              <IconPlus aria-hidden="true" />
+              Criar {KIND_NAME[homebrew.listKind]}
+            </Button>
+          )}
       </div>
       {entries.isPending && <Notice tone="status">Abrindo o homebrew…</Notice>}
       {entries.isError && (

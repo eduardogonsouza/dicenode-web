@@ -104,4 +104,12 @@
     min-width: 44px;
     min-height: 44px;
   }
+
+  :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) {
+    min-height: 44px;
+  }
+
+  :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) kbd {
+    display: none;
+  }
 }

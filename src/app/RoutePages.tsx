@@ -5,15 +5,23 @@ import { PageTitle } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
 import { AuthSheet } from "@/components/AuthSheet";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { useSession } from "@/utils/session/store";
 import styles from "@/styles/auth.module.scss";
 
+function useHomeLink() {
+  return useSession()
+    ? { to: "/campanhas", label: "Ir para as suas campanhas" }
+    : { to: "/", label: "Voltar ao início" };
+}
+
 export function NotFoundPage() {
+  const home = useHomeLink();
   return (
     <AuthSheet title="Página não encontrada">
       <div className={styles.formsForm}>
         <p className={styles.formsText}>Este endereço não existe ou mudou de lugar.</p>
-        <Link to="/" className={buttonClass("secondary")}>
-          Ir para a entrada
+        <Link to={home.to} className={buttonClass("secondary")}>
+          {home.label}
         </Link>
       </div>
     </AuthSheet>
@@ -21,6 +29,7 @@ export function NotFoundPage() {
 }
 
 export function RouteError() {
+  const home = useHomeLink();
   return (
     <AuthSheet title="Algo deu errado">
       <div className={styles.formsForm}>
@@ -31,8 +40,8 @@ export function RouteError() {
           <IconRefresh aria-hidden="true" />
           Tentar de novo
         </Button>
-        <Link to="/" className={textButtonClass()}>
-          Ir para a entrada
+        <Link to={home.to} className={textButtonClass()}>
+          {home.label}
         </Link>
       </div>
     </AuthSheet>

@@ -51,6 +51,14 @@
   }
 }
 
+@container split (max-width: 861px) {
+  [data-swaps]:not([data-open]) .browseCard[aria-current="page"] {
+    background: var(--surface);
+    border-color: var(--line);
+    outline: none;
+  }
+}
+
 .browsePhoto {
   display: grid;
   place-items: center;

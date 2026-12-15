@@ -171,6 +171,13 @@ export function InvitePage() {
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
+          <Button
+            tone="primary"
+            disabled={preview.isFetching}
+            onClick={() => void preview.refetch()}
+          >
+            {preview.isFetching ? "Tentando de novo…" : "Tentar de novo"}
+          </Button>
           <Link to="/" className={buttonClass("secondary")}>
             Ir para a entrada
           </Link>

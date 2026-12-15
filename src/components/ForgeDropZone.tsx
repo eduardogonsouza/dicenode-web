@@ -8,6 +8,7 @@ interface ForgeDropZoneProps {
   onFiles: (files: File[]) => void;
   pending?: boolean;
   title?: string;
+  touchTitle?: string;
 }
 
 function headline(pending: boolean, dragging: boolean, title: string) {
@@ -20,6 +21,7 @@ export function ForgeDropZone({
   onFiles,
   pending = false,
   title = "Arraste os arquivos para cá",
+  touchTitle = "Toque para escolher arquivos",
 }: ForgeDropZoneProps) {
   const [dragging, setDragging] = useState(false);
 
@@ -62,8 +64,15 @@ export function ForgeDropZone({
         data-dragging={dragging || undefined}
       >
         <IconArrowBarToDown aria-hidden="true" />
-        <b>{headline(pending, dragging, title)}</b>
-        <small>ou clique para escolher</small>
+        {pending || dragging ? (
+          <b>{headline(pending, dragging, title)}</b>
+        ) : (
+          <b>
+            <span className="pointer-coarse:hidden">{title}</span>
+            <span className="hidden pointer-coarse:inline">{touchTitle}</span>
+          </b>
+        )}
+        <small className="pointer-coarse:hidden">ou clique para escolher</small>
         {shape === "full" && (
           <small>PDF, imagem (PNG, JPEG, WebP, GIF), texto (.txt) ou markdown (.md)</small>
         )}

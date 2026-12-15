@@ -40,7 +40,7 @@ export function SaveControl({
   return (
     <div className={`${styles.forgeEditorSave} max-md:order-1`}>
       <span
-        className={`${styles.forgeEditorSaveStatus} ${status === "error" || status === "conflict" ? "" : "max-lg:sr-only"}`}
+        className={`${styles.forgeEditorSaveStatus} ${status === "error" || status === "conflict" ? "max-md:sr-only" : "max-lg:sr-only"}`}
         data-status={status}
         role="status"
       >
@@ -62,7 +62,9 @@ export function SaveControl({
       )}
       <Button tone="secondary" disabled={status === "saving"} onClick={onSave}>
         <IconDeviceFloppy aria-hidden="true" />
-        {status === "error" ? "Tentar de novo" : "Salvar"}
+        <span className={status === "error" ? undefined : "max-md:sr-only"}>
+          {status === "error" ? "Tentar de novo" : "Salvar"}
+        </span>
       </Button>
     </div>
   );

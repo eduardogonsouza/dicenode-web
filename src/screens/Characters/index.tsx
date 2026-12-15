@@ -24,7 +24,7 @@ import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
-import { CampaignAgentEmpty } from "./components/CampaignAgentEmpty";
+import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 import browse from "@/styles/browse.module.scss";
 import styles from "@/styles/characters.module.scss";

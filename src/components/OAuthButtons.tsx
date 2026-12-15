@@ -14,7 +14,11 @@ export function OAuthButtons({ returnTo }: { returnTo: string }) {
     <>
       <div className={styles.oauthList}>
         {PROVIDERS.map(({ id, text, className }) => (
-          <a key={id} href={oauthStartUrl(id, returnTo)} className={`${styles.oauth} ${className}`}>
+          <a
+            key={id}
+            href={oauthStartUrl(id, returnTo)}
+            className={`${styles.oauth} ${className} pointer-coarse:h-11`}
+          >
             <ProviderMark provider={id} onColor={id === "discord"} className={styles.oauthLogo} />
             <span>{text}</span>
           </a>

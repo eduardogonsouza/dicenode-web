@@ -149,6 +149,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         title="Remover da campanha?"
         description={`${name} deixa de ver esta campanha. Dá para chamar de novo com outro convite.`}
         confirmLabel="Remover"
+        tone="danger"
         pending={remove.isPending}
         error={remove.isError ? describeError(remove.error, MESSAGES) : null}
         onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}

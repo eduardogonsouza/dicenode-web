@@ -6,7 +6,10 @@ import { Choice } from "./PaperControls";
 import { SearchField } from "./SearchField";
 import styles from "@/styles/components.module.scss";
 
-const COLUMN_READING = "max-md:border-t-0 max-md:border-l max-md:border-l-line-strong";
+const COLUMN_READING =
+  "max-md:border-t-0 max-md:border-l max-md:border-l-line-strong max-md:rounded-[0_0_var(--radius-md)_var(--radius-md)]";
+const COLUMN_OPEN_ROW =
+  "max-md:grid-cols-1 max-md:[&>button]:rounded-[var(--radius-md)_var(--radius-md)_0_0]";
 
 const EVERY = "todos";
 
@@ -82,7 +85,7 @@ export function SearchPick<T>({
           const id = idOf(item);
           const open = id === openId;
           return (
-            <li key={id} className={open && columns ? "max-md:grid-cols-1" : undefined}>
+            <li key={id} className={open && columns ? COLUMN_OPEN_ROW : undefined}>
               <button
                 type="button"
                 data-row=""

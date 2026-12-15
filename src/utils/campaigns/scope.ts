@@ -1,6 +1,7 @@
 import type { Campaign } from "@/types/campaigns";
 
 export const CAMPAIGN_PARAM = "campanha";
+export const INVITE_PARAM = "convidar";
 
 export function withCampaign(path: string, campaignId: string | null) {
   if (!campaignId) return path;

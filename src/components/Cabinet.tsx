@@ -15,12 +15,13 @@ interface DrawerFrontProps {
   label: string;
   icon?: Icon;
   count?: number;
+  mark?: ReactNode;
 }
 
 interface CabinetDrawerProps extends DrawerFrontProps {
   current: boolean;
   onSelect: () => void;
-  to: string;
+  to?: string;
 }
 
 interface CabinetTriggerProps extends DrawerFrontProps {
@@ -36,12 +37,13 @@ export function Cabinet({ open, onOpenChange, title, children }: CabinetProps) {
   );
 }
 
-function DrawerFront({ label, icon: DrawerIcon, count }: DrawerFrontProps) {
+function DrawerFront({ label, icon: DrawerIcon, count, mark }: DrawerFrontProps) {
   return (
     <>
       <span className={styles.cabinetPlate}>
         {DrawerIcon && <DrawerIcon aria-hidden="true" />}
         <span>{label}</span>
+        {mark}
       </span>
       {count !== undefined && <span className={styles.cabinetCount}>{count}</span>}
     </>
@@ -49,6 +51,18 @@ function DrawerFront({ label, icon: DrawerIcon, count }: DrawerFrontProps) {
 }
 
 export function CabinetDrawer({ current, onSelect, to, ...front }: CabinetDrawerProps) {
+  if (!to) {
+    return (
+      <button
+        type="button"
+        className={styles.cabinetDrawer}
+        aria-current={current || undefined}
+        onClick={onSelect}
+      >
+        <DrawerFront {...front} />
+      </button>
+    );
+  }
   return (
     <Link
       to={to}
@@ -63,7 +77,12 @@ export function CabinetDrawer({ current, onSelect, to, ...front }: CabinetDrawer
 
 export function CabinetTrigger({ hint, onOpen, ...front }: CabinetTriggerProps) {
   return (
-    <button type="button" className={styles.cabinetTrigger} aria-haspopup="dialog" onClick={onOpen}>
+    <button
+      type="button"
+      className={`${styles.cabinetTrigger}`}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
       <DrawerFront {...front} />
       <span className={styles.cabinetHint}>
         {hint}

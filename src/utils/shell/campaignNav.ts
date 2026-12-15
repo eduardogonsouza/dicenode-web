@@ -3,6 +3,7 @@ import {
   IconBooks,
   IconFlask,
   IconId,
+  IconLayoutDashboard,
   IconMap,
   IconTrash,
   IconUsers,
@@ -20,7 +21,10 @@ export interface NavNote {
   label: string;
   icon: Icon;
   audience?: Audience;
+  hint?: string;
 }
+
+export const OVERVIEW_KEY = "visao-geral";
 
 const TRASH: NavNote = {
   key: "lixeira",
@@ -29,8 +33,15 @@ const TRASH: NavNote = {
   icon: IconTrash,
 };
 
+const CAMPAIGNS: NavNote = {
+  key: "campanhas",
+  to: "/campanhas",
+  label: "Campanhas",
+  icon: IconMap,
+};
+
 const BASE_NOTES: NavNote[] = [
-  { key: "campanhas", to: "/campanhas", label: "Campanhas", icon: IconMap },
+  CAMPAIGNS,
   {
     key: "agentes",
     to: "/fichas",
@@ -52,25 +63,33 @@ const BASE_NOTES: NavNote[] = [
 export function campaignNotes(campaign: Campaign): NavNote[] {
   const scoped = (path: string) => withCampaign(path, campaign.id);
   const notes: NavNote[] = [
-    { key: "mesa", to: `/campanhas/${campaign.id}`, label: "Mesa", icon: IconMap },
+    {
+      key: OVERVIEW_KEY,
+      to: `/campanhas/${campaign.id}`,
+      label: "Visão geral",
+      icon: IconLayoutDashboard,
+    },
     { key: "agentes", to: scoped("/fichas"), label: "Agentes", icon: IconId },
     {
       key: "bestiario",
       to: scoped("/arquivo"),
       label: "Bestiário",
       icon: IconArchive,
+      hint: "As criaturas e objetos desta campanha, criados aqui ou trazidos do seu bestiário.",
     },
     {
       key: "homebrew",
       to: scoped(HOMEBREW_ROOT),
       label: "Homebrew",
       icon: IconFlask,
+      hint: "Regras da casa: armas, itens, poderes e rituais que valem só nesta campanha.",
     },
     {
       key: "forja",
       to: `/campanhas/${campaign.id}/forja`,
       label: "Forja",
       icon: IconForge,
+      hint: "Documentos e pistas para mostrar aos jogadores.",
     },
     {
       key: "membros",
@@ -86,11 +105,13 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
 export function generalNotes(campaign: Campaign | null): NavNote[] {
   if (!campaign) return BASE_NOTES;
   return [
+    CAMPAIGNS,
     {
       key: "catalogo",
       to: withCampaign("/catalogo", campaign.id),
       label: "Catálogo",
       icon: IconBooks,
+      hint: "As regras do livro e o homebrew desta campanha.",
     },
     TRASH,
   ];
@@ -101,17 +122,8 @@ const pathOf = (to: string) => to.split("?")[0] ?? to;
 export function currentNote(notes: readonly NavNote[], pathname: string) {
   const matches = (note: NavNote) => {
     const base = pathOf(note.to);
-    if (note.key === "mesa") return pathname === base;
+    if (note.key === OVERVIEW_KEY) return pathname === base;
     return pathname === base || pathname.startsWith(`${base}/`);
   };
   return notes.find(matches)?.key ?? null;
-}
-
-export function initialsOf(name: string) {
-  const words = name.split(/\s+/).filter((word) => word.length > 2);
-  const letters =
-    words.length >= 2
-      ? words.slice(0, 2).map((word) => word[0])
-      : [...(words[0] ?? name.trim())].slice(0, 2);
-  return letters.join("").toUpperCase();
 }

@@ -12,7 +12,8 @@ const DEFAULT_MESSAGES: Record<string, string> = {
   offline: "Este app está configurado só para a mesa local, sem conta.",
 };
 
-const FALLBACK = "Algo deu errado do nosso lado. Tente de novo em instantes.";
+const FALLBACK =
+  "O servidor não conseguiu responder agora. Tente de novo em alguns segundos; se continuar, recarregue a página.";
 
 export function describeError(error: unknown, messages: Record<string, string> = {}): string {
   if (!(error instanceof ApiError)) {

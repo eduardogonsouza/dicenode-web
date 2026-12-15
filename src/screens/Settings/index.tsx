@@ -30,20 +30,30 @@ export function SettingsPage() {
   }
   return (
     <div className={styles.settingsPage} data-section={secao ? "" : undefined}>
-      <PageHeader title="Configurações" />
+      <div className="max-md:in-data-section:hidden">
+        <PageHeader title="Configurações" />
+      </div>
       <div className={`${styles.settingsLayout} max-md:grid-cols-1`}>
         <SettingsNav current={section.key} />
         <section
           className={`${sheet.sheetPaper} max-md:p-5 ${styles.settingsContent} max-md:not-in-data-section:hidden`}
           aria-labelledby="settings-title"
         >
-          <Link to="/configuracoes" className={`${styles.settingsBack} max-md:inline-flex`}>
-            <IconChevronLeft aria-hidden="true" />
-            Configurações
-          </Link>
-          <h2 id="settings-title" className={sheet.sheetSectionTitle}>
-            {section.label}
-          </h2>
+          <div className="max-md:flex max-md:items-center max-md:gap-1">
+            <Link
+              to="/configuracoes"
+              className={`${styles.settingsBack} max-md:inline-flex max-md:-ml-3 max-md:w-11 max-md:justify-center`}
+              aria-label="Voltar para Configurações"
+            >
+              <IconChevronLeft aria-hidden="true" />
+            </Link>
+            <h2
+              id="settings-title"
+              className={`${sheet.sheetSectionTitle} max-md:m-0 max-md:border-0 max-md:[font:700_22px/1.2_var(--font-sans)] max-md:text-text`}
+            >
+              {section.label}
+            </h2>
+          </div>
           {CONTENT[section.key]}
         </section>
       </div>

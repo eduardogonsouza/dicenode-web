@@ -19,6 +19,8 @@ const MOTION_OPTIONS = [
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
+const HELP_CLASS = `${sheet.sheetMuted} text-(length:--text-sm)`;
+
 function PlayStyleChoice() {
   const current = useSession()?.profile.playStyle ?? "both";
   const save = useMutation({ mutationFn: setPlayStyle });
@@ -27,7 +29,7 @@ function PlayStyleChoice() {
   return (
     <div className={sheet.sheetDialogForm}>
       <Choice label="Jogar ou mestrar" value={value} options={PLAY_STYLES} onChange={save.mutate} />
-      <p className={sheet.sheetMuted}>{shown?.hint} O menu mostra só o que serve para isso.</p>
+      <p className={HELP_CLASS}>{shown?.hint} O menu mostra só o que serve para isso.</p>
       {save.isError && (
         <p className={sheet.sheetError} role="alert">
           {describeError(save.error)}
@@ -66,14 +68,14 @@ export function PreferencesSection() {
               options={SHEET_SCALES}
               onChange={setSheetScale}
             />
-            <p className={sheet.sheetMuted}>Vale para todas as fichas, só neste aparelho.</p>
+            <p className={HELP_CLASS}>Vale para todas as fichas, só neste aparelho.</p>
           </div>
         }
       />
       <SettingRow
         name="Som da mesa"
         value={
-          <div className={sheet.sheetDialogForm}>
+          <div className={`${sheet.sheetDialogForm} w-full`}>
             <RangeRow
               label="Volume geral"
               value={audio.volume}
@@ -96,7 +98,7 @@ export function PreferencesSection() {
               checked={followTurn}
               onChange={setFollowTurn}
             />
-            <p className={sheet.sheetMuted}>
+            <p className={HELP_CLASS}>
               Só na sua tela de mestre: o token da vez ganha um anel e o mapa vai até ele. Os
               jogadores não veem.
             </p>

@@ -78,7 +78,7 @@ function SourceError({ query, what }: { query: UseQueryResult; what: string }) {
 function TrashGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className={styles.trashGroupTitle}>{title}</h2>
+      <h2 className={`${styles.trashGroupTitle} max-md:px-0`}>{title}</h2>
       <ul className={styles.trashList}>{children}</ul>
     </section>
   );
@@ -148,7 +148,10 @@ export function TrashPage() {
 
   return (
     <>
-      <PageHeader title="Lixeira">
+      <PageHeader
+        title="Lixeira"
+        hint={`Fica aqui por ${TRASH_DAYS} dias até você restaurar ou excluir de vez.`}
+      >
         {all.length > 0 && (
           <div className={browse.browseSearch}>
             <SearchField
@@ -161,15 +164,14 @@ export function TrashPage() {
           </div>
         )}
       </PageHeader>
-      <p className={styles.trashLede}>
-        Fica aqui por {TRASH_DAYS} dias até você restaurar ou excluir de vez.
-      </p>
       <div className={styles.trashErrors}>
         <SourceError query={campaigns} what="as campanhas da lixeira" />
         <SourceError query={tabletops} what="as mesas da lixeira" />
         <SourceError query={characters} what="as fichas da lixeira" />
       </div>
-      <div className={`${sheet.sheetPaper} max-md:p-5 ${styles.trashSheet}`}>
+      <div
+        className={`${sheet.sheetPaper} ${styles.trashSheet} max-md:p-0 max-md:bg-transparent max-md:border-0 max-md:shadow-none`}
+      >
         {loading && (
           <p className={sheet.sheetMuted} role="status">
             Abrindo a lixeira…
@@ -181,7 +183,9 @@ export function TrashPage() {
           </EmptyState>
         )}
         {all.length > 0 && (
-          <div className={styles.trashFilter}>
+          <div
+            className={`${styles.trashFilter} max-md:overflow-x-auto max-md:px-0 max-md:*:w-max max-md:*:flex-nowrap`}
+          >
             <Choice
               label="Mostrar na lixeira"
               value={kind}

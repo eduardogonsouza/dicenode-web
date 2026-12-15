@@ -46,16 +46,17 @@ export function MoreSheet({
         {campaign && <CampaignSwitcher campaign={campaign} onClose={onCloseCampaign} />}
         <nav className={styles.appShellSheetList} aria-label="Mais páginas">
           {notes.map((note) => link(note.to, note.label, note.icon, note.key))}
+          {recent.length > 0 && <p className={styles.appShellSection}>Recentes</p>}
           {recent.map((note) => link(note.to, note.label, note.icon))}
         </nav>
         <StorageMeter variant="panel" />
         <div className={styles.appShellSheetList}>
           {link("/perfil", "Ver meu perfil", IconUser)}
           {link("/configuracoes", "Configurações", IconSettings)}
-          {link("/guest", "Mesa rápida", IconBolt)}
+          {link("/guest", "Mesa rápida, sem campanha", IconBolt)}
           <button type="button" className={styles.appShellSheetItem} onClick={() => void signOut()}>
             <IconLogout aria-hidden="true" />
-            Sair
+            Sair da conta
           </button>
         </div>
       </div>

@@ -1,5 +1,11 @@
+import { IconHelp } from "@tabler/icons-react";
+import { useState } from "react";
+import { z } from "zod";
+import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/api/describeError";
+import { useMediaQuery } from "@/hooks/browser";
+import { readStored, writeStored } from "@/utils/storage";
 import { useSession } from "@/utils/session/store";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { useInvites, useMembers } from "@/hooks/campaigns/queries";
@@ -50,8 +56,24 @@ function GroupPart({ id, title, count, children }: GroupPartProps) {
   );
 }
 
+const GUIDE_HIDDEN_KEY = "dicenode:membros-guia-oculto";
+
+function useMembersGuide() {
+  const wide = useMediaQuery("(min-width: 861px)");
+  const [stored, setStored] = useState<boolean | null>(() =>
+    readStored(GUIDE_HIDDEN_KEY, z.boolean()),
+  );
+  const visible = stored === null ? wide : !stored;
+  const setVisible = (next: boolean) => {
+    setStored(!next);
+    writeStored(GUIDE_HIDDEN_KEY, !next);
+  };
+  return [visible, setVisible] as const;
+}
+
 export function MembersPage() {
   const { campaign, fallback } = useCampaignRoute();
+  const [guideVisible, setGuideVisible] = useMembersGuide();
   const members = useMembers(campaign?.id ?? "");
   const invites = useInvites(campaign?.role === "master" ? campaign.id : "");
   const characters = useCampaignCharacters(campaign?.id ?? null);
@@ -79,14 +101,25 @@ export function MembersPage() {
   return (
     <>
       <PageHeader title="Membros" />
-      <div className={`${styles.membersLayout} max-[861px]:grid-cols-1`}>
+      <div
+        className={`${styles.membersLayout} max-[861px]:grid-cols-1`}
+        data-guide-hidden={!guideVisible || undefined}
+      >
         <section
           className={`${sheet.sheetPaper} max-md:p-5 ${styles.membersSheet}`}
           aria-labelledby="grupo"
         >
-          <h2 id="grupo" className={styles.membersTitle}>
-            Grupo da campanha
-          </h2>
+          <div className={styles.membersHeadRow}>
+            <h2 id="grupo" className={styles.membersTitle}>
+              Grupo da campanha
+            </h2>
+            {!guideVisible && (
+              <Button tone="secondary" onClick={() => setGuideVisible(true)}>
+                <IconHelp aria-hidden="true" />
+                Como funciona
+              </Button>
+            )}
+          </div>
           {members.isPending && <p className={sheet.sheetMuted}>Buscando os membros…</p>}
           {members.isError && (
             <p className={sheet.sheetError} role="alert">
@@ -133,7 +166,7 @@ export function MembersPage() {
             />
           )}
         </section>
-        <MembersGuide isMaster={isMaster} />
+        {guideVisible && <MembersGuide isMaster={isMaster} onHide={() => setGuideVisible(false)} />}
       </div>
     </>
   );

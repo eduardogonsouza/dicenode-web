@@ -5,7 +5,7 @@ import type { Campaign } from "@/types/campaigns";
 export const ROLE_LABEL = { master: "Mestre", player: "Jogador" } as const;
 
 export const CAMPAIGN_ORDERS: readonly BrowseOrderOption<CampaignOrder>[] = [
-  { value: "mexida", label: "Mexidas por último" },
+  { value: "mexida", label: "Atividade mais recente" },
   { value: "nome", label: "Nome" },
   { value: "criada", label: "Criadas por último" },
 ];

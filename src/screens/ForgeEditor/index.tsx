@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { z } from "zod";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   IconArrowBackUp,
@@ -14,6 +15,7 @@ import {
   IconArrowLeft,
   IconArrowsMaximize,
   IconDownload,
+  IconHelp,
   IconLayoutSidebarRight,
   IconPhotoOff,
   IconZoomIn,
@@ -26,6 +28,7 @@ import { describeError } from "@/api/describeError";
 import { fetchForgeDesign, forgePath } from "@/api/forge";
 import { ApiError } from "@/api/http";
 import { useLeaveWarning, useMediaQuery } from "@/hooks/browser";
+import { readStored, writeStored } from "@/utils/storage";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { useForge, useForgeActions, useForgeDesignSave } from "@/hooks/forge/queries";
 import { MAX_DOCUMENT_BYTES } from "@/utils/forge/design";
@@ -39,6 +42,7 @@ import { ForgePlayerNotice } from "@/screens/Forge/components/ForgePlayerNotice"
 import { AdjustPanel } from "./components/AdjustPanel";
 import { ConflictBanner } from "./components/ConflictBanner";
 import { EditorPanels } from "./components/EditorPanels";
+import { ForgeGuide } from "./components/ForgeGuide";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { LayersPanel } from "./components/LayersPanel";
 import { ActionMenu, MenuBar, type MenuDef } from "./components/MenuBar";
@@ -66,10 +70,12 @@ type Phase =
   | { kind: "error"; title: string; detail: string; retry: boolean };
 
 const COMMIT_DELAY = 400;
+const TOOL_LABELS_KEY = "dicenode-forge-tool-labels";
 
-function fitInsets(width: number, panels: boolean) {
+function fitInsets(width: number, panels: boolean, toolLabels: boolean) {
   if (width <= 760) return { top: 120, right: 16, bottom: 84, left: 16 };
-  return { top: 136, right: panels ? 336 : 32, bottom: 56, left: 96 };
+  const left = toolLabels && width >= 1101 ? 196 : 96;
+  return { top: 136, right: panels ? 336 : 32, bottom: 56, left };
 }
 const SMALL = "(max-width: 760px)";
 
@@ -185,10 +191,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   const [docName, setDocName] = useState(source.kind === "template" ? source.template.name : "");
   const [save, dispatch] = useReducer(saveReducer, initialSaveState);
   const [panelsPref, setPanelsPref] = useState<boolean | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [confirmReload, setConfirmReload] = useState(false);
   const [resolving, setResolving] = useState(false);
   const panelsOpen = panelsPref ?? !small;
   const panelsRef = useRef(panelsOpen);
+  const [toolLabels, setToolLabels] = useState(
+    () => readStored(TOOL_LABELS_KEY, z.boolean()) ?? true,
+  );
+  const toolLabelsRef = useRef(toolLabels);
 
   const list = useForge(path);
   const actions = useForgeActions(path);
@@ -217,7 +228,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     const created = createEditorEngine(canvas, {
       campaignId: campaign.id,
       accent,
-      fitInsets: () => fitInsets(stage.clientWidth, panelsRef.current),
+      fitInsets: () => fitInsets(stage.clientWidth, panelsRef.current, toolLabelsRef.current),
     });
     created.resize(stage.clientWidth, stage.clientHeight);
     const observer = new ResizeObserver(([entry]) => {
@@ -333,8 +344,17 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
 
   useEffect(() => {
     panelsRef.current = panelsOpen;
+    toolLabelsRef.current = toolLabels;
     engine?.fit();
-  }, [engine, panelsOpen]);
+  }, [engine, panelsOpen, toolLabels]);
+
+  const toggleToolLabels = () => {
+    setToolLabels((current) => {
+      const next = !current;
+      writeStored(TOOL_LABELS_KEY, next);
+      return next;
+    });
+  };
 
   const commitSoon = useCallback(
     (label: string) => {
@@ -481,6 +501,18 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   });
   const cmd = (label: string, id: EditorCommand, shortcut?: string, disabled = false) =>
     item(label, () => run(id), shortcut, disabled);
+  const share = (next: boolean) =>
+    save.documentId && actions.update.mutate({ id: save.documentId, patch: { shared: next } });
+  const shareEntries = save.documentId
+    ? [
+        item(
+          shared ? "Esconder dos jogadores" : "Mostrar aos jogadores",
+          () => share(!shared),
+          undefined,
+          actions.update.isPending,
+        ),
+      ]
+    : [];
   const exports = [
     item("Exportar PNG, com transparência", () => void exportAs("png")),
     item("Exportar JPG, fundo branco", () => void exportAs("jpg")),
@@ -491,6 +523,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       label: "Arquivo",
       entries: [
         { label: "Salvar", shortcut: "Ctrl S", onSelect: () => void saveNow() },
+        ...shareEntries,
         {
           label: "Importar imagem como camada…",
           shortcut: "Ctrl O",
@@ -560,6 +593,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           shortcut: "Tab",
           onSelect: () => onUi("togglePanels"),
         },
+        item("Como usar o editor", () => setGuideOpen(true)),
       ],
     },
   ];
@@ -567,7 +601,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   const ready = phase.kind === "ready" && !!engine;
 
   return (
-    <div className={`${styles.forgeEditor} max-md:[--panel:min(300px,calc(100vw-24px))]`}>
+    <div
+      className={`${styles.forgeEditor} max-md:[--panel:min(300px,calc(100vw-24px))]`}
+      data-tool-labels={toolLabels ? "" : undefined}
+    >
       <div ref={stageRef} className={styles.forgeEditorStage}>
         <div
           ref={boardRef}
@@ -581,10 +618,12 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <canvas ref={canvasRef} />
       </div>
 
-      <header
-        className={`${styles.forgeEditorTop} max-md:gap-1 max-md:px-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none]`}
-      >
-        <Link to={backTo} className={styles.forgeEditorBack}>
+      <header className={`${styles.forgeEditorTop} max-md:gap-1 max-md:px-1.5`}>
+        <h1 className="sr-only">Editor da Forja: {docName}</h1>
+        <Link
+          to={backTo}
+          className={`${styles.forgeEditorBack} pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-md:justify-center max-md:p-0`}
+        >
           <IconArrowLeft aria-hidden="true" />
           <span className={`${styles.forgeEditorBackLabel} max-lg:sr-only`}>{backLabel}</span>
         </Link>
@@ -600,30 +639,26 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
         />
-        <span className={styles.forgeEditorRule} aria-hidden="true" />
+        <span className={`${styles.forgeEditorRule} max-md:hidden`} aria-hidden="true" />
         <MenuBar menus={menus} />
-        <span className={styles.forgeEditorSpacer} />
-        <div className="max-md:hidden">
-          <IconButton
-            className={styles.forgeEditorIcon}
-            label="Desfazer (Ctrl Z)"
-            disabled={!canUndo}
-            onClick={() => run("undo")}
-          >
-            <IconArrowBackUp aria-hidden="true" />
-          </IconButton>
-        </div>
-        <div className="max-md:hidden">
-          <IconButton
-            className={styles.forgeEditorIcon}
-            label="Refazer (Ctrl Shift Z)"
-            disabled={!canRedo}
-            onClick={() => run("redo")}
-          >
-            <IconArrowForwardUp aria-hidden="true" />
-          </IconButton>
-        </div>
-        <div className={`${styles.forgeEditorZoom} max-md:order-2`}>
+        <span className={`${styles.forgeEditorSpacer} max-md:hidden`} />
+        <IconButton
+          className={styles.forgeEditorIcon}
+          label="Desfazer (Ctrl Z)"
+          disabled={!canUndo}
+          onClick={() => run("undo")}
+        >
+          <IconArrowBackUp aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          className={`${styles.forgeEditorIcon} max-md:hidden`}
+          label="Refazer (Ctrl Shift Z)"
+          disabled={!canRedo}
+          onClick={() => run("redo")}
+        >
+          <IconArrowForwardUp aria-hidden="true" />
+        </IconButton>
+        <div className={`${styles.forgeEditorZoom} max-md:hidden`}>
           <IconButton
             className={`${styles.forgeEditorIcon} max-md:hidden`}
             label="Afastar"
@@ -650,8 +685,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           </IconButton>
         </div>
         <IconButton
-          className={`${styles.forgeEditorIcon} max-md:order-2`}
-          label={panelsOpen ? "Esconder painéis (Tab)" : "Mostrar painéis (Tab)"}
+          className={styles.forgeEditorIcon}
+          label={
+            panelsOpen ? "Esconder camadas e propriedades (Tab)" : "Camadas e propriedades (Tab)"
+          }
           aria-pressed={panelsOpen}
           onClick={() => onUi("togglePanels")}
         >
@@ -659,21 +696,25 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </IconButton>
         <ActionMenu
           label="Exportar"
-          className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} max-md:order-2`}
+          className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} max-md:hidden`}
           icon={<IconDownload aria-hidden="true" />}
           entries={exports}
         />
-        <span className={styles.forgeEditorRule} aria-hidden="true" />
+        <IconButton
+          className={`${styles.forgeEditorIcon} max-md:hidden`}
+          label="Como usar o editor"
+          onClick={() => setGuideOpen(true)}
+        >
+          <IconHelp aria-hidden="true" />
+        </IconButton>
+        <span className={`${styles.forgeEditorRule} max-md:hidden`} aria-hidden="true" />
         <SaveControl
           status={save.status}
           shared={shared}
           canShare={!!save.documentId}
           sharing={actions.update.isPending}
           onSave={() => void saveNow()}
-          onShare={(next) =>
-            save.documentId &&
-            actions.update.mutate({ id: save.documentId, patch: { shared: next } })
-          }
+          onShare={share}
         />
       </header>
 
@@ -695,6 +736,8 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           <ToolPalette
             tool={state.tool}
             ink={state.ink}
+            labels={toolLabels}
+            onToggleLabels={toggleToolLabels}
             onTool={(id) => engine.setTool(id)}
             onInk={ink}
             onImage={() => onUi("importImage")}
@@ -820,6 +863,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         }}
       />
 
+      <ForgeGuide
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        panelsOpen={panelsOpen}
+        onSelectTool={() => engine?.setTool("select")}
+        onImportImage={() => onUi("importImage")}
+        onTextTool={() => engine?.setTool("text")}
+        onShowPanels={() => setPanelsPref(true)}
+      />
       <ConfirmDialog
         open={confirmReload}
         onOpenChange={setConfirmReload}

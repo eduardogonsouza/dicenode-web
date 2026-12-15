@@ -110,17 +110,19 @@ function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: Orde
     (entry) => !cost || matchesCost(costOf(entry, catalog), cost),
   );
   const visible = found.filter((entry) => passesFacets(entry, facets, selection));
-  const groups: FilterGroup[] = facets.map((facet) => {
-    const counts = optionCounts(found, facets, selection, facet);
-    return {
-      facet,
-      options: (known[facet.key] ?? []).map((value) => ({
-        value,
-        label: facet.labelOf(value),
-        count: counts.get(value) ?? 0,
-      })),
-    };
-  });
+  const groups: FilterGroup[] = facets
+    .map((facet) => {
+      const counts = optionCounts(found, facets, selection, facet);
+      return {
+        facet,
+        options: (known[facet.key] ?? []).map((value) => ({
+          value,
+          label: facet.labelOf(value),
+          count: counts.get(value) ?? 0,
+        })),
+      };
+    })
+    .filter((group) => group.options.length > 1 || (selection[group.facet.key]?.length ?? 0) > 0);
   const costLabel = costName(cost);
   const chosen = [...chosenLabels(facets, selection), ...(costLabel ? [costLabel] : [])];
   const terms = searchTerms(query);
@@ -317,7 +319,10 @@ export function CatalogPage() {
 
   return (
     <>
-      <PageHeader title="Catálogo">
+      <PageHeader
+        title="Catálogo"
+        hint="As regras do livro: origens, classes, poderes, armas e rituais."
+      >
         <KindPicker
           kind={kind}
           kinds={kindsFor(Boolean(scope))}

@@ -11,11 +11,13 @@ import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
 import { agentReadiness, agentsByOwner, type MemberAgent } from "@/utils/campaigns/members";
 import { plural } from "@/utils/format";
+import { INVITE_PARAM } from "@/utils/campaigns/scope";
 import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
+import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { CampaignForm } from "@/components/CampaignForm";
 import { MemberCard } from "@/components/MemberCard";
-import { CampaignCover } from "./components/CampaignCover";
+import { CampaignCover, useTableOptions } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
 import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
 import sheet from "@/styles/components.module.scss";
@@ -48,12 +50,14 @@ function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMem
   );
   const leave = useAction(() => removeMember(campaign.id, myId), [queryKeys.campaigns]);
   const action = leaving === "trash" ? trash : leave;
-  const options: MenuOption[] = [
+  const table = useTableOptions(campaign.role === "master" ? campaign.tabletopId : null);
+  const rawOptions: MenuOption[] = [
+    ...table.options,
     ...(campaign.role === "master"
       ? [
-          { label: "Editar nome e descrição", onSelect: () => setEditing(true) },
+          { label: "Editar nome e descrição da campanha", onSelect: () => setEditing(true) },
           {
-            label: "Mover campanha para a lixeira",
+            label: "Mover a campanha para a lixeira",
             onSelect: () => setLeaving("trash"),
             danger: true,
           },
@@ -63,11 +67,16 @@ function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMem
       ? [{ label: "Deixar a campanha", onSelect: () => setLeaving("leave"), danger: true }]
       : []),
   ];
+  const options: MenuOption[] = [
+    ...rawOptions.filter((option) => !option.danger),
+    ...rawOptions.filter((option) => option.danger),
+  ];
   const text = LEAVING_TEXT[leaving ?? "trash"];
 
   return (
     <>
-      <OptionsMenu label="Opções da campanha" options={options} />
+      <OptionsMenu label="Opções" options={options} />
+      {table.dialogs}
       <Dialog open={editing} onOpenChange={setEditing} title="Editar campanha">
         <CampaignForm campaign={campaign} onDone={() => setEditing(false)} />
       </Dialog>
@@ -77,6 +86,7 @@ function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMem
         title={text.title}
         description={text.description}
         confirmLabel={text.confirm}
+        tone="danger"
         pending={action.isPending}
         error={action.isError ? describeError(action.error) : null}
         onConfirm={() => action.mutate(undefined, { onSuccess: () => void navigate("/campanhas") })}
@@ -107,7 +117,10 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
         <h2 id="grupo" className={styles.campaignHomeCardTitle}>
           Grupo
         </h2>
-        <Link to={membersPath} className={styles.campaignHomeLink}>
+        <Link
+          to={membersPath}
+          className={`${styles.campaignHomeLink} pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center`}
+        >
           Ver membros
         </Link>
       </header>
@@ -133,8 +146,8 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
       </ul>
       {isMaster && (
         <Link
-          to={membersPath}
-          className={`${buttonClass("primary", styles.campaignHomeInvite)} max-sm:justify-self-stretch max-sm:justify-center`}
+          to={`${membersPath}?${INVITE_PARAM}=1`}
+          className={`${buttonClass("secondary", styles.campaignHomeInvite)} max-sm:justify-self-stretch max-sm:justify-center`}
         >
           <IconUserPlus aria-hidden="true" />
           Convidar jogador
@@ -153,17 +166,20 @@ export function CampaignPage() {
 
   const list = members.data ?? [];
   const agents = agentsByOwner(characters.data ?? []);
+  const needsAgent = campaign.role !== "master" && characters.isSuccess && !agents.has(myId);
 
   return (
     <AssetScope campaignId={campaign.id}>
       <CampaignCover
         campaign={campaign}
         readiness={agentReadiness(list, agents)}
+        primaryAction={!needsAgent}
         options={
           <CampaignOptions campaign={campaign} me={list.find(({ userId }) => userId === myId)} />
         }
       />
       <div className={styles.campaignHome}>
+        {needsAgent && <CampaignAgentEmpty campaign={campaign} />}
         <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
         {campaign.role === "master" && <CampaignRolls campaignId={campaign.id} />}
       </div>

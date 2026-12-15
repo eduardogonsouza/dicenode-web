@@ -1,7 +1,7 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Button } from "./Button";
 import styles from "@/styles/components.module.scss";
 
@@ -12,6 +12,7 @@ interface DialogProps {
   children: ReactNode;
   side?: boolean;
   wide?: boolean;
+  initialFocus?: boolean | RefObject<HTMLElement | null>;
 }
 
 interface ConfirmDialogProps {
@@ -35,6 +36,7 @@ export function Dialog({
   children,
   side = false,
   wide = false,
+  initialFocus,
 }: DialogProps) {
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -44,6 +46,7 @@ export function Dialog({
           className={styles.dialogPopup}
           data-side={side || undefined}
           data-wide={wide || undefined}
+          initialFocus={initialFocus}
         >
           <BaseDialog.Title className={styles.dialogTitle}>{title}</BaseDialog.Title>
           {children}
