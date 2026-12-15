@@ -238,6 +238,47 @@ export function toggleDoorFlag(
   }));
 }
 
+export function removeDoor(document: TabletopDocument, sceneId: string, doorId: string) {
+  return patchScene(document, sceneId, (scene) => {
+    if (!scene.doors.some((candidate) => candidate.id === doorId)) {
+      return {};
+    }
+    const strokeId = doorFogStrokeId(doorId);
+    return {
+      doors: scene.doors.filter((candidate) => candidate.id !== doorId),
+      fog: { ...scene.fog, strokes: scene.fog.strokes.filter((stroke) => stroke.id !== strokeId) },
+    };
+  });
+}
+
+export function moveDoorPoints(
+  document: TabletopDocument,
+  sceneId: string,
+  doorId: string,
+  points: Segment,
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) => {
+    const door = scene.doors.find((candidate) => candidate.id === doorId);
+    if (!door) {
+      return {};
+    }
+    const strokeId = doorFogStrokeId(doorId);
+    return {
+      doors: scene.doors.map((candidate) =>
+        candidate.id === doorId ? { ...candidate, points } : candidate,
+      ),
+      ...(door.open && {
+        fog: {
+          ...scene.fog,
+          strokes: scene.fog.strokes.map((stroke) =>
+            stroke.id === strokeId ? revealStroke(doorId, points) : stroke,
+          ),
+        },
+      }),
+    };
+  });
+}
+
 export function clearDoors(document: TabletopDocument, sceneId: string) {
   return patchScene(document, sceneId, (scene) =>
     scene.doors.length === 0

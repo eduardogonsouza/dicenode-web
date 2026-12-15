@@ -14,6 +14,7 @@ import {
   addDrawStroke,
   addFogStroke,
   addTemplate,
+  moveDoorPoints,
   placeToken,
   removeTemplate,
   toggleDoor,
@@ -31,6 +32,7 @@ import type {
   ObjectEntity,
   Point,
   ReversibleDocumentCommand,
+  Segment,
   TabletopDocument,
   TabletopScene,
   TokenEntity,
@@ -87,12 +89,20 @@ export interface GestureContext {
   onTokenPlaced?: (tokenId: string) => void;
   sketch?: (sketch: Sketch) => void;
   drawing?: DrawingControls;
+  door?: DoorControls;
 }
 
 export interface DrawingControls {
   select: (strokeId: string) => void;
   preview: (strokeId: string, delta: Point | null) => void;
 }
+
+export interface DoorControls {
+  selectedId: string | null;
+  select: (doorId: string) => void;
+}
+
+type Door = TabletopScene["doors"][number];
 
 export interface Gesture {
   move: (sample: PointerSample) => void;
@@ -154,6 +164,53 @@ function hitDrawing(context: GestureContext, at: Point): DrawStroke | undefined 
         distanceToSegment(at, point, stroke.points[index + 1] ?? point) <= stroke.size / 2 + reach,
     ),
   );
+}
+
+function hitDoor(context: GestureContext, at: Point): Door | undefined {
+  const reach = DOOR_HIT_PIXELS / context.pixelsPerUnit;
+  return context.scene.doors.findLast(
+    (door) => distanceToSegment(at, door.points[0], door.points[1]) <= reach,
+  );
+}
+
+function grabDoorEnd(context: GestureContext, at: Point) {
+  const door = context.scene.doors.find(({ id }) => id === context.door?.selectedId);
+  if (!door) {
+    return null;
+  }
+  const reach = (DOOR_HIT_PIXELS * 1.5) / context.pixelsPerUnit;
+  const end = door.points.findIndex((point) => distance(point, at) <= reach);
+  return end === -1 ? null : { door, end };
+}
+
+function dragDoorEnd(context: GestureContext, door: Door, end: number): Gesture {
+  let points: Segment = door.points;
+  return {
+    move(sample) {
+      const tip = gridCorner(context, sample);
+      points = end === 0 ? [tip, door.points[1]] : [door.points[0], tip];
+      context.setDraft({ kind: "door", points });
+    },
+    end(_sample, moved) {
+      context.setDraft(null);
+      if (moved && distance(points[0], points[1]) >= context.scene.grid.size / 2) {
+        context.edit((document) => moveDoorPoints(document, context.scene.id, door.id, points));
+      }
+    },
+    cancel: () => context.setDraft(null),
+  };
+}
+
+function tapDoor(door: Door, controls: DoorControls): Gesture {
+  return {
+    move: () => undefined,
+    end(_sample, moved) {
+      if (!moved) {
+        controls.select(door.id);
+      }
+    },
+    cancel: () => undefined,
+  };
 }
 
 function dragDrawing(
@@ -297,6 +354,10 @@ function marquee(context: GestureContext, start: GestureStart): Gesture {
 }
 
 function select(context: GestureContext, start: GestureStart): Gesture {
+  const doorEnd = grabDoorEnd(context, start.world);
+  if (doorEnd) {
+    return dragDoorEnd(context, doorEnd.door, doorEnd.end);
+  }
   const entity = start.target && findEntity(context.scene, start.target);
   if (start.target && entity) {
     return entity.locked ? IDLE : dragEntities(context, start, start.target);
@@ -304,6 +365,10 @@ function select(context: GestureContext, start: GestureStart): Gesture {
   const stroke = context.drawing && hitDrawing(context, start.world);
   if (stroke && context.drawing) {
     return dragDrawing(context, start, stroke, context.drawing);
+  }
+  const door = context.door && hitDoor(context, start.world);
+  if (door && context.door) {
+    return tapDoor(door, context.door);
   }
   return marquee(context, start);
 }
@@ -561,10 +626,7 @@ function placeDoor(context: GestureContext, start: PointerSample): Gesture {
         context.edit((document) => addDoor(document, context.scene.id, [anchor, tip]));
         return;
       }
-      const reach = DOOR_HIT_PIXELS / context.pixelsPerUnit;
-      const hit = context.scene.doors.findLast(
-        (door) => distanceToSegment(start.world, door.points[0], door.points[1]) <= reach,
-      );
+      const hit = hitDoor(context, start.world);
       if (!hit) {
         return;
       }
