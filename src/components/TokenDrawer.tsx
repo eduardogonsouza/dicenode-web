@@ -1,10 +1,12 @@
-import { IconChevronLeft, IconPlus, IconX } from "@tabler/icons-react";
+import { IconChevronLeft, IconId, IconPlus, IconSkull, IconX } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { IconButton } from "@/components/IconButton";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { textButtonClass } from "@/components/TextButton";
+import { choiceOptions, PanelGrip, PanelHint, usePanelCap } from "@/components/ToolPanel";
 import { LIBRARY_MIME } from "@/components/Board";
 import { VirtualTiles } from "@/components/VirtualTiles";
 import { initials } from "@/utils/format";
@@ -27,12 +29,9 @@ interface TokenDrawerProps {
   guest: boolean;
 }
 
-const ROW_HEIGHT = 84;
+const ROW_HEIGHT = 80;
 
-const CREATE_TEXT =
-  "Escolha um lugar no mapa para criar. Cada token novo vira criatura no bestiário da campanha.";
-const GUEST_CREATE_TEXT =
-  "Escolha um lugar no mapa para criar. Cada token novo vai para a biblioteca desta mesa.";
+const PLACE_TEXT = "“Pôr” coloca o token no centro do mapa. Arraste para escolher outro lugar.";
 
 const SEARCH_LABEL: Record<DrawerKind, string> = {
   sheets: "Procurar ficha",
@@ -54,66 +53,54 @@ function emptyText(kind: DrawerKind, guest: boolean, searching: boolean) {
   return guest ? GUEST_EMPTY_TEXT : EMPTY_TEXT[kind];
 }
 
-interface DrawerCardProps {
+interface DrawerRowProps {
   entry: DrawerEntry;
   onPlace: (drop: LibraryDrop) => void;
   onOpenSheet: (characterId: string) => void;
 }
 
-function DrawerCard({ entry, onPlace, onOpenSheet }: DrawerCardProps) {
+function factsLine(entry: DrawerEntry) {
+  return entry.facts.map(({ label, value }) => `${label} ${value}`).join(" · ");
+}
+
+function DrawerRow({ entry, onPlace, onOpenSheet }: DrawerRowProps) {
   const drop: LibraryDrop = { kind: entry.kind, id: entry.id };
   const { characterId } = entry;
   return (
-    <div className={styles.panelTileWrap}>
-      <button
-        type="button"
-        className={[
-          styles.panelTile,
-          styles.tokenDrawerCard,
-          characterId && styles.tokenDrawerOpenable,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        draggable
-        aria-label={`Pôr ${entry.name} no mapa`}
-        onClick={() => onPlace(drop)}
-        onDragStart={(event) => {
-          event.dataTransfer.effectAllowed = "copy";
-          event.dataTransfer.setData(LIBRARY_MIME, JSON.stringify(drop));
-        }}
-      >
-        <span className={styles.panelTileArt}>
-          {entry.image ? (
-            <img src={entry.image} alt="" draggable={false} />
-          ) : (
-            <span className={styles.panelTileInitials}>{initials(entry.name)}</span>
-          )}
+    <div
+      className={styles.tokenRow}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = "copy";
+        event.dataTransfer.setData(LIBRARY_MIME, JSON.stringify(drop));
+      }}
+    >
+      <span className={styles.tokenRowArt} aria-hidden="true">
+        {entry.image ? (
+          <img src={entry.image} alt="" draggable={false} />
+        ) : (
+          <span>{initials(entry.name)}</span>
+        )}
+      </span>
+      <span className={styles.tokenRowInfo}>
+        <span className={styles.tokenRowName}>
+          <span>{entry.name}</span>
+          {entry.badge && <span className={styles.tokenRowBadge}>{entry.badge}</span>}
         </span>
-        <span className={styles.tokenDrawerInfo}>
-          <span className={styles.tokenDrawerName}>
-            <span>{entry.name}</span>
-            {entry.badge && <span className={styles.tokenDrawerBadge}>{entry.badge}</span>}
-          </span>
-          <span className={styles.tokenDrawerFacts}>
-            {entry.facts.map(({ label, value }) => (
-              <span key={label} className={styles.tokenDrawerFact}>
-                <span>{label}</span>
-                <b>{value}</b>
-              </span>
-            ))}
-          </span>
-        </span>
-      </button>
+        <span className={styles.tokenRowFacts}>{factsLine(entry)}</span>
+      </span>
       {characterId && (
-        <button
-          type="button"
-          className={textButtonClass("ink", styles.tokenDrawerOpenSheet)}
-          aria-label={`Abrir a ficha de ${entry.name}`}
+        <IconButton
+          label={`Abrir a ficha de ${entry.name}`}
           onClick={() => onOpenSheet(characterId)}
         >
-          Abrir ficha
-        </button>
+          <IconId aria-hidden="true" />
+        </IconButton>
       )}
+      <Button aria-label={`Pôr ${entry.name} no mapa`} onClick={() => onPlace(drop)}>
+        <IconPlus aria-hidden="true" />
+        Pôr
+      </Button>
     </div>
   );
 }
@@ -124,9 +111,34 @@ interface FocusDrawerProps {
   children: ReactNode;
 }
 
+const DRAWER_HEIGHT_KEY = "dicenode-token-drawer-height";
+
+const DRAWER_PLACEMENT =
+  "in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:top-auto max-md:right-(--edge) max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(var(--panel-cap,100dvh),60dvh,520px)]";
+
+function DrawerShell({ className, children }: { className?: string; children: ReactNode }) {
+  const { panelRef, style, grip } = usePanelCap(DRAWER_HEIGHT_KEY);
+  return (
+    <aside
+      ref={panelRef}
+      className={[styles.tokenDrawer, className, DRAWER_PLACEMENT].filter(Boolean).join(" ")}
+      style={style}
+      data-capped={style ? "" : undefined}
+      data-stage-cover
+    >
+      <PanelGrip
+        {...grip}
+        label="do menu"
+        className={`${styles.tokenDrawerGrip} pointer-coarse:after:-top-7`}
+      />
+      {children}
+    </aside>
+  );
+}
+
 export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
   return (
-    <aside className={`${styles.tokenDrawer} ${styles.focusDrawer}`} data-stage-cover>
+    <DrawerShell className={styles.focusDrawer}>
       <div className={styles.focusDrawerBar}>
         <button type="button" className={textButtonClass()} onClick={onBack}>
           <IconChevronLeft aria-hidden="true" />
@@ -141,8 +153,10 @@ export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
           <IconX aria-hidden="true" />
         </button>
       </div>
-      <div className={styles.focusDrawerScroll}>{children}</div>
-    </aside>
+      <div className={styles.focusDrawerScroll} data-shrink>
+        {children}
+      </div>
+    </DrawerShell>
   );
 }
 
@@ -162,16 +176,13 @@ export function TokenDrawer({
   if (!open) {
     return null;
   }
-  const kinds = [
-    { value: "sheets", label: `Fichas (${counts.sheets})` },
-    { value: "creatures", label: `Bestiário (${counts.creatures})` },
-  ] as const;
+  const kinds = choiceOptions([
+    { value: "sheets", text: `Fichas · ${counts.sheets}`, icon: IconId },
+    { value: "creatures", text: `Bestiário · ${counts.creatures}`, icon: IconSkull },
+  ] as const);
 
   return (
-    <aside
-      className={`${styles.tokenDrawer} max-md:top-auto max-md:right-(--edge) max-md:bottom-[calc(var(--edge)+64px)] max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(60dvh,520px)]`}
-      data-stage-cover
-    >
+    <DrawerShell>
       <Card
         label="Pôr token"
         meta={
@@ -185,17 +196,14 @@ export function TokenDrawer({
           </button>
         }
       >
-        <div className={buttonClass("primary", styles.tokenDrawerCreate)}>
-          <span className={styles.tokenDrawerCreateIcon}>
-            <IconPlus aria-hidden="true" />
-          </span>
-          <span>
-            <strong>Criar token</strong>
-            <span>{guest ? GUEST_CREATE_TEXT : CREATE_TEXT}</span>
-          </span>
-        </div>
         {!guest && (
-          <Choice label="Trazer da campanha" value={kind} options={kinds} onChange={onKindChange} />
+          <Choice
+            label="Trazer da campanha"
+            value={kind}
+            options={kinds}
+            onChange={onKindChange}
+            wide
+          />
         )}
         <SearchField
           label={guest ? "Procurar token" : SEARCH_LABEL[kind]}
@@ -207,7 +215,7 @@ export function TokenDrawer({
             }
           }}
         />
-        <div className={styles.tokenDrawerList}>
+        <div className={styles.tokenDrawerList} data-shrink>
           {entries.length === 0 ? (
             <p className={sheet.sheetMuted}>{emptyText(kind, guest, query.trim() !== "")}</p>
           ) : (
@@ -217,16 +225,16 @@ export function TokenDrawer({
               rowHeight={ROW_HEIGHT}
               itemKey={(entry) => entry.id}
             >
-              {(entry) => <DrawerCard entry={entry} onPlace={onPlace} onOpenSheet={onOpenSheet} />}
+              {(entry) => <DrawerRow entry={entry} onPlace={onPlace} onOpenSheet={onOpenSheet} />}
             </VirtualTiles>
           )}
         </div>
         {entries.length > 0 && (
-          <p className={styles.tokenDrawerHint}>
-            Escolha um token da lista para pôr no centro, ou arraste até o lugar.
-          </p>
+          <div className={styles.tokenDrawerFoot}>
+            <PanelHint>{PLACE_TEXT}</PanelHint>
+          </div>
         )}
       </Card>
-    </aside>
+    </DrawerShell>
   );
 }
