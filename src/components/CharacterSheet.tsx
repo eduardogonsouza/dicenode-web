@@ -23,7 +23,6 @@ import styles from "@/styles/characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
-import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { PrintSheet } from "./PrintSheet";
@@ -97,20 +96,11 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         name={header.name}
         portraitId={portraitId}
         tokenId={data.tokenAssetId}
-        variantIds={data.tokenVariantAssetIds}
+        variantData={data}
         locked={locked}
         onPortrait={changePortrait}
         onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
-        onVariants={(assetId) =>
-          setData((current) => {
-            const poses = characterPoseIds(
-              current.tokenVariantAssetIds,
-              current.tokenAssetId ?? portraitId,
-            );
-            if (poses.includes(assetId) || poses.length >= TOKEN_POSE_SLOTS) return current;
-            return { ...current, tokenVariantAssetIds: [...poses, assetId] };
-          })
-        }
+        onVariants={(next) => setData((current) => ({ ...current, ...next }))}
       >
         <div
           className={`${styles.charactersAgentName} max-[601px]:not-in-data-sections:[&_input]:text-[24px] pointer-coarse:not-in-data-sections:[&_input]:text-[30px] pointer-coarse:max-[601px]:not-in-data-sections:[&_input]:text-[24px]`}

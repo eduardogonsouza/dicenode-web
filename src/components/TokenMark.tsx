@@ -1,11 +1,13 @@
+import { useTokenFit } from "@/hooks/tabletop/useTokenFit";
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import type { LiveImageStatus } from "@/types/live";
-import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
+import type { EntityRef, Framing, Point, TokenEntity } from "@/types/tabletop";
+import { DEFAULT_FRAMING } from "@/utils/tabletop/model/schema";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { initials } from "@/utils/format";
 import { isDown } from "@/utils/tabletop/model/dying";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
-import { ConditionBadges } from "./ConditionBadges";
+import { ConditionBadges } from "@/components/ConditionBadges";
 import styles from "@/styles/tabletop.module.scss";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
@@ -19,6 +21,9 @@ interface TokenMarkProps {
   auraRadius?: number;
   showConditions?: boolean;
   imageStatus?: LiveImageStatus;
+  imageHref?: string | null;
+  framing?: Framing;
+  glide?: boolean;
   onSelect?: SelectEntity;
 }
 
@@ -33,6 +38,8 @@ interface FaceProps {
   token: TokenEntity;
   half: Point;
   circleClip: string;
+  imageHref: string | null;
+  framing: Framing;
 }
 
 export function tokenTransform({ x, y }: Point) {
@@ -50,7 +57,7 @@ function HpBar({ current, max, half, color }: HpBarProps) {
   );
 }
 
-function Ring({ token, half }: Omit<FaceProps, "circleClip">) {
+function Ring({ token, half }: Pick<FaceProps, "token" | "half">) {
   const paint = {
     fill: "none",
     stroke: token.color,
@@ -64,8 +71,10 @@ function Ring({ token, half }: Omit<FaceProps, "circleClip">) {
   );
 }
 
-function Face({ token, half, circleClip }: FaceProps) {
-  if (!token.imageDataUrl) {
+function Face({ token, half, circleClip, imageHref, framing }: FaceProps) {
+  const auto = useTokenFit(imageHref, token.frame === "circle", half.x / half.y);
+  const zoom = auto.zoom * framing.zoom;
+  if (!imageHref) {
     return (
       <>
         <ellipse rx={half.x} ry={half.y} fill={canvasTheme.tokenFill} fillOpacity={0.88} />
@@ -84,17 +93,27 @@ function Face({ token, half, circleClip }: FaceProps) {
     );
   }
   const flip = `scale(${token.mirrorX ? -1 : 1} ${token.mirrorY ? -1 : 1})`;
+  const width = half.x * 2;
+  const height = half.y * 2;
+  const clipId = `${circleClip}-${token.id}`;
   return (
     <g transform={`rotate(${token.rotation}) ${flip}`}>
-      <image
-        href={token.imageDataUrl}
-        x={-half.x}
-        y={-half.y}
-        width={half.x * 2}
-        height={half.y * 2}
-        preserveAspectRatio="xMidYMid slice"
-        clipPath={token.frame === "circle" ? `url(#${circleClip})` : undefined}
-      />
+      <svg x={-half.x} y={-half.y} width={width} height={height} overflow="hidden">
+        {token.frame === "circle" && (
+          <clipPath id={clipId}>
+            <ellipse cx={half.x} cy={half.y} rx={half.x} ry={half.y} />
+          </clipPath>
+        )}
+        <image
+          href={imageHref}
+          x={(width * (1 - zoom)) / 2 + (framing.x + auto.x * framing.zoom) * width}
+          y={(height * (1 - zoom)) / 2 + (framing.y + auto.y * framing.zoom) * height}
+          width={width * zoom}
+          height={height * zoom}
+          preserveAspectRatio="xMidYMid meet"
+          clipPath={token.frame === "circle" ? `url(#${clipId})` : undefined}
+        />
+      </svg>
       {token.frame !== "none" && <Ring token={token} half={half} />}
     </g>
   );
@@ -109,6 +128,9 @@ export const TokenMark = memo(function TokenMark({
   auraRadius = 0,
   showConditions = true,
   imageStatus,
+  imageHref = null,
+  framing = DEFAULT_FRAMING,
+  glide = false,
   onSelect,
 }: TokenMarkProps) {
   const half = { x: token.size / 2, y: tokenHeight(token) / 2 };
@@ -128,7 +150,11 @@ export const TokenMark = memo(function TokenMark({
 
   return (
     <g
-      className={interactive ? styles.stageToken : undefined}
+      className={
+        [interactive && styles.stageToken, glide && styles.stageTokenGlide]
+          .filter(Boolean)
+          .join(" ") || undefined
+      }
       data-token-id={token.id}
       style={{ transform: tokenTransform(token) }}
       opacity={token.visible ? token.opacity : 0.8}
@@ -161,10 +187,16 @@ export const TokenMark = memo(function TokenMark({
             pointerEvents="none"
           />
         )}
-        {interactive && <circle className={styles.stageFocusRing} r={radius + 12} />}
-        {selected && <circle className={styles.stageSelection} r={radius + 14} />}
+        {interactive && <circle className={styles.stageFocusRing} r={radius + 5} />}
+        {selected && <circle className={styles.stageSelection} r={radius + 7} />}
         <g className={down ? styles.stageTokenDown : undefined}>
-          <Face token={token} half={half} circleClip={circleClip} />
+          <Face
+            token={token}
+            half={half}
+            circleClip={circleClip}
+            imageHref={imageHref}
+            framing={framing}
+          />
         </g>
         {imageStatus === "loading" &&
           (token.frame === "square" ? (

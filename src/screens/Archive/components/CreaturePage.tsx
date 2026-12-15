@@ -1,9 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CreatureTags } from "./CreatureTags";
+import { CreatureTags } from "@/screens/Archive/components/CreatureTags";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { TokenVariantStrip } from "./TokenVariantStrip";
-import { useImageUpload } from "@/components/ImageField";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
 import { ImageFileError, TOKEN_IMAGE_SIZE, IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
@@ -13,8 +11,8 @@ import { plural } from "@/utils/format";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import { elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
-import { CreatureSheet } from "./CreatureSheet";
-import { readNumber } from "@/utils/archive/entries";
+import { CreatureSheet } from "@/screens/Archive/components/CreatureSheet";
+import { readNumber, entryPath } from "@/utils/archive/entries";
 import {
   useCreateCreature,
   useCreateTokenFor,
@@ -22,14 +20,14 @@ import {
   useSaveCreature,
   useSaveToken,
 } from "@/hooks/archive/mutations";
-import { Portrait } from "./Portrait";
+import { Portrait } from "@/screens/Archive/components/Portrait";
 import { uploadImage, useAssetUrls } from "@/hooks/archive/queries";
-import { TOKEN_POSE_SLOTS, tokenVariantIds } from "@/utils/tabletop/model/tokenVariants";
+import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
+import { ArchiveVariants } from "@/components/TokenVariants";
 import { createCharacter } from "@/api/characters";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
-import { entryPath } from "@/utils/archive/entries";
 import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import sheet from "@/styles/components.module.scss";
@@ -204,27 +202,19 @@ function CreatureEditor({
     (id): id is string => id !== null,
   );
   const poseIdsOf = (data: CreatureDraftState["data"]) => {
-    const ids = tokenVariantIds(data);
+    const ids = readArchiveVariants(data).map((entry) => entry.assetId);
     return ids.length ? ids : legacyIds;
   };
   const poseIds = poseIdsOf(draft.data);
   const urls = useAssetUrls(poseIds);
   const selected = previewId && poseIds.includes(previewId) ? previewId : null;
   const active = selected ?? baseId ?? poseIds[0] ?? null;
-  const { uploading, error, input, pick } = useImageUpload((id) => {
-    setDraft((current) => {
-      const ids = poseIdsOf(current.data);
-      if (ids.includes(id) || ids.length >= TOKEN_POSE_SLOTS) return current;
-      return { ...current, data: { ...current.data, tokenVariantAssetIds: [...ids, id] } };
-    });
-    setPreviewId(id);
-  });
-
   useDebouncedSave(draft, saved, (value) => {
     setSaved(value);
     const name = value.name.trim() || creature.name;
     const variantsChanged =
-      tokenVariantIds(value.data).join() !== tokenVariantIds(creature.data).join();
+      JSON.stringify(readArchiveVariants(value.data)) !==
+      JSON.stringify(readArchiveVariants(creature.data));
     saveCreature.mutate(
       { id: creature.id, draft: { name, data: value.data, notes: value.notes || null } },
       {
@@ -250,19 +240,13 @@ function CreatureEditor({
   const variants = (
     <details className={styles.archiveTokenVariants}>
       <summary>Variantes</summary>
-      <TokenVariantStrip
-        poses={poseIds.map((id) => ({ id, image: urls.get(id) }))}
-        active={active}
-        onSelect={setPreviewId}
-        onAdd={pick}
-        adding={uploading}
+      <ArchiveVariants
+        data={draft.data}
+        fallbackAssetIds={legacyIds}
+        previewAssetId={active}
+        onPreview={setPreviewId}
+        onChange={(data) => setDraft((current) => ({ ...current, data }))}
       />
-      {input}
-      {error && (
-        <p className={sheet.sheetError} role="alert">
-          {error}
-        </p>
-      )}
     </details>
   );
 

@@ -28,11 +28,7 @@ import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
 import styles from "@/styles/tabletop.module.scss";
 
-import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
-import { TokenVariants } from "./TokenVariants";
-
 interface TokenSheetTabProps {
-  variants?: TokenVariantControls;
   scene: TabletopScene;
   token: TokenEntity;
   edit: EditDocument;
@@ -40,6 +36,7 @@ interface TokenSheetTabProps {
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
+  image?: string | null;
 }
 
 interface PoolRowProps {
@@ -225,7 +222,7 @@ export function TokenSheetTab({
   onAddToInitiative,
   links,
   creatureLinks,
-  variants,
+  image = null,
 }: TokenSheetTabProps) {
   const hp = poolOf(token, links?.sheets ?? NO_SHEETS, "hp");
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
@@ -243,7 +240,7 @@ export function TokenSheetTab({
           characterId={token.characterId}
           links={links}
           shownName={token.name}
-          image={token.imageDataUrl}
+          image={image}
           damage={damage}
         />
       ) : (
@@ -251,7 +248,7 @@ export function TokenSheetTab({
           <PanelBand
             name={token.name}
             showName={false}
-            image={token.imageDataUrl}
+            image={image}
             facts={creatureFacts(creature)}
             note={token.creatureId ? CREATURE_NOTE : TOKEN_NOTE}
           />
@@ -263,7 +260,6 @@ export function TokenSheetTab({
           <OwnConditions token={token} patch={patch} />
         </>
       )}
-      {variants && <TokenVariants controls={variants} token={token} patch={patch} />}
       <div className={`${styles.panelActions} ${styles.panelSection}`}>
         {token.characterId && <OpenSheetLink characterId={token.characterId} />}
         {creature && creatureLinks && (
