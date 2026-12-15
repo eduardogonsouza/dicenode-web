@@ -1,7 +1,10 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { IconPlus } from "@tabler/icons-react";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button } from "@/components/Button";
+import { Cabinet, CabinetDrawer, CabinetTrigger } from "@/components/Cabinet";
 import { OptionsMenu } from "@/components/OptionsMenu";
+import { useMediaQuery } from "@/hooks/browser";
 import { isConfirmingEnter } from "@/utils/keys";
 import type { TabletopScene } from "@/types/tabletop";
 import styles from "@/styles/tabletop.module.scss";
@@ -9,7 +12,7 @@ import styles from "@/styles/tabletop.module.scss";
 interface SceneTabsProps {
   scenes: TabletopScene[];
   activeSceneId: string;
-  liveSceneId: string;
+  liveSceneId: string | null;
   onSelect: (sceneId: string) => void;
   onAdd: () => void;
   onRename: (sceneId: string, name: string) => void;
@@ -57,6 +60,71 @@ function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
   );
 }
 
+function LiveMark() {
+  return <span className={`${styles.sceneTabsLiveMark} shrink-0 whitespace-nowrap`}>no ar</span>;
+}
+
+interface ScenePickerProps {
+  scenes: TabletopScene[];
+  active: TabletopScene;
+  liveSceneId: string | null;
+  onSelect: (sceneId: string) => void;
+  onAdd: () => void;
+  onRename: () => void;
+  onDelete: (sceneId: string) => void;
+}
+
+function ScenePicker({
+  scenes,
+  active,
+  liveSceneId,
+  onSelect,
+  onAdd,
+  onRename,
+  onDelete,
+}: ScenePickerProps) {
+  const [open, setOpen] = useState(false);
+  const run = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
+  return (
+    <>
+      <div className="min-w-0 flex-1 [&>button]:h-11 [&>button]:min-h-11 [&>button]:py-0 [&_button>span:first-child]:min-w-0 [&_button>span:first-child>span:first-child]:truncate">
+        <CabinetTrigger
+          label={`${sceneNumber(scenes, active.id)} ${active.name}`}
+          mark={active.id === liveSceneId && <LiveMark />}
+          hint="Cenas"
+          onOpen={() => setOpen(true)}
+        />
+      </div>
+      <Cabinet open={open} onOpenChange={setOpen} title="Cenas">
+        {scenes.map((scene) => (
+          <CabinetDrawer
+            key={scene.id}
+            label={`${sceneNumber(scenes, scene.id)} ${scene.name}`}
+            mark={scene.id === liveSceneId && <LiveMark />}
+            current={scene.id === active.id}
+            onSelect={run(() => onSelect(scene.id))}
+          />
+        ))}
+        <div className="col-span-full mt-2 grid gap-2">
+          <Button tone="primary" onClick={run(onAdd)}>
+            <IconPlus aria-hidden="true" />
+            Nova cena
+          </Button>
+          <Button onClick={run(onRename)}>Renomear {active.name}</Button>
+          {scenes.length > 1 && (
+            <Button tone="danger" onClick={run(() => onDelete(active.id))}>
+              Apagar {active.name}
+            </Button>
+          )}
+        </div>
+      </Cabinet>
+    </>
+  );
+}
+
 export function SceneTabs({
   scenes,
   activeSceneId,
@@ -68,12 +136,45 @@ export function SceneTabs({
   children,
 }: SceneTabsProps) {
   const [renaming, setRenaming] = useState(false);
+  const narrow = useMediaQuery("(max-width: 760px)");
   const active = scenes.find((scene) => scene.id === activeSceneId);
 
   const startRenaming = (sceneId: string) => {
     onSelect(sceneId);
     setRenaming(true);
   };
+
+  if (narrow && active) {
+    return (
+      <Tabs.Root className={styles.sceneTabsDesk} value={activeSceneId}>
+        <div
+          className={`${styles.sceneTabsStrip} top-[calc(var(--bar)+8px)] items-center`}
+          data-renaming={renaming || undefined}
+        >
+          {renaming ? (
+            <SceneNameField
+              name={active.name}
+              onCommit={(name) => onRename(active.id, name)}
+              onClose={() => setRenaming(false)}
+            />
+          ) : (
+            <ScenePicker
+              scenes={scenes}
+              active={active}
+              liveSceneId={liveSceneId}
+              onSelect={onSelect}
+              onAdd={onAdd}
+              onRename={() => setRenaming(true)}
+              onDelete={onDelete}
+            />
+          )}
+        </div>
+        <Tabs.Panel value={activeSceneId} className={styles.sceneTabsPanel}>
+          {children}
+        </Tabs.Panel>
+      </Tabs.Root>
+    );
+  }
 
   return (
     <Tabs.Root
@@ -102,7 +203,7 @@ export function SceneTabs({
                 <span className={styles.sceneTabsName} title={scene.name}>
                   {scene.name}
                 </span>
-                {live && <span className={styles.sceneTabsLiveMark}>no ar</span>}
+                {live && <LiveMark />}
               </Tabs.Tab>
             );
           })}

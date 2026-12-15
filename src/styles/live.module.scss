@@ -66,6 +66,12 @@
   color: var(--muted);
 }
 
+.liveConsoleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .liveConsolePoll {
   display: grid;
   gap: 4px;
@@ -88,16 +94,30 @@
   list-style: none;
 
   li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding: 3px 0;
     font: 700 var(--text-sm) / 1.4 var(--font-sans);
     border-bottom: 1px solid var(--line);
   }
 }
 
-.liveConsoleActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+.liveConsoleLoading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font: 500 var(--text-xs) / 1.2 var(--font-sans);
+  color: var(--muted);
+  white-space: nowrap;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+  }
 }
 
 .handSheetSheet {
@@ -289,6 +309,7 @@
 .playerScreenWaiting {
   position: relative;
   display: grid;
+  justify-items: center;
   gap: 10px;
   max-width: 44ch;
   padding: 24px;
@@ -453,6 +474,8 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   cursor: pointer;
+  justify-self: center;
+  text-decoration: none;
 
   &[aria-pressed="true"] {
     background: var(--brand-soft);
@@ -485,7 +508,7 @@
 
 .playerScreenFullscreen {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   top: 10px;
   right: 10px;
   display: grid;
@@ -555,6 +578,48 @@
   color: var(--text);
   background: var(--surface);
   box-shadow: var(--shadow-md);
+}
+
+.playerScreenMapStatus {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  translate: -50% -50%;
+  font: 600 var(--text-sm) / 1.3 var(--font-sans);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+
+  &[data-floating] {
+    top: auto;
+    bottom: 18px;
+    translate: -50% 0;
+  }
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--muted);
+  }
+}
+
+.playerScreenSpinner {
+  animation: live-spin 1s linear infinite;
+}
+
+@keyframes live-spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 .playerScreenRuler {
@@ -1069,6 +1134,14 @@
   .handDrawerToggle {
     transition: none;
   }
+
+  .playerScreenSpinner {
+    animation: none;
+  }
+}
+
+:global(:root[data-reduce-motion]) .playerScreenSpinner {
+  animation: none;
 }
 
 /* Celular deitado: a régua e a gaveta encolhem para o mapa ficar com a altura. */

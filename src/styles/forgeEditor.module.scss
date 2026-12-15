@@ -13,6 +13,12 @@
   background: var(--bg);
 }
 
+@media (min-width: 1101px) {
+  .forgeEditor[data-tool-labels] {
+    --rail: 172px;
+  }
+}
+
 .forgeEditorStage {
   position: absolute;
   inset: 0;
@@ -187,12 +193,13 @@
   padding: 0 10px;
   font: 500 var(--text-md) / 1 var(--font-sans);
   color: var(--text);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   @media (hover: hover) {
     &:hover {
       color: var(--text);
-      background: #000;
+      background: var(--hover);
     }
   }
 
@@ -208,51 +215,18 @@
   }
 }
 
-.forgeEditorMenuPopup {
-  min-width: 260px;
-  max-height: calc(100dvh - 80px);
-  overflow-y: auto;
-  padding: 6px 0;
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  outline: none;
-}
-
-.forgeEditorMenuItem {
-  display: flex;
+.forgeEditorCompactMenuTrigger {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 0 14px;
-  font: 500 var(--text-md) / 38px var(--font-sans);
-  cursor: pointer;
-  outline: none;
+  gap: 6px;
+  min-width: var(--control-height, 34px);
+  min-height: var(--control-height, 32px);
+  justify-content: center;
 
-  kbd {
-    font: 400 var(--text-xs) / 1 var(--font-sans);
-    color: var(--muted);
+  svg {
+    width: 18px;
+    height: 18px;
   }
-
-  &[data-highlighted] {
-    color: var(--text);
-    background: var(--hover);
-
-    kbd {
-      color: var(--muted);
-    }
-  }
-
-  &[data-disabled] {
-    cursor: default;
-    color: var(--muted);
-  }
-}
-
-.forgeEditorMenuSeparator {
-  height: 1px;
-  margin: 5px 0;
-  background: var(--line);
 }
 
 .forgeEditorIcon {
@@ -565,6 +539,54 @@
   }
 }
 
+.forgeEditorToolName {
+  display: none;
+}
+
+@media (min-width: 1101px) {
+  .forgeEditor[data-tool-labels] .forgeEditorRail {
+    align-items: stretch;
+    width: var(--rail);
+  }
+
+  .forgeEditor[data-tool-labels] .forgeEditorTool {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+  }
+
+  .forgeEditor[data-tool-labels] .forgeEditorToolName {
+    display: inline;
+    overflow: hidden;
+    font: 600 var(--text-xs) / 1 var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .forgeEditor[data-tool-labels] .forgeEditorRailRule {
+    align-self: center;
+  }
+
+  .forgeEditor[data-tool-labels] .forgeEditorInks {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    padding: 4px 0;
+
+    .forgeEditorSwatch {
+      position: relative;
+      inset: auto;
+    }
+  }
+}
+
 .forgeEditorRailRule {
   flex: none;
   width: 60%;
@@ -743,12 +765,68 @@
 }
 
 .forgeEditorPanelActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
+  display: grid;
+  gap: 8px;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
+}
+
+.forgeEditorLayerCreate {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.forgeEditorLayerAdd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-height, 34px);
+  padding: 0 10px;
+  font: 600 var(--text-xs) / 1 var(--font-sans);
+  color: var(--text);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--hover-raised);
+      border-color: var(--muted);
+
+      svg {
+        color: var(--text);
+      }
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+.forgeEditorLayerOrder {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.forgeEditorIconDanger {
+  margin-left: auto;
+
+  &:not(:disabled) {
+    color: var(--danger);
+  }
 }
 
 .forgeEditorProps {
@@ -971,10 +1049,6 @@
   @include visually-hidden;
 }
 
-.forgeEditorMenuLayer {
-  z-index: 30;
-}
-
 .forgeEditorFactsRow {
   display: contents;
 }
@@ -1018,4 +1092,107 @@
 
 .forgeEditorBackLabel {
   white-space: nowrap;
+}
+
+.forgeGuideSteps {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  counter-reset: forge-guide;
+}
+
+.forgeGuideStep {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  counter-increment: forge-guide;
+
+  &::before {
+    content: counter(forge-guide);
+    display: grid;
+    grid-row: 1 / span 3;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font: 400 var(--text-md) / 1 var(--font-stencil);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+  }
+
+  h3 {
+    grid-column: 2;
+    margin: 0;
+    font: 700 var(--text-lg) / 1.3 var(--font-sans);
+    color: var(--text);
+  }
+
+  p {
+    grid-column: 2;
+    margin: 0;
+    font: 400 var(--text-md) / 1.45 var(--font-sans);
+    color: var(--muted);
+  }
+
+  button {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: var(--space-2);
+  }
+}
+
+.forgeGuideKeys {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+
+  dl {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+
+  dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font: 400 var(--text-sm) / 1.4 var(--font-sans);
+    color: var(--muted);
+  }
+
+  dt {
+    margin: 0;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  kbd {
+    padding: 2px 6px;
+    font: 600 var(--text-xs) / 1.2 var(--font-sans);
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+  }
+}
+
+.forgeGuideKeysTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font: 700 var(--text-md) / 1.3 var(--font-sans);
+  color: var(--text);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--muted);
+  }
 }

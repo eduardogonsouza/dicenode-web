@@ -36,6 +36,8 @@ import {
 } from "@/utils/live/projection";
 import { upMessageSchema } from "@/utils/live/protocol";
 
+const WAITING_PAUSE = "O mestre está preparando a mesa.";
+
 const settingsSchema = z.object({
   followMaster: z.boolean(),
   ownTokensMovable: z.boolean(),
@@ -50,15 +52,19 @@ const DEFAULT_SETTINGS: LiveSettings = {
 };
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
+const ASSET_BATCH_MS = 300;
 
-const keyByImage = new Map<string, string>();
+let keyByImage = new Map<string, string>();
 
 async function keyAll(images: string[]) {
-  await Promise.all(
-    images
-      .filter((image) => !keyByImage.has(image))
-      .map(async (image) => keyByImage.set(image, await imageKey(image))),
+  const known = keyByImage;
+  const keys = new Map(
+    await Promise.all(
+      images.map(async (image) => [image, known.get(image) ?? (await imageKey(image))] as const),
+    ),
   );
+  keyByImage = keys;
+  return keys;
 }
 
 interface BroadcasterOptions {
@@ -66,9 +72,8 @@ interface BroadcasterOptions {
   document: TabletopDocument;
   viewport: Viewport;
   links: Pick<SheetLinks, "sheets" | "catalog">;
-  assetIdOf?: (image: string) => string | undefined;
+  assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
-  onMissingAssets?: () => void;
   leading?: boolean;
   onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
@@ -102,7 +107,6 @@ export function useLiveBroadcaster({
   links,
   assetIdOf,
   assetVersion = 0,
-  onMissingAssets,
   leading = true,
   onMoveRequest,
   onTokenPatch,
@@ -114,6 +118,7 @@ export function useLiveBroadcaster({
   const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
   const [greetings, setGreetings] = useState(0);
   const [pause, setPause] = useState<string | null>(null);
+  const shownPause = pause ?? (document.shownToPlayers ? null : WAITING_PAUSE);
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
   const channelRef = useRef<LiveChannel | null>(null);
@@ -126,6 +131,8 @@ export function useLiveBroadcaster({
   const frame = useRef<number | null>(null);
   const pendingPointers = useRef(new Map<string, LivePointer | null>());
   const pointerFrame = useRef<number | null>(null);
+  const assetSendTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastAssetVersion = useRef(assetVersion);
 
   const flushPointers = useCallback(() => {
     pointerFrame.current = null;
@@ -203,17 +210,30 @@ export function useLiveBroadcaster({
       return;
     }
     setPlayers((current) => {
-      const others = current.filter((player) => player.clientId !== message.clientId);
       if (message.type === "presence" && message.leaving) {
-        return others;
+        return current.filter((player) => player.clientId !== message.clientId);
       }
       const known = current.find((player) => player.clientId === message.clientId);
-      return known && now - known.seenAt < PRUNE_MS
-        ? current
-        : [
-            ...others,
-            { clientId: message.clientId, name: message.name, userId: from, seenAt: now },
-          ];
+      const nextPending =
+        message.type === "presence" ? (message.pendingImages ?? 0) : (known?.pendingImages ?? 0);
+      if (
+        known &&
+        now - known.seenAt < PRUNE_MS &&
+        (known.pendingImages ?? 0) === nextPending &&
+        known.name === message.name
+      ) {
+        return current;
+      }
+      const updated: LivePlayer = {
+        clientId: message.clientId,
+        name: message.name,
+        userId: from,
+        seenAt: now,
+        pendingImages: nextPending,
+      };
+      return known
+        ? current.map((player) => (player.clientId === message.clientId ? updated : player))
+        : [...current, updated];
     });
     if (message.type === "presence" && message.leaving) {
       pendingPointers.current.delete(message.clientId);
@@ -283,15 +303,14 @@ export function useLiveBroadcaster({
       objectImages: liveObjectImages(document, scene),
     };
     const images = collectImages(raw);
-    await keyAll(images);
+    const keys = await keyAll(images);
     if (id !== build.current || !channelRef.current) {
       return;
     }
-    const keyOf = (image: string) => keyByImage.get(image);
+    const keyOf = (image: string) => keys.get(image);
     const packed = packImages(raw, keyOf) as typeof raw;
     const fresh: Record<string, string> = {};
     const assets: Record<string, string> = {};
-    let missing = false;
     for (const image of images) {
       const key = keyOf(image);
       if (!key) {
@@ -301,11 +320,9 @@ export function useLiveBroadcaster({
         fresh[key] = image;
         sentImages.current.add(key);
       }
-      const assetId = assetIdOf?.(image);
+      const assetId = assetIdOf?.(key);
       if (assetId) {
         assets[key] = assetId;
-      } else {
-        missing = true;
       }
     }
     const index = document.scenes.findIndex((entry) => entry.id === scene.id);
@@ -322,7 +339,7 @@ export function useLiveBroadcaster({
       initiative: liveInitiative(document, scene),
       camera,
       ownTokensMovable: settings.ownTokensMovable,
-      pause,
+      pause: shownPause,
       clocks: liveClocks(document),
       resources: liveResources(document),
       poll,
@@ -331,13 +348,16 @@ export function useLiveBroadcaster({
       display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
     };
     channelRef.current.send(message, { ...message, images: {}, assets });
-    if (missing && target.tabletopId !== null) {
-      onMissingAssets?.();
-    }
+  });
+
+  const sendNow = useEffectEvent(() => {
+    clearTimeout(assetSendTimer.current);
+    assetSendTimer.current = undefined;
+    void send();
   });
 
   useEffect(() => {
-    void send();
+    sendNow();
   }, [
     scene,
     document.initiative,
@@ -351,7 +371,6 @@ export function useLiveBroadcaster({
     settings.followMaster,
     settings.playersDraw,
     settings.playerSound,
-    assetVersion,
     greetings,
     status,
     leading,
@@ -359,10 +378,24 @@ export function useLiveBroadcaster({
     links.catalog,
   ]);
 
-  const sendPause = useEffectEvent(() => channelRef.current?.send({ type: "pause", pause }));
+  useEffect(() => {
+    if (assetVersion === lastAssetVersion.current) {
+      return;
+    }
+    lastAssetVersion.current = assetVersion;
+    clearTimeout(assetSendTimer.current);
+    assetSendTimer.current = setTimeout(() => {
+      assetSendTimer.current = undefined;
+      void send();
+    }, ASSET_BATCH_MS);
+  }, [assetVersion]);
+
+  const sendPause = useEffectEvent(() =>
+    channelRef.current?.send({ type: "pause", pause: shownPause }),
+  );
   useEffect(() => {
     sendPause();
-  }, [pause]);
+  }, [shownPause]);
 
   const sendPoll = useEffectEvent(() => channelRef.current?.send({ type: "poll", poll }));
   useEffect(() => {
@@ -429,6 +462,7 @@ export function useLiveBroadcaster({
       if (pointerFrame.current !== null) {
         cancelAnimationFrame(pointerFrame.current);
       }
+      clearTimeout(assetSendTimer.current);
       settleTimers.current.forEach((timer) => clearTimeout(timer));
     },
     [],

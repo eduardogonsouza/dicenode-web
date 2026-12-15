@@ -26,7 +26,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       to={master ? `/mesa/${campaign.tabletopId}` : `/mesa/${campaign.tabletopId}/jogadores`}
-      className={buttonClass("primary")}
+      className={buttonClass("secondary")}
     >
       <IconPlayerPlay aria-hidden="true" />
       {master ? "Abrir a mesa" : "Entrar na mesa"}
@@ -37,7 +37,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
 export function CampaignCard({ campaign, view }: CampaignCardProps) {
   const role = ROLE_LABEL[campaign.role];
   const table = { label: "Mesa", value: tableFact(campaign), dim: !campaign.tabletopUpdatedAt };
-  const touched = { label: "Mexida", value: formatRelative(campaign.updatedAt) };
+  const touched = { label: "Última atividade", value: formatRelative(campaign.updatedAt) };
   return (
     <li>
       <BrowseCard
@@ -69,7 +69,7 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
               aria-label={`Ações de ${campaign.name}`}
             >
               <TableAction campaign={campaign} />
-              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("secondary")}>
+              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("ghost")}>
                 Ver campanha
               </Link>
             </span>

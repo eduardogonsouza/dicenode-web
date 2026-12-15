@@ -1,6 +1,6 @@
-import { IconCopy, IconEraser, IconExternalLink } from "@tabler/icons-react";
+import { IconEraser, IconLoader2 } from "@tabler/icons-react";
 import { PollControl } from "@/components/PollControl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Card } from "@/components/Card";
 import { SwitchRow, inputClass } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
@@ -14,7 +14,6 @@ interface LiveConsoleProps {
   status: LiveStatus;
   players: LivePlayer[];
   settings: LiveSettings;
-  playersPath: string;
   remote: boolean;
   owners?: TokenOwner[];
   onSettings: (patch: Partial<LiveSettings>) => void;
@@ -38,39 +37,33 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
         checked={pause !== null}
         onChange={(on) => onPause(on ? message : null)}
       />
-      <input
-        className={inputClass}
-        aria-label="Texto da tela de pausa"
-        maxLength={120}
-        value={text}
-        onChange={(event) => setText(event.currentTarget.value)}
-        onBlur={() => pause !== null && onPause(message)}
-      />
+      {pause !== null && (
+        <input
+          className={inputClass}
+          aria-label="Texto da tela de pausa"
+          maxLength={120}
+          value={text}
+          onChange={(event) => setText(event.currentTarget.value)}
+          onBlur={() => onPause(message)}
+        />
+      )}
     </>
   );
 }
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
-  local: "Só neste computador: abra a tela dos jogadores numa segunda janela.",
+  local:
+    "Só neste computador: abra a tela dos jogadores numa TV ou segunda janela pelo botão Tela dos jogadores, no alto.",
   connecting: "Conectando à transmissão…",
   online: "No ar pela internet e neste computador.",
   offline: "Sem conexão com o servidor. Este computador continua transmitindo.",
   unauthorized: "Sua sessão expirou. Entre de novo para transmitir pela internet.",
 };
 
-const COPY_LABELS = {
-  idle: "Copiar link",
-  copied: "Link copiado",
-  failed: "Não deu para copiar",
-} as const;
-
-const COPY_FEEDBACK_MS = 2_500;
-
 export function LiveConsole({
   status,
   players,
   settings,
-  playersPath,
   remote,
   owners = [],
   onSettings,
@@ -81,24 +74,6 @@ export function LiveConsole({
   onPoll,
   onClearPlayerDrawings,
 }: LiveConsoleProps) {
-  const [copy, setCopy] = useState<keyof typeof COPY_LABELS>("idle");
-  const link = `${window.location.origin}${playersPath}`;
-
-  useEffect(() => {
-    if (copy === "idle") {
-      return;
-    }
-    const timer = setTimeout(() => setCopy("idle"), COPY_FEEDBACK_MS);
-    return () => clearTimeout(timer);
-  }, [copy]);
-
-  const copyLink = () => {
-    void navigator.clipboard
-      .writeText(link)
-      .then(() => setCopy("copied"))
-      .catch(() => setCopy("failed"));
-  };
-
   return (
     <Card ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
       <p className={styles.liveConsoleStatus} role="status">
@@ -108,14 +83,22 @@ export function LiveConsole({
         <ul className={styles.liveConsolePlayers} aria-label="Telas conectadas">
           {players.map((player) => (
             <li key={player.clientId}>
-              {player.userId ? (
-                <ProfileLink
-                  userId={player.userId}
-                  name={player.name}
-                  avatarUrl={owners.find((owner) => owner.id === player.userId)?.avatarUrl}
-                />
-              ) : (
-                player.name
+              <span>
+                {player.userId ? (
+                  <ProfileLink
+                    userId={player.userId}
+                    name={player.name}
+                    avatarUrl={owners.find((owner) => owner.id === player.userId)?.avatarUrl}
+                  />
+                ) : (
+                  player.name
+                )}
+              </span>
+              {(player.pendingImages ?? 0) > 0 && (
+                <span className={styles.liveConsoleLoading} role="status">
+                  <IconLoader2 className={styles.playerScreenSpinner} aria-hidden="true" />
+                  <span>carregando</span>
+                </span>
               )}
             </li>
           ))}
@@ -150,18 +133,6 @@ export function LiveConsole({
       )}
       <PauseControl pause={pause} onPause={onPause} />
       <PollControl poll={poll} votes={votes} onPoll={onPoll} />
-      <div className={styles.liveConsoleActions}>
-        <TextButton onClick={() => window.open(playersPath, "dicenode-jogadores")}>
-          <IconExternalLink aria-hidden="true" />
-          Abrir tela dos jogadores
-        </TextButton>
-        {remote && (
-          <TextButton onClick={copyLink} aria-live="polite">
-            <IconCopy aria-hidden="true" />
-            {COPY_LABELS[copy]}
-          </TextButton>
-        )}
-      </div>
     </Card>
   );
 }

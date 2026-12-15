@@ -22,6 +22,7 @@ const SIDES = {
     lead: "Aparece no botão da forja, na tela dos jogadores.",
     none: "Nada à vista. Os jogadores abrem a forja e não encontram nada.",
     drop: "Solte arquivos aqui para mostrar já",
+    touchDrop: "Escolher arquivos para mostrar já",
     icon: IconEye,
   },
   hidden: {
@@ -29,6 +30,7 @@ const SIDES = {
     lead: "Rascunhos e papéis guardados para depois.",
     none: "Tudo o que você tem já está com os jogadores.",
     drop: "Solte arquivos aqui para guardar escondido",
+    touchDrop: "Escolher arquivos para guardar escondido",
     icon: IconEyeOff,
   },
 } as const;
@@ -51,7 +53,10 @@ function BoardCard({ document, manager }: { document: ForgeDocument; manager: Fo
             <Tag tone="neutral">{kind}</Tag>
           </span>
         </span>
-        <span className={styles.forgeCardName} aria-hidden="true">
+        <span
+          className={`${styles.forgeCardName} max-md:[&>b]:line-clamp-2 max-md:[&>b]:whitespace-normal`}
+          aria-hidden="true"
+        >
           <b>{document.title}</b>
           <small>
             {document.editable ? "Feito no editor" : formatBytes(document.sizeBytes)} ·{" "}
@@ -95,7 +100,7 @@ function BoardSide({
   manager: ForgeManagerState;
   className?: string;
 }) {
-  const { title, lead, none, drop, icon: SideIcon } = SIDES[side];
+  const { title, lead, none, drop, touchDrop, icon: SideIcon } = SIDES[side];
   const headingId = `forja-${side}`;
   return (
     <section
@@ -132,6 +137,7 @@ function BoardSide({
       <ForgeDropZone
         shape="line"
         title={drop}
+        touchTitle={touchDrop}
         pending={manager.upload.pending}
         onFiles={(files) => void manager.upload.send(files, { shared: side === "shared" })}
       />

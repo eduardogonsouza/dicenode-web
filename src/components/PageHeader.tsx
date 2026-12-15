@@ -18,6 +18,7 @@ export function PageHeader({ title, actions, children, hint }: PageHeaderProps) 
       <h1 className={shownInShell ? styles.pageHeaderTitleHidden : styles.pageHeaderTitle}>
         {title}
       </h1>
+      {hint && !shownInShell && <p className={styles.pageHeaderHint}>{hint}</p>}
       {children}
       {actions && (
         <div
@@ -26,7 +27,6 @@ export function PageHeader({ title, actions, children, hint }: PageHeaderProps) 
           {actions}
         </div>
       )}
-      {hint && <p className={styles.pageHeaderHint}>{hint}</p>}
     </header>
   );
 }

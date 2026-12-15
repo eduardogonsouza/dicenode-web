@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { Notice } from "@/components/Notice";
 import { PageTabs } from "@/components/PageTabs";
 import { useOwnProfile, useUserProfile } from "@/hooks/profile/queries";
@@ -71,12 +72,14 @@ function Loaded({ query }: { query: UseQueryResult<UserProfile> }) {
   if (query.data) return <ProfileView profile={query.data} />;
   if (query.isError) {
     return (
-      <Notice tone="alert" onRetry={() => void query.refetch()}>
-        {describeError(query.error)}
-      </Notice>
+      <div className="max-md:m-4">
+        <Notice tone="alert" onRetry={() => void query.refetch()}>
+          {describeError(query.error)}
+        </Notice>
+      </div>
     );
   }
-  return <p role="status">Carregando…</p>;
+  return <LoadingScreen label="Abrindo o perfil…" contained />;
 }
 
 function OwnProfile() {

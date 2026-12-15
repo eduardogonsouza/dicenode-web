@@ -264,7 +264,9 @@
 
 .archiveSectionTitle {
   margin: 0;
-  @include label(11px, 24px);
+  padding-bottom: 6px;
+  font: 700 var(--text-lg) / 1.3 var(--font-sans);
+  color: var(--text);
   border-bottom: 1px solid var(--line);
 }
 

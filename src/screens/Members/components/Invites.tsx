@@ -1,6 +1,8 @@
 import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
+import { INVITE_PARAM } from "@/utils/campaigns/scope";
 import { Button, buttonClass } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { invitePath } from "@/utils/auth/returnPath";
@@ -93,6 +95,7 @@ export function InviteCard({
 }) {
   const [way, setWay] = useState<Way>("any");
   const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const inviting = useSearchParams()[0].get(INVITE_PARAM) === "1";
   const create = useAction(
     (email: string | null) => createInvite(campaignId, email),
     [queryKeys.invites(campaignId)],
@@ -111,7 +114,7 @@ export function InviteCard({
   };
 
   return (
-    <details className={styles.membersInvite}>
+    <details className={styles.membersInvite} open={inviting || undefined}>
       <summary className={buttonClass("primary", styles.membersInviteToggle)}>
         <IconPlus aria-hidden="true" />
         Convidar jogador

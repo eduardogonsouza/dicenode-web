@@ -199,7 +199,7 @@ Todos em `:root` no `base.scss`. O teste `src/tests/unit/styles/tokens.test.ts` 
 
 - **Libre Franklin** (variável, `--font-sans`) em toda a interface, inclusive rótulos, botões e dados.
 - **Saira Stencil One** (`--font-stencil`) só em números: VD, NEX, prazos da lixeira, contagens grandes, vitais e dados.
-- **Courier Prime** (`--font-type`) continua carregado só para modelos de documento da Forja (texto do documento, não da interface); hoje nenhuma classe de interface o usa.
+- **Courier Prime** (`--font-type`) continua carregado só para modelos de documento da Forja e para o texto de documento desenhado na capa da campanha (`utils/campaigns/renderCover.tsx`), nunca para a interface; hoje nenhuma classe de interface o usa.
 
 Escala (`--text-*`): `xs` 12px, `sm` 13px, `md` 14px, `lg` 15px, `xl` 20px, `2xl` 28px. Corpo padrão `500 14px/1.35`; texto longo 15px/1.55 até ~60–70ch.
 
@@ -240,6 +240,7 @@ Sem sombra dura deslocada (`4px 4px 0`) e sem barra numa lateral só de caixa ar
 - `--radius-sm` 8px: etiquetas, itens de lista, botões de ícone, selos, segmentos.
 - `--radius-md` 12px: botões, campos, abas de cartão, avisos, controles segmentados.
 - `--radius-lg` 16px: cartões, painéis, diálogos, menus, folhas.
+- Item de menu: `--radius-md` dentro do respiro `--space-1` da caixa (16 − 4), para o realce acompanhar a curva da borda. Todo menu passa por `components/Menu.tsx`.
 - `--radius-pill` 999px: abas de página, contadores, pílula "no ar", interruptor, alça de arrastar.
 - Bordas de 1px. Exceções legítimas de canto reto, registradas no teste de sobras: o reset dos controles no `base.scss` e a moldura quadrada do token no Arquivo.
 

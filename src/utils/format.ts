@@ -69,8 +69,30 @@ export function plural(count: number, one: string, other: string): string {
   return `${numbers.format(count)} ${count >= 1 && count < 2 ? one : other}`;
 }
 
+const MINOR_WORDS = new Set([
+  "o",
+  "a",
+  "os",
+  "as",
+  "um",
+  "uma",
+  "de",
+  "da",
+  "do",
+  "das",
+  "dos",
+  "e",
+  "na",
+  "no",
+  "nas",
+  "nos",
+  "em",
+]);
+
 export function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
+  const all = name.trim().split(/\s+/).filter(Boolean);
+  const meaningful = all.filter((word) => !MINOR_WORDS.has(word.toLowerCase()));
+  const words = meaningful.length > 0 ? meaningful : all;
   const first = words[0] ?? "";
   const last = words.length > 1 ? words[words.length - 1] : undefined;
   const letters = last ? `${first[0] ?? ""}${last[0] ?? ""}` : first.slice(0, 2);

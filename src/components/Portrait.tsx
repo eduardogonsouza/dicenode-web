@@ -1,9 +1,9 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { TokenVariantStrip } from "@/screens/Archive/components/TokenVariantStrip";
 import { characterPoseIds } from "@/utils/tabletop/model/tokenVariants";
-import { IconButton } from "@/components/IconButton";
+import { OptionsMenu } from "@/components/OptionsMenu";
+import { toastUndo } from "@/components/Toaster";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { initials } from "@/utils/format";
 import { useImageUpload } from "./ImageField";
@@ -48,32 +48,43 @@ function ImageSlot({
   const own = urls.get(assetId ?? "");
   const url = previewUrl ?? own ?? urls.get(fallbackId ?? "");
   const action = own ? `Trocar ${noun}` : `Pôr ${noun}`;
+  const frameProps = {
+    type: "button" as const,
+    className: `${styles.charactersPortraitFrame} max-[601px]:not-in-data-sections:size-16 max-[601px]:not-in-data-sections:text-[24px]`,
+    "data-shape": noun,
+    "data-borrowed": !previewUrl && !own && url ? "" : undefined,
+    title: uploading ? "Enviando…" : action,
+    disabled: locked || uploading,
+    "data-busy": uploading || undefined,
+    "data-initials": url ? undefined : initials(name) || "?",
+  };
+  const image = url && <img src={url} alt="" />;
+  const remove = () => {
+    const previous = assetId;
+    onChange(null);
+    toastUndo(noun === "retrato" ? "Retrato removido." : "Token removido.", () =>
+      onChange(previous),
+    );
+  };
 
   return (
     <div className={styles.charactersPortraitSlot}>
       <div className={styles.charactersPortraitFrameBox}>
-        <button
-          type="button"
-          className={`${styles.charactersPortraitFrame} max-[601px]:not-in-data-sections:size-16 max-[601px]:not-in-data-sections:text-[24px]`}
-          data-shape={noun}
-          data-borrowed={!previewUrl && !own && url ? "" : undefined}
-          aria-label={action}
-          title={uploading ? "Enviando…" : action}
-          disabled={locked || uploading}
-          data-busy={uploading || undefined}
-          data-initials={url ? undefined : initials(name) || "?"}
-          onClick={pick}
-        >
-          {url && <img src={url} alt="" />}
-        </button>
-        {assetId && !locked && (
-          <IconButton
-            label={`Remover ${noun}`}
-            className={styles.charactersPortraitRemove}
-            onClick={() => onChange(null)}
+        {assetId && !locked ? (
+          <OptionsMenu
+            label={`Opções do ${noun}`}
+            trigger={<button {...frameProps} />}
+            options={[
+              { label: `${action}…`, onSelect: pick },
+              { label: `Remover ${noun}`, onSelect: remove, danger: true },
+            ]}
           >
-            <IconX aria-hidden="true" />
-          </IconButton>
+            {image}
+          </OptionsMenu>
+        ) : (
+          <button {...frameProps} aria-label={action} onClick={pick}>
+            {image}
+          </button>
         )}
       </div>
       <small className={styles.charactersPortraitNote}>
@@ -126,7 +137,7 @@ export function AgentHeader({
         </Tabs.Tab>
       </Tabs.List>
       <header
-        className={`${styles.charactersAgent} max-[901px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)_auto] max-[601px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)]`}
+        className={`${styles.charactersAgent} max-[1361px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)_auto] max-[601px]:not-in-data-sections:grid-cols-[auto_minmax(0,1fr)]`}
       >
         <Tabs.Panel value="retrato" className={styles.charactersPortrait}>
           <ImageSlot

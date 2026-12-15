@@ -88,7 +88,7 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
             className={`${styles.handDrawerToggle} max-[401px]:px-[9px] [@media(max-height:500px)]:min-h-[30px]`}
           >
             <span className={`${styles.handDrawerToggleText} max-[401px]:sr-only`}>
-              {open ? "Recolher" : "Ficha de mão"}
+              {open ? "Recolher" : "Minha ficha"}
             </span>
             {open ? <IconChevronDown aria-hidden="true" /> : <IconChevronUp aria-hidden="true" />}
           </span>

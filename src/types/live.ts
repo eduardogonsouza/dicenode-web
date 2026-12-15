@@ -38,6 +38,7 @@ export interface LivePlayer {
   name: string;
   userId: string | null;
   seenAt: number;
+  pendingImages?: number;
 }
 
 export interface LivePointer {
@@ -60,6 +61,14 @@ export interface LiveSketch {
   size: number;
 }
 
+export type LiveImageStatus = "loading" | "unavailable";
+
+export interface LiveImageKeys {
+  background: string | null;
+  tokens: ReadonlyMap<string, string>;
+  objects: ReadonlyMap<string, string>;
+}
+
 export interface LiveView {
   revision: number;
   title: string;
@@ -77,4 +86,7 @@ export interface LiveView {
   playersDraw: boolean;
   soundtrack: LiveSoundtrack | null;
   display: TokenDisplay;
+  pendingImages: ReadonlySet<string>;
+  unavailableImages: ReadonlySet<string>;
+  imageKeys: LiveImageKeys;
 }

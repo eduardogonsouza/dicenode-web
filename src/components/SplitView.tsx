@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { Link } from "react-router";
 import styles from "@/styles/components.module.scss";
 
@@ -48,10 +49,11 @@ export function SplitView({
           {back && (
             <Link
               to={back.to}
-              className={`${styles.splitViewBack} @max-[861px]/split:inline-block`}
+              className={`${styles.splitViewBack} @max-[861px]/split:inline-flex`}
               data-tone={tone}
             >
-              ← {back.label}
+              <IconArrowLeft aria-hidden="true" />
+              {back.label}
             </Link>
           )}
           {detail}

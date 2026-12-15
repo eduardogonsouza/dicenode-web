@@ -16,11 +16,16 @@ export interface PageTab {
 interface PageTabsProps {
   label: string;
   tabs: readonly PageTab[];
+  variant?: "group";
 }
 
-function TabRow({ label, tabs }: PageTabsProps) {
+function TabRow({ label, tabs, variant }: PageTabsProps) {
   return (
-    <nav className={styles.pageTabsTabs} aria-label={label}>
+    <nav
+      className={`${styles.pageTabsTabs} max-md:grid max-md:w-full max-md:min-w-0 max-md:grid-cols-2`}
+      aria-label={label}
+      data-variant={variant}
+    >
       {tabs.map(({ icon: TabIcon, ...tab }) => (
         <Link
           key={tab.to}
@@ -61,5 +66,5 @@ function TabCabinet({ label, tabs }: PageTabsProps) {
 
 export function PageTabs(props: PageTabsProps) {
   const narrow = useMediaQuery("(max-width: 760px)");
-  return narrow ? <TabCabinet {...props} /> : <TabRow {...props} />;
+  return narrow && props.variant !== "group" ? <TabCabinet {...props} /> : <TabRow {...props} />;
 }

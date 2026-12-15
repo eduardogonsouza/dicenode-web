@@ -93,6 +93,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Prose({ children }: { children: ReactNode }) {
+  if (children === null || children === undefined || children === "" || children === false) {
+    return null;
+  }
   return <p className={styles.catalogProse}>{children}</p>;
 }
 
@@ -745,6 +748,7 @@ function ReadingBody({
 export function Reading({ entry, kind, catalog, entries, campaignName, actions }: ReadingProps) {
   const line = kind.line?.(entry, catalog);
   const details = readDetails(entry);
+  const source = sourceLine(entry, details);
   const imageId = (entry.data as { imageAssetId?: unknown } | null)?.imageAssetId;
   const imageUrl = useAssetUrl(typeof imageId === "string" ? imageId : null);
   return (
@@ -768,7 +772,7 @@ export function Reading({ entry, kind, catalog, entries, campaignName, actions }
       </header>
       <ReadingBody entry={entry} details={details} catalog={catalog} entries={entries} />
       {actions && <div className={styles.catalogReadingActions}>{actions}</div>}
-      <p className={styles.catalogSource}>{sourceLine(entry, details)}</p>
+      {source && <p className={styles.catalogSource}>{source}</p>}
     </motion.article>
   );
 }

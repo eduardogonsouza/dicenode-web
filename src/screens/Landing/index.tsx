@@ -67,16 +67,16 @@ export function LandingPage() {
       </header>
       <main>
         <section
-          className={`${styles.landingPageHero} [@media(max-height:860px)_and_(min-width:1101px)]:pt-20 [@media(max-height:860px)_and_(min-width:1101px)]:pb-5 max-lg:grid-cols-1 max-lg:gap-7 max-lg:min-h-auto max-lg:p-[0_16px_24px]`}
+          className={`${styles.landingPageHero} [@media(max-height:940px)_and_(min-width:1101px)]:pt-[76px] [@media(max-height:940px)_and_(min-width:1101px)]:pb-5 max-lg:grid-cols-1 max-lg:gap-7 max-lg:min-h-auto max-lg:p-[0_16px_24px]`}
           aria-labelledby="titulo"
         >
           <HeroBoard scene={scene} />
           <div
-            className={`${styles.landingPageHeroShade} max-lg:bottom-auto max-lg:h-[88svh] max-lg:bg-[linear-gradient(0deg,var(--bg)_0%,color-mix(in_srgb,var(--shade)_90%,transparent)_42%,color-mix(in_srgb,var(--shade)_35%,transparent)_72%,color-mix(in_srgb,var(--shade)_70%,transparent)_100%)]`}
+            className={`${styles.landingPageHeroShade} max-lg:bottom-auto max-lg:h-[60svh] max-lg:bg-[linear-gradient(0deg,var(--bg)_0%,color-mix(in_srgb,var(--shade)_90%,transparent)_42%,color-mix(in_srgb,var(--shade)_35%,transparent)_72%,color-mix(in_srgb,var(--shade)_70%,transparent)_100%)]`}
             aria-hidden="true"
           />
           <div
-            className={`${styles.landingPageHeroCopy} max-lg:content-end max-lg:min-h-[88svh] max-lg:pt-24 max-lg:pb-2 max-lg:px-0`}
+            className={`${styles.landingPageHeroCopy} max-lg:content-end max-lg:min-h-[60svh] max-lg:pt-20 max-lg:pb-2 max-lg:px-0`}
           >
             <h1 id="titulo" className={styles.landingPageHeadline}>
               A mesa que você conduz. A cena que eles veem.

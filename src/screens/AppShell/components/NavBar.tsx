@@ -6,35 +6,39 @@ import styles from "@/styles/pages.module.scss";
 
 interface NavBarProps {
   campaign: Campaign;
-  page: string | null;
+  page: string;
+  hint?: string;
+  overview: boolean;
   onClose: () => void;
 }
 
-export function navBarTitle(page: string | null) {
-  return page ?? "Campanhas";
-}
-
-export function NavBar({ campaign, page, onClose }: NavBarProps) {
-  const backTo = page ? `/campanhas/${campaign.id}` : "/campanhas";
+export function NavBar({ campaign, page, hint, overview, onClose }: NavBarProps) {
   return (
     <div className={`${styles.appShellNavBar} max-md:flex-nowrap max-md:gap-3 max-md:mb-4`}>
       <div className={`${styles.appShellHeading} max-md:flex-1 max-md:gap-2.5`}>
-        <Link to={backTo} className={styles.appShellBack} aria-label="Voltar">
-          <IconArrowLeft aria-hidden="true" />
-        </Link>
+        {!overview && (
+          <Link
+            to={`/campanhas/${campaign.id}`}
+            className={styles.appShellBack}
+            aria-label="Voltar para a Visão geral"
+          >
+            <IconArrowLeft aria-hidden="true" />
+          </Link>
+        )}
         <div className={styles.appShellHeadingText}>
-          <p className={`${styles.appShellPageTitle} max-md:text-[22px]`}>{navBarTitle(page)}</p>
-          {page && <p className={styles.appShellPageCampaign}>{campaign.name}</p>}
+          <p className={`${styles.appShellPageTitle} max-md:text-[22px]`}>{page}</p>
+          <p className={styles.appShellPageCampaign}>{campaign.name}</p>
+          {hint && <p className={styles.appShellPageHint}>{hint}</p>}
         </div>
       </div>
       <Button
         className={`${styles.appShellLeave} max-md:min-h-11 max-md:px-2.5 max-md:py-0 max-md:gap-1.5 max-md:text-[12px] max-md:[&_svg]:size-3.5`}
-        aria-label="Sair da campanha"
+        aria-label="Fechar campanha"
         onClick={onClose}
       >
         <IconX aria-hidden="true" />
         <span>
-          Sair<span className="max-md:hidden"> da campanha</span>
+          Fechar<span className="max-md:hidden"> campanha</span>
         </span>
       </Button>
     </div>

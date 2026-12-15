@@ -19,6 +19,7 @@ import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { useLeaveWarning } from "@/hooks/browser";
 import { rememberPlace } from "@/utils/shell/recentPlaces";
+import { withCampaign } from "@/utils/campaigns/scope";
 import { useSession } from "@/utils/session/store";
 
 interface SheetEditorProps {
@@ -35,6 +36,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   useLeaveWarning(sheet.unsaved);
   const userId = useSession()?.profile.id;
   const name = sheet.header.name;
+  const agentsPath = withCampaign("/fichas", record.campaignId);
   useEffect(() => {
     if (userId) rememberPlace("ficha", { userId, to: `/fichas/${record.id}`, name });
   }, [userId, record.id, name]);
@@ -45,11 +47,9 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
       <div
         className={`${styles.charactersSheetTools} max-md:*:min-h-11 max-md:[&>button]:w-11 max-md:[&>button]:p-0 max-md:[&>button]:justify-center`}
       >
-        <Link to="/fichas" className={buttonClass("secondary")}>
+        <Link to={agentsPath} className={buttonClass("secondary")}>
           <IconArrowLeft aria-hidden="true" />
-          <span>
-            <span className={`${styles.charactersToolsLong} max-md:hidden`}>Todas as </span>fichas
-          </span>
+          <span>Agentes</span>
         </Link>
         {!sheet.locked && (
           <Button onClick={() => setDeleting(true)}>
@@ -65,13 +65,14 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         title={`Mandar ${sheet.header.name} para a lixeira?`}
         description="A ficha sai da lista e fica na lixeira, de onde dá para restaurar."
         confirmLabel="Mandar para a lixeira"
+        tone="danger"
         onConfirm={() =>
           void deleteCharacter(record.id).then(() => {
             refreshCharacters(client);
             toastUndo(`${sheet.header.name} foi para a lixeira.`, () =>
               restoreFromTrash(client, record.id),
             );
-            void navigate("/fichas");
+            void navigate(agentsPath);
           })
         }
       />
@@ -92,8 +93,8 @@ export function CharacterSheetPage() {
         tone="alert"
         onRetry={() => void character.refetch()}
         actions={
-          <Link to="/fichas" className={textButtonClass("manila")}>
-            Voltar às fichas
+          <Link to="/fichas" className={textButtonClass()}>
+            Voltar aos agentes
           </Link>
         }
       >

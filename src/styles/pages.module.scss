@@ -127,6 +127,13 @@
   border-top: 1px solid var(--line);
 }
 
+.appShellSection {
+  margin: 0;
+  padding: 2px 10px;
+  @include label(12px, 1.4);
+  color: var(--muted);
+}
+
 .appShellCampaignNote {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
@@ -178,34 +185,6 @@
   color: var(--muted);
 }
 
-.appShellCampaignMenu {
-  min-width: 220px;
-  padding: 6px;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-}
-
-.appShellCampaignItem {
-  padding: 0 12px;
-  font: 500 var(--text-md) / 36px var(--font-sans);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  outline: none;
-
-  &[data-highlighted] {
-    background: var(--hover);
-  }
-}
-
-.appShellCampaignSeparator {
-  height: 1px;
-  margin: 6px 0;
-  background: var(--line);
-}
-
 .appShellAccount {
   display: grid;
   gap: 6px;
@@ -218,7 +197,7 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  min-height: 40px;
+  min-height: var(--control-height, 40px);
   padding: 0 10px;
   font: 600 var(--text-lg) / 1.2 var(--font-sans);
   color: var(--muted);
@@ -282,10 +261,6 @@
   }
 }
 
-.appShellBar {
-  display: none;
-}
-
 .appShellSheet {
   display: grid;
   gap: 14px;
@@ -344,6 +319,10 @@
   margin: 0;
   font: 400 var(--text-md) / 26px var(--font-sans);
   color: var(--muted);
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .playStyleOptions {
@@ -385,7 +364,7 @@
 
   &:focus-visible {
     outline: 2px solid var(--brand);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 
   &:disabled {
@@ -393,15 +372,47 @@
   }
 }
 
+.playStyleNoteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.playStyleCheck {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--on-brand);
+  background: var(--brand);
+  border-radius: 50%;
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+}
+
 .playStyleIcons {
   display: flex;
+  flex: none;
   gap: 6px;
   color: var(--muted);
 
   svg {
-    width: 24px;
-    height: 24px;
+    flex: none;
+    width: 22px;
+    height: 22px;
   }
+}
+
+.playStyleMenu {
+  margin-top: -8px;
+  font: 400 var(--text-sm) / 1.35 var(--font-sans);
+  color: var(--muted);
 }
 
 .playStyleNote[aria-pressed="true"] .playStyleIcons {
@@ -433,7 +444,7 @@
 .appShellNavBar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px 20px;
   margin-bottom: 24px;
@@ -492,7 +503,7 @@
 
 .appShellHeading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
 }
@@ -542,6 +553,13 @@
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.appShellPageHint {
+  max-width: 64ch;
+  margin: var(--space-2) 0 0;
+  font: 400 var(--text-md) / 1.45 var(--font-sans);
+  color: var(--muted);
 }
 
 .appShellPageCampaign {
@@ -668,17 +686,16 @@
 }
 
 .campaignCoverMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
   margin: 0;
   @include label(12px, 1.4);
   color: var(--muted);
 
   svg {
+    display: inline-block;
     width: 15px;
     height: 15px;
+    margin-right: 6px;
+    vertical-align: -3px;
   }
 }
 
@@ -712,6 +729,28 @@
 
 .campaignHomeCard {
   gap: 16px;
+
+  .membersList {
+    gap: 0;
+  }
+
+  .membersList > li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .membersList > li:last-child {
+    border-bottom: none;
+  }
+
+  .membersCard {
+    padding: 12px 0;
+    background: transparent;
+    border: none;
+  }
+
+  .membersWaiting {
+    padding: 12px 0;
+  }
 }
 
 .campaignHomeWide {
@@ -763,10 +802,22 @@
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 20px;
   align-items: start;
+
+  &[data-guide-hidden] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .membersSheet {
   gap: 20px;
+}
+
+.membersHeadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .membersTitle {
@@ -1051,54 +1102,22 @@
   border: 1px solid var(--line);
 }
 
-.membersGuideToggle {
+.membersGuideHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  font: 800 17px/1.2 var(--font-sans);
-  list-style: none;
-  cursor: pointer;
+}
 
-  @media (hover: hover) {
-    &:hover::after {
-      background: var(--hover);
-      border-color: var(--line-strong);
-    }
-  }
+.membersGuideTitle {
+  margin: 0;
+  font: 700 var(--text-xl) / 1.2 var(--font-sans);
+}
 
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &::after {
-    content: "Abrir";
-    padding: 8px 12px;
-    font: 600 var(--text-sm) / 1 var(--font-sans);
-    background: var(--raised);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-md);
-    transition:
-      background-color var(--duration-state) var(--ease-out),
-      border-color var(--duration-state) var(--ease-out);
-  }
-
-  @media (hover: hover) {
-    &:hover::after {
-      background: var(--hover);
-      border-color: var(--line-strong);
-    }
-  }
-
-  .membersGuide[open] &::after {
-    content: "Fechar";
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 3px;
-  }
+.membersGuideClose {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: var(--text-xs);
 }
 
 .membersGuideBody {
@@ -1352,13 +1371,6 @@
   }
 }
 
-.trashLede {
-  margin: -12px 0 20px;
-  max-width: 62ch;
-  font: 400 var(--text-lg) / 1.6 var(--font-sans);
-  color: var(--muted);
-}
-
 .trashErrors {
   display: grid;
   gap: 10px;
@@ -1528,12 +1540,6 @@
 .trashError {
   grid-column: 2 / -1;
   margin: 4px 0 0;
-}
-
-.playStyleLead {
-  margin: 0;
-  font: 400 var(--text-md) / 26px var(--font-sans);
-  color: var(--muted);
 }
 
 .homebrewForm {

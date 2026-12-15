@@ -17,6 +17,47 @@ const CATEGORY_LABEL: Record<TemplateCategory, string> = {
 
 const CATEGORY_ORDER = Object.keys(CATEGORY_LABEL) as TemplateCategory[];
 
+export type TemplateGroupId = "documentos" | "impressos" | "digital" | "tecnologia";
+
+export interface TemplateGroup {
+  id: TemplateGroupId;
+  label: string;
+  categories: readonly TemplateCategory[];
+}
+
+export const TEMPLATE_GROUPS: readonly TemplateGroup[] = [
+  {
+    id: "documentos",
+    label: "Cartas e papéis",
+    categories: ["cartas", "fichas", "identidade", "papeis"],
+  },
+  {
+    id: "impressos",
+    label: "Imprensa e placas",
+    categories: ["jornais", "livros", "impressos", "placas"],
+  },
+  {
+    id: "digital",
+    label: "Celular e redes",
+    categories: ["celular", "redes"],
+  },
+  {
+    id: "tecnologia",
+    label: "Telas e tecnologia",
+    categories: ["tecnologia"],
+  },
+];
+
+export function templatesInGroup(
+  templates: readonly ForgeTemplate[],
+  groupId: TemplateGroupId | null,
+): ForgeTemplate[] {
+  if (!groupId) return [...templates];
+  const group = TEMPLATE_GROUPS.find((entry) => entry.id === groupId);
+  if (!group) return [...templates];
+  return templates.filter((template) => group.categories.includes(template.category));
+}
+
 export const TEMPLATE_ORDERS: readonly BrowseOrderOption<TemplateOrder>[] = [
   { value: "categoria", label: "Categoria" },
   { value: "nome", label: "Nome" },
@@ -44,6 +85,14 @@ export function sortTemplates(
   order: TemplateOrder,
 ): ForgeTemplate[] {
   return templates.toSorted(order === "nome" ? byName : byCategory);
+}
+
+export function templateSections(templates: readonly ForgeTemplate[]) {
+  return CATEGORY_ORDER.map((category) => ({
+    category,
+    label: CATEGORY_LABEL[category],
+    templates: templates.filter((template) => template.category === category),
+  })).filter((section) => section.templates.length > 0);
 }
 
 export function categoryLabel(category: TemplateCategory): string {

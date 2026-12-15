@@ -6,6 +6,7 @@ import { ApiError } from "@/api/http";
 import { getSession } from "@/utils/session/store";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { getSnapshot } from "@/api/cloud";
+import { bindAssetLinks } from "./assetLinks";
 import { resolveSnapshot } from "./assets";
 import { readSyncMemory, writeSyncMemory } from "./memory";
 import { decideOpening } from "./sync";
@@ -17,6 +18,7 @@ export function blankTabletop(title: string) {
     title,
     scenes: [{ id: sceneId, name: "Cena 1" }],
     playerSceneId: sceneId,
+    shownToPlayers: false,
   });
 }
 
@@ -29,6 +31,7 @@ export async function loadCloudTabletop({
   }
   const tabletopId = params.tabletopId ?? "";
   const userId = session.profile.id;
+  bindAssetLinks(userId);
   const local = await readLocalTabletop(cloudScope(tabletopId));
   const memory = readSyncMemory(tabletopId);
   const mine = local.document && memory?.userId === userId ? memory : null;

@@ -26,15 +26,23 @@ import {
 } from "@/api/cloud";
 import { RestoreBlockedError } from "@/utils/cloud/versions";
 import { VersionsSheet } from "./components/VersionsSheet";
+import { bindAssetLinks, linkedAssetId, onAssetForgotten } from "@/utils/cloud/assetLinks";
 import {
+  forgetDeadAssetLinks,
   imageOfAsset,
   knownAssetId,
   MissingAssetsError,
   prepareSnapshot,
   resolveAssetRefs,
   resolveSnapshot,
+  setImageQueue,
+  uploadImageData,
   withAssetRefs,
 } from "@/utils/cloud/assets";
+import { createImageQueue } from "@/utils/cloud/imageQueue";
+import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
+import { activeScene, playerScene } from "@/utils/tabletop/model/document";
+import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import { writeSyncMemory } from "@/utils/cloud/memory";
 import { cloudScope } from "@/utils/live/scopes";
 import { rememberPlace } from "@/utils/shell/recentPlaces";
@@ -92,13 +100,90 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
 
 export { loadCloudTabletop };
 
+function sceneHasImageKey(
+  document: TabletopDocument,
+  scene: TabletopScene,
+  targetKey: string,
+  keyCache: ReadonlyMap<string, string>,
+): boolean {
+  for (const image of collectImages(scene)) {
+    if (keyCache.get(image) === targetKey) {
+      return true;
+    }
+  }
+  if (scene.objects.length > 0 && document.objectLibrary.length > 0) {
+    const libraryById = new Map(document.objectLibrary.map((item) => [item.id, item.imageDataUrl]));
+    for (const object of scene.objects) {
+      const image = libraryById.get(object.libraryId);
+      if (image && keyCache.get(image) === targetKey) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function rankImageKey(
+  document: TabletopDocument,
+  key: string,
+  keyCache: ReadonlyMap<string, string>,
+): number {
+  const live = playerScene(document);
+  if (sceneHasImageKey(document, live, key, keyCache)) {
+    return 0;
+  }
+  const active = activeScene(document);
+  if (active.id !== live.id && sceneHasImageKey(document, active, key, keyCache)) {
+    return 1;
+  }
+  return 2;
+}
+
+function createImageTracker(initial: TabletopDocument, onUploaded: () => void, leading: boolean) {
+  let latest = initial;
+  let keyByImage = new Map<string, string>();
+  const queue = createImageQueue({
+    upload: uploadImageData,
+    rank: (key) => rankImageKey(latest, key, keyByImage),
+    onUploaded,
+  });
+  queue.setActive(leading);
+  const enqueue = async (document: TabletopDocument) => {
+    latest = document;
+    const known = keyByImage;
+    const entries = await Promise.all(
+      collectImages(document).map(async (image) => ({
+        image,
+        key: known.get(image) ?? (await imageKey(image)),
+      })),
+    );
+    if (latest !== document) {
+      return;
+    }
+    keyByImage = new Map(entries.map(({ image, key }) => [image, key]));
+    queue.enqueue(entries.filter(({ key }) => !linkedAssetId(key)));
+  };
+  return { queue, enqueue };
+}
+
 function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
+  useMemo(() => bindAssetLinks(data.userId), [data.userId]);
+  const [assetVersion, setAssetVersion] = useState(0);
   const [peers] = useState(() =>
     createPeerSession({
       toRemote: withAssetRefs,
       fromRemote: (value) => resolveAssetRefs(value, data.tabletopId),
     }),
   );
+  const [images] = useState(() =>
+    createImageTracker(
+      data.loaded.document,
+      () => setAssetVersion((version) => version + 1),
+      peers.isLeading(),
+    ),
+  );
+  const imageQueue = images.queue;
+  const enqueueDocument = images.enqueue;
   const [sync] = useState(() =>
     createCloudSync({
       revision: data.revision,
@@ -126,6 +211,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     (before, after, _command, origin) => {
       sync.markDirty(after);
       peers.local(before, after, origin);
+      void enqueueDocument(after);
     },
   );
   const replaceWithCloud = useCallback(
@@ -151,7 +237,10 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       getRevision: sync.getRevision,
       getStatus: sync.getStatus,
       adopt: sync.adopt,
-      setLeading: sync.setLeading,
+      setLeading: (next) => {
+        sync.setLeading(next);
+        imageQueue.setActive(next);
+      },
       pull: async (keepMine) => {
         if (keepMine) {
           await keepThisCopy();
@@ -160,7 +249,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         await replaceWithCloud("peer");
       },
     }),
-    [sync, keepThisCopy, replaceWithCloud],
+    [sync, imageQueue, keepThisCopy, replaceWithCloud],
   );
   const leading = usePeerSession(
     peers,
@@ -170,8 +259,8 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     peerCloud,
   );
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
+  const pendingImages = useSyncExternalStore(imageQueue.subscribe, imageQueue.pending);
   const [versionsOpen, setVersionsOpen] = useState(false);
-  const revision = useSyncExternalStore(sync.subscribe, sync.getRevision);
   const members = useMembers(data.campaignId ?? "");
   const characters = useCampaignCharacters(data.campaignId);
   const live = useMemo(
@@ -194,11 +283,11 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
           }),
       })),
       assetIdOf: knownAssetId,
-      assetVersion: revision,
-      onMissingAssets: () => void sync.sync(),
+      assetVersion,
+      pendingImages,
       leading,
     }),
-    [data.tabletopId, members.data, characters.data, revision, sync, leading],
+    [data.tabletopId, members.data, characters.data, assetVersion, pendingImages, leading],
   );
   const account = useAccountLibrary(true, data.campaignId);
   const drawerSource = useDrawerSource(data.campaignId, account);
@@ -214,21 +303,38 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     : [{ label: data.name }];
 
   useEffect(() => {
+    imageQueue.setActive(leading);
+  }, [imageQueue, leading]);
+
+  useEffect(() => {
+    setImageQueue(imageQueue);
+    void enqueueDocument(store.getSnapshot().document);
+    const stopForgotten = onAssetForgotten(() => {
+      void enqueueDocument(store.getSnapshot().document);
+    });
+    void forgetDeadAssetLinks(store.getSnapshot().document, data.tabletopId).catch(() => undefined);
     const flush = () => void sync.sync();
+    const handleOnline = () => {
+      imageQueue.retryNow();
+      flush();
+    };
     const flushWhenHidden = () => {
       if (document.visibilityState === "hidden") {
         flush();
       }
     };
     document.addEventListener("visibilitychange", flushWhenHidden);
-    window.addEventListener("online", flush);
+    window.addEventListener("online", handleOnline);
     return () => {
+      stopForgotten();
       document.removeEventListener("visibilitychange", flushWhenHidden);
-      window.removeEventListener("online", flush);
+      window.removeEventListener("online", handleOnline);
       flush();
       sync.stop();
+      setImageQueue(null);
+      imageQueue.stop();
     };
-  }, [sync]);
+  }, [sync, imageQueue, enqueueDocument, store, data.tabletopId]);
 
   const takeCloud = async () => {
     await keepThisCopy();
@@ -263,7 +369,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         saveStatus={saveStatus}
         trail={trail}
         createBlankDocument={() => blankTabletop(data.name)}
-        cloud={{ status, onSyncNow: () => void sync.sync() }}
+        cloud={{ status, pendingImages, onSyncNow: () => void sync.sync() }}
         banner={
           status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
         }

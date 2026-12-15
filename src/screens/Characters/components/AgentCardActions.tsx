@@ -6,7 +6,8 @@ import { createCharacter, deleteCharacter, deliverCharacter } from "@/api/charac
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Select } from "@/components/FormControls";
-import { Button, buttonClass } from "@/components/Button";
+import { buttonClass } from "@/components/Button";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { characterKeys, refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
@@ -39,7 +40,7 @@ function DeliveryDialog({
     onSuccess: (next) => {
       client.setQueryData(characterKeys.one(record.id), next);
       void client.invalidateQueries({ queryKey: characterKeys.list });
-      toast.success(`Ficha entregue a ${player?.displayName ?? "jogador da campanha"}.`);
+      toast.success(`Ficha passada para ${player?.displayName ?? "o jogador da campanha"}.`);
       onClose();
     },
   });
@@ -49,9 +50,9 @@ function DeliveryDialog({
       onOpenChange={(open) => {
         if (!open && !delivery.isPending) onClose();
       }}
-      title={`Entregar ${record.name}`}
+      title={`Passar ${record.name} para um jogador`}
       description="O jogador passa a ser dono da ficha. Os mestres da campanha continuam podendo editá-la."
-      confirmLabel="Entregar ficha"
+      confirmLabel="Passar a ficha"
       confirmDisabled={!player}
       pending={delivery.isPending}
       error={delivery.isError ? describeError(delivery.error) : null}
@@ -140,6 +141,34 @@ export function AgentCardActions({
     },
     onError: (error) => toast.error(describeError(error)),
   });
+  const menuOptions: MenuOption[] = [
+    ...(campaigns.length > 0
+      ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
+      : []),
+    ...(canArchive && !normalizeCharacter(record.data).readOnly
+      ? [
+          {
+            label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",
+            onSelect: () => {
+              if (!duplicate.isPending) duplicate.mutate();
+            },
+          },
+        ]
+      : []),
+    ...(canArchive
+      ? [
+          {
+            label: "Mandar para a lixeira",
+            danger: true,
+            onSelect: () => {
+              archive.reset();
+              setAction("archive");
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
       <Link
@@ -154,30 +183,10 @@ export function AgentCardActions({
         role="group"
         aria-label={`Ações de ${record.name}`}
       >
-        <Link to={`/fichas/${record.id}`} className={buttonClass("primary")}>
+        <Link to={`/fichas/${record.id}`} className={buttonClass("secondary")}>
           Abrir ficha
         </Link>
-        {campaigns.length > 0 && (
-          <Button tone="secondary" onClick={() => setAction("deliver")}>
-            Entregar ficha
-          </Button>
-        )}
-        {canArchive && !normalizeCharacter(record.data).readOnly && (
-          <Button tone="ghost" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
-            {duplicate.isPending ? "Duplicando…" : "Duplicar ficha"}
-          </Button>
-        )}
-        {canArchive && (
-          <Button
-            tone="ghost"
-            onClick={() => {
-              archive.reset();
-              setAction("archive");
-            }}
-          >
-            Mandar para a lixeira
-          </Button>
-        )}
+        <OptionsMenu label="Mais" options={menuOptions} />
       </span>
       {action === "deliver" && (
         <DeliveryDialog record={record} campaigns={campaigns} onClose={() => setAction(null)} />
@@ -191,6 +200,7 @@ export function AgentCardActions({
           title={`Mandar ${record.name} para a lixeira?`}
           description="A ficha pode ser restaurada na lixeira."
           confirmLabel="Mandar para a lixeira"
+          tone="danger"
           pending={archive.isPending}
           error={archive.isError ? describeError(archive.error) : null}
           onConfirm={() => archive.mutate()}

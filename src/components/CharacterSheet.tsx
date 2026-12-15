@@ -3,7 +3,7 @@ import { IconCloudDownload, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSheetRoll } from "@/hooks/characters/rolls";
-import { RollHistory } from "./RollHistory";
+import { RollHistory, RollHistoryPanel } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
@@ -83,6 +83,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       data-sections={narrow || undefined}
       style={{ zoom: scale }}
     >
+      <h1 className="sr-only">Ficha de {header.name}</h1>
       {children}
       <PrintSheet
         name={header.name}
@@ -140,7 +141,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           </Stepper>
         </div>
         <dl
-          className={`${styles.charactersAgentFacts} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
+          className={`${styles.charactersAgentFacts} max-[1361px]:not-in-data-sections:col-span-2 max-[1361px]:not-in-data-sections:justify-self-start`}
         >
           <div>
             <dt>Patente</dt>
@@ -166,7 +167,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           </div>
         </dl>
         <p
-          className={`${styles.charactersSaveState} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
+          className={`${styles.charactersSaveState} max-[1361px]:not-in-data-sections:justify-self-end max-[601px]:not-in-data-sections:col-span-full max-[601px]:not-in-data-sections:justify-self-start`}
           data-state={state}
           role="status"
         >
@@ -197,6 +198,16 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             onChange={setData}
             onRoll={toss}
             onAttack={strike}
+            rolls={
+              recorded && (
+                <RollHistoryPanel
+                  className={styles.rollHistoryInline}
+                  characterId={record.id}
+                  campaignId={record.campaignId}
+                  master={campaign?.role === "master"}
+                />
+              )
+            }
           />
         )}
         {shows(part) && (
@@ -214,7 +225,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 
       {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
 
-      {recorded && (
+      {recorded && !narrow && (
         <RollHistory
           characterId={record.id}
           campaignId={record.campaignId}
@@ -247,7 +258,7 @@ function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => vo
       <Notice
         tone="alert"
         actions={
-          <TextButton tone="manila" onClick={onReload}>
+          <TextButton onClick={onReload}>
             <IconCloudDownload aria-hidden="true" />
             Abrir a versão mais nova
           </TextButton>

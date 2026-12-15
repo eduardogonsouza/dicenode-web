@@ -1,4 +1,5 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
+import type { LiveImageStatus } from "@/types/live";
 import type { EntityRef, Point, TokenEntity } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { initials } from "@/utils/format";
@@ -17,6 +18,7 @@ interface TokenMarkProps {
   circleClip: string;
   auraRadius?: number;
   showConditions?: boolean;
+  imageStatus?: LiveImageStatus;
   onSelect?: SelectEntity;
 }
 
@@ -106,6 +108,7 @@ export const TokenMark = memo(function TokenMark({
   circleClip,
   auraRadius = 0,
   showConditions = true,
+  imageStatus,
   onSelect,
 }: TokenMarkProps) {
   const half = { x: token.size / 2, y: tokenHeight(token) / 2 };
@@ -121,6 +124,7 @@ export const TokenMark = memo(function TokenMark({
   const legible = { paintOrder: "stroke", stroke: canvasTheme.outline, strokeWidth: 6 } as const;
   const conditions = token.conditions ?? [];
   const down = isDown(token);
+  const unavailableY = half.y + (token.showLabel ? 64 : showHp && token.hp ? 38 : 28);
 
   return (
     <g
@@ -162,6 +166,45 @@ export const TokenMark = memo(function TokenMark({
         <g className={down ? styles.stageTokenDown : undefined}>
           <Face token={token} half={half} circleClip={circleClip} />
         </g>
+        {imageStatus === "loading" &&
+          (token.frame === "square" ? (
+            <rect
+              className={styles.stageImageLoading}
+              x={-half.x - 6}
+              y={-half.y - 6}
+              width={(half.x + 6) * 2}
+              height={(half.y + 6) * 2}
+              fill="none"
+              stroke={canvasTheme.chalkDim}
+              strokeWidth={3}
+              strokeDasharray="10 8"
+              pointerEvents="none"
+            />
+          ) : (
+            <ellipse
+              className={styles.stageImageLoading}
+              rx={half.x + 6}
+              ry={half.y + 6}
+              fill="none"
+              stroke={canvasTheme.chalkDim}
+              strokeWidth={3}
+              strokeDasharray="10 8"
+              pointerEvents="none"
+            />
+          ))}
+        {imageStatus === "unavailable" && (
+          <text
+            y={unavailableY}
+            fill={canvasTheme.chalkDim}
+            fontFamily={canvasFonts.type}
+            fontWeight={600}
+            fontSize={14}
+            textAnchor="middle"
+            {...legible}
+          >
+            Imagem indisponível
+          </text>
+        )}
         {showConditions && <ConditionBadges conditions={conditions} radius={radius} />}
         {showHp && token.hp && (
           <HpBar current={token.hp.current} max={token.hp.max} half={half} color={token.color} />

@@ -1,11 +1,27 @@
-import { useMediaQuery } from "@/hooks/browser";
+import { IconX } from "@tabler/icons-react";
+import { Button } from "@/components/Button";
 import styles from "@/styles/pages.module.scss";
 
-export function MembersGuide({ isMaster }: { isMaster: boolean }) {
-  const wide = useMediaQuery("(min-width: 861px)");
+interface MembersGuideProps {
+  isMaster: boolean;
+  onHide: () => void;
+}
+
+export function MembersGuide({ isMaster, onHide }: MembersGuideProps) {
   return (
-    <details className={`${styles.membersGuide} max-[861px]:-order-1`} open={wide}>
-      <summary className={styles.membersGuideToggle}>Como funciona</summary>
+    <aside
+      className={`${styles.membersGuide} max-[861px]:-order-1`}
+      aria-labelledby="como-funciona-membros"
+    >
+      <div className={styles.membersGuideHead}>
+        <h2 id="como-funciona-membros" className={styles.membersGuideTitle}>
+          Como funciona
+        </h2>
+        <Button tone="ghost" className={styles.membersGuideClose} onClick={onHide}>
+          <IconX aria-hidden="true" />
+          Esconder
+        </Button>
+      </div>
       <div className={styles.membersGuideBody}>
         {isMaster && (
           <section className={styles.membersGuidePart}>
@@ -36,6 +52,6 @@ export function MembersGuide({ isMaster }: { isMaster: boolean }) {
           </p>
         </section>
       </div>
-    </details>
+    </aside>
   );
 }

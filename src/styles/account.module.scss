@@ -59,27 +59,17 @@
   color: var(--muted);
 }
 
-.accountPositioner {
-  z-index: 30;
-}
-
 .accountPopup {
   display: grid;
   gap: 4px;
   width: 280px;
-  max-width: calc(100vw - 24px);
-  padding: 16px 0 8px;
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  outline: none;
 }
 
 .accountHead {
   display: flex;
   gap: 14px;
   align-items: flex-start;
-  padding: 0 16px 8px;
+  padding: 12px 12px 8px;
 }
 
 .accountPhoto {
@@ -150,7 +140,7 @@
 .accountNumbers {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  margin: 0 16px 6px;
+  margin: 0 12px 6px;
   padding: 10px 0;
   border-block: 1px solid var(--line);
 
@@ -172,31 +162,11 @@
 }
 
 .accountMain {
-  margin: 4px 16px 6px;
+  margin: 4px 8px 6px;
   justify-content: center;
 
   &[data-highlighted] {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
-  }
-}
-
-.accountItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  font: 600 var(--text-lg) / 44px var(--font-sans);
-  color: var(--text);
-  cursor: pointer;
-  outline: none;
-
-  svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  &[data-highlighted] {
-    background: var(--hover);
   }
 }

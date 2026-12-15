@@ -1,6 +1,6 @@
 import { IconArchive, IconCheck, IconId } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import sheet from "@/styles/components.module.scss";
@@ -21,6 +21,7 @@ export function PlayStyleDialog() {
   const unanswered = useSession()?.profile.playStyle === null;
   const [dismissed, setDismissed] = useState(false);
   const [picked, setPicked] = useState<PlayStyle | null>(null);
+  const leadRef = useRef<HTMLParagraphElement>(null);
   const save = useMutation({ mutationFn: setPlayStyle });
   const reading = PLAY_STYLES.find((style) => style.value === picked);
 
@@ -29,8 +30,9 @@ export function PlayStyleDialog() {
       open={unanswered && !dismissed}
       onOpenChange={(open) => setDismissed(!open)}
       title="Como você vai usar o DiceNode?"
+      initialFocus={leadRef}
     >
-      <p className={styles.playStyleLead}>
+      <p ref={leadRef} tabIndex={-1} className={styles.playStyleLead}>
         Escolha uma opção. O menu passa a mostrar só o que serve para ela.
       </p>
       <div
@@ -40,32 +42,35 @@ export function PlayStyleDialog() {
       >
         {PLAY_STYLES.map(({ value, label }) => {
           const { icons } = NOTES[value];
+          const selected = picked === value;
           return (
             <button
               key={value}
               type="button"
               className={`${styles.playStyleNote} max-sm:min-h-[92px] max-sm:p-2.5 max-sm:text-[length:var(--text-md)]`}
-              aria-pressed={picked === value}
+              aria-pressed={selected}
               onClick={() => setPicked(value)}
             >
-              <span className={`${styles.playStyleIcons} max-sm:[&_svg]:size-5`}>
-                {icons.map((Icon, index) => (
-                  <Icon key={index} aria-hidden="true" />
-                ))}
+              <span className={styles.playStyleNoteHead}>
+                <span className={`${styles.playStyleIcons} max-sm:[&_svg]:size-5`}>
+                  {icons.map((Icon, index) => (
+                    <Icon key={index} aria-hidden="true" />
+                  ))}
+                </span>
+                {selected && (
+                  <span className={styles.playStyleCheck} aria-hidden="true">
+                    <IconCheck stroke={2.4} />
+                  </span>
+                )}
               </span>
               {label}
+              <span className={styles.playStyleMenu}>No menu: {NOTES[value].pins}</span>
             </button>
           );
         })}
       </div>
       <p className={styles.playStyleReading} aria-live="polite">
-        {reading ? (
-          <>
-            <strong>No menu: {NOTES[reading.value].pins}.</strong> {reading.hint}
-          </>
-        ) : (
-          "Nenhuma opção selecionada."
-        )}
+        {reading ? reading.hint : "Escolha uma opção para continuar."}
       </p>
       {save.isError && (
         <p className={sheet.sheetError} role="alert">
@@ -80,7 +85,7 @@ export function PlayStyleDialog() {
           onClick={() => picked && save.mutate(picked)}
         >
           <IconCheck aria-hidden="true" />
-          {save.isPending ? "Salvando…" : "Selecionar"}
+          {save.isPending ? "Salvando…" : "Começar"}
         </Button>
       </div>
     </Dialog>

@@ -66,7 +66,7 @@ function LinkedEntry({
       <div className={archive.archivePortraitPlate}>{art}</div>
       <h3 className={styles.campaignsLinkedName}>{name}</h3>
       <p className={sheet.sheetMuted}>
-        {meta} · da sua coleção. Mudanças feitas na coleção aparecem aqui também.
+        {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
       </p>
       <div className={sheet.sheetInlineActions}>
         <Button tone="primary" disabled={pending} onClick={onDetach}>
@@ -76,7 +76,7 @@ function LinkedEntry({
           Tirar da campanha
         </Button>
         <Link to={collectionPath} className={textButtonClass()}>
-          Abrir na coleção
+          Abrir no seu bestiário
         </Link>
       </div>
     </article>
@@ -114,15 +114,15 @@ function BringDialog({
   const free = choices.filter(({ id }) => !linkedIds.has(id));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Trazer da coleção">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Trazer do seu bestiário">
       <div className={sheet.sheetDialogForm}>
         <p className={sheet.sheetMuted}>
           {kind === "creatures"
-            ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue a coleção."
-            : "Enquanto ninguém editar aqui, o objeto segue a coleção."}
+            ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue o seu bestiário."
+            : "Enquanto ninguém editar aqui, o objeto segue o seu bestiário."}
         </p>
         <SearchPick
-          label="Procurar na coleção"
+          label="Procurar no seu bestiário"
           items={free}
           keys={["name"]}
           idOf={(choice) => choice.id}
@@ -268,7 +268,7 @@ export function CampaignBestiary({
           </Button>
           <Button onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
-            Trazer da coleção
+            Trazer do seu bestiário
           </Button>
         </>,
       )}
@@ -296,7 +296,7 @@ export function CampaignBestiary({
                 : "Nenhum objeto nesta campanha"
             }
           >
-            Traga da sua coleção ou crie aqui. O que é criado aqui fica só nesta campanha.
+            Traga do seu bestiário ou crie aqui. O que é criado aqui fica só nesta campanha.
           </EmptyState>
         ) : (
           bestiary.isSuccess && (

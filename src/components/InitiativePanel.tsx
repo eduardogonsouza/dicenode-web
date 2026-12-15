@@ -85,7 +85,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
       <div className={styles.panelBody}>
         {combatants.length === 0 ? (
           <p className={sheet.sheetMuted}>
-            Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na iniciativa” na ficha.
+            Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na ordem de ação” na ficha.
           </p>
         ) : (
           <ol className={styles.panelCombatants}>

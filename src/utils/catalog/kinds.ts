@@ -390,6 +390,13 @@ const ITEM_KIND: KindSpec = {
   },
 };
 
+export const KIND_GROUPS: { label: string; kinds: string[] }[] = [
+  { label: "Personagem", kinds: ["origin", "class", "trail", "power", "patente"] },
+  { label: "Equipamento", kinds: ["weapon", "item", "upgrade"] },
+  { label: "Rituais", kinds: ["ritual"] },
+  { label: "Regras", kinds: ["condition", "rules"] },
+];
+
 export function kindsFor(withCampaign: boolean): readonly KindSpec[] {
   if (!withCampaign) return KINDS;
   const afterWeapons = KINDS.findIndex((kind) => kind.kind === "weapon") + 1;

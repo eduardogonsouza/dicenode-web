@@ -15,6 +15,9 @@ interface ChoiceProps<T extends string> {
   options: readonly { value: T; label: ReactNode; name?: string }[];
   onChange: (value: T) => void;
   swatches?: boolean;
+  wide?: boolean;
+  tiles?: boolean;
+  square?: boolean;
 }
 
 interface RangeProps {
@@ -72,11 +75,17 @@ export function Choice<T extends string>({
   options,
   onChange,
   swatches,
+  wide,
+  tiles,
+  square,
 }: ChoiceProps<T>) {
   return (
     <ToggleGroup
       className={styles.paperControlsChoice}
       data-swatches={swatches || undefined}
+      data-wide={wide || tiles || undefined}
+      data-tiles={tiles || undefined}
+      data-square={square || undefined}
       aria-label={label}
       value={[value]}
       onValueChange={(next) => {

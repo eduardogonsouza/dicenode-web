@@ -47,7 +47,7 @@ export function HeroBoard({ scene }: { scene: TabletopScene }) {
     >
       <SceneCanvas
         key={heroCycle(step)}
-        className={`${styles.landingPageHeroCanvas} max-lg:mask-none`}
+        className={`${styles.landingPageHeroCanvas} max-lg:mask-none max-sm:[&_text]:hidden`}
         scene={heroScene(staged, step)}
         audience="players"
         label="Mesa de exemplo"

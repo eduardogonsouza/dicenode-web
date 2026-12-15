@@ -5,9 +5,11 @@ import { Dialog } from "@/components/Dialog";
 import {
   setAutoPanels,
   setFollowTurn,
+  setManyPanels,
   setPlayerRollAlerts,
   useAutoPanels,
   useFollowTurn,
+  useManyPanels,
   usePlayerRollAlerts,
 } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
@@ -88,6 +90,7 @@ export function TableSettings({
 }: TableSettingsProps) {
   const followTurn = useFollowTurn();
   const autoPanels = useAutoPanels();
+  const manyPanels = useManyPanels();
   const playerRollAlerts = usePlayerRollAlerts();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Configurações da mesa" side>
@@ -163,6 +166,12 @@ export function TableSettings({
             hint="Abre Ordem de ação ao pôr alguém no combate, Dados ao rolar e Jogadores veem ao pôr no ar."
             checked={autoPanels}
             onChange={setAutoPanels}
+          />
+          <ToggleOption
+            name="Vários painéis abertos"
+            hint="Abrir um painel não fecha os outros. Desligado, fica um por vez e nenhum some da vista."
+            checked={manyPanels}
+            onChange={setManyPanels}
           />
           {remote && (
             <ToggleOption

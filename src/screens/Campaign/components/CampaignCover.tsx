@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
-import { OptionsMenu } from "@/components/OptionsMenu";
+import type { MenuOption } from "@/components/OptionsMenu";
 import { PageTitle } from "@/components/PageHeader";
 import { TextField } from "@/components/TextField";
 import { createTabletop, deleteTabletop, renameTabletop } from "@/api/campaigns";
@@ -19,6 +19,7 @@ interface CampaignCoverProps {
   campaign: Campaign;
   readiness: { ready: number; total: number };
   options: ReactNode;
+  primaryAction?: boolean;
 }
 
 interface NameDialogProps {
@@ -68,27 +69,26 @@ function NameDialog({
   );
 }
 
-function TableOptions({ tabletopId }: { tabletopId: string }) {
+export function useTableOptions(tabletopId: string | null) {
   const tabletop = useTabletop(tabletopId);
   const [renaming, setRenaming] = useState(false);
   const [trashing, setTrashing] = useState(false);
   const rename = useAction(
-    (name: string) => renameTabletop(tabletopId, name),
+    (name: string) => renameTabletop(tabletopId ?? "", name),
     [queryKeys.tabletop(tabletopId)],
   );
   const trash = useAction(
-    () => deleteTabletop(tabletopId),
+    () => deleteTabletop(tabletopId ?? ""),
     [queryKeys.campaigns, queryKeys.trashedTabletops],
   );
-  return (
+  const options: MenuOption[] = tabletopId
+    ? [
+        { label: "Renomear a mesa", onSelect: () => setRenaming(true) },
+        { label: "Mover a mesa para a lixeira", onSelect: () => setTrashing(true), danger: true },
+      ]
+    : [];
+  const dialogs = (
     <>
-      <OptionsMenu
-        label="Opções da mesa"
-        options={[
-          { label: "Renomear a mesa", onSelect: () => setRenaming(true) },
-          { label: "Mover mesa para a lixeira", onSelect: () => setTrashing(true), danger: true },
-        ]}
-      />
       <NameDialog
         open={renaming}
         onOpenChange={setRenaming}
@@ -104,16 +104,17 @@ function TableOptions({ tabletopId }: { tabletopId: string }) {
         title="Mover a mesa para a lixeira?"
         description="A mesa sai da campanha e fica na lixeira, de onde dá para restaurar."
         confirmLabel="Mover para a lixeira"
+        tone="danger"
         pending={trash.isPending}
         error={trash.isError ? describeError(trash.error) : null}
         onConfirm={() => trash.mutate(undefined, { onSuccess: () => setTrashing(false) })}
       />
     </>
   );
+  return { options, dialogs };
 }
 
 function CreateTable({ campaign }: { campaign: Campaign }) {
-  const [creating, setCreating] = useState(false);
   const create = useAction(
     (name: string) => createTabletop(campaign.id, name),
     [queryKeys.campaigns],
@@ -123,20 +124,17 @@ function CreateTable({ campaign }: { campaign: Campaign }) {
       <Button
         tone="primary"
         className={`${styles.campaignCoverOpen} max-sm:flex-[1_1_100%] max-sm:justify-center`}
-        onClick={() => setCreating(true)}
+        disabled={create.isPending}
+        onClick={() => create.mutate(campaign.name)}
       >
         <IconPlus aria-hidden="true" />
-        Criar a mesa
+        {create.isPending ? "Criando a mesa…" : "Criar a mesa"}
       </Button>
-      <NameDialog
-        open={creating}
-        onOpenChange={setCreating}
-        title="Criar a mesa"
-        defaultName={campaign.name}
-        pending={create.isPending}
-        error={create.isError ? describeError(create.error, CREATE_MESSAGES) : null}
-        onSubmit={(name) => create.mutate(name, { onSuccess: () => setCreating(false) })}
-      />
+      {create.isError && (
+        <p className={sheet.sheetError} role="alert">
+          {describeError(create.error, CREATE_MESSAGES)}
+        </p>
+      )}
     </>
   );
 }
@@ -150,15 +148,21 @@ function tableLine(campaign: Campaign) {
 function EmptyCover({ campaign }: { campaign: Campaign }) {
   const master = campaign.role === "master";
   const text = campaign.tabletopId
-    ? "Mesa vazia. Abra para montar a primeira cena."
+    ? campaign.tabletopUpdatedAt
+      ? master
+        ? "Mesa pronta. Abra para conduzir a sessão."
+        : "Mesa pronta para a sessão."
+      : master
+        ? "Mesa vazia. Abra para montar a primeira cena."
+        : "O mestre ainda não montou a primeira cena."
     : master
       ? "A campanha ainda não tem mesa."
       : "O mestre ainda não criou a mesa desta campanha.";
   return (
     <div
-      className={`${styles.campaignCoverEmpty} max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video max-sm:pb-0`}
+      className={`${styles.campaignCoverEmpty} max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-auto max-sm:py-5 max-sm:px-4`}
     >
-      <span className={styles.campaignCoverInitials} aria-hidden="true">
+      <span className={`${styles.campaignCoverInitials} max-sm:text-[30px]`} aria-hidden="true">
         {initials(campaign.name)}
       </span>
       <span className={styles.campaignCoverHint}>{text}</span>
@@ -166,13 +170,25 @@ function EmptyCover({ campaign }: { campaign: Campaign }) {
   );
 }
 
-export function CampaignCover({ campaign, readiness, options }: CampaignCoverProps) {
+export function CampaignCover({
+  campaign,
+  readiness,
+  options,
+  primaryAction = true,
+}: CampaignCoverProps) {
   const master = campaign.role === "master";
   const RoleIcon = master ? IconCrown : IconUser;
   const { tabletopId } = campaign;
+  const tableReady = Boolean(campaign.tabletopUpdatedAt);
+  const openLabel = master
+    ? "Abrir a mesa"
+    : tableReady
+      ? "Entrar na mesa"
+      : "Abrir sala de espera";
+  const openTone = primaryAction && (master || tableReady) ? "primary" : "secondary";
   return (
     <section
-      className={`${styles.campaignCover} max-sm:min-h-0 max-sm:bg-bg max-sm:after:content-none`}
+      className={`${styles.campaignCover} max-sm:min-h-0 max-sm:mb-4 max-sm:bg-bg max-sm:after:content-none`}
       aria-labelledby="campanha-nome"
     >
       <PageTitle title={campaign.name} />
@@ -192,7 +208,7 @@ export function CampaignCover({ campaign, readiness, options }: CampaignCoverPro
             {ROLE_LABEL[campaign.role]} · {tableLine(campaign)} · {readiness.ready} de{" "}
             {readiness.total} jogadores com agente
           </p>
-          <h1 id="campanha-nome" className={styles.campaignCoverName}>
+          <h1 id="campanha-nome" className={`${styles.campaignCoverName} max-sm:text-[22px]`}>
             {campaign.name}
           </h1>
           {campaign.description && (
@@ -205,15 +221,14 @@ export function CampaignCover({ campaign, readiness, options }: CampaignCoverPro
           {tabletopId ? (
             <Link
               to={master ? `/mesa/${tabletopId}` : `/mesa/${tabletopId}/jogadores`}
-              className={`${buttonClass("primary", styles.campaignCoverOpen)} max-sm:flex-[1_1_100%] max-sm:justify-center`}
+              className={`${buttonClass(openTone, styles.campaignCoverOpen)} max-sm:flex-[1_1_100%] max-sm:justify-center`}
             >
               <IconPlayerPlay aria-hidden="true" />
-              {master ? "Abrir a mesa" : "Entrar na mesa"}
+              {openLabel}
             </Link>
           ) : (
             master && <CreateTable campaign={campaign} />
           )}
-          {master && tabletopId && <TableOptions tabletopId={tabletopId} />}
           {options}
         </div>
       </div>

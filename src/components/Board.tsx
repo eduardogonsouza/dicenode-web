@@ -1,4 +1,4 @@
-import { IconBroadcast } from "@tabler/icons-react";
+import { IconBroadcast, IconPhoto, IconUser } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
@@ -72,6 +72,8 @@ interface BoardProps {
   onRuler?: (ruler: { from: Point; to: Point } | null) => void;
   onSelectSame?: (ref: EntityRef) => void;
   onSelectDrawing?: (strokeId: string) => void;
+  selectedDoorId?: string | null;
+  onSelectDoor?: (doorId: string) => void;
   audience?: Audience;
   display?: TokenDisplay;
   onViewportChange: Dispatch<SetStateAction<Viewport>>;
@@ -81,6 +83,8 @@ interface BoardProps {
   onDropFiles: (files: File[], point: Point) => void;
   onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
+  onChooseMap: () => void;
+  onPlaceToken: () => void;
   onPreview?: (sceneId: string, ref: EntityRef, point: Point | null) => void;
   tokenInit?: GestureContext["tokenInit"];
   onTokenPlaced?: GestureContext["onTokenPlaced"];
@@ -187,6 +191,8 @@ export function Board({
   onRuler,
   onSelectSame,
   onSelectDrawing,
+  selectedDoorId = null,
+  onSelectDoor,
   audience = "master",
   display,
   onViewportChange,
@@ -196,6 +202,8 @@ export function Board({
   onDropFiles,
   onDropLibrary,
   onGoLive,
+  onChooseMap,
+  onPlaceToken,
   onPreview,
   tokenInit,
   onTokenPlaced,
@@ -415,6 +423,7 @@ export function Board({
       onTokenPlaced,
       sketch: onSketch,
       drawing: onSelectDrawing && { select: onSelectDrawing, preview: previewDrawing },
+      door: onSelectDoor && { selectedId: selectedDoorId, select: onSelectDoor },
     };
     const target = entityTarget(event.target);
     const toolGesture = () =>
@@ -572,17 +581,20 @@ export function Board({
           }
         />
         {isEmpty(scene) && (
-          <div className={`${styles.stageEmpty} max-md:pr-[calc(16px+var(--tray-space,0px))]`}>
+          <div className={`${styles.stageEmpty} max-md:px-4 max-md:in-data-dock-open:hidden`}>
             <h2>Cena em branco</h2>
-            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
-              Solte uma imagem aqui para virar o mapa.
-            </p>
-            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
-              <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
-            </p>
-            <p className={`${styles.stageTouchHint} pointer-coarse:block`}>
-              O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo.
-            </p>
+            <p>Comece pelo mapa e pelos tokens.</p>
+            <div className={styles.stageEmptyActions}>
+              <Button tone="primary" data-board-chrome onClick={onChooseMap}>
+                <IconPhoto aria-hidden="true" />
+                Escolher imagem do mapa
+              </Button>
+              <Button data-board-chrome onClick={onPlaceToken}>
+                <IconUser aria-hidden="true" />
+                Pôr um token
+              </Button>
+            </div>
+            <p className="pointer-coarse:hidden">Ou arraste uma imagem para cá.</p>
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>
                 <IconBroadcast aria-hidden="true" />

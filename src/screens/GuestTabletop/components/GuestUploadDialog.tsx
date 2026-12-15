@@ -62,21 +62,19 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const campaign = String(form.get("campaign") ?? "").trim();
-    const tabletop = String(form.get("tabletop") ?? "").trim();
-    if (getSession() && campaign && tabletop) {
-      upload.mutate({ campaign, tabletop });
+    if (getSession() && campaign) {
+      upload.mutate({ campaign, tabletop: campaign });
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Guardar na conta">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Levar para uma campanha">
       <form className={sheet.sheetDialogForm} onSubmit={submit}>
         <p className={sheet.sheetMuted}>
           A mesa rápida vira a mesa de uma campanha nova na sua conta, com as imagens. A cópia deste
           navegador continua aqui.
         </p>
         <TextField label="Nome da campanha" name="campaign" required defaultValue={title} />
-        <TextField label="Nome da mesa" name="tabletop" required defaultValue={title} />
         {error && (
           <p className={sheet.sheetError} role="alert">
             {error}
@@ -91,7 +89,7 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
           </Button>
           <Button type="submit" tone="primary" disabled={pending}>
             <IconCloudUpload aria-hidden="true" />
-            {pending ? "Enviando…" : "Guardar na conta"}
+            {pending ? "Enviando…" : "Criar a campanha"}
           </Button>
         </div>
       </form>

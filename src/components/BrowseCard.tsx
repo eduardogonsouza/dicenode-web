@@ -123,8 +123,12 @@ function ListBody({
             {badge}
           </span>
         )}
-        {actions ??
-          (openLabel && (
+        {actions ? (
+          <span className="contents @max-[561px]/browse:hidden" data-fixed="">
+            {actions}
+          </span>
+        ) : (
+          openLabel && (
             <span
               className={`${styles.browseOpen} @max-[561px]/browse:hidden`}
               data-fixed=""
@@ -132,7 +136,8 @@ function ListBody({
             >
               {openLabel}
             </span>
-          ))}
+          )
+        )}
       </span>
       {description && <span className={styles.browseDescription}>{description}</span>}
       <span
@@ -152,6 +157,7 @@ function ListBody({
           {note && <span className={styles.browseNote}>{note}</span>}
         </span>
       )}
+      {actions && <span className="hidden @max-[561px]/browse:block">{actions}</span>}
     </span>
   );
 }

@@ -130,52 +130,58 @@ export function LayersPanel({
         })}
       </ul>
       <div className={styles.forgeEditorPanelActions}>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Nova camada de texto"
-          onClick={() => onCommand("newText")}
+        <div className={styles.forgeEditorLayerCreate} role="group" aria-label="Adicionar camada">
+          <button
+            type="button"
+            className={styles.forgeEditorLayerAdd}
+            onClick={() => onCommand("newText")}
+          >
+            <IconTypography aria-hidden="true" />
+            Texto
+          </button>
+          <button type="button" className={styles.forgeEditorLayerAdd} onClick={onImage}>
+            <IconPhotoPlus aria-hidden="true" />
+            Imagem
+          </button>
+        </div>
+        <div
+          className={styles.forgeEditorLayerOrder}
+          role="group"
+          aria-label="Ações da camada selecionada"
         >
-          <IconTypography aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Nova camada de imagem"
-          onClick={onImage}
-        >
-          <IconPhotoPlus aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Subir camada"
-          disabled={!hasSelection}
-          onClick={() => onCommand("forward")}
-        >
-          <IconChevronUp aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Descer camada"
-          disabled={!hasSelection}
-          onClick={() => onCommand("backward")}
-        >
-          <IconChevronDown aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Duplicar camada"
-          disabled={!hasSelection}
-          onClick={() => onCommand("duplicate")}
-        >
-          <IconCopy aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          className={styles.forgeEditorIcon}
-          label="Apagar camada"
-          disabled={!hasSelection}
-          onClick={() => onCommand("remove")}
-        >
-          <IconTrash aria-hidden="true" />
-        </IconButton>
+          <IconButton
+            className={styles.forgeEditorIcon}
+            label="Subir camada"
+            disabled={!hasSelection}
+            onClick={() => onCommand("forward")}
+          >
+            <IconChevronUp aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            className={styles.forgeEditorIcon}
+            label="Descer camada"
+            disabled={!hasSelection}
+            onClick={() => onCommand("backward")}
+          >
+            <IconChevronDown aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            className={styles.forgeEditorIcon}
+            label="Duplicar camada"
+            disabled={!hasSelection}
+            onClick={() => onCommand("duplicate")}
+          >
+            <IconCopy aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            className={`${styles.forgeEditorIcon} ${styles.forgeEditorIconDanger}`}
+            label="Apagar camada"
+            disabled={!hasSelection}
+            onClick={() => onCommand("remove")}
+          >
+            <IconTrash aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
     </>
   );

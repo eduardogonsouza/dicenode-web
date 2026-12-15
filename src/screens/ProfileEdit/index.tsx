@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { describeError } from "@/api/describeError";
 import { buttonClass } from "@/components/Button";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { useLeaveWarning } from "@/hooks/browser";
@@ -75,5 +76,5 @@ export function ProfileEditPage() {
       </Notice>
     );
   }
-  return <p role="status">Carregando…</p>;
+  return <LoadingScreen label="Abrindo o perfil…" contained />;
 }

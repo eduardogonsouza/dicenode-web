@@ -148,6 +148,7 @@ const presenceMessageSchema = z.object({
   clientId,
   name: text,
   leaving: z.boolean().optional(),
+  pendingImages: z.number().int().nonnegative().optional(),
 });
 
 const pointerMessageSchema = z.object({

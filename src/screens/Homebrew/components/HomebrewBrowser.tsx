@@ -64,16 +64,18 @@ export function HomebrewBrowser({
 
   if (ofKind.length === 0) {
     return (
-      <HomebrewEmpty
-        kind={homebrewKind}
-        icon={Icon}
-        master={homebrew.master}
-        bookEntries={bookEntries}
-        bookLine={bookLine}
-        creating={homebrew.creating}
-        onCreate={() => homebrew.create(homebrewKind)}
-        onPick={(book) => homebrew.create(homebrewKind, book)}
-      />
+      <div className={styles.homebrewFrame}>
+        <HomebrewEmpty
+          kind={homebrewKind}
+          icon={Icon}
+          master={homebrew.master}
+          bookEntries={bookEntries}
+          bookLine={bookLine}
+          creating={homebrew.creating}
+          onCreate={() => homebrew.create(homebrewKind)}
+          onPick={(book) => homebrew.create(homebrewKind, book)}
+        />
+      </div>
     );
   }
 

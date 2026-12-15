@@ -12,6 +12,7 @@ import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { PLAYER_STROKE_SIZE } from "@/utils/live/projection";
 import type {
   LiveCamera,
+  LiveImageStatus,
   LiveInitiative,
   LivePoll,
   LiveSoundtrack,
@@ -25,15 +26,19 @@ import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import styles from "@/styles/live.module.scss";
 import { PageTitle } from "@/components/PageHeader";
 import { Link, useLocation } from "react-router";
+import { buttonClass } from "@/components/Button";
 import { textButtonClass } from "@/components/TextButton";
 import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import {
+  IconArrowLeft,
   IconFocusCentered,
+  IconLoader2,
   IconMaximize,
   IconMinimize,
   IconPencil,
+  IconPhotoOff,
   IconVolume,
   IconVolumeOff,
 } from "@tabler/icons-react";
@@ -51,7 +56,11 @@ interface PlayerScreenProps {
   userId: string | null;
   name: string;
   characters?: CharacterRecord[];
+  exitTo?: string;
 }
+
+const LOCAL_WAITING =
+  "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, use o botão Tela dos jogadores, no alto.";
 
 interface SheetChoice {
   characters: CharacterRecord[] | undefined;
@@ -202,8 +211,8 @@ function HandCard({
   const mine = scene.tokens.filter((token) => userId !== null && token.ownerId === userId);
 
   return (
-    <aside className={styles.playerScreenHand} aria-label="Ficha de mão">
-      <Card label="Ficha de mão" title={initiative ? "Ordem de ação" : "Ficha de mão"}>
+    <aside className={styles.playerScreenHand} aria-label="Minha ficha">
+      <Card label="Minha ficha" title={initiative ? "Ordem de ação" : "Minha ficha"}>
         {initiative ? (
           <ol className={styles.playerScreenOrder}>
             {initiative.combatants.map((entry) => (
@@ -339,7 +348,13 @@ function FullscreenButton() {
   );
 }
 
-export function PlayerScreen({ target, userId, name, characters }: PlayerScreenProps) {
+export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
+  const exit = exitTo && (
+    <Link to={exitTo} className={styles.playerScreenTool}>
+      <IconArrowLeft aria-hidden="true" />
+      Sair da mesa
+    </Link>
+  );
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
   const refreshForge = useRefreshForge();
@@ -384,6 +399,47 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     () => (view ? moveToken(view.scene, activeHeld) : null),
     [view, activeHeld],
   );
+  const mapImageStatus: LiveImageStatus | null = useMemo(() => {
+    const key = view?.imageKeys.background;
+    if (!view || !key) {
+      return null;
+    }
+    if (view.pendingImages.has(key)) {
+      return "loading";
+    }
+    if (view.unavailableImages.has(key)) {
+      return "unavailable";
+    }
+    return null;
+  }, [view]);
+  const tokenImageStatus = useMemo(() => {
+    if (!view || (view.pendingImages.size === 0 && view.unavailableImages.size === 0)) {
+      return undefined;
+    }
+    const map = new Map<string, LiveImageStatus>();
+    for (const [tokenId, key] of view.imageKeys.tokens) {
+      if (view.pendingImages.has(key)) {
+        map.set(tokenId, "loading");
+      } else if (view.unavailableImages.has(key)) {
+        map.set(tokenId, "unavailable");
+      }
+    }
+    return map.size > 0 ? map : undefined;
+  }, [view]);
+  const objectImageStatus = useMemo(() => {
+    if (!view || (view.pendingImages.size === 0 && view.unavailableImages.size === 0)) {
+      return undefined;
+    }
+    const map = new Map<string, LiveImageStatus>();
+    for (const [objectId, key] of view.imageKeys.objects) {
+      if (view.pendingImages.has(key)) {
+        map.set(objectId, "loading");
+      } else if (view.unavailableImages.has(key)) {
+        map.set(objectId, "unavailable");
+      }
+    }
+    return map.size > 0 ? map : undefined;
+  }, [view]);
   const [dragCamera, setDragCamera] = useState<LiveCamera | null>(null);
   const camera =
     ownCamera ?? dragCamera ?? (view ? cameraOf(view, view.scene, userId, aspect) : WHOLE_MAP);
@@ -440,22 +496,30 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
             className={styles.playerScreenWaitingBoard}
             scene={EMPTY_SCENE}
             audience="players"
-            label="Prancheta vazia"
+            label="Mesa vazia"
             cover
           />
           <div className={styles.playerScreenWaiting} role="status">
             <h1>Aguardando a mesa</h1>
-            <p>{STATUS_TEXT[status] ?? "Quando o mestre abrir a mesa, a cena aparece aqui."}</p>
+            <p className="text-balance">
+              {STATUS_TEXT[status] ??
+                (target.tabletopId === null
+                  ? LOCAL_WAITING
+                  : "Quando o mestre abrir a mesa, a cena aparece aqui.")}
+            </p>
+            {target.tabletopId === null && (
+              <Link to="/guest" className={buttonClass("secondary")}>
+                Ir para a mesa rápida
+              </Link>
+            )}
+            {exit}
             {status === "unauthorized" && (
-              <Link
-                to="/"
-                state={{ from: location.pathname }}
-                className={textButtonClass("manila")}
-              >
+              <Link to="/" state={{ from: location.pathname }} className={buttonClass("secondary")}>
                 Entrar de novo
               </Link>
             )}
           </div>
+          <FullscreenButton />
         </main>
         {cube}
       </>
@@ -466,6 +530,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
     <>
       <main className={styles.playerScreenScreen} data-expanded={expanded || undefined}>
         <PageTitle title="Tela dos jogadores" />
+        <h1 className="sr-only">Tela dos jogadores</h1>
         <div ref={stageRef} className={styles.playerScreenStage}>
           <SceneCanvas
             ref={svgRef}
@@ -474,6 +539,8 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
             audience="players"
             label={`Cena ${view.sceneNumber}, ${scene.name}`}
             objectImages={view.objectImages}
+            tokenImageStatus={tokenImageStatus}
+            objectImageStatus={objectImageStatus}
             display={view.display}
             framing={framing(camera)}
             selection={selected ? new Set([selected.id]) : undefined}
@@ -529,6 +596,7 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
           )}
           {view.poll && <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />}
           <div className={styles.playerScreenTools}>
+            {exit}
             {view.soundtrack && (
               <button
                 type="button"
@@ -583,10 +651,31 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
               onClose={() => setSelectedId(null)}
             />
           )}
-          <p className={`${styles.playerScreenSceneTag} max-md:left-2.5`}>
-            <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
-            {scene.name}
-          </p>
+          {!view.pause && mapImageStatus && (
+            <div
+              className={styles.playerScreenMapStatus}
+              data-floating={scene.background.imageDataUrl ? true : undefined}
+              role="status"
+            >
+              {mapImageStatus === "loading" ? (
+                <>
+                  <IconLoader2 className={styles.playerScreenSpinner} aria-hidden="true" />
+                  <span>Carregando o mapa…</span>
+                </>
+              ) : (
+                <>
+                  <IconPhotoOff aria-hidden="true" />
+                  <span>Imagem indisponível</span>
+                </>
+              )}
+            </div>
+          )}
+          {!view.pause && (
+            <p className={`${styles.playerScreenSceneTag} max-md:left-2.5`}>
+              <span className={styles.playerScreenNumber}>{view.sceneNumber}</span>
+              {scene.name}
+            </p>
+          )}
           {status === "offline" && (
             <p className={styles.playerScreenOffline} role="status">
               {STATUS_TEXT.offline}
@@ -602,29 +691,31 @@ export function PlayerScreen({ target, userId, name, characters }: PlayerScreenP
           )}
         </div>
         {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
-        <HandDrawer
-          open={expanded}
-          onOpenChange={setExpanded}
-          situation={situationOf(view, userId)}
-          detail={
-            view.initiative && (
-              <>
-                Rodada <span className={styles.playerScreenRound}>{view.initiative.round}</span>
-              </>
-            )
-          }
-        >
-          <HandCard
-            view={view}
-            userId={userId}
-            status={status}
-            sheets={{ characters, chosenId, onChoose: setChosenId }}
-            onOpenToken={(tokenId) => {
-              setExpanded(false);
-              openToken(tokenId);
-            }}
-          />
-        </HandDrawer>
+        {(userId !== null || (characters?.length ?? 0) > 0) && (
+          <HandDrawer
+            open={expanded}
+            onOpenChange={setExpanded}
+            situation={situationOf(view, userId)}
+            detail={
+              view.initiative && (
+                <>
+                  Rodada <span className={styles.playerScreenRound}>{view.initiative.round}</span>
+                </>
+              )
+            }
+          >
+            <HandCard
+              view={view}
+              userId={userId}
+              status={status}
+              sheets={{ characters, chosenId, onChoose: setChosenId }}
+              onOpenToken={(tokenId) => {
+                setExpanded(false);
+                openToken(tokenId);
+              }}
+            />
+          </HandDrawer>
+        )}
       </main>
       {cube}
     </>

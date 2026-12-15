@@ -58,7 +58,7 @@ export function ForgeTemplateGrid({
   campaignId: string;
 }) {
   return (
-    <ul className={styles.forgeMasonry} aria-label="Modelos">
+    <ul className={`${styles.forgeMasonry} max-md:columns-2 max-md:gap-x-3`} aria-label="Modelos">
       {templates.map((template) => (
         <TemplateCard key={template.id} template={template} campaignId={campaignId} />
       ))}

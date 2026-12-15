@@ -248,7 +248,9 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
             return (
               <tr key={skill.key} data-trained={entry.trained > 0 || undefined}>
                 <th scope="row">
-                  <span className={`${styles.charactersSkillCell} pointer-coarse:grid`}>
+                  <span
+                    className={`${styles.charactersSkillCell} pointer-coarse:grid max-md:grid max-md:gap-1`}
+                  >
                     <button
                       type="button"
                       className={styles.charactersSkillName}

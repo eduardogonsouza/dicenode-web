@@ -19,10 +19,11 @@ interface AgentCardProps {
 }
 
 function vitalStats(data: CharacterData, max: CharacterVitals | null): BrowseStat[] {
+  if (!max) return [];
   return shownVitals(data).map((key) => ({
     label: VITALS.find((vital) => vital.key === key)?.label ?? key,
     value: data.vitals[key],
-    max: max ? max[key] : null,
+    max: max[key],
   }));
 }
 

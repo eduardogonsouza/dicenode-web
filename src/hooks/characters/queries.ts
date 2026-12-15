@@ -50,10 +50,13 @@ export function useCampaignCharacters(campaignId: string | null) {
   });
 }
 
-export function useCharacter(id: string, { refetchInterval }: { refetchInterval?: number } = {}) {
+export function useCharacter(
+  id: string | null,
+  { refetchInterval }: { refetchInterval?: number } = {},
+) {
   return useQuery({
-    queryKey: characterKeys.one(id),
-    queryFn: () => getCharacter(id),
+    queryKey: characterKeys.one(id ?? ""),
+    queryFn: id ? () => getCharacter(id) : skipToken,
     refetchInterval,
   });
 }
