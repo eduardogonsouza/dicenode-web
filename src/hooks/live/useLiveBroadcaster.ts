@@ -15,7 +15,6 @@ import type {
   LiveSettings,
   LiveStatus,
   LiveTarget,
-  MoveRequestMessage,
   TokenPatchMessage,
 } from "@/types/live";
 import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
@@ -24,7 +23,6 @@ import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
   liveClocks,
   liveResources,
-  liveMoveTarget,
   liveInitiative,
   liveObjectImages,
   liveScene,
@@ -34,7 +32,8 @@ import {
   PRESENCE_TIMEOUT_MS,
   visibleWorld,
 } from "@/utils/live/projection";
-import { upMessageSchema } from "@/utils/live/protocol";
+import { LIVE_PROTOCOL, upMessageSchema } from "@/utils/live/protocol";
+import type { DragArbiter, DragOutcome } from "@/hooks/live/usePlayerMovePreviews";
 
 const WAITING_PAUSE = "O mestre está preparando a mesa.";
 
@@ -53,6 +52,7 @@ const DEFAULT_SETTINGS: LiveSettings = {
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
 const ASSET_BATCH_MS = 300;
+const HOLD_TICK_MS = 1_000;
 
 let keyByImage = new Map<string, string>();
 
@@ -75,7 +75,7 @@ interface BroadcasterOptions {
   assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
   leading?: boolean;
-  onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
+  drags?: DragArbiter;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
   onDrawRequest?: (request: DrawRequestMessage, from: string | null, allowed: boolean) => void;
 }
@@ -108,7 +108,7 @@ export function useLiveBroadcaster({
   assetIdOf,
   assetVersion = 0,
   leading = true,
-  onMoveRequest,
+  drags,
   onTokenPatch,
   onDrawRequest,
 }: BroadcasterOptions) {
@@ -126,7 +126,7 @@ export function useLiveBroadcaster({
   const documentRef = useRef(document);
   const sentImages = useRef(new Set<string>());
   const build = useRef(0);
-  const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point }>());
+  const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point; dragId?: string }>());
   const settleTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const frame = useRef<number | null>(null);
   const pendingPointers = useRef(new Map<string, LivePointer | null>());
@@ -159,8 +159,8 @@ export function useLiveBroadcaster({
     ? visibleWorld(viewRectOf(viewport))
     : null;
 
-  const relayMove = useCallback((ref: EntityRef, point: Point) => {
-    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point });
+  const relayMove = useCallback((ref: EntityRef, point: Point, dragId?: string) => {
+    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point, dragId });
     frame.current ??= requestAnimationFrame(() => {
       frame.current = null;
       const sceneNow = playerScene(documentRef.current);
@@ -172,10 +172,36 @@ export function useLiveBroadcaster({
           id: move.ref.id,
           ...move.point,
           revision: revision.current,
+          ...(move.dragId ? { dragId: move.dragId } : {}),
         });
       }
       pendingMoves.current.clear();
     });
+  }, []);
+
+  const sendOutcome = useCallback(
+    (outcome: DragOutcome | null) => {
+      if (!outcome) {
+        return;
+      }
+      const { tokenId, move, hold, denied } = outcome;
+      if (denied) {
+        channelRef.current?.send({ type: "drag-denied", tokenId, ...denied });
+      }
+      if (hold !== undefined) {
+        channelRef.current?.send({ type: "hold", tokenId, name: hold });
+      }
+      if (move) {
+        relayMove({ kind: "token", id: tokenId }, { x: move.x, y: move.y }, move.dragId);
+      }
+    },
+    [relayMove],
+  );
+
+  const expireHolds = useEffectEvent(() => drags?.expire().forEach(sendOutcome));
+  useEffect(() => {
+    const timer = setInterval(() => expireHolds(), HOLD_TICK_MS);
+    return () => clearInterval(timer);
   }, []);
 
   const receive = useEffectEvent((data: unknown, from: string | null) => {
@@ -185,14 +211,9 @@ export function useLiveBroadcaster({
     }
     const message = parsed.data;
     const now = Date.now();
-    if (message.type === "move-request") {
-      onMoveRequest(message, from, settings.ownTokensMovable);
-      if (
-        !message.final &&
-        liveMoveTarget(documentRef.current, message, from, settings.ownTokensMovable)
-      ) {
-        relayMove({ kind: "token", id: message.tokenId }, { x: message.x, y: message.y });
-      }
+    if (message.type === "drag") {
+      const name = players.find((player) => player.userId === from)?.name ?? "Um jogador";
+      sendOutcome(drags?.drag(message, from, settings.ownTokensMovable, name) ?? null);
       return;
     }
     if (message.type === "token-patch") {
@@ -299,7 +320,12 @@ export function useLiveBroadcaster({
   const send = useEffectEvent(async () => {
     const id = ++build.current;
     const raw = {
-      scene: liveScene(scene, links.sheets, (id) => links.catalog.findCondition(id)?.name ?? id),
+      scene: liveScene(
+        scene,
+        links.sheets,
+        (id) => links.catalog.findCondition(id)?.name ?? id,
+        document,
+      ),
       objectImages: liveObjectImages(document, scene),
     };
     const images = collectImages(raw);
@@ -329,6 +355,7 @@ export function useLiveBroadcaster({
     revision.current = Math.max(revision.current + 1, Date.now());
     const message = {
       type: "snapshot",
+      protocol: LIVE_PROTOCOL,
       revision: revision.current,
       title: document.title,
       sceneNumber: String(index + 1).padStart(2, "0"),
@@ -426,6 +453,13 @@ export function useLiveBroadcaster({
       }
       const key = `${ref.kind}:${ref.id}`;
       clearTimeout(settleTimers.current.get(key));
+      if (ref.kind === "token") {
+        sendOutcome(
+          point
+            ? (drags?.masterGrab(ref.id, point) ?? null)
+            : (drags?.masterRelease(ref.id) ?? null),
+        );
+      }
       if (point === null) {
         pendingMoves.current.delete(key);
         settleTimers.current.set(
@@ -451,7 +485,7 @@ export function useLiveBroadcaster({
       }
       relayMove(ref, point);
     },
-    [relayMove],
+    [relayMove, sendOutcome, drags],
   );
 
   useEffect(

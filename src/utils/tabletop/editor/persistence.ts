@@ -1,6 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { z } from "zod";
-import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import { createId } from "@/utils/id";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
 import type { TabletopChangeSet, TabletopDocument } from "@/types/tabletop";
@@ -94,7 +93,16 @@ export async function resolveImages(value: unknown): Promise<unknown> {
   return hydrate(value, (key) => images.get(key));
 }
 
-export async function loadTabletop(scope: string): Promise<TabletopDocument | null> {
+export async function keepPreV3Copy(scope: string, raw: unknown): Promise<void> {
+  const database = await openDatabase();
+  const key = `${scope}:pre-v3`;
+  if (await database.get(TABLETOPS, key)) {
+    return;
+  }
+  await database.put(TABLETOPS, { scope: key, document: raw, sceneOrder: [] });
+}
+
+export async function loadStoredTabletop(scope: string): Promise<unknown> {
   const database = await openDatabase();
   const transaction = database.transaction([TABLETOPS, SCENES, LIBRARIES]);
   const [meta, scenes, libraries] = await Promise.all([
@@ -119,7 +127,7 @@ export async function loadTabletop(scope: string): Promise<TabletopDocument | nu
       scenesById.has(sceneId) ? [scenesById.get(sceneId)] : [],
     ),
   };
-  return normalizeTabletopDocument(await resolveImages(stored));
+  return resolveImages(stored);
 }
 
 async function keyImages(value: unknown): Promise<void> {

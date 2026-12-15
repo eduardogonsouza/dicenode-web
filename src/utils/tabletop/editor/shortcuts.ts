@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent } from "react";
 import { familyOf, TOOLS } from "@/components/ToolRail";
-import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import type { EditorAction } from "@/types/editor";
+
+const POSE_SHORTCUTS = 4;
 
 interface Shortcut {
   key: string;
@@ -24,7 +25,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
       label: family ? `${family.label}: ${label.toLowerCase()}` : label,
     };
   }),
-  ...Array.from({ length: TOKEN_POSE_SLOTS }, (_, index) => ({
+  ...Array.from({ length: POSE_SHORTCUTS }, (_, index) => ({
     key: String(index + 1),
     keys: String(index + 1),
     label: "Trocar a variante do token selecionado",
@@ -88,6 +89,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: "Mostrar ou esconder o nome dos tokens",
   },
   { key: "l", action: { type: "toggleLock" }, keys: "L", label: "Travar ou destravar a seleção" },
+  { key: "w", action: { type: "nextVariant" }, keys: "W", label: "Próxima variante" },
   {
     key: "o",
     action: { type: "toggleVisible" },

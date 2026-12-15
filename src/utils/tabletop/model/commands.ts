@@ -17,6 +17,7 @@ import type {
 
 const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "title",
+  "images",
   "activeSceneId",
   "tokenLibrary",
   "objectLibrary",

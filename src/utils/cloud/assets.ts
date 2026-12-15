@@ -2,7 +2,7 @@ import { signAssets, uploadAsset } from "@/api/archive";
 import { signTabletopAssets } from "@/api/live";
 import { extensionOf, toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
-import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import { migrateToV3, normalizeTabletopDocument, sha256Hex } from "@/utils/tabletop/model/schema";
 import type { TabletopDocument } from "@/types/tabletop";
 import { assetLinksEpoch, forgetAssetById, linkAsset, linkedAssetId } from "./assetLinks";
 import { collectAssetIds, fromAssetRefs, toAssetRefs } from "./assetRefs";
@@ -90,10 +90,22 @@ export async function withAssetRefs(
   });
 }
 
-export function prepareSnapshot(
+const ASSET_IMAGE = "asset:";
+
+export async function prepareSnapshot(
   document: TabletopDocument,
   onProgress?: (done: number, total: number) => void,
 ) {
+  await Promise.all(
+    Object.entries(document.images).map(async ([id, dataUrl]) => {
+      if (id.startsWith(ASSET_IMAGE)) {
+        const key = await imageKey(dataUrl);
+        if (!linkedAssetId(key)) {
+          linkAsset(key, id.slice(ASSET_IMAGE.length));
+        }
+      }
+    }),
+  );
   return withAssetRefs(document, onProgress);
 }
 
@@ -105,8 +117,12 @@ async function download(url: string): Promise<string> {
   return toDataUrl(await response.blob());
 }
 
+export const assetOfImage = (dataUrl: string) => linkedAssetId(sha256Hex(dataUrl));
+
 export async function resolveSnapshot(snapshot: unknown, tabletopId?: string) {
-  return normalizeTabletopDocument(await resolveAssetRefs(snapshot, tabletopId));
+  return normalizeTabletopDocument(
+    migrateToV3(await resolveAssetRefs(snapshot, tabletopId), assetOfImage),
+  );
 }
 
 async function signOrForget(batch: string[], tabletopId?: string) {

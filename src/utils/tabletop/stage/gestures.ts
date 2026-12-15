@@ -1,3 +1,4 @@
+import { findScene } from "@/utils/tabletop/model/document";
 import {
   addObject,
   moveEntities,
@@ -265,22 +266,36 @@ function dragEntities(context: GestureContext, start: PointerSample, anchor: Ent
     },
     end(sample, moved) {
       restore();
-      const lead = moving.find(({ ref }) => sameRef(ref, anchor)) ?? moving[0];
-      if (!moved || !lead) {
+      const leadRef = (moving.find(({ ref }) => sameRef(ref, anchor)) ?? moving[0])?.ref;
+      if (!moved || !leadRef) {
         return;
       }
-      const target = { x: lead.entity.x + delta.x, y: lead.entity.y + delta.y };
-      const snapped =
-        "size" in lead.entity && snapping(context, sample)
-          ? snapCellCenter(target, lead.entity.size, context.scene.grid)
-          : target;
-      const shift = { x: snapped.x - lead.entity.x, y: snapped.y - lead.entity.y };
-      const moves: EntityMove[] = moving.map(({ ref, entity }) => ({
-        ...ref,
-        x: entity.x + shift.x,
-        y: entity.y + shift.y,
-      }));
-      context.edit((document) => moveEntities(document, context.scene.id, moves));
+      const snap = snapping(context, sample);
+      context.edit((document) => {
+        const scene = findScene(document, context.scene.id);
+        const now = scene
+          ? moving.flatMap(({ ref }) => {
+              const entity = findEntity(scene, ref);
+              return entity ? [{ ref, entity }] : [];
+            })
+          : [];
+        const lead = now.find(({ ref }) => sameRef(ref, leadRef));
+        if (!scene || !lead) {
+          return null;
+        }
+        const target = { x: lead.entity.x + delta.x, y: lead.entity.y + delta.y };
+        const snapped =
+          "size" in lead.entity && snap
+            ? snapCellCenter(target, lead.entity.size, scene.grid)
+            : target;
+        const shift = { x: snapped.x - lead.entity.x, y: snapped.y - lead.entity.y };
+        const moves: EntityMove[] = now.map(({ ref, entity }) => ({
+          ...ref,
+          x: entity.x + shift.x,
+          y: entity.y + shift.y,
+        }));
+        return moveEntities(document, scene.id, moves);
+      });
     },
     cancel: restore,
   };

@@ -1,15 +1,17 @@
+import type { ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import type { createEditorStore } from "@/utils/tabletop/editor/store";
-import type { Creature } from "./archive";
+import type { Creature } from "@/types/archive";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
-import type { CharacterData, CharacterVitals } from "./character";
-import type { OrdemCatalog } from "./ordem";
-import type { SyncStatus } from "./cloud";
-import type { RollRequest } from "./dice";
-import type { LiveTarget } from "./live";
+import type { CharacterData, CharacterVitals } from "@/types/character";
+import type { OrdemCatalog } from "@/types/ordem";
+import type { SyncStatus } from "@/types/cloud";
+import type { RollRequest } from "@/types/dice";
+import type { LiveTarget } from "@/types/live";
 import type {
   AreaTemplate,
   EntityKind,
   FogStroke,
+  ImageId,
   ObjectEntity,
   ObjectLibraryItem,
   Point,
@@ -18,7 +20,7 @@ import type {
   TabletopDocument,
   TokenEntity,
   TokenLibraryItem,
-} from "./tabletop";
+} from "@/types/tabletop";
 
 export type ToolId =
   | "select"
@@ -102,12 +104,18 @@ export interface AccountLibrary {
   entries: AccountLibraryEntry[];
   campaignId: string | null;
   creatures: ReadonlyMap<string, Creature>;
-  poseAssetIds?: (token: TokenEntity) => string[];
+  sourceVariants?: (source: {
+    creatureId?: string;
+    characterId?: string;
+  }) => ArchiveVariant[] | null;
   tokenInit: (item: TokenLibraryItem) => Partial<TokenEntity>;
   materialize: (
     kind: EntityKind,
     id: string,
-  ) => Promise<TokenLibraryItem | ObjectLibraryItem | null>;
+  ) => Promise<{
+    item: TokenLibraryItem | ObjectLibraryItem;
+    images: Record<ImageId, string>;
+  } | null>;
 }
 
 export interface CreatureLinks {
@@ -207,6 +215,8 @@ export type Draft =
 export type EditorAction =
   | { type: "tool"; tool: ToolId }
   | { type: "tokenPose"; index: number }
+  | { type: "nextVariant" }
+  | { type: "mirror"; axis: "mirrorX" | "mirrorY" }
   | { type: "undo" }
   | { type: "redo" }
   | { type: "delete" }
@@ -231,12 +241,14 @@ export interface LoadedTabletop {
   document: TabletopDocument;
   unsaved: boolean;
   storage: "available" | "unavailable";
+  converted?: boolean;
 }
 
 export interface StoredTabletop {
   document: TabletopDocument | null;
   unsaved: boolean;
   storage: "available" | "unavailable";
+  converted: boolean;
 }
 
 export interface EncodedImage {

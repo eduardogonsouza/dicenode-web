@@ -1,13 +1,16 @@
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import type { z } from "zod";
 import type * as schema from "@/utils/live/protocol";
-import type { Point, TabletopScene, TokenDisplay } from "./tabletop";
+import type { Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
 export type PeerMessage = z.output<typeof schema.peerMessageSchema>;
 export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
 export type SnapshotMessage = z.output<typeof schema.snapshotMessageSchema>;
 export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
-export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema>;
+export type DragMessage = z.output<typeof schema.dragMessageSchema>;
+export type HoldMessage = z.output<typeof schema.holdMessageSchema>;
+export type DragDeniedMessage = z.output<typeof schema.dragDeniedMessageSchema>;
 export type TokenPatchMessage = z.output<typeof schema.tokenPatchMessageSchema>;
 export type TokenPool = (typeof schema.TOKEN_POOLS)[number];
 export type LiveRuler = z.output<typeof schema.rulerSchema>;
@@ -75,6 +78,7 @@ export interface LiveView {
   sceneNumber: string;
   scene: TabletopScene;
   objectImages: ReadonlyMap<string, string | null>;
+  tokenImages: ReadonlyMap<string, TokenImage>;
   initiative: LiveInitiative | null;
   camera: LiveCamera | null;
   ownTokensMovable: boolean;
