@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { signOut } from "@/api/auth";
 import { buttonClass } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
+import { MenuItem, MenuLinkItem, MenuPopup } from "@/components/Menu";
 import { StorageMeter } from "@/components/StorageMeter";
 import { useOwnProfile } from "@/hooks/profile/queries";
 import { accountSummary } from "@/utils/shell/accountSummary";
@@ -49,14 +50,7 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
         </span>
         {!compact && <IconChevronUp aria-hidden="true" className={styles.accountTriggerArrow} />}
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner
-          side={side}
-          align={align}
-          sideOffset={10}
-          className={styles.accountPositioner}
-        >
-          <Menu.Popup className={styles.accountPopup}>
+      <MenuPopup side={side} align={align} sideOffset={10} className={styles.accountPopup}>
             <div className={styles.accountHead}>
               <span className={styles.accountPhoto}>
                 <Avatar name={name} url={profile?.avatarUrl} size="lg" />
@@ -100,29 +94,19 @@ export function AccountMenu({ folded, narrow }: AccountMenuProps) {
               <IconUser aria-hidden="true" />
               Ver meu perfil
             </Menu.LinkItem>
-            <Menu.LinkItem
-              closeOnClick
-              render={<Link to="/configuracoes" />}
-              className={styles.accountItem}
-            >
+            <MenuLinkItem closeOnClick render={<Link to="/configuracoes" />}>
               <IconSettings aria-hidden="true" />
               Configurações
-            </Menu.LinkItem>
-            <Menu.LinkItem
-              closeOnClick
-              render={<Link to="/guest" />}
-              className={styles.accountItem}
-            >
+            </MenuLinkItem>
+            <MenuLinkItem closeOnClick render={<Link to="/guest" />}>
               <IconBolt aria-hidden="true" />
-              Mesa rápida
-            </Menu.LinkItem>
-            <Menu.Item className={styles.accountItem} onClick={() => void signOut()}>
+              Mesa rápida, sem campanha
+            </MenuLinkItem>
+            <MenuItem onClick={() => void signOut()}>
               <IconLogout aria-hidden="true" />
-              Sair
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+              Sair da conta
+            </MenuItem>
+      </MenuPopup>
     </Menu.Root>
   );
 }

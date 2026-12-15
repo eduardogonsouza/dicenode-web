@@ -1,8 +1,9 @@
 import { Menu } from "@base-ui/react/menu";
 import { useNavigate } from "react-router";
+import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import type { Campaign } from "@/types/campaigns";
-import { initialsOf } from "@/utils/shell/campaignNav";
+import { initials } from "@/utils/format";
 import styles from "@/styles/pages.module.scss";
 
 interface CampaignSwitcherProps {
@@ -20,7 +21,7 @@ export function CampaignSwitcher({ campaign, onClose }: CampaignSwitcherProps) {
         className={`${styles.appShellNote} md:in-data-collapsed:justify-center md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0 ${styles.appShellCampaignNote} md:in-data-collapsed:grid-cols-1 md:in-data-collapsed:place-items-center md:in-data-collapsed:[grid-template-areas:'initials'] md:in-data-collapsed:bg-transparent md:in-data-collapsed:border-transparent md:in-data-collapsed:hover:bg-hover md:in-data-collapsed:hover:border-muted`}
       >
         <span className={styles.appShellCampaignInitials} aria-hidden="true">
-          {initialsOf(campaign.name)}
+          {initials(campaign.name)}
         </span>
         <span className={`${styles.appShellCampaignKicker} md:in-data-collapsed:hidden`}>
           campanha aberta
@@ -31,31 +32,16 @@ export function CampaignSwitcher({ campaign, onClose }: CampaignSwitcherProps) {
           {campaign.name}
         </span>
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="start" sideOffset={8}>
-          <Menu.Popup className={styles.appShellCampaignMenu}>
-            {others.map((other) => (
-              <Menu.Item
-                key={other.id}
-                className={styles.appShellCampaignItem}
-                onClick={() => void navigate(`/campanhas/${other.id}`)}
-              >
-                Trocar para {other.name}
-              </Menu.Item>
-            ))}
-            {others.length > 0 && <Menu.Separator className={styles.appShellCampaignSeparator} />}
-            <Menu.Item
-              className={styles.appShellCampaignItem}
-              onClick={() => void navigate("/campanhas")}
-            >
-              Todas as campanhas
-            </Menu.Item>
-            <Menu.Item className={styles.appShellCampaignItem} onClick={onClose}>
-              Fechar campanha
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <MenuPopup align="start" sideOffset={8}>
+        {others.map((other) => (
+          <MenuItem key={other.id} onClick={() => void navigate(`/campanhas/${other.id}`)}>
+            Trocar para {other.name}
+          </MenuItem>
+        ))}
+        {others.length > 0 && <MenuSeparator />}
+        <MenuItem onClick={() => void navigate("/campanhas")}>Todas as campanhas</MenuItem>
+        <MenuItem onClick={onClose}>Fechar campanha</MenuItem>
+      </MenuPopup>
     </Menu.Root>
   );
 }
