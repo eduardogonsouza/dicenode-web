@@ -15,8 +15,34 @@ import { InviteCard, PendingInvites } from "./components/Invites";
 import { MemberCard } from "@/components/MemberCard";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { MembersGuide } from "./components/MembersGuide";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+import { SHEET_PAPER } from "@/components/sheetClasses";
+import { MEMBER_LIST } from "@/components/memberClasses";
+
+const LAYOUT =
+  "grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]";
+
+const SHEET = `${SHEET_PAPER} gap-5`;
+
+const HEAD_ROW = "flex flex-wrap items-center justify-between gap-3";
+
+const TITLE = "m-0 [font:800_var(--text-time)/1.2_var(--font-sans)]";
+
+const SUMMARY = [
+  "grid grid-cols-[repeat(4,max-content)] max-sm:grid-cols-2 gap-1.5 m-0 px-0 pt-0 pb-3 list-none border-b border-solid border-line",
+  "[&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:py-1.5 [&_li]:px-2.5 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
+  "[&_li]:text-muted [&_li]:bg-raised [&_li]:rounded-sm",
+].join(" ");
+
+const COUNT =
+  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none tabular-nums text-text";
+
+const PART = "grid gap-2.5";
+
+const PART_TITLE =
+  "flex items-baseline gap-2 m-0 [font:800_var(--text-control)/1.2_var(--font-sans)]";
+
+const PART_COUNT = "[font:400_var(--text-lg)/1_var(--font-stencil)] text-muted";
 
 interface SummaryItem {
   count: number;
@@ -26,10 +52,10 @@ interface SummaryItem {
 
 function GroupSummary({ items }: { items: readonly SummaryItem[] }) {
   return (
-    <ul className={`${styles.membersSummary} max-sm:grid-cols-2`} aria-label="Resumo do grupo">
+    <ul className={SUMMARY} aria-label="Resumo do grupo">
       {items.map((item) => (
         <li key={item.many}>
-          <span className={styles.membersCount}>{item.count}</span>
+          <span className={COUNT}>{item.count}</span>
           {item.count === 1 ? item.one : item.many}
         </li>
       ))}
@@ -46,10 +72,10 @@ interface GroupPartProps {
 
 function GroupPart({ id, title, count, children }: GroupPartProps) {
   return (
-    <section className={styles.membersPart} aria-labelledby={id}>
-      <h3 id={id} className={styles.membersPartTitle}>
+    <section className={PART} aria-labelledby={id}>
+      <h3 id={id} className={PART_TITLE}>
         {title}
-        <span className={styles.membersPartCount}>{count}</span>
+        <span className={PART_COUNT}>{count}</span>
       </h3>
       {children}
     </section>
@@ -101,16 +127,10 @@ export function MembersPage() {
   return (
     <>
       <PageHeader title="Membros" />
-      <div
-        className={`${styles.membersLayout} max-[861px]:grid-cols-1`}
-        data-guide-hidden={!guideVisible || undefined}
-      >
-        <section
-          className={`${sheet.sheetPaper} max-md:p-5 ${styles.membersSheet}`}
-          aria-labelledby="grupo"
-        >
-          <div className={styles.membersHeadRow}>
-            <h2 id="grupo" className={styles.membersTitle}>
+      <div className={LAYOUT} data-guide-hidden={!guideVisible || undefined}>
+        <section className={SHEET} aria-labelledby="grupo">
+          <div className={HEAD_ROW}>
+            <h2 id="grupo" className={TITLE}>
               Grupo da campanha
             </h2>
             {!guideVisible && (
@@ -120,9 +140,9 @@ export function MembersPage() {
               </Button>
             )}
           </div>
-          {members.isPending && <p className={sheet.sheetMuted}>Buscando os membros…</p>}
+          {members.isPending && <p className={PANEL_MUTED}>Buscando os membros…</p>}
           {members.isError && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {describeError(members.error)}
             </p>
           )}
@@ -143,13 +163,13 @@ export function MembersPage() {
                 ]}
               />
               <GroupPart id="mestres" title="Mestres" count={masters.length}>
-                <ul className={styles.membersList}>{masters.map(card)}</ul>
+                <ul className={MEMBER_LIST}>{masters.map(card)}</ul>
               </GroupPart>
               <GroupPart id="jogadores" title="Jogadores" count={players.length}>
                 {players.length === 0 ? (
-                  <p className={sheet.sheetMuted}>Nenhum jogador ainda.</p>
+                  <p className={PANEL_MUTED}>Nenhum jogador ainda.</p>
                 ) : (
-                  <ul className={styles.membersList}>{players.map(card)}</ul>
+                  <ul className={MEMBER_LIST}>{players.map(card)}</ul>
                 )}
               </GroupPart>
             </>
