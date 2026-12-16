@@ -5,7 +5,8 @@ import { buttonClass } from "@/components/Button";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import type { MenuExtra } from "@/types/editor";
 import { keyLabel } from "@/utils/keys";
-import styles from "@/styles/tabletop.module.scss";
+
+const TABLE_MENU_TRIGGER = "gap-2 [&_svg]:size-[18px] max-[1200px]:px-[9px]";
 
 export interface TableMenuActions {
   onPalette: () => void;
@@ -33,7 +34,7 @@ export function TableMenu({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("secondary", `${styles.tableMenuTrigger} max-[1200px]:px-[9px]`)}
+        className={buttonClass("secondary", TABLE_MENU_TRIGGER)}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />
@@ -57,14 +58,14 @@ export function TableMenu({
         )}
         {(backLink || onSettings || onGuide) && <MenuSeparator className="md:hidden" />}
         <MenuItem onClick={onPalette}>
-          Comandos <kbd>{keyLabel("Ctrl+K")}</kbd>
+          Buscar ações <kbd>{keyLabel("Ctrl+K")}</kbd>
         </MenuItem>
         <MenuItem onClick={onHelp}>
           Atalhos <kbd>?</kbd>
         </MenuItem>
         <MenuSeparator />
-        <MenuItem onClick={onExport}>Exportar em JSON</MenuItem>
-        <MenuItem onClick={onImport}>Importar mesa, cena ou pacote…</MenuItem>
+        <MenuItem onClick={onExport}>Baixar uma cópia da mesa</MenuItem>
+        <MenuItem onClick={onImport}>Abrir um arquivo de mesa ou cena…</MenuItem>
         {extras.map((extra) => (
           <MenuItem key={extra.label} onClick={extra.run}>
             {extra.label}

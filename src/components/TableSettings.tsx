@@ -13,17 +13,32 @@ import {
   usePlayerRollAlerts,
 } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
-import type { LiveSettings } from "@/types/live";
 import type { TableOptions } from "@/types/tabletop";
-import styles from "@/styles/components.module.scss";
+import {
+  PAPER_CONTROLS_SWITCH,
+  PAPER_CONTROLS_SWITCH_THUMB,
+  TABLE_SETTINGS_GROUP,
+  TABLE_SETTINGS_HEAD,
+  TABLE_SETTINGS_TITLE,
+  TABLE_SETTINGS_NOTE,
+  TABLE_SETTINGS_LIST,
+} from "./settingsClasses";
+
+const TABLE_SETTINGS_OPTION =
+  "flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0";
+const TABLE_SETTINGS_TEXT = "grid gap-0.5 min-w-0";
+const TABLE_SETTINGS_NAME =
+  "[font:600_var(--text-lg)/1.35_var(--font-sans)] text-text cursor-pointer";
+const TABLE_SETTINGS_HINT =
+  "[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted max-w-[52ch]";
+const TABLE_SETTINGS_BODY =
+  "grid content-start gap-7 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(28px+env(safe-area-inset-bottom))] border-t-2 border-line-strong mt-4";
 
 interface TableSettingsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   options: TableOptions;
   onOptions: (patch: Partial<TableOptions>) => void;
-  live: LiveSettings;
-  onLive: (patch: Partial<LiveSettings>) => void;
   remote: boolean;
   panels: readonly DockPanelId[];
 }
@@ -44,23 +59,23 @@ interface SettingsGroupProps {
 function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
   const id = useId();
   return (
-    <li className={styles.tableSettingsOption}>
-      <span className={styles.tableSettingsText}>
-        <label htmlFor={id} className={styles.tableSettingsName}>
+    <li className={TABLE_SETTINGS_OPTION}>
+      <span className={TABLE_SETTINGS_TEXT}>
+        <label htmlFor={id} className={TABLE_SETTINGS_NAME}>
           {name}
         </label>
-        <span id={`${id}-hint`} className={styles.tableSettingsHint}>
+        <span id={`${id}-hint`} className={TABLE_SETTINGS_HINT}>
           {hint}
         </span>
       </span>
       <Switch.Root
         id={id}
         aria-describedby={`${id}-hint`}
-        className={`${styles.paperControlsSwitch} pointer-coarse:before:absolute pointer-coarse:before:inset-x-[-6px] pointer-coarse:before:inset-y-[-14px] pointer-coarse:before:content-['']`}
+        className={PAPER_CONTROLS_SWITCH}
         checked={checked}
         onCheckedChange={onChange}
       >
-        <Switch.Thumb className={styles.paperControlsSwitchThumb} />
+        <Switch.Thumb className={PAPER_CONTROLS_SWITCH_THUMB} />
       </Switch.Root>
     </li>
   );
@@ -68,12 +83,12 @@ function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
 
 function SettingsGroup({ title, note, children }: SettingsGroupProps) {
   return (
-    <section className={styles.tableSettingsGroup} aria-label={title}>
-      <header className={styles.tableSettingsHead}>
-        <h3 className={styles.tableSettingsTitle}>{title}</h3>
-        <p className={styles.tableSettingsNote}>{note}</p>
+    <section className={TABLE_SETTINGS_GROUP} aria-label={title}>
+      <header className={TABLE_SETTINGS_HEAD}>
+        <h3 className={TABLE_SETTINGS_TITLE}>{title}</h3>
+        <p className={TABLE_SETTINGS_NOTE}>{note}</p>
       </header>
-      <ul className={styles.tableSettingsList}>{children}</ul>
+      <ul className={TABLE_SETTINGS_LIST}>{children}</ul>
     </section>
   );
 }
@@ -83,8 +98,6 @@ export function TableSettings({
   onOpenChange,
   options,
   onOptions,
-  live,
-  onLive,
   remote,
   panels,
 }: TableSettingsProps) {
@@ -94,11 +107,11 @@ export function TableSettings({
   const playerRollAlerts = usePlayerRollAlerts();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Configurações da mesa" side>
-      <div className={styles.tableSettingsBody}>
+      <div className={TABLE_SETTINGS_BODY}>
         <SettingsGroup title="Regras da mesa" note="Ficam salvas com esta mesa.">
           <ToggleOption
-            name="Morrendo no PV 0"
-            hint="Marca a condição sozinho quando o dano zera o PV."
+            name="Marcar Morrendo quando o PV zerar"
+            hint="Quando um dano zera o PV, o token ganha a condição Morrendo."
             checked={options.autoDying}
             onChange={(autoDying) => onOptions({ autoDying })}
           />
@@ -121,55 +134,22 @@ export function TableSettings({
             onChange={(triggerAlerts) => onOptions({ triggerAlerts })}
           />
         </SettingsGroup>
-        <SettingsGroup
-          title="Transmissão"
-          note={remote ? "Valem para quem está vendo a mesa." : "Mesas na nuvem têm mais opções."}
-        >
-          <ToggleOption
-            name="Seguir minha vista"
-            hint="A tela dos jogadores acompanha o que você está olhando."
-            checked={live.followMaster}
-            onChange={(followMaster) => onLive({ followMaster })}
-          />
-          {remote && (
-            <>
-              <ToggleOption
-                name="Jogadores movem os próprios tokens"
-                hint="Cada jogador arrasta o token ligado à sua ficha."
-                checked={live.ownTokensMovable}
-                onChange={(ownTokensMovable) => onLive({ ownTokensMovable })}
-              />
-              <ToggleOption
-                name="Jogadores desenham"
-                hint="Libera a caneta na tela de cada jogador."
-                checked={live.playersDraw}
-                onChange={(playersDraw) => onLive({ playersDraw })}
-              />
-              <ToggleOption
-                name="Trilha para jogadores online"
-                hint="A trilha da cena toca também no navegador de cada jogador."
-                checked={live.playerSound}
-                onChange={(playerSound) => onLive({ playerSound })}
-              />
-            </>
-          )}
-        </SettingsGroup>
         <SettingsGroup title="Só para mim" note="Valem neste navegador.">
           <ToggleOption
             name="Ir até o token da vez"
-            hint="Leva sua vista ao token que está agindo no combate."
+            hint="O mapa se move até o token que está agindo no combate."
             checked={followTurn}
             onChange={setFollowTurn}
           />
           <ToggleOption
             name="Abrir painéis sozinho"
-            hint="Abre Ordem de ação ao pôr alguém no combate, Dados ao rolar e Jogadores veem ao pôr no ar."
+            hint="Abre o painel Ordem de ação quando alguém entra no combate, Dados quando há rolagem e Jogadores veem quando você põe uma cena no ar."
             checked={autoPanels}
             onChange={setAutoPanels}
           />
           <ToggleOption
             name="Vários painéis abertos"
-            hint="Abrir um painel não fecha os outros. Desligado, fica um por vez e nenhum some da vista."
+            hint="Ligado, abrir um painel não fecha os outros; desligado, fica um de cada vez."
             checked={manyPanels}
             onChange={setManyPanels}
           />

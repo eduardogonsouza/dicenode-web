@@ -12,7 +12,12 @@ import { sheetById } from "@/utils/tabletop/model/linkedVitals";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LinkedSheet, SheetLinks } from "@/types/editor";
 import { PanelBand } from "./PanelBand";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_BODY,
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+} from "@/components/panelClasses";
 
 interface LinkedSheetViewProps {
   characterId: string;
@@ -22,7 +27,9 @@ interface LinkedSheetViewProps {
   damage?: ReactNode;
 }
 
-const SYNC_NOTE = "O que mudar aqui muda na ficha.";
+const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
+
+const SYNC_NOTE = "O que você mudar aqui também muda na ficha.";
 
 function sheetFacts(sheet: LinkedSheet, links: SheetLinks): DrawerFact[] {
   const klass = links.catalog.findClass(sheet.data.klass?.id);
@@ -57,7 +64,7 @@ export function LinkedSheetView({
 }: LinkedSheetViewProps) {
   const sheet = sheetById(links.sheets, characterId);
   if (!sheet) {
-    return <Notice>Ficha indisponível</Notice>;
+    return <Notice>Não foi possível abrir esta ficha.</Notice>;
   }
   const push = links.vitals.push.bind(null, characterId);
   return (
@@ -69,8 +76,8 @@ export function LinkedSheetView({
         facts={sheetFacts(sheet, links)}
         note={SYNC_NOTE}
       />
-      <section className={styles.panelSection} aria-label="Recursos">
-        <h3 className={styles.panelSectionTitle}>Recursos</h3>
+      <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
+        <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
         {shownVitals(sheet.data).map((vital) => (
           <VitalMeter
             key={vital}
@@ -82,8 +89,8 @@ export function LinkedSheetView({
         ))}
       </section>
       {damage}
-      <section className={styles.panelSection} aria-label="Condições">
-        <h3 className={styles.panelSectionTitle}>Condições</h3>
+      <section className={PANEL_SECTION} aria-label="Condições">
+        <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
         <ConditionsEditor
           data={sheet.data}
           catalog={links.catalog}
@@ -98,13 +105,13 @@ export function LinkedSheetView({
 export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
   return (
     <Card label="Ficha" title={sheetById(links.sheets, characterId)?.name}>
-      <div className={styles.panelBody}>
+      <div className={PANEL_BODY}>
         <LinkedSheetView
           characterId={characterId}
           links={links}
           shownName={sheetById(links.sheets, characterId)?.name}
         />
-        <div className={`${styles.panelActions} ${styles.panelSection}`}>
+        <div className={ACTIONS_SECTION_CLASS}>
           <OpenSheetLink characterId={characterId} />
         </div>
       </div>

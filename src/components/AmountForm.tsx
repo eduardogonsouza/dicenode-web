@@ -6,7 +6,12 @@ import { sheetOf } from "@/utils/tabletop/model/linkedVitals";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { SheetLinks } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_INK,
+  PANEL_INK_SECONDARY,
+  PANEL_INK_SIZE,
+  PANEL_INLINE,
+} from "@/components/panelClasses";
 
 interface AmountFormProps {
   sceneId: string;
@@ -14,6 +19,11 @@ interface AmountFormProps {
   edit: EditDocument;
   links?: SheetLinks;
 }
+
+const TOUCH_HIT_AREA =
+  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']";
+const DAMAGE_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} ${TOUCH_HIT_AREA}`;
+const HEAL_CLASS = `${PANEL_INK_SECONDARY} ${PANEL_INK_SIZE} ${TOUCH_HIT_AREA}`;
 
 function damageSheets(tokens: readonly TokenEntity[], links: SheetLinks, amount: number) {
   const characterIds = tokens.flatMap((token) =>
@@ -50,29 +60,20 @@ export function AmountForm({ sceneId, tokens, edit, links }: AmountFormProps) {
     }
   };
   return (
-    <form className={styles.panelInline} onSubmit={submit}>
+    <form className={PANEL_INLINE} onSubmit={submit}>
       <input
         name="amount"
         type="number"
         inputMode="numeric"
-        aria-label="Quantos pontos"
+        aria-label="Quantos pontos de dano ou cura"
         className={inputClass}
         defaultValue={1}
         min={1}
       />
-      <button
-        type="submit"
-        value="damage"
-        className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-      >
+      <button type="submit" value="damage" className={DAMAGE_CLASS}>
         Dano
       </button>
-      <button
-        type="submit"
-        value="heal"
-        data-tone="secondary"
-        className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-      >
+      <button type="submit" value="heal" className={HEAL_CLASS}>
         Cura
       </button>
     </form>

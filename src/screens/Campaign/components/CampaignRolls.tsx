@@ -2,8 +2,11 @@ import { useState } from "react";
 import { AgentFilter, RollList } from "@/components/RollHistory";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls } from "@/hooks/characters/rolls";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { HOME_CARD, HOME_CARD_TITLE } from "@/screens/Campaign/campaignClasses";
+
+const ROLLS_CARD = `${HOME_CARD} col-span-full`;
+
+const ROLLS = "max-h-[420px] overflow-auto border-t border-solid border-line";
 
 export function CampaignRolls({ campaignId }: { campaignId: string }) {
   const rolls = useCampaignRolls(campaignId, true);
@@ -19,15 +22,12 @@ export function CampaignRolls({ campaignId }: { campaignId: string }) {
     });
 
   return (
-    <section
-      className={`${sheet.sheetPaper} max-md:p-5 ${styles.campaignHomeCard} ${styles.campaignHomeWide}`}
-      aria-labelledby="rolagens"
-    >
-      <h2 id="rolagens" className={styles.campaignHomeCardTitle}>
+    <section className={ROLLS_CARD} aria-labelledby="rolagens">
+      <h2 id="rolagens" className={HOME_CARD_TITLE}>
         Rolagens
       </h2>
       <AgentFilter rolls={all} hidden={hidden} onToggle={toggleAgent} />
-      <div className={styles.campaignHomeRolls}>
+      <div className={ROLLS}>
         <RollList
           rolls={all.filter((roll) => !hidden.has(roll.characterId))}
           loading={rolls.isPending}

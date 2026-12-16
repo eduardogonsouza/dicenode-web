@@ -14,4 +14,4 @@ Disallow: /convite
 Disallow: /carregando
 Disallow: /guest/jogadores
 
-Sitemap: https://dicenode-web.dicenode-app.workers.dev/sitemap.xml
+Sitemap: https://dicenode.app/sitemap.xml

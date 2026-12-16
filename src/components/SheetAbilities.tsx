@@ -16,7 +16,25 @@ import { pickedRef } from "@/utils/characters/sheet";
 import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "@/utils/characters/sheetForms";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
-import styles from "@/styles/characters.module.scss";
+import { PANEL_LIST } from "@/components/panelClasses";
+import { ENTRIES, SHEET_NOTE } from "@/components/sheetClasses";
+
+const TRAIL_LINE = [
+  "flex flex-wrap items-baseline gap-y-1 gap-x-2.5 m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)]",
+  "[&_b]:[font:800_var(--text-lg)/1.3_var(--font-sans)]",
+].join(" ");
+
+const TIMELINE = `${PANEL_LIST} grid`;
+
+const STEP = [
+  "grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 py-2.5 not-first:border-t not-first:border-dashed",
+  "not-first:border-line",
+].join(" ");
+
+const STEP_LABEL = [
+  "pt-2.5 [font:400_var(--text-display-md)/1_var(--font-stencil)] text-right data-word:pt-[13px]",
+  "data-word:[font:600_var(--text-xs)/1.2_var(--font-sans)] data-word:text-muted",
+].join(" ");
 
 interface AbilitiesProps {
   data: CharacterData;
@@ -166,7 +184,7 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
     <Card label="Habilidades" meta={`${owned} em uso`} editor={editor}>
       <AddBar catalogLabel="Poder do livro" createLabel="Criar poder" onAdd={adding.start} />
       {klass ? (
-        <p className={styles.traitsTrailLine}>
+        <p className={TRAIL_LINE}>
           {trail ? (
             <>
               Trilha <b>{trail.name}</b>
@@ -182,19 +200,16 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
           )}
         </p>
       ) : (
-        <p className={styles.traitsNote}>Escolha uma classe para ver as habilidades.</p>
+        <p className={SHEET_NOTE}>Escolha uma classe para ver as habilidades.</p>
       )}
       {gains.length > 0 && (
-        <ol className={styles.traitsTimeline} aria-label="Habilidades por NEX">
+        <ol className={TIMELINE} aria-label="Habilidades por NEX">
           {byStep(gains).map((step) => (
-            <li key={step.label} className={styles.traitsStep}>
-              <span
-                className={styles.traitsStepLabel}
-                data-word={!step.label.endsWith("%") || undefined}
-              >
+            <li key={step.label} className={STEP}>
+              <span className={STEP_LABEL} data-word={!step.label.endsWith("%") || undefined}>
                 {step.label}
               </span>
-              <ul className={styles.traitsGains}>
+              <ul className={ENTRIES}>
                 {step.gains.map((gain) => (
                   <GainRow
                     key={gain.key}
@@ -210,7 +225,7 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
         </ol>
       )}
       {next && (
-        <p className={styles.traitsNote}>
+        <p className={SHEET_NOTE}>
           Próximo, no NEX {next.nex}%: {next.names.join(", ")}.
         </p>
       )}

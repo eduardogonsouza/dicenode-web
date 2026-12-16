@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import styles from "@/styles/forge.module.scss";
 import { plural } from "@/utils/format";
+import { FORGE_STATUS } from "@/components/forgeClasses";
+
+const FORGE_PDF_PAGE =
+  "w-full [background:#fff] [box-shadow:var(--shadow-md)] [&_canvas]:block [&_canvas]:w-full [&_canvas]:h-full";
+
+const FORGE_PDF = "grid gap-3";
 
 interface PdfPagesProps {
   url: string;
@@ -102,7 +107,7 @@ function PdfPage({
   return (
     <div
       ref={holder}
-      className={styles.forgePdfPage}
+      className={FORGE_PDF_PAGE}
       style={{ aspectRatio: `1 / ${aspect}` }}
       aria-label={`Página ${number}`}
       role="img"
@@ -144,11 +149,11 @@ export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
   const loaded = usePdf(url);
 
   if (loaded === null) {
-    return <p className={styles.forgeStatus}>Abrindo o PDF…</p>;
+    return <p className={FORGE_STATUS}>Abrindo o PDF…</p>;
   }
   if (loaded === "failed") {
     return (
-      <p className={styles.forgeStatus} role="alert">
+      <p className={FORGE_STATUS} role="alert">
         Não deu para abrir este PDF aqui. Use “Abrir o arquivo”.
       </p>
     );
@@ -156,7 +161,7 @@ export default function PdfPages({ url, title, zoom = 1 }: PdfPagesProps) {
   const pages = Array.from({ length: loaded.pdf.numPages }, (_, index) => index + 1);
   return (
     <div
-      className={styles.forgePdf}
+      className={FORGE_PDF}
       aria-label={`${title}, ${plural(pages.length, "página", "páginas")}`}
     >
       {pages.map((number) => (

@@ -7,7 +7,31 @@ import { OptionsMenu } from "@/components/OptionsMenu";
 import { useMediaQuery } from "@/hooks/browser";
 import { isConfirmingEnter } from "@/utils/keys";
 import type { TabletopScene } from "@/types/tabletop";
-import styles from "@/styles/tabletop.module.scss";
+
+const PICKER_ACTIONS = "col-span-full mt-2 grid gap-2";
+const SCENE_TABS_ANCHOR =
+  "supports-[anchor-name:--scene-tab]:absolute supports-[anchor-name:--scene-tab]:[position-anchor:--scene-tab] supports-[anchor-name:--scene-tab]:[position-visibility:anchors-visible] supports-[anchor-name:--scene-tab]:m-0 supports-[anchor-name:--scene-tab]:bottom-[calc(anchor(bottom)+5px)]";
+const SCENE_TABS_RENAME =
+  "flex-none min-w-0 mt-2 py-0.5 px-1 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-bg border-x-0 border-t-0 rounded-sm [border-bottom:1px_solid_var(--line)] outline-offset-1 focus-visible:[outline:2px_solid_var(--brand)] supports-[anchor-name:--scene-tab]:left-[calc(anchor(left)+40px)] supports-[anchor-name:--scene-tab]:right-[calc(anchor(right)+8px)]";
+const SCENE_TABS_LIVE_MARK =
+  "inline-flex items-center gap-[5px] ml-1 py-0.5 px-[7px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-(--on-live) bg-live rounded-full before:size-[7px] before:rounded-full before:bg-current shrink-0 whitespace-nowrap";
+const SCENE_PICKER =
+  "min-w-0 flex-1 [&>[aria-haspopup=dialog]]:h-11 [&>[aria-haspopup=dialog]]:min-h-11 [&>[aria-haspopup=dialog]]:py-0 [&_[aria-haspopup=dialog]>span:first-child]:min-w-0 [&_[aria-haspopup=dialog]>span:first-child>span:first-child]:truncate";
+const SCENE_TABS_DESK = "absolute inset-0";
+const SCENE_TABS_STRIP =
+  "absolute z-2 top-(--bar) left-(--rail-space) right-(--tray-space) flex items-start gap-1 pointer-events-none *:pointer-events-auto data-narrow:top-[calc(var(--bar)+8px)] data-narrow:items-center";
+const SCENE_TABS_PANEL = "absolute inset-0 outline-none";
+const SCENE_TABS_LIST = "flex items-start gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]";
+const SCENE_TABS_TAB =
+  "relative flex-none flex items-baseline gap-[7px] overflow-hidden px-[15px] pt-[9px] pb-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] whitespace-nowrap text-text bg-surface border border-line border-t-0 rounded-b-md shadow-md [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out),padding_var(--duration-state)_var(--ease-out)] not-data-active:hover:bg-hover not-data-active:hover:border-muted data-active:pt-[13px] data-active:not-hover:bg-brand-soft data-active:border-brand data-active:shadow-[inset_0_0_0_1px_var(--brand)] data-active:hover:bg-[#b026ff40] focus-visible:outline-offset-[-4px] data-active:focus-visible:[outline:2px_solid_var(--brand)] in-data-renaming:data-active:[&>:not(:first-child)]:invisible supports-[anchor-name:--scene-tab]:data-active:[anchor-name:--scene-tab] supports-[anchor-name:--scene-tab]:data-active:pr-[calc(var(--control-height,24px)+12px)] data-live:after:absolute data-live:after:-inset-x-px data-live:after:-bottom-px data-live:after:h-[3px] data-live:after:bg-live data-live:after:origin-left data-live:after:animate-scene-live";
+const SCENE_TABS_NUMBER = "[font:400_var(--text-md)/1_var(--font-stencil)] tracking-normal";
+const SCENE_TABS_NAME = "max-w-[22ch] truncate";
+const SCENE_TABS_ACTIONS =
+  "flex-none flex gap-0.5 mt-1 text-brand-ink supports-[anchor-name:--scene-tab]:right-[calc(anchor(right)+6px)] supports-[anchor-name:--scene-tab]:text-text";
+const SCENE_TABS_ACTION =
+  "grid place-items-center size-[var(--control-height,24px)] p-0 bg-transparent border-none [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-current/16 focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-3.5";
+const SCENE_TABS_ADD =
+  "flex-none inline-flex items-center gap-1.5 py-2 px-3 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-dashed border-line-strong border-t-0 rounded-b-md bg-bg/85 [transition:color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-bg hover:border-muted [&_svg]:size-3.5 max-md:px-2.5 max-md:gap-0 max-md:[&_svg]:size-4";
 
 interface SceneTabsProps {
   scenes: TabletopScene[];
@@ -44,7 +68,7 @@ function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
   return (
     <input
       ref={(node) => node?.select()}
-      className={styles.sceneTabsRename}
+      className={`${SCENE_TABS_ANCHOR} ${SCENE_TABS_RENAME}`}
       aria-label="Nome da cena"
       defaultValue={name}
       size={Math.max(name.length, 6)}
@@ -61,7 +85,7 @@ function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
 }
 
 function LiveMark() {
-  return <span className={`${styles.sceneTabsLiveMark} shrink-0 whitespace-nowrap`}>no ar</span>;
+  return <span className={SCENE_TABS_LIVE_MARK}>no ar</span>;
 }
 
 interface ScenePickerProps {
@@ -90,7 +114,7 @@ function ScenePicker({
   };
   return (
     <>
-      <div className="min-w-0 flex-1 [&>button]:h-11 [&>button]:min-h-11 [&>button]:py-0 [&_button>span:first-child]:min-w-0 [&_button>span:first-child>span:first-child]:truncate">
+      <div className={SCENE_PICKER}>
         <CabinetTrigger
           label={`${sceneNumber(scenes, active.id)} ${active.name}`}
           mark={active.id === liveSceneId && <LiveMark />}
@@ -108,7 +132,7 @@ function ScenePicker({
             onSelect={run(() => onSelect(scene.id))}
           />
         ))}
-        <div className="col-span-full mt-2 grid gap-2">
+        <div className={PICKER_ACTIONS}>
           <Button tone="primary" onClick={run(onAdd)}>
             <IconPlus aria-hidden="true" />
             Nova cena
@@ -146,11 +170,8 @@ export function SceneTabs({
 
   if (narrow && active) {
     return (
-      <Tabs.Root className={styles.sceneTabsDesk} value={activeSceneId}>
-        <div
-          className={`${styles.sceneTabsStrip} top-[calc(var(--bar)+8px)] items-center`}
-          data-renaming={renaming || undefined}
-        >
+      <Tabs.Root className={SCENE_TABS_DESK} value={activeSceneId}>
+        <div data-narrow className={SCENE_TABS_STRIP} data-renaming={renaming || undefined}>
           {renaming ? (
             <SceneNameField
               name={active.name}
@@ -169,7 +190,7 @@ export function SceneTabs({
             />
           )}
         </div>
-        <Tabs.Panel value={activeSceneId} className={styles.sceneTabsPanel}>
+        <Tabs.Panel value={activeSceneId} className={SCENE_TABS_PANEL}>
           {children}
         </Tabs.Panel>
       </Tabs.Root>
@@ -178,19 +199,19 @@ export function SceneTabs({
 
   return (
     <Tabs.Root
-      className={styles.sceneTabsDesk}
+      className={SCENE_TABS_DESK}
       value={activeSceneId}
       onValueChange={(value) => onSelect(String(value))}
     >
-      <div className={styles.sceneTabsStrip} data-renaming={renaming || undefined}>
-        <Tabs.List className={styles.sceneTabsList} aria-label="Cenas">
+      <div className={SCENE_TABS_STRIP} data-renaming={renaming || undefined}>
+        <Tabs.List className={SCENE_TABS_LIST} aria-label="Cenas">
           {scenes.map((scene) => {
             const live = scene.id === liveSceneId;
             return (
               <Tabs.Tab
                 key={scene.id}
                 value={scene.id}
-                className={styles.sceneTabsTab}
+                className={SCENE_TABS_TAB}
                 data-live={live || undefined}
                 onDoubleClick={() => startRenaming(scene.id)}
                 onKeyDown={(event) => {
@@ -199,8 +220,8 @@ export function SceneTabs({
                   }
                 }}
               >
-                <span className={styles.sceneTabsNumber}>{sceneNumber(scenes, scene.id)}</span>
-                <span className={styles.sceneTabsName} title={scene.name}>
+                <span className={SCENE_TABS_NUMBER}>{sceneNumber(scenes, scene.id)}</span>
+                <span className={SCENE_TABS_NAME} title={scene.name}>
                   {scene.name}
                 </span>
                 {live && <LiveMark />}
@@ -216,10 +237,10 @@ export function SceneTabs({
           />
         )}
         {active && !renaming && (
-          <span className={styles.sceneTabsActions}>
+          <span className={`${SCENE_TABS_ANCHOR} ${SCENE_TABS_ACTIONS}`}>
             <OptionsMenu
               label={`Opções de ${active.name}`}
-              triggerClassName={styles.sceneTabsAction}
+              triggerClassName={SCENE_TABS_ACTION}
               options={[
                 { label: "Renomear", onSelect: () => setRenaming(true) },
                 ...(scenes.length > 1
@@ -229,16 +250,12 @@ export function SceneTabs({
             />
           </span>
         )}
-        <button
-          type="button"
-          className={`${styles.sceneTabsAdd} max-md:px-2.5 max-md:text-[0px] max-md:gap-0 max-md:[&_svg]:size-4`}
-          onClick={onAdd}
-        >
+        <button type="button" className={SCENE_TABS_ADD} onClick={onAdd}>
           <IconPlus aria-hidden="true" stroke={1.8} />
-          Nova cena
+          <span className="max-md:sr-only">Nova cena</span>
         </button>
       </div>
-      <Tabs.Panel value={activeSceneId} className={styles.sceneTabsPanel}>
+      <Tabs.Panel value={activeSceneId} className={SCENE_TABS_PANEL}>
         {children}
       </Tabs.Panel>
     </Tabs.Root>

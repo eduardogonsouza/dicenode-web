@@ -28,9 +28,48 @@ import { createCharacter } from "@/api/characters";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
-import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
+import {
+  ARCHIVE_SECTION,
+  ARCHIVE_SECTION_TITLE,
+  ARCHIVE_NAME_LINE,
+  ARCHIVE_NAME_INPUT,
+  ARCHIVE_META,
+  ARCHIVE_STATUS,
+  ARCHIVE_PAGE,
+  ARCHIVE_PORTRAIT_PLATE,
+  ARCHIVE_INK_BUTTON,
+  ARCHIVE_PAGE_FOOT,
+} from "@/components/archiveClasses";
+import { PANEL_FILE_INPUT, PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+
+const ARCHIVE_APPEARANCE =
+  "grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1";
+
+const ARCHIVE_PLATE = [
+  "grid place-items-center h-[150px] rounded-md bg-bg",
+  "[background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px)]",
+  "[background-size:30px_30px] [background-position:center]",
+].join(" ");
+
+const ARCHIVE_PLATE_TOKEN = [
+  "grid overflow-hidden w-[calc(var(--cells)_*_30px)] h-[calc(var(--cells)_*_30px)] max-w-[140px] max-h-[140px] bg-raised",
+  "[border:3px_solid] rounded-full data-[frame=square]:[border-radius:0] data-[frame=none]:[border-color:transparent]",
+  "data-[frame=none]:[background:none] [&_img]:w-full [&_img]:h-full [&_img]:object-cover",
+].join(" ");
+
+const ARCHIVE_APPEARANCE_CONTROLS = "grid content-start gap-2";
+
+const ARCHIVE_CELLS =
+  "flex items-center gap-1 [font:400_var(--text-sm)/1_var(--font-sans)] text-muted";
+
+const ARCHIVE_ACTIONS_ROW = "flex flex-wrap gap-[2px_16px]";
+
+const ARCHIVE_TOKEN_VARIANTS =
+  "mt-3 [&_summary]:w-fit [&_summary]:min-h-[var(--control-height,32px)] [&_summary]:py-[5px] [&_summary]:px-0 [&_summary]:cursor-pointer [&_summary]:font-bold [&>div]:max-w-[360px]";
+
+const NAME_INPUT = `${ARCHIVE_NAME_INPUT} pointer-coarse:text-[length:var(--text-nav-title)]!`;
+const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
 
 interface CreaturePageProps {
   entry: ArchiveEntry;
@@ -97,19 +136,19 @@ function TokenAppearance({
   };
 
   return (
-    <section className={styles.archiveSection} aria-label="Token">
-      <h3 className={styles.archiveSectionTitle}>Token</h3>
-      <div className={`${styles.archiveAppearance} max-sm:grid-cols-1`}>
-        <div className={styles.archivePlate} style={{ "--cells": cells } as CSSProperties}>
+    <section className={ARCHIVE_SECTION} aria-label="Token">
+      <h3 className={ARCHIVE_SECTION_TITLE}>Token</h3>
+      <div className={ARCHIVE_APPEARANCE}>
+        <div className={ARCHIVE_PLATE} style={{ "--cells": cells } as CSSProperties}>
           <span
-            className={styles.archivePlateToken}
+            className={ARCHIVE_PLATE_TOKEN}
             data-frame={token.frame}
             style={token.frame === "none" ? undefined : { borderColor: token.color }}
           >
             {(previewUrl ?? imageUrl) && <img src={previewUrl ?? imageUrl} alt="" />}
           </span>
         </div>
-        <div className={styles.archiveAppearanceControls}>
+        <div className={ARCHIVE_APPEARANCE_CONTROLS}>
           <Choice
             label="Cor do token"
             value={token.color}
@@ -123,7 +162,7 @@ function TokenAppearance({
             options={FRAMES}
             onChange={(frame) => save.mutate({ id: token.id, draft: { frame } })}
           />
-          <div className={styles.archiveCells}>
+          <div className={ARCHIVE_CELLS}>
             <span>Tamanho em quadros</span>
             <Choice
               label="Tamanho em quadros"
@@ -134,7 +173,7 @@ function TokenAppearance({
               }
             />
           </div>
-          <div className={styles.archiveActionsRow}>
+          <div className={ARCHIVE_ACTIONS_ROW}>
             <button
               type="button"
               className={textButtonClass()}
@@ -154,7 +193,7 @@ function TokenAppearance({
             )}
           </div>
           {(error || save.isError) && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {error ?? describeError(save.error)}
             </p>
           )}
@@ -162,7 +201,7 @@ function TokenAppearance({
             ref={fileRef}
             type="file"
             accept={IMAGE_ACCEPT}
-            className="visually-hidden"
+            className={PANEL_FILE_INPUT}
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -238,7 +277,7 @@ function CreatureEditor({
         ? "salvo"
         : "editando…";
   const variants = (
-    <details className={styles.archiveTokenVariants}>
+    <details className={ARCHIVE_TOKEN_VARIANTS}>
       <summary>Variantes</summary>
       <ArchiveVariants
         data={draft.data}
@@ -277,8 +316,8 @@ function CreatureEditor({
           {variants}
         </TokenAppearance>
       ) : (
-        <section className={styles.archiveSection} aria-label="Token">
-          <h3 className={styles.archiveSectionTitle}>Token</h3>
+        <section className={ARCHIVE_SECTION} aria-label="Token">
+          <h3 className={ARCHIVE_SECTION_TITLE}>Token</h3>
           {variants}
         </section>
       )}
@@ -309,17 +348,17 @@ function NameLine({
   onChange: (name: string) => void;
 }) {
   return (
-    <div className={styles.archiveNameLine}>
+    <div className={ARCHIVE_NAME_LINE}>
       <input
-        className={`${styles.archiveNameInput} pointer-coarse:text-[30px]`}
+        className={NAME_INPUT}
         aria-label="Nome"
         value={name}
         maxLength={160}
         onChange={(event) => onChange(event.currentTarget.value)}
       />
-      <p className={styles.archiveMeta}>
+      <p className={ARCHIVE_META}>
         {meta}
-        <span className={styles.archiveStatus} role="status">
+        <span className={ARCHIVE_STATUS} role="status">
           {status}
         </span>
       </p>
@@ -388,11 +427,8 @@ export function CreaturePage({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <article
-      className={`${styles.archivePage} max-sm:p-[18px_16px_22px]`}
-      aria-label={`Página de ${entry.name}`}
-    >
-      <div className={styles.archivePortraitPlate}>
+    <article className={PAGE_LAYOUT} aria-label={`Página de ${entry.name}`}>
+      <div className={ARCHIVE_PORTRAIT_PLATE}>
         <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
       </div>
 
@@ -407,12 +443,12 @@ export function CreaturePage({
         <>
           <TokenOnlyEditor key={entry.token.id} token={entry.token} />
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
-          <section className={styles.archiveSection}>
-            <h3 className={styles.archiveSectionTitle}>Ficha</h3>
-            <p className={sheet.sheetMuted}>Este token ainda não tem ficha de criatura.</p>
+          <section className={ARCHIVE_SECTION}>
+            <h3 className={ARCHIVE_SECTION_TITLE}>Ficha</h3>
+            <p className={PANEL_MUTED}>Este token ainda não tem ficha de criatura.</p>
             <button
               type="button"
-              className={styles.archiveInkButton}
+              className={ARCHIVE_INK_BUTTON}
               disabled={createSheet.isPending}
               onClick={() => createSheet.mutate({ name: entry.name, token: entry.token })}
             >
@@ -422,7 +458,7 @@ export function CreaturePage({
         </>
       ) : null}
 
-      <div className={styles.archivePageFoot}>
+      <div className={ARCHIVE_PAGE_FOOT}>
         {entry.creature && !entry.token && (
           <button
             type="button"

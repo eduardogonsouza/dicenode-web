@@ -1,6 +1,9 @@
 import { IconCheck } from "@tabler/icons-react";
 import type { Campaign } from "@/types/campaigns";
-import styles from "@/styles/characters.module.scss";
+import { OPTIONS, OPTION_LIST, OPTION_ROW, OPTION_NAME, OPTION_HINT } from "../wizardClasses";
+
+const QUESTION = "m-0 [font:800_var(--text-vital)/1.25_var(--font-sans)] text-text text-balance";
+const QUESTION_HINT = "-mt-1 mb-1 mx-0 [font:400_var(--text-lg)/1.45_var(--font-sans)] text-muted";
 
 interface WizardCampaignProps {
   campaigns: readonly Campaign[];
@@ -29,27 +32,27 @@ export function WizardCampaign({ campaigns, campaignId, onChosen }: WizardCampai
   ];
 
   return (
-    <div className={styles.wizardOrigins}>
-      <h2 className={styles.wizardQuestion}>Este agente é para alguma campanha?</h2>
-      <p className={styles.wizardQuestionHint}>
+    <div className={OPTIONS}>
+      <h2 className={QUESTION}>Este agente é para alguma campanha?</h2>
+      <p className={QUESTION_HINT}>
         Se for, o homebrew da campanha aparece primeiro nas listas de origem e classe.
       </p>
-      <ul className={styles.wizardOriginList} aria-label="Campanhas">
+      <ul className={OPTION_LIST} aria-label="Campanhas">
         {options.map((option) => {
           const chosen = option.id === campaignId;
           return (
             <li key={option.id || "avulso"}>
               <button
                 type="button"
-                className={styles.wizardOriginRow}
+                className={OPTION_ROW}
                 aria-current={chosen || undefined}
                 onClick={() => onChosen(option.id)}
               >
-                <span className={styles.wizardOriginName}>
+                <span className={OPTION_NAME}>
                   {option.name}
                   {chosen && <IconCheck aria-hidden="true" />}
                 </span>
-                <span className={styles.wizardOriginSkills}>{option.line}</span>
+                <span className={OPTION_HINT}>{option.line}</span>
               </button>
             </li>
           );

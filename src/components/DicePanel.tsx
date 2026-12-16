@@ -9,17 +9,49 @@ import {
 } from "@/utils/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, inputClass } from "@/components/PaperControls";
-import styles from "@/styles/tabletop.module.scss";
-import sheet from "@/styles/components.module.scss";
+import {
+  PANEL_BODY,
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  PANEL_INLINE,
+  PANEL_MUTED,
+  PANEL_ERROR,
+} from "@/components/panelClasses";
 
 interface DicePanelProps {
   rolls: RollResult[];
   onRoll: (request: RollRequest) => void;
 }
 
+const DICE_GRID = "grid grid-cols-4 gap-1";
+
+const DIE = [
+  "h-[34px] pointer-coarse:h-11 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong rounded-sm",
+  "hover:bg-[#000] hover:border-muted",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2",
+].join(" ");
+
+const ROLL_BUTTON = [
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
+].join(" ");
+
+const ROLL_TOTAL = "flex items-baseline gap-2.5 py-1.5";
+
+const ROLL_TOTAL_VALUE = "[font:400_var(--text-roll)/1_var(--font-stencil)]";
+
+const ROLL_TOTAL_TEXT = "[font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted";
+
+const HISTORY = "m-0 p-0 list-none [font:400_var(--text-xs)/24px_var(--font-sans)]";
+
+const HISTORY_ROW = "flex justify-between gap-2 border-b border-line";
+
+const HISTORY_TOTAL = "[font:400_var(--text-md)/24px_var(--font-stencil)]";
+
 const MODES = [
-  { value: "sum", label: "Somar" },
-  { value: "keep-highest", label: "Maior" },
+  { value: "sum", label: "Somar tudo" },
+  { value: "keep-highest", label: "Só o maior" },
 ] as const;
 
 function describe(roll: RollResult) {
@@ -51,59 +83,56 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
 
   return (
     <Card label="Dados">
-      <div className={styles.panelBody}>
-        <div className={styles.panelDice}>
+      <div className={PANEL_BODY}>
+        <div className={DICE_GRID}>
           {DICE_TYPES.map((die) => (
             <button
               key={die}
               type="button"
-              className={styles.panelDie}
+              className={DIE}
               onClick={() => roll({ sides: DIE_SIDES[die], mode, label: `1${die}` })}
             >
               {die}
             </button>
           ))}
         </div>
-        <form className={styles.panelInline} onSubmit={rollExpression}>
+        <form className={PANEL_INLINE} onSubmit={rollExpression}>
           <input
             name="expression"
             className={inputClass}
-            aria-label="Expressão de dados"
+            aria-label="Quais dados rolar"
             aria-invalid={error ? true : undefined}
             onChange={() => setError(null)}
             placeholder="2d6+3"
             autoComplete="off"
           />
-          <button
-            type="submit"
-            className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-          >
+          <button type="submit" className={ROLL_BUTTON}>
             Rolar
           </button>
         </form>
         {error && (
-          <p className={sheet.sheetError} role="alert">
+          <p className={PANEL_ERROR} role="alert">
             {error}
           </p>
         )}
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
-        <p className={sheet.sheetMuted}>
+        <p className={PANEL_MUTED}>
           {mode === "keep-highest"
-            ? "Maior: fica o melhor dado, como nos testes de Ordem Paranormal."
-            : "Somar: todos os dados somados, como no dano."}
+            ? "Só o maior: vale o dado mais alto, como nos testes de Ordem Paranormal."
+            : "Somar tudo: os dados são somados, como no dano."}
         </p>
         {latest && (
-          <div className={styles.panelRollTotal} aria-live="polite">
-            <strong>{latest.total}</strong>
-            <span>{describe(latest)}</span>
+          <div className={ROLL_TOTAL} aria-live="polite">
+            <strong className={ROLL_TOTAL_VALUE}>{latest.total}</strong>
+            <span className={ROLL_TOTAL_TEXT}>{describe(latest)}</span>
           </div>
         )}
         {rolls.length > 1 && (
-          <ol className={styles.panelHistory} aria-label="Rolagens anteriores">
+          <ol className={HISTORY} aria-label="Rolagens anteriores">
             {rolls.slice(1).map((roll) => (
-              <li key={roll.id}>
+              <li key={roll.id} className={HISTORY_ROW}>
                 <span>{describe(roll)}</span>
-                <b>{roll.total}</b>
+                <b className={HISTORY_TOTAL}>{roll.total}</b>
               </li>
             ))}
           </ol>

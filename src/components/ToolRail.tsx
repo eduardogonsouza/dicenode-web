@@ -1,7 +1,5 @@
 import {
   IconAdjustmentsHorizontal,
-  IconChevronsLeft,
-  IconChevronsRight,
   IconCloudFog,
   IconCone,
   IconDoor,
@@ -18,21 +16,22 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Menu } from "@base-ui/react/menu";
-import { useSortable } from "@dnd-kit/react/sortable";
-import { useState, type Ref } from "react";
+import { useState } from "react";
 import { PointerSortableArea } from "@/components/SortableArea";
 import { Tooltip } from "@/components/Tooltip";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import { useMediaQuery } from "@/hooks/browser";
 import { useCompactLayout } from "@/utils/tabletop/editor/layout";
-import {
-  localArrangement,
-  moveWithin,
-  setButtonLabels,
-  useButtonLabels,
-} from "@/utils/tabletop/editor/preferences";
+import { localArrangement, moveWithin, setButtonLabels } from "@/utils/tabletop/editor/preferences";
 import type { ToolId } from "@/types/editor";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  SideTray,
+  SortableTrayButton,
+  TRAY_BUTTON_CLASS,
+  TrayButton,
+  TrayName,
+  TrayRule,
+} from "@/components/SideTray";
 
 interface ToolDefinition {
   id: ToolId;
@@ -49,13 +48,14 @@ interface ToolFamily {
 
 interface ToolRailProps {
   tool: ToolId;
+  named: boolean;
   onToolChange: (tool: ToolId) => void;
   onCustomize: () => void;
 }
 
 export const TOOLS = [
   { id: "select", label: "Selecionar", shortcut: "V", icon: IconPointer },
-  { id: "pan", label: "Mover a vista", shortcut: "H", icon: IconHandStop },
+  { id: "pan", label: "Mover o mapa", shortcut: "H", icon: IconHandStop },
   { id: "token", label: "Pôr token", shortcut: "T", icon: IconUser },
   { id: "fog", label: "Névoa", shortcut: "F", icon: IconCloudFog },
   { id: "draw", label: "Lápis", shortcut: "P", icon: IconPencil },
@@ -122,15 +122,8 @@ function useRememberedTools(tool: ToolId, hidden: readonly ToolId[]) {
 const PHONE_COMPACT_LIMIT = 4;
 const TABLET_COMPACT_LIMIT = 6;
 
-const TOOL_BUTTON_CLASS = `${styles.toolRailTool} not-in-data-compact:in-data-labels:flex not-in-data-compact:in-data-labels:justify-start not-in-data-compact:in-data-labels:gap-2.5 not-in-data-compact:in-data-labels:w-[var(--dnd-width,auto)] not-in-data-compact:in-data-labels:pl-3 not-in-data-compact:in-data-labels:pr-4 not-in-data-compact:max-xl:h-[42px] not-in-data-compact:max-xl:not-in-data-labels:w-[42px] in-data-compact:flex-[1_1_0] in-data-compact:w-auto in-data-compact:min-w-0 in-data-compact:max-w-none in-data-compact:h-14 in-data-compact:content-center in-data-compact:gap-0.5 in-data-compact:px-1`;
-
-const TOOL_NAME_CLASS = `${styles.toolRailName} not-in-data-compact:in-data-labels:inline not-in-data-compact:in-data-labels:whitespace-nowrap not-in-data-compact:in-data-labels:[font:600_12px/1_var(--font-sans)] in-data-compact:block in-data-compact:max-w-full in-data-compact:overflow-hidden in-data-compact:text-ellipsis in-data-compact:whitespace-nowrap in-data-compact:text-center in-data-compact:[font:600_11px/1.15_var(--font-sans)]`;
-
-const TOOL_RULE_CLASS = `${styles.toolRailRule} not-in-data-compact:in-data-labels:self-center in-data-compact:self-center in-data-compact:w-px in-data-compact:h-[60%]`;
-
 const COMPACT_LABELS: Partial<Record<ToolId, string>> = {
   select: "Seleção",
-  draw: "Traços",
   pan: "Mover",
   token: "Token",
   template: "Área",
@@ -140,73 +133,18 @@ function entryLabel(entry: ToolId) {
   return familyOf(entry)?.label ?? toolById(entry).label;
 }
 
-function compactEntryLabel(entry: ToolId) {
-  return COMPACT_LABELS[entry] ?? entryLabel(entry);
-}
-
 export const RAIL_ITEMS = RAIL_ENTRIES.map((entry) => ({
   id: entry,
   label: entryLabel(entry),
   icon: toolById(entry).icon,
 }));
 
-interface RailButtonProps {
-  entry: ToolId;
-  shown: ToolDefinition;
-  active: boolean;
-  compact: boolean;
-  onPick: (tool: ToolId) => void;
-  ref?: Ref<HTMLButtonElement>;
-  dragging?: boolean;
-}
-
-function RailButton({ entry, shown, active, compact, onPick, ref, dragging }: RailButtonProps) {
-  const family = familyOf(entry);
-  const Icon = shown.icon;
-  return (
-    <Tooltip
-      side="right"
-      label={
-        <>
-          {family ? `${family.label}: ${shown.label}` : shown.label}
-          <kbd>{shown.shortcut}</kbd>
-        </>
-      }
-    >
-      <button
-        ref={ref}
-        type="button"
-        className={TOOL_BUTTON_CLASS}
-        aria-label={entryLabel(entry)}
-        aria-pressed={active}
-        aria-keyshortcuts={(family?.tools ?? [entry])
-          .map((member) => toolById(member).shortcut)
-          .join(" ")}
-        data-dragging={dragging || undefined}
-        onClick={() => onPick(shown.id)}
-      >
-        <Icon aria-hidden="true" stroke={1.6} />
-        <span className={TOOL_NAME_CLASS} aria-hidden="true">
-          {compact ? compactEntryLabel(entry) : entryLabel(entry)}
-        </span>
-      </button>
-    </Tooltip>
-  );
-}
-
-function SortableRailButton({ index, ...props }: RailButtonProps & { index: number }) {
-  const { ref, isDragging } = useSortable({ id: props.entry, index });
-  return <RailButton {...props} ref={ref} dragging={isDragging} />;
-}
-
-export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
+export function ToolRail({ tool, named, onToolChange, onCustomize }: ToolRailProps) {
   const arrangement = railArrangement.useArrangement();
   const compact = useCompactLayout();
   const phone = useMediaQuery("(max-width: 560px)");
   const narrow = useMediaQuery("(max-width: 374px)");
   const compactLimit = narrow ? 3 : phone ? PHONE_COMPACT_LIMIT : TABLET_COMPACT_LIMIT;
-  const labels = useButtonLabels();
-  const LabelsIcon = labels ? IconChevronsLeft : IconChevronsRight;
   const allVisible = arrangement.order.filter((entry) => !arrangement.hidden.includes(entry));
   const compactOverflow = compact ? allVisible.slice(compactLimit) : [];
   const effectiveHidden = compact
@@ -217,18 +155,34 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
   const drawer = arrangement.order.filter(
     (entry) => effectiveHidden.includes(entry) && entry !== promoted,
   );
-  const buttonProps = (entry: ToolId) => ({
-    entry,
-    shown: shownTool(entry),
-    active: entryOf(tool) === entry,
-    compact,
-    onPick: onToolChange,
-  });
+  const buttonProps = (entry: ToolId) => {
+    const shown = shownTool(entry);
+    const family = familyOf(entry);
+    return {
+      side: "left" as const,
+      icon: shown.icon,
+      label: entryLabel(entry),
+      name: compact ? (COMPACT_LABELS[entry] ?? entryLabel(entry)) : entryLabel(entry),
+      tooltip: (
+        <>
+          {family ? `${family.label}: ${shown.label}` : shown.label}
+          <kbd>{shown.shortcut}</kbd>
+        </>
+      ),
+      pressed: entryOf(tool) === entry,
+      shortcuts: (family?.tools ?? [entry]).map((member) => toolById(member).shortcut).join(" "),
+      onClick: () => onToolChange(shown.id),
+    };
+  };
 
   return (
-    <nav
-      className={`${styles.toolRailRail} not-in-data-compact:in-data-labels:items-stretch in-data-compact:top-auto in-data-compact:inset-x-0 in-data-compact:bottom-0 in-data-compact:flex-row in-data-compact:justify-between in-data-compact:gap-0.5 in-data-compact:p-[6px_6px_calc(6px+env(safe-area-inset-bottom))] max-lg:[&_[data-labels-toggle]]:hidden`}
-      aria-label="Ferramentas"
+    <SideTray
+      label="Ferramentas"
+      namesOf="das ferramentas"
+      side="left"
+      named={named}
+      onNamedChange={setButtonLabels}
+      bottomWhenCompact
     >
       <PointerSortableArea
         onMove={(from, to) =>
@@ -239,18 +193,16 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
         }
       >
         {visible.map((entry, index) => (
-          <SortableRailButton key={entry} index={index} {...buttonProps(entry)} />
+          <SortableTrayButton key={entry} sortId={entry} index={index} {...buttonProps(entry)} />
         ))}
       </PointerSortableArea>
-      <span className={TOOL_RULE_CLASS} aria-hidden="true" />
-      {promoted && <RailButton {...buttonProps(promoted)} />}
+      <TrayRule />
+      {promoted && <TrayButton {...buttonProps(promoted)} />}
       <Menu.Root>
         <Tooltip side="right" label="Mais ferramentas">
-          <Menu.Trigger className={TOOL_BUTTON_CLASS} aria-label="Mais ferramentas">
+          <Menu.Trigger className={TRAY_BUTTON_CLASS} aria-label="Mais ferramentas">
             <IconDots aria-hidden="true" stroke={1.6} />
-            <span className={TOOL_NAME_CLASS} aria-hidden="true">
-              Mais
-            </span>
+            <TrayName>Mais</TrayName>
           </Menu.Trigger>
         </Tooltip>
         <MenuPopup side={compact ? "top" : "right"} sideOffset={10}>
@@ -268,23 +220,10 @@ export function ToolRail({ tool, onToolChange, onCustomize }: ToolRailProps) {
           {drawer.length > 0 && <MenuSeparator />}
           <MenuItem onClick={onCustomize}>
             <IconAdjustmentsHorizontal aria-hidden="true" stroke={1.6} />
-            Arrumar trilho e painéis
+            Arrumar ferramentas e painéis
           </MenuItem>
         </MenuPopup>
       </Menu.Root>
-      <span className={TOOL_RULE_CLASS} data-labels-toggle aria-hidden="true" />
-      <button
-        type="button"
-        className={TOOL_BUTTON_CLASS}
-        aria-label={labels ? "Recolher nomes das ferramentas" : "Mostrar nomes das ferramentas"}
-        data-labels-toggle
-        onClick={() => setButtonLabels(!labels)}
-      >
-        <LabelsIcon aria-hidden="true" stroke={1.6} />
-        <span className={TOOL_NAME_CLASS} aria-hidden="true">
-          Recolher ferramentas
-        </span>
-      </button>
-    </nav>
+    </SideTray>
   );
 }

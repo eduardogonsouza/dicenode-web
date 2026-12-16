@@ -6,7 +6,7 @@ test("encaixa um PNG assimétrico e permite reduzir e restaurar o zoom", async (
   await page.keyboard.press("t");
   await clickAt(page, 660, 340);
   const panel = page.getByRole("region", { name: "Token", exact: true });
-  await panel.getByRole("button", { name: "Token", exact: true }).click();
+  await panel.getByRole("button", { name: "Ajustes", exact: true }).click();
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 200;
@@ -31,12 +31,12 @@ test("encaixa um PNG assimétrico e permite reduzir e restaurar o zoom", async (
     });
   await expect.poll(scale).toBeGreaterThan(1.3);
   const fitted = await scale();
-  const preview = panel.getByLabel(/Enquadramento da imagem/);
+  const preview = panel.getByLabel(/Posição da imagem:/);
   await expect(preview).toBeHidden();
-  await panel.getByText("Ajustar enquadramento").click();
+  await panel.getByText("Ajustar a posição da imagem").click();
   await expect(preview).toBeVisible();
   await preview.press("-");
   await expect.poll(scale).toBeCloseTo(fitted * 0.9);
-  await panel.getByText("Reencaixar automaticamente").click();
+  await panel.getByText("Voltar ao ajuste automático").click();
   await expect.poll(scale).toBeCloseTo(fitted);
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-const sources = import.meta.glob<string>(["/src/**/*.{scss,ts,tsx}", "!/src/tests/**"], {
+const sources = import.meta.glob<string>(["/src/**/*.{css,scss,ts,tsx}", "!/src/tests/**"], {
   query: "?raw",
   import: "default",
   eager: true,
@@ -32,15 +32,7 @@ const LEGACY = [
 
 const ALLOWED: Record<string, { file: string; reason: string }[]> = {
   "border-radius: 0;": [
-    { file: "/src/styles/base.scss", reason: "reset dos controles de formulário" },
-    { file: "/src/styles/archive.module.scss", reason: "moldura quadrada do token" },
-    {
-      file: "/src/styles/tabletop.module.scss",
-      reason: "botões colados no grupo de histórico e barra compacta encostada na borda",
-    },
-  ],
-  "var(--font-type)": [
-    { file: "/src/styles/forgeEditor.module.scss", reason: "texto de documento da Forja" },
+    { file: "/src/styles/base.css", reason: "reset dos controles de formulário" },
   ],
 };
 

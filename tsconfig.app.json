@@ -20,8 +20,7 @@
     "moduleDetection": "force",
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "noEmit": true,
-    "plugins": [{ "name": "typescript-plugin-css-modules", "options": { "goToDefinition": true } }]
+    "noEmit": true
   },
   "include": ["src"],
   "exclude": ["src/tests/e2e"]

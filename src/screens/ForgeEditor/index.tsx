@@ -55,7 +55,70 @@ import { useCanvasGestures } from "./components/useCanvasGestures";
 import { useEditorKeys, type UiCommand } from "./components/useEditorKeys";
 import type { Campaign } from "@/types/campaigns";
 import type { EditorCommand, ForgeTemplate, InkKey, PropKey } from "@/types/forge";
-import styles from "@/styles/forgeEditor.module.scss";
+import { FORGE_EDITOR_RULE, FORGE_EDITOR_ICON } from "@/components/forgeEditorClasses";
+
+const FORGE_EDITOR_OUTSIDE = "max-w-[880px] my-0 mx-auto py-8 px-4";
+
+const FORGE_EDITOR =
+  "[--bar:54px] [--edge:12px] [--rail:70px] [--panel:300px] relative isolate h-dvh overflow-hidden text-text bg-bg lg:data-tool-labels:[--rail:172px] max-md:[--panel:min(300px,calc(100vw-24px))]";
+
+const FORGE_EDITOR_STAGE = [
+  "absolute inset-0 overflow-hidden bg-bg [background-image:radial-gradient(rgba(255,255,255,0.0392156863)_1px,transparent_1px)]",
+  "[background-size:22px_22px] touch-none [&_.canvas-container]:absolute! [&_.canvas-container]:inset-0",
+].join(" ");
+
+const FORGE_EDITOR_BOARD = [
+  "absolute top-0 left-0 [transform-origin:0_0] pointer-events-none [background-color:#fff]",
+  "[background-image:conic-gradient(#e6e6e6_25%,#fff_0_50%,#e6e6e6_0_75%,#fff_0)] [background-size:20px_20px]",
+  "[box-shadow:0_0_0_1px_rgba(0,0,0,0.6),var(--shadow-lg)]",
+].join(" ");
+
+const FORGE_EDITOR_TOP = [
+  "absolute inset-[0_0_auto] z-5 flex items-center gap-2.5 h-[var(--bar)] min-w-0 py-0 px-3",
+  "[background:color-mix(in_srgb,var(--bg)_92%,transparent)] [border-bottom:1px_solid_var(--line)] max-md:gap-1 max-md:px-1.5",
+].join(" ");
+
+const FORGE_EDITOR_BACK = [
+  "flex flex-none items-center gap-1.5 h-8.5 p-[0_10px_0_6px] text-text cursor-pointer",
+  "[font:600_var(--text-xs)/1_var(--font-sans)] [&_svg]:w-4.5 [&_svg]:h-4.5 hover:text-text",
+  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px] pointer-coarse:min-h-11",
+  "pointer-coarse:min-w-11 max-md:justify-center max-md:p-0",
+].join(" ");
+
+const FORGE_EDITOR_BACK_LABEL = "whitespace-nowrap max-lg:sr-only";
+
+const FORGE_EDITOR_NAME = [
+  "[flex:0_1_260px] min-w-[120px] h-8.5 py-0 px-2.5 [font:600_var(--text-lg)/1_var(--font-sans)] text-text border border-solid",
+  "[border-color:transparent] rounded-sm text-ellipsis hover:not-focus-visible:border-line focus-visible:[outline:none]",
+  "focus-visible:border-brand focus-visible:bg-bg max-md:flex-[1_1_80px] max-md:min-w-20",
+].join(" ");
+
+const FORGE_EDITOR_SPACER = "flex-1 max-md:hidden";
+
+const FORGE_EDITOR_ZOOM = "flex flex-none items-center max-md:hidden";
+
+const FORGE_EDITOR_ZOOM_LEVEL =
+  "min-w-[5ch] font-bold text-[length:var(--text-xs)] leading-none [font-family:var(--font-sans)] tabular-nums text-center max-md:hidden";
+
+const FORGE_EDITOR_MENU_ICON =
+  "grid place-items-center w-8.5 h-8.5 cursor-pointer data-popup-open:text-text data-popup-open:bg-brand-soft data-popup-open:[box-shadow:inset_0_0_0_1px_var(--brand)] max-md:hidden";
+
+const FORGE_EDITOR_MESSAGE = [
+  "absolute inset-0 z-6 grid place-content-center [justify-items:center] gap-3.5 p-6 text-center",
+  "[background:color-mix(in_srgb,var(--bg)_86%,transparent)] [&_strong]:[font:600_var(--text-display-sm)/1.3_var(--font-sans)]",
+  "[&_strong]:text-text [&_p]:max-w-[48ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)]",
+].join(" ");
+
+const FORGE_EDITOR_SPINNER =
+  "w-6.5 h-6.5 [border:3px_solid_var(--line-strong)] [border-top-color:var(--brand)] rounded-full animate-forge-editor-spin motion-reduce:animate-none";
+
+const FORGE_EDITOR_MESSAGE_ROW = "flex flex-wrap justify-center gap-2";
+
+const FORGE_EDITOR_MESSAGE_ICON = "w-7.5 h-7.5 text-brand-ink";
+
+const ACCESSIBLE_LABEL = "sr-only";
+const DESKTOP_RULE = `${FORGE_EDITOR_RULE} max-md:hidden`;
+const DESKTOP_ICON = `${FORGE_EDITOR_ICON} max-md:hidden`;
 
 type Source =
   | { kind: "template"; template: ForgeTemplate }
@@ -101,7 +164,7 @@ function ImageInput({ inputRef, onFile }: ImageInputProps) {
 }
 
 function Frame({ children }: { children: ReactNode }) {
-  return <div className={styles.forgeEditorOutside}>{children}</div>;
+  return <div className={FORGE_EDITOR_OUTSIDE}>{children}</div>;
 }
 
 export function ForgeEditorPage() {
@@ -601,14 +664,11 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   const ready = phase.kind === "ready" && !!engine;
 
   return (
-    <div
-      className={`${styles.forgeEditor} max-md:[--panel:min(300px,calc(100vw-24px))]`}
-      data-tool-labels={toolLabels ? "" : undefined}
-    >
-      <div ref={stageRef} className={styles.forgeEditorStage}>
+    <div className={FORGE_EDITOR} data-tool-labels={toolLabels ? "" : undefined}>
+      <div ref={stageRef} className={FORGE_EDITOR_STAGE}>
         <div
           ref={boardRef}
-          className={styles.forgeEditorBoard}
+          className={FORGE_EDITOR_BOARD}
           style={{
             width: state.doc.w,
             height: state.doc.h,
@@ -618,17 +678,14 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <canvas ref={canvasRef} />
       </div>
 
-      <header className={`${styles.forgeEditorTop} max-md:gap-1 max-md:px-1.5`}>
-        <h1 className="sr-only">Editor da Forja: {docName}</h1>
-        <Link
-          to={backTo}
-          className={`${styles.forgeEditorBack} pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-md:justify-center max-md:p-0`}
-        >
+      <header className={FORGE_EDITOR_TOP}>
+        <h1 className={ACCESSIBLE_LABEL}>Editor da Forja: {docName}</h1>
+        <Link to={backTo} className={FORGE_EDITOR_BACK}>
           <IconArrowLeft aria-hidden="true" />
-          <span className={`${styles.forgeEditorBackLabel} max-lg:sr-only`}>{backLabel}</span>
+          <span className={FORGE_EDITOR_BACK_LABEL}>{backLabel}</span>
         </Link>
         <input
-          className={`${styles.forgeEditorName} max-md:flex-[1_1_80px] max-md:min-w-20`}
+          className={FORGE_EDITOR_NAME}
           aria-label="Nome do documento"
           spellCheck={false}
           maxLength={160}
@@ -639,11 +696,11 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
         />
-        <span className={`${styles.forgeEditorRule} max-md:hidden`} aria-hidden="true" />
+        <span className={DESKTOP_RULE} aria-hidden="true" />
         <MenuBar menus={menus} />
-        <span className={`${styles.forgeEditorSpacer} max-md:hidden`} />
+        <span className={FORGE_EDITOR_SPACER} />
         <IconButton
-          className={styles.forgeEditorIcon}
+          className={FORGE_EDITOR_ICON}
           label="Desfazer (Ctrl Z)"
           disabled={!canUndo}
           onClick={() => run("undo")}
@@ -651,33 +708,25 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           <IconArrowBackUp aria-hidden="true" />
         </IconButton>
         <IconButton
-          className={`${styles.forgeEditorIcon} max-md:hidden`}
+          className={DESKTOP_ICON}
           label="Refazer (Ctrl Shift Z)"
           disabled={!canRedo}
           onClick={() => run("redo")}
         >
           <IconArrowForwardUp aria-hidden="true" />
         </IconButton>
-        <div className={`${styles.forgeEditorZoom} max-md:hidden`}>
-          <IconButton
-            className={`${styles.forgeEditorIcon} max-md:hidden`}
-            label="Afastar"
-            onClick={() => run("zoomOut")}
-          >
+        <div className={FORGE_EDITOR_ZOOM}>
+          <IconButton className={DESKTOP_ICON} label="Afastar" onClick={() => run("zoomOut")}>
             <IconZoomOut aria-hidden="true" />
           </IconButton>
-          <output className={`${styles.forgeEditorZoomLevel} max-md:hidden`} aria-label="Zoom">
+          <output className={FORGE_EDITOR_ZOOM_LEVEL} aria-label="Zoom">
             {Math.round(state.zoom * 100)}%
           </output>
-          <IconButton
-            className={`${styles.forgeEditorIcon} max-md:hidden`}
-            label="Aproximar"
-            onClick={() => run("zoomIn")}
-          >
+          <IconButton className={DESKTOP_ICON} label="Aproximar" onClick={() => run("zoomIn")}>
             <IconZoomIn aria-hidden="true" />
           </IconButton>
           <IconButton
-            className={styles.forgeEditorIcon}
+            className={FORGE_EDITOR_ICON}
             label="Ajustar à tela (Ctrl 0)"
             onClick={() => run("fit")}
           >
@@ -685,7 +734,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           </IconButton>
         </div>
         <IconButton
-          className={styles.forgeEditorIcon}
+          className={FORGE_EDITOR_ICON}
           label={
             panelsOpen ? "Esconder camadas e propriedades (Tab)" : "Camadas e propriedades (Tab)"
           }
@@ -696,18 +745,18 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </IconButton>
         <ActionMenu
           label="Exportar"
-          className={`${styles.forgeEditorIcon} ${styles.forgeEditorMenuIcon} max-md:hidden`}
+          className={`${FORGE_EDITOR_ICON} ${FORGE_EDITOR_MENU_ICON}`}
           icon={<IconDownload aria-hidden="true" />}
           entries={exports}
         />
         <IconButton
-          className={`${styles.forgeEditorIcon} max-md:hidden`}
+          className={DESKTOP_ICON}
           label="Como usar o editor"
           onClick={() => setGuideOpen(true)}
         >
           <IconHelp aria-hidden="true" />
         </IconButton>
-        <span className={`${styles.forgeEditorRule} max-md:hidden`} aria-hidden="true" />
+        <span className={DESKTOP_RULE} aria-hidden="true" />
         <SaveControl
           status={save.status}
           shared={shared}
@@ -801,10 +850,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       )}
 
       {phase.kind !== "ready" && (
-        <div className={styles.forgeEditorMessage} role="status">
+        <div className={FORGE_EDITOR_MESSAGE} role="status">
           {phase.kind === "loading" && (
             <>
-              <span className={styles.forgeEditorSpinner} aria-hidden="true" />
+              <span className={FORGE_EDITOR_SPINNER} aria-hidden="true" />
               <strong>{phase.label}</strong>
             </>
           )}
@@ -815,7 +864,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
                 A imagem vai para a Forja da campanha e o editor abre com ela como única camada, no
                 tamanho dela (até 2400 px no lado maior).
               </p>
-              <div className={styles.forgeEditorMessageRow}>
+              <div className={FORGE_EDITOR_MESSAGE_ROW}>
                 <Button tone="secondary" onClick={() => startRef.current?.click()}>
                   Escolher imagem
                 </Button>
@@ -827,10 +876,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           )}
           {phase.kind === "error" && (
             <>
-              <IconPhotoOff aria-hidden="true" className={styles.forgeEditorMessageIcon} />
+              <IconPhotoOff aria-hidden="true" className={FORGE_EDITOR_MESSAGE_ICON} />
               <strong>{phase.title}</strong>
               <p>{phase.detail}</p>
-              <div className={styles.forgeEditorMessageRow}>
+              <div className={FORGE_EDITOR_MESSAGE_ROW}>
                 {phase.retry && engine && (
                   <Button tone="secondary" onClick={() => start(engine)}>
                     Tentar de novo

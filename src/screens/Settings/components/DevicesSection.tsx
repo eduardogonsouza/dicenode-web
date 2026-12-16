@@ -5,14 +5,15 @@ import { describeError } from "@/api/describeError";
 import { signOutEverywhere } from "@/api/settings";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
-import sheet from "@/styles/components.module.scss";
+import { DIALOG_FORM } from "@/components/formClasses";
+import { PANEL_MUTED } from "@/components/panelClasses";
 
 export function DevicesSection() {
   const [confirming, setConfirming] = useState(false);
   const signOutAll = useMutation({ mutationFn: signOutEverywhere });
   return (
-    <div className={sheet.sheetDialogForm}>
-      <p className={sheet.sheetMuted}>
+    <div className={DIALOG_FORM}>
+      <p className={PANEL_MUTED}>
         Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta.
       </p>
       <Button tone="secondary" onClick={() => setConfirming(true)}>

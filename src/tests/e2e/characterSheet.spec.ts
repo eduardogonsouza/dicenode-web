@@ -1,0 +1,494 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mockApi, ok, profile, storeSession, tokens } from "./support";
+import { pngOf } from "./table";
+
+const investigation = "Memórias de uma noite de investigação muito longa";
+const condition = {
+  id: "fatigue",
+  slug: "fadiga",
+  name: "Fadiga",
+  kind: "condition",
+  source: "livro",
+  ownerId: null,
+  campaignId: null,
+  data: { group: "fisica", description: "O agente precisa de descanso." },
+};
+const power = {
+  id: "memorias",
+  label: investigation,
+  description: "Durante uma investigação, gaste 2 PE para lembrar um detalhe importante.",
+  imageAssetId: "portrait",
+};
+
+const rank = {
+  id: "rank",
+  name: "Recruta",
+  kind: "patente",
+  slug: "recruta",
+  ownerId: null,
+  campaignId: null,
+  source: "livro",
+  data: {
+    order: 1,
+    minPrestige: 0,
+    creditLimit: "baixo",
+    itemLimits: { I: 1, II: 1, III: 0, IV: 0 },
+  },
+};
+const tabData = {
+  attacks: [
+    {
+      id: "aura",
+      name: `Faísca de aurora ${"eco".repeat(30)}`,
+      damage: "2d6",
+      bonus: 3,
+      notes: "Uma luz desenha um círculo no mapa.",
+      extraDamage: "1d4",
+      imageAssetId: "portrait",
+    },
+  ],
+  rituals: [
+    {
+      id: "eco",
+      label: "Eco das memórias de uma cidade submersa",
+      description:
+        "Uma lembrança retorna por 2 PE. Faça um teste de DT 15.\nDiscente (+2 PE): a lembrança dura 2d6 rodadas.\nVerdadeiro (+5 PE): todos veem o reflexo.",
+      circle: 2,
+      execution: "Padrão",
+      range: "Curto",
+      duration: "Cena",
+      dice: "2d6",
+      diceDiscente: "3d6",
+      diceTrue: "4d6",
+      imageAssetId: "token",
+    },
+  ],
+  inventory: {
+    prestige: 10,
+    credit: 5,
+    items: [
+      {
+        uid: "diario",
+        kind: "geral",
+        name: "Diário das expedições ao arquipélago das estrelas",
+        slots: 12,
+        quantity: 2,
+        category: "1",
+        notes: "Anotações de campo e uma lista de pistas.",
+        imageAssetId: "portrait",
+        upgrades: [{ name: "Capa de tecido azul", description: "Protege as páginas da chuva." }],
+      },
+      {
+        uid: "mapa",
+        name: "Mapa das ilhas",
+        slots: 1,
+        quantity: 1,
+        category: "1",
+        kind: "geral",
+        imageAssetId: "token",
+      },
+    ],
+  },
+};
+
+async function openSheet(page: Page, populated = false) {
+  const id = "11111111-1111-4111-8111-111111111111";
+  const now = "2026-12-15T10:00:00Z";
+  const record = {
+    id,
+    ownerId: profile.id,
+    campaignId: null,
+    name: "Helena de Albuquerque e Vasconcelos",
+    playerName: "Rafael de Oliveira",
+    system: "ordem",
+    imageAssetId: "portrait",
+    revision: 1,
+    data: {
+      attributes: { agi: 3, for: 2, int: 1, pre: 2, vig: 1 },
+      skills: { acrobacia: { trained: 5, other: 2 }, adestramento: { trained: 0, other: 3 } },
+      tokenAssetId: "token",
+      ...(populated ? tabData : {}),
+      conditions: [] as string[],
+      powers: populated ? [power] : [],
+      defenses: { resistances: populated ? [{ type: "Energia", value: 5 }] : [] },
+    },
+    notes: null,
+    deletedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const images = [
+    ["portrait", 240, 760],
+    ["token", 860, 250],
+  ] as const;
+  const assets = await Promise.all(
+    images.map(async ([key, w, h]) => {
+      const png = await pngOf(
+        page,
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><rect width="100%" height="100%" fill="#4d6682"/><circle cx="50%" cy="50%" r="90" fill="#f8bf7c"/></svg>',
+        w,
+        h,
+      );
+      return {
+        id: key,
+        contentType: "image/png",
+        sizeBytes: png.length,
+        url: "data:image/png;base64," + png.toString("base64"),
+      };
+    }),
+  );
+  const rolls: Record<string, unknown>[] = [];
+  await storeSession(page, tokens("sheet"));
+  await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /catalog": ok({ entries: populated ? [condition, rank] : [] }),
+    [`GET /characters/${id}`]: ok(record),
+    [`GET /characters/${id}/rolls`]: ok({ rolls }),
+    [`POST /characters/${id}/rolls`]: ({ body }) => {
+      const { sides, mode = "sum", count = 1, modifier = 0, label = null } = body as {
+        sides: number;
+        mode?: string;
+        count?: number;
+        modifier?: number;
+        label?: string;
+      };
+      const roll = {
+        id: `roll-${rolls.length}`,
+        characterId: id,
+        characterName: record.name,
+        campaignId: null,
+        createdAt: now,
+        sides,
+        mode,
+        modifier,
+        label,
+        rolls: Array(count).fill(2),
+        total: (mode === "sum" ? count : 1) * 2 + modifier,
+      };
+      rolls.unshift(roll);
+      return { status: 200, body: roll };
+    },
+    [`PATCH /characters/${id}/vitals`]: ({ body }) => {
+      const { addConditions = [], removeConditions = [] } = body as {
+        addConditions?: string[];
+        removeConditions?: string[];
+      };
+      record.data.conditions = [...record.data.conditions, ...addConditions].filter(
+        (key) => !removeConditions.includes(key),
+      );
+      record.revision += 1;
+      return { status: 200, body: record };
+    },
+    [`PUT /characters/${id}/data`]: ({ body }) => {
+      record.data = (body as { data: typeof record.data }).data;
+      record.revision += 1;
+      return { status: 200, body: record };
+    },
+    "POST /assets/sign": ok({ assets, expiresInSeconds: 3600 }),
+  });
+  await page.goto("/fichas/" + id);
+  await expect(page.getByLabel("Nome do agente")).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+}
+
+test("cabeçalho, atributos e perícias da ficha se adaptam à largura", async ({ page }) => {
+  await openSheet(page);
+  for (const width of [1600, 1366, 1150, 400]) {
+    await page.setViewportSize({ width, height: 900 });
+    const portrait = page.getByRole("button", { name: "Opções do retrato" });
+    await expect(portrait).toHaveCSS("width", width === 400 ? "60px" : "88px");
+    await expect(portrait.locator("img")).toHaveCSS("object-fit", "cover");
+    await portrait.click();
+    await expect(page.getByRole("menuitem", { name: /Trocar retrato/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Token", exact: true }).click();
+    const token = page.getByRole("button", { name: "Opções do token" });
+    await expect(token).toHaveCSS("border-radius", "50%");
+    await token.click();
+    await expect(page.getByRole("menuitem", { name: /Remover token/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Retrato", exact: true }).click();
+    const attributes = page.getByRole("region", { name: "Atributos", exact: true });
+    await attributes.getByRole("button", { name: "Editar" }).click();
+    await expect(attributes.getByLabel("Agilidade")).toHaveValue("3");
+    await attributes.getByRole("button", { name: "Pronto" }).click();
+    if (width === 400) await page.getByRole("button", { name: "Perícias", exact: true }).click();
+    const skills = page.getByRole("region", { name: "Perícias", exact: true });
+    await expect(skills).toBeVisible();
+    await expect(skills.getByRole("button", { name: "Acrobacia", exact: true })).toHaveCSS(
+      "font-weight",
+      "700",
+    );
+    await expect(skills.getByRole("button", { name: "Adestramento", exact: true })).toHaveCSS(
+      "font-weight",
+      "400",
+    );
+    expect(
+      await skills
+        .locator("tbody tr")
+        .evaluateAll((rows) =>
+          rows.every((row) =>
+            Array.from(row.querySelectorAll("td, th")).every(
+              (cell) => cell.scrollWidth <= cell.clientWidth + 1,
+            ),
+          ),
+        ),
+    ).toBe(true);
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
+    const trained = skills.getByRole("button", { name: "Só as treinadas" });
+    await trained.click();
+    await expect(trained).toHaveAttribute("aria-pressed", "true");
+    await expect(skills.locator("tbody tr")).toHaveCount(1);
+    await expect(skills.locator("tbody")).toContainText("Acrobacia");
+    await trained.click();
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+});
+
+test("o botão Histórico deixa Remover acessível ao rolar o inventário", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openSheet(page, true);
+  await page.getByRole("tab", { name: /Inventário/ }).click();
+  await page.getByRole("button", { name: /^Diário das/ }).click();
+  const remove = page.getByRole("button", { name: /Remover Diário/ });
+  await expect(remove).toBeVisible();
+  const history = page.getByRole("button", { name: /^Histórico/ });
+  const bounds = await history.evaluate((node) => node.getBoundingClientRect().toJSON());
+  await remove.evaluate((node, top) => {
+    window.scrollBy({ top: node.getBoundingClientRect().top - top, behavior: "instant" });
+  }, bounds.top);
+  expect(await remove.evaluate((node) => node.getBoundingClientRect().right)).toBeLessThanOrEqual(
+    bounds.left,
+  );
+  await remove.click({ trial: true });
+});
+
+test("a impressão quebra nomes longos e mantém frente e verso em A4", async ({ page }) => {
+  await openSheet(page, true);
+  await page.emulateMedia({ media: "print" });
+  const sheet = page.locator("[data-print-sheet]");
+  await expect(sheet).toBeVisible();
+  for (const width of [718, 400]) {
+    await page.setViewportSize({ width, height: 1047 });
+    await expect.poll(() => sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+  }
+  const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf.toString("latin1").match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+});
+
+test("o histórico mostra o dado mantido e fecha com Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openSheet(page);
+  const toggle = page.getByRole("button", { name: /^Histórico/ });
+  const history = page.getByRole("region", { name: "Histórico de rolagens" });
+  await toggle.click();
+  await expect(history).toContainText("Nenhuma rolagem ainda");
+  await page.keyboard.press("Escape");
+  await expect(history).toBeHidden();
+  await page.getByRole("button", { name: "Rolar Agilidade" }).click();
+  await toggle.click();
+  await expect(history.getByRole("listitem")).toHaveCount(1);
+  await expect(history.locator("[data-kept]").first()).toHaveCSS("font-weight", "700");
+  const list = history.getByRole("list");
+  expect(await list.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("a impressão mostra apenas a ficha com a estrela de 62 mm", async ({ page }) => {
+  await openSheet(page);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByLabel("Nome do agente")).toBeHidden();
+  const star = page.locator("[data-print-sheet] [data-point=agi]").locator("..");
+  await expect(star).toBeVisible();
+  expect(await star.evaluate((element) => element.getBoundingClientRect().width)).toBeCloseTo(
+    (62 * 96) / 25.4,
+    0,
+  );
+});
+
+test.describe("Ficha por toque", () => {
+  test.use({ hasTouch: true, viewport: { width: 400, height: 900 } });
+  test("a rolagem com nome longo cabe acima da navegação e não cobre o fim da ficha", async ({
+    page,
+  }) => {
+    await openSheet(page, true);
+    await page.getByRole("button", { name: "Combate", exact: true }).click();
+    await page.getByRole("button", { name: /^Atacar ·/ }).click();
+    const dock = page.locator("[data-attack-dock]");
+    await expect(dock).toBeVisible();
+    await expect
+      .poll(() =>
+        dock.evaluate((element) => {
+          const sheet = element.closest("[data-rolling]")!;
+          const styles = getComputedStyle(sheet);
+          const reserved =
+            parseFloat(styles.paddingBottom) - parseFloat(getComputedStyle(element).bottom);
+          return element.scrollWidth <= element.clientWidth && reserved >= element.clientHeight;
+        }),
+      )
+      .toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect
+      .poll(() =>
+        dock.evaluate(
+          (element) =>
+            element.getBoundingClientRect().top >=
+            document.querySelector("fieldset")!.getBoundingClientRect().bottom,
+        ),
+      )
+      .toBe(true);
+  });
+  test("os controles cabem nas linhas e as seções abrem no menu Mais", async ({ page }) => {
+    await openSheet(page);
+    const buttons = page.getByRole("button", { name: "Definir máximo" });
+    await expect(buttons).toHaveCount(3);
+    expect(
+      await buttons.evaluateAll((items) =>
+        items.every((item) => item.clientHeight <= item.parentElement!.clientHeight),
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Mais", exact: true }).click();
+    const summary = page.locator("summary").filter({ hasText: "Rolagens" });
+    await summary.click();
+    await expect(summary.locator("svg").last()).toHaveCSS("rotate", "180deg");
+  });
+});
+
+test("a ficha permite escolher e retirar condições e anotar resistências", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await openSheet(page, true);
+  const conditions = page.getByRole("region", { name: "Condições", exact: true });
+  await conditions.getByRole("button", { name: "Condição do livro" }).click();
+  const drawer = page.getByRole("dialog", { name: "Condições" });
+  const search = drawer.getByLabel("Procurar no catálogo");
+  await search.fill("ausente");
+  await expect(drawer.getByText("Nada com esse nome aqui.")).toBeVisible();
+  await search.fill("Fadiga");
+  await drawer.getByRole("button", { name: "Pôr Fadiga" }).click();
+  const entry = conditions.getByRole("article", { name: "Fadiga" });
+  await entry.getByRole("button", { name: /Fadiga/ }).click();
+  await expect(entry.getByText("O agente precisa de descanso.")).toBeVisible();
+  await entry.getByRole("button", { name: "Remover Fadiga" }).click();
+  await expect(conditions.getByText("Nenhuma condição.")).toBeVisible();
+  const defenses = page.getByRole("region", { name: "Defesas", exact: true });
+  await expect(defenses.locator("dd").first()).toHaveText("13");
+  await defenses.getByRole("button", { name: "Anotar resistência" }).click();
+  await defenses.getByRole("button", { name: "Salvar" }).click();
+  const remove = defenses.getByRole("button", { name: "Remover resistência a Dano", exact: true });
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await expect(defenses.getByText("Energia", { exact: true })).toBeVisible();
+});
+
+test("habilidades preservam a foto, as ações e o estado recolhido", async ({ page }) => {
+  await openSheet(page, true);
+  await page.getByRole("tab", { name: /Habilidades/ }).click();
+  const entry = page.getByRole("article", { name: investigation });
+  const toggle = entry.getByRole("button", { name: new RegExp("^" + investigation) });
+  await expect(entry.locator("figure")).toHaveCount(0);
+  await toggle.click();
+  const image = entry.getByRole("button", { name: /Ver a imagem/ });
+  await expect(image.locator("img")).toHaveCSS("width", "132px");
+  await image.click();
+  const dialog = page.getByRole("dialog", { name: investigation });
+  await expect(dialog.getByRole("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(image.locator("img")).toHaveCSS("width", "120px");
+  await toggle.click();
+  await expect(entry.locator("figure")).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await entry.getByRole("button", { name: /Editar/ }).click();
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(toggle).toBeVisible();
+  await page.getByRole("button", { name: "Poder do livro" }).click();
+  await expect(page.getByRole("dialog", { name: "Poder do livro" })).toBeVisible();
+});
+
+test("combate e rituais abrem e fecham os resultados sem trocar de aba", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true);
+  const result = page.locator("[data-attack-dock]");
+  const close = page.getByRole("button", { name: "Fechar a rolagem" });
+  await page.getByRole("button", { name: /^Atacar ·/ }).click();
+  await expect(result).toContainText("Faísca de aurora");
+  await expect(result).toHaveCSS("bottom", "0px");
+  await close.click();
+  await expect(result).toBeHidden();
+  await page.getByRole("tab", { name: /Rituais/ }).click();
+  const ritual = page.getByRole("article", { name: /Eco das memórias/ });
+  await ritual.getByRole("button", { name: /^Eco das/ }).click();
+  await expect(
+    ritual.getByRole("list", { name: "Versões do ritual" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await ritual.getByRole("button", { name: /^Verdadeiro 4d6/ }).click();
+  await expect(result).toContainText("Verdadeiro");
+  await close.click();
+  await expect(result).toBeHidden();
+  await page.getByRole("button", { name: "Ritual do livro" }).click();
+  await expect(page.getByRole("dialog", { name: "Ritual do livro" })).toBeVisible();
+});
+
+test("inventário mostra sobrecarga, uso, melhorias e limites da patente", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await openSheet(page, true);
+  await page.getByRole("button", { name: "Mais", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Inventário" }).click();
+  const inventory = page.getByRole("region", { name: "Inventário", exact: true });
+  await expect(inventory.getByText("sobrecarregado")).toBeVisible();
+  const wear = inventory.getByRole("button", { name: "Em uso" });
+  await expect(wear).toHaveCSS("border-style", "dashed");
+  await wear.click();
+  await expect(wear).toHaveCSS("border-style", "solid");
+  const entry = inventory.getByRole("article", { name: /Diário das/ });
+  await entry.getByRole("button", { name: /^Diário das/ }).click();
+  await entry.getByRole("button", { name: /Editar Diário/ }).click();
+  await inventory.getByText("Mais detalhes", { exact: true }).click();
+  await inventory.getByRole("button", { name: "Melhoria em branco" }).click();
+  await inventory.getByLabel("Nome da melhoria 2").fill("Índice remissivo");
+  await inventory.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(entry).toContainText("Índice remissivo");
+  await inventory.getByRole("button", { name: /Patente:/ }).click();
+  await expect(inventory.locator("td[data-over]")).toHaveText("3");
+  await inventory.getByRole("button", { name: "Pronto" }).click();
+  await expect(wear).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(400);
+});
+
+test("o editor de itens respeita limites, aceita texto e descarta mudanças ao cancelar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true);
+  await page.getByRole("tab", { name: /Inventário/ }).click();
+  const inventory = page.getByRole("region", { name: "Inventário", exact: true });
+  const entry = inventory.getByRole("article", { name: /Diário das/ });
+  await entry.getByRole("button", { name: /^Diário das/ }).click();
+  const edit = entry.getByRole("button", { name: /Editar Diário/ });
+  await edit.click();
+  const quantity = inventory.getByLabel("Quantidade", { exact: true });
+  await quantity.press("ArrowDown");
+  await expect(quantity).toHaveValue("1");
+  await expect(inventory.getByRole("button", { name: "Baixar quantidade" })).toBeDisabled();
+  await inventory.getByRole("button", { name: "Subir quantidade" }).click();
+  await expect(quantity).toHaveValue("2");
+  await inventory.getByText("Mais detalhes", { exact: true }).click();
+  const editor = inventory.locator('[contenteditable="true"]').first();
+  await editor.click();
+  await page.keyboard.insertText("Nova pista");
+  await expect(editor).toContainText("Nova pista");
+  await inventory.getByRole("button", { name: "Remover", exact: true }).click();
+  await expect(inventory.getByRole("button", { name: "Pôr imagem" })).toBeVisible();
+  await inventory.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await edit.click();
+  await inventory.getByText("Mais detalhes", { exact: true }).click();
+  await expect(editor).toContainText("Anotações de campo");
+  await expect(editor).not.toContainText("Nova pista");
+  await expect(inventory.getByRole("button", { name: "Trocar imagem" })).toBeVisible();
+});

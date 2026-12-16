@@ -27,6 +27,33 @@ test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom",
   await expect(map).toHaveAttribute("viewBox", initial!);
 });
 
+test("os interruptores da transmissão cabem no painel com rótulos longos", async ({ page }) => {
+  await page.setViewportSize({ width: 1150, height: 900 });
+  await openBlankTable(page);
+  await panelButton(page, "Jogadores veem").click();
+  const follow = page.getByRole("switch", { name: "Mostrar só a parte do mapa que estou vendo" });
+  await expect(follow).toBeVisible();
+  for (const width of [1150, 1366, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        follow.evaluate((control) => {
+          const row = control.parentElement!;
+          const label = row.querySelector("label")!;
+          const bounds = control.getBoundingClientRect();
+          return (
+            label.getBoundingClientRect().right <= bounds.left &&
+            bounds.right <= row.getBoundingClientRect().right + 1
+          );
+        }),
+      )
+      .toBe(true);
+  }
+  const checked = await follow.isChecked();
+  await follow.click();
+  await expect(follow).toBeChecked({ checked: !checked });
+});
+
 test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
   await openBlankTable(page);
   const menu = page.getByRole("button", { name: "Menu da mesa" });
@@ -47,6 +74,45 @@ test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => 
             .map((button) => button.textContent),
         ),
     ).toEqual([]);
+  }
+});
+
+test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {
+  await page.setViewportSize({ width: 1150, height: 900 });
+  await openBlankTable(page);
+  await page.keyboard.press("t");
+  await clickAt(page, 660, 340);
+  const bar = page.getByRole("toolbar", { name: "Ações da seleção" });
+  await expect(bar).toBeVisible();
+  for (const width of [1150, 1366, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() =>
+        bar.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          const actions = Array.from(element.querySelectorAll("[data-text-button]"), (action) =>
+            action.getBoundingClientRect(),
+          );
+          const clear = Array.from(document.querySelectorAll("nav, aside")).every((cover) => {
+            const rect = cover.getBoundingClientRect();
+            return (
+              rect.right <= bounds.left ||
+              rect.left >= bounds.right ||
+              rect.bottom <= bounds.top ||
+              rect.top >= bounds.bottom
+            );
+          });
+          return (
+            clear &&
+            element.scrollWidth <= element.clientWidth &&
+            actions.length > 1 &&
+            actions.every(
+              (action, index) => index === 0 || action.left >= actions[index - 1]!.right,
+            )
+          );
+        }),
+      )
+      .toBe(true);
   }
 });
 

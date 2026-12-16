@@ -15,8 +15,34 @@ import {
 } from "@/utils/characters/sheet";
 import { TEMP_OF, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { CreateForm, readCount, type CreateVariant } from "@/components/CreateForm";
+import {
+  CHARACTERS_VITAL,
+  CHARACTERS_VITAL_LABEL,
+  CHARACTERS_VITAL_READING,
+  CHARACTERS_VITAL_VALUE,
+  VITAL_METER_BASE,
+} from "@/components/vitalClasses";
 
-import styles from "@/styles/characters.module.scss";
+const VITAL_STEP =
+  "h-[var(--control-height,34px)] p-0 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong hover:not-active:bg-[#000] hover:border-muted max-md:h-11 max-md:rounded-sm max-md:not-hover:not-active:bg-raised focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
+const CHARACTERS_VITAL_INPUT =
+  "w-[3ch] min-w-6 min-h-6 p-0 [font:inherit] text-right [text-shadow:inherit] [letter-spacing:inherit] text-inherit bg-transparent border-x-0 border-t-0 border-b-2 border-transparent supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:field-sizing-content focus:border-b-current focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 focus-visible:rounded-[var(--radius-xs)] data-maximum:text-[length:var(--text-md)] data-maximum:text-left data-maximum:text-muted pointer-coarse:not-data-maximum:text-[length:var(--text-vital)]!";
+const CHARACTERS_VITAL_MAX = "text-[length:var(--text-md)] text-left text-muted";
+const CHARACTERS_TEMP_BADGE =
+  "pt-[3px] px-1.5 pb-0.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-raised border border-dashed border-line-strong rounded-sm hover:bg-hover-raised hover:border-muted hover:border-solid focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
+const CHARACTERS_VITAL_ROW =
+  "grid grid-cols-[var(--control-height,34px)_var(--control-height,34px)_minmax(0,1fr)_var(--control-height,34px)_var(--control-height,34px)] gap-1 max-md:grid-cols-4 max-md:gap-2";
+const CHARACTERS_METER = `${VITAL_METER_BASE} cursor-pointer md:data-unknown:bg-transparent max-md:col-span-full max-md:-order-1 max-md:h-8 max-md:pointer-coarse:min-h-[46px] max-md:bg-raised`;
+const CHARACTERS_METER_UNKNOWN =
+  "inline-flex items-center justify-center size-full py-0 px-1.5 [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted bg-transparent border-none whitespace-nowrap [button&]:cursor-pointer [button&]:rounded-[var(--radius-xs)] [button&]:transition-colors [button&]:duration-(--duration-state) [button&]:ease-(--ease-out) [button&]:hover:text-text [button&]:hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
+const CHARACTERS_METER_RANGE =
+  "absolute inset-0 size-full m-0 opacity-0 cursor-pointer appearance-none [&::-webkit-slider-thumb]:w-0.5 [&::-webkit-slider-thumb]:h-[34px] [&::-webkit-slider-thumb]:appearance-none [&::-moz-range-thumb]:w-0.5 [&::-moz-range-thumb]:h-[34px] [&::-moz-range-thumb]:border-none pointer-coarse:pointer-events-none";
+const CHARACTERS_VITALS = "not-[[hidden]]:grid gap-2.5 max-md:gap-6";
+const CHARACTERS_TEMP_ACTIONS = "grid grid-cols-2 gap-2 [&_[data-text-button]]:px-2";
+const CHARACTERS_TEMP_HINT =
+  "col-start-2 -mt-0.5 [font:400_var(--text-hint)/1.3_var(--font-sans)] text-center text-muted";
+const CHARACTERS_CARD_FOOT =
+  "flex flex-wrap items-center justify-between gap-2 pt-2 [font:400_var(--text-sm)/1_var(--font-sans)] border-t border-line [&_[role=group]]:gap-1 [&_[role=group]]:p-0 [&_[role=group]]:bg-transparent [&_[role=group]]:border-none [&_[role=group]>[aria-pressed=false]]:border [&_[role=group]>[aria-pressed=false]]:border-line-strong";
 
 interface VitalProps {
   data: CharacterData;
@@ -43,6 +69,7 @@ function StepButton({
 }) {
   return (
     <button
+      className={VITAL_STEP}
       type="button"
       aria-label={`${step > 0 ? "Somar" : "Tirar"} ${Math.abs(step)} de ${label}`}
       onClick={onClick}
@@ -81,20 +108,20 @@ export function VitalMeter({
   const setCurrent = (value: number) => onVitals({ [vital]: clampVital(value, limit) - current });
   return (
     <div
-      className={`${styles.charactersVital} max-md:gap-2`}
+      className={CHARACTERS_VITAL}
       data-vital={vital}
       data-low={limit && current <= limit / 4 ? "" : undefined}
     >
-      <span className={styles.charactersVitalLabel}>
+      <span className={CHARACTERS_VITAL_LABEL}>
         <b>{label}</b>
         <small>{name}</small>
-        <span className={styles.charactersVitalReading}>
+        <span className={CHARACTERS_VITAL_READING}>
           <span
-            className={styles.charactersVitalValue}
+            className={CHARACTERS_VITAL_VALUE}
             aria-label={`${name}: ${current}${limit !== null ? ` de ${limit}` : ""}`}
           >
             <NumberField
-              className={`${styles.charactersVitalInput} pointer-coarse:text-[24px]`}
+              className={CHARACTERS_VITAL_INPUT}
               aria-label={`${name} atual`}
               value={current}
               min={0}
@@ -106,7 +133,8 @@ export function VitalMeter({
             {onChange ? (
               <NumberField
                 id={maxId}
-                className={`${styles.charactersVitalInput} ${styles.charactersVitalMax}`}
+                data-maximum
+                className={CHARACTERS_VITAL_INPUT}
                 aria-label={`${name} máximo`}
                 value={limit}
                 placeholder="—"
@@ -115,14 +143,14 @@ export function VitalMeter({
                 onCommit={(next) => onChange(setVitalMax(data, vital, next, limit))}
               />
             ) : (
-              <span className={styles.charactersVitalMax}>{limit ?? "—"}</span>
+              <span className={CHARACTERS_VITAL_MAX}>{limit ?? "—"}</span>
             )}
           </span>
-          {temp > 0 && !onEditTemps && <span className={styles.charactersTempBadge}>+{temp}</span>}
+          {temp > 0 && !onEditTemps && <span className={CHARACTERS_TEMP_BADGE}>+{temp}</span>}
           {temp > 0 && onEditTemps && (
             <button
               type="button"
-              className={styles.charactersTempBadge}
+              className={CHARACTERS_TEMP_BADGE}
               aria-label={`+${temp} ${label} temporários: mudar`}
               title="Pontos temporários: tocar para mudar"
               onClick={onEditTemps}
@@ -132,13 +160,11 @@ export function VitalMeter({
           )}
         </span>
       </span>
-      <span
-        className={`${styles.charactersVitalRow} max-md:grid-cols-4 max-md:gap-2 max-md:[&_button]:h-11 max-md:[&_button]:rounded-sm max-md:[&_button:not(:hover,:active)]:bg-raised max-md:[&_button:active]:bg-bg`}
-      >
+      <span className={CHARACTERS_VITAL_ROW}>
         <StepButton step={-5} label={label} onClick={step(-5)} />
         <StepButton step={-1} label={label} onClick={step(-1)} />
         <span
-          className={`${styles.charactersMeter} max-md:before:bg-text max-md:col-span-full max-md:-order-1 max-md:h-8 max-md:bg-raised`}
+          className={CHARACTERS_METER}
           data-unknown={limit === null || undefined}
           style={{ "--fill": share(current), "--temp": share(temp) } as CSSProperties}
         >
@@ -146,20 +172,20 @@ export function VitalMeter({
             onChange ? (
               <button
                 type="button"
-                className={styles.charactersMeterUnknown}
+                className={CHARACTERS_METER_UNKNOWN}
                 onClick={() => document.getElementById(maxId)?.focus()}
               >
                 Definir máximo
               </button>
             ) : (
-              <span className={styles.charactersMeterUnknown}>Sem máximo</span>
+              <span className={CHARACTERS_METER_UNKNOWN}>Sem máximo</span>
             )
           ) : (
             limit > 0 && (
               <input
                 type="range"
-                className={`${styles.charactersMeterRange} pointer-coarse:pointer-events-none`}
-                aria-label={`${name} pela barra`}
+                className={CHARACTERS_METER_RANGE}
+                aria-label={`Mudar ${name} arrastando a barra`}
                 min={0}
                 max={scale}
                 step={1}
@@ -229,7 +255,7 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
   const sceneEndHint = useId();
   return (
     <>
-      <div className={`${styles.charactersVitals} max-md:gap-6`} hidden={editingTemps || undefined}>
+      <div className={CHARACTERS_VITALS} hidden={editingTemps || undefined}>
         {shownVitals(data).map((key) => (
           <VitalMeter
             key={key}
@@ -241,7 +267,7 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
             onEditTemps={onEditTemps}
           />
         ))}
-        <div className={styles.charactersTempActions}>
+        <div className={CHARACTERS_TEMP_ACTIONS}>
           <Button tone="secondary" onClick={onEditTemps}>
             <IconPlus aria-hidden="true" />
             Temporários
@@ -252,11 +278,11 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
                 tone="secondary"
                 aria-describedby={sceneEndHint}
                 onClick={() => onVitals(clearedTemps(data))}
-                style={{ flexDirection: "column" }}
+                className="flex-col"
               >
                 <IconEraser aria-hidden="true" />
                 Fim da cena
-                <small id={sceneEndHint} className={styles.charactersTempHint}>
+                <small id={sceneEndHint} className={CHARACTERS_TEMP_HINT}>
                   Zera os temporários
                 </small>
               </Button>
@@ -275,7 +301,7 @@ export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
   return (
     <Card label="Vitais">
       <VitalMeters data={data} max={max} onChange={onChange} onVitals={onVitals} />
-      <div className={styles.charactersCardFoot}>
+      <div className={CHARACTERS_CARD_FOOT}>
         <span>Recursos</span>
         <Choice
           label="Recursos do agente"

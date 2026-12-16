@@ -7,7 +7,7 @@ import { Tags } from "@/components/Tags";
 import { PROFICIENCY_OPTIONS, proficiencyLabel } from "@/utils/catalog/details";
 import { proficienciesOf } from "@/utils/characters/sheet";
 import { type CatalogProps } from "./SheetCards";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_MUTED } from "@/components/panelClasses";
 
 export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
   const [open, setOpen] = useState(false);
@@ -24,7 +24,7 @@ export function ProficienciesCard({ data, catalog, onChange }: CatalogProps) {
     );
   const editor = open && (
     <InlineEditor title="Aprender proficiência" onCancel={() => setOpen(false)}>
-      <p className={sheet.sheetMuted}>
+      <p className={PANEL_MUTED}>
         A classe dá as primeiras. Outras vêm de poderes, como Armamento Pesado e Proteção Pesada,
         que já contam sozinhos quando estão na ficha, ou de quando o mestre libera.
       </p>

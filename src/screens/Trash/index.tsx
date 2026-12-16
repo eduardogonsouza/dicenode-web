@@ -22,9 +22,20 @@ import { characterKeys, useTrashedCharacters } from "@/hooks/characters/queries"
 import { searchBy } from "@/utils/search";
 import { TRASH_DAYS, trashEntries, type TrashEntry, type TrashKind } from "@/utils/trash/entries";
 import { TrashRow } from "./components/TrashRow";
-import browse from "@/styles/browse.module.scss";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { BROWSE_SEARCH } from "@/components/browseClasses";
+import { PANEL_MUTED } from "@/components/panelClasses";
+
+const TRASH_GROUP_TITLE =
+  "m-0 p-[14px_20px_8px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted max-md:px-0";
+
+const TRASH_LIST = "m-0 p-0 list-none";
+
+const TRASH_ERRORS = "grid gap-2.5 [&:not(:empty)]:mb-4";
+
+const TRASH_SHEET = `rounded-lg text-text bg-surface max-md:p-0 max-md:bg-transparent max-md:border-0 max-md:shadow-none grid gap-2 p-[0_0_8px] [box-shadow:var(--shadow-md)] [&>[role=status]]:py-4.5 [&>[role=status]]:px-5 [&>:not(section,[data-trash-filter])]:py-4.5 [&>:not(section,[data-trash-filter])]:px-5`;
+
+const TRASH_FILTER =
+  "p-[16px_20px_4px] max-md:overflow-x-auto max-md:px-0 max-md:*:w-max max-md:*:flex-nowrap";
 
 type KindFilter = TrashKind | "all";
 
@@ -78,8 +89,8 @@ function SourceError({ query, what }: { query: UseQueryResult; what: string }) {
 function TrashGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className={`${styles.trashGroupTitle} max-md:px-0`}>{title}</h2>
-      <ul className={styles.trashList}>{children}</ul>
+      <h2 className={TRASH_GROUP_TITLE}>{title}</h2>
+      <ul className={TRASH_LIST}>{children}</ul>
     </section>
   );
 }
@@ -153,7 +164,7 @@ export function TrashPage() {
         hint={`Fica aqui por ${TRASH_DAYS} dias até você restaurar ou excluir de vez.`}
       >
         {all.length > 0 && (
-          <div className={browse.browseSearch}>
+          <div className={BROWSE_SEARCH}>
             <SearchField
               tone="desk"
               label="Buscar na lixeira"
@@ -164,16 +175,14 @@ export function TrashPage() {
           </div>
         )}
       </PageHeader>
-      <div className={styles.trashErrors}>
+      <div className={TRASH_ERRORS}>
         <SourceError query={campaigns} what="as campanhas da lixeira" />
         <SourceError query={tabletops} what="as mesas da lixeira" />
         <SourceError query={characters} what="as fichas da lixeira" />
       </div>
-      <div
-        className={`${sheet.sheetPaper} ${styles.trashSheet} max-md:p-0 max-md:bg-transparent max-md:border-0 max-md:shadow-none`}
-      >
+      <div className={TRASH_SHEET}>
         {loading && (
-          <p className={sheet.sheetMuted} role="status">
+          <p className={PANEL_MUTED} role="status">
             Abrindo a lixeira…
           </p>
         )}
@@ -183,9 +192,7 @@ export function TrashPage() {
           </EmptyState>
         )}
         {all.length > 0 && (
-          <div
-            className={`${styles.trashFilter} max-md:overflow-x-auto max-md:px-0 max-md:*:w-max max-md:*:flex-nowrap`}
-          >
+          <div data-trash-filter="" className={TRASH_FILTER}>
             <Choice
               label="Mostrar na lixeira"
               value={kind}

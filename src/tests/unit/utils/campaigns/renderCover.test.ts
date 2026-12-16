@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import { coverScene } from "@/utils/campaigns/cover";
 import { coverMarkup } from "@/utils/campaigns/renderCover";
-import stage from "@/styles/tabletop.module.scss";
 
 const document = normalizeTabletopDocument({
   activeSceneId: "s1",
@@ -37,7 +36,7 @@ describe("cover markup", () => {
 
   it("leva o contorno das marcas e a fonte dos nomes dentro da imagem", async () => {
     const markup = await coverMarkup(coverScene(document), new Map());
-    expect(markup).toContain(`.${stage.stageStampOutline}`);
+    expect(markup).toContain(`[data-stamp-outline]`);
     expect(markup).toMatch(/@font-face\s*\{\s*font-family:\s*"Courier Prime"/);
     expect(markup).toContain("data:font/woff2;base64,");
   });

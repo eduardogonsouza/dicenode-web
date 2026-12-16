@@ -123,14 +123,14 @@ const FOG_SHAPES = [
 
 const DRAW_MODES = [
   { value: "all", text: "Todos", icon: IconEye },
-  { value: "master", text: "Só eu", icon: IconLock },
+  { value: "master", text: "Só o mestre", icon: IconLock },
   { value: "fade", text: "Some em 5 s", icon: IconSparkles },
 ] as const satisfies readonly ToolOption<ToolSettings["drawMode"]>[];
 
 const DOOR_ACTIONS = [
-  { value: "open", text: "Abre e fecha", icon: IconDoor },
-  { value: "lock", text: "Tranca", icon: IconLock },
-  { value: "secret", text: "Esconde", icon: IconEyeOff },
+  { value: "open", text: "Abrir e fechar", icon: IconDoor },
+  { value: "lock", text: "Trancar e destrancar", icon: IconLock },
+  { value: "secret", text: "Esconder e mostrar", icon: IconEyeOff },
 ] as const satisfies readonly ToolOption<ToolSettings["doorAction"]>[];
 
 const ERASE_MODES = [
@@ -140,7 +140,7 @@ const ERASE_MODES = [
 
 const TEMPLATE_KINDS = [
   { value: "area", text: "Área de efeito", icon: IconCircleDashed },
-  { value: "trigger", text: "Gatilho", icon: IconBell },
+  { value: "trigger", text: "Zona de gatilho", icon: IconBell },
 ] as const satisfies readonly ToolOption<ToolSettings["templateKind"]>[];
 
 const SHAPES = [
@@ -171,7 +171,7 @@ interface PickProps<T extends string> {
 
 function Pick<T extends string>({ label, options, value, onChange }: PickProps<T>) {
   return (
-    <OptionRow label={label} value={textOf(options, value)}>
+    <OptionRow label={label}>
       <Choice
         label={label}
         value={value}
@@ -218,7 +218,7 @@ function fogBody(settings: ToolSettings, onChange: Change, actions: SceneActions
     content: (
       <>
         <Pick
-          label="O que o pincel faz"
+          label="O que fazer no mapa"
           options={FOG_MODES}
           value={settings.fogMode}
           onChange={(fogMode) => onChange({ fogMode })}
@@ -240,12 +240,12 @@ function fogBody(settings: ToolSettings, onChange: Change, actions: SceneActions
         )}
         <PanelHint>
           {settings.fogMode === "hide"
-            ? "Pinte o mapa para esconder dos jogadores."
-            : "Pinte o mapa para mostrar aos jogadores."}
+            ? "Arraste no mapa para esconder essa parte dos jogadores."
+            : "Arraste no mapa para mostrar essa parte aos jogadores."}
         </PanelHint>
         <PanelActions>
           <Action icon={IconCloudFog} onClick={() => actions.coverFog(true)}>
-            Cobrir tudo
+            Cobrir o mapa todo
           </Action>
           <Action icon={IconSun} onClick={() => actions.coverFog(false)}>
             Limpar névoa
@@ -283,7 +283,9 @@ function drawBody(settings: ToolSettings, onChange: Change): ToolBody {
           value={settings.drawMode}
           onChange={(drawMode) => onChange({ drawMode })}
         />
-        <PanelHint>Arraste no mapa para desenhar. Shift faz linha reta.</PanelHint>
+        <PanelHint>
+          Arraste no mapa para desenhar, e segure Shift para fazer uma linha reta.
+        </PanelHint>
       </>
     ),
   };
@@ -324,7 +326,7 @@ function templateBody(
   sounds: readonly SoundOption[],
 ): ToolBody {
   const trigger = settings.templateKind === "trigger";
-  const nameLabel = trigger ? "Aviso do gatilho" : "Nome da área";
+  const nameLabel = trigger ? "Aviso da zona de gatilho" : "Nome da área";
   return {
     summary: [
       textOf(TEMPLATE_KINDS, settings.templateKind),
@@ -333,7 +335,7 @@ function templateBody(
     content: (
       <>
         <Pick
-          label="O que é"
+          label="O que criar"
           options={TEMPLATE_KINDS}
           value={settings.templateKind}
           onChange={(templateKind) => onChange({ templateKind })}
@@ -348,16 +350,16 @@ function templateBody(
           <input
             className={inputClass}
             aria-label={nameLabel}
-            placeholder={trigger ? "A armadilha dispara…" : "Explosão, Névoa ácida…"}
+            placeholder={trigger ? "Alguém pisou na placa…" : "Explosão, Névoa ácida…"}
             maxLength={40}
             value={settings.templateLabel}
             onChange={(event) => onChange({ templateLabel: event.currentTarget.value })}
           />
         </OptionRow>
         {trigger && (
-          <OptionRow label="Som ao disparar">
+          <OptionRow label="Som quando um token entra">
             <Select
-              aria-label="Som ao disparar"
+              aria-label="Som quando um token entra"
               value={settings.triggerSoundId}
               options={[{ value: "", label: "Sem som" }, ...sounds]}
               onChange={(event) => onChange({ triggerSoundId: event.currentTarget.value })}
@@ -366,8 +368,8 @@ function templateBody(
         )}
         <PanelHint>
           {trigger
-            ? "Só você vê o gatilho. Ele avisa quando um token entra."
-            : "Arraste no mapa para criar. Toque numa área para apagar."}
+            ? "Só o mestre vê a zona de gatilho, que avisa quando um token entra nela."
+            : "Arraste no mapa para criar uma área, ou toque numa área pronta para apagá-la."}
         </PanelHint>
       </>
     ),
@@ -451,12 +453,12 @@ function doorBody(settings: ToolSettings, onChange: Change, actions: SceneAction
           onChange={(doorAction) => onChange({ doorAction })}
         />
         <PanelHint>
-          Arraste no mapa para traçar uma porta. Porta trancada não abre; porta escondida não vai
-          para a TV.
+          Arraste no mapa para criar uma porta; trancada ela não abre, e escondida os jogadores não
+          a veem.
         </PanelHint>
         <PanelActions>
           <Danger icon={IconDoorOff} onClick={actions.clearDoors}>
-            Remover todas as portas
+            Apagar todas as portas
           </Danger>
         </PanelActions>
       </>
@@ -489,7 +491,11 @@ function bodyFor(
     case "measure":
       return {
         summary: ["Arraste para medir"],
-        content: <PanelHint>Arraste no mapa para medir. Alt solta da grade.</PanelHint>,
+        content: (
+          <PanelHint>
+            Arraste no mapa para medir, e segure Alt para não encaixar na grade.
+          </PanelHint>
+        ),
       };
     case "stamp":
       return {
@@ -511,7 +517,7 @@ function drawingBody({ color, onColor, onRotate, onRemove }: DrawingActions): To
     content: (
       <>
         <ColorPick label="Cor do traço" value={color} onChange={onColor} />
-        <PanelHint>Arraste o traço para mover. Q e R giram.</PanelHint>
+        <PanelHint>Arraste o traço para movê-lo, ou aperte Q ou R para girá-lo.</PanelHint>
         <PanelActions>
           <Action icon={IconRotateClockwise} onClick={() => onRotate(45)}>
             Girar
@@ -532,7 +538,9 @@ function selectedDoorBody({ onRemove }: DoorActions): ToolBody {
     summary: ["Arraste as pontas para mudar o tamanho"],
     content: (
       <>
-        <PanelHint>Arraste uma das pontas para mudar o tamanho da porta. Delete apaga.</PanelHint>
+        <PanelHint>
+          Arraste uma ponta para mudar o tamanho da porta, ou aperte Delete para apagá-la.
+        </PanelHint>
         <PanelActions>
           <Danger icon={IconTrash} onClick={onRemove}>
             Apagar a porta

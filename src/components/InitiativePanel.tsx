@@ -19,20 +19,68 @@ import {
   updateInitiative,
 } from "@/utils/tabletop/model/initiative";
 import { parseDiceExpression, rollDice } from "@/utils/dice/dice";
+import { plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { InitiativeState } from "@/types/tabletop";
 import { inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_INK,
+  PANEL_INK_SECONDARY,
+  PANEL_MUTED,
+  PANEL_ERROR,
+} from "@/components/panelClasses";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
 
 interface InitiativePanelProps {
   initiative: InitiativeState;
   edit: EditDocument;
 }
+
+const BODY = [
+  "grid grid-cols-[minmax(0,1fr)] gap-2",
+  "pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input:not([type=checkbox])]:min-h-11",
+].join(" ");
+
+const INK_SIZE =
+  "inline-flex items-center justify-center gap-1.5 h-9 px-2 whitespace-nowrap [&_svg]:size-4";
+
+const INK = `${PANEL_INK} ${INK_SIZE}`;
+
+const INK_SECONDARY = `${PANEL_INK_SECONDARY} ${INK_SIZE}`;
+
+const TURN_CONTROLS =
+  "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 [&>button:first-child]:w-10 [&>button:first-child]:h-9";
+
+const FORM =
+  "grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9";
+
+const TOOLS = "flex flex-wrap items-center justify-between";
+
+const END = `${TOOLS} border-t border-line pt-1.5`;
+
+const LIST = [
+  "relative grid gap-1 m-0 p-0 list-none max-h-[min(32dvh,300px)] overflow-y-auto",
+  "[scrollbar-width:thin]",
+].join(" ");
+
+const COMBATANT = [
+  "grid grid-cols-[24px_52px_minmax(0,1fr)_32px] items-center gap-1.5 px-1 py-[5px] rounded-md bg-raised",
+  "aria-[current=step]:bg-brand-soft aria-[current=step]:shadow-[inset_0_0_0_1px_var(--brand)] aria-[current=step]:font-bold",
+  "pointer-coarse:grid-cols-[30px_50px_minmax(0,1fr)_40px] pointer-coarse:gap-1 pointer-coarse:[&>button]:w-10",
+  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:h-8 [&_input[type=text]]:px-0.5",
+  "[&_input[type=text]]:tabular-nums [&_input[type=text]]:text-center [&_input[type=text]]:bg-bg",
+  "[&_input[type=text]]:border [&_input[type=text]]:border-line-strong",
+].join(" ");
+
+const CHECKBOX = "justify-self-center size-5 m-0 accent-brand cursor-pointer";
+
+const COMBATANT_NAME =
+  "overflow-hidden font-sans text-[length:var(--text-sm)] text-ellipsis whitespace-nowrap";
+
+const ROUND = "[font:400_var(--text-lg)/1_var(--font-stencil)]";
 
 const DEFAULT_DICE = "1d20";
 
@@ -95,13 +143,13 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
       label="Ordem de ação"
       meta={
         <>
-          Rodada <span className={styles.panelRound}>{round}</span>
+          Rodada <span className={ROUND}>{round}</span>
         </>
       }
     >
-      <div className={styles.initiativeBody}>
+      <div className={BODY}>
         {active && (
-          <div className={styles.turnControls}>
+          <div className={TURN_CONTROLS}>
             <IconButton
               label="Voltar turno"
               disabled={currentTurnIndex === 0 && round === 1}
@@ -110,7 +158,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
               <IconPlayerTrackPrev aria-hidden="true" />
             </IconButton>
             <button
-              className={styles.panelInk}
+              className={INK}
               type="button"
               onClick={() => edit((document) => advanceCombat(document, 1))}
             >
@@ -120,18 +168,20 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </div>
         )}
         {combatants.length === 0 ? (
-          <p className={sheet.sheetMuted}>
-            Ninguém na ordem de ação ainda. Selecione tokens e use “Pôr na ordem de ação” na ficha.
+          <p className={PANEL_MUTED}>
+            Ninguém na ordem de ação ainda. Clique num token no mapa e use “Pôr na ordem de ação” na
+            ficha.
           </p>
         ) : (
-          <ol ref={list} className={styles.initiativeList} aria-label="Participantes">
+          <ol ref={list} className={LIST} aria-label="Participantes">
             {combatants.map((combatant, index) => (
               <li
                 key={combatant.id}
-                className={styles.panelCombatant}
+                className={COMBATANT}
                 aria-current={index === currentTurnIndex ? "step" : undefined}
               >
                 <input
+                  className={CHECKBOX}
                   type="checkbox"
                   aria-label={`Marcar ${combatant.name} para rolar`}
                   checked={marked.has(combatant.id)}
@@ -144,11 +194,11 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                   value={combatant.score}
                   onCommit={(score) => change((state) => setScore(state, combatant.id, score))}
                 />
-                <span title={combatant.name} className={styles.panelCombatantName}>
+                <span title={combatant.name} className={COMBATANT_NAME}>
                   {combatant.name}
                 </span>
                 <IconButton
-                  label={`Tirar ${combatant.name} da ordem`}
+                  label={`Tirar ${combatant.name} da ordem de ação`}
                   onClick={() => change((state) => removeCombatant(state, combatant.id))}
                 >
                   <IconX aria-hidden="true" />
@@ -159,7 +209,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
         )}
         {combatants.length > 0 && (
           <>
-            <div className={styles.initiativeTools}>
+            <div className={TOOLS}>
               <TextButton
                 onClick={() =>
                   setMarked(
@@ -173,13 +223,13 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
               </TextButton>
               <TextButton onClick={() => change(sortByScore)}>
                 <IconSortDescending aria-hidden="true" />
-                Ordenar
+                Ordenar do maior ao menor
               </TextButton>
             </div>
-            <div className={styles.initiativeForm}>
+            <div className={FORM}>
               <input
                 className={inputClass}
-                aria-label="Dado da iniciativa"
+                aria-label="Dado para rolar a iniciativa"
                 aria-invalid={expression ? undefined : true}
                 value={dice}
                 maxLength={12}
@@ -187,23 +237,24 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
               />
               <button
                 type="button"
-                className={styles.panelInk}
-                data-tone="secondary"
+                className={INK_SECONDARY}
                 disabled={markedCount === 0 || !expression}
                 onClick={rollMarked}
               >
                 <IconDice5 aria-hidden="true" />
-                {markedCount > 0 ? `Rolar ${markedCount}` : "Rolar"}
+                {markedCount > 0
+                  ? `Rolar para ${plural(markedCount, "marcado", "marcados")}`
+                  : "Rolar"}
               </button>
             </div>
             {!expression && (
-              <p role="alert" className={sheet.sheetError}>
-                Dado inválido. Use 1d20 ou 1d20+2.
+              <p role="alert" className={PANEL_ERROR}>
+                Não entendi o dado. Escreva algo como 1d20 ou 1d20+2.
               </p>
             )}
           </>
         )}
-        <form className={styles.initiativeForm} onSubmit={add}>
+        <form className={FORM} onSubmit={add}>
           <input
             name="combatant"
             className={inputClass}
@@ -212,12 +263,12 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             placeholder={full ? "Lista cheia" : "Nome"}
             maxLength={60}
           />
-          <button type="submit" disabled={full} data-tone="secondary" className={styles.panelInk}>
+          <button type="submit" disabled={full} className={INK_SECONDARY}>
             Adicionar
           </button>
         </form>
         {combatants.length > 0 && (
-          <div className={styles.initiativeEnd}>
+          <div className={END}>
             <TextButton
               onClick={() => {
                 change(endCombat);

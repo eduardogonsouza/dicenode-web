@@ -20,8 +20,12 @@ import { ForgeCreateButton } from "@/components/ForgeCreateButton";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
-import styles from "@/styles/forge.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
+import { PANEL_ERROR } from "@/components/panelClasses";
+
+const FORGE_MANAGER = "grid gap-3";
+
+const FORGE_PANEL = "grid gap-3.5 mt-2.5";
 
 function RenameDialog({
   document,
@@ -139,21 +143,21 @@ export function ForgeManagerSection({
   const { list, documents, actions, reading, removing, renaming } = manager;
 
   if (list.isPending) {
-    return <p className={styles.forgeStatus}>Abrindo a forja…</p>;
+    return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
   }
   if (list.isError) {
     return (
-      <p className={sheet.sheetError} role="alert">
+      <p className={PANEL_ERROR} role="alert">
         {describeError(list.error)}
       </p>
     );
   }
 
   return (
-    <section className={styles.forgeManager} aria-label="Documentos da forja">
+    <section data-forge-manager="" className={FORGE_MANAGER} aria-label="Documentos da forja">
       {children}
       {manager.error && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {manager.error}
         </p>
       )}
@@ -199,7 +203,7 @@ function ForgeContents({ manager }: { manager: ForgeManagerState }) {
         bare
         icon={IconFileUpload}
         title="A forja está vazia"
-        className={styles.forgeEmpty}
+        className={FORGE_EMPTY}
         actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
@@ -246,7 +250,7 @@ export function ForgePanel({
   const count = manager.documents.length;
   return (
     <Card label="Forja" meta={count > 0 ? plural(count, "documento", "documentos") : undefined}>
-      <div className={styles.forgePanel}>
+      <div className={FORGE_PANEL}>
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManagerSection manager={manager}>
           <ForgeContents manager={manager} />

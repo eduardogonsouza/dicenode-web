@@ -4,8 +4,13 @@ import { Button } from "@/components/Button";
 import { uploadImage, useAssetUrls } from "@/hooks/archive/queries";
 import { IMAGE_ACCEPT, ImageFileError, TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import { describeError } from "@/api/describeError";
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_ERROR } from "./panelClasses";
+
+const IMAGE_FIELD = "grid gap-1";
+const LABEL = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
+const IMAGE_ROW = "flex flex-wrap items-center gap-2.5";
+const IMAGE_PREVIEW =
+  "grid place-items-center size-16 overflow-hidden bg-surface border border-dashed border-line rounded-md [&_img]:size-full [&_img]:object-cover";
 
 export function useImageUpload(onUploaded: (assetId: string) => void, size = TOKEN_IMAGE_SIZE) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -63,10 +68,10 @@ export function ImageField({
   const { uploading, error, input, pick } = useImageUpload(onChange, size);
 
   return (
-    <div className={styles.traitsImageField}>
-      <span>{label}</span>
-      <div className={styles.traitsImageRow}>
-        <span className={styles.traitsImagePreview}>{url && <img src={url} alt="" />}</span>
+    <div className={IMAGE_FIELD}>
+      <span className={LABEL}>{label}</span>
+      <div className={IMAGE_ROW}>
+        <span className={IMAGE_PREVIEW}>{url && <img src={url} alt="" />}</span>
         <Button tone="secondary" disabled={uploading} onClick={pick}>
           <IconPhoto aria-hidden="true" />
           {uploading ? "Enviando…" : assetId ? "Trocar imagem" : "Pôr imagem"}
@@ -80,7 +85,7 @@ export function ImageField({
       </div>
       {input}
       {error && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {error}
         </p>
       )}

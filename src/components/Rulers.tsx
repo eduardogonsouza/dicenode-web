@@ -1,15 +1,18 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { rowLabel } from "@/utils/tabletop/stage/shapes";
-import styles from "@/styles/tabletop.module.scss";
 import { OFF_WORLD_REACH, RULER_SIZE } from "@/utils/tabletop/stage/viewport";
+
+const STAGE_RULER_LABELS =
+  "text-[length:clamp(var(--text-display-sm),calc(var(--text-xs)/var(--stage-zoom,1)),var(--text-display-lg))]";
+const STAGE_MINOR_LABEL = "@max-[820px]:data-minor:hidden";
 
 interface RulersProps {
   cellSize: number;
 }
 
-function labelClass(index: number) {
-  return (index + 1) % 5 === 0 || index === 0 ? undefined : styles.stageMinorLabel;
+function isMinorLabel(index: number) {
+  return index !== 0 && (index + 1) % 5 !== 0;
 }
 
 export function Rulers({ cellSize }: RulersProps) {
@@ -39,18 +42,30 @@ export function Rulers({ cellSize }: RulersProps) {
         strokeWidth={2}
       />
       <g
-        className={styles.stageRulerLabels}
+        className={STAGE_RULER_LABELS}
         fill={canvasTheme.rulerInk}
         textAnchor="middle"
         dominantBaseline="central"
       >
         {Array.from({ length: columns }, (_, index) => (
-          <text key={index} className={labelClass(index)} x={index * cellSize + half} y={-20}>
+          <text
+            key={index}
+            className={STAGE_MINOR_LABEL}
+            data-minor={isMinorLabel(index) || undefined}
+            x={index * cellSize + half}
+            y={-20}
+          >
             {index + 1}
           </text>
         ))}
         {Array.from({ length: rows }, (_, index) => (
-          <text key={index} className={labelClass(index)} x={-20} y={index * cellSize + half}>
+          <text
+            key={index}
+            className={STAGE_MINOR_LABEL}
+            data-minor={isMinorLabel(index) || undefined}
+            x={-20}
+            y={index * cellSize + half}
+          >
             {rowLabel(index)}
           </text>
         ))}

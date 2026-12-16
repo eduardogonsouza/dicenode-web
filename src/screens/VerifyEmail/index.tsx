@@ -3,10 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { verifyEmail } from "@/api/auth";
 import { AuthSheet } from "@/components/AuthSheet";
 import { FormMessage } from "@/components/FormMessage";
-import styles from "@/styles/auth.module.scss";
 import { describeAuthError } from "@/utils/auth/errors";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
+import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
 
 const MISSING_TOKEN = "Este link está incompleto. Abra de novo o link do e-mail.";
 
@@ -31,11 +31,11 @@ export function VerifyEmailPage() {
   return (
     <AuthSheet title="Confirmar e-mail">
       {problem ? (
-        <div className={styles.formsForm}>
+        <div className={AUTH_FORM}>
           <FormMessage tone="error">
             <p>{problem}</p>
           </FormMessage>
-          <p className={styles.formsText}>
+          <p className={AUTH_TEXT}>
             Para receber um link novo, tente entrar com o seu e-mail e senha.
           </p>
           <Link to="/" className={textButtonClass()}>
@@ -43,7 +43,7 @@ export function VerifyEmailPage() {
           </Link>
         </div>
       ) : (
-        <p className={styles.formsText} role="status">
+        <p className={AUTH_TEXT} role="status">
           Confirmando o seu e-mail…
         </p>
       )}

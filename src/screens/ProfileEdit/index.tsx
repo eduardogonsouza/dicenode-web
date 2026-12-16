@@ -17,7 +17,6 @@ import {
   type SectionBodies,
   type SectionProps,
 } from "@/utils/profile/sections";
-import styles from "@/styles/profile.module.scss";
 import { AboutSection } from "./components/AboutSection";
 import { EDIT_SECTIONS, EditNav } from "./components/EditNav";
 import { IdentitySection } from "./components/IdentitySection";
@@ -25,6 +24,9 @@ import { LimitsSection } from "./components/LimitsSection";
 import { PlaySection } from "./components/PlaySection";
 import { ProfilePreview } from "./components/ProfilePreview";
 import { ShowcaseSection } from "./components/ShowcaseSection";
+
+const PROFILE_EDIT =
+  "grid lg:[grid-template-columns:200px_minmax(0,1fr)_290px] md:max-lg:[grid-template-columns:200px_minmax(0,1fr)] max-md:grid-cols-1 gap-4.5 items-start";
 
 function Editor({ profile }: { profile: UserProfile }) {
   const { hash } = useLocation();
@@ -49,7 +51,7 @@ function Editor({ profile }: { profile: UserProfile }) {
           </Link>
         }
       />
-      <div className={`${styles.profileEdit} max-md:grid-cols-1`}>
+      <div className={PROFILE_EDIT}>
         <EditNav current={current} />
         <div>
           {current === "identidade" && <IdentitySection {...sectionProps("identity")} />}

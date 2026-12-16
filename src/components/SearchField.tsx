@@ -1,6 +1,11 @@
 import { IconX } from "@tabler/icons-react";
 import type { KeyboardEvent, Ref } from "react";
-import field from "@/styles/components.module.scss";
+import { FIELD_BASE } from "@/components/formClasses";
+
+const FIELD = "relative flex min-w-0";
+const INPUT = `${FIELD_BASE} w-full h-[max(40px,var(--control-height,0px))] py-0 pr-9 pl-3 [&::-webkit-search-cancel-button]:appearance-none`;
+const CLEAR =
+  "absolute top-1/2 right-1.5 grid place-items-center size-7 p-0 text-muted bg-transparent border-0 rounded-sm -translate-y-1/2 [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-0 [&_svg]:size-[15px]";
 
 interface SearchFieldProps {
   label: string;
@@ -33,11 +38,11 @@ export function SearchField({
   };
 
   return (
-    <div className={[field.searchFieldField, className].filter(Boolean).join(" ")} data-tone={tone}>
+    <div className={[FIELD, className].filter(Boolean).join(" ")} data-tone={tone}>
       <input
         ref={ref}
         type="search"
-        className={field.searchFieldInput}
+        className={INPUT}
         aria-label={label}
         placeholder={placeholder}
         value={value}
@@ -47,7 +52,7 @@ export function SearchField({
       {value && (
         <button
           type="button"
-          className={field.searchFieldClear}
+          className={CLEAR}
           aria-label="Limpar busca"
           onClick={() => onChange("")}
         >

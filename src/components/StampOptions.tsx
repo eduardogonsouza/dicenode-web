@@ -16,10 +16,16 @@ import { IconGlyph } from "@/components/IconGlyph";
 import { useIconSet } from "@/utils/tabletop/stamps/iconSet";
 import type { ToolSettings } from "@/types/editor";
 import { ColorPick, OptionRow, PanelHint } from "@/components/ToolPanel";
-import styles from "@/styles/tabletop.module.scss";
 import { z } from "zod";
 import { STAMP_ICON_PATTERN } from "@/utils/tabletop/model/schema";
 import { readStored, writeStored } from "@/utils/storage";
+
+const SEARCH_ROW = "flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0";
+const RESULT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1";
+const RESULT = [
+  "grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
+].join(" ");
 
 interface StampOptionsProps {
   settings: ToolSettings;
@@ -76,7 +82,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
 
   return (
     <OptionRow label="Procurar outro ícone">
-      <div className={styles.toolOptionsStampSearch}>
+      <div className={SEARCH_ROW}>
         <SearchField
           ref={inputRef}
           label="Procurar ícone"
@@ -90,12 +96,12 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
       {!ready && <PanelHint>Abrindo os ícones…</PanelHint>}
       {ready && results.length === 0 && <PanelHint>Nenhum ícone com esse nome.</PanelHint>}
       {results.length > 0 && (
-        <div className={styles.toolOptionsStampGrid}>
+        <div className={RESULT_GRID}>
           {results.map((icon) => (
             <button
               key={icon}
               type="button"
-              className={styles.toolOptionsStampResult}
+              className={RESULT}
               aria-label={stampLabel(icon)}
               title={stampLabel(icon)}
               onClick={() => pick(icon)}
@@ -143,6 +149,7 @@ export function StampOptions({ settings, onChange }: StampOptionsProps) {
           square
         />
       </OptionRow>
+      <PanelHint>Toque no mapa para pôr a marca.</PanelHint>
       <ColorPick
         label="Cor da marca"
         value={settings.stampColor}
@@ -154,7 +161,6 @@ export function StampOptions({ settings, onChange }: StampOptionsProps) {
           onChange({ stampIcon });
         }}
       />
-      <PanelHint>Toque no mapa para pôr a marca.</PanelHint>
     </>
   );
 }

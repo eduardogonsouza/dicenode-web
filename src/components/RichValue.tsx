@@ -10,7 +10,21 @@ import {
   type DocBlock,
   type DocInline,
 } from "@/utils/richDoc";
-import styles from "@/styles/characters.module.scss";
+import { RICH_LIST } from "@/components/sheetClasses";
+
+const RICH_MENTION = [
+  "py-0 px-1 text-text font-bold no-underline bg-raised border border-line-strong hover:underline",
+  "hover:decoration-brand-ink hover:bg-hover-raised hover:border-muted",
+].join(" ");
+
+const RICH_IMAGE = "block max-w-full border border-line rounded-md";
+
+const RICH_TOGGLE = [
+  "[&>summary]:cursor-pointer [&>summary]:font-bold [&>:not(summary)]:mt-1.5 [&>:not(summary)]:ml-4",
+  "[&>:not(summary)]:mr-0 [&>:not(summary)]:mb-0",
+].join(" ");
+
+const RICH_QUOTE = "m-0 py-0.5 pl-3 text-muted italic border-l-2 border-line-strong";
 
 const LIST_TAG = { bulletListItem: "ul", checkListItem: "ul", numberedListItem: "ol" } as const;
 const HEADING_TAG = { 1: "h3", 2: "h4", 3: "h5" } as const;
@@ -35,11 +49,11 @@ function Inline({ inline }: { inline: DocInline }) {
     const name = `@${String(inline.props?.name ?? "")}`;
     const to = String(inline.props?.to ?? "");
     return to ? (
-      <Link className={styles.richMention} to={to}>
+      <Link className={RICH_MENTION} to={to}>
         {name}
       </Link>
     ) : (
-      <span className={styles.richMention}>{name}</span>
+      <span className={RICH_MENTION}>{name}</span>
     );
   }
   if (inline.type === "link") {
@@ -66,7 +80,7 @@ function DocImage({ block }: { block: DocBlock }) {
   );
   const src = url.startsWith(ASSET_PREFIX) ? assetUrl : SAFE_LINK.test(url) ? url : undefined;
   const caption = String(block.props?.caption ?? "");
-  return src ? <img className={styles.richImage} src={src} alt={caption} /> : null;
+  return src ? <img className={RICH_IMAGE} src={src} alt={caption} /> : null;
 }
 
 function Children({ block }: { block: DocBlock }) {
@@ -78,7 +92,7 @@ function Block({ block }: { block: DocBlock }) {
   const toggles = block.type === "toggleListItem" || block.props?.isToggleable === true;
   if (toggles) {
     return (
-      <details className={styles.richToggle}>
+      <details className={RICH_TOGGLE}>
         <summary>{content}</summary>
         <Children block={block} />
       </details>
@@ -90,7 +104,7 @@ function Block({ block }: { block: DocBlock }) {
       return <Tag>{content}</Tag>;
     }
     case "quote":
-      return <blockquote className={styles.richQuote}>{content}</blockquote>;
+      return <blockquote className={RICH_QUOTE}>{content}</blockquote>;
     case "codeBlock":
       return <pre>{content}</pre>;
     case "image":
@@ -108,7 +122,7 @@ function Block({ block }: { block: DocBlock }) {
 function List({ items }: { items: DocBlock[] }) {
   const Tag = LIST_TAG[items[0]?.type as ListType];
   return (
-    <Tag className={styles.richList}>
+    <Tag className={RICH_LIST}>
       {items.map((item, index) => (
         <li key={index}>
           {item.type === "checkListItem" && (item.props?.checked ? "☑ " : "☐ ")}

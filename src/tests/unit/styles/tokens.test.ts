@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import base from "@/styles/base.scss?raw";
+import base from "@/styles/base.css?raw";
 import { blend, contrastRatio } from "@/utils/color/contrast";
 
 function rootTokens() {
@@ -15,7 +15,7 @@ const tokens = rootTokens();
 
 function token(name: string) {
   const value = tokens.get(name);
-  if (!value) throw new Error(`${name} não está no :root do base.scss`);
+  if (!value) throw new Error(`${name} não está no :root do base.css`);
   return value;
 }
 

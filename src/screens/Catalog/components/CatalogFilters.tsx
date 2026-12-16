@@ -9,7 +9,23 @@ import { elementColor } from "@/utils/ordem/skills";
 import type { Selection } from "@/utils/catalog/facets";
 import type { CatalogFacet } from "@/utils/catalog/kinds";
 import { COST_LIMITS, type CostChoice } from "@/utils/catalog/powerCost";
-import styles from "@/styles/catalog.module.scss";
+
+const CATALOG_COUNT = "inline-flex overflow-hidden align-bottom";
+
+const CATALOG_COUNT_DIGIT = "inline-block";
+
+const CATALOG_FILTER_GROUP = [
+  "min-w-0 m-0 p-0 border-0 [&_legend]:[float:left] [&_legend]:w-full [&_legend]:mb-2 [&_legend]:pt-2.5",
+  "[&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_legend]:text-muted",
+  "[&_legend]:[border-top:1px_solid_var(--line-strong)] [&>div]:[clear:both]",
+].join(" ");
+
+const CATALOG_COST_LIMIT =
+  "flex items-center gap-2.5 mt-2.5 [font:500_var(--text-md)/1.2_var(--font-sans)] text-muted";
+
+const CATALOG_FILTERS = "grid gap-4.5 text-text";
+
+const CATALOG_CLEAR = "justify-self-start";
 
 interface FilterOption {
   value: string;
@@ -40,11 +56,11 @@ const COST_KINDS = [
 
 function Count({ value }: { value: number }) {
   return (
-    <span className={styles.catalogCount}>
+    <span className={CATALOG_COUNT}>
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           key={value}
-          className={styles.catalogCountDigit}
+          className={CATALOG_COUNT_DIGIT}
           initial={{ y: "-70%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "70%", opacity: 0 }}
@@ -95,7 +111,7 @@ function FilterPicks({
 function CostFilter({ cost, onCost }: { cost: CostChoice; onCost: (choice: CostChoice) => void }) {
   const max = cost.kind === "max" ? cost.max : COST_LIMITS.start;
   return (
-    <fieldset className={styles.catalogFilterGroup}>
+    <fieldset className={CATALOG_FILTER_GROUP}>
       <legend>Custo em PE ou PD</legend>
       <Choice
         label="Custo em PE ou PD"
@@ -104,7 +120,7 @@ function CostFilter({ cost, onCost }: { cost: CostChoice; onCost: (choice: CostC
         onChange={(kind) => onCost(kind === "max" ? { kind, max } : { kind })}
       />
       {cost.kind === "max" && (
-        <div className={styles.catalogCostLimit}>
+        <div className={CATALOG_COST_LIMIT}>
           <NumberField
             aria-label="Custo máximo"
             live
@@ -131,13 +147,13 @@ export function CatalogFilters({
   onClear,
 }: CatalogFiltersProps) {
   return (
-    <section className={styles.catalogFilters} aria-label="Filtros">
+    <section className={CATALOG_FILTERS} aria-label="Filtros">
       {groups.map((group, index) => {
         const chosen = selection[group.facet.key] ?? [];
         const toggle = (value: string) => onToggle(group.facet.key, value);
         return (
           <Fragment key={group.facet.key}>
-            <fieldset className={styles.catalogFilterGroup}>
+            <fieldset className={CATALOG_FILTER_GROUP}>
               <legend>{group.facet.label}</legend>
               <FilterPicks group={group} chosen={chosen} onToggle={toggle} />
             </fieldset>
@@ -146,7 +162,7 @@ export function CatalogFilters({
         );
       })}
       {active && (
-        <TextButton className={styles.catalogClear} onClick={onClear}>
+        <TextButton className={CATALOG_CLEAR} onClick={onClear}>
           <IconFilterOff aria-hidden="true" />
           Limpar filtros
         </TextButton>

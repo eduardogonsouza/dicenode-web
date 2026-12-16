@@ -1,5 +1,3 @@
-import styles from "@/styles/tabletop.module.scss";
-
 interface ClockFaceProps {
   segments: number;
   filled: number;
@@ -7,6 +5,11 @@ interface ClockFaceProps {
 }
 
 const RADIUS = 20;
+
+const FACE = "flex-none text-text";
+
+const WEDGE =
+  "fill-transparent stroke-current [stroke-width:1.5] data-filled:fill-current data-filled:[fill-opacity:0.75]";
 
 function wedge(index: number, segments: number) {
   const angle = (step: number) => ((step / segments) * 360 - 90) * (Math.PI / 180);
@@ -19,7 +22,7 @@ function wedge(index: number, segments: number) {
 export function ClockFace({ segments, filled, size = 48 }: ClockFaceProps) {
   return (
     <svg
-      className={styles.clockFace}
+      className={FACE}
       width={size}
       height={size}
       viewBox="-22 -22 44 44"
@@ -27,7 +30,12 @@ export function ClockFace({ segments, filled, size = 48 }: ClockFaceProps) {
       aria-label={`${filled} de ${segments}`}
     >
       {Array.from({ length: segments }, (_, index) => (
-        <path key={index} d={wedge(index, segments)} data-filled={index < filled || undefined} />
+        <path
+          key={index}
+          className={WEDGE}
+          d={wedge(index, segments)}
+          data-filled={index < filled || undefined}
+        />
       ))}
     </svg>
   );

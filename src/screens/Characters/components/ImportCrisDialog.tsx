@@ -20,8 +20,43 @@ import { maxVitals, shownVitals, VITALS, type VitalKey } from "@/utils/character
 import { initials, plural } from "@/utils/format";
 import { attributes } from "@/utils/ordem/skills";
 import type { OrdemCatalog } from "@/types/ordem";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/characters.module.scss";
+import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+import {
+  CHARACTERS_VITAL,
+  CHARACTERS_VITAL_LABEL,
+  CHARACTERS_VITAL_READING,
+  CHARACTERS_VITAL_VALUE,
+  VITAL_METER_BASE,
+} from "@/components/vitalClasses";
+
+const FORM = "grid grid-cols-1 gap-[13px] wrap-anywhere";
+const TOP = "flex justify-end -mt-2 [&>[data-text-button]]:mr-0 [&>[data-text-button]]:pr-0";
+const BAND =
+  "flex flex-wrap items-center gap-y-3 gap-x-4 py-3.5 px-4 text-text bg-raised border border-line-strong";
+const INITIALS =
+  "grid place-items-center flex-none size-16 [font:400_var(--text-import-name)/1_var(--font-stencil)] text-text bg-surface border border-line-strong rounded-md";
+const WHO =
+  "flex-1 min-w-0 grid gap-1.5 [&_b]:[font:800_var(--text-import-name)/1.1_var(--font-sans)] [&_span]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+const NEX =
+  "grid justify-items-end gap-1 [font:400_var(--text-2xl)/1_var(--font-stencil)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+const VITALS_GRID =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-y-3 gap-x-4";
+const METER = `${VITAL_METER_BASE} h-[34px] cursor-default data-unknown:bg-transparent`;
+const ATTRIBUTES =
+  "grid grid-cols-5 gap-2 m-0 text-center [&_div]:py-2 [&_div]:bg-bg [&_div]:border [&_div]:border-line [&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dt]:text-muted [&_dd]:[margin:4px_0_0] [&_dd]:[font:400_var(--text-xl)/1_var(--font-stencil)]";
+const COLUMNS = "grid grid-cols-2 gap-[18px] max-sm:grid-cols-1";
+const COLUMN = "min-w-0";
+const HEADING = "m-0 mb-1 [font:600_var(--text-md)/1.3_var(--font-sans)] text-muted";
+const LIST = "m-0 p-0 list-none";
+const ENTRY =
+  "flex items-center justify-between gap-2.5 py-[7px] pr-0.5 [font:600_var(--text-import-entry)/1.3_var(--font-sans)] border-b border-line";
+const ORIGIN =
+  "flex-none py-1 px-1.5 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted border border-line rounded-md data-[from=jogador]:text-text data-[from=jogador]:bg-raised data-[from=jogador]:border-line-strong";
+const IMPORT_NOTICE =
+  "m-0 pt-2.5 [font:400_var(--text-version)/1.5_var(--font-sans)] text-muted border-t border-dashed border-line";
+const CONSENT_ROW =
+  "flex items-start gap-2.5 [font:400_var(--text-md)/1.4_var(--font-sans)]";
+const CHECKBOX = "flex-none size-[18px] m-0 mt-0.5 accent-text";
 
 const NOTICE =
   "Importação não oficial, sem vínculo com o C.R.I.S., usa somente os dados públicos da ficha.";
@@ -50,7 +85,7 @@ interface ImportCrisDialogProps {
 }
 
 function ImportNotice() {
-  return <p className={styles.charactersImportNotice}>{NOTICE}</p>;
+  return <p className={IMPORT_NOTICE}>{NOTICE}</p>;
 }
 
 function VitalPreview({
@@ -65,19 +100,19 @@ function VitalPreview({
   const spec = VITALS.find((entry) => entry.key === vital);
   const fill = limit ? Math.min(1, current / limit) : 0;
   return (
-    <div className={`${styles.charactersVital} max-md:gap-2`} data-vital={vital}>
-      <span className={styles.charactersVitalLabel}>
+    <div className={CHARACTERS_VITAL} data-vital={vital}>
+      <span className={CHARACTERS_VITAL_LABEL}>
         <b>{spec?.label}</b>
         <small>{spec?.name}</small>
-        <span className={styles.charactersVitalReading}>
-          <span className={styles.charactersVitalValue}>
+        <span className={CHARACTERS_VITAL_READING}>
+          <span className={CHARACTERS_VITAL_VALUE}>
             {current}
             {limit !== null && <small> / {limit}</small>}
           </span>
         </span>
       </span>
       <span
-        className={`${styles.charactersMeter} max-md:before:bg-text`}
+        className={METER}
         data-unknown={limit === null || undefined}
         style={{ "--fill": fill } as CSSProperties}
       />
@@ -87,19 +122,19 @@ function VitalPreview({
 
 function PreviewColumn({ title, entries }: { title: string; entries: PreviewEntry[] }) {
   return (
-    <section className={styles.charactersImportColumn} aria-label={title}>
-      <h3>{title}</h3>
+    <section className={COLUMN} aria-label={title}>
+      <h3 className={HEADING}>{title}</h3>
       {entries.length === 0 ? (
-        <p className={sheet.sheetMuted}>Nada aqui.</p>
+        <p className={PANEL_MUTED}>Nada aqui.</p>
       ) : (
-        <ul>
+        <ul className={LIST}>
           {entries.map((entry) => (
-            <li key={`${entry.from}:${entry.name}`}>
+            <li className={ENTRY} key={`${entry.from}:${entry.name}`}>
               <span>
                 {entry.name}
                 {entry.count > 1 && ` ×${entry.count}`}
               </span>
-              <span className={styles.charactersImportOrigin} data-from={entry.from}>
+              <span className={ORIGIN} data-from={entry.from}>
                 {ORIGIN_LABEL[entry.from]}
               </span>
             </li>
@@ -117,20 +152,20 @@ function Preview({ result, catalog }: { result: CrisImport; catalog: OrdemCatalo
   const lineage = [data.klass?.label, data.trail?.label, data.origin?.label].filter(Boolean);
   return (
     <>
-      <div className={styles.charactersImportBand}>
-        <span className={styles.charactersImportInitials} aria-hidden="true">
+      <div className={BAND}>
+        <span className={INITIALS} aria-hidden="true">
           {initials(result.name)}
         </span>
-        <span className={styles.charactersImportWho}>
+        <span className={WHO}>
           <b>{result.name}</b>
           {lineage.length > 0 && <span>{lineage.join(" · ")}</span>}
         </span>
-        <span className={styles.charactersImportNex}>
+        <span className={NEX}>
           <small>NEX</small>
           {data.progression.nex}%
         </span>
       </div>
-      <div className={styles.charactersImportVitals}>
+      <div className={VITALS_GRID}>
         {shownVitals(data).map((vital) => (
           <VitalPreview
             key={vital}
@@ -140,7 +175,7 @@ function Preview({ result, catalog }: { result: CrisImport; catalog: OrdemCatalo
           />
         ))}
       </div>
-      <dl className={styles.charactersImportAttributes}>
+      <dl className={ATTRIBUTES}>
         {attributes.map((attribute) => (
           <div key={attribute.key}>
             <dt>{attribute.short}</dt>
@@ -148,7 +183,7 @@ function Preview({ result, catalog }: { result: CrisImport; catalog: OrdemCatalo
           </div>
         ))}
       </dl>
-      <div className={`${styles.charactersImportColumns} max-sm:grid-cols-1`}>
+      <div className={COLUMNS}>
         <PreviewColumn
           title={preview.hasRituals ? "Poderes, rituais e ataques" : "Poderes e ataques"}
           entries={preview.abilities}
@@ -159,11 +194,11 @@ function Preview({ result, catalog }: { result: CrisImport; catalog: OrdemCatalo
         />
       </div>
       {result.skipped.length > 0 && (
-        <p className={sheet.sheetMuted}>
+        <p className={PANEL_MUTED}>
           <b>Não reconhecido:</b> {result.skipped.join(", ")}
         </p>
       )}
-      <p className={sheet.sheetMuted}>
+      <p className={PANEL_MUTED}>
         <b>Livro</b>: texto do DiceNode. <b>Jogador</b>: vem com o texto do C.R.I.S. A foto não vem.
       </p>
     </>
@@ -222,7 +257,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
   if (!result) {
     return (
       <Dialog open={open} onOpenChange={close} title="Importar do C.R.I.S.">
-        <form className={sheet.sheetDialogForm} onSubmit={search}>
+        <form className={FORM} onSubmit={search}>
           <TextField
             label="Link da ficha"
             name="link"
@@ -231,7 +266,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             hint={LINK_HINT}
           />
           {lookup.isError && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {lookupError(lookup.error)}
             </p>
           )}
@@ -248,13 +283,14 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
 
   return (
     <Dialog open={open} onOpenChange={close} title="Assim o agente vai ficar" wide>
-      <div className={sheet.sheetDialogForm}>
-        <div className={styles.charactersImportTop}>
+      <div className={FORM}>
+        <div className={TOP}>
           <TextButton onClick={restart}>Usar outro link</TextButton>
         </div>
         <Preview result={result} catalog={catalog} />
-        <label className={styles.charactersImportConsent}>
+        <label className={CONSENT_ROW}>
           <input
+            className={CHECKBOX}
             type="checkbox"
             checked={agreed}
             onChange={(event) => setAgreed(event.target.checked)}
@@ -262,7 +298,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
           {CONSENT}
         </label>
         {create.isError && (
-          <p className={sheet.sheetError} role="alert">
+          <p className={PANEL_ERROR} role="alert">
             {describeError(create.error)}
           </p>
         )}

@@ -5,10 +5,12 @@ import { TextField } from "@/components/TextField";
 import { requestPasswordReset } from "@/api/auth";
 import { AuthSheet } from "@/components/AuthSheet";
 import { FormMessage } from "@/components/FormMessage";
-import styles from "@/styles/auth.module.scss";
 import { describeAuthError } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { textButtonClass } from "@/components/TextButton";
+import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
+
+const FORMS_ROW = "flex flex-wrap items-center justify-between gap-3";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -26,7 +28,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthSheet title="Esqueci a senha">
       {state.status === "done" ? (
-        <div className={styles.formsForm}>
+        <div className={AUTH_FORM}>
           <FormMessage tone="info">
             <p>
               Se existir uma conta com {state.email}, o link para criar uma senha nova chega em
@@ -38,10 +40,8 @@ export function ForgotPasswordPage() {
           </Link>
         </div>
       ) : (
-        <form action={action} className={styles.formsForm}>
-          <p className={styles.formsText}>
-            Mandamos um link para o seu e-mail para criar uma senha nova.
-          </p>
+        <form action={action} className={AUTH_FORM}>
+          <p className={AUTH_TEXT}>Mandamos um link para o seu e-mail para criar uma senha nova.</p>
           <TextField
             label="E-mail"
             name="email"
@@ -55,7 +55,7 @@ export function ForgotPasswordPage() {
               <p>{state.message}</p>
             </FormMessage>
           )}
-          <div className={styles.formsRow}>
+          <div className={FORMS_ROW}>
             <Link to="/" className={textButtonClass()}>
               Voltar
             </Link>

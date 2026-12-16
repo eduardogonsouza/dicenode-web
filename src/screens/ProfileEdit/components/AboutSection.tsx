@@ -2,9 +2,9 @@ import { PickMany } from "@/components/FormControls";
 import { TextField } from "@/components/TextField";
 import { LIKES } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
-import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
 import { VisibilityPick } from "@/components/VisibilityPick";
+import { PROFILE_LABEL } from "@/components/profileClasses";
 
 const BIO_LIMIT = 500;
 
@@ -34,7 +34,7 @@ export function AboutSection({ profile, value, onChange, onSaved }: SectionProps
         hint={`${value.bio.length} de ${BIO_LIMIT}`}
       />
       <div>
-        <span className={styles.profileLabel}>Gosto de</span>
+        <span className={PROFILE_LABEL}>Gosto de</span>
         <PickMany label="Gosto de" options={LIKES} chosen={value.likes} onToggle={toggle} />
       </div>
     </SectionCard>

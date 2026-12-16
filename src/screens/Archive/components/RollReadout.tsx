@@ -1,8 +1,18 @@
-import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { RollResult } from "@/types/dice";
 import { formatModifier, keptDice } from "@/utils/dice/dice";
-import styles from "@/styles/live.module.scss";
+
+const ROLL_READOUT_READOUT =
+  "flex items-center gap-3 text-text bg-raised motion-safe:not-in-data-reduce-motion:animate-roll-in";
+const ROLL_READOUT_RESULT =
+  "flex flex-1 flex-wrap items-center gap-y-1.5 gap-x-3.5 m-0 [font:400_var(--text-sm)/1.3_var(--font-sans)]";
+const ROLL_READOUT_LABEL = "font-bold";
+const ROLL_READOUT_TOTAL =
+  "inline-block [font:400_var(--text-roll-result)/1_var(--font-stencil)] motion-safe:not-in-data-reduce-motion:animate-roll-total";
+const ROLL_READOUT_DICE = "flex flex-wrap items-center gap-1.5";
+const ROLL_READOUT_DIE =
+  "grid place-items-center min-w-[30px] h-[30px] py-0 px-1 [font:400_var(--text-touch)/1_var(--font-stencil)] border border-line rounded-sm data-[state=kept]:text-text data-[state=kept]:bg-surface data-[state=dropped]:[--die-opacity:0.45] motion-reduce:data-[state=dropped]:opacity-45 motion-safe:in-data-reduce-motion:data-[state=dropped]:opacity-45 data-[state=dropped]:line-through motion-safe:not-in-data-reduce-motion:animate-roll-die even:[--die-angle:140deg]";
+const ROLL_READOUT_MODIFIER = "[font:400_var(--text-touch)/1_var(--font-stencil)]";
 
 interface RollReadoutProps {
   roll: RollResult;
@@ -23,52 +33,38 @@ function rollId(roll: RollResult) {
   return lastRollId;
 }
 
-const LANDING = { type: "spring", stiffness: 520, damping: 18 } as const;
-
 export function RollReadout({ roll, className, children }: RollReadoutProps) {
   const kept = keptDice(roll);
   const marksKept = kept.includes(false);
   const id = rollId(roll);
   return (
-    <motion.div
-      className={
-        className ? `${styles.rollReadoutReadout} ${className}` : styles.rollReadoutReadout
-      }
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 18 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <p className={styles.rollReadoutResult} aria-live="polite">
-        {roll.label && <span className={styles.rollReadoutLabel}>{roll.label}</span>}
-        <motion.strong
+    <div className={className ? `${ROLL_READOUT_READOUT} ${className}` : ROLL_READOUT_READOUT}>
+      <p className={ROLL_READOUT_RESULT} aria-live="polite">
+        {roll.label && <span className={ROLL_READOUT_LABEL}>{roll.label}</span>}
+        <strong
           key={`total-${id}`}
-          className={styles.rollReadoutTotal}
-          initial={{ opacity: 0, scale: 1.8, rotate: -10 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ ...LANDING, delay: 0.08 + roll.rolls.length * 0.05 }}
+          className={ROLL_READOUT_TOTAL}
+          style={{ "--roll-delay": `${80 + roll.rolls.length * 50}ms` } as CSSProperties}
         >
           {roll.total}
-        </motion.strong>
-        <span className={styles.rollReadoutDice}>
+        </strong>
+        <span className={ROLL_READOUT_DICE}>
           {roll.rolls.map((value, index) => (
-            <motion.span
+            <span
               key={`${id}-${index}`}
-              className={styles.rollReadoutDie}
+              className={ROLL_READOUT_DIE}
               data-state={marksKept ? (kept[index] ? "kept" : "dropped") : undefined}
-              initial={{ opacity: 0, y: -22, rotate: index % 2 === 0 ? -140 : 140 }}
-              animate={{ opacity: 1, y: 0, rotate: 0 }}
-              transition={{ ...LANDING, delay: index * 0.05 }}
+              style={{ "--roll-delay": `${index * 50}ms` } as CSSProperties}
             >
               {value}
-            </motion.span>
+            </span>
           ))}
           {roll.modifier !== 0 && (
-            <span className={styles.rollReadoutModifier}>{formatModifier(roll.modifier)}</span>
+            <span className={ROLL_READOUT_MODIFIER}>{formatModifier(roll.modifier)}</span>
           )}
         </span>
       </p>
       {children}
-    </motion.div>
+    </div>
   );
 }

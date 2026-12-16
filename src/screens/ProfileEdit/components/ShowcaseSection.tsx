@@ -4,10 +4,10 @@ import { Tags } from "@/components/Tags";
 import { useCharacters } from "@/hooks/characters/queries";
 import type { SectionProps } from "@/utils/profile/sections";
 import { useSession } from "@/utils/session/store";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
 import { VisibilityPick } from "@/components/VisibilityPick";
+import { PANEL_MUTED } from "@/components/panelClasses";
+import { PROFILE_LABEL } from "@/components/profileClasses";
 
 const MAX_SHOWCASE = 3;
 
@@ -26,7 +26,7 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
       onSaved={onSaved}
     >
       <div>
-        <span className={styles.profileLabel}>
+        <span className={PROFILE_LABEL}>
           Na vitrine · {characterIds.length} de {MAX_SHOWCASE}
         </span>
         <Tags
@@ -55,7 +55,7 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
             >
               Pôr na vitrine
             </Button>
-            {full && <p className={sheet.sheetMuted}>A vitrine já tem {MAX_SHOWCASE} agentes.</p>}
+            {full && <p className={PANEL_MUTED}>A vitrine já tem {MAX_SHOWCASE} agentes.</p>}
           </>
         )}
       />

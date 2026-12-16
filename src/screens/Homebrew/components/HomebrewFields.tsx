@@ -20,7 +20,10 @@ import {
   MULTIPLIERS,
   RITUAL_RANGES,
 } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import styles from "@/styles/pages.module.scss";
+
+const HOMEBREW_ROW = "flex flex-wrap gap-[18px_28px]";
+
+const HOMEBREW_GRID = "grid [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))] gap-4.5";
 
 interface FieldsProps {
   values: Record<string, string>;
@@ -33,7 +36,7 @@ const multiplierLabel = (value: string) => `x${value}`;
 function WeaponEssentials({ values, onSet }: FieldsProps) {
   return (
     <>
-      <div className={styles.homebrewRow}>
+      <div className={HOMEBREW_ROW}>
         <Typed
           label="Dano"
           field="damage"
@@ -43,7 +46,7 @@ function WeaponEssentials({ values, onSet }: FieldsProps) {
           placeholder="1d8+2"
         />
       </div>
-      <div className={styles.homebrewRow}>
+      <div className={HOMEBREW_ROW}>
         <Count label="Crítico" field="critical" values={values} min={2} max={20} onSet={onSet} />
         <Typed
           label="Multiplicador"
@@ -55,7 +58,7 @@ function WeaponEssentials({ values, onSet }: FieldsProps) {
           placeholder="2"
         />
       </div>
-      <div className={styles.homebrewGrid}>
+      <div className={HOMEBREW_GRID}>
         <Drop
           label="Tipo de dano"
           field="damageType"
@@ -101,7 +104,7 @@ function WeaponDetails({ values, onSet }: FieldsProps) {
 
 function PackFields({ values, onSet }: Pick<FieldsProps, "values" | "onSet">) {
   return (
-    <div className={styles.homebrewRow}>
+    <div className={HOMEBREW_ROW}>
       <Pick label="Categoria" field="category" values={values} options={CATEGORIES} onSet={onSet} />
       <Count label="Espaços" field="slots" values={values} min={0} max={10} onSet={onSet} />
     </div>

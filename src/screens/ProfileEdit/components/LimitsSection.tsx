@@ -5,9 +5,13 @@ import { Tags } from "@/components/Tags";
 import { isConfirmingEnter } from "@/utils/keys";
 import { LIMIT_SUGGESTIONS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
+import { PANEL_MUTED } from "@/components/panelClasses";
+import { PROFILE_LABEL } from "@/components/profileClasses";
+
+const PROFILE_EDIT_LIST = "grid gap-1.5";
+
+const PROFILE_EDIT_SUGGESTIONS = "flex flex-wrap gap-1.5";
 
 const MAX_ITEMS = 20;
 
@@ -28,8 +32,8 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
     setText("");
   };
   return (
-    <div className={styles.profileEditList}>
-      <span className={styles.profileLabel}>{label}</span>
+    <div className={PROFILE_EDIT_LIST}>
+      <span className={PROFILE_LABEL}>{label}</span>
       <Tags
         label={label}
         items={items.map((item) => ({
@@ -51,7 +55,7 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
           }
         }}
       />
-      <p className={sheet.sheetMuted}>{hint}</p>
+      <p className={PANEL_MUTED}>{hint}</p>
     </div>
   );
 }
@@ -80,9 +84,9 @@ export function LimitsSection({ value, onChange, onSaved }: SectionProps<"limits
         onChange={(veils) => onChange({ ...value, veils })}
       />
       {suggestions.length > 0 && (
-        <div className={styles.profileEditList}>
-          <span className={styles.profileLabel}>Sugestões comuns</span>
-          <div className={styles.profileEditSuggestions}>
+        <div className={PROFILE_EDIT_LIST}>
+          <span className={PROFILE_LABEL}>Sugestões comuns</span>
+          <div className={PROFILE_EDIT_SUGGESTIONS}>
             {suggestions.map((suggestion) => (
               <Button
                 key={suggestion}

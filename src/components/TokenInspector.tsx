@@ -7,7 +7,7 @@ import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { TokenSettingsTab } from "./TokenSettingsTab";
 import { TokenSheetTab } from "./TokenSheetTab";
-import styles from "@/styles/tabletop.module.scss";
+import { PANEL_BODY } from "@/components/panelClasses";
 
 export type TokenTab = "sheet" | "settings";
 
@@ -29,7 +29,7 @@ interface TokenInspectorProps {
 
 const TABS = [
   { value: "sheet", label: "Ficha" },
-  { value: "settings", label: "Token" },
+  { value: "settings", label: "Ajustes" },
 ] as const;
 
 export function TokenInspector({
@@ -52,8 +52,8 @@ export function TokenInspector({
 
   return (
     <Card label="Token" title={token.name} meta={`Nº ${number}`}>
-      <div className={styles.panelBody}>
-        <Choice label="Parte do token" value={tab} options={TABS} onChange={onTabChange} />
+      <div className={PANEL_BODY}>
+        <Choice label="O que mostrar do token" value={tab} options={TABS} onChange={onTabChange} />
         {tab === "sheet" ? (
           <TokenSheetTab
             scene={scene}

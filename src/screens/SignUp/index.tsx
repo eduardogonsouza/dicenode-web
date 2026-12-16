@@ -9,13 +9,13 @@ import { FormMessage } from "@/components/FormMessage";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { ResendVerification } from "@/components/ResendVerification";
-import styles from "@/styles/auth.module.scss";
 import { describeAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
 import { hasPendingInvite, returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { Notice } from "@/components/Notice";
 import { usePasswordCheck } from "@/hooks/auth/usePasswordCheck";
 import type { AuthFormState } from "@/types/auth";
+import { AUTH_FORM, AUTH_DIVIDER, AUTH_TEXT } from "@/components/authClasses";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -35,7 +35,7 @@ async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> 
 
 function CheckEmail({ email }: { email: string }) {
   return (
-    <div className={styles.formsForm}>
+    <div className={AUTH_FORM}>
       <FormMessage tone="info">
         <p>Mandamos um link de confirmação para {email}. Ele vale por 24 horas.</p>
       </FormMessage>
@@ -62,13 +62,13 @@ export function SignUpPage() {
 
   return (
     <AuthSheet title="Criar conta">
-      <div className={styles.formsForm}>
+      <div className={AUTH_FORM}>
         {hasPendingInvite() && (
           <Notice tone="status">
             Você recebeu um convite para uma campanha. Crie a conta para aceitar.
           </Notice>
         )}
-        <form action={action} onSubmit={check} className={styles.formsForm}>
+        <form action={action} onSubmit={check} className={AUTH_FORM}>
           <TextField
             label="Como quer ser chamado"
             name="displayName"
@@ -94,9 +94,9 @@ export function SignUpPage() {
             {pending ? "Criando…" : "Criar conta"}
           </Button>
         </form>
-        <p className={styles.formsDivider}>ou crie com</p>
+        <p className={AUTH_DIVIDER}>ou crie com</p>
         <OAuthButtons returnTo={returnPathAfterSignIn(undefined)} />
-        <p className={styles.formsText}>
+        <p className={AUTH_TEXT}>
           Já tem conta?{" "}
           <Link to="/" className={textButtonClass()}>
             Entrar

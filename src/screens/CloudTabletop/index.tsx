@@ -5,7 +5,6 @@ import { usePeerSession } from "@/hooks/live/usePeerSession";
 import { createPeerSession, type PeerCloud } from "@/utils/live/peerSession";
 import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
 import { AuthSheet } from "@/components/AuthSheet";
-import forms from "@/styles/auth.module.scss";
 import { useCampaigns, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { tokenAssetOf } from "@/utils/characters/schema";
@@ -54,7 +53,14 @@ import { IconCloudDownload, IconCloudUpload } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/components/FormMessage";
-import styles from "@/styles/pages.module.scss";
+
+const CLOUD_BANNER =
+  "absolute z-6 [--banner-room:calc(100%-var(--rail-space)-var(--tray-space)-var(--dock-card-width)-2*var(--edge))] top-[calc(var(--bar)+var(--edge))] left-[calc(var(--rail-space)+var(--banner-room)/2)] flex flex-wrap items-center gap-y-3 gap-x-5 box-border w-[min(600px,var(--banner-room))] py-3.5 px-[18px] -translate-x-1/2 text-text bg-surface bg-none shadow-md max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none";
+const CLOUD_BANNER_TEXT =
+  "grid flex-[1_1_320px] gap-1 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.5_var(--font-sans)]";
+const CLOUD_BANNER_ACTIONS = "flex flex-wrap gap-1.5";
+const FORMS_FORM = "grid gap-4";
+const FORMS_TEXT = "m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]";
 
 interface ConflictBannerProps {
   onTakeCloud: () => Promise<void>;
@@ -71,20 +77,16 @@ function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
   const error = choice.isError ? describeError(choice.error) : null;
 
   return (
-    <section
-      className={`${styles.cloudBanner} max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none`}
-      role="alert"
-      aria-label="Conflito na mesa"
-    >
-      <div className={styles.cloudBannerText}>
-        <h2>Esta mesa mudou em outra sessão</h2>
+    <section className={CLOUD_BANNER} role="alert" aria-label="Conflito na mesa">
+      <div className={CLOUD_BANNER_TEXT}>
+        <h2>Esta mesa mudou em outra aba ou aparelho</h2>
         <p>
-          Outra aba ou outro computador salvou na nuvem depois da última vez que esta mesa subiu.
-          Escolha qual versão continua. A outra fica em Mesa › Versões anteriores.
+          A nuvem recebeu mudanças que esta tela ainda não tem. Escolha qual versão continua; a
+          outra fica em Mesa › Versões anteriores.
         </p>
         {error && <FormMessage tone="error">{error}</FormMessage>}
       </div>
-      <div className={styles.cloudBannerActions}>
+      <div className={CLOUD_BANNER_ACTIONS}>
         <Button tone="secondary" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
           <IconCloudDownload aria-hidden="true" />
           {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
@@ -244,7 +246,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       pull: async (keepMine) => {
         if (keepMine) {
           await keepThisCopy();
-          toast("As mudanças desta sessão que a outra não tinha ficaram em Versões anteriores.");
+          toast("As mudanças que só estavam aqui foram guardadas em Versões anteriores.");
         }
         await replaceWithCloud("peer");
       },
@@ -357,11 +359,13 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     await sync.sync();
     const status = sync.getStatus();
     if (status === "conflict") {
-      throw new RestoreBlockedError("Resolva o aviso de conflito antes de restaurar uma versão.");
+      throw new RestoreBlockedError(
+        "Antes de restaurar, escolha no aviso da mesa qual versão continua.",
+      );
     }
     if (status !== "synced") {
       throw new RestoreBlockedError(
-        "A mesa tem mudanças que ainda não subiram. Espere aparecer “salva na nuvem” e tente de novo.",
+        "Há mudanças que ainda não foram para a nuvem. Espere aparecer “salva na nuvem” e tente de novo.",
       );
     }
     const version = await getTabletopVersion(data.tabletopId, versionId);
@@ -427,8 +431,8 @@ export function CloudTabletopError() {
   const error = useRouteError();
   return (
     <AuthSheet title="A mesa não abriu">
-      <div className={forms.formsForm}>
-        <p className={forms.formsText}>{errorText(error)}</p>
+      <div className={FORMS_FORM}>
+        <p className={FORMS_TEXT}>{errorText(error)}</p>
         <Link to="/campanhas" className={textButtonClass()}>
           Voltar às campanhas
         </Link>
