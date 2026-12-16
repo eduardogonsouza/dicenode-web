@@ -29,8 +29,13 @@ import { createId } from "@/utils/id";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { TokenOwner, TokenSheet } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
-import styles from "@/styles/tabletop.module.scss";
-import sheet from "@/styles/components.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_FILE_INPUT,
+  PANEL_SECTION_TITLE,
+  PANEL_MUTED,
+  PANEL_ERROR,
+} from "@/components/panelClasses";
 
 interface TokenSettingsTabProps {
   scene: TabletopScene;
@@ -48,6 +53,18 @@ interface PlayerSectionProps {
   patch: (values: Partial<TokenEntity>) => void;
   onSheetImage: (sheet: TokenSheet | undefined) => void;
 }
+
+const SETTINGS_CLASS = [
+  "grid gap-2 pt-2",
+  "[&_summary]:cursor-pointer [&_summary]:py-2.5 [&_summary]:border-y [&_summary]:border-line",
+  "[&_summary]:font-semibold [&_summary]:text-[length:var(--text-sm)]",
+].join(" ");
+
+const SECTION_CLASS = "grid gap-2 mt-1";
+
+const ACTIONS_SECTION_CLASS = "flex flex-wrap items-center gap-2 mt-1";
+
+const COLORS_CLASS = "flex flex-wrap justify-between items-center gap-2";
 
 const COLOR_OPTIONS = waxColors.map(({ name, value }) => ({
   value: value as string,
@@ -68,14 +85,16 @@ function PlayerSection({ token, owners, patch, onSheetImage }: PlayerSectionProp
   const linkedOwner = token.characterId ? sheetOwner(owners, token.characterId) : undefined;
   const mover = linkedOwner ?? owners.find((owner) => owner.id === token.ownerId);
   return (
-    <section className={styles.panelSection} aria-label="Jogador">
-      <h3 className={styles.panelSectionTitle}>Quem move</h3>
+    <section className={SECTION_CLASS} aria-label="Quem move o token">
+      <h3 className={PANEL_SECTION_TITLE}>Quem move o token</h3>
       {token.characterId ? (
-        <p className={sheet.sheetMuted}>
-          {linkedOwner ? "Definido pela ficha vinculada." : "Ninguém: a ficha é do mestre."}
+        <p className={PANEL_MUTED}>
+          {linkedOwner
+            ? "Quem move é o dono da ficha ligada ao token."
+            : "Só o mestre move, porque a ficha é dele."}
         </p>
       ) : (
-        <Row label="Jogador">
+        <Row label="Jogador que move">
           {(id) => (
             <Select
               compact
@@ -91,7 +110,7 @@ function PlayerSection({ token, owners, patch, onSheetImage }: PlayerSectionProp
         </Row>
       )}
       {mover && <ProfileLink userId={mover.id} name={mover.name} avatarUrl={mover.avatarUrl} />}
-      {!token.characterId && mover && <p className={sheet.sheetMuted}>{MOVER_HINT}</p>}
+      {!token.characterId && mover && <p className={PANEL_MUTED}>{MOVER_HINT}</p>}
       {!token.characterId && mover && mover.sheets.length > 0 && (
         <Row label="Ligar à ficha">
           {(id) => (
@@ -169,15 +188,15 @@ export function TokenSettingsTab({
   };
 
   return (
-    <div className={styles.tokenSettings}>
+    <div className={SETTINGS_CLASS}>
       <TextInput label="Nome" value={token.name} onCommit={(name) => patch({ name })} />
-      <section className={styles.panelSection} aria-label="Imagem">
+      <section className={SECTION_CLASS} aria-label="Imagem">
         {variants}
         {token.libraryId === null && (
-          <div className={styles.panelActions}>
+          <div className={PANEL_ACTIONS}>
             <TextButton onClick={() => fileRef.current?.click()}>
               <IconPhoto aria-hidden="true" />
-              Pôr imagem
+              Escolher imagem
             </TextButton>
             {linkedSheet?.loadImage && (
               <TextButton onClick={() => void applySheetImage(linkedSheet)}>
@@ -188,7 +207,7 @@ export function TokenSettingsTab({
           </div>
         )}
         {imageError && (
-          <p className={sheet.sheetError} role="alert">
+          <p className={PANEL_ERROR} role="alert">
             {imageError}
           </p>
         )}
@@ -196,7 +215,7 @@ export function TokenSettingsTab({
           ref={fileRef}
           type="file"
           accept={IMAGE_ACCEPT}
-          className={styles.panelFile}
+          className={PANEL_FILE_INPUT}
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
@@ -225,7 +244,7 @@ export function TokenSettingsTab({
         />
       )}
 
-      <div className={styles.tokenColors}>
+      <div className={COLORS_CLASS}>
         <Choice
           label="Cor do token"
           value={token.color}
@@ -236,10 +255,10 @@ export function TokenSettingsTab({
         <ColorRow label="Outra cor" value={token.color} onCommit={(color) => patch({ color })} />
       </div>
 
-      <section className={styles.panelSection} aria-label="Na mesa">
-        <h3 className={styles.panelSectionTitle}>Na mesa</h3>
+      <section className={SECTION_CLASS} aria-label="No mapa">
+        <h3 className={PANEL_SECTION_TITLE}>No mapa</h3>
         <SwitchRow
-          label="Visível para jogadores"
+          label="Jogadores veem"
           checked={token.visible}
           onChange={(visible) => patch({ visible })}
         />
@@ -249,21 +268,21 @@ export function TokenSettingsTab({
           onChange={(hidden) => patch({ hpHiddenFromPlayers: hidden ? true : undefined })}
         />
         <SwitchRow
-          label="Mostrar nome abaixo"
+          label="Mostrar o nome embaixo do token"
           checked={token.showLabel}
           onChange={(showLabel) => patch({ showLabel })}
         />
         <SwitchRow
-          label="Bloquear movimento"
+          label="Travado no lugar"
           checked={token.locked}
           onChange={(locked) => patch({ locked })}
         />
       </section>
 
       <details>
-        <summary>Aura e iluminação</summary>
-        <section className={styles.panelSection} aria-label="Aura">
-          <h3 className={styles.panelSectionTitle}>Aura</h3>
+        <summary>Aura e luz</summary>
+        <section className={SECTION_CLASS} aria-label="Aura">
+          <h3 className={PANEL_SECTION_TITLE}>Aura</h3>
           <SwitchRow
             label="Círculo em volta do token"
             checked={token.aura !== undefined}
@@ -293,16 +312,16 @@ export function TokenSettingsTab({
           )}
         </section>
 
-        <section className={styles.panelSection} aria-label="Luz">
-          <h3 className={styles.panelSectionTitle}>Luz</h3>
+        <section className={SECTION_CLASS} aria-label="Luz">
+          <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
           <SwitchRow
-            label="Carrega luz"
+            label="O token carrega uma luz"
             checked={token.light !== undefined}
             onChange={(on) => patch({ light: on ? { meters: DEFAULT_LIGHT_METERS } : undefined })}
           />
           {token.light && (
             <NumberInput
-              label="Raio em metros"
+              label="Até onde a luz vai, em metros"
               value={token.light.meters}
               min={0.5}
               max={200}
@@ -313,7 +332,9 @@ export function TokenSettingsTab({
             />
           )}
           {token.light && scene.lighting.darkness === 0 && (
-            <p className={sheet.sheetMuted}>A luz só aparece com a cena escura (painel Cena).</p>
+            <p className={PANEL_MUTED}>
+              A luz só aparece quando a cena está escura, o que se ajusta no painel Cena.
+            </p>
           )}
         </section>
       </details>
@@ -326,7 +347,7 @@ export function TokenSettingsTab({
         />
       )}
 
-      <div className={`${styles.panelActions} ${styles.panelSection}`}>
+      <div className={ACTIONS_SECTION_CLASS}>
         <TextButton
           onClick={() =>
             edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))

@@ -26,7 +26,14 @@ import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
 import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  PANEL_INLINE,
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+} from "@/components/panelClasses";
 
 interface TokenSheetTabProps {
   scene: TabletopScene;
@@ -45,6 +52,15 @@ interface PoolRowProps {
   onCommit: (pool: TokenEntity["hp"]) => void;
 }
 
+const POOL_ROW_CLASS = [
+  "grid grid-cols-[38px_1fr_auto_1fr] items-center gap-1.5 [font:700_var(--text-sm)/1_var(--font-sans)]",
+  "[&_span]:text-muted [&_span]:text-center",
+].join(" ");
+
+const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
+
+const ADD_CONDITION_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`;
+
 const POOLS: readonly { key: ResourcePool; label: string }[] = [
   { key: "hp", label: "PV" },
   { key: "pe", label: "PE" },
@@ -54,8 +70,8 @@ const POOLS: readonly { key: ResourcePool; label: string }[] = [
 
 const CREATURE_POOLS = POOLS.filter(({ key }) => key === "hp");
 
-const CREATURE_NOTE = "Criatura do bestiário. A vida é só deste token.";
-const TOKEN_NOTE = "Token sem ficha. A vida e as condições ficam só na mesa.";
+const CREATURE_NOTE = "Criatura do bestiário: mudar a vida aqui vale só para este token.";
+const TOKEN_NOTE = "Token sem ficha: a vida e as condições ficam salvas só nesta mesa.";
 
 function bounded(value: number) {
   return Math.max(-MAX_TOKEN_HP, Math.min(MAX_TOKEN_HP, Math.round(value)));
@@ -69,7 +85,7 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
         : { current: bounded(current), max: Math.max(0, bounded(max)) },
     );
   return (
-    <div className={styles.panelPool}>
+    <div className={POOL_ROW_CLASS}>
       {label}
       <NumberField
         aria-label={`${label} atual`}
@@ -106,8 +122,8 @@ function OwnPools({
   pools,
 }: Pick<TokenSheetTabProps, "token" | "patch"> & { pools: typeof POOLS }) {
   return (
-    <section className={styles.panelSection} aria-label="Recursos">
-      <h3 className={styles.panelSectionTitle}>Recursos</h3>
+    <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
+      <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
       {pools.map(({ key, label }) => (
         <PoolRow
           key={key}
@@ -147,8 +163,8 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
     }
   };
   return (
-    <section className={styles.panelSection} aria-label="Condições">
-      <h3 className={styles.panelSectionTitle}>Condições</h3>
+    <section className={PANEL_SECTION} aria-label="Condições">
+      <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
       {conditions.length > 0 && (
         <Tags
           label="Condições do token"
@@ -165,7 +181,7 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           })}
         />
       )}
-      <form className={styles.panelInline} onSubmit={add}>
+      <form className={PANEL_INLINE} onSubmit={add}>
         <input
           name="condition"
           aria-label="Nova condição"
@@ -179,14 +195,11 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           inputMode="numeric"
           min={1}
           max={MAX_CONDITION_ROUNDS}
-          aria-label="Dura quantas rodadas (vazio para não acabar sozinha)"
+          aria-label="Rodadas que a condição dura, ou vazio para não acabar sozinha"
           placeholder="Rodadas"
           className={inputClass}
         />
-        <button
-          type="submit"
-          className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-        >
+        <button type="submit" className={ADD_CONDITION_CLASS}>
           Pôr
         </button>
       </form>
@@ -227,8 +240,8 @@ export function TokenSheetTab({
   const hp = poolOf(token, links?.sheets ?? NO_SHEETS, "hp");
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const damage = hp && (
-    <section className={styles.panelSection} aria-label="Dano ou cura">
-      <h3 className={styles.panelSectionTitle}>Dano ou cura</h3>
+    <section className={PANEL_SECTION} aria-label="Dano ou cura">
+      <h3 className={PANEL_SECTION_TITLE}>Dano ou cura</h3>
       <AmountForm sceneId={scene.id} tokens={[token]} edit={edit} links={links} />
     </section>
   );
@@ -260,7 +273,7 @@ export function TokenSheetTab({
           <OwnConditions token={token} patch={patch} />
         </>
       )}
-      <div className={`${styles.panelActions} ${styles.panelSection}`}>
+      <div className={ACTIONS_SECTION_CLASS}>
         {token.characterId && <OpenSheetLink characterId={token.characterId} />}
         {creature && creatureLinks && (
           <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />
