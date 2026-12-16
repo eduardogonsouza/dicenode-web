@@ -63,12 +63,33 @@ async function keepsAnimation(file: File) {
   return new TextDecoder("latin1").decode(head).includes(marker);
 }
 
+export function hasTransparency(canvas: OffscreenCanvas | HTMLCanvasElement) {
+  try {
+    const context = canvas.getContext("2d");
+    if (!context || !("getImageData" in context)) {
+      return true;
+    }
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let index = 3; index < data.length; index += 4) {
+      if (data[index] !== 255) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 export async function encodeCanvas(canvas: OffscreenCanvas, fallbackType: FallbackType) {
   const webp = await canvas.convertToBlob({ type: "image/webp", quality: 0.86 });
-  if (webp.type === "image/webp" || fallbackType === "image/png") {
+  if (webp.type === "image/webp") {
     return webp;
   }
-  return canvas.convertToBlob({ type: fallbackType, quality: 0.86 });
+  if (fallbackType === "image/jpeg" || !hasTransparency(canvas)) {
+    return canvas.convertToBlob({ type: "image/jpeg", quality: 0.86 });
+  }
+  return webp;
 }
 
 export async function encodeImageFile(
@@ -102,6 +123,14 @@ export async function encodeImageFile(
     canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
     bitmap.close();
     const blob = await encodeCanvas(canvas, fallbackType);
+    if (
+      file.type === "image/webp" &&
+      scale === 1 &&
+      blob.type !== "image/webp" &&
+      file.size < blob.size
+    ) {
+      return { name: nameOf(file), blob: file, width, height };
+    }
     return { name: nameOf(file), blob, width, height };
   } finally {
     URL.revokeObjectURL(url);
