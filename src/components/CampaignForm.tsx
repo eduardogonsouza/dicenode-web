@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { describeError } from "@/api/describeError";
-import sheet from "@/styles/components.module.scss";
+import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
@@ -44,7 +44,7 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
   };
 
   return (
-    <form ref={formRef} className={sheet.sheetDialogForm} onSubmit={submit}>
+    <form ref={formRef} className={DIALOG_FORM} onSubmit={submit}>
       <TextField label="Nome" name="name" required defaultValue={campaign?.name} />
       <TextField
         label="Descrição"
@@ -58,7 +58,7 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
           <p>{describeError(save.error, MESSAGES)}</p>
         </FormMessage>
       )}
-      <div className={sheet.sheetFormActions}>
+      <div className={FORM_ACTIONS}>
         <Button tone="secondary" onClick={onDone}>
           Cancelar
         </Button>

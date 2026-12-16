@@ -20,10 +20,13 @@ import { searchBy } from "@/utils/search";
 import { CAMPAIGN_ORDERS, campaignFacets, sortCampaigns } from "@/utils/campaigns/campaignBrowse";
 import { CampaignCard } from "./components/CampaignCard";
 import { NewCampaignCard } from "./components/NewCampaignCard";
-import browse from "@/styles/browse.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
 
 const PLACEHOLDERS = [0, 1, 2];
+
+const PAGE = "grid gap-5";
+
+const PLACEHOLDER = "aspect-video bg-raised opacity-60";
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();
@@ -46,7 +49,7 @@ export function CampaignsPage() {
   return (
     <>
       <PageHeader title="Campanhas">
-        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
+        <div className={BROWSE_HEADER}>
           {!empty && (
             <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
@@ -55,7 +58,7 @@ export function CampaignsPage() {
           )}
           {all.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch} data-browse-search="">
+              <div className={BROWSE_SEARCH} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nas campanhas"
@@ -84,7 +87,7 @@ export function CampaignsPage() {
           )}
         </div>
       </PageHeader>
-      <div className={styles.campaignsPage}>
+      <div className={PAGE}>
         {campaigns.isError && (
           <Notice tone="alert" onRetry={() => void campaigns.refetch()}>
             {describeError(campaigns.error)}
@@ -132,7 +135,7 @@ export function CampaignsPage() {
           {creating && <NewCampaignCard onDone={() => setCreating(false)} />}
           {campaigns.isPending &&
             PLACEHOLDERS.map((slot) => (
-              <li key={slot} className={styles.campaignsPlaceholder} aria-hidden="true" />
+              <li key={slot} className={PLACEHOLDER} aria-hidden="true" />
             ))}
           {shown.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} view={view} />
