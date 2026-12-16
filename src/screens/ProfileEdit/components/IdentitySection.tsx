@@ -2,8 +2,9 @@ import { ImageField } from "@/components/ImageField";
 import { TextField } from "@/components/TextField";
 import { OBJECT_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import type { SectionProps } from "@/utils/profile/sections";
-import styles from "@/styles/profile.module.scss";
 import { SectionCard } from "./SectionCard";
+
+const PROFILE_EDIT_IMAGES = "flex flex-wrap gap-[16px_32px]";
 
 export function IdentitySection({ value, onChange, onSaved }: SectionProps<"identity">) {
   return (
@@ -14,7 +15,7 @@ export function IdentitySection({ value, onChange, onSaved }: SectionProps<"iden
       body={value}
       onSaved={onSaved}
     >
-      <div className={styles.profileEditImages}>
+      <div className={PROFILE_EDIT_IMAGES}>
         <ImageField
           label="Foto"
           assetId={value.avatarAssetId ?? ""}
