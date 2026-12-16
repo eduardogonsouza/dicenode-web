@@ -14,10 +14,20 @@ import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_BODY,
+  PANEL_FILE_INPUT,
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  PANEL_INLINE,
+  PANEL_LIST,
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+  PANEL_MUTED,
+  PANEL_ERROR,
+} from "@/components/panelClasses";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
 
@@ -30,9 +40,25 @@ interface AudioPanelProps {
 
 type AudioKind = AudioLibraryItem["kind"];
 
+const ADD_BUTTON = [
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
+].join(" ");
+
+const TRACK = [
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line",
+  "data-current:bg-brand-soft data-current:shadow-[inset_0_0_0_1px_var(--brand)]",
+].join(" ");
+
+const TRACK_NAME = [
+  "overflow-hidden [font:400_var(--text-sm)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap",
+  "[&_small]:block [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted",
+].join(" ");
+
 const KINDS = [
-  { value: "music", label: "Trilha" },
-  { value: "sfx", label: "Efeito" },
+  { value: "music", label: "Música" },
+  { value: "sfx", label: "Efeito sonoro" },
 ] as const;
 
 const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
@@ -60,7 +86,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
     const field = event.currentTarget.elements.namedItem("url");
     const url = field instanceof HTMLInputElement ? field.value.trim() : "";
     if (!audioUrl.safeParse(url).success) {
-      setError("Cole um endereço que comece com http:// ou https://.");
+      setError("Cole um link que comece com http:// ou https://.");
       return;
     }
     setError(null);
@@ -93,15 +119,15 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
 
   return (
     <Card label="Áudio">
-      <div className={styles.panelBody}>
-        <p className={sheet.sheetMuted}>
-          {current ? `Trilha desta cena: ${current.name}.` : "Esta cena está sem trilha."}
-          {liveScene.id !== scene.id && " Toca a trilha da cena que está no ar."}
+      <div className={PANEL_BODY}>
+        <p className={PANEL_MUTED}>
+          {current ? `Música desta cena: ${current.name}.` : "Esta cena está sem música."}
+          {liveScene.id !== scene.id && " Agora toca a música da cena que os jogadores veem."}
         </p>
         {current && (
           <>
             <RangeRow
-              label="Volume da trilha"
+              label="Volume da música"
               value={scene.audio.volume}
               min={0}
               max={1}
@@ -113,13 +139,13 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             />
             <TextButton onClick={() => setTrack(null)}>
               <IconMusicOff aria-hidden="true" />
-              Tirar a trilha
+              Tirar a música da cena
             </TextButton>
           </>
         )}
 
-        <section className={styles.panelSection} aria-label="Sons">
-          <h3 className={styles.panelSectionTitle}>Sons</h3>
+        <section className={PANEL_SECTION} aria-label="Sons">
+          <h3 className={PANEL_SECTION_TITLE}>Sons</h3>
           <Choice
             label="Tipo de som"
             value={kind}
@@ -130,17 +156,17 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             }}
           />
           {tracks.length === 0 ? (
-            <p className={sheet.sheetMuted}>
+            <p className={PANEL_MUTED}>
               {kind === "music"
-                ? "Nenhuma trilha ainda. Cole um link ou importe um arquivo."
-                : "Nenhum efeito ainda. Portas rangendo, trovões, gritos."}
+                ? "Nenhuma música ainda. Cole um link ou escolha um arquivo."
+                : "Nenhum efeito sonoro ainda, como porta rangendo ou trovão."}
             </p>
           ) : (
-            <ul className={styles.panelCombatants}>
+            <ul className={PANEL_LIST}>
               {tracks.map((item) => (
                 <li
                   key={item.id}
-                  className={styles.panelTrack}
+                  className={TRACK}
                   data-current={item.id === scene.audio.trackId || undefined}
                 >
                   <IconButton
@@ -153,16 +179,16 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                   >
                     <IconPlayerPlay aria-hidden="true" />
                   </IconButton>
-                  <span className={styles.panelTrackName}>
+                  <span className={TRACK_NAME}>
                     {item.name}
-                    <small>{item.url ? "link" : "arquivo neste navegador"}</small>
+                    <small>{item.url ? "link" : "arquivo guardado neste navegador"}</small>
                   </span>
                   <IconButton
-                    label={`Tirar ${item.name}`}
+                    label={`Tirar ${item.name} da lista`}
                     onClick={() =>
                       edit(
                         (document) => removeAudioItem(document, item.id),
-                        `${item.name} saiu do áudio.`,
+                        `${item.name} saiu da lista de sons.`,
                       )
                     }
                   >
@@ -172,28 +198,25 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
               ))}
             </ul>
           )}
-          <form className={styles.panelInline} onSubmit={addUrl}>
+          <form className={PANEL_INLINE} onSubmit={addUrl}>
             <input
               name="url"
               type="url"
               className={inputClass}
               aria-label="Link do áudio"
               onChange={() => setError(null)}
-              placeholder="https://…"
+              placeholder="Cole o link aqui"
             />
-            <button
-              type="submit"
-              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-            >
-              Pôr
+            <button type="submit" className={ADD_BUTTON}>
+              Adicionar
             </button>
           </form>
           <TextButton onClick={() => fileRef.current?.click()}>
             <IconUpload aria-hidden="true" />
-            Importar arquivo
+            Escolher arquivo do computador
           </TextButton>
           {error && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {error}
             </p>
           )}
@@ -201,7 +224,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             ref={fileRef}
             type="file"
             accept="audio/*"
-            className={styles.panelFile}
+            className={PANEL_FILE_INPUT}
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -211,8 +234,8 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
           />
         </section>
 
-        <section className={styles.panelSection} aria-label="Neste computador">
-          <h3 className={styles.panelSectionTitle}>Neste computador</h3>
+        <section className={PANEL_SECTION} aria-label="Som neste computador">
+          <h3 className={PANEL_SECTION_TITLE}>Som neste computador</h3>
           <RangeRow
             label="Volume geral"
             value={preferences.volume}
@@ -222,7 +245,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
             format={percent}
             onCommit={setMasterVolume}
           />
-          <SwitchRow label="Sem som" checked={preferences.muted} onChange={setMuted} />
+          <SwitchRow label="Desligar o som" checked={preferences.muted} onChange={setMuted} />
         </section>
       </div>
     </Card>

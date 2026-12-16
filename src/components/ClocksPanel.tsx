@@ -12,8 +12,17 @@ import { MAX_CLOCKS, MAX_RESOURCES } from "@/utils/tabletop/model/limits";
 import { createId } from "@/utils/id";
 import type { PartyResource, ProgressClock } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import styles from "@/styles/tabletop.module.scss";
-import sheet from "@/styles/components.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_BODY,
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  PANEL_INLINE,
+  PANEL_LIST,
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+  PANEL_MUTED,
+} from "@/components/panelClasses";
 
 interface ClocksPanelProps {
   clocks: ProgressClock[];
@@ -21,6 +30,20 @@ interface ClocksPanelProps {
   worldHour: number;
   edit: EditDocument;
 }
+
+const CLOCKS_LIST = `${PANEL_LIST} grid gap-3.5`;
+
+const CLOCK_ITEM = "flex items-start gap-3";
+
+const CLOCKS_BODY = "grid flex-1 gap-1.5 min-w-0";
+
+const CLOCKS_COUNT = "[font:700_var(--text-md)/1_var(--font-stencil)]";
+
+const SUBMIT = [
+  PANEL_INK,
+  PANEL_INK_SIZE,
+  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
+].join(" ");
 
 const SEGMENTS = [
   { value: "4", label: "4" },
@@ -34,11 +57,11 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
   const patch = (values: Partial<ProgressClock>) =>
     edit((current) => patchClock(current, clock.id, values));
   return (
-    <li className={styles.clocksItem}>
+    <li className={CLOCK_ITEM}>
       <ClockFace segments={clock.segments} filled={clock.filled} />
-      <div className={styles.clocksBody}>
+      <div className={CLOCKS_BODY}>
         <TextInput label="Nome" value={clock.name} onCommit={(name) => patch({ name })} />
-        <div className={styles.panelActions}>
+        <div className={PANEL_ACTIONS}>
           <IconButton
             label={`Esvaziar uma fatia de ${clock.name}`}
             disabled={clock.filled === 0}
@@ -46,7 +69,7 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
           >
             <IconMinus aria-hidden="true" />
           </IconButton>
-          <span className={styles.clocksCount}>
+          <span className={CLOCKS_COUNT}>
             {clock.filled}/{clock.segments}
           </span>
           <IconButton
@@ -79,9 +102,9 @@ function ResourceRow({ resource, edit }: { resource: PartyResource; edit: EditDo
   const patch = (values: Partial<PartyResource>) =>
     edit((current) => patchResource(current, resource.id, values));
   return (
-    <li className={styles.clocksBody}>
+    <li className={CLOCKS_BODY}>
       <TextInput label="Nome" value={resource.name} onCommit={(name) => patch({ name })} />
-      <div className={styles.panelActions}>
+      <div className={PANEL_ACTIONS}>
         <IconButton
           label={`Tirar 1 de ${resource.name}`}
           onClick={() => patch({ value: resource.value - 1 })}
@@ -90,7 +113,8 @@ function ResourceRow({ resource, edit }: { resource: PartyResource; edit: EditDo
         </IconButton>
         <NumberField
           aria-label={`Quantidade de ${resource.name}`}
-          className={`${inputClass} ${sheet.paperControlsNumberInput}`}
+          data-number
+          className={inputClass}
           value={resource.value}
           onCommit={(value) => patch({ value })}
         />
@@ -130,9 +154,9 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
     edit((current) => addResource(current, { id: createId("resource"), name }));
   };
   return (
-    <section className={styles.panelSection} aria-label="Recursos do grupo">
-      <h3 className={styles.panelSectionTitle}>Recursos do grupo</h3>
-      <form className={styles.panelInline} onSubmit={create}>
+    <section className={PANEL_SECTION} aria-label="Recursos do grupo">
+      <h3 className={PANEL_SECTION_TITLE}>Recursos do grupo</h3>
+      <form className={PANEL_INLINE} onSubmit={create}>
         <input
           name="resource"
           aria-label="Nome do recurso"
@@ -140,20 +164,16 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
           className={inputClass}
           maxLength={80}
         />
-        <button
-          type="submit"
-          className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-          disabled={resources.length >= MAX_RESOURCES}
-        >
+        <button type="submit" className={SUBMIT} disabled={resources.length >= MAX_RESOURCES}>
           Criar
         </button>
       </form>
       {resources.length === 0 ? (
-        <p className={sheet.sheetMuted}>
-          Fica num canto da tela dos jogadores, sempre à vista: “Balas 4 · Bateria 60”.
+        <p className={PANEL_MUTED}>
+          Anote o que o grupo gasta, como “Balas 4”, e os jogadores veem num canto da tela deles.
         </p>
       ) : (
-        <ul className={styles.clocksList}>
+        <ul className={CLOCKS_LIST}>
           {resources.map((resource) => (
             <ResourceRow key={resource.id} resource={resource} edit={edit} />
           ))}
@@ -166,16 +186,16 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
 function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
   const label = `${String(hour).padStart(2, "0")}:00`;
   return (
-    <section className={styles.panelSection} aria-label="Hora na história">
-      <h3 className={styles.panelSectionTitle}>Hora na história</h3>
-      <div className={styles.panelActions}>
+    <section className={PANEL_SECTION} aria-label="Hora na história">
+      <h3 className={PANEL_SECTION_TITLE}>Hora na história</h3>
+      <div className={PANEL_ACTIONS}>
         <IconButton
           label="Voltar uma hora"
           onClick={() => edit((current) => setWorldHour(current, hour - 1))}
         >
           <IconMinus aria-hidden="true" />
         </IconButton>
-        <span className={styles.clocksCount} aria-live="polite">
+        <span className={CLOCKS_COUNT} aria-live="polite">
           {label}
         </span>
         <IconButton
@@ -185,8 +205,9 @@ function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
           <IconPlus aria-hidden="true" />
         </IconButton>
       </div>
-      <p className={sheet.sheetMuted}>
-        Cenas com “A escuridão segue a hora” (painel Cena) escurecem sozinhas à noite.
+      <p className={PANEL_MUTED}>
+        À noite, escurecem sozinhas as cenas com “Escurecer conforme a hora da história” ligado no
+        painel Cena.
       </p>
     </section>
   );
@@ -208,12 +229,12 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
   };
   return (
     <Card label="Relógios e recursos">
-      <div className={styles.panelBody}>
+      <div className={PANEL_BODY}>
         <WorldHour hour={worldHour} edit={edit} />
         <PartyResources resources={resources} edit={edit} />
-        <section className={styles.panelSection} aria-label="Relógios">
-          <h3 className={styles.panelSectionTitle}>Relógios</h3>
-          <form className={styles.panelInline} onSubmit={create}>
+        <section className={PANEL_SECTION} aria-label="Relógios">
+          <h3 className={PANEL_SECTION_TITLE}>Relógios</h3>
+          <form className={PANEL_INLINE} onSubmit={create}>
             <input
               name="clock"
               aria-label="Nome do relógio"
@@ -221,21 +242,23 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
               className={inputClass}
               maxLength={80}
             />
-            <button
-              type="submit"
-              className={`${styles.panelInk} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`}
-              disabled={clocks.length >= MAX_CLOCKS}
-            >
+            <button type="submit" className={SUBMIT} disabled={clocks.length >= MAX_CLOCKS}>
               Criar
             </button>
           </form>
-          <Choice label="Fatias" value={segments} options={SEGMENTS} onChange={setSegments} />
+          <Choice
+            label="Quantas fatias"
+            value={segments}
+            options={SEGMENTS}
+            onChange={setSegments}
+          />
           {clocks.length === 0 ? (
-            <p className={sheet.sheetMuted}>
-              Um relógio enche fatia a fatia: a polícia chega, o ritual termina.
+            <p className={PANEL_MUTED}>
+              Use um relógio para contar até algo acontecer, como a polícia chegar, enchendo uma
+              fatia por vez.
             </p>
           ) : (
-            <ul className={styles.clocksList}>
+            <ul className={CLOCKS_LIST}>
               {clocks.map((clock) => (
                 <ClockRow key={clock.id} clock={clock} edit={edit} />
               ))}

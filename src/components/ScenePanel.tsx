@@ -1,10 +1,8 @@
 import { Tabs } from "@base-ui/react/tabs";
 import {
-  IconCloud,
   IconGrid4x4,
   IconMap,
   IconMoon,
-  IconNotes,
   IconPhoto,
   IconPhotoOff,
   IconRestore,
@@ -29,9 +27,13 @@ import {
 } from "@/components/PaperControls";
 import { OptionRow } from "@/components/ToolPanel";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_FILE_INPUT,
+  PANEL_SECTION_TITLE,
+  PANEL_ERROR,
+} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
 
 interface ScenePanelProps {
   document: TabletopDocument;
@@ -40,7 +42,7 @@ interface ScenePanelProps {
   onDelete: () => void;
 }
 
-type SceneTab = "geral" | "mapa" | "grade" | "luz";
+type SceneTab = "mapa" | "grade" | "luz";
 
 type Section = <K extends "background" | "grid" | "fog" | "lighting">(
   key: K,
@@ -52,16 +54,42 @@ interface TabProps {
   section: Section;
 }
 
+const META = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap";
+
+const MENU_TRIGGER = [
+  "grid place-items-center size-9 p-0 text-text bg-transparent border-none rounded-sm cursor-pointer",
+  "[&_svg]:size-5 hover:bg-hover",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1",
+].join(" ");
+
+const TAB_LIST = "grid grid-cols-3 gap-0.5 mt-0 mx-0 mb-3 border-b border-line";
+
+const TAB = [
+  "grid justify-items-center gap-1 min-w-0 min-h-[52px] px-0.5 py-1.5 [font:600_var(--text-xs)/1.1_var(--font-sans)] text-center",
+  "text-muted bg-transparent border-b-2 border-b-transparent cursor-pointer [&_svg]:size-[18px]",
+  "hover:not-aria-selected:text-text hover:not-aria-selected:bg-hover",
+  "aria-selected:text-text aria-selected:border-b-brand aria-selected:[&_svg]:text-brand-ink",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
+].join(" ");
+
+const TAB_BODY = "grid gap-3";
+
+const MAP_THUMB = "w-full aspect-[16/10] object-cover bg-bg border border-line-strong rounded-sm";
+
+const LIGHT_PREVIEW = [
+  "block w-full h-[34px] rounded-sm shadow-[inset_0_0_0_1px_var(--line)]",
+  "[background:linear-gradient(rgb(0_0_0/var(--darkness))_0_0),var(--color-carbon)]",
+].join(" ");
+
 const TABS: readonly { value: SceneTab; label: string; icon: Icon }[] = [
-  { value: "geral", label: "Geral", icon: IconNotes },
   { value: "mapa", label: "Mapa", icon: IconMap },
   { value: "grade", label: "Grade", icon: IconGrid4x4 },
   { value: "luz", label: "Névoa e luz", icon: IconMoon },
 ];
 
 const FITS = [
-  { value: "cover", label: "Cobrir" },
-  { value: "contain", label: "Conter" },
+  { value: "cover", label: "Preencher" },
+  { value: "contain", label: "Inteiro" },
   { value: "stretch", label: "Esticar" },
 ] as const;
 
@@ -86,7 +114,7 @@ const LIGHT_OPTIONS = LIGHTS.map(({ value, label, darkness }) => ({
   label: (
     <>
       <i
-        className={styles.sceneLightPreview}
+        className={LIGHT_PREVIEW}
         style={{ "--darkness": darkness } as CSSProperties}
         aria-hidden="true"
       />
@@ -99,23 +127,6 @@ const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 function lightOf(scene: TabletopScene) {
   return LIGHTS.find((light) => light.darkness === scene.lighting.darkness);
-}
-
-function gridWho({ visible, playersVisible = visible }: TabletopScene["grid"]) {
-  if (visible && playersVisible) return "você e TV";
-  if (visible) return "só você";
-  if (playersVisible) return "só a TV";
-  return "escondida";
-}
-
-function summaries(scene: TabletopScene) {
-  const map = scene.background.imageDataUrl
-    ? `${scene.background.imageName ?? "Imagem"} · ${FITS.find((fit) => fit.value === scene.background.fit)?.label}`
-    : "Sem mapa";
-  const grid = `${GRID_KINDS.find((kind) => kind.value === scene.grid.kind)?.label} · ${scene.grid.size} px · ${gridWho(scene.grid)}`;
-  const light = lightOf(scene)?.label ?? `${percent(scene.lighting.darkness)} de escuridão`;
-  const fog = scene.fog.baseHidden ? "Começa coberta" : "Começa aberta";
-  return { map, grid, light, fog };
 }
 
 function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: string) => void }) {
@@ -134,53 +145,7 @@ function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: stri
   );
 }
 
-interface QuickProps {
-  icon: Icon;
-  title: string;
-  value: string;
-  onOpen: () => void;
-}
-
-function Quick({ icon: QuickIcon, title, value, onOpen }: QuickProps) {
-  return (
-    <button type="button" className={styles.sceneQuick} onClick={onOpen}>
-      <QuickIcon aria-hidden="true" />
-      <b>{title}</b>
-      <span>{value}</span>
-    </button>
-  );
-}
-
-interface GeneralTabProps extends TabProps {
-  edit: EditDocument;
-  onOpen: (tab: SceneTab) => void;
-}
-
-function GeneralTab({ scene, edit, onOpen }: GeneralTabProps) {
-  const sum = summaries(scene);
-  return (
-    <>
-      <TextInput
-        label="Nome"
-        value={scene.name}
-        onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
-      />
-      <SceneNotes
-        key={`${scene.id}:${scene.notes}`}
-        notes={scene.notes}
-        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
-      />
-      <div className={styles.sceneQuickGrid}>
-        <Quick icon={IconMap} title="Mapa" value={sum.map} onOpen={() => onOpen("mapa")} />
-        <Quick icon={IconGrid4x4} title="Grade" value={sum.grid} onOpen={() => onOpen("grade")} />
-        <Quick icon={IconMoon} title="Luz" value={sum.light} onOpen={() => onOpen("luz")} />
-        <Quick icon={IconCloud} title="Névoa" value={sum.fog} onOpen={() => onOpen("luz")} />
-      </div>
-    </>
-  );
-}
-
-function MapTab({ scene, section }: TabProps) {
+function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -204,13 +169,23 @@ function MapTab({ scene, section }: TabProps) {
 
   return (
     <>
+      <TextInput
+        label="Nome"
+        value={scene.name}
+        onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
+      />
+      <SceneNotes
+        key={`${scene.id}:${scene.notes}`}
+        notes={scene.notes}
+        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
+      />
       {scene.background.imageDataUrl && (
-        <img className={styles.panelThumb} src={scene.background.imageDataUrl} alt="" />
+        <img className={MAP_THUMB} src={scene.background.imageDataUrl} alt="" />
       )}
-      <div className={styles.panelActions}>
+      <div className={PANEL_ACTIONS}>
         <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
           <IconPhoto aria-hidden="true" />
-          {loading ? "Abrindo a imagem…" : hasMap ? "Trocar o mapa" : "Escolher imagem"}
+          {loading ? "Abrindo a imagem…" : hasMap ? "Trocar o mapa" : "Escolher imagem do mapa"}
         </TextButton>
         {hasMap && (
           <TextButton
@@ -222,7 +197,7 @@ function MapTab({ scene, section }: TabProps) {
         )}
       </div>
       {mapError && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {mapError}
         </p>
       )}
@@ -230,7 +205,7 @@ function MapTab({ scene, section }: TabProps) {
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={styles.panelFile}
+        className={PANEL_FILE_INPUT}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -241,7 +216,7 @@ function MapTab({ scene, section }: TabProps) {
       {hasMap && (
         <OptionRow label="Como o mapa ocupa a cena">
           <Choice
-            label="Encaixe do mapa"
+            label="Como o mapa ocupa a cena"
             value={scene.background.fit}
             options={FITS}
             onChange={(fit) => section("background", { fit })}
@@ -277,19 +252,19 @@ function GridTab({ scene, section }: TabProps) {
         onChange={(visible) => section("grid", { visible })}
       />
       <SwitchRow
-        label="Mostrar a grade na TV"
+        label="Mostrar a grade para os jogadores"
         checked={scene.grid.playersVisible ?? scene.grid.visible}
         onChange={(playersVisible) => section("grid", { playersVisible })}
       />
       <NumberInput
-        label={square ? "Quadro em pixels" : "Hexágono em pixels"}
+        label={square ? "Tamanho do quadrado (pixels)" : "Tamanho do hexágono (pixels)"}
         value={scene.grid.size}
         min={8}
         max={400}
         onCommit={(size) => section("grid", { size: Math.max(8, Math.min(400, size)) })}
       />
       <NumberInput
-        label={square ? "Metros por quadro" : "Metros por hexágono"}
+        label={square ? "Metros que um quadrado vale" : "Metros que um hexágono vale"}
         value={scene.grid.metersPerCell}
         min={0.1}
         step={0.5}
@@ -301,7 +276,7 @@ function GridTab({ scene, section }: TabProps) {
         onCommit={(color) => section("grid", { color })}
       />
       <RangeRow
-        label="Força da grade"
+        label="Quanto a grade aparece"
         value={scene.grid.opacity}
         min={0}
         max={1}
@@ -316,25 +291,25 @@ function GridTab({ scene, section }: TabProps) {
 function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number }) {
   return (
     <>
-      <h3 className={styles.panelSectionTitle}>Névoa</h3>
+      <h3 className={PANEL_SECTION_TITLE}>Névoa</h3>
       <SwitchRow
-        label="Cena começa coberta"
+        label="Começar a cena toda escondida"
         checked={scene.fog.baseHidden}
         onChange={(baseHidden) => section("fog", { baseHidden })}
       />
       <SwitchRow
-        label="Lembrar o que foi revelado"
+        label="Lembrar o que os jogadores já viram"
         checked={scene.fog.exploration}
         onChange={(exploration) => section("fog", { exploration })}
       />
       {scene.fog.explored.length > 0 && (
         <TextButton onClick={() => section("fog", { explored: [] })}>
           <IconRestore aria-hidden="true" />
-          Esquecer o explorado
+          Esquecer o que os jogadores já viram
         </TextButton>
       )}
-      <h3 className={styles.panelSectionTitle}>Luz</h3>
-      <OptionRow label="Luz da cena" value={lightOf(scene)?.label ?? "Personalizada"}>
+      <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
+      <OptionRow label="Luz da cena">
         <Choice<Light | "">
           label="Luz da cena"
           value={lightOf(scene)?.value ?? ""}
@@ -349,7 +324,7 @@ function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number 
         />
       </OptionRow>
       <SwitchRow
-        label="A escuridão segue a hora"
+        label="Escurecer conforme a hora da história"
         checked={scene.lighting.followsHour}
         onChange={(followsHour) =>
           section("lighting", {
@@ -394,7 +369,7 @@ function sceneMenu(
     ...(index > 0
       ? [
           {
-            label: "Mover para antes",
+            label: "Mover para a esquerda",
             onSelect: () => edit((current) => moveScene(current, scene.id, -1)),
           },
         ]
@@ -402,7 +377,7 @@ function sceneMenu(
     ...(index < last
       ? [
           {
-            label: "Mover para depois",
+            label: "Mover para a direita",
             onSelect: () => edit((current) => moveScene(current, scene.id, 1)),
           },
         ]
@@ -412,14 +387,13 @@ function sceneMenu(
 }
 
 export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps) {
-  const [tab, setTab] = useState<SceneTab>("geral");
+  const [tab, setTab] = useState<SceneTab>("mapa");
   const index = document.scenes.findIndex((entry) => entry.id === scene.id);
   const section: Section = (key, values) =>
     edit((current) => patchSceneSection(current, scene.id, key, values));
 
   const panels: Record<SceneTab, ReactNode> = {
-    geral: <GeneralTab scene={scene} section={section} edit={edit} onOpen={setTab} />,
-    mapa: <MapTab scene={scene} section={section} />,
+    mapa: <MapTab scene={scene} section={section} edit={edit} />,
     grade: <GridTab scene={scene} section={section} />,
     luz: <LightTab scene={scene} section={section} worldHour={document.worldHour} />,
   };
@@ -429,26 +403,26 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
       label="Cena"
       title={scene.name}
       meta={
-        <span className={styles.sceneMeta}>
+        <span className={META}>
           {index + 1} de {document.scenes.length}
           <OptionsMenu
             label={`Ações de ${scene.name}`}
-            triggerClassName={styles.sceneMenuTrigger}
+            triggerClassName={MENU_TRIGGER}
             options={sceneMenu(document, scene, edit, onDelete)}
           />
         </span>
       }
     >
       <Tabs.Root value={tab} onValueChange={(value) => setTab(value as SceneTab)}>
-        <Tabs.List className={styles.scenePanelTabs} aria-label="Partes da cena">
+        <Tabs.List className={TAB_LIST} aria-label="Partes da cena">
           {TABS.map(({ value, label, icon: TabIcon }) => (
-            <Tabs.Tab key={value} value={value} className={styles.scenePanelTab}>
+            <Tabs.Tab key={value} value={value} className={TAB}>
               <TabIcon aria-hidden="true" />
               {label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Panel value={tab} className={styles.scenePanelBody}>
+        <Tabs.Panel value={tab} className={TAB_BODY}>
           {panels[tab]}
         </Tabs.Panel>
       </Tabs.Root>

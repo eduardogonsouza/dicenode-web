@@ -1,13 +1,10 @@
 import { IconEraser, IconLoader2 } from "@tabler/icons-react";
-import { PollControl } from "@/components/PollControl";
+import { LIVE_STATUS, PollControl } from "@/components/PollControl";
 import { useState } from "react";
-import { Card } from "@/components/Card";
 import { SwitchRow, inputClass } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
-import { plural } from "@/utils/format";
 import type { TokenOwner } from "@/types/editor";
 import type { LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
-import styles from "@/styles/live.module.scss";
 import { TextButton } from "@/components/TextButton";
 
 interface LiveConsoleProps {
@@ -25,6 +22,19 @@ interface LiveConsoleProps {
   onClearPlayerDrawings: () => void;
 }
 
+const PLAYERS = [
+  "grid mt-1.5 mb-1 mx-0 p-0 list-none",
+  "[&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0",
+  "[&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line",
+].join(" ");
+
+const LOADING = [
+  "inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap",
+  "[&_svg]:size-3.5 [&_svg]:text-muted",
+].join(" ");
+
+const SPINNER = "animate-spin motion-reduce:animate-none in-data-reduce-motion:animate-none";
+
 const DEFAULT_PAUSE = "Intervalo, voltamos em 10 minutos";
 
 function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPause">) {
@@ -33,14 +43,14 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
   return (
     <>
       <SwitchRow
-        label="Tela de pausa"
+        label="Pausar a tela dos jogadores"
         checked={pause !== null}
         onChange={(on) => onPause(on ? message : null)}
       />
       {pause !== null && (
         <input
           className={inputClass}
-          aria-label="Texto da tela de pausa"
+          aria-label="Mensagem que aparece na pausa"
           maxLength={120}
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}
@@ -53,11 +63,11 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
   local:
-    "Transmissão local. Para mostrar a mesa numa TV, use “Abrir em outra janela”, acima.",
-  connecting: "Conectando à transmissão…",
-  online: "No ar pela internet e neste computador.",
-  offline: "Sem conexão com o servidor. Este computador continua transmitindo.",
-  unauthorized: "Sua sessão expirou. Entre de novo para transmitir pela internet.",
+    "Só funciona neste computador. Para mostrar numa TV, clique em Abrir a tela dos jogadores e arraste a janela para a TV.",
+  connecting: "Conectando à internet…",
+  online: "Quem joga online e as janelas abertas neste computador já veem a mesa.",
+  offline: "Sem internet. Agora só as janelas deste computador veem a mesa.",
+  unauthorized: "Sua sessão expirou. Entre de novo para quem joga online voltar a ver a mesa.",
 };
 
 export function LiveConsole({
@@ -75,12 +85,12 @@ export function LiveConsole({
   onClearPlayerDrawings,
 }: LiveConsoleProps) {
   return (
-    <Card ruled label="Transmissão" meta={plural(players.length, "tela", "telas")}>
-      <p className={styles.liveConsoleStatus} role="status">
+    <>
+      <p className={LIVE_STATUS} role="status">
         {STATUS_TEXT[status]}
       </p>
       {players.length > 0 ? (
-        <ul className={styles.liveConsolePlayers} aria-label="Telas conectadas">
+        <ul className={PLAYERS} aria-label="Jogadores conectados">
           {players.map((player) => (
             <li key={player.clientId}>
               <span>
@@ -95,31 +105,31 @@ export function LiveConsole({
                 )}
               </span>
               {(player.pendingImages ?? 0) > 0 && (
-                <span className={styles.liveConsoleLoading} role="status">
-                  <IconLoader2 className={styles.playerScreenSpinner} aria-hidden="true" />
-                  <span>carregando</span>
+                <span className={LOADING} role="status">
+                  <IconLoader2 className={SPINNER} aria-hidden="true" />
+                  <span>carregando imagens</span>
                 </span>
               )}
             </li>
           ))}
         </ul>
       ) : (
-        <p className={styles.liveConsoleStatus}>Nenhuma tela de jogador conectada.</p>
+        <p className={LIVE_STATUS}>Nenhum jogador conectado ainda.</p>
       )}
       <SwitchRow
-        label="Seguir minha vista"
+        label="Mostrar só a parte do mapa que estou vendo"
         checked={settings.followMaster}
         onChange={(followMaster) => onSettings({ followMaster })}
       />
       {remote && (
         <>
           <SwitchRow
-            label="Jogadores controlam os próprios tokens"
+            label="Jogadores movem os próprios tokens"
             checked={settings.ownTokensMovable}
             onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
           />
           <SwitchRow
-            label="Trilha para jogadores online"
+            label="Tocar a música da cena para os jogadores online"
             checked={settings.playerSound}
             onChange={(playerSound) => onSettings({ playerSound })}
           />
@@ -136,6 +146,6 @@ export function LiveConsole({
       )}
       <PauseControl pause={pause} onPause={onPause} />
       <PollControl poll={poll} votes={votes} onPoll={onPoll} />
-    </Card>
+    </>
   );
 }

@@ -6,7 +6,16 @@ import { MAX_POLL_OPTIONS } from "@/utils/live/protocol";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
 import type { LivePoll } from "@/types/live";
-import styles from "@/styles/live.module.scss";
+
+export const LIVE_STATUS =
+  "m-0 [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted";
+
+const POLL_RESULTS = [
+  "grid gap-1 m-0 p-0 list-none [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)]",
+  "[&>li]:flex [&>li]:justify-between [&>li]:gap-3 [&>li>span:last-child]:flex-none",
+].join(" ");
+
+const POLL_ACTIONS = "flex flex-wrap gap-2";
 
 interface PollControlProps {
   poll: LivePoll | null;
@@ -19,7 +28,7 @@ function Results({ poll, votes }: { poll: LivePoll; votes: PollControlProps["vot
     (_, index) => [...votes.values()].filter((choice) => choice === index).length,
   );
   return (
-    <ul className={styles.liveConsolePoll} aria-label={`Votos: ${poll.question}`}>
+    <ul className={POLL_RESULTS} aria-label={`Votos: ${poll.question}`}>
       {poll.options.map((option, index) => (
         <li key={option}>
           <span>{option}</span>
@@ -44,13 +53,13 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
       : options.some((line) => line.length > 60)
         ? "Cada opção pode ter até 60 caracteres."
         : new Set(options).size < options.length
-          ? "Há opções repetidas."
+          ? "Tire as opções repetidas."
           : null;
 
   if (poll) {
     return (
       <>
-        <p className={styles.liveConsoleStatus}>{poll.question || "Votação"}</p>
+        <p className={LIVE_STATUS}>{poll.question || "Votação"}</p>
         <Results poll={poll} votes={votes} />
         <TextButton onClick={() => onPoll(null)}>
           <IconX aria-hidden="true" />
@@ -63,7 +72,7 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
     return (
       <TextButton onClick={() => setComposing(true)}>
         <IconCheckbox aria-hidden="true" />
-        Nova votação
+        Fazer uma votação
       </TextButton>
     );
   }
@@ -77,9 +86,7 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={question}
         onChange={(event) => setQuestion(event.currentTarget.value)}
       />
-      <p className={styles.liveConsoleStatus}>
-        Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.
-      </p>
+      <p className={LIVE_STATUS}>Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.</p>
       <textarea
         aria-invalid={error ? true : undefined}
         className={inputClass}
@@ -90,11 +97,11 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         onChange={(event) => setChoices(event.currentTarget.value)}
       />
       {error && (
-        <p className={styles.liveConsoleStatus} role="alert">
+        <p className={LIVE_STATUS} role="alert">
           {error}
         </p>
       )}
-      <div className={styles.liveConsoleActions}>
+      <div className={POLL_ACTIONS}>
         <TextButton
           disabled={options.length < 2 || Boolean(error)}
           onClick={() => {
