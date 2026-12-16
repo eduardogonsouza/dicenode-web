@@ -3,7 +3,10 @@ import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { normalizeCharacter } from "@/utils/characters/normalize";
-import styles from "@/styles/profile.module.scss";
+
+const PROFILE_AGENT_GROUP = "mb-2";
+
+const PROFILE_HEADING = "mb-2 [font:600_var(--text-sm)/1.3_var(--font-sans)]";
 
 type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
 
@@ -16,8 +19,8 @@ interface AgentGroupProps {
 function AgentGroup({ title, agents, linked }: AgentGroupProps) {
   if (agents.length === 0) return null;
   return (
-    <section className={styles.profileAgentGroup}>
-      <h2 className={styles.profileHeading}>{title}</h2>
+    <section className={PROFILE_AGENT_GROUP}>
+      <h2 className={PROFILE_HEADING}>{title}</h2>
       <BrowseCards view="list">
         {agents.map((agent) => {
           const { klass, progression } = normalizeCharacter(agent.data).data;
