@@ -5,7 +5,6 @@ import "@fontsource/courier-prime/700.css";
 import "@fontsource-variable/libre-franklin";
 import "@fontsource/roboto/latin-500.css";
 import "@fontsource/saira-stencil-one/400.css";
-import "@/styles/base.scss";
 import "@/styles/tailwind.css";
 import { syncProfile } from "@/api/auth";
 import { App } from "./App";
