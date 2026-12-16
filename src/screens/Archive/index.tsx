@@ -1,3 +1,4 @@
+import { PANEL_FILE_INPUT } from "@/components/panelClasses";
 import {
   IconBox,
   IconPlus,
@@ -50,8 +51,11 @@ import {
   useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
-import browse from "@/styles/browse.module.scss";
-import styles from "@/styles/archive.module.scss";
+import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
+import { ARCHIVE } from "@/components/archiveClasses";
+
+const HEADER_ACTIONS =
+  "flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center";
 
 interface ArchivePageProps {
   view: "creatures" | "objects";
@@ -288,8 +292,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
       title="Bestiário"
       hint="Suas criaturas e objetos, prontos para pôr em qualquer mesa."
     >
-      <div className={`${browse.browseHeader} max-md:*:basis-full`}>
-        <div className={`${browse.browseHeaderActions} max-md:*:flex-auto max-md:*:justify-center`}>
+      <div className={BROWSE_HEADER}>
+        <div className={HEADER_ACTIONS}>
           {scope ? (
             scopeActions
           ) : (
@@ -301,7 +305,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
                 type="file"
                 multiple
                 accept={IMAGE_ACCEPT}
-                className="visually-hidden"
+                className={PANEL_FILE_INPUT}
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {
@@ -331,7 +335,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             ]}
           />
           {(!scope || view === "creatures") && (
-            <div className={browse.browseSearch} data-browse-search="">
+            <div className={BROWSE_SEARCH} data-browse-search="">
               <SearchField
                 tone="desk"
                 label="Procurar no bestiário"
@@ -380,7 +384,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
           />
         </AssetScope>
       ) : (
-        <div className={styles.archive}>
+        <div className={ARCHIVE}>
           {errors.map((error) => (
             <Notice key={error} tone="alert">
               {error}

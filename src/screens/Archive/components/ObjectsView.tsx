@@ -12,9 +12,49 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
-import styles from "@/styles/archive.module.scss";
 import { textButtonClass } from "@/components/TextButton";
-import sheet from "@/styles/components.module.scss";
+import {
+  ARCHIVE_WALL,
+  ARCHIVE_GROUP,
+  ARCHIVE_GROUP_TITLE,
+  ARCHIVE_COUNT,
+  ARCHIVE_OBJECT_ART,
+  ARCHIVE_PAGE,
+  ARCHIVE_NAME_LINE,
+  ARCHIVE_NAME_INPUT,
+  ARCHIVE_META,
+  ARCHIVE_STATUS,
+  ARCHIVE_SECTION,
+  ARCHIVE_SECTION_TITLE,
+  ARCHIVE_PAGE_FOOT,
+} from "@/components/archiveClasses";
+import { PANEL_FILE_INPUT, PANEL_ERROR } from "@/components/panelClasses";
+
+const ARCHIVE_PINS = "flex flex-wrap gap-3.5 m-0 p-0 list-none";
+
+const ARCHIVE_PIN = [
+  "relative grid gap-[3px] w-[116px] p-[7px_7px_6px] no-underline text-text bg-surface border border-solid border-line",
+  "rounded-md [box-shadow:var(--shadow-md)] [transform:rotate(var(--tilt,0deg))]",
+  "[transition:transform_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)]",
+  "hover:not-aria-[current=page]:[transform:rotate(0deg)_translateY(-3px)] hover:border-line-strong",
+  "hover:[box-shadow:var(--shadow-lg)] [&:focus-visible:not([aria-current=page])]:[outline:2px_solid_var(--brand)]",
+  "[&:focus-visible:not([aria-current=page])]:[outline-offset:4px] aria-[current=page]:[transform:rotate(0deg)]",
+  "aria-[current=page]:[outline:3px_solid_var(--brand)] aria-[current=page]:[outline-offset:3px] max-sm:w-[100px]",
+].join(" ");
+
+const ARCHIVE_PIN_NAME =
+  "[display:-webkit-box] overflow-hidden [font:800_var(--text-xs)/1.2_var(--font-sans)] wrap-anywhere [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
+
+const ARCHIVE_PIN_META = "[font:400_var(--text-xs)/1_var(--font-stencil)] text-muted";
+
+const ARCHIVE_OBJECT_PLATE = [
+  "grid place-items-center h-[200px] p-3 bg-bg",
+  "[background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px)]",
+  "[background-size:44px_44px] [&_img]:max-w-full [&_img]:max-h-[176px] [&_img]:object-contain",
+].join(" ");
+
+const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
+const NAME_INPUT = `${ARCHIVE_NAME_INPUT} pointer-coarse:text-[length:var(--text-nav-title)]!`;
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -43,28 +83,28 @@ export function objectPath(id: string) {
 
 export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: ObjectWallProps) {
   return (
-    <div className={styles.archiveWall}>
-      <section className={styles.archiveGroup} aria-labelledby="grupo-objetos">
-        <h2 id="grupo-objetos" className={styles.archiveGroupTitle}>
+    <div className={ARCHIVE_WALL}>
+      <section className={ARCHIVE_GROUP} aria-labelledby="grupo-objetos">
+        <h2 id="grupo-objetos" className={ARCHIVE_GROUP_TITLE}>
           Objetos
-          <span className={styles.archiveCount}>{items.length}</span>
+          <span className={ARCHIVE_COUNT}>{items.length}</span>
         </h2>
-        <ul className={styles.archivePins}>
+        <ul className={ARCHIVE_PINS}>
           {items.map((item, index) => {
             const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
             return (
               <li key={item.id}>
                 <Link
                   to={pathOf(item.id)}
-                  className={`${styles.archivePin} max-sm:w-[100px]`}
+                  className={ARCHIVE_PIN}
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
                 >
-                  <span className={styles.archiveObjectArt}>
+                  <span className={ARCHIVE_OBJECT_ART}>
                     {url && <img src={url} alt="" loading="lazy" />}
                   </span>
-                  <span className={styles.archivePinName}>{item.name}</span>
-                  <span className={styles.archivePinMeta}>
+                  <span className={ARCHIVE_PIN_NAME}>{item.name}</span>
+                  <span className={ARCHIVE_PIN_META}>
                     {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
                   </span>
                 </Link>
@@ -124,29 +164,26 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   };
 
   return (
-    <article
-      className={`${styles.archivePage} max-sm:p-[18px_16px_22px]`}
-      aria-label={`Página de ${item.name}`}
-    >
-      <div className={styles.archiveObjectPlate}>{imageUrl && <img src={imageUrl} alt="" />}</div>
-      <div className={styles.archiveNameLine}>
+    <article className={PAGE_LAYOUT} aria-label={`Página de ${item.name}`}>
+      <div className={ARCHIVE_OBJECT_PLATE}>{imageUrl && <img src={imageUrl} alt="" />}</div>
+      <div className={ARCHIVE_NAME_LINE}>
         <input
-          className={`${styles.archiveNameInput} pointer-coarse:text-[30px]`}
+          className={NAME_INPUT}
           aria-label="Nome"
           value={name}
           maxLength={160}
           onChange={(event) => setName(event.currentTarget.value)}
         />
-        <p className={styles.archiveMeta}>
+        <p className={ARCHIVE_META}>
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
-          <span className={styles.archiveStatus} role="status">
+          <span className={ARCHIVE_STATUS} role="status">
             {save.isPending ? "salvando…" : name === savedName ? "salvo" : "editando…"}
           </span>
         </p>
       </div>
-      <section className={styles.archiveSection} aria-label="Na mesa">
-        <h3 className={styles.archiveSectionTitle}>Na mesa</h3>
+      <section className={ARCHIVE_SECTION} aria-label="Na mesa">
+        <h3 className={ARCHIVE_SECTION_TITLE}>Na mesa</h3>
         <NumberInput
           label="Largura em quadros"
           value={Math.round((item.defaultWidth / CELL) * 10) / 10}
@@ -174,11 +211,11 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         />
       </section>
       {(error || save.isError) && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {error ?? describeError(save.error)}
         </p>
       )}
-      <div className={styles.archivePageFoot}>
+      <div className={ARCHIVE_PAGE_FOOT}>
         <button
           type="button"
           className={textButtonClass()}
@@ -194,7 +231,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className="visually-hidden"
+        className={PANEL_FILE_INPUT}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
