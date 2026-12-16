@@ -1,14 +1,297 @@
-@layer theme, utilities;
+@layer theme, base, vendor, utilities;
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) important;
+@import "./icon-motion.css" layer(base);
+@import "./base.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme static {
+  --text-empty: 44px;
+  --text-empty-title: clamp(24px, 6vw, var(--text-2xl));
+  --text-hero: clamp(38px, 4.4vw, 64px);
+  --text-landing-heading: clamp(28px, 3vw, 40px);
+  --animate-empty-state-roll: empty-state-roll 2.2s linear both;
+  --animate-empty-state-shadow: empty-state-shadow 2.2s linear both;
+  --animate-forge-template-shimmer: forgeTemplateShimmer 1.4s linear infinite;
+  --animate-forge-editor-spin: forgeEditorSpin 0.9s linear infinite;
+  --animate-forge-editor-float-in: forgeEditorFloatIn 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes empty-state-roll {
+    0% {
+      translate: -60px 0;
+      rotate: -1080deg;
+      filter: blur(1.6px);
+    }
+    8% {
+      translate: -46px -8px;
+      rotate: -787deg;
+      filter: blur(1.3px);
+    }
+    14% {
+      translate: -38px -9px;
+      rotate: -625deg;
+      filter: blur(1.1px);
+    }
+    27% {
+      translate: -22px 0;
+      rotate: -320deg;
+      filter: blur(0.7px);
+    }
+    41% {
+      translate: -11px -4px;
+      rotate: -135deg;
+      filter: blur(0.4px);
+    }
+    55% {
+      translate: -4px 0;
+      rotate: -40deg;
+      filter: blur(0.2px);
+    }
+    68% {
+      translate: -1px -1px;
+      rotate: -5deg;
+      filter: blur(0);
+    }
+    82% {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+    87% {
+      rotate: 6deg;
+    }
+    92% {
+      rotate: -3deg;
+    }
+    96% {
+      rotate: 1deg;
+    }
+    100% {
+      translate: 0 0;
+      rotate: 0deg;
+      filter: blur(0);
+    }
+  }
+  @keyframes empty-state-shadow {
+    0% {
+      translate: -60px 0;
+      scale: 1;
+    }
+    8% {
+      translate: -46px 0;
+      scale: 0.5;
+    }
+    14% {
+      translate: -38px 0;
+      scale: 0.45;
+    }
+    27% {
+      translate: -22px 0;
+      scale: 1;
+    }
+    41% {
+      translate: -11px 0;
+      scale: 0.75;
+    }
+    55% {
+      translate: -4px 0;
+      scale: 1;
+    }
+    68% {
+      translate: -1px 0;
+      scale: 0.95;
+    }
+    82%,
+    100% {
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+  @keyframes forgeTemplateShimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes forgeEditorSpin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes forgeEditorFloatIn {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+  --text-browse-name: 21px;
+  --text-print-note: 6.5pt;
+  --text-print-table: 8pt;
+  --text-print-body: 8.5pt;
+  --text-print-value: 9.5pt;
+  --text-print-heading: 12pt;
+  --text-print-vital: 15pt;
+  --text-import-name: 22px;
+  --text-import-entry: 14.5px;
+  --text-version: 12.5px;
+  --text-calculation: 11.5px;
+  --text-source: 10.5px;
+  --entry-transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms, visibility 280ms;
+  --text-agent: 30px;
+  --text-nex: 38px;
+  --text-hint: 9px;
+  --text-vital: 24px;
+  --text-pool: 26px;
+  --text-roll-result: 34px;
+  --text-pause: 48px;
+  --text-roll: 40px;
+  --text-time: 22px;
+  --text-stat: 22px;
+  --text-micro: 11px;
+  --text-control: 16px;
+  --text-display-sm: 17px;
+  --text-touch: 18px;
+  --text-display-md: 19px;
+  --text-display-lg: 32px;
+  --text-cover-initials: clamp(56px, 8vw, 96px);
+  --text-cover-name: clamp(30px, 4vw, 46px);
+  --text-nav-title: 30px;
+  --text-nav-title-sm: 22px;
+  --text-bottom-bar: clamp(9px, 2.6vw, 11px);
+}
+
+@theme inline {
+  --animate-wizard-tab: wizard-tab-nudge 900ms var(--ease-out) var(--tab-delay, 400ms) 2 both;
+
+  @keyframes wizard-tab-nudge {
+    0%,
+    60%,
+    100% {
+      translate: 0 0;
+    }
+    35% {
+      translate: 0 -5px;
+    }
+  }
+}
 
 @theme {
+  --animate-hand-drawer: hand-drawer-rise var(--duration-moment) var(--ease-out);
+  --animate-roll-in: roll-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-roll-total: roll-total 450ms ease-out var(--roll-delay) both;
+  --animate-roll-die: roll-die 450ms ease-out var(--roll-delay) both;
+
+  @keyframes hand-drawer-rise {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
+  @keyframes roll-in {
+    from {
+      transform: translateY(18px);
+      opacity: 0;
+    }
+  }
+  @keyframes roll-total {
+    from {
+      opacity: 0;
+      transform: scale(1.8) rotate(-10deg);
+    }
+    38% {
+      opacity: 1;
+      transform: scale(0.82) rotate(2deg);
+    }
+    72% {
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes roll-die {
+    from {
+      opacity: 0;
+      transform: translateY(-22px) rotate(var(--die-angle, -140deg));
+    }
+    38% {
+      opacity: var(--die-opacity, 1);
+      transform: translateY(4px) rotate(calc(var(--die-angle, -140deg) * -0.15));
+    }
+    72% {
+      transform: translateY(-1px);
+    }
+    to {
+      opacity: var(--die-opacity, 1);
+      transform: none;
+    }
+  }
+
+  --animate-stage-ping: stage-ping 1.2s cubic-bezier(0.16, 1, 0.3, 1) 2;
+  --animate-stage-echo: stage-ping 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s;
+  --animate-stage-sketch: stage-sketch 5s ease-in forwards;
+  --animate-stage-turn: stage-turn 12s linear infinite;
+  --animate-stage-image: stage-image-pulse 1.4s ease-in-out infinite;
+  --animate-scene-live: scene-live var(--duration-moment) var(--ease-out) both;
+
+  @keyframes stage-ping {
+    from {
+      opacity: 1;
+      transform: scale(0.1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+  @keyframes stage-sketch {
+    0%,
+    70% {
+      opacity: 0.92;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes stage-turn {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes stage-image-pulse {
+    0%,
+    100% {
+      opacity: 0.4;
+    }
+    50% {
+      opacity: 0.95;
+    }
+  }
+  @keyframes scene-live {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
   --breakpoint-*: initial;
   --breakpoint-xs: 481px;
   --breakpoint-sm: 561px;
   --breakpoint-md: 761px;
   --breakpoint-lg: 1101px;
   --breakpoint-xl: 1181px;
+  --animate-screen-in: screen-in var(--duration-moment) var(--ease-out) both;
+
+  @keyframes screen-in {
+    from {
+      opacity: 0.2;
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      filter: none;
+    }
+  }
 }
 
 @theme inline reference {
@@ -39,77 +322,81 @@
   --font-stencil: var(--font-stencil);
 }
 
-@variant pointer-fine {
-  @supports (appearance: base-select) {
-    select:not([multiple]):not([size]),
-    select:not([multiple]):not([size])::picker(select) {
-      appearance: base-select;
+@layer base {
+  @variant pointer-fine {
+    @supports (appearance: base-select) {
+      select:not([multiple]):not([size]),
+      select:not([multiple]):not([size])::picker(select) {
+        appearance: base-select;
+      }
+
+      select:not([multiple]):not([size]) {
+        align-items: center;
+        align-content: center;
+      }
+
+      select:not([multiple]):not([size])::picker-icon {
+        display: none;
+      }
+
+      select:not([multiple]):not([size])::picker(select) {
+        padding: var(--space-1);
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-lg);
+      }
+
+      option {
+        padding: var(--space-2) var(--space-3);
+        font: 500 var(--text-lg) / 1.4 var(--font-sans);
+        border-radius: var(--radius-sm);
+      }
+
+      option:checked {
+        color: var(--brand-ink);
+      }
+
+      option:hover,
+      option:focus-visible {
+        color: var(--text);
+        background: var(--hover);
+        outline: none;
+      }
+    }
+  }
+
+  @variant pointer-coarse {
+    :root {
+      --control-height: 44px;
     }
 
-    select:not([multiple]):not([size]) {
-      align-items: center;
-      align-content: center;
+    :where(input[type="range"]) {
+      min-height: 44px;
     }
 
-    select:not([multiple]):not([size])::picker-icon {
+    :where(button:not([role="switch"])) {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) {
+      min-height: 44px;
+    }
+
+    :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) kbd {
       display: none;
-    }
-
-    select:not([multiple]):not([size])::picker(select) {
-      padding: var(--space-1);
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-lg);
-    }
-
-    option {
-      padding: var(--space-2) var(--space-3);
-      font: 500 var(--text-lg) / 1.4 var(--font-sans);
-      border-radius: var(--radius-sm);
-    }
-
-    option:checked {
-      color: var(--brand-ink);
-    }
-
-    option:hover,
-    option:focus-visible {
-      color: var(--text);
-      background: var(--hover);
-      outline: none;
     }
   }
 }
 
 @variant pointer-coarse {
-  :root {
-    --control-height: 44px;
-  }
-
-  :where(input[type="range"]) {
-    min-height: 44px;
-  }
-
   :where(
     input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
     select,
     textarea
   ) {
-    font-size: 16px !important;
-  }
-
-  :where(button:not([role="switch"])) {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) {
-    min-height: 44px;
-  }
-
-  :where([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) kbd {
-    display: none;
+    font-size: var(--text-control) !important;
   }
 }
