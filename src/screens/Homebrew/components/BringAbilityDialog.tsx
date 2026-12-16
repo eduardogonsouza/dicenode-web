@@ -3,7 +3,7 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { SearchPick } from "@/components/SearchPick";
 import type { BringableAbility } from "@/utils/campaigns/homebrew/abilityBank";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_MUTED } from "@/components/panelClasses";
 
 const SOURCES = [
   { value: "classes", label: "Classes" },
@@ -57,7 +57,7 @@ export function BringAbilityDialog({
           <>
             {ability.description && <p>{ability.description}</p>}
             {inBank(ability.name) ? (
-              <p className={sheet.sheetMuted}>Já está no banco.</p>
+              <p className={PANEL_MUTED}>Já está no banco.</p>
             ) : (
               <Button tone="primary" onClick={() => bring(ability)}>
                 Trazer para {target}

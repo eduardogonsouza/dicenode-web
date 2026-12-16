@@ -16,8 +16,31 @@ import {
 } from "@/components/FormControls";
 import { readWords, writeList } from "@/utils/campaigns/homebrew/homebrewLists";
 import { UPGRADE_TARGETS, UPGRADE_TYPES } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import styles from "@/styles/pages.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { FORM_CONTROLS_LABEL } from "@/components/controlClasses";
+import { PANEL_MUTED } from "@/components/panelClasses";
+
+const HOMEBREW_PICK_HEAD = "flex flex-wrap items-baseline justify-between gap-[4px_12px]";
+
+const HOMEBREW_PICK_COUNT = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
+
+const HOMEBREW_VITALS =
+  "grid mt-1 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))] gap-2.5";
+
+const HOMEBREW_VITAL =
+  "grid content-start gap-2 p-[10px_12px_12px] border border-solid border-line-strong rounded-sm bg-bg";
+
+const HOMEBREW_VITAL_NAME = "[font:400_var(--text-nav-title-sm)/1_var(--font-stencil)]";
+
+const HOMEBREW_FREE_SKILLS = [
+  "flex flex-wrap items-center gap-[10px_16px] py-3 px-3.5 border border-solid border-line-strong rounded-md bg-bg",
+  "[&>div:first-child]:[flex:1_1_240px] [&>div:first-child_b]:[font:800_var(--text-control)/1.2_var(--font-sans)]",
+  "[&>div:first-child_p]:m-[4px_0_0] [&>div:first-child_p]:[font:400_var(--text-md)/1.4_var(--font-sans)]",
+  "[&>div:first-child_p]:text-muted [&>div+div>span:first-child]:hidden",
+].join(" ");
+
+const HOMEBREW_FREE_SKILLS_PLUS = "[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+
+const FORM_CONTROLS_FIELD = "grid content-start gap-1.5 min-w-0";
 
 interface PickManyProps {
   label: string;
@@ -37,10 +60,10 @@ function PickMany({ label, field, values, options, onSet }: PickManyProps) {
       ),
     );
   return (
-    <div className={sheet.formControlsField}>
-      <div className={styles.homebrewPickHead}>
-        <span className={sheet.formControlsLabel}>{label}</span>
-        <span className={styles.homebrewPickCount}>
+    <div className={FORM_CONTROLS_FIELD}>
+      <div className={HOMEBREW_PICK_HEAD}>
+        <span className={FORM_CONTROLS_LABEL}>{label}</span>
+        <span className={HOMEBREW_PICK_COUNT}>
           {chosen.length === 1 ? "1 escolhida" : `${chosen.length} escolhidas`} · toque para marcar
         </span>
       </div>
@@ -144,7 +167,7 @@ export function OriginFields({ values, onSet, catalog }: RuleFieldsProps) {
         ]}
         onSet={onSet}
       />
-      <p className={sheet.sheetMuted}>
+      <p className={PANEL_MUTED}>
         Para um poder novo, crie antes um poder homebrew e escolha aqui.
       </p>
     </>
@@ -189,12 +212,12 @@ const VITALS_OF: Record<Resource, { label: string; prefix: string }[]> = {
 function Vitals({ values, onSet }: Omit<RuleFieldsProps, "catalog">) {
   const [resource, setResource] = useState<Resource>("pe-san");
   return (
-    <div className={sheet.formControlsField}>
+    <div className={FORM_CONTROLS_FIELD}>
       <Choice label="Recurso" value={resource} options={RESOURCES} onChange={setResource} />
-      <p className={sheet.sheetMuted}>
+      <p className={PANEL_MUTED}>
         Com a regra de Determinação, o PD substitui PE e SAN. O agente escolhe na ficha.
       </p>
-      <div className={styles.homebrewVitals} role="group" aria-label="Vida">
+      <div className={HOMEBREW_VITALS} role="group" aria-label="Vida">
         {VITALS_OF[resource].map((vital) => (
           <VitalBlock key={vital.prefix} {...vital} values={values} onSet={onSet} />
         ))}
@@ -210,8 +233,8 @@ function VitalBlock({
   onSet,
 }: { label: string; prefix: string } & Omit<RuleFieldsProps, "catalog">) {
   return (
-    <div className={styles.homebrewVital}>
-      <span className={styles.homebrewVitalName}>{label}</span>
+    <div className={HOMEBREW_VITAL}>
+      <span className={HOMEBREW_VITAL_NAME}>{label}</span>
       <Count
         label={`${label} inicial`}
         field={`${prefix}Base`}
@@ -258,7 +281,7 @@ export function ClassFields({ values, onSet, catalog }: RuleFieldsProps) {
         options={SKILL_OPTIONS}
         onSet={onSet}
       />
-      <div className={styles.homebrewFreeSkills}>
+      <div className={HOMEBREW_FREE_SKILLS}>
         <div>
           <b>Perícias livres</b>
           <p>
@@ -273,7 +296,7 @@ export function ClassFields({ values, onSet, catalog }: RuleFieldsProps) {
           max={10}
           onSet={onSet}
         />
-        <span className={styles.homebrewFreeSkillsPlus}>+ Intelecto</span>
+        <span className={HOMEBREW_FREE_SKILLS_PLUS}>+ Intelecto</span>
       </div>
       <PickMany
         label="Proficiências"

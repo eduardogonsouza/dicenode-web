@@ -19,7 +19,11 @@ import {
   scopeSuffix,
 } from "@/utils/catalog/source";
 import { HomebrewBrowser } from "./components/HomebrewBrowser";
-import styles from "@/styles/catalog.module.scss";
+
+const HOMEBREW_TABS =
+  "flex flex-wrap items-start justify-between gap-[var(--space-3)] m-[-8px_0_20px] max-[1025px]:flex-col max-[1025px]:items-stretch max-[1025px]:gap-2.5";
+
+const HOMEBREW_PICKER = "flex flex-col gap-[var(--space-4)] min-w-0";
 
 export function HomebrewPage() {
   const { kindPath, slug } = useParams();
@@ -45,10 +49,8 @@ export function HomebrewPage() {
   return (
     <>
       <PageHeader title="Homebrew" />
-      <div
-        className={`${styles.homebrewTabs} max-[1025px]:flex-col max-[1025px]:items-stretch max-[1025px]:gap-2.5`}
-      >
-        <div className={styles.homebrewPicker}>
+      <div className={HOMEBREW_TABS}>
+        <div className={HOMEBREW_PICKER}>
           <KindPicker
             kind={kind}
             kinds={homebrewKinds()}
