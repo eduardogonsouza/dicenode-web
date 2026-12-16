@@ -1,3 +1,4 @@
+import { LABELLED } from "@/components/sheetClasses";
 import { IconCamera } from "@tabler/icons-react";
 import { buildCharacterData } from "@/utils/characters/draft";
 import { FIRST_NEX } from "@/utils/ordem/rules";
@@ -6,9 +7,28 @@ import type { WizardDraft } from "@/types/character";
 import { AttributeStar } from "./AttributeStar";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
 import type { StepProps } from "@/screens/Wizard";
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_ERROR } from "@/components/panelClasses";
 import { RichField } from "@/components/RichField";
+import { FIELD_BASE } from "@/components/formClasses";
+
+const AGENT = "grid grid-cols-1 gap-3.5";
+const FIELDS = "grid grid-cols-1 gap-2.5 p-3.5 text-text bg-surface shadow-md";
+const INPUT = `${FIELD_BASE} w-full min-w-0 h-10 py-0 px-2.5`;
+const PREVIEW = "grid grid-cols-1 gap-2.5";
+const PREVIEW_HEAD = "m-0 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted";
+const PREVIEW_BAND =
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 px-3.5 text-text bg-raised border border-line-strong shadow-md";
+const PORTRAIT =
+  "grid grid-cols-1 grid-rows-1 place-items-center size-16 p-0 overflow-hidden [font:400_var(--text-vital)/1_var(--font-stencil)] text-text bg-surface border border-dashed border-line-strong rounded-lg shadow-md cursor-pointer has-[img]:border-solid [&_img]:size-full [&_img]:object-cover [&_svg]:size-[26px] data-busy:opacity-60 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]";
+const PREVIEW_NAME =
+  "grid grid-cols-1 gap-[3px] min-w-0 [&_b]:truncate [&_b]:[font:800_var(--text-xl)/1.15_var(--font-sans)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+const PREVIEW_NEX = "[font:400_var(--text-pool)/1_var(--font-stencil)]";
+const PREVIEW_VITALS =
+  "grid grid-cols-3 gap-2 m-0 p-0 list-none [&_li]:grid [&_li]:justify-items-center [&_li]:py-2 [&_li]:px-1 [&_li]:border-[1.5px] [&_li]:border-line-strong [&_b]:[font:400_var(--text-pool)/1_var(--font-stencil)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+const MORE =
+  "text-text bg-surface shadow-md open:grid open:grid-cols-1 open:gap-2.5 open:pb-3.5 [&_[contenteditable]]:scroll-mb-[calc(var(--bottom-bar)+80px)]";
+const SUMMARY =
+  "flex justify-between items-center min-h-12 py-0 px-3.5 [font:800_var(--text-lg)/1_var(--font-sans)] list-none cursor-pointer [&::-webkit-details-marker]:hidden after:content-['+'] after:[font:400_var(--text-xl)/1_var(--font-stencil)] [details[open]>&]:after:content-['−'] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 
 interface AgentProps extends StepProps {
   onPortrait: (imageAssetId: string) => void;
@@ -28,12 +48,12 @@ function Preview({ draft, catalog, onPortrait }: AgentProps) {
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
 
   return (
-    <section className={styles.wizardPreview} aria-label="Prévia da ficha">
-      <p className={styles.wizardPreviewHead}>Assim fica a ficha</p>
-      <div className={styles.wizardPreviewBand}>
+    <section className={PREVIEW} aria-label="Prévia da ficha">
+      <p className={PREVIEW_HEAD}>Assim fica a ficha</p>
+      <div className={PREVIEW_BAND}>
         <button
           type="button"
-          className={styles.wizardPortrait}
+          className={PORTRAIT}
           aria-label={draft.imageAssetId ? "Trocar retrato" : "Pôr retrato"}
           disabled={uploading}
           data-busy={uploading || undefined}
@@ -45,20 +65,20 @@ function Preview({ draft, catalog, onPortrait }: AgentProps) {
             <span aria-hidden="true">{initials(draft.name) || <IconCamera />}</span>
           )}
         </button>
-        <span className={styles.wizardPreviewName}>
+        <span className={PREVIEW_NAME}>
           <b>{draft.name.trim() || "Sem nome"}</b>
           <small>{role || "sem classe"}</small>
         </span>
-        <span className={styles.wizardPreviewNex}>{FIRST_NEX}%</span>
+        <span className={PREVIEW_NEX}>{FIRST_NEX}%</span>
         {input}
       </div>
       {error && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {error}
         </p>
       )}
-      <div className={styles.wizardPreviewSheet}>
-        <ul className={styles.wizardPreviewVitals}>
+      <div data-agent-preview className={FIELDS}>
+        <ul className={PREVIEW_VITALS}>
           {(
             [
               ["PV", data.vitals.pv],
@@ -83,22 +103,22 @@ export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps
     onChange({ ...draft, identity: { ...draft.identity, [key]: value } });
 
   return (
-    <div className={styles.wizardAgent}>
-      <div className={styles.wizardFields}>
-        <label className={styles.charactersLabelled}>
+    <div className={AGENT}>
+      <div className={FIELDS}>
+        <label className={LABELLED}>
           <span>Nome do agente</span>
           <input
-            className={styles.charactersField}
+            className={INPUT}
             value={draft.name}
             maxLength={160}
             required
             onChange={(event) => onChange({ ...draft, name: event.currentTarget.value })}
           />
         </label>
-        <label className={styles.charactersLabelled}>
+        <label className={LABELLED}>
           <span>Jogador</span>
           <input
-            className={styles.charactersField}
+            className={INPUT}
             value={draft.identity.player}
             maxLength={120}
             onChange={(event) => identity("player", event.currentTarget.value)}
@@ -106,10 +126,10 @@ export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps
         </label>
       </div>
       <Preview draft={draft} catalog={catalog} onChange={onChange} onPortrait={onPortrait} />
-      <details className={styles.wizardMore}>
-        <summary>Aparência e história</summary>
+      <details className={MORE}>
+        <summary className={SUMMARY}>Aparência e história</summary>
         {STORY.map(([key, label]) => (
-          <div key={key} className={styles.charactersLabelled}>
+          <div key={key} className={LABELLED}>
             <span>{label}</span>
             <RichField
               label={label}

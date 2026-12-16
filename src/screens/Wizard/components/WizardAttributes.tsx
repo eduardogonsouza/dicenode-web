@@ -1,10 +1,19 @@
+import { ATTRIBUTE_INPUT } from "@/components/sheetClasses";
 import { useState } from "react";
 import { setAttribute } from "@/utils/characters/draft";
 import { attributePointsLeft, canSetAttribute } from "@/utils/ordem/rules";
 import type { AttributeKey } from "@/types/ordem";
 import { AttributeStar } from "./AttributeStar";
 import type { StepProps } from "@/screens/Wizard";
-import styles from "@/styles/characters.module.scss";
+
+const WIZARD_ATTRIBUTES = "grid gap-2.5 p-3.5 text-text bg-surface shadow-md";
+
+const WIZARD_RULE = "m-0 [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted";
+
+const WIZARD_POINTS = [
+  "flex items-baseline gap-2 m-0 [font:600_var(--text-xs)/1_var(--font-sans)]",
+  "[&_b]:[font:400_var(--text-roll-result)/1_var(--font-stencil)]",
+].join(" ");
 
 interface AttributeInputProps {
   label: string;
@@ -26,7 +35,7 @@ function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
   return (
     <input
       aria-label={label}
-      className={`${styles.charactersAttributeInput} pointer-coarse:text-[12cqi]`}
+      className={ATTRIBUTE_INPUT}
       inputMode="numeric"
       autoComplete="off"
       maxLength={1}
@@ -44,11 +53,11 @@ export function WizardAttributes({ draft, onChange }: Omit<StepProps, "catalog">
     canSetAttribute(draft.attributes, key, value);
 
   return (
-    <div className={styles.wizardAttributes}>
-      <p className={styles.wizardRule}>
+    <div className={WIZARD_ATTRIBUTES}>
+      <p className={WIZARD_RULE}>
         Todos começam em 1. São 4 pontos, até 3 em cada; baixar um para 0 devolve 1 ponto.
       </p>
-      <p className={styles.wizardPoints} aria-live="polite">
+      <p className={WIZARD_POINTS} aria-live="polite">
         <b>{left}</b> {left === 1 ? "ponto sobrando" : "pontos sobrando"}
       </p>
       <AttributeStar
