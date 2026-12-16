@@ -33,14 +33,16 @@ const CLOSE_ROLL = [
 
 const SHEET_PAGE = [
   "data-rolling:[&_[data-roll-history]]:[--history-bottom:calc(var(--roll-dock)+env(safe-area-inset-bottom))]",
-  "@container/sheet grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
+  "grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
   "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--sheet-bar:var(--bottom-bar)]",
   "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-16",
   "[@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)]",
   "[@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)]",
-  "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))] print:[zoom:1]!",
+  "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))]",
   "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
 ].join(" ");
+
+const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
 
 const AGENT_NAME = [
   "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
@@ -155,11 +157,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       className={SHEET_PAGE}
       data-rolling={attack ? "attack" : roll ? "" : undefined}
       data-sections={narrow || undefined}
-      data-floating-history={floatingHistory || undefined}
-      style={{ zoom: scale }}
     >
       <h1 className="sr-only">Ficha de {header.name}</h1>
-      {children}
       <PrintSheet
         name={header.name}
         campaign={campaignName}
@@ -168,111 +167,119 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         max={max}
       />
 
-      <AgentHeader
-        name={header.name}
-        portraitId={portraitId}
-        tokenId={data.tokenAssetId}
-        variantData={data}
-        locked={locked}
-        onPortrait={changePortrait}
-        onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
-        onVariants={(next) => setData((current) => ({ ...current, ...next }))}
+      <div
+        className={SHEET_SCALED}
+        data-floating-history={floatingHistory || undefined}
+        style={{ zoom: scale }}
       >
-        <div className={AGENT_NAME}>
-          <input
-            aria-label="Nome do agente"
-            value={header.name}
-            maxLength={160}
-            disabled={locked}
-            onChange={(event) => setHeader({ ...header, name: event.currentTarget.value })}
-          />
-          <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
-        </div>
-        <div className={NEX}>
-          <span className={NEX_LABEL}>NEX</span>
-          <Stepper
-            label="o NEX"
-            canLower={!locked && data.progression.nex > MIN_NEX}
-            canRaise={!locked && data.progression.nex < MAX_NEX}
-            onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
-            onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
-          >
-            <span className={NEX_VALUE}>{data.progression.nex}%</span>
-          </Stepper>
-        </div>
-        <dl className={AGENT_FACTS}>
-          <div>
-            <dt>Patente</dt>
-            <dd>{rank?.name ?? "—"}</dd>
-          </div>
-          <div>
-            <dt>Campanha</dt>
-            <dd>{campaignName}</dd>
-          </div>
-          <div>
-            <dt>
-              <label htmlFor="player-name">Jogador</label>
-            </dt>
-            <dd>
-              <input
-                id="player-name"
-                value={header.player}
-                maxLength={120}
-                disabled={locked}
-                onChange={(event) => setHeader({ ...header, player: event.currentTarget.value })}
-              />
-            </dd>
-          </div>
-        </dl>
-        <p className={SAVE_STATE} data-state={state} role="status">
-          {SAVE_LABELS[state]}
-        </p>
-      </AgentHeader>
+        {children}
 
-      <SheetNotice state={state} onReload={onReload} />
-
-      <fieldset className={BOARD} disabled={locked}>
-        <legend className="sr-only">Ficha de {header.name}</legend>
-        {shows("status") && (
-          <div className={STATUS}>
-            <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-            <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
-            <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
-            <DefensesCard data={data} onChange={setData} />
+        <AgentHeader
+          name={header.name}
+          portraitId={portraitId}
+          tokenId={data.tokenAssetId}
+          variantData={data}
+          locked={locked}
+          onPortrait={changePortrait}
+          onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
+          onVariants={(next) => setData((current) => ({ ...current, ...next }))}
+        >
+          <div className={AGENT_NAME}>
+            <input
+              aria-label="Nome do agente"
+              value={header.name}
+              maxLength={160}
+              disabled={locked}
+              onChange={(event) => setHeader({ ...header, name: event.currentTarget.value })}
+            />
+            <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
           </div>
-        )}
-        {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
-        {narrow && section === "mais" && (
-          <SheetMore
-            data={data}
-            catalog={catalog}
-            onChange={setData}
-            onRoll={toss}
-            onAttack={strike}
-            rolls={
-              recorded && (
-                <RollHistoryPanel
-                  className={ROLL_HISTORY_INLINE}
-                  characterId={record.id}
-                  campaignId={record.campaignId}
-                  master={campaign?.role === "master"}
+          <div className={NEX}>
+            <span className={NEX_LABEL}>NEX</span>
+            <Stepper
+              label="o NEX"
+              canLower={!locked && data.progression.nex > MIN_NEX}
+              canRaise={!locked && data.progression.nex < MAX_NEX}
+              onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
+              onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
+            >
+              <span className={NEX_VALUE}>{data.progression.nex}%</span>
+            </Stepper>
+          </div>
+          <dl className={AGENT_FACTS}>
+            <div>
+              <dt>Patente</dt>
+              <dd>{rank?.name ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Campanha</dt>
+              <dd>{campaignName}</dd>
+            </div>
+            <div>
+              <dt>
+                <label htmlFor="player-name">Jogador</label>
+              </dt>
+              <dd>
+                <input
+                  id="player-name"
+                  value={header.player}
+                  maxLength={120}
+                  disabled={locked}
+                  onChange={(event) => setHeader({ ...header, player: event.currentTarget.value })}
                 />
-              )
-            }
-          />
-        )}
-        {shows(part) && (
-          <SheetTabs
-            data={data}
-            catalog={catalog}
-            onChange={setData}
-            onRoll={toss}
-            onAttack={strike}
-            part={part}
-            onPartChange={setPart}
-          />
-        )}
-      </fieldset>
+              </dd>
+            </div>
+          </dl>
+          <p className={SAVE_STATE} data-state={state} role="status">
+            {SAVE_LABELS[state]}
+          </p>
+        </AgentHeader>
+
+        <SheetNotice state={state} onReload={onReload} />
+
+        <fieldset className={BOARD} disabled={locked}>
+          <legend className="sr-only">Ficha de {header.name}</legend>
+          {shows("status") && (
+            <div className={STATUS}>
+              <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+              <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
+              <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
+              <DefensesCard data={data} onChange={setData} />
+            </div>
+          )}
+          {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
+          {narrow && section === "mais" && (
+            <SheetMore
+              data={data}
+              catalog={catalog}
+              onChange={setData}
+              onRoll={toss}
+              onAttack={strike}
+              rolls={
+                recorded && (
+                  <RollHistoryPanel
+                    className={ROLL_HISTORY_INLINE}
+                    characterId={record.id}
+                    campaignId={record.campaignId}
+                    master={campaign?.role === "master"}
+                  />
+                )
+              }
+            />
+          )}
+          {shows(part) && (
+            <SheetTabs
+              data={data}
+              catalog={catalog}
+              onChange={setData}
+              onRoll={toss}
+              onAttack={strike}
+              part={part}
+              onPartChange={setPart}
+            />
+          )}
+        </fieldset>
+      </div>
 
       {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
 

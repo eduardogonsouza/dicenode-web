@@ -5,8 +5,10 @@ import {
   createPatchTokenCommand,
   createStructuralCommand,
 } from "./commands";
+import { clamp } from "@/utils/schema";
 import { createBlankScene, findScene } from "./document";
-import { computeDoorFogBounds, uniqueName } from "./geometry";
+import { clampToWorld, computeDoorFogBounds, uniqueName } from "./geometry";
+import { WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
 import {
   areaTemplate,
   door as doorSchema,
@@ -156,6 +158,34 @@ export function clearDrawings(document: TabletopDocument, sceneId: string) {
   );
 }
 
+export function clampTemplateDelta([origin, target]: Segment, delta: Point): Point {
+  const minX = Math.max(-origin.x, -target.x);
+  const maxX = Math.min(WORLD_WIDTH - origin.x, WORLD_WIDTH - target.x);
+  const minY = Math.max(-origin.y, -target.y);
+  const maxY = Math.min(WORLD_HEIGHT - origin.y, WORLD_HEIGHT - target.y);
+  return {
+    x: minX <= maxX ? clamp(delta.x, minX, maxX) : delta.x,
+    y: minY <= maxY ? clamp(delta.y, minY, maxY) : delta.y,
+  };
+}
+
+function changeTemplate(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+  change: (template: AreaTemplate) => AreaTemplate,
+): ReversibleDocumentCommand | null {
+  return patchScene(document, sceneId, (scene) =>
+    scene.templates.some((template) => template.id === templateId)
+      ? {
+          templates: scene.templates.map((template) =>
+            template.id === templateId ? change(template) : template,
+          ),
+        }
+      : {},
+  );
+}
+
 export function addTemplate(
   document: TabletopDocument,
   sceneId: string,
@@ -166,11 +196,86 @@ export function addTemplate(
   }));
 }
 
+export function moveTemplate(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+  delta: Point,
+): ReversibleDocumentCommand | null {
+  return changeTemplate(document, sceneId, templateId, (template) => {
+    const shift = clampTemplateDelta(template.points, delta);
+    const [origin, target] = template.points;
+    return {
+      ...template,
+      points: [
+        clampToWorld({ x: origin.x + shift.x, y: origin.y + shift.y }),
+        clampToWorld({ x: target.x + shift.x, y: target.y + shift.y }),
+      ],
+    };
+  });
+}
+
+export function moveTemplatePoints(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+  points: Segment,
+): ReversibleDocumentCommand | null {
+  return changeTemplate(document, sceneId, templateId, (template) => ({
+    ...template,
+    points: [clampToWorld(points[0]), clampToWorld(points[1])],
+  }));
+}
+
+export function rotateTemplate(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+  degrees: number,
+): ReversibleDocumentCommand | null {
+  const radians = (degrees * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
+  return changeTemplate(document, sceneId, templateId, (template) => {
+    const [origin, target] = template.points;
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    return {
+      ...template,
+      points: [
+        origin,
+        clampToWorld({
+          x: origin.x + dx * cos - dy * sin,
+          y: origin.y + dx * sin + dy * cos,
+        }),
+      ],
+    };
+  });
+}
+
+export function patchTemplate(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+  patch: Partial<Pick<AreaTemplate, "label" | "color">>,
+): ReversibleDocumentCommand | null {
+  return changeTemplate(document, sceneId, templateId, (template) => ({
+    ...template,
+    ...(patch.label !== undefined && { label: patch.label.trim().slice(0, 40) }),
+    ...(patch.color !== undefined && { color: patch.color }),
+  }));
+}
+
 export function removeTemplate(document: TabletopDocument, sceneId: string, templateId: string) {
   return patchScene(document, sceneId, (scene) => {
     const templates = scene.templates.filter((template) => template.id !== templateId);
     return templates.length === scene.templates.length ? {} : { templates };
   });
+}
+
+export function clearTemplates(document: TabletopDocument, sceneId: string) {
+  return patchScene(document, sceneId, (scene) =>
+    scene.templates.length === 0 ? {} : { templates: [] },
+  );
 }
 
 export function addDoor(

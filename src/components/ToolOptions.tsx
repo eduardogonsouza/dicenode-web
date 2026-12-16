@@ -22,9 +22,12 @@ import {
   IconTrash,
   type Icon,
 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { useMediaQuery } from "@/hooks/browser";
+import { isConfirmingEnter } from "@/utils/keys";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
+import type { AreaTemplate } from "@/types/tabletop";
 import { Button } from "@/components/Button";
 import { Choice, inputClass } from "@/components/PaperControls";
 import { Select } from "@/components/FormControls";
@@ -54,6 +57,7 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   eraseMode: "piece",
   eraseSize: 16,
   templateShape: "circle",
+  templateColor: waxColors[4].value,
   templateLabel: "",
   doorAction: "open",
   stampIcon: "x",
@@ -72,6 +76,7 @@ export interface SceneActions {
   coverFog: (hidden: boolean) => void;
   clearDrawings: () => void;
   clearDoors: () => void;
+  clearTemplates: () => void;
 }
 
 interface ToolOptionsProps {
@@ -81,6 +86,8 @@ interface ToolOptionsProps {
   actions: SceneActions;
   drawing?: DrawingActions;
   door?: DoorActions;
+  template?: TemplateActions;
+  templateCount?: number;
   sounds?: readonly SoundOption[];
   onToolChange: (tool: ToolId) => void;
 }
@@ -98,6 +105,19 @@ export interface DrawingActions {
 }
 
 export interface DoorActions {
+  onRemove: () => void;
+}
+
+export interface TemplateActions {
+  id: string;
+  shape: AreaTemplate["shape"];
+  label: string;
+  color: string;
+  meters: string;
+  trigger: boolean;
+  onLabel: (label: string) => void;
+  onColor: (color: string) => void;
+  onRotate: (degrees: number) => void;
   onRemove: () => void;
 }
 
@@ -185,13 +205,14 @@ function Pick<T extends string>({ label, options, value, onChange }: PickProps<T
 
 interface ActionProps {
   icon: Icon;
+  disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
 }
 
-function Danger({ icon: ActionIcon, onClick, children }: ActionProps) {
+function Danger({ icon: ActionIcon, disabled, onClick, children }: ActionProps) {
   return (
-    <Button tone="danger" onClick={onClick}>
+    <Button tone="danger" disabled={disabled} onClick={onClick}>
       <ActionIcon aria-hidden="true" />
       {children}
     </Button>
@@ -323,10 +344,14 @@ function eraseBody(settings: ToolSettings, onChange: Change, actions: SceneActio
 function templateBody(
   settings: ToolSettings,
   onChange: Change,
+  actions: SceneActions,
   sounds: readonly SoundOption[],
+  templateCount: number,
+  coarse: boolean,
 ): ToolBody {
   const trigger = settings.templateKind === "trigger";
   const nameLabel = trigger ? "Aviso da zona de gatilho" : "Nome da área";
+  const tap = coarse ? "Toque" : "Clique";
   return {
     summary: [
       textOf(TEMPLATE_KINDS, settings.templateKind),
@@ -346,6 +371,13 @@ function templateBody(
           value={settings.templateShape}
           onChange={(templateShape) => onChange({ templateShape })}
         />
+        {!trigger && (
+          <ColorPick
+            label="Cor"
+            value={settings.templateColor}
+            onChange={(templateColor) => onChange({ templateColor })}
+          />
+        )}
         <OptionRow label={nameLabel}>
           <input
             className={inputClass}
@@ -368,9 +400,16 @@ function templateBody(
         )}
         <PanelHint>
           {trigger
-            ? "Só o mestre vê a zona de gatilho, que avisa quando um token entra nela."
-            : "Arraste no mapa para criar uma área, ou toque numa área pronta para apagá-la."}
+            ? `Só o mestre vê a zona de gatilho. Arraste para criar ou ${tap.toLowerCase()} na borda para selecionar e mover.`
+            : `Arraste para criar ou ${tap.toLowerCase()} na borda para selecionar e mover.`}
         </PanelHint>
+        <PanelActions>
+          <Danger icon={IconTrash} disabled={templateCount === 0} onClick={actions.clearTemplates}>
+            {templateCount > 0
+              ? `Apagar todas as áreas (${templateCount})`
+              : "Apagar todas as áreas"}
+          </Danger>
+        </PanelActions>
       </>
     ),
   };
@@ -472,6 +511,8 @@ function bodyFor(
   onChange: Change,
   actions: SceneActions,
   sounds: readonly SoundOption[],
+  templateCount: number,
+  coarse: boolean,
 ): ToolBody | null {
   switch (tool) {
     case "fog":
@@ -481,7 +522,7 @@ function bodyFor(
     case "erase":
       return eraseBody(settings, onChange, actions);
     case "template":
-      return templateBody(settings, onChange, sounds);
+      return templateBody(settings, onChange, actions, sounds, templateCount, coarse);
     case "text":
       return textBody(settings, onChange);
     case "shape":
@@ -551,9 +592,112 @@ function selectedDoorBody({ onRemove }: DoorActions): ToolBody {
   };
 }
 
-function selectionBody(drawing?: DrawingActions, door?: DoorActions): ToolBody | null {
+function TemplateNameField({
+  value,
+  ariaLabel,
+  placeholder,
+  onCommit,
+}: {
+  value: string;
+  ariaLabel: string;
+  placeholder: string;
+  onCommit: (next: string) => void;
+}) {
+  const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isConfirmingEnter(event)) {
+      event.currentTarget.blur();
+    } else if (event.key === "Escape") {
+      event.stopPropagation();
+      event.currentTarget.value = value;
+      event.currentTarget.blur();
+    }
+  };
+  return (
+    <input
+      className={inputClass}
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      maxLength={40}
+      defaultValue={value}
+      onKeyDown={handleKey}
+      onBlur={(event) => {
+        const next = event.currentTarget.value.trim();
+        if (next !== value) {
+          onCommit(next);
+        } else {
+          event.currentTarget.value = value;
+        }
+      }}
+    />
+  );
+}
+
+function selectedTemplateBody(
+  {
+    id,
+    shape,
+    label,
+    color,
+    meters,
+    trigger,
+    onLabel,
+    onColor,
+    onRotate,
+    onRemove,
+  }: TemplateActions,
+  coarse: boolean,
+): ToolBody {
+  const rotatable = shape === "cone" || shape === "line";
+  const shapeText = textOf(TEMPLATE_SHAPES, shape);
+  const nameLabel = trigger ? "Aviso da zona de gatilho" : "Nome da área";
+  const hint = coarse
+    ? rotatable
+      ? "Arraste para mover ou puxe a ponta para ajustar o alcance e a direção."
+      : "Arraste para mover ou puxe a ponta para mudar o tamanho."
+    : rotatable
+      ? "Arraste para mover, puxe a ponta para ajustar, aperte Q ou R para girar ou Delete para apagar."
+      : "Arraste para mover, puxe a ponta para mudar o tamanho ou aperte Delete para apagar.";
+  return {
+    title: trigger ? "Zona de gatilho selecionada" : "Área selecionada",
+    icon: trigger ? IconBell : IconCircleDashed,
+    summary: [shapeText, meters, ...(label ? [label] : [])],
+    content: (
+      <>
+        <OptionRow label={nameLabel} value={`${shapeText} · ${meters}`}>
+          <TemplateNameField
+            key={`${id}:${label}`}
+            value={label}
+            ariaLabel={nameLabel}
+            placeholder={trigger ? "Alguém pisou na placa…" : "Explosão, Névoa ácida…"}
+            onCommit={onLabel}
+          />
+        </OptionRow>
+        {!trigger && <ColorPick label="Cor da área" value={color} onChange={onColor} />}
+        <PanelHint>{hint}</PanelHint>
+        <PanelActions>
+          {rotatable && (
+            <Action icon={IconRotateClockwise} onClick={() => onRotate(45)}>
+              Girar
+            </Action>
+          )}
+          <Danger icon={IconTrash} onClick={onRemove}>
+            {trigger ? "Apagar a zona" : "Apagar a área"}
+          </Danger>
+        </PanelActions>
+      </>
+    ),
+  };
+}
+
+function selectionBody(
+  coarse: boolean,
+  drawing?: DrawingActions,
+  door?: DoorActions,
+  template?: TemplateActions,
+): ToolBody | null {
   if (drawing) return drawingBody(drawing);
   if (door) return selectedDoorBody(door);
+  if (template) return selectedTemplateBody(template, coarse);
   return null;
 }
 
@@ -580,13 +724,16 @@ export function ToolOptions({
   actions,
   drawing,
   door,
+  template,
+  templateCount = 0,
   sounds = [],
   onToolChange,
 }: ToolOptionsProps) {
+  const coarse = useMediaQuery("(pointer: coarse)");
   const body =
     tool === "select"
-      ? selectionBody(drawing, door)
-      : bodyFor(tool, settings, onChange, actions, sounds);
+      ? selectionBody(coarse, drawing, door, template)
+      : bodyFor(tool, settings, onChange, actions, sounds, templateCount, coarse);
   if (!body) return null;
   const family = familyOf(tool);
   const shown = toolById(tool);

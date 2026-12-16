@@ -171,3 +171,151 @@ test("opens a saved v2 table with every token image, served as blob URLs", async
   );
   expect(preV3).toBe(2);
 });
+
+test("ícones de condição no token não animam ao passar o mouse", async ({ page }) => {
+  await openBlankTable(page);
+  await page.keyboard.press("t");
+  await clickAt(page, 660, 340);
+  await page.getByLabel("Nova condição").fill("Morrendo");
+  await page.getByRole("button", { name: "Pôr", exact: true }).click();
+  await page.keyboard.press("Escape");
+
+  const token = tokenNode(page, "Criatura 1");
+  const skull = token.locator(".tabler-icon-skull");
+  await expect(skull).toBeVisible();
+  const before = await skull.boundingBox();
+  await token.hover();
+
+  const animation = await skull.evaluate((node) => getComputedStyle(node).animationName);
+  expect(animation).toBe("none");
+  expect(await skull.boundingBox()).toEqual(before);
+
+  const rulerTool = page.getByRole("navigation", { name: "Ferramentas" }).getByRole("button", {
+    name: "Medir",
+  });
+  await rulerTool.hover();
+  const buttonAnimation = await rulerTool
+    .locator(".tabler-icon")
+    .evaluate((node) => getComputedStyle(node).animationName);
+  expect(buttonAnimation).not.toBe("none");
+});
+
+test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page }) => {
+  await openBlankTable(page);
+
+  await page.keyboard.press("e");
+  const clearEmpty = page.getByRole("button", { name: "Apagar todas as áreas" });
+  await expect(clearEmpty).toBeDisabled();
+
+  await dragBetween(page, [600, 400], [720, 400]);
+
+  const shape = board(page).locator("[data-template-id] circle").first();
+  await expect(shape).toBeVisible();
+  const initialCx = Number(await shape.getAttribute("cx"));
+  const initialR = Number(await shape.getAttribute("r"));
+  expect(initialCx).toBeCloseTo(600, -1);
+  expect(initialR).toBeCloseTo(120, -1);
+
+  await page.keyboard.press("v");
+  await clickAt(page, 620, 400);
+  const selectedPanel = page.getByRole("region", { name: "Opções de Área selecionada" });
+  await expect(selectedPanel).toBeVisible();
+  await selectedPanel.getByLabel("Nome da área").fill("Explosão");
+  await selectedPanel.getByLabel("Nome da área").press("Enter");
+  await expect(board(page).locator("text", { hasText: /Explosão/ })).toBeVisible();
+
+  await dragBetween(page, [620, 400], [820, 500]);
+  await expect
+    .poll(async () => Number(await shape.getAttribute("cx")))
+    .toBeCloseTo(initialCx + 200, -1);
+  await expect.poll(async () => Number(await shape.getAttribute("cy"))).toBeCloseTo(500, -1);
+
+  await dragBetween(page, [920, 500], [1000, 500]);
+  await expect.poll(async () => Number(await shape.getAttribute("r"))).toBeCloseTo(200, -1);
+
+  await selectedPanel.getByRole("button", { name: "Apagar a área" }).click();
+  await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
+
+  await page.keyboard.press("Control+z");
+  await expect(board(page).locator("[data-template-id] circle")).toHaveCount(1);
+
+  await clickAt(page, 820, 500);
+  await page.keyboard.press("Delete");
+  await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
+
+  await page.keyboard.press("Control+z");
+  await expect(board(page).locator("[data-template-id] circle")).toHaveCount(1);
+
+  await page.keyboard.press("e");
+  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
+
+  await dragBetween(page, [600, 400], [720, 400]);
+  await expect(board(page).locator("[data-template-id] circle")).toHaveCount(1);
+
+  const selectTool = page
+    .getByRole("navigation", { name: "Ferramentas" })
+    .getByRole("button", { name: "Selecionar" });
+  await clickAt(page, 720, 400);
+  await expect(selectTool).toHaveAttribute("aria-pressed", "true");
+  await expect(selectedPanel).toBeVisible();
+  await expect(board(page).locator("[data-template-id] circle").first()).toBeVisible();
+
+  await page.keyboard.press("e");
+  await dragBetween(page, [720, 400], [820, 400]);
+  await expect(selectTool).toHaveAttribute("aria-pressed", "true");
+  await expect(selectedPanel).toBeVisible();
+  await expect
+    .poll(async () =>
+      Number(await board(page).locator("[data-template-id] circle").first().getAttribute("cx")),
+    )
+    .toBeCloseTo(700, -1);
+
+  await page.keyboard.press("e");
+  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
+  await clickAt(page, 700, 400);
+  await clickAt(page, 700, 400);
+  await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Quadrado" }).click();
+  await dragBetween(page, [900, 400], [1020, 400]);
+  await dragBetween(page, [780, 280], [880, 330]);
+  await expect(selectTool).toHaveAttribute("aria-pressed", "true");
+  await expect(selectedPanel).toBeVisible();
+  await expect
+    .poll(async () =>
+      Number(await board(page).locator("[data-template-id] rect").first().getAttribute("x")),
+    )
+    .toBeCloseTo(880, -1);
+  await page.keyboard.press("e");
+  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+
+  await page.getByRole("button", { name: "Zona de gatilho" }).click();
+  await page.getByRole("button", { name: "Círculo" }).click();
+  await dragBetween(page, [900, 540], [1140, 540]);
+  await dragBetween(page, [900, 460], [1000, 460]);
+  await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(2);
+  await clickAt(page, 900, 460);
+  await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(2);
+  await clickAt(page, 1000, 460);
+  await expect(selectTool).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Delete");
+  await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(1);
+
+  await page.keyboard.press("e");
+  await page.getByRole("button", { name: "Linha" }).click();
+  await dragBetween(page, [600, 260], [900, 260]);
+  const lineBox = await board(page).locator("[data-template-id] line").first().boundingBox();
+  expect(lineBox?.width ?? 0).toBeGreaterThan(50);
+  expect(lineBox?.height ?? 0).toBeGreaterThan(10);
+
+  await page.keyboard.press("f");
+  await page.getByRole("button", { name: "Cobrir o mapa todo" }).click();
+  const fogGrain = board(page).locator('rect[fill*="grain"]');
+  await expect(fogGrain).toHaveCount(1);
+  await expect(board(page).locator('filter[id*="grain"]')).toHaveCount(0);
+  await expect(board(page).locator('pattern[id*="grain"]')).toHaveCount(1);
+});

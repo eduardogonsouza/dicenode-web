@@ -1,4 +1,5 @@
 import type { Canvas } from "fabric";
+import { hasTransparency } from "@/utils/tabletop/editor/imageFiles";
 
 type Size = { w: number; h: number };
 type Format = "png" | "jpg" | "pdf";
@@ -28,13 +29,24 @@ function region(size: Size) {
   return { left: 0, top: 0, width: size.w, height: size.h, multiplier: 1 };
 }
 
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
 export async function renderDocumentImage(canvas: Canvas, size: Size): Promise<Blob> {
   return withIdentity(canvas, null, async () => {
-    const webp = await canvas.toBlob({ ...region(size), format: "webp", quality: 0.92 });
+    const rendered = canvas.toCanvasElement(1, { left: 0, top: 0, width: size.w, height: size.h });
+    const webp = await canvasToBlob(rendered, "image/webp", 0.92);
     if (webp && webp.type === "image/webp") {
       return webp;
     }
-    const png = await canvas.toBlob({ ...region(size), format: "png" });
+    if (!hasTransparency(rendered)) {
+      const jpeg = await canvasToBlob(rendered, "image/jpeg", 0.92);
+      if (jpeg) {
+        return jpeg;
+      }
+    }
+    const png = webp?.type === "image/png" ? webp : await canvasToBlob(rendered, "image/png");
     if (!png) {
       throw new Error("forge-render");
     }
