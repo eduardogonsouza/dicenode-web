@@ -5,8 +5,18 @@ import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { searchBy } from "@/utils/search";
 import { EntryList } from "./EntryCard";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/characters.module.scss";
+import { PANEL_MUTED } from "@/components/panelClasses";
+
+const DRAWER_TOOLS = "grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line";
+
+const DRAWER_COUNT = "m-0 [font:400_var(--text-sm)/1_var(--font-stencil)] text-muted";
+
+const DRAWER_RESULTS = [
+  "grid content-start gap-[18px] flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px]",
+  "pb-[calc(26px+env(safe-area-inset-bottom))] bg-raised",
+].join(" ");
+
+const DRAWER_EMPTY = "m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text";
 
 const EVERY = "todos";
 
@@ -54,8 +64,8 @@ function DrawerBody<T>({
 
   return (
     <>
-      <div className={styles.traitsDrawerTools}>
-        <p className={sheet.sheetMuted}>{hint}</p>
+      <div className={DRAWER_TOOLS}>
+        <p className={PANEL_MUTED}>{hint}</p>
         <SearchField label="Procurar no catálogo" value={query} onChange={setQuery} />
         {filter && (
           <Choice
@@ -65,15 +75,13 @@ function DrawerBody<T>({
             onChange={setGroup}
           />
         )}
-        <p className={styles.traitsDrawerCount} aria-live="polite">
+        <p className={DRAWER_COUNT} aria-live="polite">
           {shown.length} de {items.length}
         </p>
       </div>
-      <div className={styles.traitsDrawerResults}>
+      <div className={DRAWER_RESULTS}>
         {shown.length === 0 ? (
-          <p className={`${sheet.sheetMuted} ${styles.traitsDrawerEmpty}`}>
-            Nada com esse nome aqui.
-          </p>
+          <p className={DRAWER_EMPTY}>Nada com esse nome aqui.</p>
         ) : (
           <EntryList label="Opções do catálogo">
             {shown.map((item) => (

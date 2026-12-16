@@ -50,7 +50,20 @@ import {
   RITUAL_CIRCLE_NEX,
   weaponItem,
 } from "@/utils/characters/sheet";
-import styles from "@/styles/characters.module.scss";
+import { PANEL_LIST } from "@/components/panelClasses";
+
+const LOCKED = [
+  "inline-flex items-center gap-[5px] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted",
+  "[&_svg]:flex-none [&_svg]:size-3.5",
+].join(" ");
+
+const BLOCKED = "grid justify-items-start gap-1.5";
+
+const STEPS = [
+  PANEL_LIST,
+  "grid gap-[3px] pt-2 whitespace-normal text-text border-t border-dashed border-line [&_li]:flex",
+  "[&_li]:gap-2 [&_b]:min-w-[3.4ch] [&_b]:[font:400_var(--text-sm)/1.4_var(--font-stencil)]",
+].join(" ");
 
 interface PickerProps<T> {
   open: boolean;
@@ -100,7 +113,7 @@ const UPGRADE_TARGET: Record<UpgradeTarget, string> = {
 
 export function Locked({ children }: { children: ReactNode }) {
   return (
-    <span className={styles.traitsLocked}>
+    <span className={LOCKED}>
       <IconLock aria-hidden="true" />
       {children}
     </span>
@@ -125,7 +138,7 @@ function PickButton({ verb, name, icon: PickIcon, blocked, onPick }: PickButtonP
     );
   }
   return (
-    <span className={styles.traitsBlocked}>
+    <span className={BLOCKED}>
       <Locked>{blocked}</Locked>
       <Button tone="secondary" aria-label={`${verb} ${name} mesmo assim`} onClick={onPick}>
         <PickIcon aria-hidden="true" />
@@ -658,7 +671,7 @@ export function TrailPicker({
           }
         >
           <p>{trail.description}</p>
-          <ol className={styles.traitsSteps}>
+          <ol className={STEPS}>
             {trail.abilities.map((ability) => (
               <li key={ability.name}>
                 <b>{ability.nex}%</b>

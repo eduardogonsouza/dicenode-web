@@ -24,7 +24,7 @@ import {
   type SheetUpdate,
 } from "./SheetCards";
 import { RitualEntry, RitualPicker, ritualOf, type RitualView } from "./SheetPickers";
-import styles from "@/styles/characters.module.scss";
+import { ROLL_CELL } from "@/components/sheetClasses";
 
 interface RitualsProps {
   data: CharacterData;
@@ -114,7 +114,7 @@ function DiceButtons({
       <button
         key={key}
         type="button"
-        className={styles.charactersRollCell}
+        className={ROLL_CELL}
         aria-label={`${caption} ${ritual[key]} de ${ritual.label}`}
         onClick={() => onRoll({ ...expression, mode: "sum", label: `${ritual.label} · ${label}` })}
       >
