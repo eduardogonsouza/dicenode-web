@@ -36,10 +36,15 @@ import {
   addScene,
   clearDoors,
   clearDrawings,
+  clearTemplates,
   coverFog,
+  moveTemplate,
   patchScene,
   patchSceneSection,
+  patchTemplate,
   removeDoor,
+  removeTemplate,
+  rotateTemplate,
   setTableOptions,
 } from "@/utils/tabletop/model/operations";
 import { deleteScene, importScene } from "@/utils/tabletop/model/scenes";
@@ -107,6 +112,8 @@ import { PingMarks } from "@/components/PingMarks";
 import { SketchMarks } from "@/components/SketchMarks";
 import { TurnRing } from "@/components/TurnRing";
 import { DoorSelection } from "@/components/DoorSelection";
+import { formatTemplateMeters } from "@/components/MarkLayer";
+import { TemplateSelection } from "@/components/TemplateSelection";
 import { boundsOf, entityBox } from "@/utils/tabletop/stage/transform";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
@@ -226,6 +233,7 @@ export function TabletopEditor({
   const [selection, setSelection] = useState<EntityRef[]>([]);
   const [drawingId, setDrawingId] = useState<string | null>(null);
   const [doorId, setDoorId] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState<string | null>(null);
   const [asPlayer, setAsPlayer] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [chosenViewport, setChosenViewport] = useState<Viewport | null>(null);
@@ -313,6 +321,10 @@ export function TabletopEditor({
   const selectedDoor =
     doorId && selection.length === 0 && !selectedDrawing
       ? scene.doors.find((door) => door.id === doorId)
+      : undefined;
+  const selectedTemplate =
+    templateId && selection.length === 0 && !selectedDrawing && !selectedDoor
+      ? scene.templates.find((template) => template.id === templateId)
       : undefined;
 
   const newCreature = useNewCreature({
@@ -406,6 +418,9 @@ export function TabletopEditor({
   );
 
   const selectEntity = useCallback((ref: EntityRef, additive: boolean) => {
+    setDrawingId(null);
+    setDoorId(null);
+    setTemplateId(null);
     setSelection((current) => {
       if (!additive) {
         return [ref];
@@ -623,8 +638,41 @@ export function TabletopEditor({
     return false;
   };
 
+  const templateAction = (action: EditorAction) => {
+    if (!selectedTemplate) {
+      return false;
+    }
+    const id = selectedTemplate.id;
+    if (action.type === "delete") {
+      edit(
+        (current) => removeTemplate(current, scene.id, id),
+        selectedTemplate.trigger ? "Zona de gatilho apagada." : "Área apagada.",
+      );
+      setTemplateId(null);
+      return true;
+    }
+    if (
+      action.type === "rotate" &&
+      (selectedTemplate.shape === "cone" || selectedTemplate.shape === "line")
+    ) {
+      edit((current) => rotateTemplate(current, scene.id, id, action.degrees));
+      return true;
+    }
+    if (action.type === "nudge") {
+      const step = scene.grid.size;
+      edit((current) =>
+        moveTemplate(current, scene.id, id, { x: action.dx * step, y: action.dy * step }),
+      );
+      return true;
+    }
+    if (action.type === "escape") {
+      setTemplateId(null);
+    }
+    return false;
+  };
+
   const runAction = (action: EditorAction) => {
-    if (drawingAction(action) || doorAction(action)) {
+    if (drawingAction(action) || doorAction(action) || templateAction(action)) {
       return;
     }
     switch (action.type) {
@@ -835,6 +883,10 @@ export function TabletopEditor({
       !hidden && scene.id === liveScene.id ? setRevealing(true) : applyFog(hidden),
     clearDrawings: () => edit((current) => clearDrawings(current, scene.id), "Desenhos apagados."),
     clearDoors: () => edit((current) => clearDoors(current, scene.id)),
+    clearTemplates: () => {
+      setTemplateId(null);
+      edit((current) => clearTemplates(current, scene.id), "Áreas apagadas.");
+    },
   };
 
   const exportExtras: MenuExtra[] = [
@@ -1193,18 +1245,29 @@ export function TabletopEditor({
             onSelect={(refs) => {
               setDrawingId(null);
               setDoorId(null);
+              setTemplateId(null);
               setSelection(refs);
             }}
             onSelectDrawing={(strokeId) => {
               setSelection([]);
               setDoorId(null);
+              setTemplateId(null);
               setDrawingId(strokeId);
             }}
             selectedDoorId={selectedDoor?.id ?? null}
             onSelectDoor={(id) => {
               setSelection([]);
               setDrawingId(null);
+              setTemplateId(null);
               setDoorId(id);
+            }}
+            selectedTemplateId={selectedTemplate?.id ?? null}
+            onSelectTemplate={(id) => {
+              setSelection([]);
+              setDrawingId(null);
+              setDoorId(null);
+              setTemplateId(id);
+              setTool("select");
             }}
             onSelectEntity={selectEntity}
             onEdit={edit}
@@ -1237,6 +1300,9 @@ export function TabletopEditor({
                   />
                 )}
                 {selectedDoor && <DoorSelection door={selectedDoor} handle={scene.grid.size / 5} />}
+                {selectedTemplate && (
+                  <TemplateSelection template={selectedTemplate} zoom={viewport.zoom} />
+                )}
                 {turnToken && <TurnRing token={turnToken} />}
                 <SketchMarks sketches={sketches} />
                 <PingMarks pings={pings} />
@@ -1277,6 +1343,27 @@ export function TabletopEditor({
                   }
                 }
                 door={selectedDoor && { onRemove: () => runAction({ type: "delete" }) }}
+                templateCount={scene.templates.length}
+                template={
+                  selectedTemplate && {
+                    id: selectedTemplate.id,
+                    shape: selectedTemplate.shape,
+                    label: selectedTemplate.label,
+                    color: selectedTemplate.color,
+                    meters: formatTemplateMeters(selectedTemplate, scene.grid),
+                    trigger: selectedTemplate.trigger === true,
+                    onLabel: (label) =>
+                      edit((current) =>
+                        patchTemplate(current, scene.id, selectedTemplate.id, { label }),
+                      ),
+                    onColor: (color) =>
+                      edit((current) =>
+                        patchTemplate(current, scene.id, selectedTemplate.id, { color }),
+                      ),
+                    onRotate: (degrees) => runAction({ type: "rotate", degrees }),
+                    onRemove: () => runAction({ type: "delete" }),
+                  }
+                }
               />
             }
           />

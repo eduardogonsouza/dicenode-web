@@ -19,6 +19,7 @@ import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
+import { wheelPixels } from "@/utils/wheel";
 import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 import { DraftLayer } from "@/components/DraftLayer";
@@ -55,7 +56,6 @@ const STAGE_EMPTY_ACTIONS = "flex flex-wrap justify-center gap-x-(--space-2)";
 
 const DRAG_THRESHOLD = 4;
 const HANDLE_LIFT = 44;
-const LINE_HEIGHT = 40;
 export const LIBRARY_MIME = "application/x-dicenode-library";
 
 const libraryDropSchema: z.ZodType<LibraryDrop> = z.object({
@@ -85,6 +85,8 @@ interface BoardProps {
   onSelectDrawing?: (strokeId: string) => void;
   selectedDoorId?: string | null;
   onSelectDoor?: (doorId: string) => void;
+  selectedTemplateId?: string | null;
+  onSelectTemplate?: (templateId: string) => void;
   audience?: Audience;
   display?: TokenDisplay;
   onViewportChange: Dispatch<SetStateAction<Viewport>>;
@@ -206,6 +208,8 @@ export function Board({
   onSelectDrawing,
   selectedDoorId = null,
   onSelectDoor,
+  selectedTemplateId = null,
+  onSelectTemplate,
   audience = "master",
   display,
   onViewportChange,
@@ -319,6 +323,22 @@ export function Board({
     }
   };
 
+  const previewTemplate = (templateId: string, delta: Point | null) => {
+    svgRef.current
+      ?.querySelectorAll<SVGElement>(`[data-template-id="${CSS.escape(templateId)}"]`)
+      .forEach((node) => {
+        node.style.transform = delta ? `translate(${delta.x}px, ${delta.y}px)` : "";
+      });
+  };
+
+  const hideTemplate = (templateId: string, hidden: boolean) => {
+    svgRef.current
+      ?.querySelectorAll<SVGElement>(`[data-template-id="${CSS.escape(templateId)}"]`)
+      .forEach((node) => {
+        node.style.visibility = hidden ? "hidden" : "";
+      });
+  };
+
   const finishGesture = (cancelled: boolean, event?: PointerEvent<HTMLDivElement>) => {
     const active = activeRef.current;
     if (!active || (event && event.pointerId !== active.pointerId)) {
@@ -351,8 +371,8 @@ export function Board({
       if (!focus) {
         return;
       }
-      const delta = event.deltaMode === 1 ? event.deltaY * LINE_HEIGHT : event.deltaY;
-      const factor = Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.0015));
+      const { y: delta } = wheelPixels(event);
+      const factor = Math.exp(-delta * (event.ctrlKey && event.deltaMode === 0 ? 0.01 : 0.0015));
       onViewportChange((current) => zoomAt(current, focus, factor));
     };
     surface.addEventListener("wheel", zoom, { passive: false });
@@ -459,6 +479,12 @@ export function Board({
       sketch: onSketch,
       drawing: onSelectDrawing && { select: onSelectDrawing, preview: previewDrawing },
       door: onSelectDoor && { selectedId: selectedDoorId, select: onSelectDoor },
+      template: onSelectTemplate && {
+        selectedId: selectedTemplateId,
+        select: onSelectTemplate,
+        preview: previewTemplate,
+        hide: hideTemplate,
+      },
     };
     const target = entityTarget(event.target);
     const toolGesture = () =>

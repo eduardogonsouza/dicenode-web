@@ -2,7 +2,7 @@ import type { Draft } from "@/types/editor";
 import type { Point, TabletopScene } from "@/types/tabletop";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { FogShape } from "./FogLayer";
-import { TemplateShape } from "./MarkLayer";
+import { TemplateLabel, TemplateShape } from "./MarkLayer";
 import { ObjectMark } from "./ObjectMark";
 import { boundsOf, distance, polylinePoints } from "@/utils/tabletop/stage/shapes";
 import { hexSteps } from "@/utils/tabletop/model/geometry";
@@ -96,7 +96,20 @@ export function DraftLayer({ draft, grid, zoom }: DraftLayerProps) {
           strokeLinejoin="round"
         />
       )}
-      {draft.kind === "template" && <TemplateShape template={{ ...draft.template, id: "draft" }} />}
+      {draft.kind === "template" && (
+        <>
+          <TemplateShape template={{ ...draft.template, id: "draft" }} />
+          <TemplateLabel template={{ ...draft.template, id: "draft" }} grid={grid} draft />
+          <circle
+            cx={draft.template.points[1].x}
+            cy={draft.template.points[1].y}
+            r={5 / zoom}
+            fill={canvasTheme.outline}
+            stroke={draft.template.color}
+            strokeWidth={2 / zoom}
+          />
+        </>
+      )}
       {draft.kind === "door" && (
         <line
           x1={draft.points[0].x}
