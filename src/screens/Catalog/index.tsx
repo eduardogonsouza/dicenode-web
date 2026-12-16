@@ -41,7 +41,42 @@ import { HomebrewMark, Reading } from "@/components/Reading";
 import { scopeSuffix } from "@/utils/catalog/source";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
-import styles from "@/styles/catalog.module.scss";
+import { CATALOG_RESULT_LINE } from "@/components/readingClasses";
+
+const CATALOG_SNIPPET = [
+  "[font:400_var(--text-md)/1.45_var(--font-sans)] text-text [&_mark]:py-0 [&_mark]:px-[1px] [&_mark]:text-inherit",
+  "[&_mark]:[background:color-mix(in_oklab,var(--brand)_75%,transparent)] [[aria-current=page]_&]:text-text",
+  "[[aria-current=page]_&_mark]:[background:color-mix(in_oklab,var(--brand)_40%,transparent)]",
+].join(" ");
+
+const CATALOG_RESULTS =
+  "rounded-lg flex flex-col h-full min-h-0 text-text bg-surface [box-shadow:var(--shadow-md)]";
+
+const CATALOG_RESULTS_HEAD = "grid gap-2 p-[14px_14px_10px] [border-bottom:1px_solid_var(--line)]";
+
+const CATALOG_SEARCH_ROW = "flex gap-2";
+
+const CATALOG_SEARCH = "flex-1 min-w-0";
+
+const CATALOG_FILTERS_BUTTON = "hidden flex-none @max-[1125px]/catalog:inline-flex";
+
+const CATALOG_CREATE = "justify-self-start";
+
+const CATALOG_RESULT_COUNT = "m-0 [font:500_var(--text-md)/1.3_var(--font-sans)] text-muted";
+
+const CATALOG_NOTHING =
+  "grid [justify-items:start] gap-2 py-4.5 px-3.5 [&_p]:m-0 [&_p]:[font:600_var(--text-control)/1.3_var(--font-sans)]";
+
+const CATALOG_FRAME = "[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0";
+
+const CATALOG_BROWSE =
+  "grid [flex:1_0_auto] grid-cols-1 gap-6 @min-[1125px]/catalog:data-filters:[grid-template-columns:minmax(210px,240px)_minmax(0,1fr)]";
+
+const CATALOG_FILTER_COLUMN = [
+  "rounded-lg sticky top-[calc(var(--shell-bar)_+_16px)] self-start max-h-[calc(100dvh_-_var(--shell-bar)_-_40px)]",
+  "p-[4px_16px_18px] overflow-y-auto bg-surface [box-shadow:var(--shadow-md)] [scrollbar-gutter:stable] [scrollbar-width:thin]",
+  "[scrollbar-color:var(--line-strong)_transparent] @max-[1125px]/catalog:hidden",
+].join(" ");
 
 const SEARCH = "q";
 const COST = "custo";
@@ -78,7 +113,7 @@ function chosenLabels(facets: readonly CatalogFacet[], selection: Selection) {
 
 function Snippet({ pieces }: { pieces: Piece[] }) {
   return (
-    <span className={styles.catalogSnippet}>
+    <span className={CATALOG_SNIPPET}>
       {pieces.map((piece, index) =>
         piece.hit ? <mark key={index}>{piece.text}</mark> : piece.text,
       )}
@@ -189,11 +224,11 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
   );
 
   const results = (
-    <div className={styles.catalogResults}>
-      <div className={styles.catalogResultsHead}>
-        <div className={styles.catalogSearchRow}>
+    <div className={CATALOG_RESULTS}>
+      <div className={CATALOG_RESULTS_HEAD}>
+        <div className={CATALOG_SEARCH_ROW}>
           <SearchField
-            className={styles.catalogSearch}
+            className={CATALOG_SEARCH}
             label={`Procurar em ${kind.label.toLowerCase()}`}
             placeholder="Nome ou o que faz…"
             value={browse.query}
@@ -202,7 +237,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           {hasFilters && (
             <Button
               tone="secondary"
-              className={`${styles.catalogFiltersButton} @max-[1125px]/catalog:inline-flex`}
+              className={CATALOG_FILTERS_BUTTON}
               onClick={() => setFiltersOpen(true)}
             >
               <IconAdjustmentsHorizontal aria-hidden="true" />
@@ -213,7 +248,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         {homebrew.listKind && (
           <Button
             tone="secondary"
-            className={styles.catalogCreate}
+            className={CATALOG_CREATE}
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
           >
@@ -221,7 +256,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
             Criar homebrew
           </Button>
         )}
-        <p className={styles.catalogResultCount} aria-live="polite">
+        <p className={CATALOG_RESULT_COUNT} aria-live="polite">
           {countLine}
         </p>
       </div>
@@ -238,7 +273,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
                 {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 <EntryLine
                   line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }}
-                  className={styles.catalogResultLine}
+                  className={CATALOG_RESULT_LINE}
                 />
                 {snippet && <Snippet pieces={snippet} />}
               </>
@@ -248,7 +283,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           selectedKey={selected?.slug ?? null}
         />
       ) : (
-        <div className={styles.catalogNothing}>
+        <div className={CATALOG_NOTHING}>
           <p>{browse.activeFilters > 0 ? "Nada com esses filtros." : "Nada com essa busca."}</p>
           <TextButton onClick={browse.clearAll}>
             <IconX aria-hidden="true" />
@@ -260,16 +295,9 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
   );
 
   return (
-    <div className={styles.catalogFrame}>
-      <div
-        className={`${styles.catalogBrowse} ${hasFilters ? "@max-[1125px]/catalog:grid-cols-1" : ""}`}
-        data-filters={hasFilters || undefined}
-      >
-        {hasFilters && (
-          <div className={`${styles.catalogFilterColumn} @max-[1125px]/catalog:hidden`}>
-            {filters}
-          </div>
-        )}
+    <div className={CATALOG_FRAME}>
+      <div className={CATALOG_BROWSE} data-filters={hasFilters || undefined}>
+        {hasFilters && <div className={CATALOG_FILTER_COLUMN}>{filters}</div>}
         <SplitView
           open={Boolean(slug)}
           back={{ to: `/catalogo/${kind.path}${browse.suffix}`, label: kind.label }}
