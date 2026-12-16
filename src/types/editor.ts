@@ -75,6 +75,7 @@ export interface ToolSettings {
   eraseMode: EraseMode;
   eraseSize: number;
   templateShape: AreaTemplate["shape"];
+  templateColor: string;
   templateLabel: string;
   doorAction: DoorAction;
   stampIcon: string;

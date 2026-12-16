@@ -15,9 +15,11 @@ import {
   addDrawStroke,
   addFogStroke,
   addTemplate,
+  clampTemplateDelta,
   moveDoorPoints,
+  moveTemplate,
+  moveTemplatePoints,
   placeToken,
-  removeTemplate,
   toggleDoor,
   toggleDoorFlag,
 } from "@/utils/tabletop/model/operations";
@@ -27,6 +29,7 @@ import { stampLabel } from "@/utils/tabletop/stamps/catalog";
 import { createId } from "@/utils/id";
 import type { Draft, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type {
+  AreaTemplate,
   DrawStroke,
   EntityRef,
   FogStroke,
@@ -39,7 +42,13 @@ import type {
   TokenEntity,
 } from "@/types/tabletop";
 import { canvasTheme } from "./canvasTheme";
-import { boundsOf, distance, distanceToSegment, pointInTemplate } from "./shapes";
+import {
+  boundsOf,
+  distance,
+  distanceToSegment,
+  pointInTemplate,
+  pointOnTemplateBorder,
+} from "./shapes";
 import {
   entityBox,
   keepsRatio,
@@ -53,6 +62,7 @@ import {
 import { panBy } from "./viewport";
 
 const DOOR_HIT_PIXELS = 16;
+const TEMPLATE_BORDER_PIXELS = 16;
 const PLACING_TOOLS: ReadonlySet<ToolId> = new Set(["token", "stamp", "text", "shape"]);
 const DRAW_STEP = 2;
 export const MAX_SKETCH_POINTS = 2_000;
@@ -91,6 +101,7 @@ export interface GestureContext {
   sketch?: (sketch: Sketch) => void;
   drawing?: DrawingControls;
   door?: DoorControls;
+  template?: TemplateControls;
 }
 
 export interface DrawingControls {
@@ -101,6 +112,13 @@ export interface DrawingControls {
 export interface DoorControls {
   selectedId: string | null;
   select: (doorId: string) => void;
+}
+
+export interface TemplateControls {
+  selectedId: string | null;
+  select: (templateId: string) => void;
+  preview: (templateId: string, delta: Point | null) => void;
+  hide: (templateId: string, hidden: boolean) => void;
 }
 
 type Door = TabletopScene["doors"][number];
@@ -172,6 +190,83 @@ function hitDoor(context: GestureContext, at: Point): Door | undefined {
   return context.scene.doors.findLast(
     (door) => distanceToSegment(at, door.points[0], door.points[1]) <= reach,
   );
+}
+
+function hitTemplate(context: GestureContext, at: Point): AreaTemplate | undefined {
+  return context.scene.templates.findLast((template) => pointInTemplate(template, at));
+}
+
+function hitTemplateBorder(context: GestureContext, at: Point): AreaTemplate | undefined {
+  const tolerance = TEMPLATE_BORDER_PIXELS / context.pixelsPerUnit;
+  return context.scene.templates.findLast((template) =>
+    pointOnTemplateBorder(template, at, tolerance),
+  );
+}
+
+function grabTemplateHandle(context: GestureContext, at: Point): AreaTemplate | null {
+  const template = context.scene.templates.find(({ id }) => id === context.template?.selectedId);
+  if (!template) {
+    return null;
+  }
+  const reach = (DOOR_HIT_PIXELS * 1.5) / context.pixelsPerUnit;
+  return distance(template.points[1], at) <= reach ? template : null;
+}
+
+function dragTemplateHandle(
+  context: GestureContext,
+  template: AreaTemplate,
+  controls: TemplateControls,
+): Gesture {
+  let target = template.points[1];
+  const restore = () => {
+    controls.hide(template.id, false);
+    context.setDraft(null);
+  };
+  return {
+    move(sample) {
+      target = sample.world;
+      controls.hide(template.id, true);
+      context.setDraft({
+        kind: "template",
+        template: { ...template, points: [template.points[0], target] },
+      });
+    },
+    end(_sample, moved) {
+      restore();
+      if (moved && distance(template.points[0], target) >= context.scene.grid.size / 4) {
+        context.edit((document) =>
+          moveTemplatePoints(document, context.scene.id, template.id, [template.points[0], target]),
+        );
+      }
+    },
+    cancel: restore,
+  };
+}
+
+function dragTemplate(
+  context: GestureContext,
+  start: PointerSample,
+  template: AreaTemplate,
+  controls: TemplateControls,
+): Gesture {
+  let delta: Point = { x: 0, y: 0 };
+  return {
+    move(sample) {
+      delta = clampTemplateDelta(template.points, {
+        x: sample.world.x - start.world.x,
+        y: sample.world.y - start.world.y,
+      });
+      controls.preview(template.id, delta);
+    },
+    end(_sample, moved) {
+      controls.preview(template.id, null);
+      controls.select(template.id);
+      if (moved) {
+        context.edit((document) => moveTemplate(document, context.scene.id, template.id, delta));
+      }
+    },
+    cancel: () => controls.preview(template.id, null),
+  };
 }
 
 function grabDoorEnd(context: GestureContext, at: Point) {
@@ -373,6 +468,10 @@ function select(context: GestureContext, start: GestureStart): Gesture {
   if (doorEnd) {
     return dragDoorEnd(context, doorEnd.door, doorEnd.end);
   }
+  const templateHandle = grabTemplateHandle(context, start.world);
+  if (templateHandle && context.template) {
+    return dragTemplateHandle(context, templateHandle, context.template);
+  }
   const entity = start.target && findEntity(context.scene, start.target);
   if (start.target && entity) {
     return entity.locked ? IDLE : dragEntities(context, start, start.target);
@@ -384,6 +483,10 @@ function select(context: GestureContext, start: GestureStart): Gesture {
   const door = context.door && hitDoor(context, start.world);
   if (door && context.door) {
     return tapDoor(door, context.door);
+  }
+  const area = context.template && hitTemplate(context, start.world);
+  if (area && context.template) {
+    return dragTemplate(context, start, area, context.template);
   }
   return marquee(context, start);
 }
@@ -598,12 +701,18 @@ export function pingOnTap(gesture: Gesture, at: Point, ping: (point: Point) => v
 }
 
 function placeTemplate(context: GestureContext, start: PointerSample): Gesture {
-  const { templateShape, templateLabel, templateKind, triggerSoundId } = context.settings;
+  const borderHit = context.template && hitTemplateBorder(context, start.world);
+  if (borderHit && context.template) {
+    context.template.select(borderHit.id);
+    return dragTemplate(context, start, borderHit, context.template);
+  }
+  const { templateShape, templateColor, templateLabel, templateKind, triggerSoundId } =
+    context.settings;
   const trigger = templateKind === "trigger";
   const template = (target: Point) => ({
     shape: templateShape,
     label: templateLabel.trim().slice(0, 40),
-    color: trigger ? canvasTheme.trigger : canvasTheme.template,
+    color: trigger ? canvasTheme.trigger : templateColor,
     size: context.scene.grid.size,
     points: [start.world, target] as [Point, Point],
     ...(trigger && { trigger: true as const, soundId: triggerSoundId || undefined }),
@@ -612,15 +721,8 @@ function placeTemplate(context: GestureContext, start: PointerSample): Gesture {
     move: (sample) => context.setDraft({ kind: "template", template: template(sample.world) }),
     end(sample, moved) {
       context.setDraft(null);
-      if (moved) {
+      if (moved && distance(start.world, sample.world) >= context.scene.grid.size / 4) {
         context.edit((document) => addTemplate(document, context.scene.id, template(sample.world)));
-        return;
-      }
-      const hit = context.scene.templates.findLast((candidate) =>
-        pointInTemplate(candidate, start.world),
-      );
-      if (hit) {
-        context.edit((document) => removeTemplate(document, context.scene.id, hit.id));
       }
     },
     cancel: () => context.setDraft(null),
