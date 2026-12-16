@@ -8,7 +8,7 @@ import { EntryCard, EntryList } from "./EntryCard";
 import { Empty } from "./SheetCards";
 import { ConditionEntry, ConditionPicker } from "./SheetPickers";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
-import styles from "@/styles/characters.module.scss";
+import { CARD_FOOT_ACTIONS } from "@/components/sheetClasses";
 
 interface ConditionsProps {
   data: CharacterData;
@@ -83,7 +83,7 @@ export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsPro
           ))}
         </EntryList>
       )}
-      <div className={styles.charactersCardFootActions}>
+      <div className={CARD_FOOT_ACTIONS}>
         <Button tone="secondary" onClick={() => setPicking(true)}>
           <IconBook aria-hidden="true" />
           Condição do livro

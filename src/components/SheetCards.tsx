@@ -1,3 +1,4 @@
+import { ATTRIBUTE_INPUT, LABELLED } from "@/components/sheetClasses";
 import {
   IconBook,
   IconCheck,
@@ -32,9 +33,92 @@ import {
   TRAINING_LEVELS,
 } from "@/utils/characters/sheet";
 import { AttributeStar } from "@/screens/Wizard/components/AttributeStar";
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_MUTED } from "@/components/panelClasses";
 import { RichField } from "@/components/RichField";
+
+const TOGGLE_BASE = [
+  "h-[26px] px-[9px] py-0 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-transparent border",
+  "border-line-strong not-aria-pressed:hover:bg-hover aria-pressed:not-hover:bg-brand-soft",
+  "aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] aria-pressed:hover:bg-[#b026ff40]",
+].join(" ");
+
+const ADD_BAR = "flex flex-wrap gap-2 pb-1";
+
+const ATTRIBUTE_EDIT = `${TOGGLE_BASE} inline-flex items-center gap-[5px] rounded-md [&_svg]:size-3.5`;
+
+const ATTRIBUTE_ROLL = [
+  "grid place-items-center w-auto min-w-[11cqi] min-h-11 mb-[0.6cqi] px-[1cqi] py-0 text-text bg-transparent",
+  "border-0 shadow-none cursor-pointer rounded-sm enabled:hover:bg-hover focus-visible:outline-solid",
+  "focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 disabled:cursor-default",
+  "pointer-coarse:min-w-11",
+].join(" ");
+
+const SKILL_MARK = "inline-flex text-muted [&_svg]:flex-none [&_svg]:size-4";
+
+const TABLE_BAR = "flex flex-wrap items-center justify-between gap-y-1.5 gap-x-3";
+
+const TOGGLE = `${TOGGLE_BASE} rounded-sm`;
+
+const LEGEND = [
+  "grid gap-1 m-0 [font:400_var(--text-xs)/1_var(--font-sans)] text-muted [&_span]:flex [&_span]:items-center",
+  "[&_span]:gap-[5px] [&_svg]:flex-none [&_svg]:size-4",
+].join(" ");
+
+const TABLE = [
+  "w-full table-fixed border-collapse [font-family:var(--font-sans)] text-[length:var(--text-sm)] font-normal leading-[1.3] tabular-nums",
+  "[&_:is(th,td):not(:first-child)]:pl-1 [&_:is(th,td):not(:last-child)]:pr-1 [&_:is(th,td)]:align-middle [&_:is(th,td)]:border-b [&_tbody_:is(th,td)]:border-line",
+  "[&_:is(th,td):first-child]:pl-0 [&_:is(th,td):last-child]:pr-0 [&_:is(th,td):not(:last-child)]:text-left",
+  "[&_:is(th,td):last-child]:text-right [&_thead_th]:pt-[3px] [&_thead_th]:pb-[5px]",
+  "[&_thead_th]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_thead_th]:whitespace-nowrap",
+  "[&_thead_th]:text-muted [&_thead_th]:border-line-strong [&_tbody_th]:font-bold [&_tbody_:is(th,td)]:py-1.5",
+].join(" ");
+
+const TRAINING_HEADING = "w-[62px] pointer-coarse:w-[68px]";
+
+const BONUS_HEADING = "w-[50px] pointer-coarse:w-[54px]";
+
+const TOTAL_HEADING = "w-[42px]";
+
+const SKILL_CELL = "flex min-w-0 flex-wrap md:pointer-coarse:grid max-md:grid max-md:gap-1";
+
+const SKILL_NAME = [
+  "flex items-center gap-1.5 min-w-0 max-w-full p-0 [font:400_var(--text-md)/1.2_var(--font-sans)]",
+  "in-data-trained:font-bold text-left text-text bg-transparent border-0 [&_svg]:flex-none [&_svg]:size-5",
+  "[&_svg]:text-muted hover:[&_svg]:text-text focus-visible:outline-solid focus-visible:outline-2",
+  "focus-visible:outline-brand focus-visible:outline-offset-2",
+].join(" ");
+
+const SKILL_FACTS = [
+  "flex items-center gap-1.5 pl-[15px] [font:400_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap",
+  "text-muted",
+].join(" ");
+
+const SKILL_ATTRIBUTE = [
+  "flex-none h-[22px] py-0 px-1 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted",
+  "bg-transparent bg-none border border-line rounded-sm cursor-pointer not-data-borrowed:hover:text-text",
+  "not-data-borrowed:hover:border-line-strong data-borrowed:text-text data-borrowed:bg-raised",
+  "data-borrowed:border-line-strong focus-visible:outline-solid focus-visible:outline-2",
+  "focus-visible:outline-brand focus-visible:outline-offset-1 pointer-coarse:h-8 pointer-coarse:min-h-8",
+  "pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:text-[length:var(--text-xs)]!",
+].join(" ");
+
+const TRAINING = [
+  "w-full h-[30px] min-w-0 text-[length:var(--text-md)] [--field-height:30px] py-0 pr-4 pl-1 text-center",
+  "[text-align-last:center] [background-position:right_9px_center,right_4px_center]",
+].join(" ");
+
+const BONUS = [
+  "w-full h-[30px] min-w-0 text-[length:var(--text-md)] text-center [appearance:textfield]",
+  "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0",
+  "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0",
+].join(" ");
+
+const SKILL_TOTAL = [
+  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none whitespace-nowrap not-in-data-trained:text-muted",
+  "[&_span]:[font:700_var(--text-sm)/1_var(--font-sans)]",
+].join(" ");
+
+const IDENTITY = "grid grid-cols-2 gap-y-[22px] gap-x-[18px] @max-[721px]/sheet:grid-cols-1";
 
 export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
@@ -86,7 +170,7 @@ const TRAINING_OPTIONS = TRAINING_LEVELS.map((level) => ({
 }));
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className={sheet.sheetMuted}>{children}</p>;
+  return <p className={PANEL_MUTED}>{children}</p>;
 }
 
 type AddingWay = "catalog" | "create";
@@ -114,7 +198,7 @@ export function AddBar({
   onAdd: (way: AddingWay) => void;
 }) {
   return (
-    <div className={styles.charactersAddBar}>
+    <div className={ADD_BAR}>
       <Button tone="primary" onClick={() => onAdd("create")}>
         <IconPlus aria-hidden="true" />
         {createLabel}
@@ -140,7 +224,7 @@ export function AttributesCard({
       meta={
         <button
           type="button"
-          className={styles.charactersAttributeEdit}
+          className={ATTRIBUTE_EDIT}
           aria-pressed={editing}
           onClick={() => setEditing((value) => !value)}
         >
@@ -155,7 +239,7 @@ export function AttributesCard({
           editing ? (
             <NumberField
               aria-label={label}
-              className={`${styles.charactersAttributeInput} pointer-coarse:text-[12cqi]`}
+              className={ATTRIBUTE_INPUT}
               live
               value={data.attributes[key]}
               min={MIN_ATTRIBUTE}
@@ -166,10 +250,10 @@ export function AttributesCard({
           ) : (
             <button
               type="button"
-              className={`${styles.charactersAttributeRoll} pointer-coarse:min-w-11`}
+              className={ATTRIBUTE_ROLL}
               onClick={() => onRoll(attributeTest(data, key))}
             >
-              <span className="visually-hidden">Rolar {label}</span>
+              <span className="sr-only">Rolar {label}</span>
               {value}
             </button>
           )
@@ -188,15 +272,15 @@ function SkillMarks({ skill }: { skill: SkillSpec }) {
   return (
     <>
       {skill.trainedOnly && (
-        <span className={styles.charactersSkillMark} title="Só pode ser usada com treino">
+        <span className={SKILL_MARK} title="Só pode ser usada com treino">
           <IconLock aria-hidden="true" />
-          <span className="visually-hidden">só com treino</span>
+          <span className="sr-only">só com treino</span>
         </span>
       )}
       {skill.loadPenalty && (
-        <span className={styles.charactersSkillMark} title="Sofre penalidade de carga">
+        <span className={SKILL_MARK} title="Sofre penalidade de carga">
           <IconBarbell aria-hidden="true" />
-          <span className="visually-hidden">penalidade de carga</span>
+          <span className="sr-only">penalidade de carga</span>
         </span>
       )}
     </>
@@ -205,20 +289,22 @@ function SkillMarks({ skill }: { skill: SkillSpec }) {
 
 export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const [onlyTrained, setOnlyTrained] = useState(false);
-  const shown = onlyTrained ? skills.filter((skill) => data.skills[skill.key]) : skills;
+  const shown = onlyTrained
+    ? skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0)
+    : skills;
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
     <Card label="Perícias" meta={plural(trainedCount, "treinada", "treinadas")}>
-      <div className={styles.charactersTableBar}>
+      <div className={TABLE_BAR}>
         <button
           type="button"
-          className={styles.charactersToggle}
+          className={TOGGLE}
           aria-pressed={onlyTrained}
           onClick={() => setOnlyTrained((value) => !value)}
         >
           Só as treinadas
         </button>
-        <span className={styles.charactersLegend}>
+        <span className={LEGEND}>
           <span>
             <IconLock aria-hidden="true" /> só com treino
           </span>
@@ -227,16 +313,19 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
           </span>
         </span>
       </div>
-      <table
-        className={`${styles.charactersTable} pointer-coarse:[&_thead_th:nth-child(2)]:w-[68px] pointer-coarse:[&_thead_th:nth-child(3)]:w-[54px]`}
-        data-skills
-      >
+      <table className={TABLE} data-skills>
         <thead>
           <tr>
             <th scope="col">Perícia</th>
-            <th scope="col">Treino</th>
-            <th scope="col">Outros</th>
-            <th scope="col">Total</th>
+            <th className={TRAINING_HEADING} scope="col">
+              Treino
+            </th>
+            <th className={BONUS_HEADING} scope="col">
+              Outros
+            </th>
+            <th className={TOTAL_HEADING} scope="col">
+              Total
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -248,21 +337,19 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
             return (
               <tr key={skill.key} data-trained={entry.trained > 0 || undefined}>
                 <th scope="row">
-                  <span
-                    className={`${styles.charactersSkillCell} pointer-coarse:grid max-md:grid max-md:gap-1`}
-                  >
+                  <span className={SKILL_CELL}>
                     <button
                       type="button"
-                      className={styles.charactersSkillName}
+                      className={SKILL_NAME}
                       title={`Rolar ${skill.label}`}
                       onClick={() => onRoll(skillTest(data, skill))}
                     >
                       <IconDice5 aria-hidden="true" />
                       {skill.label}
                     </button>
-                    <span className={styles.charactersSkillFacts}>
+                    <span className={SKILL_FACTS}>
                       <select
-                        className={`${styles.charactersSkillAttribute} pointer-coarse:h-8 pointer-coarse:min-h-8 pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:text-[12px]`}
+                        className={SKILL_ATTRIBUTE}
                         aria-label={`Atributo de ${skill.label}`}
                         title={
                           borrowed
@@ -294,7 +381,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                 </th>
                 <td>
                   <Select
-                    className={styles.charactersTraining}
+                    className={TRAINING}
                     aria-label={`Treino em ${skill.label}`}
                     value={entry.trained}
                     options={TRAINING_OPTIONS}
@@ -305,14 +392,14 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
                 </td>
                 <td>
                   <NumberField
-                    className={styles.charactersBonus}
+                    className={BONUS}
                     live
                     aria-label={`Outros bônus em ${skill.label}`}
                     value={entry.other}
                     onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
                   />
                 </td>
-                <td className={styles.charactersSkillTotal}>
+                <td className={SKILL_TOTAL}>
                   <span>{total < 0 ? "−" : "+"}</span>
                   {Math.abs(total)}
                 </td>
@@ -335,9 +422,9 @@ export function IdentityCard({ data, onChange }: CardProps) {
   ] as const;
   return (
     <Card label="Descrição">
-      <div className={`${styles.charactersIdentity} @max-[721px]/sheet:grid-cols-1`}>
+      <div className={IDENTITY}>
         {fields.map(([key, label]) => (
-          <div key={key} className={styles.charactersLabelled}>
+          <div key={key} className={LABELLED}>
             <span>{label}</span>
             <RichField
               label={label}
