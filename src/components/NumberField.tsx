@@ -1,7 +1,10 @@
-import { IconMinus, IconPlus } from "@tabler/icons-react";
 import { useState, type InputHTMLAttributes, type KeyboardEvent } from "react";
 import { isConfirmingEnter } from "@/utils/keys";
-import field from "@/styles/components.module.scss";
+import { FIELD_BASE } from "./formClasses";
+import { Stepper } from "./Stepper";
+
+const NUMBER =
+  "[:where(&)]:min-w-0 [:where(&)]:text-right tabular-nums data-stepped:w-[7ch] data-stepped:h-[var(--control-height,32px)] data-stepped:py-0 data-stepped:px-[var(--space-1)] data-stepped:text-center data-stepped:rounded-sm";
 
 interface NumberBounds {
   min?: number;
@@ -125,7 +128,8 @@ export function NumberField({
       type="text"
       inputMode={min !== undefined && min >= 0 ? "numeric" : "text"}
       autoComplete="off"
-      className={[field.fieldBase, field.numberFieldNumber, className].filter(Boolean).join(" ")}
+      data-stepped={!!stepLabel || undefined}
+      className={[FIELD_BASE, NUMBER, className].filter(Boolean).join(" ")}
       value={draft}
       onChange={(event) => change(event.currentTarget.value)}
       onBlur={settle}
@@ -138,24 +142,14 @@ export function NumberField({
   }
 
   return (
-    <span className={[field.stepper, field.numberFieldStepped].join(" ")}>
-      <button
-        type="button"
-        aria-label={`Baixar ${stepLabel}`}
-        disabled={input.disabled || current <= (min ?? Number.NEGATIVE_INFINITY)}
-        onClick={() => nudge(-1, true)}
-      >
-        <IconMinus aria-hidden="true" />
-      </button>
+    <Stepper
+      label={stepLabel}
+      canLower={!input.disabled && current > (min ?? Number.NEGATIVE_INFINITY)}
+      canRaise={!input.disabled && current < (max ?? Number.POSITIVE_INFINITY)}
+      onLower={() => nudge(-1, true)}
+      onRaise={() => nudge(1, true)}
+    >
       {numberInput}
-      <button
-        type="button"
-        aria-label={`Subir ${stepLabel}`}
-        disabled={input.disabled || current >= (max ?? Number.POSITIVE_INFINITY)}
-        onClick={() => nudge(1, true)}
-      >
-        <IconPlus aria-hidden="true" />
-      </button>
-    </span>
+    </Stepper>
   );
 }
