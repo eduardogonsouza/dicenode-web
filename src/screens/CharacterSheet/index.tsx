@@ -13,7 +13,6 @@ import { CharacterSheet } from "@/components/CharacterSheet";
 import { refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
-import styles from "@/styles/characters.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
@@ -21,6 +20,13 @@ import { useLeaveWarning } from "@/hooks/browser";
 import { rememberPlace } from "@/utils/shell/recentPlaces";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { useSession } from "@/utils/session/store";
+
+const SHEET_TOOLS = [
+  "flex justify-between gap-2 max-md:*:min-h-11 max-md:[&>[data-text-button]]:w-11",
+  "max-md:[&>[data-text-button]]:p-0 max-md:[&>[data-text-button]]:justify-center",
+].join(" ");
+
+const TOOLS_LABEL = "max-md:sr-only";
 
 interface SheetEditorProps {
   record: CharacterRecord;
@@ -44,9 +50,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
-      <div
-        className={`${styles.charactersSheetTools} max-md:*:min-h-11 max-md:[&>button]:w-11 max-md:[&>button]:p-0 max-md:[&>button]:justify-center`}
-      >
+      <div className={SHEET_TOOLS}>
         <Link to={agentsPath} className={buttonClass("secondary")}>
           <IconArrowLeft aria-hidden="true" />
           <span>Agentes</span>
@@ -54,7 +58,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         {!sheet.locked && (
           <Button onClick={() => setDeleting(true)}>
             <IconTrash aria-hidden="true" />
-            <span className={`${styles.charactersToolsLabel} max-md:sr-only`}>Para a lixeira</span>
+            <span className={TOOLS_LABEL}>Para a lixeira</span>
           </Button>
         )}
       </div>
