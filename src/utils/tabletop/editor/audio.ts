@@ -209,7 +209,8 @@ export function usePlayback(item: AudioLibraryItem | null, volume: number) {
   useEffect(() => stopSoundtrack, []);
 }
 
-export function useSoundtrack(scene: TabletopScene, library: AudioLibraryItem[]) {
+export function useSoundtrack(scene: TabletopScene, library: AudioLibraryItem[], playing = true) {
   const { trackId, volume } = scene.audio;
-  usePlayback(library.find((entry) => entry.id === trackId) ?? null, volume);
+  const track = playing ? library.find((entry) => entry.id === trackId) : undefined;
+  usePlayback(track ?? null, volume);
 }

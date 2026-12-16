@@ -1,4 +1,4 @@
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { IconX, IconDice5, IconPlus } from "@tabler/icons-react";
 import { useId, useState } from "react";
 import { Choice, inputClass } from "@/components/PaperControls";
@@ -20,13 +20,59 @@ import type { RollRequest, RollResult } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
 import { creatureSkillTest, skillIsActive } from "@/utils/archive/creatureRolls";
 import { readNumber, readText } from "@/utils/archive/entries";
-import styles from "@/styles/archive.module.scss";
 import { Button } from "@/components/Button";
 import { textButtonClass } from "@/components/TextButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
-import sheet from "@/styles/components.module.scss";
 import { RichField } from "@/components/RichField";
+import {
+  ARCHIVE_SECTION,
+  ARCHIVE_SECTION_TITLE,
+  ARCHIVE_INK_BUTTON,
+} from "@/components/archiveClasses";
+import { PANEL_MUTED } from "@/components/panelClasses";
+
+const ARCHIVE_STAT = [
+  "grid min-w-0 grid-cols-1 content-end gap-0.5 @min-[300px]/creature:data-wide:col-span-2 [&_label]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
+  "[&_label]:text-muted [&>span]:min-w-0 [&_input]:flex-1 [&_input[data-stepped]]:h-[34px] [&_input[data-stepped]]:px-1.5",
+  "[&_input]:[font:400_var(--text-stat)/1_var(--font-stencil)] pointer-coarse:[&_input]:text-[length:var(--text-stat)]!",
+].join(" ");
+
+const ARCHIVE_SHEET = "@container/creature grid min-w-0 grid-cols-1 gap-1";
+
+const ARCHIVE_STATS =
+  "grid grid-cols-1 gap-[8px_12px] mt-3 @min-[300px]/creature:@max-[620px]/creature:grid-cols-2 @min-[620px]/creature:grid-cols-4";
+
+const ARCHIVE_SELECT = "[--field-height:34px] [--field-pad:6px]";
+
+const ARCHIVE_RESOURCE_ROW = "flex mt-2";
+
+const ARCHIVE_ATTRIBUTES =
+  "grid grid-cols-[repeat(auto-fit,minmax(min(100%,145px),1fr))] gap-2 text-center";
+
+const ARCHIVE_ROLL = "py-2 px-3";
+
+const ARCHIVE_ATTACK = [
+  "grid [grid-template-columns:minmax(0,1.2fr)_64px_minmax(0,1.2fr)_auto] items-center gap-[6px_10px]",
+  "min-h-[var(--control-height,34px)] [border-bottom:1px_solid_var(--line)] [&>*]:min-w-0 [&_input[type=number]]:w-full",
+  "max-sm:[&_input:nth-of-type(3)]:col-span-full max-sm:grid-cols-[minmax(0,1fr)_56px]",
+].join(" ");
+
+const ARCHIVE_ATTACK_ACTIONS = "flex gap-1 max-sm:col-span-full";
+
+const ARCHIVE_SKILL = [
+  "[&>:not(button)]:min-w-0 [&_input[type=number]]:w-full grid [grid-template-columns:minmax(0,1fr)_128px_64px_auto]",
+  "items-center gap-[6px_10px] min-h-[var(--control-height,34px)] [border-bottom:1px_solid_var(--line)]",
+  "max-sm:grid-cols-[minmax(0,1fr)_96px_52px_auto]",
+].join(" ");
+
+const ARCHIVE_SKILL_ROLL = [
+  "focus-visible:outline-brand flex items-center gap-1.5 min-w-0 p-0",
+  "[font:700_var(--text-sm)/1.2_var(--font-sans)] text-left text-text [background:none] border-0 [&_svg]:flex-none",
+  "[&_svg]:w-[15px] [&_svg]:h-[15px] [&_svg]:text-muted hover:[&_svg]:text-text",
+].join(" ");
+
+const ARCHIVE_ATTRIBUTE = "font-normal text-muted";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
@@ -65,7 +111,7 @@ const ELEMENT_OPTIONS = [
 function Stat({ label, value, onChange }: StatProps) {
   const id = useId();
   return (
-    <div className={`${styles.archiveStat} pointer-coarse:[&_input]:text-[22px]`}>
+    <div className={ARCHIVE_STAT}>
       <label htmlFor={id}>{label}</label>
       <NumberField
         id={id}
@@ -82,8 +128,8 @@ function Stat({ label, value, onChange }: StatProps) {
 
 function Prose({ label, value, placeholder, onChange }: ProseProps) {
   return (
-    <section className={styles.archiveSection}>
-      <h3 className={styles.archiveSectionTitle}>{label}</h3>
+    <section className={ARCHIVE_SECTION}>
+      <h3 className={ARCHIVE_SECTION_TITLE}>{label}</h3>
       <RichField label={label} value={value} placeholder={placeholder} onChange={onChange} />
     </section>
   );
@@ -118,14 +164,14 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
   };
 
   return (
-    <div className={styles.archiveSheet}>
-      <div className={`${styles.archiveStats} max-sm:grid-cols-2`}>
+    <div className={ARCHIVE_SHEET}>
+      <div className={ARCHIVE_STATS}>
         <Stat label="VD" value={readNumber(data, "vd")} onChange={(value) => set("vd", value)} />
-        <div className={`${styles.archiveStat} pointer-coarse:[&_input]:text-[22px]`} data-wide>
+        <div className={ARCHIVE_STAT} data-wide>
           <label htmlFor="creature-element">Elemento</label>
           <Select
             id="creature-element"
-            className={styles.archiveSelect}
+            className={ARCHIVE_SELECT}
             value={readText(data, "elemento")}
             options={ELEMENT_OPTIONS}
             onChange={(event) => set("elemento", event.currentTarget.value)}
@@ -160,7 +206,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         )}
       </div>
 
-      <div className={styles.archiveResourceRow}>
+      <div className={ARCHIVE_RESOURCE_ROW}>
         <Choice
           label="Recursos da criatura"
           value={resource}
@@ -169,9 +215,9 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         />
       </div>
 
-      <section className={styles.archiveSection}>
-        <h3 className={styles.archiveSectionTitle}>Atributos</h3>
-        <div className={styles.archiveAttributes}>
+      <section className={ARCHIVE_SECTION}>
+        <h3 className={ARCHIVE_SECTION_TITLE}>Atributos</h3>
+        <div className={ARCHIVE_ATTRIBUTES}>
           {attributes.map((attribute) => (
             <Stat
               key={attribute.key}
@@ -183,16 +229,21 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         </div>
       </section>
 
-      <section className={styles.archiveSection} aria-label="Ataques">
-        <h3 className={styles.archiveSectionTitle}>Ataques</h3>
+      <section className={ARCHIVE_SECTION} aria-label="Ataques">
+        <h3 className={ARCHIVE_SECTION_TITLE}>Ataques</h3>
         <AnimatePresence>
-          {roll && <RollReadout key="roll" roll={roll} className={styles.archiveRoll} />}
+          {roll && (
+            <motion.div
+              key="roll"
+              exit={{ opacity: 0, y: 18 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <RollReadout roll={roll} className={ARCHIVE_ROLL} />
+            </motion.div>
+          )}
         </AnimatePresence>
         {attacks.map((attack, index) => (
-          <div
-            key={attack.id}
-            className={`${styles.archiveAttack} max-sm:[&_input:nth-of-type(3)]:col-span-full max-sm:grid-cols-[minmax(0,1fr)_56px]`}
-          >
+          <div key={attack.id} className={ARCHIVE_ATTACK}>
             <input
               className={inputClass}
               aria-label={`Nome do ataque ${index + 1}`}
@@ -215,10 +266,10 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               value={attack.damage}
               onChange={(event) => changeAttack(index, { damage: event.currentTarget.value })}
             />
-            <span className={`${styles.archiveAttackActions} max-sm:col-span-full`}>
+            <span className={ARCHIVE_ATTACK_ACTIONS}>
               <button
                 type="button"
-                className={styles.archiveInkButton}
+                className={ARCHIVE_INK_BUTTON}
                 onClick={() =>
                   toss({ sides: 20, count: 1, modifier: attack.bonus, label: attack.name })
                 }
@@ -227,7 +278,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               </button>
               <button
                 type="button"
-                className={styles.archiveInkButton}
+                className={ARCHIVE_INK_BUTTON}
                 disabled={!parseDiceExpression(attack.damage)}
                 onClick={() => {
                   const damage = parseDiceExpression(attack.damage);
@@ -259,7 +310,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </div>
         ))}
         {parsed && parsed.attacks.length > 0 && (
-          <p className={sheet.sheetMuted}>
+          <p className={PANEL_MUTED}>
             Achei {plural(parsed.attacks.length, "ataque", "ataques")} no texto de ações.{" "}
             <button
               type="button"
@@ -288,25 +339,18 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         </div>
       </section>
 
-      <section className={styles.archiveSection} aria-label="Perícias">
-        <h3 className={styles.archiveSectionTitle}>Perícias</h3>
-        {active.length === 0 && <p className={sheet.sheetMuted}>Nenhuma perícia anotada.</p>}
+      <section className={ARCHIVE_SECTION} aria-label="Perícias">
+        <h3 className={ARCHIVE_SECTION_TITLE}>Perícias</h3>
+        {active.length === 0 && <p className={PANEL_MUTED}>Nenhuma perícia anotada.</p>}
         {active.map((skill) => (
-          <div
-            key={skill.key}
-            className={`${styles.archiveSkill} max-sm:grid-cols-[minmax(0,1fr)_96px_52px_auto]`}
-          >
-            <button
-              type="button"
-              className={styles.archiveSkillRoll}
-              onClick={() => skillTest(skill)}
-            >
+          <div key={skill.key} className={ARCHIVE_SKILL}>
+            <button type="button" className={ARCHIVE_SKILL_ROLL} onClick={() => skillTest(skill)}>
               <IconDice5 aria-hidden="true" />
               {skill.label}
-              <span className={styles.archiveAttribute}>{skill.attribute}</span>
+              <span className={ARCHIVE_ATTRIBUTE}>{skill.attribute}</span>
             </button>
             <Select
-              className={styles.archiveSelect}
+              className={ARCHIVE_SELECT}
               aria-label={`Treino em ${skill.label}`}
               value={readNumber(data, `sk_${skill.key}_treino`) ?? 0}
               options={TRAINING_OPTIONS}
@@ -326,7 +370,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         ))}
         {inactive.length > 0 && (
           <Select
-            className={styles.archiveSelect}
+            className={ARCHIVE_SELECT}
             aria-label="Pôr perícia"
             value=""
             options={[

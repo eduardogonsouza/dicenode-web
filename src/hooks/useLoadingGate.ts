@@ -3,20 +3,27 @@ import { useEffect, useState } from "react";
 
 const LINGER_MS = 400;
 
-export function useLoadingGate() {
+export function useLoadingGate(page: string) {
   const loading =
     useIsFetching({
-      predicate: ({ state }) => state.status === "pending" && state.fetchStatus === "fetching",
+      predicate: ({ state }) =>
+        state.status === "pending" &&
+        state.fetchStatus === "fetching" &&
+        state.fetchFailureCount === 0,
     }) > 0;
   const [lingering, setLingering] = useState(false);
+  const [openedPage, setOpenedPage] = useState<string | null>(null);
 
   if (loading && !lingering) setLingering(true);
 
   useEffect(() => {
     if (loading || !lingering) return;
-    const timer = window.setTimeout(() => setLingering(false), LINGER_MS);
+    const timer = window.setTimeout(() => {
+      setLingering(false);
+      setOpenedPage(page);
+    }, LINGER_MS);
     return () => window.clearTimeout(timer);
-  }, [loading, lingering]);
+  }, [loading, lingering, page]);
 
-  return loading || lingering;
+  return (loading || lingering) && openedPage !== page;
 }

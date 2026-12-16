@@ -18,10 +18,18 @@ interface ChannelOptions {
   onRemoteReady?: () => void;
 }
 
+export type RemoteSend = "sent" | "offline" | "too-big";
+
 export interface LiveChannel {
-  send: (message: unknown, remoteMessage?: unknown) => void;
+  send: (message: unknown, remoteMessage?: unknown) => RemoteSend;
   close: () => void;
 }
+
+const DIRECTIONS: Record<LiveRole, { inbound: string; outbound: string }> = {
+  master: { inbound: "up", outbound: "down" },
+  player: { inbound: "down", outbound: "up" },
+  peer: { inbound: "peer", outbound: "peer" },
+};
 
 function liveUrl(apiBaseUrl: string, tabletopId: string) {
   return `${apiBaseUrl.replace(/^http/, "ws")}/tabletops/${tabletopId}/live`;
@@ -34,8 +42,7 @@ export function openLiveChannel({
   onStatus,
   onRemoteReady,
 }: ChannelOptions): LiveChannel {
-  const inbound = role === "master" ? "up" : "down";
-  const outbound = role === "master" ? "down" : "up";
+  const { inbound, outbound } = DIRECTIONS[role];
   const local =
     typeof BroadcastChannel === "undefined"
       ? null
@@ -74,7 +81,7 @@ export function openLiveChannel({
       }
       return;
     }
-    if (role === "player") {
+    if (role !== "master") {
       onMessage(data, null);
       return;
     }
@@ -101,7 +108,13 @@ export function openLiveChannel({
     const ws = new WebSocket(liveUrl(apiBaseUrl, target.tabletopId));
     socket = ws;
     ws.addEventListener("open", () =>
-      ws.send(JSON.stringify({ type: "auth", token: session.accessToken, as: role })),
+      ws.send(
+        JSON.stringify({
+          type: "auth",
+          token: session.accessToken,
+          as: role === "player" ? "player" : "master",
+        }),
+      ),
     );
     ws.addEventListener("message", (event: MessageEvent<unknown>) => {
       if (typeof event.data === "string") {
@@ -127,12 +140,14 @@ export function openLiveChannel({
     send(message, remoteMessage = message) {
       local?.postMessage({ direction: outbound, message });
       if (!ready || !socket) {
-        return;
+        return "offline";
       }
       const payload = JSON.stringify(remoteMessage);
-      if (payload.length <= MAX_REMOTE_BYTES) {
-        socket.send(payload);
+      if (payload.length > MAX_REMOTE_BYTES) {
+        return "too-big";
       }
+      socket.send(payload);
+      return "sent";
     },
     close() {
       closed = true;

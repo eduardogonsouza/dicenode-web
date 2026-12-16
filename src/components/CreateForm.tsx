@@ -14,7 +14,12 @@ import type { CreatedValues, ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { ImageField } from "./ImageField";
 import { UpgradeList } from "./UpgradeList";
-import field from "@/styles/components.module.scss";
+
+const FIELD_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-[18px]";
+const FIELD_SLOT = "data-wide:col-span-full";
+const MORE = "border-t border-line";
+const MORE_LABEL = "py-3 cursor-pointer [font:600_var(--text-xs)/1.2_var(--font-sans)]";
+const MORE_BODY = "grid gap-[18px] pb-2";
 
 interface FieldOption {
   value: string;
@@ -60,13 +65,14 @@ export function readCount(value: string | undefined, fallback: number) {
 }
 
 export function readUpgrades(value: string | undefined): ItemUpgrade[] {
+  return upgradeDrafts(value).filter((entry) => entry.name.trim() !== "");
+}
+
+function upgradeDrafts(value: string | undefined): ItemUpgrade[] {
   try {
     const parsed: unknown = JSON.parse(value ?? "[]");
     return Array.isArray(parsed)
-      ? parsed.filter(
-          (entry): entry is ItemUpgrade =>
-            typeof entry?.name === "string" && entry.name.trim() !== "",
-        )
+      ? parsed.filter((entry): entry is ItemUpgrade => typeof entry?.name === "string")
       : [];
   } catch {
     return [];
@@ -112,7 +118,7 @@ function FieldControl({
   if (entry.upgrades) {
     return (
       <UpgradeList
-        upgrades={readUpgrades(values[entry.name])}
+        upgrades={upgradeDrafts(values[entry.name])}
         onChange={(upgrades) => onSet(entry.name, JSON.stringify(upgrades))}
         targets={entry.upgrades}
         catalog={catalog}
@@ -151,9 +157,9 @@ function FieldGrid(props: {
 }) {
   const { fields, ...rest } = props;
   return (
-    <div className={field.formControlsGrid}>
+    <div className={FIELD_GRID}>
       {fields.map((entry) => (
-        <div key={entry.name} data-wide={isWide(entry) || undefined}>
+        <div key={entry.name} className={FIELD_SLOT} data-wide={isWide(entry) || undefined}>
           <FieldControl entry={entry} {...rest} />
         </div>
       ))}
@@ -204,9 +210,9 @@ export function CreateForm({ title, variants, values, catalog, onSave, onClose }
       )}
       <FieldGrid fields={essentials} {...grid} />
       {more.length > 0 && (
-        <details className={field.formControlsMore}>
-          <summary>Mais detalhes</summary>
-          <div className={field.formControlsMoreBody}>
+        <details className={MORE}>
+          <summary className={MORE_LABEL}>Mais detalhes</summary>
+          <div className={MORE_BODY}>
             <FieldGrid fields={more} {...grid} />
           </div>
         </details>

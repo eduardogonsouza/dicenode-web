@@ -12,7 +12,9 @@ import type { KindSpec } from "@/utils/catalog/kinds";
 import { Reading } from "@/components/Reading";
 import { EDIT_PARAM, HOMEBREW_ROOT } from "@/utils/catalog/source";
 import type { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
-import styles from "@/styles/catalog.module.scss";
+import { CATALOG_RESULT_LINE } from "@/components/readingClasses";
+
+const HOMEBREW_FRAME = "flex [flex:1_0_auto] flex-col min-w-0";
 
 interface HomebrewBrowserProps {
   kind: KindSpec;
@@ -64,16 +66,18 @@ export function HomebrewBrowser({
 
   if (ofKind.length === 0) {
     return (
-      <HomebrewEmpty
-        kind={homebrewKind}
-        icon={Icon}
-        master={homebrew.master}
-        bookEntries={bookEntries}
-        bookLine={bookLine}
-        creating={homebrew.creating}
-        onCreate={() => homebrew.create(homebrewKind)}
-        onPick={(book) => homebrew.create(homebrewKind, book)}
-      />
+      <div className={HOMEBREW_FRAME}>
+        <HomebrewEmpty
+          kind={homebrewKind}
+          icon={Icon}
+          master={homebrew.master}
+          bookEntries={bookEntries}
+          bookLine={bookLine}
+          creating={homebrew.creating}
+          onCreate={() => homebrew.create(homebrewKind)}
+          onPick={(book) => homebrew.create(homebrewKind, book)}
+        />
+      </div>
     );
   }
 
@@ -104,7 +108,7 @@ export function HomebrewBrowser({
   );
 
   return (
-    <div className={styles.homebrewFrame}>
+    <div className={HOMEBREW_FRAME}>
       <SplitView
         open={Boolean(slug)}
         back={{ to: listPath, label: kind.label }}
@@ -119,7 +123,7 @@ export function HomebrewBrowser({
             getDetail={(entry) => (
               <EntryLine
                 line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }}
-                className={styles.catalogResultLine}
+                className={CATALOG_RESULT_LINE}
               />
             )}
             getHref={(entry) => `${HOMEBREW_ROOT}/${kind.path}/${entry.slug}${suffix}`}

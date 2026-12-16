@@ -1,14 +1,14 @@
-import { Menu } from "@base-ui/react/menu";
 import {
   IconArrowBackUp,
+  IconArrowForwardUp,
   IconBroadcast,
-  IconChevronDown,
   IconHelp,
   IconSettings,
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
+import { plural } from "@/utils/format";
+import { Button } from "@/components/Button";
 import { Crumbs, type Crumb } from "@/components/Crumbs";
 import { LogoMark } from "@/components/Logo";
 import { Tooltip } from "@/components/Tooltip";
@@ -17,8 +17,29 @@ import type { CloudControls, SaveStatus } from "@/types/editor";
 import { TableMenu, type TableMenuActions } from "./TableMenu";
 import { keyLabel } from "@/utils/keys";
 import { useOnline } from "@/hooks/browser";
-import styles from "@/styles/tabletop.module.scss";
 import { PageTitle } from "@/components/PageHeader";
+
+const LIVE_ACTION = "xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap";
+const LIVE_SHORT = "whitespace-nowrap md:hidden";
+const TOP_SPACER = "hidden max-md:block max-md:flex-1";
+const TOP_ACTION = "max-[1500px]:px-[9px] max-md:hidden";
+const SHELL_STATUS =
+  "flex-none whitespace-nowrap py-0.5 px-1.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-transparent rounded-sm bg-transparent [&:not([data-status=ok],[data-error],[data-sync]:hover)]:text-brand-ink [&:not([data-status=ok],[data-sync]:hover)]:border-line-strong data-error:text-on-brand [&[data-error]:not([data-sync]:hover)]:bg-brand data-sync:cursor-pointer data-sync:not-data-error:hover:text-text data-sync:not-data-error:hover:bg-hover data-sync:not-data-error:hover:border-muted data-sync:data-error:hover:bg-brand-dark data-sync:data-error:hover:border-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-[390px]:not-data-[status=ok]:max-w-[76px] max-[390px]:not-data-[status=ok]:px-0.5 max-[390px]:not-data-[status=ok]:wrap-anywhere max-[480px]:data-[status=ok]:sr-only max-md:whitespace-normal min-[390px]:max-md:max-w-[94px]";
+const SHELL_STATUS_SHORT = "hidden max-[1200px]:inline";
+const SHELL_STATUS_SLOT = "contents";
+const HISTORY_BUTTON =
+  "max-[1200px]:px-[9px] bg-transparent border-0 rounded-none not-first:[border-left:1px_solid_var(--line)] not-aria-disabled:hover:bg-hover-raised aria-disabled:text-(--disabled-text) focus-visible:outline-offset-[-2px]";
+const SHELL_LIVE =
+  "inline-flex flex-none items-center gap-2 min-h-10 px-3.5 [font:700_var(--text-md)/1_var(--font-sans)] whitespace-nowrap text-(--on-live) bg-live rounded-md before:size-2 before:rounded-full before:bg-current max-md:px-3";
+const SHELL_TOP =
+  "absolute inset-x-0 top-0 z-4 flex items-center gap-4 h-(--bar) min-w-0 pr-3.5 pl-[22px] bg-bg/90 border-b border-line md:max-[1500px]:gap-2 md:max-[1500px]:px-3 min-[390px]:max-md:gap-1.5 min-[390px]:max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-[390px]:has-[[data-status]:not([data-status=ok])]:[&>[data-brand]]:hidden";
+const SHELL_BRAND =
+  "group/brand flex flex-none items-center justify-center focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+const SHELL_BRAND_MARK = "size-[26px] text-brand-ink group-hover/brand:text-brand-dark";
+const SHELL_CRUMBS =
+  "flex-1 min-w-[140px] overflow-hidden [&_ol]:flex-nowrap [&_ol]:items-center [&_ol]:min-w-0 [&_ol]:text-[length:var(--text-md)] [&_li]:flex [&_li]:items-center [&_li]:min-w-0 [&_li]:overflow-hidden [&_a]:min-w-0 [&_a]:truncate [&_[aria-current=page]]:min-w-0 [&_[aria-current=page]]:truncate max-md:hidden max-[1200px]:min-w-0 pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center";
+const SHELL_HISTORY_GROUP =
+  "flex flex-none overflow-hidden bg-raised border border-line-strong rounded-sm";
 
 interface TopBarProps {
   title: string;
@@ -28,11 +49,21 @@ interface TopBarProps {
   canUndo: boolean;
   canRedo: boolean;
   activeIsLive: boolean;
+  waiting: boolean;
+  screens: number;
   onUndo: () => void;
   onRedo: () => void;
   onGoLive: () => void;
   onSettings: () => void;
+  onGuide: () => void;
   menu: TableMenuActions;
+}
+
+interface LiveStateProps {
+  activeIsLive: boolean;
+  waiting: boolean;
+  screens: number;
+  onGoLive: () => void;
 }
 
 interface HistoryButtonProps {
@@ -40,21 +71,22 @@ interface HistoryButtonProps {
   shortcut: string;
   enabled: boolean;
   icon: TablerIcon;
+  iconOnly?: boolean;
   onClick: () => void;
 }
 
 const SAVE_LABELS: Record<SaveStatus, string> = {
   ok: "guardada neste navegador",
-  failed: "não salvou · tentando de novo",
+  failed: "não deu para salvar · tentando de novo",
   unavailable: "este navegador não guarda a mesa",
 };
 
 const CLOUD_LABELS: Record<SyncStatus, string> = {
   synced: "salva na nuvem",
-  pending: "esperando envio · enviar agora",
+  pending: "falta enviar para a nuvem · enviar agora",
   syncing: "enviando para a nuvem…",
-  failed: "não subiu · tentar agora",
-  conflict: "mudou em outra sessão",
+  failed: "não foi para a nuvem · tentar agora",
+  conflict: "mudou em outra aba ou aparelho",
 };
 
 const CLOUD_SHORT_LABELS: Record<SyncStatus, string> = {
@@ -62,49 +94,75 @@ const CLOUD_SHORT_LABELS: Record<SyncStatus, string> = {
   pending: "enviar",
   syncing: "enviando…",
   failed: "tentar de novo",
-  conflict: "conflito",
+  conflict: "duas versões",
 };
 
-const OFFLINE_LABEL = "sem internet · sobe quando voltar";
+const OFFLINE_LABEL = "sem internet · envia quando voltar";
 
 function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: CloudControls }) {
   const online = useOnline();
   if (saveStatus !== "ok" || !cloud) {
     return (
       <span
-        className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
+        className={SHELL_STATUS}
+        data-error={saveStatus === "failed" || undefined}
         data-status={saveStatus}
         role="status"
       >
-        {SAVE_LABELS[saveStatus]}
+        <span className="max-[1200px]:hidden">{SAVE_LABELS[saveStatus]}</span>
+        <span className="min-[1200px]:hidden">
+          {saveStatus === "ok"
+            ? "Salva aqui"
+            : saveStatus === "failed"
+              ? "Falha ao salvar"
+              : "Não salva"}
+        </span>
       </span>
     );
   }
+  const uploadingImages = cloud.pendingImages > 0 && cloud.status !== "conflict";
   const waiting = cloud.status === "pending" || cloud.status === "failed";
-  const offline = waiting && !online;
-  const state = cloud.status === "synced" ? "ok" : offline ? "pending" : cloud.status;
+  const offline = (waiting || uploadingImages) && !online;
+  const state = offline
+    ? "pending"
+    : uploadingImages
+      ? "syncing"
+      : cloud.status === "synced"
+        ? "ok"
+        : cloud.status;
+  const longText = offline
+    ? OFFLINE_LABEL
+    : uploadingImages
+      ? `enviando imagens · ${cloud.pendingImages}`
+      : CLOUD_LABELS[cloud.status];
+  const shortText = offline
+    ? "sem internet"
+    : uploadingImages
+      ? `imagens · ${cloud.pendingImages}`
+      : CLOUD_SHORT_LABELS[cloud.status];
   const label = (
     <>
-      <span className="max-md:hidden">{offline ? OFFLINE_LABEL : CLOUD_LABELS[cloud.status]}</span>
-      <span className={`${styles.shellStatusShort} max-md:inline`}>
-        {offline ? "sem internet" : CLOUD_SHORT_LABELS[cloud.status]}
-      </span>
+      <span className="max-[1200px]:hidden">{longText}</span>
+      <span className={SHELL_STATUS_SHORT}>{shortText}</span>
     </>
   );
   return (
-    <span className={styles.shellStatusSlot} aria-live="polite">
-      {waiting && !offline ? (
+    <span className={SHELL_STATUS_SLOT} aria-live="polite">
+      {waiting && !offline && !uploadingImages ? (
         <button
           type="button"
-          className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
+          className={SHELL_STATUS}
+          data-error={["failed", "conflict", "unavailable"].includes(state) || undefined}
           data-status={state}
+          data-sync
           onClick={cloud.onSyncNow}
         >
           {label}
         </button>
       ) : (
         <span
-          className={`${styles.shellStatus} max-md:data-[status=ok]:hidden max-md:data-[status=conflict]:hidden max-md:whitespace-normal max-md:max-w-[120px] max-md:text-[12px]`}
+          className={SHELL_STATUS}
+          data-error={["failed", "conflict", "unavailable"].includes(state) || undefined}
           data-status={state}
         >
           {label}
@@ -114,7 +172,14 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   );
 }
 
-function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: HistoryButtonProps) {
+function HistoryButton({
+  label,
+  shortcut,
+  enabled,
+  icon: Icon,
+  iconOnly,
+  onClick,
+}: HistoryButtonProps) {
   return (
     <Tooltip
       label={
@@ -125,39 +190,55 @@ function HistoryButton({ label, shortcut, enabled, icon: Icon, onClick }: Histor
       }
     >
       <Button
-        className="max-md:px-[9px]"
+        className={HISTORY_BUTTON}
         aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
         onClick={enabled ? onClick : undefined}
       >
         <Icon aria-hidden="true" />
-        <span className="max-md:hidden">{label}</span>
+        {!iconOnly && <span className="max-[1200px]:hidden">{label}</span>}
       </Button>
     </Tooltip>
   );
 }
 
-function RedoMenu({ enabled, onRedo }: { enabled: boolean; onRedo: () => void }) {
+function LiveState({ activeIsLive, waiting, screens, onGoLive }: LiveStateProps) {
+  if (waiting) {
+    return (
+      <Tooltip label="Os jogadores veem só um aviso de espera até você apertar este botão.">
+        <Button
+          tone="live"
+          className={LIVE_ACTION}
+          onClick={onGoLive}
+        >
+          <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
+          <span className="max-md:hidden">Mostrar aos jogadores</span>
+          <span className={LIVE_SHORT}>Pôr no ar</span>
+        </Button>
+      </Tooltip>
+    );
+  }
+  if (activeIsLive) {
+    return (
+      <span className={SHELL_LIVE} role="status">
+        <span>
+          No ar<span className="max-md:hidden"> · {plural(screens, "tela", "telas")}</span>
+        </span>
+      </span>
+    );
+  }
   return (
-    <Menu.Root>
-      <Menu.Trigger
-        className={buttonClass("secondary", styles.shellHistoryMore)}
-        aria-label="Mais opções de desfazer"
-      >
-        <IconChevronDown aria-hidden="true" />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={6}>
-          <Menu.Popup className={styles.tableMenuPopup}>
-            <Menu.Item className={styles.tableMenuItem} disabled={!enabled} onClick={onRedo}>
-              Refazer
-              <kbd>{keyLabel("Ctrl+Shift+Z")}</kbd>
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+    <Button
+      tone="live"
+      className={LIVE_ACTION}
+      onClick={onGoLive}
+    >
+      <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
+      <span className="whitespace-nowrap">
+        Pôr <span className="max-md:hidden">esta cena </span>no ar
+      </span>
+    </Button>
   );
 }
 
@@ -169,27 +250,31 @@ export function TopBar({
   canUndo,
   canRedo,
   activeIsLive,
+  waiting,
+  screens,
   onUndo,
   onRedo,
   onGoLive,
   onSettings,
+  onGuide,
   menu,
 }: TopBarProps) {
+  const parentCrumb = trail.length >= 2 ? trail[trail.length - 2] : undefined;
+  const backLink =
+    parentCrumb?.to && parentCrumb.to !== "/"
+      ? { label: parentCrumb.label, to: parentCrumb.to }
+      : undefined;
+
   return (
-    <header
-      className={`${styles.shellTop} max-md:gap-1 max-md:pr-2 max-md:pl-3 max-md:py-0 max-md:[&_button]:px-2`}
-    >
+    <header className={SHELL_TOP}>
       <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
-      <Link to="/" className={styles.shellBrand} aria-label="DiceNode, página inicial">
-        <LogoMark className={styles.shellBrandMark} />
+      <Link to="/" data-brand className={SHELL_BRAND} aria-label="DiceNode, página inicial">
+        <LogoMark className={SHELL_BRAND_MARK} />
       </Link>
-      <Crumbs
-        items={trail}
-        className={`${styles.shellCrumbs} max-md:[&_ol_li:not(:nth-last-child(-n+2))]:hidden max-md:[&_ol_li:last-child:not(:first-child)]:sr-only max-md:[&_ol_li+li:not(:nth-last-child(2))]:before:content-none max-md:[&_ol_li:nth-last-child(2)]:before:content-['‹'] max-md:[&_ol_li:nth-last-child(2)]:before:text-muted`}
-        currentAs="h1"
-      />
+      <Crumbs items={trail} className={SHELL_CRUMBS} currentAs="h1" />
+      <span className={TOP_SPACER} aria-hidden="true" />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
-      <div className={styles.shellHistoryGroup}>
+      <div className={SHELL_HISTORY_GROUP}>
         <HistoryButton
           label="Desfazer"
           shortcut="Ctrl+Z"
@@ -197,39 +282,42 @@ export function TopBar({
           icon={IconArrowBackUp}
           onClick={onUndo}
         />
-        <RedoMenu enabled={canRedo} onRedo={onRedo} />
+        <HistoryButton
+          label="Refazer"
+          shortcut="Ctrl+Shift+Z"
+          enabled={canRedo}
+          icon={IconArrowForwardUp}
+          iconOnly
+          onClick={onRedo}
+        />
       </div>
-      <Button
-        tone="live"
-        aria-disabled={activeIsLive || undefined}
-        onClick={activeIsLive ? undefined : onGoLive}
-      >
-        <IconBroadcast aria-hidden="true" />
-        {activeIsLive ? "No ar" : "Pôr no ar"}
-      </Button>
+      <LiveState
+        activeIsLive={activeIsLive}
+        waiting={waiting}
+        screens={screens}
+        onGoLive={onGoLive}
+      />
       <Tooltip label="Configurações da mesa">
-        <Button className="max-md:px-[9px]" aria-label="Configurações da mesa" onClick={onSettings}>
+        <Button
+          className={TOP_ACTION}
+          aria-label="Configurações da mesa"
+          onClick={onSettings}
+        >
           <IconSettings aria-hidden="true" />
-          <span className="max-md:hidden">Configurações</span>
+          <span className="max-[1500px]:hidden">Configurações</span>
         </Button>
       </Tooltip>
-      <Tooltip
-        label={
-          <>
-            Atalhos do teclado
-            <kbd>?</kbd>
-          </>
-        }
-      >
+      <Tooltip label="Como usar a mesa">
         <Button
-          className={`max-md:px-[9px] ${styles.shellHelp} pointer-coarse:hidden`}
-          aria-label="Atalhos do teclado"
-          onClick={menu.onHelp}
+          className={TOP_ACTION}
+          aria-label="Como usar"
+          onClick={onGuide}
         >
           <IconHelp aria-hidden="true" />
+          <span className="max-[1500px]:sr-only">Como usar</span>
         </Button>
       </Tooltip>
-      <TableMenu {...menu} />
+      <TableMenu {...menu} onSettings={onSettings} onGuide={onGuide} backLink={backLink} />
     </header>
   );
 }

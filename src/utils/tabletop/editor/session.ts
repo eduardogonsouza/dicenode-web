@@ -1,30 +1,44 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DocumentChangeListener, LoadedTabletop, StoredTabletop } from "@/types/editor";
 import type { TabletopDocument } from "@/types/tabletop";
-import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import {
+  normalizeTabletopDocument,
+  migrateToV3,
+  needsMigration,
+} from "@/utils/tabletop/model/schema";
+import { assetOfImage } from "@/utils/cloud/assets";
 import {
   clearJournal,
-  loadTabletop,
+  keepPreV3Copy,
+  loadStoredTabletop,
   readJournal,
   resolveImages,
   saveTabletop,
   writeJournal,
-} from "./persistence";
-import { createSaveQueue, fullChangeSet } from "./saveQueue";
-import { createEditorStore } from "./store";
+} from "@/utils/tabletop/editor/persistence";
+import { createSaveQueue, fullChangeSet } from "@/utils/tabletop/editor/saveQueue";
+import { createEditorStore } from "@/utils/tabletop/editor/store";
 
 export async function readLocalTabletop(scope: string): Promise<StoredTabletop> {
   const journal = readJournal(scope);
   try {
-    const stored = journal
-      ? normalizeTabletopDocument(await resolveImages(journal))
-      : await loadTabletop(scope);
-    return { document: stored, unsaved: journal !== null, storage: "available" };
+    const raw = journal ? await resolveImages(journal) : await loadStoredTabletop(scope);
+    const converted = raw !== null && needsMigration(raw);
+    if (converted) {
+      await keepPreV3Copy(scope, raw);
+    }
+    return {
+      document: raw === null ? null : normalizeTabletopDocument(migrateToV3(raw, assetOfImage)),
+      unsaved: journal !== null || converted,
+      storage: "available",
+      converted,
+    };
   } catch {
     return {
-      document: journal ? normalizeTabletopDocument(journal) : null,
+      document: journal ? normalizeTabletopDocument(migrateToV3(journal, assetOfImage)) : null,
       unsaved: true,
       storage: "unavailable",
+      converted: journal !== null && needsMigration(journal),
     };
   }
 }
@@ -38,6 +52,7 @@ export async function loadLocalTabletop(
     document: local.document ?? createDocument(),
     unsaved: local.unsaved || local.document === null,
     storage: local.storage,
+    converted: local.converted,
   };
 }
 
@@ -51,9 +66,9 @@ function startSession(scope: string, loaded: LoadedTabletop, onChange?: Document
   );
   return {
     queue,
-    store: createEditorStore(loaded.document, (before, after, command) => {
+    store: createEditorStore(loaded.document, (before, after, command, origin) => {
       queue.record(before, after, command);
-      onChange?.(before, after, command);
+      onChange?.(before, after, command, origin);
     }),
   };
 }

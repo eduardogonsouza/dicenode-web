@@ -88,6 +88,11 @@ export const [useAutoPanels, setAutoPanels] = localPreference(
   z.boolean(),
   true,
 );
+export const [useManyPanels, setManyPanels] = localPreference(
+  "dicenode-many-panels",
+  z.boolean(),
+  false,
+);
 export const [usePlayerRollAlerts, setPlayerRollAlerts] = localPreference(
   "dicenode-player-roll-alerts",
   z.boolean(),

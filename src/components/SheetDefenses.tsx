@@ -14,9 +14,41 @@ import {
   RESISTANCE_TYPES,
 } from "@/utils/characters/defenses";
 import { CreateForm, readCount, type CreateVariant } from "./CreateForm";
+import { PANEL_MUTED, PANEL_LIST } from "@/components/panelClasses";
+import { CARD_FOOT_ACTIONS } from "@/components/sheetClasses";
 
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+const LEDGER_ROW = [
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1 gap-x-3 py-2 border-b border-dashed",
+  "border-line",
+].join(" ");
+
+const LEDGER_LABEL = "grid gap-[3px] [font:800_var(--text-lg)/1.2_var(--font-sans)]";
+
+const LEDGER_PARTS =
+  "[font:400_var(--text-calculation)/1.4_var(--font-sans)] text-muted wrap-anywhere";
+
+const LEDGER_VALUE = [
+  "m-0 [font:400_var(--text-2xl)/1_var(--font-stencil)] whitespace-nowrap in-data-strong:pt-1",
+  "in-data-strong:px-2.5 in-data-strong:pb-0.5 in-data-strong:text-text in-data-strong:bg-raised",
+  "in-data-strong:border in-data-strong:border-line-strong",
+].join(" ");
+
+const LEDGER = "grid m-0";
+
+const RESISTANCES = "grid gap-2 pt-1";
+
+const RESISTANCE_TITLE = "m-0 [font:600_var(--text-md)/1.3_var(--font-sans)]";
+
+const RESISTANCE_LIST = `${PANEL_LIST} flex flex-wrap gap-1.5`;
+
+const RESISTANCE_ITEM = [
+  "inline-flex flex-wrap items-center max-w-full wrap-anywhere gap-y-0.5 gap-x-1.5 py-1 px-2",
+  "[font:400_var(--text-lg)/1_var(--font-stencil)] bg-bg border border-dashed border-line-strong",
+  "data-written:pr-0.5 data-written:border-solid [&_b]:[font:600_var(--text-xs)/1_var(--font-sans)]",
+].join(" ");
+
+const RESISTANCE_SOURCE =
+  "basis-full [font:400_var(--text-source)/1.2_var(--font-sans)] text-muted";
 
 interface DefensesProps {
   data: CharacterData;
@@ -37,12 +69,12 @@ function LedgerRow({
   strong?: boolean;
 }) {
   return (
-    <div className={styles.charactersLedgerRow} data-strong={strong || undefined}>
-      <dt>
+    <div className={LEDGER_ROW} data-strong={strong || undefined}>
+      <dt className={LEDGER_LABEL}>
         {label}
-        <small>{parts}</small>
+        <small className={LEDGER_PARTS}>{parts}</small>
       </dt>
-      <dd>{value}</dd>
+      <dd className={LEDGER_VALUE}>{value}</dd>
     </div>
   );
 }
@@ -90,7 +122,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
   );
   return (
     <Card label="Defesas" meta="calculadas pela ficha" editor={editor}>
-      <dl className={styles.charactersLedger}>
+      <dl className={LEDGER}>
         <LedgerRow strong label="Defesa" value={String(total)} parts={defenseText} />
         <LedgerRow
           label="Esquiva"
@@ -103,22 +135,24 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
           parts="reação: resistência a dano igual ao bônus de Fortitude"
         />
       </dl>
-      <section className={styles.charactersResistances} aria-label="Resistências">
-        <h3>Resistências</h3>
+      <section className={RESISTANCES} aria-label="Resistências">
+        <h3 className={RESISTANCE_TITLE}>Resistências</h3>
         {fromItems.length + written.length === 0 ? (
-          <p className={sheet.sheetMuted}>
-            Nenhuma. As de proteções e itens em uso aparecem sozinhas.
-          </p>
+          <p className={PANEL_MUTED}>Nenhuma. As de proteções e itens em uso aparecem sozinhas.</p>
         ) : (
-          <ul>
+          <ul className={RESISTANCE_LIST}>
             {fromItems.map((entry) => (
-              <li key={`${entry.source}-${entry.type}`} title={`Vem de ${entry.source}`}>
+              <li
+                className={RESISTANCE_ITEM}
+                key={`${entry.source}-${entry.type}`}
+                title={`Vem de ${entry.source}`}
+              >
                 <b>{entry.type}</b> {entry.value}
-                <small>{entry.source}</small>
+                <small className={RESISTANCE_SOURCE}>{entry.source}</small>
               </li>
             ))}
             {written.map((entry, index) => (
-              <li key={`${entry.type}-${index}`} data-written>
+              <li className={RESISTANCE_ITEM} key={`${entry.type}-${index}`} data-written>
                 <b>{entry.type}</b> {entry.value}
                 <IconButton
                   label={`Remover resistência a ${entry.type}`}
@@ -130,7 +164,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
             ))}
           </ul>
         )}
-        <div className={styles.charactersCardFootActions}>
+        <div className={CARD_FOOT_ACTIONS}>
           <Button tone="secondary" onClick={() => setAdding(true)}>
             <IconPlus aria-hidden="true" />
             Anotar resistência

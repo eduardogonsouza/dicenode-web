@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import type { Box } from "@/utils/tabletop/stage/transform";
-import styles from "@/styles/tabletop.module.scss";
+
+const SELECTION_BAR =
+  "absolute z-2 top-0 left-0 flex items-center gap-1 py-1.5 px-2 max-xl:gap-0.5 max-xl:px-1 max-xl:[&>[data-text-button]]:gap-0.5 [&>[data-text-button]]:mx-0 [&>[data-text-button]]:px-1 max-xl:[&>[data-text-button]]:px-0.5 overflow-x-auto overscroll-x-contain [scrollbar-width:thin] border border-line rounded-md [&>[data-text-button]]:flex-none text-text bg-surface shadow-md whitespace-nowrap not-data-visible:invisible [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0 [&_svg]:size-4";
 
 interface SelectionBarProps {
   canvas: RefObject<SVGSVGElement | null>;
@@ -41,6 +43,8 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
   const above = top.y - lift - GAP - bar.offsetHeight;
   const y = above > area.top + MARGIN ? above : bottom.y + GAP;
   const span = freeSpan(area, y, bar.offsetHeight);
+  const available = Math.max(0, span.right - span.left);
+  bar.style.maxWidth = `${available}px`;
   const x = Math.min(
     Math.max(top.x - bar.offsetWidth / 2, span.left),
     span.right - bar.offsetWidth,
@@ -50,8 +54,9 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
     top.x > span.right ||
     bottom.y < area.top ||
     top.y > area.bottom ||
-    span.right - span.left < bar.offsetWidth;
-  bar.style.visibility = hidden ? "hidden" : "visible";
+    y + bar.offsetHeight > area.bottom ||
+    available < 140;
+  bar.toggleAttribute("data-visible", !hidden);
   bar.style.transform = `translate(${x - area.left}px, ${y - area.top}px)`;
 }
 
@@ -67,7 +72,7 @@ export function SelectionBar({ canvas, box, lift, children }: SelectionBarProps)
   return (
     <div
       ref={barRef}
-      className={styles.selectionBar}
+      className={SELECTION_BAR}
       role="toolbar"
       aria-label="Ações da seleção"
       data-board-chrome

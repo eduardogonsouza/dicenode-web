@@ -13,13 +13,20 @@ import { CharacterSheet } from "@/components/CharacterSheet";
 import { refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
-import styles from "@/styles/characters.module.scss";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { useLeaveWarning } from "@/hooks/browser";
 import { rememberPlace } from "@/utils/shell/recentPlaces";
+import { withCampaign } from "@/utils/campaigns/scope";
 import { useSession } from "@/utils/session/store";
+
+const SHEET_TOOLS = [
+  "flex justify-between gap-2 max-md:*:min-h-11 max-md:[&>[data-text-button]]:w-11",
+  "max-md:[&>[data-text-button]]:p-0 max-md:[&>[data-text-button]]:justify-center",
+].join(" ");
+
+const TOOLS_LABEL = "max-md:sr-only";
 
 interface SheetEditorProps {
   record: CharacterRecord;
@@ -35,6 +42,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   useLeaveWarning(sheet.unsaved);
   const userId = useSession()?.profile.id;
   const name = sheet.header.name;
+  const agentsPath = withCampaign("/fichas", record.campaignId);
   useEffect(() => {
     if (userId) rememberPlace("ficha", { userId, to: `/fichas/${record.id}`, name });
   }, [userId, record.id, name]);
@@ -42,19 +50,15 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   return (
     <CharacterSheet sheet={sheet} onReload={onReload}>
       <PageTitle title={sheet.header.name} />
-      <div
-        className={`${styles.charactersSheetTools} max-md:*:min-h-11 max-md:[&>button]:w-11 max-md:[&>button]:p-0 max-md:[&>button]:justify-center`}
-      >
-        <Link to="/fichas" className={buttonClass("secondary")}>
+      <div className={SHEET_TOOLS}>
+        <Link to={agentsPath} className={buttonClass("secondary")}>
           <IconArrowLeft aria-hidden="true" />
-          <span>
-            <span className={`${styles.charactersToolsLong} max-md:hidden`}>Todas as </span>fichas
-          </span>
+          <span>Agentes</span>
         </Link>
         {!sheet.locked && (
           <Button onClick={() => setDeleting(true)}>
             <IconTrash aria-hidden="true" />
-            <span className={`${styles.charactersToolsLabel} max-md:sr-only`}>Para a lixeira</span>
+            <span className={TOOLS_LABEL}>Para a lixeira</span>
           </Button>
         )}
       </div>
@@ -65,13 +69,14 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         title={`Mandar ${sheet.header.name} para a lixeira?`}
         description="A ficha sai da lista e fica na lixeira, de onde dá para restaurar."
         confirmLabel="Mandar para a lixeira"
+        tone="danger"
         onConfirm={() =>
           void deleteCharacter(record.id).then(() => {
             refreshCharacters(client);
             toastUndo(`${sheet.header.name} foi para a lixeira.`, () =>
               restoreFromTrash(client, record.id),
             );
-            void navigate("/fichas");
+            void navigate(agentsPath);
           })
         }
       />
@@ -92,8 +97,8 @@ export function CharacterSheetPage() {
         tone="alert"
         onRetry={() => void character.refetch()}
         actions={
-          <Link to="/fichas" className={textButtonClass("manila")}>
-            Voltar às fichas
+          <Link to="/fichas" className={textButtonClass()}>
+            Voltar aos agentes
           </Link>
         }
       >

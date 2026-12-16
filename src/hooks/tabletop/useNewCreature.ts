@@ -132,7 +132,7 @@ export function createNewCreature({
     if (!copy.creature || !copy.token) {
       throw new Error("missing creature");
     }
-    const item = accountTokenItem(copy.token, copy.creature.id, null);
+    const item = accountTokenItem(copy.token, { creatureId: copy.creature.id });
     if (!findToken(store.getSnapshot().document, tokenId)) {
       discard(copy.creature.id, copy.token.id, null);
       return;

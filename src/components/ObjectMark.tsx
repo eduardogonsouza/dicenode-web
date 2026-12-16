@@ -1,14 +1,24 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
+import type { LiveImageStatus } from "@/types/live";
 import type { EntityRef, ObjectEntity, Point } from "@/types/tabletop";
 import { IconGlyph } from "@/components/IconGlyph";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import type { SelectEntity } from "./TokenMark";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  STAGE_TOKEN,
+  STAGE_FOCUS_RING,
+  STAGE_IMAGE_LOADING,
+  STAGE_SELECTION,
+} from "./stageClasses";
+
+const STAGE_STAMP_OUTLINE =
+  "text-bg [&_*]:stroke-current [&_*]:[stroke-width:calc(5px*var(--icon-scale,1))] [&_*]:[stroke-linejoin:round]";
 
 interface ObjectMarkProps {
   object: ObjectEntity;
   image: string | null;
   selected: boolean;
+  imageStatus?: LiveImageStatus;
   onSelect?: SelectEntity;
 }
 
@@ -63,6 +73,7 @@ export const ObjectMark = memo(function ObjectMark({
   object,
   image,
   selected,
+  imageStatus,
   onSelect,
 }: ObjectMarkProps) {
   const box = {
@@ -82,7 +93,8 @@ export const ObjectMark = memo(function ObjectMark({
 
   return (
     <g
-      className={interactive ? styles.stageToken : undefined}
+      className={STAGE_TOKEN}
+      data-interactive={interactive || undefined}
       data-object-id={object.id}
       style={{ transform: objectTransform(object, object) }}
       opacity={object.visible ? object.opacity : 0.6}
@@ -98,7 +110,7 @@ export const ObjectMark = memo(function ObjectMark({
         onKeyDown: selectWithKey,
       })}
     >
-      {interactive && <rect className={styles.stageFocusRing} {...box} />}
+      {interactive && <rect className={STAGE_FOCUS_RING} {...box} />}
       <g transform={`scale(${object.mirrorX ? -1 : 1} ${object.mirrorY ? -1 : 1})`}>
         {object.text ? (
           <>
@@ -124,20 +136,58 @@ export const ObjectMark = memo(function ObjectMark({
         ) : object.icon ? (
           <>
             <rect {...box} fill="transparent" />
-            <IconGlyph name={object.icon} {...box} className={styles.stageStampOutline} />
+            <IconGlyph
+              name={object.icon}
+              {...box}
+              data-stamp-outline
+              className={STAGE_STAMP_OUTLINE}
+            />
             <IconGlyph name={object.icon} {...box} style={{ color: object.color }} />
           </>
         ) : image ? (
-          <image href={image} {...box} preserveAspectRatio="none" />
+          <>
+            <image href={image} {...box} preserveAspectRatio="none" />
+            {imageStatus === "loading" && (
+              <rect
+                data-loading
+                className={STAGE_IMAGE_LOADING}
+                {...box}
+                fill="none"
+                stroke={canvasTheme.chalkDim}
+                strokeWidth={3}
+                strokeDasharray="10 8"
+                pointerEvents="none"
+              />
+            )}
+          </>
         ) : (
-          <rect
-            {...box}
-            fill={canvasTheme.tokenFill}
-            stroke={canvasTheme.chalkDim}
-            strokeDasharray="8 6"
-          />
+          <>
+            <rect
+              data-loading={imageStatus === "loading" || undefined}
+              className={STAGE_IMAGE_LOADING}
+              {...box}
+              fill={canvasTheme.tokenFill}
+              stroke={canvasTheme.chalkDim}
+              strokeDasharray="8 6"
+            />
+          </>
         )}
       </g>
+      {!object.text && !object.shape && !object.icon && !image && imageStatus === "unavailable" && (
+        <text
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill={canvasTheme.chalkDim}
+          stroke={canvasTheme.outline}
+          strokeWidth={4}
+          paintOrder="stroke"
+          fontFamily={canvasFonts.type}
+          fontWeight={600}
+          fontSize={Math.min(18, Math.max(11, object.width * 0.12))}
+        >
+          Imagem indisponível
+        </text>
+      )}
       {!object.visible && (
         <rect
           {...box}
@@ -149,7 +199,7 @@ export const ObjectMark = memo(function ObjectMark({
       )}
       {selected && (
         <rect
-          className={styles.stageSelection}
+          className={STAGE_SELECTION}
           x={box.x - 8}
           y={box.y - 8}
           width={box.width + 16}

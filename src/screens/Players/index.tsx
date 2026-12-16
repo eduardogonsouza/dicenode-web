@@ -30,6 +30,7 @@ export function CloudPlayersPage() {
       userId={profile?.id ?? null}
       name={profile?.displayName ?? profile?.email ?? "Jogador"}
       characters={mine}
+      exitTo={tabletop.data?.campaignId ? `/campanhas/${tabletop.data.campaignId}` : "/campanhas"}
     />
   );
 }

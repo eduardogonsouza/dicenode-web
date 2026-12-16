@@ -1,6 +1,5 @@
 import { IconSearch } from "@tabler/icons-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
@@ -16,26 +15,27 @@ import {
 import { IconGlyph } from "@/components/IconGlyph";
 import { useIconSet } from "@/utils/tabletop/stamps/iconSet";
 import type { ToolSettings } from "@/types/editor";
-import { WAX_OPTIONS } from "./waxOptions";
-import styles from "@/styles/tabletop.module.scss";
+import { ColorPick, OptionRow, PanelHint } from "@/components/ToolPanel";
 import { z } from "zod";
 import { STAMP_ICON_PATTERN } from "@/utils/tabletop/model/schema";
 import { readStored, writeStored } from "@/utils/storage";
+
+const SEARCH_ROW = "flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0";
+const RESULT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1";
+const RESULT = [
+  "grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover",
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
+].join(" ");
 
 interface StampOptionsProps {
   settings: ToolSettings;
   onChange: (patch: Partial<ToolSettings>) => void;
 }
 
-const RESULTS_GAP = 10;
-
 function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
-  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const slotRef = useRef<HTMLDivElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const open = anchor !== null;
   const tabler = useIconSet("tabler", open);
   const game = useIconSet("game", open);
   const ready = tabler !== null && game !== null;
@@ -46,7 +46,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   const results = searchStamps(icons, query);
 
   const close = () => {
-    setAnchor(null);
+    setOpen(false);
     setQuery("");
   };
 
@@ -56,18 +56,9 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   };
 
   useEffect(() => {
-    if (!open) {
-      return;
+    if (open) {
+      inputRef.current?.focus();
     }
-    inputRef.current?.focus();
-    const closeOutside = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!slotRef.current?.contains(target) && !resultsRef.current?.contains(target)) {
-        close();
-      }
-    };
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
 
   const handleKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -80,9 +71,18 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
     }
   };
 
+  if (!open) {
+    return (
+      <TextButton onClick={() => setOpen(true)}>
+        <IconSearch aria-hidden="true" />
+        Procurar outro ícone…
+      </TextButton>
+    );
+  }
+
   return (
-    <div ref={slotRef} className={styles.toolOptionsStampSlot}>
-      {open ? (
+    <OptionRow label="Procurar outro ícone">
+      <div className={SEARCH_ROW}>
         <SearchField
           ref={inputRef}
           label="Procurar ícone"
@@ -91,46 +91,27 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
           onChange={setQuery}
           onKeyDown={handleKey}
         />
-      ) : (
-        <TextButton onClick={() => setAnchor(slotRef.current?.getBoundingClientRect() ?? null)}>
-          <IconSearch aria-hidden="true" />
-          Outro ícone…
-        </TextButton>
+        <TextButton onClick={close}>Cancelar</TextButton>
+      </div>
+      {!ready && <PanelHint>Abrindo os ícones…</PanelHint>}
+      {ready && results.length === 0 && <PanelHint>Nenhum ícone com esse nome.</PanelHint>}
+      {results.length > 0 && (
+        <div className={RESULT_GRID}>
+          {results.map((icon) => (
+            <button
+              key={icon}
+              type="button"
+              className={RESULT}
+              aria-label={stampLabel(icon)}
+              title={stampLabel(icon)}
+              onClick={() => pick(icon)}
+            >
+              <IconGlyph name={icon} width={22} height={22} />
+            </button>
+          ))}
+        </div>
       )}
-      {anchor &&
-        createPortal(
-          <div
-            ref={resultsRef}
-            className={styles.toolOptionsStampResults}
-            data-board-chrome
-            style={{
-              left: Math.max(RESULTS_GAP, anchor.right - 288),
-              bottom: window.innerHeight - anchor.top + RESULTS_GAP,
-            }}
-          >
-            {!ready && <p className={styles.toolOptionsHint}>Abrindo os ícones…</p>}
-            {ready && results.length === 0 && (
-              <p className={styles.toolOptionsHint}>Nenhum ícone com esse nome.</p>
-            )}
-            <div className={styles.toolOptionsStampGrid}>
-              {results.map((icon) => (
-                <button
-                  key={icon}
-                  type="button"
-                  className={styles.toolOptionsStampResult}
-                  aria-label={stampLabel(icon)}
-                  title={stampLabel(icon)}
-                  onClick={() => pick(icon)}
-                >
-                  <IconGlyph name={icon} width={20} height={20} />
-                </button>
-              ))}
-            </div>
-            <p className={styles.toolOptionsStampKeys}>Enter escolhe o primeiro · Esc fecha</p>
-          </div>,
-          document.body,
-        )}
-    </div>
+    </OptionRow>
   );
 }
 
@@ -155,24 +136,25 @@ export function StampOptions({ settings, onChange }: StampOptionsProps) {
 
   return (
     <>
-      <Choice
-        label="Marca"
-        value={settings.stampIcon}
-        options={shown.map((icon) => ({
-          value: icon,
-          name: stampLabel(icon),
-          label: <IconGlyph name={icon} width={18} height={18} />,
-        }))}
-        onChange={(stampIcon) => onChange({ stampIcon })}
-      />
-      <Choice
+      <OptionRow label="Marca">
+        <Choice
+          label="Marca"
+          value={settings.stampIcon}
+          options={shown.map((icon) => ({
+            value: icon,
+            name: stampLabel(icon),
+            label: <IconGlyph name={icon} width={20} height={20} />,
+          }))}
+          onChange={(stampIcon) => onChange({ stampIcon })}
+          square
+        />
+      </OptionRow>
+      <PanelHint>Toque no mapa para pôr a marca.</PanelHint>
+      <ColorPick
         label="Cor da marca"
         value={settings.stampColor}
-        options={WAX_OPTIONS}
         onChange={(stampColor) => onChange({ stampColor })}
-        swatches
       />
-      <span className={styles.toolOptionsRule} />
       <StampSearch
         onPick={(stampIcon) => {
           remember(stampIcon);

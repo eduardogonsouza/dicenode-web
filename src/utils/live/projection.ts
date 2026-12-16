@@ -1,3 +1,6 @@
+import { resolveTokenImage } from "@/utils/tabletop/model/tokenVariants";
+import { framing } from "@/utils/tabletop/model/schema";
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { moveEntities } from "@/utils/tabletop/model/entities";
 import { isStoredImage, mapStrings } from "@/utils/tabletop/editor/images";
@@ -23,7 +26,7 @@ import type {
   LiveResource,
   LiveSoundtrack,
   LivePlayer,
-  MoveRequestMessage,
+  DragMessage,
   TokenPatchMessage,
 } from "@/types/live";
 import type {
@@ -57,18 +60,31 @@ function sheetFields(
   };
 }
 
+type TokenSources = Pick<TabletopDocument, "tokenLibrary" | "images">;
+
+function liveTokenImage(token: TokenEntity, sources: TokenSources | undefined) {
+  const resolved = sources ? resolveTokenImage(sources, token) : null;
+  const src = resolved && sources?.images[resolved.imageId];
+  return resolved && src ? { src, framing: resolved.framing } : null;
+}
+
 function forPlayers(
   token: TokenEntity,
   linked: LinkedSheets,
   conditionName: ConditionName,
+  sources: TokenSources | undefined,
 ): Record<string, unknown> {
   const hidden = new Set([
     "creatureId",
-    "variants",
+    "libraryId",
+    "variantId",
     ...(token.characterId ? LINKED_FIELDS : []),
     ...(token.hpHiddenFromPlayers === true ? HEALTH_FIELDS : []),
   ]);
-  const own = Object.fromEntries(Object.entries(token).filter(([key]) => !hidden.has(key)));
+  const own = {
+    ...Object.fromEntries(Object.entries(token).filter(([key]) => !hidden.has(key))),
+    image: liveTokenImage(token, sources),
+  };
   return token.characterId ? { ...own, ...sheetFields(token, linked, conditionName) } : own;
 }
 
@@ -89,11 +105,12 @@ export function liveScene(
   scene: TabletopScene,
   linked: LinkedSheets = NO_SHEETS,
   conditionName: ConditionName = (id) => id,
+  sources?: TokenSources,
 ) {
   const shown = playerView(scene);
   return {
     ...shown,
-    tokens: shown.tokens.map((token) => forPlayers(token, linked, conditionName)),
+    tokens: shown.tokens.map((token) => forPlayers(token, linked, conditionName, sources)),
   };
 }
 
@@ -180,6 +197,12 @@ export function packImages(value: unknown, keyOf: (image: string) => string | un
   });
 }
 
+export function packedKeyOf(value: unknown): string | null {
+  return typeof value === "string" && value.startsWith(IMAGE_PREFIX)
+    ? value.slice(IMAGE_PREFIX.length)
+    : null;
+}
+
 export function packedKeys(value: unknown): string[] {
   const keys = new Set<string>();
   mapStrings(value, (text) => {
@@ -199,7 +222,7 @@ export function unpackImages(value: unknown, imageOf: (key: string) => string | 
 
 export function liveMoveTarget(
   document: TabletopDocument,
-  request: MoveRequestMessage,
+  request: DragMessage,
   from: string | null,
   allowed: boolean,
 ) {
@@ -216,7 +239,7 @@ export function liveMoveTarget(
 
 export function acceptMoveRequest(
   document: TabletopDocument,
-  request: MoveRequestMessage,
+  request: DragMessage,
   from: string | null,
   allowed: boolean,
 ): ReversibleDocumentCommand | null {
@@ -272,4 +295,16 @@ export function visibleWorld(rect: LiveCamera): LiveCamera | null {
 
 export function presentPlayers(players: LivePlayer[], now: number): LivePlayer[] {
   return players.filter((player) => now - player.seenAt < PRESENCE_TIMEOUT_MS);
+}
+
+export function liveTokenImages(scene: unknown): Map<string, TokenImage> {
+  const found = new Map<string, TokenImage>();
+  const tokens = (scene as { tokens?: unknown }).tokens;
+  for (const entry of Array.isArray(tokens) ? tokens : []) {
+    const token = entry as { id?: unknown; image?: { src?: unknown; framing?: unknown } | null };
+    if (typeof token.id === "string" && typeof token.image?.src === "string") {
+      found.set(token.id, { href: token.image.src, framing: framing.parse(token.image.framing) });
+    }
+  }
+  return found;
 }

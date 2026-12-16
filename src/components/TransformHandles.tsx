@@ -1,6 +1,9 @@
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { CORNERS, type Box } from "@/utils/tabletop/stage/transform";
-import styles from "@/styles/tabletop.module.scss";
+
+const STAGE_ROTATE_HANDLE = "cursor-grab";
+const STAGE_RESIZE_HANDLE =
+  "[&:is([data-corner=nw],[data-corner=se])]:cursor-nwse-resize [&:is([data-corner=ne],[data-corner=sw])]:cursor-nesw-resize";
 
 interface TransformHandlesProps {
   box: Box;
@@ -33,17 +36,12 @@ export function TransformHandles({ box, zoom }: TransformHandlesProps) {
       strokeWidth={1.5 * unit}
     >
       <line x1={0} y1={top} x2={0} y2={knob} />
-      <g data-handle="rotate" className={styles.stageRotateHandle}>
+      <g data-handle="rotate" className={STAGE_ROTATE_HANDLE}>
         <circle cx={0} cy={knob} r={hit / 2} fill="transparent" stroke="none" />
         <circle cx={0} cy={knob} r={handle / 2 + unit} fill={canvasTheme.outline} />
       </g>
       {CORNERS.map((corner) => (
-        <g
-          key={corner}
-          data-handle={corner}
-          className={styles.stageResizeHandle}
-          data-corner={corner}
-        >
+        <g key={corner} data-handle={corner} className={STAGE_RESIZE_HANDLE} data-corner={corner}>
           <rect
             x={corners[corner].x - hit / 2}
             y={corners[corner].y - hit / 2}

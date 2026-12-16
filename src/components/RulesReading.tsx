@@ -3,7 +3,32 @@ import { elementLabel } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import { humanize } from "@/utils/catalog/details";
 import { ElementName } from "./EntryLine";
-import styles from "@/styles/catalog.module.scss";
+import {
+  CATALOG_PROSE,
+  CATALOG_SECTION,
+  CATALOG_SECTION_TITLE,
+  CATALOG_FOLD,
+} from "@/components/readingClasses";
+
+const CATALOG_ROWS = "grid gap-2 m-0";
+
+const CATALOG_ROW = [
+  "grid [grid-template-columns:minmax(120px,210px)_minmax(0,1fr)] gap-[4px_18px] data-stacked:grid-cols-1",
+  "[&_dt]:[font:600_var(--text-xs)/1.5_var(--font-sans)] [&_dt]:wrap-anywhere [&_dt]:text-muted [&_dd]:m-0 [&_dd]:min-w-0",
+  "[&_dd]:[font:500_var(--text-control)/1.5_var(--font-sans)] [&_dd]:whitespace-pre-line [&[data-stacked]>dd]:pl-3.5",
+  "[&[data-stacked]>dd]:[border-left:1px_solid_var(--line)] @max-[561px]/reading:grid-cols-1",
+].join(" ");
+
+const CATALOG_RECORDS = "grid gap-4.5";
+
+const CATALOG_RECORD = "grid gap-1.5";
+
+const CATALOG_RECORD_TITLE = "[font:800_var(--text-display-sm)/1.3_var(--font-sans)]";
+
+const CATALOG_LIST = "grid gap-1 m-0 pl-5 [font:500_var(--text-control)/1.5_var(--font-sans)]";
+
+const CATALOG_SECTION_META =
+  "[font:500_var(--text-md)/1_var(--font-sans)] [letter-spacing:0] normal-case text-muted";
 
 const HIDDEN_KEYS = new Set([
   "extra",
@@ -64,13 +89,9 @@ function FieldRows({ fields, skip, depth }: { fields: Fields; skip?: string; dep
     return null;
   }
   return (
-    <dl className={styles.catalogRows}>
+    <dl className={CATALOG_ROWS}>
       {visible.map(([key, value]) => (
-        <div
-          key={key}
-          className={`${styles.catalogRow} @max-[561px]/reading:grid-cols-1`}
-          data-stacked={!isScalar(value) || undefined}
-        >
+        <div key={key} className={CATALOG_ROW} data-stacked={!isScalar(value) || undefined}>
           <dt>{humanize(key)}</dt>
           <dd>
             {isScalar(value) ? (
@@ -87,12 +108,12 @@ function FieldRows({ fields, skip, depth }: { fields: Fields; skip?: string; dep
 
 function Records({ records, depth }: { records: Fields[]; depth: number }) {
   return (
-    <div className={styles.catalogRecords}>
+    <div className={CATALOG_RECORDS}>
       {records.map((record, index) => {
         const heading = recordTitle(record);
         return (
-          <div key={index} className={styles.catalogRecord}>
-            {heading && <b className={styles.catalogRecordTitle}>{heading.title}</b>}
+          <div key={index} className={CATALOG_RECORD}>
+            {heading && <b className={CATALOG_RECORD_TITLE}>{heading.title}</b>}
             <FieldRows fields={record} skip={heading?.key} depth={depth} />
           </div>
         );
@@ -103,7 +124,7 @@ function Records({ records, depth }: { records: Fields[]; depth: number }) {
 
 function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
   if (isScalar(value)) {
-    return <p className={styles.catalogProse}>{scalarText(value)}</p>;
+    return <p className={CATALOG_PROSE}>{scalarText(value)}</p>;
   }
   if (depth >= MAX_DEPTH) {
     return null;
@@ -113,7 +134,7 @@ function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
       return <Records records={value} depth={depth} />;
     }
     return (
-      <ul className={styles.catalogList}>
+      <ul className={CATALOG_LIST}>
         {value.filter(isScalar).map((item, index) => (
           <li key={index}>{scalarText(item)}</li>
         ))}
@@ -126,15 +147,15 @@ function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
 function RuleSection({ name, value }: { name: string; value: unknown }) {
   const long = Array.isArray(value) && value.length > COLLAPSE_FROM;
   return (
-    <section className={styles.catalogSection} aria-label={humanize(name)}>
-      <h3 className={styles.catalogSectionTitle}>
+    <section className={CATALOG_SECTION} aria-label={humanize(name)}>
+      <h3 className={CATALOG_SECTION_TITLE}>
         {humanize(name)}
         {Array.isArray(value) && (
-          <span className={styles.catalogSectionMeta}>{plural(value.length, "item", "itens")}</span>
+          <span className={CATALOG_SECTION_META}>{plural(value.length, "item", "itens")}</span>
         )}
       </h3>
       {long ? (
-        <details className={styles.catalogFold}>
+        <details className={CATALOG_FOLD}>
           <summary>Abrir a lista</summary>
           <Value value={value} depth={0} />
         </details>

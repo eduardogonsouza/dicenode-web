@@ -6,12 +6,12 @@ import { resetPassword } from "@/api/auth";
 import { AuthSheet } from "@/components/AuthSheet";
 import { FormMessage } from "@/components/FormMessage";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
-import styles from "@/styles/auth.module.scss";
 import { describeAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { usePasswordCheck } from "@/hooks/auth/usePasswordCheck";
 import type { AuthFormState } from "@/types/auth";
+import { AUTH_FORM } from "@/components/authClasses";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const password = String(form.get("password") ?? "");
@@ -41,7 +41,7 @@ export function UpdatePasswordPage() {
   return (
     <AuthSheet title="Senha nova">
       {token ? (
-        <form action={action} onSubmit={check} className={styles.formsForm}>
+        <form action={action} onSubmit={check} className={AUTH_FORM}>
           <input type="hidden" name="token" value={token} />
           <NewPasswordFields name="password" label="Senha nova" confirmLabel="Repita a senha" />
           {message && (
@@ -54,7 +54,7 @@ export function UpdatePasswordPage() {
           </Button>
         </form>
       ) : (
-        <div className={styles.formsForm}>
+        <div className={AUTH_FORM}>
           <FormMessage tone="error">
             <p>Este link está incompleto. Peça um link novo.</p>
           </FormMessage>

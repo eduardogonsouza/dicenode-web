@@ -10,7 +10,11 @@ import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { OrdemCatalog, OriginDef } from "@/types/ordem";
 import type { ChoiceStepProps } from "@/screens/Wizard";
-import styles from "@/styles/characters.module.scss";
+import { CHOSEN, NOTE, OPTIONS, OPTION_LIST, OPTION_ROW, OPTION_NAME, OPTION_HINT } from "../wizardClasses";
+
+const EMPTY = `${NOTE} p-3.5`;
+const ORIGIN_DETAIL =
+  "grid justify-items-start gap-2.5 px-3.5 pb-4 [&_p]:m-0 [&_p]:max-w-[62ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)] [&_p]:whitespace-pre-line [&>[data-text-button]]:max-w-full [&>[data-text-button]]:whitespace-normal";
 
 export const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
 
@@ -35,7 +39,7 @@ function OriginDetail({
     grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
   );
   return (
-    <div className={styles.wizardOriginDetail}>
+    <div className={ORIGIN_DETAIL}>
       <Tags label="Perícias treinadas" items={trainedBy(origin).map((label) => ({ label }))} />
       <p>{origin.description}</p>
       {powers.map((power) => (
@@ -44,7 +48,7 @@ function OriginDetail({
         </p>
       ))}
       {chosen ? (
-        <p className={styles.wizardChosen}>
+        <p className={CHOSEN}>
           <IconCheck aria-hidden="true" />
           Origem escolhida
         </p>
@@ -67,7 +71,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
   ]);
 
   return (
-    <div className={styles.wizardOrigins}>
+    <div className={OPTIONS}>
       <SearchField
         label="Buscar origem"
         placeholder="Nome ou perícia…"
@@ -75,7 +79,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
         value={query}
         onChange={setQuery}
       />
-      <ul className={styles.wizardOriginList} aria-label="Origens">
+      <ul className={OPTION_LIST} aria-label="Origens">
         {shown.map((origin) => {
           const expanded = open === origin.id;
           const chosen = draft.originId === origin.id;
@@ -83,17 +87,17 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
             <li key={origin.id} data-open={expanded || undefined}>
               <button
                 type="button"
-                className={styles.wizardOriginRow}
+                className={OPTION_ROW}
                 aria-expanded={expanded}
                 aria-current={chosen || undefined}
                 onClick={() => setOpen(expanded ? null : origin.id)}
               >
-                <span className={styles.wizardOriginName}>
+                <span className={OPTION_NAME}>
                   {origin.name}
                   {isOnlyHere(origin.source) && <Tag>{ONLY_HERE}</Tag>}
                   {chosen && <IconCheck aria-hidden="true" />}
                 </span>
-                <span className={styles.wizardOriginSkills}>
+                <span className={OPTION_HINT}>
                   {trainedBy(origin).join(" · ") || "perícias à escolha"}
                 </span>
               </button>
@@ -108,9 +112,9 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
             </li>
           );
         })}
-        {shown.length === 0 && <li className={styles.wizardEmpty}>Nada com “{query.trim()}”.</li>}
+        {shown.length === 0 && <li className={EMPTY}>Nada com “{query.trim()}”.</li>}
       </ul>
-      <p className={styles.wizardCount}>
+      <p className={NOTE}>
         {plural(catalog.origins.length, "origem", "origens")} no livro
       </p>
     </div>

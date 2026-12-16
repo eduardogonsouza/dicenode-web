@@ -56,8 +56,13 @@ export const soundtrackSchema = z.object({
   loop: z.boolean(),
 });
 
+export const LIVE_PROTOCOL = 3;
+
+const dragId = z.string().min(1).max(80);
+
 export const snapshotMessageSchema = z.object({
   type: z.literal("snapshot"),
+  protocol: z.number().optional(),
   revision: z.number(),
   title: text,
   sceneNumber: z.string().max(8),
@@ -87,6 +92,23 @@ export const moveMessageSchema = z.object({
   x: finite,
   y: finite,
   revision: z.number().optional(),
+  dragId: dragId.optional(),
+});
+
+export const holdMessageSchema = z.object({
+  type: z.literal("hold"),
+  tokenId: z.string(),
+  name: text.nullable(),
+});
+
+export const dragDeniedMessageSchema = z.object({
+  type: z.literal("drag-denied"),
+  tokenId: z.string(),
+  dragId,
+  x: finite,
+  y: finite,
+  reason: z.enum(["locked", "held", "hidden", "preempted"]),
+  name: text.nullable().optional(),
 });
 
 const cameraMessageSchema = z.object({
@@ -135,6 +157,8 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   rulerMessageSchema,
   pauseMessageSchema,
   pollMessageSchema,
+  holdMessageSchema,
+  dragDeniedMessageSchema,
 ]);
 
 const helloMessageSchema = z.object({
@@ -148,6 +172,7 @@ const presenceMessageSchema = z.object({
   clientId,
   name: text,
   leaving: z.boolean().optional(),
+  pendingImages: z.number().int().nonnegative().optional(),
 });
 
 const pointerMessageSchema = z.object({
@@ -157,13 +182,14 @@ const pointerMessageSchema = z.object({
   point: pointSchema.nullable(),
 });
 
-export const moveRequestMessageSchema = z.object({
-  type: z.literal("move-request"),
+export const dragMessageSchema = z.object({
+  type: z.literal("drag"),
+  phase: z.enum(["grab", "move", "drop"]),
   sceneId: z.string(),
   tokenId: z.string(),
+  dragId,
   x: finite,
   y: finite,
-  final: z.boolean(),
 });
 
 export const TOKEN_POOLS = ["hp", "pe", "san", "pd"] as const;
@@ -199,7 +225,7 @@ export const upMessageSchema = z.discriminatedUnion("type", [
   helloMessageSchema,
   presenceMessageSchema,
   pointerMessageSchema,
-  moveRequestMessageSchema,
+  dragMessageSchema,
   tokenPatchMessageSchema,
   voteMessageSchema,
   drawRequestMessageSchema,
@@ -207,7 +233,47 @@ export const upMessageSchema = z.discriminatedUnion("type", [
 
 export const stampedSchema = z.object({ from: z.string(), message: z.unknown() });
 
+const peerSession = z.string().min(1).max(80);
+const peerClock = z.number().int().nonnegative();
+const peerEditSchema = z.object({
+  key: z.string().min(1).max(200),
+  clock: peerClock,
+  session: peerSession,
+  value: z.unknown(),
+});
+const peerHeader = {
+  type: z.literal("peer"),
+  session: peerSession,
+  active: peerClock,
+  joining: z.boolean(),
+};
+
+export const peerMessageSchema = z.discriminatedUnion("kind", [
+  z.object({ ...peerHeader, kind: z.literal("hello") }),
+  z.object({ ...peerHeader, kind: z.literal("present") }),
+  z.object({ ...peerHeader, kind: z.literal("bye") }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("change"),
+    seq: peerClock,
+    edits: z.array(peerEditSchema),
+  }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("state"),
+    revision: z.number().int().nullable(),
+    edits: z.array(peerEditSchema),
+  }),
+  z.object({
+    ...peerHeader,
+    kind: z.literal("saved"),
+    revision: z.number().int(),
+    seen: z.record(z.string(), z.number()),
+    pull: z.boolean(),
+  }),
+]);
+
 export const localEnvelopeSchema = z.object({
-  direction: z.enum(["down", "up"]),
+  direction: z.enum(["down", "up", "peer"]),
   message: z.unknown(),
 });

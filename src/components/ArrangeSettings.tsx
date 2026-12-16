@@ -8,7 +8,26 @@ import { TextButton } from "@/components/TextButton";
 import { RAIL_ITEMS, railArrangement } from "@/components/ToolRail";
 import { moveWithin, toggleHidden, type Arrangement } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
-import styles from "@/styles/components.module.scss";
+import {
+  PAPER_CONTROLS_SWITCH,
+  PAPER_CONTROLS_SWITCH_THUMB,
+  TABLE_SETTINGS_LIST,
+  TABLE_SETTINGS_GROUP,
+  TABLE_SETTINGS_HEAD,
+  TABLE_SETTINGS_TITLE,
+  TABLE_SETTINGS_NOTE,
+} from "./settingsClasses";
+
+const ARRANGE_ROW =
+  "flex items-center gap-2.5 py-1.5 bg-surface border-b border-line last:border-b-0 data-dragging:relative data-dragging:z-1 data-dragging:border-b-transparent data-dragging:shadow-md";
+const ARRANGE_HANDLE =
+  "grid place-items-center flex-none w-8 h-9 -ml-2 p-0 text-muted bg-transparent border-0 rounded-sm cursor-grab touch-none [&_svg]:size-[18px] not-in-data-dragging:hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 in-data-dragging:cursor-grabbing in-data-dragging:text-text";
+const ARRANGE_ICON = "flex-none size-5 text-text";
+const ARRANGE_NAME =
+  "flex-1 min-w-0 [font:600_var(--text-control)/1.35_var(--font-sans)] text-text cursor-pointer data-hidden:text-muted data-hidden:font-normal";
+const ARRANGE_BLOCK = "grid pt-3.5";
+const ARRANGE_TITLE = "m-0 pb-0.5 [font:600_var(--text-md)/1.4_var(--font-sans)] text-muted";
+const ARRANGE_RESET = "justify-self-start mt-4";
 
 interface ArrangeItem<T extends string> {
   id: T;
@@ -34,26 +53,26 @@ function ArrangeRow({ item: { id, label, icon: Icon }, index, shown, onToggle }:
   const switchId = useId();
   const { ref, handleRef, isDragging } = useSortable({ id, index });
   return (
-    <li ref={ref} className={styles.arrangeRow} data-dragging={isDragging || undefined}>
+    <li ref={ref} className={ARRANGE_ROW} data-dragging={isDragging || undefined}>
       <button
         ref={handleRef}
         type="button"
-        className={styles.arrangeHandle}
+        className={ARRANGE_HANDLE}
         aria-label={`Mover ${label}`}
       >
         <IconGripVertical aria-hidden="true" stroke={1.6} />
       </button>
-      <Icon className={styles.arrangeIcon} aria-hidden="true" stroke={1.6} />
-      <label htmlFor={switchId} className={styles.arrangeName} data-hidden={!shown || undefined}>
+      <Icon className={ARRANGE_ICON} aria-hidden="true" stroke={1.6} />
+      <label htmlFor={switchId} className={ARRANGE_NAME} data-hidden={!shown || undefined}>
         {label}
       </label>
       <Switch.Root
         id={switchId}
-        className={`${styles.paperControlsSwitch} pointer-coarse:before:absolute pointer-coarse:before:inset-x-[-6px] pointer-coarse:before:inset-y-[-14px] pointer-coarse:before:content-['']`}
+        className={PAPER_CONTROLS_SWITCH}
         checked={shown}
         onCheckedChange={onToggle}
       >
-        <Switch.Thumb className={styles.paperControlsSwitchThumb} />
+        <Switch.Thumb className={PAPER_CONTROLS_SWITCH_THUMB} />
       </Switch.Root>
     </li>
   );
@@ -68,14 +87,14 @@ function ArrangeList<T extends string>({
   const ordered = arrangement.order.flatMap((id) => items.filter((item) => item.id === id));
   const ids = ordered.map(({ id }) => id);
   return (
-    <div className={styles.arrangeBlock}>
-      <h4 className={styles.arrangeTitle}>{title}</h4>
+    <div className={ARRANGE_BLOCK}>
+      <h4 className={ARRANGE_TITLE}>{title}</h4>
       <SortableArea
         onMove={(from, to) =>
           onChange({ ...arrangement, order: moveWithin(arrangement.order, ids, from, to) })
         }
       >
-        <ul className={styles.tableSettingsList}>
+        <ul className={TABLE_SETTINGS_LIST}>
           {ordered.map((item, index) => (
             <ArrangeRow
               key={item.id}
@@ -96,12 +115,12 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
   const dock = dockArrangement.useArrangement();
   const panelItems = panels.map((id) => ({ id, ...PANELS[id] }));
   return (
-    <section className={styles.tableSettingsGroup} aria-label="Trilho e painéis">
-      <header className={styles.tableSettingsHead}>
-        <h3 className={styles.tableSettingsTitle}>Trilho e painéis</h3>
-        <p className={styles.tableSettingsNote}>
-          Arraste para mudar a ordem, aqui ou direto nas barras. O que ficar desligado vai para Mais
-          ferramentas ou para o Ctrl+K.
+    <section className={TABLE_SETTINGS_GROUP} aria-label="Botões das barras">
+      <header className={TABLE_SETTINGS_HEAD}>
+        <h3 className={TABLE_SETTINGS_TITLE}>Botões das barras</h3>
+        <p className={TABLE_SETTINGS_NOTE}>
+          Arraste para mudar a ordem, aqui ou nas barras. Ferramenta desligada vai para Mais
+          ferramentas, e painel desligado abre pelo Ctrl+K.
         </p>
       </header>
       <ArrangeList
@@ -117,7 +136,7 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
         onChange={dockArrangement.setArrangement}
       />
       <TextButton
-        className={styles.arrangeReset}
+        className={ARRANGE_RESET}
         onClick={() => {
           railArrangement.resetArrangement();
           dockArrangement.resetArrangement();

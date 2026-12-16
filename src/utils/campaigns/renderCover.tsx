@@ -1,19 +1,19 @@
 import courierBold from "@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?inline";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SceneCanvas } from "@/components/SceneCanvas";
+import { liveTokenImages } from "@/utils/live/projection";
 import { COVER_HEIGHT, COVER_WIDTH } from "@/utils/campaigns/cover";
 import { encodeCanvas } from "@/utils/tabletop/editor/imageFiles";
 import { loadIconSets } from "@/utils/tabletop/stamps/iconSet";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import type { TabletopScene } from "@/types/tabletop";
-import stage from "@/styles/tabletop.module.scss";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
 const COVER_STYLE = `<style>
 @font-face { font-family: "Courier Prime"; font-weight: 700; src: url("${courierBold}") format("woff2"); }
-.${stage.stageStampOutline} { color: ${canvasTheme.outline}; }
-.${stage.stageStampOutline} * { stroke: currentColor; stroke-width: calc(5px * var(--icon-scale, 1)); stroke-linejoin: round; }
+[data-stamp-outline] { color: ${canvasTheme.outline}; }
+[data-stamp-outline] * { stroke: currentColor; stroke-width: calc(5px * var(--icon-scale, 1)); stroke-linejoin: round; }
 </style>`;
 
 function sceneMarkup(scene: TabletopScene, objectImages: ReadonlyMap<string, string | null>) {
@@ -23,6 +23,7 @@ function sceneMarkup(scene: TabletopScene, objectImages: ReadonlyMap<string, str
       audience="players"
       label={scene.name}
       objectImages={objectImages}
+      tokenImages={liveTokenImages(scene)}
       cover
     />,
   );

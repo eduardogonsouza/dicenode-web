@@ -4,7 +4,12 @@ import {
   createStructuralCommand,
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
-import type { DocumentChangeListener, EditorSnapshot, EditorStore } from "@/types/editor";
+import type {
+  ChangeOrigin,
+  DocumentChangeListener,
+  EditorSnapshot,
+  EditorStore,
+} from "@/types/editor";
 import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
 const MAX_HISTORY_ENTRIES = 200;
@@ -25,10 +30,14 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
   let snapshot: EditorSnapshot = { document: initial, canUndo: false, canRedo: false };
   const listeners = new Set<() => void>();
 
-  const publish = (document: TabletopDocument, command: ReversibleDocumentCommand | null) => {
+  const publish = (
+    document: TabletopDocument,
+    command: ReversibleDocumentCommand | null,
+    origin: ChangeOrigin = "local",
+  ) => {
     const before = snapshot.document;
     snapshot = { document, canUndo: past.length > 0, canRedo: future.length > 0 };
-    onChange(before, document, command);
+    onChange(before, document, command, origin);
     listeners.forEach((listener) => listener());
   };
 
@@ -48,11 +57,16 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
       future = [];
       publish(applyDocumentCommand(snapshot.document, command), command);
     },
-    replace(next: TabletopDocument) {
+    replace(next: TabletopDocument, origin: ChangeOrigin = "local") {
       const command = createStructuralCommand(snapshot.document, next);
       past = [];
       future = [];
-      publish(next, command);
+      publish(next, command, origin);
+    },
+    receive(next: TabletopDocument) {
+      if (next !== snapshot.document) {
+        publish(next, createStructuralCommand(snapshot.document, next), "peer");
+      }
     },
     navigate(update: (document: TabletopDocument) => TabletopDocument) {
       const next = update(snapshot.document);

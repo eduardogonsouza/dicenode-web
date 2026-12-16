@@ -1,22 +1,22 @@
-import { IconEye, IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
 import { Tooltip } from "@/components/Tooltip";
 import type { EditorAction } from "@/types/editor";
-import styles from "@/styles/tabletop.module.scss";
+
+const ZOOM_CONTROLS_ZOOM =
+  "absolute z-3 bottom-(--edge) left-(--edge) flex flex-col items-center gap-1 p-[5px] bg-bg/92 border border-line shadow-md [&_svg]:size-4 in-data-compact:hidden [@media(max-height:760px)]:hidden";
+const ZOOM_BUTTON =
+  "grid place-items-center w-[var(--control-height,38px)] h-[var(--control-height,32px)] p-0 text-muted bg-raised border border-line-strong rounded-sm [transition:color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-hover-raised hover:border-muted";
+const ZOOM_CONTROLS_LEVEL =
+  "py-0.5 [font-family:var(--font-sans)] text-[length:var(--text-micro)] font-bold leading-none tabular-nums text-center text-text";
 
 interface ZoomControlsProps {
   zoom: number;
-  playerView: boolean;
   onAction: (action: EditorAction) => void;
 }
 
-export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) {
+export function ZoomControls({ zoom, onAction }: ZoomControlsProps) {
   return (
-    <div
-      className={`${styles.zoomControlsZoom} max-md:hidden [@media(max-height:760px)]:hidden`}
-      role="group"
-      aria-label="Zoom do mapa"
-      data-board-chrome
-    >
+    <div className={ZOOM_CONTROLS_ZOOM} role="group" aria-label="Zoom do mapa" data-board-chrome>
       <Tooltip
         label={
           <>
@@ -26,6 +26,7 @@ export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) 
         side="right"
       >
         <button
+          className={ZOOM_BUTTON}
           type="button"
           aria-label="Afastar"
           onClick={() => onAction({ type: "zoom", factor: 0.8 })}
@@ -33,7 +34,7 @@ export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) 
           <IconMinus aria-hidden="true" />
         </button>
       </Tooltip>
-      <span className={styles.zoomControlsLevel} aria-live="polite">
+      <span className={ZOOM_CONTROLS_LEVEL} aria-live="polite">
         {Math.round(zoom * 100)}%
       </span>
       <Tooltip
@@ -45,6 +46,7 @@ export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) 
         side="right"
       >
         <button
+          className={ZOOM_BUTTON}
           type="button"
           aria-label="Aproximar"
           onClick={() => onAction({ type: "zoom", factor: 1.25 })}
@@ -55,34 +57,18 @@ export function ZoomControls({ zoom, playerView, onAction }: ZoomControlsProps) 
       <Tooltip
         label={
           <>
-            Enquadrar o mapa <kbd>0</kbd>
+            Ver o mapa inteiro <kbd>0</kbd>
           </>
         }
         side="right"
       >
         <button
+          className={ZOOM_BUTTON}
           type="button"
-          aria-label="Enquadrar o mapa"
+          aria-label="Ver o mapa inteiro"
           onClick={() => onAction({ type: "resetView" })}
         >
           <IconMaximize aria-hidden="true" />
-        </button>
-      </Tooltip>
-      <Tooltip
-        label={
-          <>
-            Ver como os jogadores <kbd>G</kbd>
-          </>
-        }
-        side="right"
-      >
-        <button
-          type="button"
-          aria-label="Ver como os jogadores"
-          aria-pressed={playerView}
-          onClick={() => onAction({ type: "playerView" })}
-        >
-          <IconEye aria-hidden="true" />
         </button>
       </Tooltip>
     </div>

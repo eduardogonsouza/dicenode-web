@@ -1,12 +1,16 @@
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import type { z } from "zod";
 import type * as schema from "@/utils/live/protocol";
-import type { Point, TabletopScene, TokenDisplay } from "./tabletop";
+import type { Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
+export type PeerMessage = z.output<typeof schema.peerMessageSchema>;
 export type LiveInitiative = z.output<typeof schema.liveInitiativeSchema>;
 export type SnapshotMessage = z.output<typeof schema.snapshotMessageSchema>;
 export type MoveMessage = z.output<typeof schema.moveMessageSchema>;
-export type MoveRequestMessage = z.output<typeof schema.moveRequestMessageSchema>;
+export type DragMessage = z.output<typeof schema.dragMessageSchema>;
+export type HoldMessage = z.output<typeof schema.holdMessageSchema>;
+export type DragDeniedMessage = z.output<typeof schema.dragDeniedMessageSchema>;
 export type TokenPatchMessage = z.output<typeof schema.tokenPatchMessageSchema>;
 export type TokenPool = (typeof schema.TOKEN_POOLS)[number];
 export type LiveRuler = z.output<typeof schema.rulerSchema>;
@@ -16,7 +20,7 @@ export type LivePoll = z.output<typeof schema.pollSchema>;
 export type LiveSoundtrack = z.output<typeof schema.soundtrackSchema>;
 export type DrawRequestMessage = z.output<typeof schema.drawRequestMessageSchema>;
 
-export type LiveRole = "master" | "player";
+export type LiveRole = "master" | "player" | "peer";
 
 export type LiveStatus = "local" | "connecting" | "online" | "offline" | "unauthorized";
 
@@ -37,6 +41,7 @@ export interface LivePlayer {
   name: string;
   userId: string | null;
   seenAt: number;
+  pendingImages?: number;
 }
 
 export interface LivePointer {
@@ -59,12 +64,21 @@ export interface LiveSketch {
   size: number;
 }
 
+export type LiveImageStatus = "loading" | "unavailable";
+
+export interface LiveImageKeys {
+  background: string | null;
+  tokens: ReadonlyMap<string, string>;
+  objects: ReadonlyMap<string, string>;
+}
+
 export interface LiveView {
   revision: number;
   title: string;
   sceneNumber: string;
   scene: TabletopScene;
   objectImages: ReadonlyMap<string, string | null>;
+  tokenImages: ReadonlyMap<string, TokenImage>;
   initiative: LiveInitiative | null;
   camera: LiveCamera | null;
   ownTokensMovable: boolean;
@@ -76,4 +90,7 @@ export interface LiveView {
   playersDraw: boolean;
   soundtrack: LiveSoundtrack | null;
   display: TokenDisplay;
+  pendingImages: ReadonlySet<string>;
+  unavailableImages: ReadonlySet<string>;
+  imageKeys: LiveImageKeys;
 }

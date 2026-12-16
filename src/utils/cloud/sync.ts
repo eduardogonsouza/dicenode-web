@@ -1,7 +1,7 @@
 import { ApiError } from "@/api/http";
 import type { CloudSyncOptions, Opening, OpeningFacts, SyncState, SyncStatus } from "@/types/cloud";
 
-const SYNC_INTERVAL_MS = 300_000;
+const SYNC_INTERVAL_MS = 60_000;
 const BASE_RETRY_MS = 1_000;
 const MAX_RETRY_MS = 60_000;
 
@@ -31,12 +31,15 @@ export function createCloudSync<T>({
   persist,
   conflict = false,
   interval = SYNC_INTERVAL_MS,
+  resolveConflict,
 }: CloudSyncOptions<T>) {
   let state: SyncState = { revision, dirty };
   let latest = document;
   let status: SyncStatus = conflict ? "conflict" : dirty ? "pending" : "synced";
   let generation = 0;
   let attempts = 0;
+  let keepVersion = false;
+  let leading = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   const listeners = new Set<() => void>();
@@ -58,12 +61,25 @@ export function createCloudSync<T>({
     timer = setTimeout(() => void sync(), delay);
   };
 
+  async function retryOverPeer(sentRevision: number) {
+    const base = resolveConflict ? await resolveConflict().catch(() => null) : null;
+    if (base === null || base === sentRevision) {
+      return false;
+    }
+    save({ revision: base, dirty: true });
+    setStatus("pending");
+    schedule(0);
+    return true;
+  }
+
   async function run() {
     const sent = generation;
+    const sentRevision = state.revision;
     setStatus("syncing");
     try {
-      const saved = await send(state.revision, latest);
+      const saved = await send(sentRevision, latest, keepVersion);
       attempts = 0;
+      keepVersion = false;
       const clean = generation === sent;
       save({ revision: saved, dirty: !clean });
       setStatus(clean ? "synced" : "pending");
@@ -72,7 +88,9 @@ export function createCloudSync<T>({
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
-        setStatus("conflict");
+        if (!(await retryOverPeer(sentRevision))) {
+          setStatus("conflict");
+        }
         return;
       }
       setStatus("failed");
@@ -84,7 +102,7 @@ export function createCloudSync<T>({
   function sync(): Promise<void> {
     clearTimeout(timer);
     timer = undefined;
-    if (status === "conflict" || !state.dirty) {
+    if (!leading || status === "conflict" || !state.dirty) {
       return Promise.resolve();
     }
     running ??= run().finally(() => {
@@ -116,14 +134,30 @@ export function createCloudSync<T>({
       if (status === "synced") {
         setStatus("pending");
       }
-      if (timer === undefined && running === null && status !== "conflict") {
+      if (leading && timer === undefined && running === null && status !== "conflict") {
         schedule(interval);
       }
     },
-    settle(next: SyncState) {
+    setLeading(next: boolean) {
+      leading = next;
+      if (!leading) {
+        clearTimeout(timer);
+        timer = undefined;
+      } else if (state.dirty && timer === undefined && status !== "conflict") {
+        schedule(interval);
+      }
+    },
+    adopt(revision: number, clean: boolean) {
+      save({ revision: Math.max(state.revision, revision), dirty: clean ? false : state.dirty });
+      if (clean && status !== "conflict") {
+        setStatus("synced");
+      }
+    },
+    settle(next: SyncState, replacing = false) {
       clearTimeout(timer);
       timer = undefined;
       attempts = 0;
+      keepVersion = replacing;
       save(next);
       setStatus(next.dirty ? "pending" : "synced");
       if (next.dirty) {

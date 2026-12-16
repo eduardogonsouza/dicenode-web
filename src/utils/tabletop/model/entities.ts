@@ -24,7 +24,7 @@ import type {
   TokenLibraryItem,
 } from "@/types/tabletop";
 
-type SharedFlags = Partial<Pick<TokenEntity, "visible" | "locked">>;
+type SharedFlags = Partial<Pick<TokenEntity, "visible" | "locked" | "mirrorX" | "mirrorY">>;
 
 export type EntityMove = EntityRef & Point;
 
@@ -329,8 +329,7 @@ function libraryTokenFields(item: TokenLibraryItem) {
     size: item.defaultSize,
     rotation: item.rotation,
     color: item.color,
-    imageDataUrl: item.imageDataUrl,
-    variants: item.variants,
+    variantId: item.defaultVariantId,
     opacity: item.opacity,
     mirrorX: item.mirrorX,
     mirrorY: item.mirrorY,

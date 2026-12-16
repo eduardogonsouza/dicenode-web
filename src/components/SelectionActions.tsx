@@ -1,6 +1,8 @@
 import {
   IconEye,
   IconEyeOff,
+  IconFlipHorizontal,
+  IconFlipVertical,
   IconId,
   IconLock,
   IconLockOpen,
@@ -29,9 +31,17 @@ export function SelectionActions({
 
   return (
     <>
+      <TextButton onClick={() => onAction({ type: "mirror", axis: "mirrorX" })}>
+        <IconFlipVertical aria-hidden="true" />
+        Espelhar
+      </TextButton>
+      <TextButton onClick={() => onAction({ type: "mirror", axis: "mirrorY" })}>
+        <IconFlipHorizontal aria-hidden="true" />
+        Virar de ponta-cabeça
+      </TextButton>
       <TextButton onClick={() => onAction({ type: "toggleVisible" })}>
         {anyHidden ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
-        {anyHidden ? "Mostrar" : "Esconder"}
+        {anyHidden ? "Mostrar aos jogadores" : "Esconder dos jogadores"}
       </TextButton>
       <TextButton onClick={() => onAction({ type: "toggleLock" })}>
         {anyUnlocked ? <IconLock aria-hidden="true" /> : <IconLockOpen aria-hidden="true" />}
@@ -44,7 +54,7 @@ export function SelectionActions({
       {sheetId && (
         <TextButton onClick={() => onOpenSheet(sheetId)}>
           <IconId aria-hidden="true" />
-          Ficha
+          Abrir ficha
         </TextButton>
       )}
       <TextButton onClick={() => onAction({ type: "delete" })}>

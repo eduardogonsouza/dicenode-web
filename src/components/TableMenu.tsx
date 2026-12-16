@@ -1,9 +1,12 @@
 import { Menu } from "@base-ui/react/menu";
 import { IconMenu2 } from "@tabler/icons-react";
+import { Link } from "react-router";
 import { buttonClass } from "@/components/Button";
+import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import type { MenuExtra } from "@/types/editor";
 import { keyLabel } from "@/utils/keys";
-import styles from "@/styles/tabletop.module.scss";
+
+const TABLE_MENU_TRIGGER = "gap-2 [&_svg]:size-[18px] max-[1200px]:px-[9px]";
 
 export interface TableMenuActions {
   onPalette: () => void;
@@ -11,6 +14,9 @@ export interface TableMenuActions {
   onExport: () => void;
   onImport: () => void;
   onNewTable: () => void;
+  onSettings?: () => void;
+  onGuide?: () => void;
+  backLink?: { label: string; to: string };
   extras: MenuExtra[];
 }
 
@@ -20,45 +26,54 @@ export function TableMenu({
   onExport,
   onImport,
   onNewTable,
+  onSettings,
+  onGuide,
+  backLink,
   extras,
 }: TableMenuActions) {
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("secondary", styles.tableMenuTrigger)}
+        className={buttonClass("secondary", TABLE_MENU_TRIGGER)}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />
-        <span className="max-md:hidden">Mesa</span>
+        <span className="max-[1200px]:hidden">Mesa</span>
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={6}>
-          <Menu.Popup className={styles.tableMenuPopup}>
-            <Menu.Item className={styles.tableMenuItem} onClick={onPalette}>
-              Comandos <kbd>{keyLabel("Ctrl+K")}</kbd>
-            </Menu.Item>
-            <Menu.Item className={styles.tableMenuItem} onClick={onHelp}>
-              Atalhos <kbd>?</kbd>
-            </Menu.Item>
-            <Menu.Separator className={styles.tableMenuSeparator} />
-            <Menu.Item className={styles.tableMenuItem} onClick={onExport}>
-              Exportar em JSON
-            </Menu.Item>
-            <Menu.Item className={styles.tableMenuItem} onClick={onImport}>
-              Importar mesa, cena ou pacote…
-            </Menu.Item>
-            {extras.map((extra) => (
-              <Menu.Item key={extra.label} className={styles.tableMenuItem} onClick={extra.run}>
-                {extra.label}
-              </Menu.Item>
-            ))}
-            <Menu.Separator className={styles.tableMenuSeparator} />
-            <Menu.Item className={styles.tableMenuItem} onClick={onNewTable}>
-              Começar mesa nova…
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <MenuPopup>
+        {backLink && (
+          <MenuItem className="md:hidden" render={<Link to={backLink.to} />}>
+            Voltar para {backLink.label}
+          </MenuItem>
+        )}
+        {onSettings && (
+          <MenuItem className="md:hidden" onClick={onSettings}>
+            Configurações da mesa
+          </MenuItem>
+        )}
+        {onGuide && (
+          <MenuItem className="md:hidden" onClick={onGuide}>
+            Como usar a mesa
+          </MenuItem>
+        )}
+        {(backLink || onSettings || onGuide) && <MenuSeparator className="md:hidden" />}
+        <MenuItem onClick={onPalette}>
+          Buscar ações <kbd>{keyLabel("Ctrl+K")}</kbd>
+        </MenuItem>
+        <MenuItem onClick={onHelp}>
+          Atalhos <kbd>?</kbd>
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem onClick={onExport}>Baixar uma cópia da mesa</MenuItem>
+        <MenuItem onClick={onImport}>Abrir um arquivo de mesa ou cena…</MenuItem>
+        {extras.map((extra) => (
+          <MenuItem key={extra.label} onClick={extra.run}>
+            {extra.label}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem onClick={onNewTable}>Começar mesa nova…</MenuItem>
+      </MenuPopup>
     </Menu.Root>
   );
 }

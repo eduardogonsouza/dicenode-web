@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 import { Tooltip } from "./Tooltip";
-import styles from "@/styles/components.module.scss";
+import { ICON_BUTTON_ICON } from "@/components/controlClasses";
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label"> {
   label: string;
@@ -12,7 +12,7 @@ export function IconButton({ label, className, type = "button", ...props }: Icon
       <button
         type={type}
         aria-label={label}
-        className={[styles.iconButtonIcon, className].filter(Boolean).join(" ")}
+        className={[ICON_BUTTON_ICON, className].filter(Boolean).join(" ")}
         {...props}
       />
     </Tooltip>

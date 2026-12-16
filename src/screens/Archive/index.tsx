@@ -1,3 +1,4 @@
+import { PANEL_FILE_INPUT } from "@/components/panelClasses";
 import {
   IconBox,
   IconPlus,
@@ -50,8 +51,11 @@ import {
   useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
-import browse from "@/styles/browse.module.scss";
-import styles from "@/styles/archive.module.scss";
+import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
+import { ARCHIVE } from "@/components/archiveClasses";
+
+const HEADER_ACTIONS =
+  "flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center";
 
 interface ArchivePageProps {
   view: "creatures" | "objects";
@@ -193,6 +197,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
     </Button>
   );
 
+  const emptyLibrary =
+    !loading &&
+    !failure &&
+    (view === "creatures" ? entries.length === 0 : objectItems.length === 0 && !query);
+
   const importButton = (tone?: "secondary") => (
     <Button tone={tone} disabled={importing} onClick={() => fileRef.current?.click()}>
       <IconUpload aria-hidden="true" />
@@ -202,7 +211,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
 
   const wall = (
     <>
-      {loading && <Notice tone="status">Abrindo o arquivo…</Notice>}
+      {loading && <Notice tone="status">Abrindo o bestiário…</Notice>}
       {failure && (
         <Notice tone="alert" onRetry={retry}>
           {describeError(failure)}
@@ -246,7 +255,9 @@ export function ArchivePage({ view }: ArchivePageProps) {
           view={cardView}
         />
       ) : (
-        <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
+        objectItems.length > 0 && (
+          <ObjectWall items={objectItems} selectedId={shownObject?.id ?? null} urls={thumbnails} />
+        )
       )}
     </>
   );
@@ -277,21 +288,24 @@ export function ArchivePage({ view }: ArchivePageProps) {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const header = (scopeActions?: ReactNode) => (
-    <PageHeader title="Bestiário">
-      <div className={`${browse.browseHeader} max-md:*:basis-full`}>
-        <div className={`${browse.browseHeaderActions} max-md:*:flex-auto max-md:*:justify-center`}>
+    <PageHeader
+      title="Bestiário"
+      hint="Suas criaturas e objetos, prontos para pôr em qualquer mesa."
+    >
+      <div className={BROWSE_HEADER}>
+        <div className={HEADER_ACTIONS}>
           {scope ? (
             scopeActions
           ) : (
             <>
-              {view === "creatures" && createButton}
-              {importButton()}
+              {!emptyLibrary && view === "creatures" && createButton}
+              {!emptyLibrary && importButton()}
               <input
                 ref={fileRef}
                 type="file"
                 multiple
                 accept={IMAGE_ACCEPT}
-                className="visually-hidden"
+                className={PANEL_FILE_INPUT}
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {
@@ -321,10 +335,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
             ]}
           />
           {(!scope || view === "creatures") && (
-            <div className={browse.browseSearch} data-browse-search="">
+            <div className={BROWSE_SEARCH} data-browse-search="">
               <SearchField
                 tone="desk"
-                label="Procurar no arquivo"
+                label="Procurar no bestiário"
                 placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
                 value={query}
                 onChange={setQuery}
@@ -370,7 +384,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
           />
         </AssetScope>
       ) : (
-        <div className={styles.archive}>
+        <div className={ARCHIVE}>
           {errors.map((error) => (
             <Notice key={error} tone="alert">
               {error}

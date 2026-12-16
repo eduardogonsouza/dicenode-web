@@ -5,13 +5,53 @@ import {
   type ListItem,
   type RichBlock,
 } from "@/utils/characters/richText";
-import styles from "@/styles/characters.module.scss";
+import { RICH_LIST, ENTRIES } from "@/components/sheetClasses";
+
+const RICH_DICE = [
+  "py-0 px-[5px] whitespace-nowrap [font:400_var(--text-md)/1.45_var(--font-stencil)] bg-surface border",
+  "border-line-strong rounded-sm",
+].join(" ");
+
+const RICH_COST = [
+  "py-0 px-1.5 whitespace-nowrap [font:700_var(--text-sm)/1.5_var(--font-sans)] text-text bg-raised",
+  "border border-line-strong",
+].join(" ");
+
+const RICH_DT = [
+  "py-0 px-[5px] whitespace-nowrap [font:700_var(--text-sm)/1.5_var(--font-sans)] border",
+  "border-line-strong rounded-sm",
+].join(" ");
+
+const VERSION = [
+  "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-y-1 gap-x-2.5 py-2 px-2.5 text-text bg-bg border",
+  "border-line rounded-md max-sm:grid-cols-1 data-[version=verdadeiro]:border-line-strong [&_p]:m-0",
+  "[&_p]:[font:400_var(--text-version)/1.5_var(--font-sans)]",
+].join(" ");
+
+const VERSION_TAG = [
+  "grid gap-0.5 min-w-[82px] pt-1 px-1.5 pb-[3px] [font:600_var(--text-xs)/1.2_var(--font-sans)]",
+  "text-text bg-raised border border-line-strong in-data-[version=verdadeiro]:border-muted",
+  "max-sm:justify-self-start [&_b]:[font:400_var(--text-sm)/1_var(--font-stencil)]",
+  "[&_b]:tracking-[0.02em] [&_b]:normal-case",
+].join(" ");
+
+const VERSIONS = `${ENTRIES} whitespace-normal`;
+
+const RICH_HEADING =
+  "pb-1 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted border-b border-line";
+
+const RICH_EFFECT = "grid gap-1 py-2.5 px-3 bg-raised border border-line rounded-sm";
+
+const RICH_EFFECT_HEAD = [
+  "flex flex-wrap items-center gap-y-1 gap-x-2 text-muted",
+  "[&_b]:[font:800_var(--text-lg)/1.3_var(--font-sans)] [&_b]:text-text",
+].join(" ");
 
 const INLINE_CLASS: Record<Inline["kind"], string | undefined> = {
   text: undefined,
-  dice: styles.richDice,
-  cost: styles.richCost,
-  dt: styles.richDt,
+  dice: RICH_DICE,
+  cost: RICH_COST,
+  dt: RICH_DT,
 };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -35,7 +75,7 @@ export function Inlines({ inlines }: { inlines: Inline[] }) {
 
 function Items({ items }: { items: ListItem[] }) {
   return (
-    <ul className={styles.richList}>
+    <ul className={RICH_LIST}>
       {items.map((item, index) => (
         <li key={index}>
           {item.label && <b>{item.label}:</b>} <Inlines inlines={item.inlines} />
@@ -49,15 +89,15 @@ export function RitualVersion({ text }: { text: string }) {
   const version = parseRitualVersion(text);
   if (!version) {
     return (
-      <li className={`${styles.traitsVersion} max-sm:grid-cols-1`}>
+      <li className={VERSION}>
         <p>{text}</p>
       </li>
     );
   }
   const { name, cost, effect, requirement } = version;
   return (
-    <li className={`${styles.traitsVersion} max-sm:grid-cols-1`} data-version={name.toLowerCase()}>
-      <span className={`${styles.traitsVersionTag} max-sm:justify-self-start`}>
+    <li className={VERSION} data-version={name.toLowerCase()}>
+      <span className={VERSION_TAG}>
         {name}
         <b>{cost}</b>
       </span>
@@ -71,7 +111,7 @@ export function RitualVersion({ text }: { text: string }) {
 
 export function RitualVersions({ lines }: { lines: readonly string[] }) {
   return (
-    <ul className={styles.traitsVersions} aria-label="Versões do ritual">
+    <ul className={VERSIONS} aria-label="Versões do ritual">
       {lines.map((line) => (
         <RitualVersion key={line} text={line} />
       ))}
@@ -88,18 +128,18 @@ function Block({ block }: { block: RichBlock }) {
         </p>
       );
     case "heading":
-      return <p className={styles.richHeading}>{block.text}</p>;
+      return <p className={RICH_HEADING}>{block.text}</p>;
     case "list":
       return <Items items={block.items} />;
     case "versions":
       return <RitualVersions lines={block.lines} />;
     case "effect":
       return (
-        <div className={styles.richEffect}>
-          <span className={styles.richEffectHead}>
+        <div className={RICH_EFFECT}>
+          <span className={RICH_EFFECT_HEAD}>
             <b>{block.name}</b>
             {block.extra && (
-              <span className={block.extraIsCost ? styles.richCost : undefined}>{block.extra}</span>
+              <span className={block.extraIsCost ? RICH_COST : undefined}>{block.extra}</span>
             )}
           </span>
           <span>

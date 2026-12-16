@@ -2,8 +2,18 @@ import { IconPlus } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Tags } from "@/components/Tags";
 import { TAGS_KEY, creatureTags } from "@/utils/archive/entries";
-import field from "@/styles/components.module.scss";
-import styles from "@/styles/archive.module.scss";
+import { FIELD_BASE } from "@/components/formClasses";
+import {
+  ARCHIVE_SECTION,
+  ARCHIVE_SECTION_TITLE,
+  ARCHIVE_INK_BUTTON,
+} from "@/components/archiveClasses";
+
+const ARCHIVE_TAG_ADD = [
+  "flex flex-wrap gap-2 items-end [&_input]:[flex:1_1_12rem] [&_input]:min-w-0 [&_input]:py-1 [&_input]:px-1.5",
+  "[&_[data-archive-add]]:inline-flex [&_[data-archive-add]]:gap-1 [&_[data-archive-add]]:items-center [&_svg]:w-3.5",
+  "[&_svg]:h-3.5",
+].join(" ");
 
 const TAG_MAX_LENGTH = 40;
 
@@ -27,8 +37,8 @@ export function CreatureTags({ data, onData }: CreatureTagsProps) {
   };
 
   return (
-    <section className={styles.archiveSection} aria-labelledby="etiquetas">
-      <h3 id="etiquetas" className={styles.archiveSectionTitle}>
+    <section className={ARCHIVE_SECTION} aria-labelledby="etiquetas">
+      <h3 id="etiquetas" className={ARCHIVE_SECTION_TITLE}>
         Etiquetas
       </h3>
       {tags.length > 0 && (
@@ -40,16 +50,21 @@ export function CreatureTags({ data, onData }: CreatureTagsProps) {
           }))}
         />
       )}
-      <form className={styles.archiveTagAdd} onSubmit={add}>
+      <form className={ARCHIVE_TAG_ADD} onSubmit={add}>
         <input
-          className={field.fieldBase}
+          className={FIELD_BASE}
           aria-label="Nova etiqueta"
           placeholder="chefe, capítulo 2…"
           value={text}
           maxLength={TAG_MAX_LENGTH}
           onChange={(event) => setText(event.currentTarget.value)}
         />
-        <button type="submit" className={styles.archiveInkButton} disabled={!text.trim()}>
+        <button
+          data-archive-add=""
+          type="submit"
+          className={ARCHIVE_INK_BUTTON}
+          disabled={!text.trim()}
+        >
           <IconPlus aria-hidden="true" />
           Pôr etiqueta
         </button>

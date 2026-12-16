@@ -5,6 +5,7 @@ import {
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
 import { activeScene } from "@/utils/tabletop/model/document";
+import { moveDoorPoints, removeDoor, toggleDoor } from "@/utils/tabletop/model/operations";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import type { FogStroke, ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
@@ -68,5 +69,35 @@ describe("document commands", () => {
     expect(strokeIds(trimDocumentCommandHistory(history, 10, 120))).toEqual(["meio", "novo"]);
     expect(strokeIds(trimDocumentCommandHistory(history, 1, 1_000))).toEqual(["novo"]);
     expect(trimDocumentCommandHistory([append("enorme", 5_000)], 10, 10)).toHaveLength(1);
+  });
+});
+
+describe("door editing", () => {
+  const opened = () =>
+    applyDocumentCommand(sampleDocument(), toggleDoor(sampleDocument(), "a", "porta")!);
+  const doorFog = (document: TabletopDocument) =>
+    activeScene(document).fog.strokes.filter((stroke) => stroke.id === "door-fog-porta");
+
+  it("moves an open door and its opening in the fog together", () => {
+    const before = opened();
+    const points = [
+      { x: 300, y: 100 },
+      { x: 300, y: 200 },
+    ] as const;
+    const after = applyDocumentCommand(before, moveDoorPoints(before, "a", "porta", [...points])!);
+
+    expect(activeScene(after).doors[0]?.points).toEqual(points);
+    expect(doorFog(after)).toHaveLength(1);
+    expect(doorFog(after)[0]?.points).not.toEqual(doorFog(before)[0]?.points);
+  });
+
+  it("removes a door together with its opening in the fog", () => {
+    const before = opened();
+    const command = removeDoor(before, "a", "porta")!;
+    const after = applyDocumentCommand(before, command);
+
+    expect(activeScene(after).doors).toHaveLength(0);
+    expect(doorFog(after)).toHaveLength(0);
+    expect(removeDoor(after, "a", "porta")).toBeNull();
   });
 });

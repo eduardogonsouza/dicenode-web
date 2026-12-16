@@ -1,14 +1,15 @@
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import { readLocalTabletop } from "@/utils/tabletop/editor/session";
-import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import { normalizeTabletopDocument, needsMigration } from "@/utils/tabletop/model/schema";
 import { createId } from "@/utils/id";
 import { ApiError } from "@/api/http";
 import { getSession } from "@/utils/session/store";
 import type { LoadedCloudTabletop } from "@/types/cloud";
 import { getSnapshot } from "@/api/cloud";
-import { resolveSnapshot } from "./assets";
-import { readSyncMemory, writeSyncMemory } from "./memory";
-import { decideOpening } from "./sync";
+import { bindAssetLinks } from "@/utils/cloud/assetLinks";
+import { resolveSnapshot } from "@/utils/cloud/assets";
+import { readSyncMemory, writeSyncMemory } from "@/utils/cloud/memory";
+import { decideOpening } from "@/utils/cloud/sync";
 import { cloudScope } from "@/utils/live/scopes";
 
 export function blankTabletop(title: string) {
@@ -17,6 +18,7 @@ export function blankTabletop(title: string) {
     title,
     scenes: [{ id: sceneId, name: "Cena 1" }],
     playerSceneId: sceneId,
+    shownToPlayers: false,
   });
 }
 
@@ -29,6 +31,7 @@ export async function loadCloudTabletop({
   }
   const tabletopId = params.tabletopId ?? "";
   const userId = session.profile.id;
+  bindAssetLinks(userId);
   const local = await readLocalTabletop(cloudScope(tabletopId));
   const memory = readSyncMemory(tabletopId);
   const mine = local.document && memory?.userId === userId ? memory : null;
@@ -36,6 +39,7 @@ export async function loadCloudTabletop({
     document,
     unsaved: local.unsaved,
     storage: local.storage,
+    converted: local.converted,
   });
 
   let remote;
@@ -89,7 +93,12 @@ export async function loadCloudTabletop({
   writeSyncMemory(tabletopId, { userId, revision: remote.revision, dirty: false });
   return {
     ...base,
-    loaded: { document, unsaved: true, storage: local.storage },
+    loaded: {
+      document,
+      unsaved: true,
+      storage: local.storage,
+      converted: opening === "server" && needsMigration(remote.snapshot),
+    },
     revision: remote.revision,
     dirty: false,
     conflict: false,

@@ -28,9 +28,18 @@ import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/api/campaignBestiary";
 import { useCampaignBestiary, useCampaignEntryActions } from "@/hooks/campaigns/bestiary/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
-import sheet from "@/styles/components.module.scss";
-import archive from "@/styles/archive.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
+import { SHEET_INLINE_ACTIONS } from "@/components/controlClasses";
+import { DIALOG_FORM } from "@/components/formClasses";
+import {
+  ARCHIVE_PAGE,
+  ARCHIVE_PORTRAIT_PLATE,
+  ARCHIVE_OBJECT_ART,
+  ARCHIVE,
+} from "@/components/archiveClasses";
+
+const CAMPAIGNS_LINKED_NAME =
+  "m-[13px_0_0] [font:800_var(--text-pool)/1.2_var(--font-sans)] text-text";
 
 interface CampaignBestiaryProps {
   campaign: Campaign;
@@ -62,13 +71,13 @@ function LinkedEntry({
   onUnlink,
 }: LinkedEntryProps) {
   return (
-    <article className={archive.archivePage} aria-label={`Página de ${name}`}>
-      <div className={archive.archivePortraitPlate}>{art}</div>
-      <h3 className={styles.campaignsLinkedName}>{name}</h3>
-      <p className={sheet.sheetMuted}>
-        {meta} · da sua coleção. Mudanças feitas na coleção aparecem aqui também.
+    <article className={ARCHIVE_PAGE} aria-label={`Página de ${name}`}>
+      <div className={ARCHIVE_PORTRAIT_PLATE}>{art}</div>
+      <h3 className={CAMPAIGNS_LINKED_NAME}>{name}</h3>
+      <p className={PANEL_MUTED}>
+        {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
       </p>
-      <div className={sheet.sheetInlineActions}>
+      <div className={SHEET_INLINE_ACTIONS}>
         <Button tone="primary" disabled={pending} onClick={onDetach}>
           Editar só nesta campanha
         </Button>
@@ -76,7 +85,7 @@ function LinkedEntry({
           Tirar da campanha
         </Button>
         <Link to={collectionPath} className={textButtonClass()}>
-          Abrir na coleção
+          Abrir no seu bestiário
         </Link>
       </div>
     </article>
@@ -114,15 +123,15 @@ function BringDialog({
   const free = choices.filter(({ id }) => !linkedIds.has(id));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Trazer da coleção">
-      <div className={sheet.sheetDialogForm}>
-        <p className={sheet.sheetMuted}>
+    <Dialog open={open} onOpenChange={onOpenChange} title="Trazer do seu bestiário">
+      <div className={DIALOG_FORM}>
+        <p className={PANEL_MUTED}>
           {kind === "creatures"
-            ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue a coleção."
-            : "Enquanto ninguém editar aqui, o objeto segue a coleção."}
+            ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue o seu bestiário."
+            : "Enquanto ninguém editar aqui, o objeto segue o seu bestiário."}
         </p>
         <SearchPick
-          label="Procurar na coleção"
+          label="Procurar no seu bestiário"
           items={free}
           keys={["name"]}
           idOf={(choice) => choice.id}
@@ -135,7 +144,7 @@ function BringDialog({
           )}
         />
         {error !== null && (
-          <p className={sheet.sheetError} role="alert">
+          <p className={PANEL_ERROR} role="alert">
             {describeError(error)}
           </p>
         )}
@@ -234,7 +243,7 @@ export function CampaignBestiary({
         key={shownObject.id}
         name={shownObject.name}
         art={
-          <span className={archive.archiveObjectArt}>
+          <span className={ARCHIVE_OBJECT_ART}>
             {shownObject.imageAssetId && urls.get(shownObject.imageAssetId) && (
               <img src={urls.get(shownObject.imageAssetId)} alt="" />
             )}
@@ -268,11 +277,11 @@ export function CampaignBestiary({
           </Button>
           <Button onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
-            Trazer da coleção
+            Trazer do seu bestiário
           </Button>
         </>,
       )}
-      <section className={archive.archive} aria-label="Bestiário da campanha">
+      <section className={ARCHIVE} aria-label="Bestiário da campanha">
         {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
         {bestiary.isError && (
           <Notice tone="alert" onRetry={() => void bestiary.refetch()}>
@@ -296,7 +305,7 @@ export function CampaignBestiary({
                 : "Nenhum objeto nesta campanha"
             }
           >
-            Traga da sua coleção ou crie aqui. O que é criado aqui fica só nesta campanha.
+            Traga do seu bestiário ou crie aqui. O que é criado aqui fica só nesta campanha.
           </EmptyState>
         ) : (
           bestiary.isSuccess && (

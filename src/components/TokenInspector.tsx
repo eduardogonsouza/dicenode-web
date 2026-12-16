@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { Choice } from "@/components/PaperControls";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
@@ -6,9 +7,7 @@ import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { TokenSettingsTab } from "./TokenSettingsTab";
 import { TokenSheetTab } from "./TokenSheetTab";
-import styles from "@/styles/tabletop.module.scss";
-
-import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
+import { PANEL_BODY } from "@/components/panelClasses";
 
 export type TokenTab = "sheet" | "settings";
 
@@ -24,12 +23,13 @@ interface TokenInspectorProps {
   owners?: TokenOwner[];
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
-  variants?: TokenVariantControls;
+  image?: string | null;
+  variants?: ReactNode;
 }
 
 const TABS = [
   { value: "sheet", label: "Ficha" },
-  { value: "settings", label: "Token" },
+  { value: "settings", label: "Ajustes" },
 ] as const;
 
 export function TokenInspector({
@@ -44,6 +44,7 @@ export function TokenInspector({
   owners,
   links,
   creatureLinks,
+  image = null,
   variants,
 }: TokenInspectorProps) {
   const patch = (values: Partial<TokenEntity>) =>
@@ -51,8 +52,8 @@ export function TokenInspector({
 
   return (
     <Card label="Token" title={token.name} meta={`Nº ${number}`}>
-      <div className={styles.panelBody}>
-        <Choice label="Parte do token" value={tab} options={TABS} onChange={onTabChange} />
+      <div className={PANEL_BODY}>
+        <Choice label="O que mostrar do token" value={tab} options={TABS} onChange={onTabChange} />
         {tab === "sheet" ? (
           <TokenSheetTab
             scene={scene}
@@ -62,7 +63,7 @@ export function TokenInspector({
             onAddToInitiative={onAddToInitiative}
             links={links}
             creatureLinks={creatureLinks}
-            variants={variants}
+            image={image}
           />
         ) : (
           <TokenSettingsTab
@@ -72,6 +73,7 @@ export function TokenInspector({
             patch={patch}
             onDeselect={onDeselect}
             owners={owners}
+            variants={variants}
           />
         )}
       </div>

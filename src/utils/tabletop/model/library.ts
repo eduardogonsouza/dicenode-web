@@ -1,13 +1,17 @@
-import { MAX_AUDIO_LIBRARY_ITEMS, MAX_LIBRARY_ITEMS } from "./limits";
-import { updateDocument } from "./operations";
+import { MAX_AUDIO_LIBRARY_ITEMS, MAX_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
+import { updateDocument } from "@/utils/tabletop/model/operations";
 import {
   audioLibraryItem,
   objectLibraryItem,
   tokenLibraryItem,
+  shaImageId,
 } from "@/utils/tabletop/model/schema";
 import type { AccountLibraryEntry } from "@/types/editor";
+import { createId } from "@/utils/id";
+import { itemImage } from "@/utils/tabletop/model/tokenVariants";
 import type {
   EntityKind,
+  ImageId,
   ObjectLibraryItem,
   ReversibleDocumentCommand,
   TabletopDocument,
@@ -35,9 +39,20 @@ export function libraryEntries(
   kind: EntityKind,
   account: readonly AccountLibraryEntry[],
 ): LibraryEntry[] {
-  const own = (kind === "token" ? document.tokenLibrary : document.objectLibrary).map(
-    ({ id, name, imageDataUrl }) => ({ id, name, image: imageDataUrl, source: null }),
-  );
+  const own =
+    kind === "token"
+      ? document.tokenLibrary.map((item) => ({
+          id: item.id,
+          name: item.name,
+          image: itemImage(document, item),
+          source: null,
+        }))
+      : document.objectLibrary.map(({ id, name, imageDataUrl }) => ({
+          id,
+          name,
+          image: imageDataUrl,
+          source: null,
+        }));
   const ownIds = new Set(own.map((entry) => entry.id));
   const archived = account
     .filter((entry) => entry.kind === kind && !ownIds.has(entry.id))
@@ -45,12 +60,23 @@ export function libraryEntries(
   return [...own, ...archived];
 }
 
-export function tokenItemFrom(draft: Partial<ImageDraft>): TokenLibraryItem {
-  return tokenLibraryItem.parse({
-    name: draft.name,
-    imageDataUrl: draft.imageDataUrl ?? null,
-    color: "#e9e3cf",
-  });
+export interface TokenItemDraft {
+  item: TokenLibraryItem;
+  images: Record<ImageId, string>;
+}
+
+export function tokenItemFrom(draft: Partial<ImageDraft>): TokenItemDraft {
+  const imageId = draft.imageDataUrl ? shaImageId(draft.imageDataUrl) : null;
+  const variantId = createId("variant");
+  return {
+    item: tokenLibraryItem.parse({
+      name: draft.name,
+      variants: imageId ? [{ id: variantId, imageId }] : [],
+      defaultVariantId: imageId ? variantId : null,
+      color: "#e9e3cf",
+    }),
+    images: imageId && draft.imageDataUrl ? { [imageId]: draft.imageDataUrl } : {},
+  };
 }
 
 export function objectItemFrom(draft: ImageDraft): ObjectLibraryItem {
@@ -67,9 +93,11 @@ export function addLibraryItems(
   document: TabletopDocument,
   tokens: TokenLibraryItem[],
   objects: ObjectLibraryItem[],
+  images: Readonly<Record<ImageId, string>> = {},
 ): ReversibleDocumentCommand | null {
   return updateDocument(document, (current) => ({
     ...current,
+    images: { ...current.images, ...images },
     tokenLibrary: [...current.tokenLibrary, ...tokens].slice(0, MAX_LIBRARY_ITEMS),
     objectLibrary: [...current.objectLibrary, ...objects].slice(0, MAX_LIBRARY_ITEMS),
   }));
@@ -165,7 +193,12 @@ export function linkTokenToLibraryItem(
             ...scene,
             tokens: scene.tokens.map((token) =>
               token.id === tokenId
-                ? { ...token, libraryId: item.id, creatureId: item.creatureId }
+                ? {
+                    ...token,
+                    libraryId: item.id,
+                    variantId: item.defaultVariantId,
+                    creatureId: item.creatureId,
+                  }
                 : token,
             ),
           }

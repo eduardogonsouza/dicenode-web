@@ -9,17 +9,22 @@ import {
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
 import type { Audience } from "@/types/editor";
+import type { LiveImageStatus } from "@/types/live";
 import type { TabletopScene, TabletopStackEntry, TokenDisplay } from "@/types/tabletop";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
-import { FogLayer } from "./FogLayer";
-import { MarkLayer } from "./MarkLayer";
-import { ObjectMark } from "./ObjectMark";
-import { Rulers } from "./Rulers";
-import { TokenMark, type SelectEntity } from "./TokenMark";
+import { FogLayer } from "@/components/FogLayer";
+import { MarkLayer } from "@/components/MarkLayer";
+import { ObjectMark } from "@/components/ObjectMark";
+import { Rulers } from "@/components/Rulers";
+import { TokenMark, type SelectEntity } from "@/components/TokenMark";
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import { OFF_WORLD_REACH, RULER_SIZE } from "@/utils/tabletop/stage/viewport";
 
 const NO_SELECTION: ReadonlySet<string> = new Set();
 const NO_IMAGES: ReadonlyMap<string, string | null> = new Map();
+const NO_IMAGE_STATUS: ReadonlyMap<string, LiveImageStatus> = new Map();
+const NO_TOKEN_IMAGES: ReadonlyMap<string, TokenImage> = new Map();
+const NO_GLIDE: ReadonlySet<string> = new Set();
 const MASTER_DARKNESS = 0.6;
 const FULL_DISPLAY: TokenDisplay = { conditionIcons: true, auras: true };
 
@@ -36,6 +41,10 @@ interface SceneLayersProps {
   rulers: boolean;
   selection: ReadonlySet<string>;
   objectImages: ReadonlyMap<string, string | null>;
+  tokenImages: ReadonlyMap<string, TokenImage>;
+  glidingTokens: ReadonlySet<string>;
+  tokenImageStatus: ReadonlyMap<string, LiveImageStatus>;
+  objectImageStatus: ReadonlyMap<string, LiveImageStatus>;
   display: TokenDisplay;
   onSelect?: SelectEntity;
 }
@@ -114,6 +123,10 @@ const SceneLayers = memo(function SceneLayers({
   rulers,
   selection,
   objectImages,
+  tokenImages,
+  glidingTokens,
+  tokenImageStatus,
+  objectImageStatus,
   display,
   onSelect,
 }: SceneLayersProps) {
@@ -150,6 +163,10 @@ const SceneLayers = memo(function SceneLayers({
               entry.entity.size / 2
             : 0
         }
+        imageStatus={tokenImageStatus.get(entry.entity.id)}
+        imageHref={tokenImages.get(entry.entity.id)?.href ?? null}
+        framing={tokenImages.get(entry.entity.id)?.framing}
+        glide={glidingTokens.has(entry.entity.id)}
         onSelect={onSelect}
       />
     ) : (
@@ -158,6 +175,7 @@ const SceneLayers = memo(function SceneLayers({
         object={entry.entity}
         image={objectImages.get(entry.entity.libraryId) ?? null}
         selected={selection.has(entry.entity.id)}
+        imageStatus={objectImageStatus.get(entry.entity.libraryId)}
         onSelect={onSelect}
       />
     );
@@ -282,6 +300,10 @@ export function SceneCanvas({
   rulers = false,
   selection = NO_SELECTION,
   objectImages = NO_IMAGES,
+  tokenImages = NO_TOKEN_IMAGES,
+  glidingTokens = NO_GLIDE,
+  tokenImageStatus = NO_IMAGE_STATUS,
+  objectImageStatus = NO_IMAGE_STATUS,
   display = FULL_DISPLAY,
   onSelect,
   overlay,
@@ -310,6 +332,10 @@ export function SceneCanvas({
         rulers={rulers}
         selection={selection}
         objectImages={objectImages}
+        tokenImages={tokenImages}
+        glidingTokens={glidingTokens}
+        tokenImageStatus={tokenImageStatus}
+        objectImageStatus={objectImageStatus}
         display={display}
         onSelect={onSelect}
       />

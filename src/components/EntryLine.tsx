@@ -1,14 +1,16 @@
 import type { CSSProperties } from "react";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
 import type { ResultLine } from "@/utils/catalog/kinds";
-import styles from "@/styles/catalog.module.scss";
+
+const CATALOG_ELEMENT = [
+  "[[aria-current=page]_&]:text-inherit inline-flex items-center gap-1.5 font-bold",
+  "[color:color-mix(in_oklab,var(--element)_50%,var(--text))] before:[content:''] before:flex-none before:w-2.5 before:h-2.5",
+  "before:[background:var(--element)] before:rounded-full",
+].join(" ");
 
 export function ElementName({ value }: { value: string }) {
   return (
-    <span
-      className={styles.catalogElement}
-      style={{ "--element": elementColor(value) } as CSSProperties}
-    >
+    <span className={CATALOG_ELEMENT} style={{ "--element": elementColor(value) } as CSSProperties}>
       {elementLabel(value) ?? "Varia"}
     </span>
   );

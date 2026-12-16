@@ -45,6 +45,7 @@ export function useForgeText(documentId: string, url: string | undefined) {
         }
       : skipToken,
     staleTime: Infinity,
+    refetchInterval: false,
   });
 }
 

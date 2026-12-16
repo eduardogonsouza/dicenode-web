@@ -3,8 +3,9 @@ import { z } from "zod";
 import { readStored, writeStored } from "@/utils/storage";
 import { useMediaQuery } from "@/hooks/browser";
 import type { DockPanelId, Insets } from "@/types/editor";
+import { useManyPanels } from "./preferences";
 
-const COMPACT_QUERY = "(max-width: 760px)";
+const COMPACT_QUERY = "(max-width: 1024px)";
 const DOCK_KEY = "dicenode-panels";
 const DOCK_PANELS: readonly DockPanelId[] = [
   "library",
@@ -16,7 +17,7 @@ const DOCK_PANELS: readonly DockPanelId[] = [
   "audio",
   "monitor",
 ];
-const DEFAULT_OPEN: readonly DockPanelId[] = ["initiative"];
+const DEFAULT_OPEN: readonly DockPanelId[] = [];
 const storedDock = z
   .array(z.string())
   .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)))
@@ -47,6 +48,7 @@ export function useDock() {
   const compact = useCompactLayout();
   const [open, setOpen] = useState(initialOpen);
   const [single, setSingle] = useState<DockPanelId | null>(null);
+  const many = useManyPanels();
 
   useEffect(() => writeStored(DOCK_KEY, open), [open]);
 
@@ -59,30 +61,27 @@ export function useDock() {
     };
   }
 
+  const opened = (current: DockPanelId[], panel: DockPanelId) =>
+    many ? [...current, panel] : [panel];
+
   return {
     isOpen: (panel: DockPanelId) => open.includes(panel),
     anyOpen: open.length > 0,
     toggle: (panel: DockPanelId) =>
       setOpen((current) =>
-        current.includes(panel) ? current.filter((id) => id !== panel) : [...current, panel],
+        current.includes(panel) ? current.filter((id) => id !== panel) : opened(current, panel),
       ),
     show: (panel: DockPanelId) =>
-      setOpen((current) => (current.includes(panel) ? current : [...current, panel])),
+      setOpen((current) => (current.includes(panel) ? current : opened(current, panel))),
   };
 }
 
-export function chromeInsets(
-  compact: boolean,
-  dockOpen: boolean,
-  labels: boolean,
-  dockLabels: boolean,
-): Insets {
-  const tray = dockLabels ? 170 : 0;
+export function chromeInsets(compact: boolean, labels: boolean, dockLabels: boolean): Insets {
   return compact
-    ? { top: 104, right: 56, bottom: 76, left: 12 }
+    ? { top: 104, right: 12, bottom: 88, left: 12 }
     : {
         top: 108,
-        right: (dockOpen ? 396 : 86) + tray,
+        right: dockLabels ? 256 : 86,
         bottom: 24,
         left: labels ? 214 : 96,
       };

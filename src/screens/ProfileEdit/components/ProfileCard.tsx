@@ -6,7 +6,36 @@ import { LimitChips } from "@/screens/Profile/components/AboutCards";
 import { Avatar } from "@/components/Avatar";
 import { useUserProfile } from "@/hooks/profile/queries";
 import type { UserProfile } from "@/types/profile";
-import styles from "@/styles/profile.module.scss";
+import { PROFILE_LABEL } from "@/components/profileClasses";
+
+const PROFILE_CARD_STATUS = "p-4 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted";
+
+const PROFILE_CARD = "grid gap-3.5 p-4";
+
+const PROFILE_CARD_HEAD = "flex gap-3 items-center";
+
+const PROFILE_CARD_NAME = "[font:800_var(--text-touch)/1.2_var(--font-sans)]";
+
+const PROFILE_CARD_PRONOUNS = "[font:400_var(--text-md)/1.3_var(--font-sans)] text-muted";
+
+const PROFILE_BADGE =
+  "inline-block mt-1 py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text bg-raised border border-solid border-line-strong";
+
+const PROFILE_AGENT =
+  "flex gap-2.5 items-center p-2 bg-surface border border-solid border-line rounded-md";
+
+const PROFILE_AGENT_PICTURE =
+  "w-10 h-12 flex-none [background:linear-gradient(160deg,var(--hover),var(--raised))]";
+
+const PROFILE_AGENT_NAME = "[font:700_var(--text-lg)/1.3_var(--font-sans)]";
+
+const PROFILE_AGENT_DETAIL = "[font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted";
+
+const PROFILE_CARD_LIMITS = "p-2.5 bg-surface [border:1.5px_solid_var(--line-strong)]";
+
+const PROFILE_CARD_ACTIONS = "flex gap-2";
+
+const PROFILE_CARD_MAIN = "flex-1";
 
 export interface ProfileContext {
   campaignRole: "master" | "player";
@@ -29,7 +58,7 @@ export function ProfileCard({ userId, context }: { userId: string; context?: Pro
   const { data, isError } = useUserProfile(userId);
   if (!data) {
     return (
-      <p className={styles.profileCardStatus} role="status">
+      <p className={PROFILE_CARD_STATUS} role="status">
         {isError ? "Não foi possível abrir o perfil." : "Carregando…"}
       </p>
     );
@@ -49,32 +78,30 @@ export function ProfileCardView({
   const { limits, discord } = profile;
   const hasLimits = limits !== undefined && limits.lines.length + limits.veils.length > 0;
   return (
-    <div className={styles.profileCard}>
-      <div className={styles.profileCardHead}>
+    <div className={PROFILE_CARD}>
+      <div className={PROFILE_CARD_HEAD}>
         <Avatar name={name} url={profile.avatarUrl} size="lg" />
         <div>
-          <p className={styles.profileCardName}>{name}</p>
-          {profile.pronouns && <p className={styles.profileCardPronouns}>{profile.pronouns}</p>}
-          {context && (
-            <span className={styles.profileBadge}>{ROLE_LABELS[context.campaignRole]}</span>
-          )}
+          <p className={PROFILE_CARD_NAME}>{name}</p>
+          {profile.pronouns && <p className={PROFILE_CARD_PRONOUNS}>{profile.pronouns}</p>}
+          {context && <span className={PROFILE_BADGE}>{ROLE_LABELS[context.campaignRole]}</span>}
         </div>
       </div>
       {agent && (
         <div>
-          <span className={styles.profileLabel}>Agente nesta campanha</span>
-          <div className={styles.profileAgent}>
-            <span className={styles.profileAgentPicture} />
+          <span className={PROFILE_LABEL}>Agente nesta campanha</span>
+          <div className={PROFILE_AGENT}>
+            <span className={PROFILE_AGENT_PICTURE} />
             <div>
-              <p className={styles.profileAgentName}>{agent.name}</p>
-              <p className={styles.profileAgentDetail}>{agent.detail}</p>
+              <p className={PROFILE_AGENT_NAME}>{agent.name}</p>
+              <p className={PROFILE_AGENT_DETAIL}>{agent.detail}</p>
             </div>
           </div>
         </div>
       )}
       {hasLimits && (
-        <div className={styles.profileCardLimits}>
-          <span className={styles.profileLabel} data-plain>
+        <div className={PROFILE_CARD_LIMITS}>
+          <span className={PROFILE_LABEL} data-plain>
             <IconShield aria-hidden="true" />
             {profile.relation === "self"
               ? "Limites · só você e seus mestres veem"
@@ -83,10 +110,10 @@ export function ProfileCardView({
           <LimitChips lines={limits.lines} veils={limits.veils} />
         </div>
       )}
-      <div className={styles.profileCardActions}>
+      <div className={PROFILE_CARD_ACTIONS}>
         <Link
           to={`/perfil/${profile.userId}`}
-          className={buttonClass("primary", styles.profileCardMain)}
+          className={buttonClass("primary", PROFILE_CARD_MAIN)}
         >
           <IconUser aria-hidden="true" />
           Ver perfil

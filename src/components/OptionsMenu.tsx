@@ -1,7 +1,8 @@
 import { Menu } from "@base-ui/react/menu";
 import { IconDots } from "@tabler/icons-react";
+import { Fragment, type ReactElement, type ReactNode } from "react";
 import { buttonClass, type ButtonTone } from "@/components/Button";
-import styles from "@/styles/components.module.scss";
+import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 
 export interface MenuOption {
   label: string;
@@ -14,48 +15,54 @@ interface OptionsMenuProps {
   options: readonly MenuOption[];
   tone?: ButtonTone;
   triggerClassName?: string;
+  trigger?: ReactElement;
+  children?: ReactNode;
 }
 
-export function OptionsMenu({
+function Trigger({
   label,
-  options,
   tone = "secondary",
   triggerClassName,
-}: OptionsMenuProps) {
+  trigger,
+  children,
+}: Omit<OptionsMenuProps, "options">) {
+  if (trigger) {
+    return (
+      <Menu.Trigger render={trigger} aria-label={label}>
+        {children}
+      </Menu.Trigger>
+    );
+  }
+  if (triggerClassName) {
+    return (
+      <Menu.Trigger className={triggerClassName} aria-label={label}>
+        <IconDots aria-hidden="true" />
+      </Menu.Trigger>
+    );
+  }
+  return (
+    <Menu.Trigger className={buttonClass(tone)}>
+      <IconDots aria-hidden="true" />
+      {label}
+    </Menu.Trigger>
+  );
+}
+
+export function OptionsMenu({ options, ...trigger }: OptionsMenuProps) {
   if (options.length === 0) return null;
   return (
     <Menu.Root>
-      {triggerClassName ? (
-        <Menu.Trigger className={triggerClassName} aria-label={label}>
-          <IconDots aria-hidden="true" />
-        </Menu.Trigger>
-      ) : (
-        <Menu.Trigger className={buttonClass(tone)}>
-          <IconDots aria-hidden="true" />
-          {label}
-        </Menu.Trigger>
-      )}
-      <Menu.Portal>
-        <Menu.Positioner
-          side="bottom"
-          align="end"
-          sideOffset={6}
-          className={styles.optionsMenuPositioner}
-        >
-          <Menu.Popup className={styles.optionsMenuPopup}>
-            {options.map((option) => (
-              <Menu.Item
-                key={option.label}
-                className={styles.optionsMenuItem}
-                data-danger={option.danger || undefined}
-                onClick={option.onSelect}
-              >
-                {option.label}
-              </Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <Trigger {...trigger} />
+      <MenuPopup>
+        {options.map((option, index) => (
+          <Fragment key={option.label}>
+            {option.danger && index > 0 && !options[index - 1]?.danger && <MenuSeparator />}
+            <MenuItem danger={option.danger} onClick={option.onSelect}>
+              {option.label}
+            </MenuItem>
+          </Fragment>
+        ))}
+      </MenuPopup>
     </Menu.Root>
   );
 }

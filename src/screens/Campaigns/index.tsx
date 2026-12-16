@@ -1,9 +1,10 @@
-import { IconFolderPlus, IconPlus, IconSearchOff } from "@tabler/icons-react";
+import { IconFolderPlus, IconId, IconPlus, IconSearchOff } from "@tabler/icons-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { BrowseCards } from "@/components/BrowseCard";
 import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseTools } from "@/components/BrowseTools";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
@@ -14,14 +15,18 @@ import { describeError } from "@/api/describeError";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useBrowseView } from "@/hooks/useBrowseView";
+import { useAudiences } from "@/utils/shell/playStyle";
 import { searchBy } from "@/utils/search";
 import { CAMPAIGN_ORDERS, campaignFacets, sortCampaigns } from "@/utils/campaigns/campaignBrowse";
 import { CampaignCard } from "./components/CampaignCard";
 import { NewCampaignCard } from "./components/NewCampaignCard";
-import browse from "@/styles/browse.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
 
 const PLACEHOLDERS = [0, 1, 2];
+
+const PAGE = "grid gap-5";
+
+const PLACEHOLDER = "aspect-video bg-raised opacity-60";
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();
@@ -38,11 +43,13 @@ export function CampaignsPage() {
   });
   const shown = sortCampaigns(filters.visible, filters.order);
   const empty = campaigns.isSuccess && all.length === 0;
+  const audiences = useAudiences();
+  const playsOnly = audiences.has("play") && !audiences.has("master");
 
   return (
     <>
       <PageHeader title="Campanhas">
-        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
+        <div className={BROWSE_HEADER}>
           {!empty && (
             <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
@@ -51,7 +58,7 @@ export function CampaignsPage() {
           )}
           {all.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch} data-browse-search="">
+              <div className={BROWSE_SEARCH} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nas campanhas"
@@ -80,7 +87,7 @@ export function CampaignsPage() {
           )}
         </div>
       </PageHeader>
-      <div className={styles.campaignsPage}>
+      <div className={PAGE}>
         {campaigns.isError && (
           <Notice tone="alert" onRetry={() => void campaigns.refetch()}>
             {describeError(campaigns.error)}
@@ -99,14 +106,23 @@ export function CampaignsPage() {
             icon={IconFolderPlus}
             title="Nenhuma campanha ainda"
             actions={
-              <Button tone="secondary" onClick={() => setCreating(true)}>
-                <IconPlus aria-hidden="true" />
-                Criar campanha
-              </Button>
+              <>
+                {playsOnly && (
+                  <Link to="/fichas/nova" className={buttonClass("primary")}>
+                    <IconId aria-hidden="true" />
+                    Criar meu agente
+                  </Link>
+                )}
+                <Button tone="secondary" onClick={() => setCreating(true)}>
+                  <IconPlus aria-hidden="true" />
+                  Criar campanha
+                </Button>
+              </>
             }
           >
-            Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Os jogadores entram
-            por convite.
+            {playsOnly
+              ? "Para entrar numa campanha, peça ao mestre o link de convite. Enquanto isso, você já pode criar o seu agente."
+              : "Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Para jogar na campanha de outra pessoa, peça o link de convite ao mestre."}
           </EmptyState>
         )}
         {campaigns.isSuccess && all.length > 0 && shown.length === 0 && !creating && (
@@ -119,7 +135,7 @@ export function CampaignsPage() {
           {creating && <NewCampaignCard onDone={() => setCreating(false)} />}
           {campaigns.isPending &&
             PLACEHOLDERS.map((slot) => (
-              <li key={slot} className={styles.campaignsPlaceholder} aria-hidden="true" />
+              <li key={slot} className={PLACEHOLDER} aria-hidden="true" />
             ))}
           {shown.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} view={view} />

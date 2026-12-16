@@ -2,6 +2,7 @@ import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "
 import type { LiveCamera } from "@/types/live";
 import type { Point, TokenEntity } from "@/types/tabletop";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { clamp } from "@/utils/schema";
 
 const TAP_SLOP = 8;
@@ -17,7 +18,7 @@ type Gesture =
       grabbable: boolean;
       start: Point;
     }
-  | { kind: "drag"; pointerId: number; tokenId: string }
+  | { kind: "drag"; pointerId: number; tokenId: string; last: Point }
   | { kind: "draw"; pointerId: number; points: Point[] }
   | { kind: "pan"; pointerId: number; inverse: DOMMatrix; start: Point; camera: LiveCamera }
   | {
@@ -100,8 +101,14 @@ export function usePlayerGestures({
     let best: { token: TokenEntity; distance: number } | null = null;
     for (const token of tokens) {
       const distance = Math.hypot(token.x - at.x, token.y - at.y);
-      const radius = Math.max(token.size / 2, minimum);
-      if (distance <= radius && (!best || distance <= best.distance)) {
+      const radians = (token.rotation * Math.PI) / 180;
+      const dx = at.x - token.x,
+        dy = at.y - token.y;
+      const x = Math.abs(dx * Math.cos(radians) + dy * Math.sin(radians)) / (token.size / 2);
+      const y =
+        Math.abs(dy * Math.cos(radians) - dx * Math.sin(radians)) / (tokenHeight(token) / 2);
+      const inside = token.frame === "circle" ? x * x + y * y <= 1 : Math.max(x, y) <= 1;
+      if ((inside || distance <= minimum) && (!best || distance <= best.distance)) {
         best = { token, distance };
       }
     }
@@ -113,8 +120,9 @@ export function usePlayerGestures({
     const points = [...pointers.current.values()];
     if (!inverse || points.length < 2) return;
     const current = gesture.current;
-    if (current?.kind === "drag") {
-      onDrag(current.tokenId, toWorld(inverse, middleOf(points)), true);
+    const dragFinger = current?.kind === "drag" && pointers.current.get(current.pointerId);
+    if (current?.kind === "drag" && dragFinger) {
+      onDrag(current.tokenId, toWorld(inverse, dragFinger), true);
     }
     if (current?.kind === "draw") {
       pen?.onPreview(null);
@@ -212,8 +220,13 @@ export function usePlayerGestures({
 
     if (current.kind === "press") {
       if (Math.hypot(screen.x - current.start.x, screen.y - current.start.y) < TAP_SLOP) return;
-      if (current.grabbable && current.tokenId) {
-        gesture.current = { kind: "drag", pointerId: current.pointerId, tokenId: current.tokenId };
+      if (current.grabbable && current.tokenId && inverse) {
+        gesture.current = {
+          kind: "drag",
+          pointerId: current.pointerId,
+          tokenId: current.tokenId,
+          last: toWorld(inverse, screen),
+        };
       } else {
         startPan(current.pointerId, current.start);
       }
@@ -221,7 +234,8 @@ export function usePlayerGestures({
 
     const active = gesture.current;
     if (active?.kind === "drag" && inverse) {
-      onDrag(active.tokenId, toWorld(inverse, screen), false);
+      active.last = toWorld(inverse, screen);
+      onDrag(active.tokenId, active.last, false);
     } else if (active?.kind === "pan") {
       const from = toWorld(active.inverse, active.start);
       const to = toWorld(active.inverse, screen);
@@ -254,7 +268,11 @@ export function usePlayerGestures({
       onSelect(current.tokenId);
     } else if (current.kind === "drag") {
       const inverse = inverseMatrix();
-      if (inverse) onDrag(current.tokenId, toWorld(inverse, screenOf(event)), true);
+      onDrag(
+        current.tokenId,
+        cancelled || !inverse ? current.last : toWorld(inverse, screenOf(event)),
+        true,
+      );
     }
   };
 

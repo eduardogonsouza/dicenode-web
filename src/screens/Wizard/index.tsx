@@ -25,8 +25,22 @@ import { WizardCampaign } from "./components/WizardCampaign";
 import { WizardClass } from "./components/WizardClass";
 import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardSkills } from "./components/WizardSkills";
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_ERROR } from "@/components/panelClasses";
+import { NOTE } from "./wizardClasses";
+
+const FRAME = "@container/wizard grid grid-cols-1 gap-[18px] w-full max-w-[720px] lg:max-w-[752px] lg:px-4 my-0 mx-auto wrap-anywhere";
+const DOTS = "grid auto-cols-fr grid-flow-col mt-0 mx-0 -mb-px pt-0 px-0 pb-px list-none";
+const STAGE =
+  "relative before:absolute not-first:before:top-[15px] not-first:before:right-[calc(50%+19px)] not-first:before:w-[calc(100%-38px)] not-first:before:h-0.5 before:bg-line-strong [li[data-done]+&]:before:bg-muted";
+const STAGE_BUTTON =
+  "relative z-[1] grid justify-items-center gap-1.5 w-full p-0 [font:600_var(--text-xs)/1.1_var(--font-sans)] @max-[366px]/wizard:text-[length:var(--text-micro)] text-muted bg-transparent border-0 cursor-pointer disabled:not-aria-[current=step]:text-line-strong disabled:cursor-default aria-[current=step]:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
+const DOT =
+  "grid place-items-center size-[30px] [font:400_var(--text-lg)/1_var(--font-stencil)] text-muted bg-bg border-2 border-line-strong rounded-full [&_svg]:size-4 [&_svg]:stroke-[3] in-data-done:text-text in-data-done:bg-muted in-data-done:border-muted in-aria-[current=step]:text-text in-aria-[current=step]:bg-brand-soft in-aria-[current=step]:border-brand";
+const STEP =
+  "grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none data-light:pb-5 data-light:text-text data-light:bg-surface data-light:shadow-md";
+const FOOT =
+  "sticky bottom-0 max-md:bottom-[calc(var(--bottom-bar)+1px)] z-[2] flex items-center gap-2.5 lg:-mx-4 lg:px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] rounded-lg bg-bg border-t border-line shadow-[0_-8px_20px_#00000070] [&>[data-text-button]:last-child]:ml-auto";
+const NOTICE = "flex-1 m-0 [font:400_var(--text-xs)/1.35_var(--font-sans)] text-muted";
 
 export interface StepProps {
   draft: WizardDraft;
@@ -52,16 +66,17 @@ interface StepDotsProps {
 
 function StepDots({ labels, step, reachable, onGo }: StepDotsProps) {
   return (
-    <ol className={styles.wizardDots} aria-label="Etapas">
+    <ol className={DOTS} aria-label="Etapas">
       {labels.map((label, index) => (
-        <li key={label} data-done={index < step || undefined}>
+        <li className={STAGE} key={label} data-done={index < step || undefined}>
           <button
+            className={STAGE_BUTTON}
             type="button"
             aria-current={index === step ? "step" : undefined}
             disabled={!reachable(index)}
             onClick={() => onGo(index)}
           >
-            <span className={styles.wizardDot} aria-hidden="true">
+            <span className={DOT} aria-hidden="true">
               {index < step ? <IconCheck /> : index + 1}
             </span>
             {label}
@@ -219,7 +234,7 @@ export function WizardPage() {
           )
         }
       />
-      <div className={styles.wizardFrame}>
+      <div className={FRAME}>
         <StepDots
           labels={asksCampaign ? [CAMPAIGN_STEP, ...STEPS] : STEPS}
           step={asking ? 0 : step + offset}
@@ -229,13 +244,13 @@ export function WizardPage() {
         <section
           ref={sheetRef}
           tabIndex={-1}
-          className={styles.wizardStep}
+          className={STEP}
           data-light={(!asking && step === 3) || undefined}
           aria-label={asking ? CAMPAIGN_STEP : STEPS[step]}
         >
-          {isPending && <p className={styles.wizardEmpty}>Abrindo o catálogo de Ordem…</p>}
+          {isPending && <p className={NOTE}>Abrindo o catálogo de Ordem…</p>}
           {error && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {describeError(error)}
             </p>
           )}
@@ -262,12 +277,12 @@ export function WizardPage() {
             </>
           )}
           {failure && (
-            <p className={sheet.sheetError} role="alert">
+            <p className={PANEL_ERROR} role="alert">
               {failure}
             </p>
           )}
         </section>
-        <footer className={styles.wizardFoot}>
+        <footer className={FOOT}>
           {!asking && (step > 0 || asksCampaign) && (
             <Button
               tone="secondary"
@@ -277,7 +292,7 @@ export function WizardPage() {
               <IconArrowLeft aria-hidden="true" />
             </Button>
           )}
-          <p className={styles.wizardNotice} role="status">
+          <p className={NOTICE} role="status">
             {asking ? null : (status.blocked ?? status.warning)}
           </p>
           {asking ? (

@@ -1,5 +1,6 @@
+import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { ApiError } from "@/api/http";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
@@ -49,8 +50,8 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
       revision.current = next.revision;
       vitals.receive(next);
       if (
-        (normalizeCharacter(next.data).data.tokenVariantAssetIds ?? []).join() !==
-        (live.data.tokenVariantAssetIds ?? []).join()
+        JSON.stringify(readArchiveVariants(normalizeCharacter(next.data).data)) !==
+        JSON.stringify(readArchiveVariants(live.data))
       ) {
         void client.invalidateQueries({ queryKey: characterKeys.list, exact: true });
         void client.invalidateQueries({
@@ -62,6 +63,16 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     },
     onError: (error) => setState(saveFailureState(error)),
   });
+
+  const idle = (state === "saved" || state === "readonly") && local === saved;
+  useEffect(() => {
+    if (!idle || saveData.isPending || record.revision <= revision.current) {
+      return;
+    }
+    revision.current = record.revision;
+    setLocal(live.data);
+    setSaved(live.data);
+  }, [idle, saveData.isPending, record.revision, live.data]);
 
   useDebouncedSave(local, saved, (value: CharacterData) => {
     setSaved(value);

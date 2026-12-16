@@ -3,13 +3,13 @@ import { IconCloudDownload, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSheetRoll } from "@/hooks/characters/rolls";
-import { RollHistory } from "./RollHistory";
+import { RollHistory, RollHistoryPanel } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
 import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
-import { RollReadout } from "@/screens/Archive/components/RollReadout";
+import { AttackReadout } from "./AttackReadout";
 import type { SaveState } from "@/types/character";
 import { patente, setNex } from "@/utils/characters/sheet";
 import { AttributesCard, SkillsCard } from "./SheetCards";
@@ -19,14 +19,87 @@ import { VitalsCard } from "@/screens/Players/components/SheetVitals";
 import { SheetBar, SheetMore, type SheetSection } from "./SheetBar";
 import { isPart, SheetTabs, type Part } from "./SheetTabs";
 import type { CharacterSheetSession } from "@/hooks/characters/useCharacterSheet";
-import styles from "@/styles/characters.module.scss";
 import { Notice } from "@/components/Notice";
 import { TextButton } from "@/components/TextButton";
 import { Stepper } from "@/components/Stepper";
-import { characterPoseIds, TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { PrintSheet } from "./PrintSheet";
+
+const CLOSE_ROLL = [
+  "grid flex-none place-items-center size-8 text-text bg-transparent border border-line",
+  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]",
+].join(" ");
+
+const SHEET_PAGE = [
+  "data-rolling:[&_[data-roll-history]]:[--history-bottom:calc(var(--roll-dock)+env(safe-area-inset-bottom))]",
+  "@container/sheet grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
+  "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--sheet-bar:var(--bottom-bar)]",
+  "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-16",
+  "[@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)]",
+  "[@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)]",
+  "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))] print:[zoom:1]!",
+  "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
+].join(" ");
+
+const AGENT_NAME = [
+  "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
+  "[&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em]",
+  "[&_input]:text-text [&_input]:bg-transparent [&_input]:border-0 [&_input]:border-b-2",
+  "[&_input]:border-transparent [&_input:not(:focus-visible)]:hover:border-line-strong",
+  "[&_input]:focus-visible:outline-none [&_input]:focus-visible:border-line-strong",
+  "in-data-sections:[&_input]:text-[length:var(--text-time)]!",
+  "pointer-coarse:not-in-data-sections:min-[602px]:[&_input]:text-[length:var(--text-agent)]!",
+  "not-in-data-sections:max-[601px]:[&_input]:text-[length:var(--text-vital)]! [&_p]:flex [&_p]:flex-wrap",
+  "[&_p]:items-center [&_p]:gap-x-3 [&_p]:gap-y-1 [&_p]:m-0 [&_p]:mt-0.5",
+  "[&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0",
+  "in-data-sections:[&_p]:text-[length:var(--text-xs)]",
+].join(" ");
+
+const NEX = [
+  "flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex]",
+  "in-data-sections:justify-self-start in-data-sections:gap-1.5",
+].join(" ");
+
+const NEX_LABEL = "[font:600_var(--text-xs)/1_var(--font-sans)]";
+
+const NEX_VALUE = [
+  "min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center",
+  "not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14",
+  "in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]",
+].join(" ");
+
+const AGENT_FACTS = [
+  "m-0 flex flex-wrap gap-[18px] not-in-data-sections:max-[1361px]:col-span-2",
+  "not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts]",
+  "in-data-sections:grid in-data-sections:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] in-data-sections:gap-3",
+  "in-data-sections:pt-2 in-data-sections:border-t in-data-sections:border-line-strong",
+  "[&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:max-w-[26ch] [&_dd]:m-0 [&_dd]:mt-0.5",
+  "[&_dd]:wrap-anywhere [&_:is(dd,input)]:[font:400_var(--text-md)/1.3_var(--font-sans)] [&_input]:w-[140px]",
+  "[&_input]:min-w-0 [&_input]:p-0 [&_input]:text-text [&_input]:bg-transparent [&_input]:border-0",
+  "[&_input]:border-b [&_input]:border-line-strong [&_input]:focus-visible:outline-none",
+  "in-data-sections:[&_:is(dd,input)]:text-[length:var(--text-sm)] in-data-sections:[&_input]:w-full",
+].join(" ");
+
+const SAVE_STATE = [
+  "m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed",
+  "border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold",
+  "not-data-[state=saved]:not-data-[state=saving]:border-solid",
+  "not-data-[state=saved]:not-data-[state=saving]:border-line-strong",
+  "not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start",
+  "in-data-sections:[grid-area:nex] in-data-sections:self-center",
+].join(" ");
+
+const BOARD = [
+  "grid grid-cols-[minmax(280px,320px)_minmax(0,1fr)_minmax(0,1.15fr)]",
+  "@min-[721px]/sheet:@max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]",
+  "@max-[721px]/sheet:grid-cols-1 items-start gap-[18px] min-w-0 m-0 p-0 border-0",
+  "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
+].join(" ");
+
+const STATUS = "grid gap-[18px] min-w-0";
+
+const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
 
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
@@ -50,7 +123,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
-  const { roll, toss, clear } = useSheetRoll(record.id, recorded);
+  const { roll, attack, toss, strike, clear } = useSheetRoll(record.id, recorded);
+  const shown = attack ?? (roll && { test: roll, damage: null, critical: false });
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === record.campaignId);
   const campaignName = record.campaignId ? (campaign?.name ?? "—") : "sem campanha";
@@ -65,6 +139,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     savePortrait.mutate(imageAssetId);
   };
   const narrow = useMediaQuery("(max-width: 760px)");
+  const floatingHistory = recorded && !narrow;
   const scale = useSheetScale();
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
@@ -77,11 +152,13 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 
   return (
     <div
-      className={styles.charactersSheetPage}
-      data-rolling={roll ? "" : undefined}
+      className={SHEET_PAGE}
+      data-rolling={attack ? "attack" : roll ? "" : undefined}
       data-sections={narrow || undefined}
+      data-floating-history={floatingHistory || undefined}
       style={{ zoom: scale }}
     >
+      <h1 className="sr-only">Ficha de {header.name}</h1>
       {children}
       <PrintSheet
         name={header.name}
@@ -95,24 +172,13 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         name={header.name}
         portraitId={portraitId}
         tokenId={data.tokenAssetId}
-        variantIds={data.tokenVariantAssetIds}
+        variantData={data}
         locked={locked}
         onPortrait={changePortrait}
         onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
-        onVariants={(assetId) =>
-          setData((current) => {
-            const poses = characterPoseIds(
-              current.tokenVariantAssetIds,
-              current.tokenAssetId ?? portraitId,
-            );
-            if (poses.includes(assetId) || poses.length >= TOKEN_POSE_SLOTS) return current;
-            return { ...current, tokenVariantAssetIds: [...poses, assetId] };
-          })
-        }
+        onVariants={(next) => setData((current) => ({ ...current, ...next }))}
       >
-        <div
-          className={`${styles.charactersAgentName} max-[601px]:not-in-data-sections:[&_input]:text-[24px] pointer-coarse:not-in-data-sections:[&_input]:text-[30px] pointer-coarse:max-[601px]:not-in-data-sections:[&_input]:text-[24px]`}
-        >
+        <div className={AGENT_NAME}>
           <input
             aria-label="Nome do agente"
             value={header.name}
@@ -122,8 +188,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           />
           <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
         </div>
-        <div className={`${styles.charactersNex} max-[601px]:not-in-data-sections:col-span-full`}>
-          <span className={styles.charactersNexLabel}>NEX</span>
+        <div className={NEX}>
+          <span className={NEX_LABEL}>NEX</span>
           <Stepper
             label="o NEX"
             canLower={!locked && data.progression.nex > MIN_NEX}
@@ -131,16 +197,10 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
             onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
           >
-            <span
-              className={`${styles.charactersNexValue} max-[601px]:not-in-data-sections:text-[30px] max-[601px]:not-in-data-sections:min-w-14`}
-            >
-              {data.progression.nex}%
-            </span>
+            <span className={NEX_VALUE}>{data.progression.nex}%</span>
           </Stepper>
         </div>
-        <dl
-          className={`${styles.charactersAgentFacts} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
-        >
+        <dl className={AGENT_FACTS}>
           <div>
             <dt>Patente</dt>
             <dd>{rank?.name ?? "—"}</dd>
@@ -164,24 +224,17 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             </dd>
           </div>
         </dl>
-        <p
-          className={`${styles.charactersSaveState} max-[901px]:not-in-data-sections:col-span-full max-[901px]:not-in-data-sections:justify-self-start`}
-          data-state={state}
-          role="status"
-        >
+        <p className={SAVE_STATE} data-state={state} role="status">
           {SAVE_LABELS[state]}
         </p>
       </AgentHeader>
 
       <SheetNotice state={state} onReload={onReload} />
 
-      <fieldset
-        className={`${styles.charactersBoard} @max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)] @max-[721px]/sheet:grid-cols-1`}
-        disabled={locked}
-      >
-        <legend className="visually-hidden">Ficha de {header.name}</legend>
+      <fieldset className={BOARD} disabled={locked}>
+        <legend className="sr-only">Ficha de {header.name}</legend>
         {shows("status") && (
-          <div className={styles.charactersStatus}>
+          <div className={STATUS}>
             <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
             <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
             <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
@@ -190,7 +243,23 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         )}
         {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
         {narrow && section === "mais" && (
-          <SheetMore data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+          <SheetMore
+            data={data}
+            catalog={catalog}
+            onChange={setData}
+            onRoll={toss}
+            onAttack={strike}
+            rolls={
+              recorded && (
+                <RollHistoryPanel
+                  className={ROLL_HISTORY_INLINE}
+                  characterId={record.id}
+                  campaignId={record.campaignId}
+                  master={campaign?.role === "master"}
+                />
+              )
+            }
+          />
         )}
         {shows(part) && (
           <SheetTabs
@@ -198,6 +267,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             catalog={catalog}
             onChange={setData}
             onRoll={toss}
+            onAttack={strike}
             part={part}
             onPartChange={setPart}
           />
@@ -206,7 +276,7 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 
       {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
 
-      {recorded && (
+      {floatingHistory && (
         <RollHistory
           characterId={record.id}
           campaignId={record.campaignId}
@@ -215,15 +285,21 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       )}
 
       <AnimatePresence>
-        {roll && (
-          <RollReadout key="roll" roll={roll} className={styles.charactersRollDock}>
-            <button type="button" aria-label="Fechar a rolagem" onClick={clear}>
-              <IconX aria-hidden="true" />
-            </button>
-          </RollReadout>
+        {shown && (
+          <AttackReadout key="roll" attack={shown}>
+            <CloseRoll onClick={clear} />
+          </AttackReadout>
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function CloseRoll({ onClick }: { onClick: () => void }) {
+  return (
+    <button className={CLOSE_ROLL} type="button" aria-label="Fechar a rolagem" onClick={onClick}>
+      <IconX aria-hidden="true" />
+    </button>
   );
 }
 
@@ -233,7 +309,7 @@ function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => vo
       <Notice
         tone="alert"
         actions={
-          <TextButton tone="manila" onClick={onReload}>
+          <TextButton onClick={onReload}>
             <IconCloudDownload aria-hidden="true" />
             Abrir a versão mais nova
           </TextButton>

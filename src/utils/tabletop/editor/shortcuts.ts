@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent } from "react";
-import { TOOLS } from "@/components/ToolRail";
-import { TOKEN_POSE_SLOTS } from "@/utils/tabletop/model/tokenVariants";
+import { familyOf, TOOLS } from "@/components/ToolRail";
 import type { EditorAction } from "@/types/editor";
+
+const POSE_SHORTCUTS = 4;
 
 interface Shortcut {
   key: string;
@@ -15,16 +16,19 @@ interface Shortcut {
 const NUDGE = 1;
 
 export const SHORTCUTS: readonly Shortcut[] = [
-  ...TOOLS.map(({ id, shortcut, label }) => ({
-    key: shortcut.toLowerCase(),
-    action: { type: "tool", tool: id } as const,
-    keys: shortcut,
-    label,
-  })),
-  ...Array.from({ length: TOKEN_POSE_SLOTS }, (_, index) => ({
+  ...TOOLS.map(({ id, shortcut, label }) => {
+    const family = familyOf(id);
+    return {
+      key: shortcut.toLowerCase(),
+      action: { type: "tool", tool: id } as const,
+      keys: shortcut,
+      label: family ? `${family.label}: ${label.toLowerCase()}` : label,
+    };
+  }),
+  ...Array.from({ length: POSE_SHORTCUTS }, (_, index) => ({
     key: String(index + 1),
     keys: String(index + 1),
-    label: "Trocar a variante do token selecionado",
+    label: `Mostrar a imagem ${index + 1} do token selecionado`,
     action: { type: "tokenPose", index } as const,
   })),
   { key: "z", mod: true, action: { type: "undo" }, keys: "Ctrl+Z", label: "Desfazer" },
@@ -37,10 +41,10 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: "Refazer",
   },
   { key: "y", mod: true, action: { type: "redo" }, keys: "Ctrl+Y", label: "Refazer" },
-  { key: "k", mod: true, action: { type: "palette" }, keys: "Ctrl+K", label: "Comandos" },
+  { key: "k", mod: true, action: { type: "palette" }, keys: "Ctrl+K", label: "Buscar ações" },
   { key: "f", mod: true, action: { type: "find" }, keys: "Ctrl+F", label: "Achar um token" },
-  { key: "a", mod: true, action: { type: "selectAll" }, keys: "Ctrl+A", label: "Pegar tudo" },
-  { key: "?", action: { type: "help" }, keys: "?", label: "Estes atalhos" },
+  { key: "a", mod: true, action: { type: "selectAll" }, keys: "Ctrl+A", label: "Selecionar tudo" },
+  { key: "?", action: { type: "help" }, keys: "?", label: "Abrir esta lista de atalhos" },
   { key: "delete", action: { type: "delete" }, keys: "Delete", label: "Apagar a seleção" },
   { key: "backspace", action: { type: "delete" }, keys: "Backspace", label: "Apagar a seleção" },
   {
@@ -67,16 +71,16 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: "→",
     label: "Mover um quadro para a direita",
   },
-  { key: "escape", action: { type: "escape" }, keys: "Esc", label: "Soltar a seleção" },
+  { key: "escape", action: { type: "escape" }, keys: "Esc", label: "Tirar a seleção" },
   { key: "+", action: { type: "zoom", factor: 1.25 }, keys: "+", label: "Aproximar" },
   { key: "=", action: { type: "zoom", factor: 1.25 }, keys: "=", label: "Aproximar" },
   { key: "-", action: { type: "zoom", factor: 0.8 }, keys: "−", label: "Afastar" },
-  { key: "0", action: { type: "resetView" }, keys: "0", label: "Enquadrar o mapa" },
+  { key: "0", action: { type: "resetView" }, keys: "0", label: "Ver o mapa inteiro" },
   {
     key: "c",
     action: { type: "frameSelection" },
     keys: "C",
-    label: "Enquadrar a seleção",
+    label: "Aproximar do que está selecionado",
   },
   {
     key: "n",
@@ -85,6 +89,12 @@ export const SHORTCUTS: readonly Shortcut[] = [
     label: "Mostrar ou esconder o nome dos tokens",
   },
   { key: "l", action: { type: "toggleLock" }, keys: "L", label: "Travar ou destravar a seleção" },
+  {
+    key: "w",
+    action: { type: "nextVariant" },
+    keys: "W",
+    label: "Passar para a próxima imagem do token",
+  },
   {
     key: "o",
     action: { type: "toggleVisible" },
@@ -107,7 +117,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     key: "g",
     action: { type: "playerView" },
     keys: "G",
-    label: "Ver a mesa como os jogadores",
+    label: "Ver o mapa com ou sem a névoa",
   },
   { key: "c", mod: true, action: { type: "copy" }, keys: "Ctrl+C", label: "Copiar a seleção" },
   {

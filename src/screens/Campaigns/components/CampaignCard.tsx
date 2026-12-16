@@ -6,7 +6,7 @@ import { formatDate, formatRelative } from "@/utils/format";
 import { ROLE_LABEL, tableFact } from "@/utils/campaigns/campaignBrowse";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
-import browse from "@/styles/browse.module.scss";
+import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
 
 interface CampaignCardProps {
   campaign: Campaign;
@@ -26,7 +26,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       to={master ? `/mesa/${campaign.tabletopId}` : `/mesa/${campaign.tabletopId}/jogadores`}
-      className={buttonClass("primary")}
+      className={buttonClass("secondary")}
     >
       <IconPlayerPlay aria-hidden="true" />
       {master ? "Abrir a mesa" : "Entrar na mesa"}
@@ -37,7 +37,7 @@ function TableAction({ campaign }: { campaign: Campaign }) {
 export function CampaignCard({ campaign, view }: CampaignCardProps) {
   const role = ROLE_LABEL[campaign.role];
   const table = { label: "Mesa", value: tableFact(campaign), dim: !campaign.tabletopUpdatedAt };
-  const touched = { label: "Mexida", value: formatRelative(campaign.updatedAt) };
+  const touched = { label: "Última atividade", value: formatRelative(campaign.updatedAt) };
   return (
     <li>
       <BrowseCard
@@ -58,18 +58,19 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
           <>
             <Link
               to={`/campanhas/${campaign.id}`}
-              className={browse.browseSurface}
+              className={BROWSE_SURFACE}
+              data-browse-surface=""
               tabIndex={-1}
               aria-hidden="true"
             />
             <span
-              className={browse.browseActions}
+              className={BROWSE_ACTIONS}
               data-view={view}
               role="group"
               aria-label={`Ações de ${campaign.name}`}
             >
               <TableAction campaign={campaign} />
-              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("secondary")}>
+              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("ghost")}>
                 Ver campanha
               </Link>
             </span>

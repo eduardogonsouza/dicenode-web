@@ -160,13 +160,13 @@ Quatro coisas definem o sistema:
 1. **O roxo só aparece em ação e seleção.** Botão principal, controle marcado, anel de foco e, em tom suave, a coisa selecionada. Números, links, barras e títulos ficam em branco ou cinza.
 2. **Todo hover escurece**, nunca clareia. Sobre quase-preto escurecer sozinho some, então o controle com borda também leva a borda para `--muted`.
 3. **Seleção é tom suave**: fundo `--brand-soft`, borda `--brand` de 1px por dentro, texto `--text`, ícone `--brand-ink`. Nunca um bloco cheio de cor.
-4. **Uma escala só.** Cor, tipo, espaço, raio e sombra vêm dos tokens de `src/styles/base.scss`.
+4. **Uma escala só.** Cor, tipo, espaço, raio e sombra vêm dos tokens de `src/styles/base.css`.
 
 Ficam: o selo de arquivo como logo, o Saira Stencil nos números e o vermelho reservado para "no ar". Saíram: cortiça, post-its, Kalam e o manila.
 
 ## Colors
 
-Todos em `:root` no `base.scss`. O teste `src/tests/unit/styles/tokens.test.ts` lê o bloco e exige 4,5:1 nos pares de texto.
+Todos em `:root` no `base.css`. O teste `src/tests/unit/styles/tokens.test.ts` lê o bloco e exige 4,5:1 nos pares de texto.
 
 ### Marca
 - **`--brand` #b026ff:** fundo do botão primário e de controle marcado (interruptor, caixa, rádio), anel de foco e a borda da seleção. Texto branco em cima: 4,60:1. Como anel: 4,36:1 sobre `--bg`, 4,07:1 sobre `--surface`.
@@ -199,7 +199,7 @@ Todos em `:root` no `base.scss`. O teste `src/tests/unit/styles/tokens.test.ts` 
 
 - **Libre Franklin** (variável, `--font-sans`) em toda a interface, inclusive rótulos, botões e dados.
 - **Saira Stencil One** (`--font-stencil`) só em números: VD, NEX, prazos da lixeira, contagens grandes, vitais e dados.
-- **Courier Prime** (`--font-type`) continua carregado só para modelos de documento da Forja (texto do documento, não da interface); hoje nenhuma classe de interface o usa.
+- **Courier Prime** (`--font-type`) continua carregado só para modelos de documento da Forja e para o texto de documento desenhado na capa da campanha (`utils/campaigns/renderCover.tsx`), nunca para a interface; hoje nenhuma classe de interface o usa.
 
 Escala (`--text-*`): `xs` 12px, `sm` 13px, `md` 14px, `lg` 15px, `xl` 20px, `2xl` 28px. Corpo padrão `500 14px/1.35`; texto longo 15px/1.55 até ~60–70ch.
 
@@ -209,7 +209,7 @@ Passos fora dos `--text-*`, só nestes usos: 16px em campo de toque (zoom do iPh
 - **Título de página:** 700, até 28px, `-0.01em`.
 - **Título de cartão, diálogo e seção:** 700 20px.
 - **Nome em lista:** 600 15px; detalhe 500 14px `--muted`.
-- **Rótulo:** mixin `label($size, $line-height)` em `styles/_type.scss`: 600, mínimo 12px, **sem caixa-alta e sem espaçamento extra**.
+- **Rótulo:** utilitário Tailwind em 600, mínimo 12px (`[font:600_var(--text-xs)/1.2_var(--font-sans)]` e afins), **sem caixa-alta e sem espaçamento extra**.
 
 ### Named Rules
 - **Nada em caixa-alta.** `text-transform: uppercase` não existe no app.
@@ -240,12 +240,13 @@ Sem sombra dura deslocada (`4px 4px 0`) e sem barra numa lateral só de caixa ar
 - `--radius-sm` 8px: etiquetas, itens de lista, botões de ícone, selos, segmentos.
 - `--radius-md` 12px: botões, campos, abas de cartão, avisos, controles segmentados.
 - `--radius-lg` 16px: cartões, painéis, diálogos, menus, folhas.
+- Item de menu: `--radius-md` dentro do respiro `--space-1` da caixa (16 − 4), para o realce acompanhar a curva da borda. Todo menu passa por `components/Menu.tsx`.
 - `--radius-pill` 999px: abas de página, contadores, pílula "no ar", interruptor, alça de arrastar.
-- Bordas de 1px. Exceções legítimas de canto reto, registradas no teste de sobras: o reset dos controles no `base.scss` e a moldura quadrada do token no Arquivo.
+- Bordas de 1px. Exceções legítimas de canto reto, registradas no teste de sobras: o reset dos controles no `base.css` e a moldura quadrada do token no Arquivo.
 
 ## Components
 
-Todos em `src/components/`, estilos em `src/styles/components.module.scss` (prefixo do componente em cada classe).
+Todos em `src/components/`. **Todo componente usa Tailwind no próprio TSX** (migração concluída, decisão do dono em 2026-12-15), com constantes nomeadas no topo do arquivo e padrões compartilhados em `*Classes.ts`. Os tokens de `base.css` chegam ao Tailwind pelo tema de `src/styles/tailwind.css`.
 
 ### Regras de estado (valem para todo componente)
 - **Hover** dentro de `@media (hover: hover)`, sempre **escurecendo**: primário `--brand` → `--brand-dark`; secundário `--raised` → `--hover-raised` com borda `--line-strong` → `--muted`; fantasma transparente → `--hover` com sublinhado `--line-strong` → `--brand-ink`; aba, linha de lista e item de menu → `--hover`; sobre `--bg` o fundo vai a `#000000`; dentro do tom suave o fundo vira `#b026ff40`.
@@ -265,7 +266,7 @@ Tons `primary`, `secondary` (padrão), `ghost`, `live`, `danger`. 40px (ou `--co
 - **`TextButton`:** fantasma em Libre Franklin 600 13px; hover `--hover`.
 
 ### Campos (`TextField`, `FormControls`, `NumberField`, `SearchField`, `Stepper`, `select`)
-Material único `fieldBase` (`components.module.scss`), composto por todo campo: fundo `--bg`, borda `--line-strong`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; borda `--line-strong`, hover `--muted` e fundo `#000000`; foco com anel roxo e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens (`richEditor.module.scss`).
+Material único `FIELD_BASE` (`src/components/formClasses.ts`), composto por todo campo: fundo `--bg`, borda `--line-strong`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; borda `--line-strong`, hover `--muted` e fundo `#000000`; foco com anel roxo e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens em `RichEditor.tsx` e o CSS do BlockNote importado na camada `vendor` em `src/styles/richEditor.css`.
 
 ### Card (`Card.tsx`, antigo `PaperCard`)
 Superfície `--surface`, borda `--line`, raio `lg`, 16px de respiro; cabeça com o título (600 14px, ou 700 20px com `title`) e filete `--line`. `editor` troca o corpo pelo formulário (`InlineEditor`), nunca em janela.
@@ -285,7 +286,7 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 - **`Choice`** (`PaperControls`): controle segmentado sobre `--bg` com borda e raio `md`; o segmento escolhido em tom suave.
 
 ### Camadas flutuantes
-`Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas.
+`Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas. `Dialog side` (folha lateral, 640px, tela inteira no celular) é para consultar uma lista com a mesa ainda à vista atrás, como "Versões anteriores": dia como rótulo `--muted`, linhas numa lista com borda e raio `md`, hora em Saira Stencil, ação `secondary` por linha e confirmação em `ConfirmDialog`.
 
 ### Listas e cartões clicáveis
 - **`IndexList`:** linhas raio `sm`, hover `--hover`, atual em tom suave.
@@ -302,17 +303,17 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
 
 ### Impressão
-`PrintSheet` sai em tinta sobre branco: dentro de `.charactersPrint` os tokens de tela são redefinidos para `--print-ink`/`--print-paper`, então qualquer componente aninhado (pentágono de atributos) imprime certo. `@page` A4 em pé.
+`PrintSheet` sai em tinta sobre branco: dentro de `[data-print-sheet]` os tokens de tela são redefinidos para `--print-ink`/`--print-paper`, então qualquer componente aninhado (pentágono de atributos) imprime certo. `@page` A4 em pé.
 
 ### Movimento
 - **Motion** (`motion/react` 14.7.1) só para estrutura (entrar e sair, altura, leque), com `MotionConfig reducedMotion="user"` e a preferência "Sempre reduzir" (`data-reduce-motion`).
-- **Ícones animados** em CSS puro (`styles/_icon-motion.scss`): todo ícone do Tabler anima no hover ou foco do botão, link, aba ou rótulo que o contém, só com mouse fino e sem movimento reduzido, por `translate`/`rotate`/`scale`; cada ícone tem um movimento que diz o que faz (o dado capota, a lixeira levanta a tampa, o lápis rabisca, o mais e o × giram); ícone sem movimento próprio "assenta".
+- **Ícones animados** em CSS puro (`src/styles/icon-motion.css`): todo ícone do Tabler anima no hover ou foco do botão, link, aba ou rótulo que o contém, só com mouse fino e sem movimento reduzido, por `translate`/`rotate`/`scale`; cada ícone tem um movimento que diz o que faz (o dado capota, a lixeira levanta a tampa, o lápis rabisca, o mais e o × giram); ícone sem movimento próprio "assenta".
 - Transições de estado em `--duration-state` (180ms) com `--ease-out`; momentos em `--duration-moment` (320ms).
 
 ## Do's and Don'ts
 
 ### Do
-- Usar os tokens de `base.scss` e os componentes do kit; apagar a cópia local quando um componente cobre o padrão.
+- Usar os tokens de `base.css` e os componentes do kit; apagar a cópia local quando um componente cobre o padrão.
 - Dar hover (que escurece), foco e desativado a todo elemento clicável, com hover dentro de `@media (hover: hover)`.
 - Manter uma ação `primary` por grupo e deixar o resto `secondary` ou `ghost`.
 - Conferir contraste de 4,5:1 em texto sobre cada fundo em que aparece, inclusive os tingidos.

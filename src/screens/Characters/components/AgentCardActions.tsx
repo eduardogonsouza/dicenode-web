@@ -6,7 +6,8 @@ import { createCharacter, deleteCharacter, deliverCharacter } from "@/api/charac
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Select } from "@/components/FormControls";
-import { Button, buttonClass } from "@/components/Button";
+import { buttonClass } from "@/components/Button";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { characterKeys, refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
@@ -14,8 +15,11 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
-import styles from "@/styles/characters.module.scss";
-import browse from "@/styles/browse.module.scss";
+import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
+
+const DELIVERY_FIELDS =
+  "grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0";
+const DELIVERY_SELECT = "[--field-height:auto] min-h-10 py-1 wrap-anywhere";
 
 function DeliveryDialog({
   record,
@@ -39,7 +43,7 @@ function DeliveryDialog({
     onSuccess: (next) => {
       client.setQueryData(characterKeys.one(record.id), next);
       void client.invalidateQueries({ queryKey: characterKeys.list });
-      toast.success(`Ficha entregue a ${player?.displayName ?? "jogador da campanha"}.`);
+      toast.success(`Ficha passada para ${player?.displayName ?? "o jogador da campanha"}.`);
       onClose();
     },
   });
@@ -49,19 +53,20 @@ function DeliveryDialog({
       onOpenChange={(open) => {
         if (!open && !delivery.isPending) onClose();
       }}
-      title={`Entregar ${record.name}`}
+      title={`Passar ${record.name} para um jogador`}
       description="O jogador passa a ser dono da ficha. Os mestres da campanha continuam podendo editá-la."
-      confirmLabel="Entregar ficha"
+      confirmLabel="Passar a ficha"
       confirmDisabled={!player}
       pending={delivery.isPending}
       error={delivery.isError ? describeError(delivery.error) : null}
       onConfirm={() => delivery.mutate()}
     >
-      <div className={styles.agentDeliveryFields}>
+      <div className={DELIVERY_FIELDS}>
         {!record.campaignId && (
           <label>
             Campanha
             <Select
+              className={DELIVERY_SELECT}
               value={campaignId}
               disabled={delivery.isPending}
               options={[
@@ -78,6 +83,7 @@ function DeliveryDialog({
         <label>
           Jogador da campanha
           <Select
+            className={DELIVERY_SELECT}
             value={playerId}
             disabled={!players.length || delivery.isPending}
             options={[
@@ -140,44 +146,53 @@ export function AgentCardActions({
     },
     onError: (error) => toast.error(describeError(error)),
   });
+  const menuOptions: MenuOption[] = [
+    ...(campaigns.length > 0
+      ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
+      : []),
+    ...(canArchive && !normalizeCharacter(record.data).readOnly
+      ? [
+          {
+            label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",
+            onSelect: () => {
+              if (!duplicate.isPending) duplicate.mutate();
+            },
+          },
+        ]
+      : []),
+    ...(canArchive
+      ? [
+          {
+            label: "Mandar para a lixeira",
+            danger: true,
+            onSelect: () => {
+              archive.reset();
+              setAction("archive");
+            },
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={browse.browseSurface}
+        className={BROWSE_SURFACE}
+        data-browse-surface=""
         tabIndex={-1}
         aria-hidden="true"
       />
       <span
-        className={browse.browseActions}
+        className={BROWSE_ACTIONS}
         data-view={view}
         role="group"
         aria-label={`Ações de ${record.name}`}
       >
-        <Link to={`/fichas/${record.id}`} className={buttonClass("primary")}>
+        <Link to={`/fichas/${record.id}`} className={buttonClass("secondary")}>
           Abrir ficha
         </Link>
-        {campaigns.length > 0 && (
-          <Button tone="secondary" onClick={() => setAction("deliver")}>
-            Entregar ficha
-          </Button>
-        )}
-        {canArchive && !normalizeCharacter(record.data).readOnly && (
-          <Button tone="ghost" disabled={duplicate.isPending} onClick={() => duplicate.mutate()}>
-            {duplicate.isPending ? "Duplicando…" : "Duplicar ficha"}
-          </Button>
-        )}
-        {canArchive && (
-          <Button
-            tone="ghost"
-            onClick={() => {
-              archive.reset();
-              setAction("archive");
-            }}
-          >
-            Mandar para a lixeira
-          </Button>
-        )}
+        <OptionsMenu label="Mais" options={menuOptions} />
       </span>
       {action === "deliver" && (
         <DeliveryDialog record={record} campaigns={campaigns} onClose={() => setAction(null)} />
@@ -191,6 +206,7 @@ export function AgentCardActions({
           title={`Mandar ${record.name} para a lixeira?`}
           description="A ficha pode ser restaurada na lixeira."
           confirmLabel="Mandar para a lixeira"
+          tone="danger"
           pending={archive.isPending}
           error={archive.isError ? describeError(archive.error) : null}
           onConfirm={() => archive.mutate()}

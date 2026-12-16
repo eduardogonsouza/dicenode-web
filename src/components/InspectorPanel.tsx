@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   IconEye,
   IconEyeOff,
@@ -34,13 +34,15 @@ import { WAX_OPTIONS } from "@/components/waxOptions";
 import { AmountForm } from "./AmountForm";
 import { TokenInspector, type TokenTab } from "./TokenInspector";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  PANEL_ACTIONS,
+  PANEL_BODY,
+  PANEL_SECTION,
+  PANEL_SECTION_TITLE,
+} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
 
-import type { TokenVariantControls } from "@/hooks/tabletop/useTokenVariants";
-
 interface InspectorPanelProps {
-  variants?: TokenVariantControls;
   scene: TabletopScene;
   selection: EntityRef[];
   edit: EditDocument;
@@ -49,6 +51,8 @@ interface InspectorPanelProps {
   owners?: TokenOwner[];
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
+  imageOf?: (token: TokenEntity) => string | null;
+  renderVariants?: (token: TokenEntity) => ReactNode;
 }
 
 interface ObjectInspectorProps {
@@ -66,6 +70,8 @@ interface GroupInspectorProps {
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
 }
+
+const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
 
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo" },
@@ -113,7 +119,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
 
   return (
     <Card label="Ficha" title={object.name} meta={objectKind(object)}>
-      <div className={styles.panelBody}>
+      <div className={PANEL_BODY}>
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         {object.text && (
           <TextInput
@@ -131,7 +137,11 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           />
         )}
         {(object.shape === "rectangle" || object.shape === "ellipse") && (
-          <SwitchRow label="Preencher" checked={object.fill} onChange={(fill) => patch({ fill })} />
+          <SwitchRow
+            label="Pintar por dentro"
+            checked={object.fill}
+            onChange={(fill) => patch({ fill })}
+          />
         )}
         <NumberInput
           label="Largura em quadros"
@@ -148,12 +158,12 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           onCommit={(cells) => resize("height", cells)}
         />
         <SwitchRow
-          label="Manter a proporção"
+          label="Mudar largura e altura juntas"
           checked={object.lockAspectRatio}
           onChange={(lockAspectRatio) => patch({ lockAspectRatio })}
         />
         <RangeRow
-          label="Rotação"
+          label="Girar"
           value={object.rotation}
           min={0}
           max={345}
@@ -162,7 +172,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           onCommit={(rotation) => patch({ rotation })}
         />
         <RangeRow
-          label="Opacidade"
+          label="Quanto o objeto aparece"
           value={object.opacity}
           min={0.1}
           max={1}
@@ -196,10 +206,10 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             />
           </>
         )}
-        <section className={styles.panelSection} aria-label="Na mesa">
-          <h3 className={styles.panelSectionTitle}>Na mesa</h3>
+        <section className={PANEL_SECTION} aria-label="No mapa">
+          <h3 className={PANEL_SECTION_TITLE}>No mapa</h3>
           <Choice
-            label="Camada em relação aos tokens"
+            label="Fica acima ou abaixo dos tokens"
             value={object.layer}
             options={LAYERS}
             onChange={(layer) => patch({ layer, stackOrder: undefined })}
@@ -210,12 +220,12 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             onChange={(visible) => patch({ visible })}
           />
           <SwitchRow
-            label="Travado"
+            label="Travado no lugar"
             checked={object.locked}
             onChange={(locked) => patch({ locked })}
           />
         </section>
-        <div className={`${styles.panelActions} ${styles.panelSection}`}>
+        <div className={ACTIONS_SECTION_CLASS}>
           <TextButton
             onClick={() => {
               edit(
@@ -250,28 +260,28 @@ function GroupInspector({
     edit((document) => setEntityFlags(document, scene.id, selection, values));
 
   return (
-    <Card label="Ficha" title={`${selection.length} selecionados`}>
-      <div className={styles.panelBody}>
-        <div className={styles.panelActions}>
+    <Card label="Ficha" title={`${selection.length} itens selecionados`}>
+      <div className={PANEL_BODY}>
+        <div className={PANEL_ACTIONS}>
           <TextButton onClick={() => flags({ visible: true })}>
             <IconEye aria-hidden="true" />
             Mostrar aos jogadores
           </TextButton>
           <TextButton onClick={() => flags({ visible: false })}>
             <IconEyeOff aria-hidden="true" />
-            Ocultar
+            Esconder dos jogadores
           </TextButton>
           <TextButton onClick={() => flags({ locked: true })}>
             <IconLock aria-hidden="true" />
-            Travar
+            Travar no lugar
           </TextButton>
           <TextButton onClick={() => flags({ locked: false })}>
             <IconLockOpen aria-hidden="true" />
             Destravar
           </TextButton>
         </div>
-        <section className={styles.panelSection} aria-label="Alinhar">
-          <h3 className={styles.panelSectionTitle}>Alinhar e distribuir</h3>
+        <section className={PANEL_SECTION} aria-label="Alinhar">
+          <h3 className={PANEL_SECTION_TITLE}>Alinhar e espaçar</h3>
           <OptionsMenu
             label="Alinhar"
             tone="secondary"
@@ -292,16 +302,16 @@ function GroupInspector({
           />
         </section>
         {tokens.some((token) => poolOf(token, links?.sheets ?? NO_SHEETS, "hp")) && (
-          <section className={styles.panelSection} aria-label="Dano em grupo">
-            <h3 className={styles.panelSectionTitle}>Dano ou cura em todos</h3>
+          <section className={PANEL_SECTION} aria-label="Dano ou cura em todos">
+            <h3 className={PANEL_SECTION_TITLE}>Dano ou cura em todos</h3>
             <AmountForm sceneId={scene.id} tokens={tokens} edit={edit} links={links} />
           </section>
         )}
-        <div className={`${styles.panelActions} ${styles.panelSection}`}>
+        <div className={ACTIONS_SECTION_CLASS}>
           {tokens.length > 0 && (
             <TextButton onClick={() => onAddToInitiative(tokens)}>
               <IconListNumbers aria-hidden="true" />
-              Pôr na iniciativa
+              Pôr na ordem de ação
             </TextButton>
           )}
           <TextButton
@@ -331,7 +341,8 @@ export function InspectorPanel({
   owners,
   links,
   creatureLinks,
-  variants,
+  imageOf,
+  renderVariants,
 }: InspectorPanelProps) {
   const [tab, setTab] = useState<TokenTab>("sheet");
   const present = selection.filter((ref) => findEntity(scene, ref));
@@ -368,7 +379,8 @@ export function InspectorPanel({
           owners={owners}
           links={links}
           creatureLinks={creatureLinks}
-          variants={variants}
+          image={imageOf?.(token) ?? null}
+          variants={renderVariants?.(token)}
         />
       )
     );

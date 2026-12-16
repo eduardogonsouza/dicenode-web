@@ -7,7 +7,7 @@ import {
   IconSwords,
 } from "@tabler/icons-react";
 import type { CharacterData } from "@/types/character";
-import type { RollRequest } from "@/types/dice";
+import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
 import { progression } from "@/utils/characters/progression";
 import { AbilitiesCard } from "./SheetAbilities";
@@ -16,13 +16,34 @@ import { IdentityCard, type SheetUpdate } from "./SheetCards";
 import { ProficienciesCard } from "./SheetProficiencies";
 import { InventoryCard } from "./SheetInventory";
 import { RitualsCard } from "./SheetRituals";
-import styles from "@/styles/characters.module.scss";
+
+const TAB_ROOT = "grid content-start min-w-0 @min-[721px]/sheet:@max-[1281px]/sheet:col-span-full";
+
+const PART_LIST =
+  "flex items-end gap-[3px] px-3.5 overflow-x-auto [scrollbar-width:none] in-data-sections:hidden";
+
+const PART = [
+  "inline-flex flex-none items-baseline gap-1.5 pt-[9px] px-3.5 pb-2",
+  "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-surface border border-line-strong",
+  "border-b-0 rounded-t-md",
+  "[transition:color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)]",
+  "not-aria-selected:hover:bg-hover aria-selected:bg-brand-soft aria-selected:border-brand",
+  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2",
+].join(" ");
+
+const PART_COUNT = "[font:400_var(--text-xs)/1_var(--font-stencil)] tracking-normal";
+
+const PART_PANEL = [
+  "not-[[hidden]]:grid gap-[18px] min-w-0",
+  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2",
+].join(" ");
 
 export interface PartProps {
   data: CharacterData;
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
+  onAttack: (plan: AttackPlan) => void;
 }
 
 interface SheetTabsProps extends PartProps {
@@ -44,7 +65,15 @@ export function isPart(value: string): value is Part {
   return PARTS.some((entry) => entry.value === value);
 }
 
-export function SheetTabs({ data, catalog, onChange, onRoll, part, onPartChange }: SheetTabsProps) {
+export function SheetTabs({
+  data,
+  catalog,
+  onChange,
+  onRoll,
+  onAttack,
+  part,
+  onPartChange,
+}: SheetTabsProps) {
   const counts: Record<Part, number> = {
     combate: data.attacks.length,
     habilidades: progression(data, catalog).gains.filter((gain) => !gain.choose).length,
@@ -56,35 +85,33 @@ export function SheetTabs({ data, catalog, onChange, onRoll, part, onPartChange 
 
   return (
     <Tabs.Root
-      className={`${styles.charactersParts} @max-[1281px]/sheet:col-span-full @max-[721px]/sheet:col-auto`}
+      className={TAB_ROOT}
       value={part}
       onValueChange={(value) => onPartChange(value as Part)}
     >
-      <Tabs.List className={styles.charactersPartList} aria-label="Partes da ficha">
+      <Tabs.List data-sheet-parts className={PART_LIST} aria-label="Partes da ficha">
         {PARTS.map((entry) => (
-          <Tabs.Tab key={entry.value} value={entry.value} className={styles.charactersPart}>
+          <Tabs.Tab key={entry.value} value={entry.value} className={PART}>
             {entry.label}
-            {counts[entry.value] > 0 && (
-              <span className={styles.charactersPartCount}>{counts[entry.value]}</span>
-            )}
+            {counts[entry.value] > 0 && <span className={PART_COUNT}>{counts[entry.value]}</span>}
           </Tabs.Tab>
         ))}
       </Tabs.List>
       {PARTS.map((entry) => (
-        <Tabs.Panel key={entry.value} value={entry.value} className={styles.charactersPartPanel}>
-          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} />
+        <Tabs.Panel key={entry.value} value={entry.value} className={PART_PANEL}>
+          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} onAttack={onAttack} />
         </Tabs.Panel>
       ))}
     </Tabs.Root>
   );
 }
 
-export function PartContent({ part, onRoll, ...cardProps }: PartProps & { part: Part }) {
+export function PartContent({ part, onRoll, onAttack, ...cardProps }: PartProps & { part: Part }) {
   switch (part) {
     case "combate":
       return (
         <>
-          <AttacksCard {...cardProps} onRoll={onRoll} />
+          <AttacksCard {...cardProps} onRoll={onRoll} onAttack={onAttack} />
           <ProficienciesCard {...cardProps} />
         </>
       );

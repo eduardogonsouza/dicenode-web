@@ -28,8 +28,53 @@ import {
   type SheetUpdate,
 } from "./SheetCards";
 import { InventoryPicker, UpgradePicker } from "./SheetPickers";
-import styles from "@/styles/characters.module.scss";
-import sheet from "@/styles/components.module.scss";
+import { PANEL_MUTED, PANEL_LIST } from "@/components/panelClasses";
+
+const LIMITS = [
+  "w-full border-collapse [font:400_var(--text-sm)/1_var(--font-sans)] [&_:is(th,td)]:py-[5px]",
+  "[&_:is(th,td)]:px-1.5 [&_:is(th,td)]:border [&_:is(th,td)]:border-line",
+  "[&_th]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_th]:text-muted [&_thead_th]:text-center",
+  "[&_tbody_th]:text-left [&_td]:text-center [&_td]:[font:400_var(--text-lg)/1_var(--font-stencil)]",
+  "[&_td[data-over]]:text-danger",
+].join(" ");
+
+const RANK_GRID = "grid grid-cols-2 gap-y-3 gap-x-[18px]";
+
+const RANK_FIELD = [
+  "grid gap-1 m-0 min-w-0 [font:400_var(--text-lg)/1.3_var(--font-sans)]",
+  "[&>span]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&>span]:text-muted",
+  "[&_b]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)]",
+].join(" ");
+
+const RANK_PICK = [
+  "grid gap-1.5 [&>span]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
+  "[&_small]:[font:400_var(--text-xs)/1.3_var(--font-sans)] [&_small]:text-muted",
+].join(" ");
+
+const LOAD_METER = [
+  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-y-1 gap-x-2.5 py-2 px-2.5 bg-bg border",
+  "border-line-strong rounded-sm data-over:text-danger",
+  "[&>span:first-child]:[font:600_var(--text-xs)/1_var(--font-sans)]",
+  "[&_b]:[font:400_var(--text-xl)/1_var(--font-stencil)] [&_small]:col-span-full",
+  "[&_small]:[font:700_var(--text-micro)/1.2_var(--font-sans)]",
+].join(" ");
+
+const LOAD_BAR = [
+  "relative h-2.5 border border-line-strong rounded-sm before:absolute before:inset-px before:bg-text",
+  "before:[clip-path:inset(0_calc(100%-var(--fill)*100%)_0_0)]",
+  "before:[transition:clip-path_var(--duration-state)_var(--ease-out)]",
+].join(" ");
+
+const ADD_ROW = "flex flex-wrap items-start justify-between gap-2";
+
+const WEAR = [
+  "h-7 py-0 px-2.5 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted bg-bg border border-dashed",
+  "border-line-strong rounded-sm aria-pressed:text-text aria-pressed:bg-brand-soft",
+  "aria-pressed:border-solid aria-pressed:border-brand focus-visible:[outline:2px_solid_var(--brand)]",
+  "focus-visible:outline-offset-2",
+].join(" ");
+
+const ITEM_UPGRADES = `${PANEL_LIST} grid gap-1 [&_b]:text-text`;
 
 const ITEMS: EntryLens<InventoryItem> = {
   read: (data) => data.inventory.items,
@@ -70,7 +115,7 @@ function CategoryLimits({ data, catalog }: { data: CharacterData; catalog: Ordem
   const rank = patente(data, catalog);
   const carried = itemsByCategory(data);
   return (
-    <table className={styles.charactersLimits}>
+    <table className={LIMITS}>
       <thead>
         <tr>
           <th scope="col">Categoria</th>
@@ -116,12 +161,12 @@ function RankEditor({
     onChange({ ...data, inventory: { ...inventory, ...patch } });
   return (
     <InlineEditor title="Patente e limites" onCancel={onClose}>
-      <p className={sheet.sheetMuted}>
+      <p className={PANEL_MUTED}>
         A patente decide quanto crédito você pede e quantos itens de cada categoria pode levar numa
         missão. Ela sai do prestígio, mas o mestre pode dar outra.
       </p>
-      <div className={styles.charactersRankGrid}>
-        <div className={styles.charactersRankField}>
+      <div className={RANK_GRID}>
+        <div className={RANK_FIELD}>
           <span>Prestígio</span>
           <NumberField
             aria-label="Prestígio"
@@ -132,7 +177,7 @@ function RankEditor({
             onCommit={(prestige) => set({ prestige })}
           />
         </div>
-        <div className={styles.charactersRankField}>
+        <div className={RANK_FIELD}>
           <span>Crédito</span>
           <NumberField
             aria-label="Crédito"
@@ -143,12 +188,12 @@ function RankEditor({
             onCommit={(credit) => set({ credit })}
           />
         </div>
-        <p className={styles.charactersRankField}>
+        <p className={RANK_FIELD}>
           <span>Limite de crédito</span>
           <b>{rank ? creditLabel(rank.creditLimit) : "—"}</b>
         </p>
       </div>
-      <div className={styles.charactersRankPick}>
+      <div className={RANK_PICK}>
         <span>Patente</span>
         <Choice
           label="Patente"
@@ -174,10 +219,10 @@ function LoadMeter({ data }: { data: CharacterData }) {
   const load = inventoryLoad(data);
   const limit = carryLimit(data);
   return (
-    <div className={styles.charactersLoadMeter} data-over={load > limit || undefined}>
+    <div className={LOAD_METER} data-over={load > limit || undefined}>
       <span>Carga</span>
       <span
-        className={styles.charactersLoadBar}
+        className={LOAD_BAR}
         aria-hidden="true"
         style={{ "--fill": Math.min(1, limit ? load / limit : 0) } as CSSProperties}
       />
@@ -244,7 +289,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
   );
   return (
     <Card label="Inventário" meta={inventory.items.length || undefined} editor={editor}>
-      <div className={styles.charactersAddRow}>
+      <div className={ADD_ROW}>
         <AddBar catalogLabel="Item do livro" createLabel="Criar item" onAdd={adding.start} />
         <Button tone="secondary" onClick={() => setRankOpen(true)}>
           <IconMilitaryRank aria-hidden="true" />
@@ -270,7 +315,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                     wears(item) && (
                       <button
                         type="button"
-                        className={styles.charactersWear}
+                        className={WEAR}
                         aria-pressed={item.equipped}
                         onClick={() => changeItem(index, { equipped: !item.equipped })}
                       >
@@ -294,7 +339,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
                   onRemove={() => removeWithUndo(onChange, ITEMS, index, item.name)}
                 >
                   {(item.upgrades?.length ?? 0) > 0 && (
-                    <ul className={styles.charactersItemUpgrades}>
+                    <ul className={ITEM_UPGRADES}>
                       {item.upgrades?.map((upgrade) => (
                         <li key={upgrade.id ?? upgrade.name}>
                           <b>{upgrade.name}</b>

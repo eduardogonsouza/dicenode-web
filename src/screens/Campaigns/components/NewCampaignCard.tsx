@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { CampaignForm } from "@/components/CampaignForm";
 import { Card } from "@/components/Card";
-import styles from "@/styles/pages.module.scss";
+
+const NEW_CARD = "col-span-full max-w-[640px]";
 
 export function NewCampaignCard({ onDone }: { onDone: () => void }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -13,7 +14,7 @@ export function NewCampaignCard({ onDone }: { onDone: () => void }) {
   }, []);
 
   return (
-    <li className={styles.campaignsNewCard}>
+    <li className={NEW_CARD}>
       <Card label="Nova campanha" ruled>
         <CampaignForm formRef={formRef} onDone={onDone} />
       </Card>

@@ -18,9 +18,17 @@ import { useSession } from "@/utils/session/store";
 import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/settings.module.scss";
 import { ProviderMark } from "./ProviderMark";
+import { DIALOG_FORM } from "@/components/formClasses";
+import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
+import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
+
+const SETTINGS_PROVIDER_LOGO = "w-4 h-4 object-contain";
+
+const SETTINGS_BADGE =
+  "py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text border border-solid border-line-strong rounded-sm";
+
+const SETTINGS_GROUP = "m-[8px_0_0] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",
@@ -66,9 +74,9 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   };
 
   return (
-    <form key={formKey} className={sheet.sheetDialogForm} onSubmit={submit}>
+    <form key={formKey} className={DIALOG_FORM} onSubmit={submit}>
       {!hasPassword && (
-        <p className={sheet.sheetMuted}>
+        <p className={PANEL_MUTED}>
           Você entra com Google ou Discord. Defina uma senha para entrar também com o e-mail.
         </p>
       )}
@@ -89,7 +97,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         </FormMessage>
       )}
       {save.isSuccess && (
-        <p className={sheet.sheetMuted} role="status">
+        <p className={PANEL_MUTED} role="status">
           Senha salva. As outras sessões foram encerradas.
         </p>
       )}
@@ -134,14 +142,14 @@ function LinkResult() {
   const done = finishing ? "Concluindo o vínculo…" : linked && `${linked.label} vinculado.`;
   if (done) {
     return (
-      <p className={sheet.sheetMuted} role="status">
+      <p className={PANEL_MUTED} role="status">
         {done}
       </p>
     );
   }
   return (
     failed && (
-      <p className={sheet.sheetError} role="alert">
+      <p className={PANEL_ERROR} role="alert">
         {LINK_MESSAGES[failed] ?? describeOAuthError(failed)}
       </p>
     )
@@ -188,12 +196,12 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     <>
       <SettingRow
         name={label}
-        icon={<ProviderMark provider={provider} className={styles.settingsProviderLogo} />}
+        icon={<ProviderMark provider={provider} className={SETTINGS_PROVIDER_LOGO} />}
         value={
           <>
             {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
             {link.isError && (
-              <span className={sheet.sheetError} role="alert">
+              <span className={PANEL_ERROR} role="alert">
                 {describeError(link.error, LINK_MESSAGES)}
               </span>
             )}
@@ -227,13 +235,13 @@ export function AccountSection() {
   return (
     <>
       <LinkResult />
-      <ul className={styles.settingsRows}>
+      <ul className={SETTINGS_ROWS}>
         <SettingRow
           name="E-mail"
           value={
             <>
               {profile?.email}
-              <span className={styles.settingsBadge}>Confirmado</span>
+              <span className={SETTINGS_BADGE}>Confirmado</span>
             </>
           }
         />
@@ -246,8 +254,8 @@ export function AccountSection() {
         </SettingRow>
       </ul>
       <StorageMeter variant="panel" />
-      <h3 className={styles.settingsGroup}>Entrar com</h3>
-      <ul className={styles.settingsRows}>
+      <h3 className={SETTINGS_GROUP}>Entrar com</h3>
+      <ul className={SETTINGS_ROWS}>
         {PROVIDERS.map(({ provider, label }) => (
           <ProviderRow
             key={provider}

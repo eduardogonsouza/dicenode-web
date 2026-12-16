@@ -1,5 +1,5 @@
-import styles from "@/styles/components.module.scss";
+const PERFORATION = "h-[1px] my-[var(--space-2)] bg-line";
 
 export function Perforation() {
-  return <div className={styles.perforation} aria-hidden="true" />;
+  return <div className={PERFORATION} aria-hidden="true" />;
 }

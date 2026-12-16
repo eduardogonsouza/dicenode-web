@@ -1,6 +1,7 @@
 import { polylinePoints } from "@/utils/tabletop/stage/shapes";
 import type { LiveSketch } from "@/types/live";
-import styles from "@/styles/tabletop.module.scss";
+
+const STAGE_SKETCH = "animate-stage-sketch";
 
 export function SketchMarks({ sketches }: { sketches: readonly LiveSketch[] }) {
   return (
@@ -8,7 +9,7 @@ export function SketchMarks({ sketches }: { sketches: readonly LiveSketch[] }) {
       {sketches.map((sketch) => (
         <polyline
           key={sketch.id}
-          className={styles.stageSketch}
+          className={STAGE_SKETCH}
           points={polylinePoints(sketch.points)}
           fill="none"
           stroke={sketch.color}

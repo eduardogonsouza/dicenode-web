@@ -19,7 +19,35 @@ import { NumberField } from "@/components/NumberField";
 import { FONTS } from "@/utils/forge/editor/fonts";
 import { FORGE_IMAGES } from "@/utils/forge/credits";
 import type { EditorCommand, ForgeImage, PropKey, SelectionInfo } from "@/types/forge";
-import styles from "@/styles/forgeEditor.module.scss";
+import {
+  FORGE_EDITOR_PANEL_TITLE,
+  FORGE_EDITOR_EMPTY,
+  FORGE_EDITOR_SWATCH,
+  FORGE_EDITOR_OPTION_NUMBER,
+  FORGE_EDITOR_ICON,
+  FORGE_EDITOR_RULE,
+} from "@/components/forgeEditorClasses";
+
+const FORGE_EDITOR_FACTS = [
+  "grid [grid-template-columns:auto_1fr] gap-[6px_12px] mb-3.5 [font:400_var(--text-sm)/1.4_var(--font-sans)]",
+  "[&_dt]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_dt]:text-muted [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-text",
+  "[&_a]:underline [&_a]:[text-underline-offset:2px]",
+].join(" ");
+
+const FORGE_EDITOR_FACTS_ROW = "contents";
+
+const FORGE_EDITOR_PROP_ROW = "flex flex-wrap items-center gap-1.5";
+
+const FORGE_EDITOR_PROP = [
+  "flex flex-col gap-1 min-w-0 [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted data-wide:[grid-column:1/-1]",
+  "[&_input[type=range]]:flex-1 [&_input[type=range]]:[accent-color:var(--brand)] [&_output]:min-w-[4ch]",
+  "[&_output]:[font:700_var(--text-xs)/1_var(--font-sans)] [&_output]:text-text",
+].join(" ");
+
+const FORGE_EDITOR_PROPS = "grid [grid-template-columns:1fr_1fr] gap-2.5";
+
+const FORGE_EDITOR_CHECK =
+  "flex items-center gap-1.5 [font:500_var(--text-sm)/1_var(--font-sans)] text-text cursor-pointer [&_input]:[accent-color:var(--brand)]";
 
 const FONT_OPTIONS = FONTS.map(({ family, label }) => ({ value: family, label }));
 
@@ -62,8 +90,8 @@ export function PropsPanel({
   if (!selection) {
     return (
       <>
-        <h2 className={styles.forgeEditorPanelTitle}>Propriedades</h2>
-        <dl className={styles.forgeEditorFacts}>
+        <h2 className={FORGE_EDITOR_PANEL_TITLE}>Propriedades</h2>
+        <dl className={FORGE_EDITOR_FACTS}>
           <dt>Documento</dt>
           <dd>{docName}</dd>
           <dt>Tamanho</dt>
@@ -73,7 +101,7 @@ export function PropsPanel({
           <dt>Camadas</dt>
           <dd>{layerCount}</dd>
           {images.map((image) => (
-            <div key={image} className={styles.forgeEditorFactsRow}>
+            <div key={image} className={FORGE_EDITOR_FACTS_ROW}>
               <dt>Fonte</dt>
               <dd>
                 <a href={FORGE_IMAGES[image].page} target="_blank" rel="noreferrer">
@@ -84,7 +112,7 @@ export function PropsPanel({
             </div>
           ))}
         </dl>
-        <div className={styles.forgeEditorPropRow}>
+        <div className={FORGE_EDITOR_PROP_ROW}>
           <Button tone="secondary" onClick={() => onCommand("crop")}>
             <IconCrop aria-hidden="true" />
             Recortar
@@ -93,7 +121,7 @@ export function PropsPanel({
             Ajustar à tela
           </Button>
         </div>
-        <p className={styles.forgeEditorEmpty}>
+        <p className={FORGE_EDITOR_EMPTY}>
           Escolha uma camada no documento ou na lista para ver as propriedades dela.
         </p>
       </>
@@ -111,7 +139,7 @@ export function PropsPanel({
     value: number,
     extra: { min?: number; max?: number; step?: number } = {},
   ) => (
-    <label className={styles.forgeEditorProp}>
+    <label className={FORGE_EDITOR_PROP}>
       {label}
       <NumberField value={value} onCommit={(next) => onProp(prop, next)} {...extra} />
     </label>
@@ -119,14 +147,14 @@ export function PropsPanel({
 
   return (
     <>
-      <h2 className={styles.forgeEditorPanelTitle}>Propriedades</h2>
-      <div className={styles.forgeEditorProps}>
+      <h2 className={FORGE_EDITOR_PANEL_TITLE}>Propriedades</h2>
+      <div className={FORGE_EDITOR_PROPS}>
         {number("left", "X", selection.left)}
         {number("top", "Y", selection.top)}
         {number("w", "Largura", selection.width, { min: 1 })}
         {!isText && number("h", "Altura", selection.height, { min: 1 })}
         {number("angle", "Rotação", selection.angle)}
-        <label className={styles.forgeEditorProp}>
+        <label className={FORGE_EDITOR_PROP}>
           Mesclagem
           <Select
             compact
@@ -135,9 +163,9 @@ export function PropsPanel({
             onChange={(event) => onProp("blend", event.currentTarget.value)}
           />
         </label>
-        <label className={styles.forgeEditorProp} data-wide="">
+        <label className={FORGE_EDITOR_PROP} data-wide="">
           Opacidade
-          <span className={styles.forgeEditorPropRow}>
+          <span className={FORGE_EDITOR_PROP_ROW}>
             <input
               type="range"
               min={0}
@@ -152,10 +180,10 @@ export function PropsPanel({
           </span>
         </label>
         {hasFill && (
-          <div className={styles.forgeEditorProp} data-wide="">
+          <div className={FORGE_EDITOR_PROP} data-wide="">
             {isText ? "Cor do texto" : "Preenchimento"}
-            <span className={styles.forgeEditorPropRow}>
-              <span className={styles.forgeEditorSwatch}>
+            <span className={FORGE_EDITOR_PROP_ROW}>
+              <span className={FORGE_EDITOR_SWATCH}>
                 <input
                   type="color"
                   aria-label={isText ? "Cor do texto" : "Cor de preenchimento"}
@@ -167,7 +195,7 @@ export function PropsPanel({
                 />
               </span>
               {!isText && (
-                <label className={styles.forgeEditorCheck}>
+                <label className={FORGE_EDITOR_CHECK}>
                   <input
                     type="checkbox"
                     checked={!selection.fill}
@@ -180,10 +208,10 @@ export function PropsPanel({
           </div>
         )}
         {hasStroke && (
-          <div className={styles.forgeEditorProp} data-wide="">
+          <div className={FORGE_EDITOR_PROP} data-wide="">
             Contorno
-            <span className={styles.forgeEditorPropRow}>
-              <span className={styles.forgeEditorSwatch}>
+            <span className={FORGE_EDITOR_PROP_ROW}>
+              <span className={FORGE_EDITOR_SWATCH}>
                 <input
                   type="color"
                   aria-label="Cor do contorno"
@@ -195,7 +223,7 @@ export function PropsPanel({
                 />
               </span>
               <NumberField
-                className={styles.forgeEditorOptionNumber}
+                className={FORGE_EDITOR_OPTION_NUMBER}
                 aria-label="Espessura do contorno"
                 value={selection.strokeWidth}
                 min={0}
@@ -207,7 +235,7 @@ export function PropsPanel({
         )}
         {isText && (
           <>
-            <label className={styles.forgeEditorProp} data-wide="">
+            <label className={FORGE_EDITOR_PROP} data-wide="">
               Fonte
               <Select
                 compact
@@ -222,11 +250,11 @@ export function PropsPanel({
               max: 4,
               step: 0.05,
             })}
-            <div className={styles.forgeEditorProp} data-wide="">
+            <div className={FORGE_EDITOR_PROP} data-wide="">
               Estilo e alinhamento
-              <span className={styles.forgeEditorPropRow}>
+              <span className={FORGE_EDITOR_PROP_ROW}>
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Negrito"
                   aria-pressed={selection.bold}
                   onClick={() => onProp("bold", !selection.bold, "Estilo do texto")}
@@ -234,7 +262,7 @@ export function PropsPanel({
                   <IconBold aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Itálico"
                   aria-pressed={selection.italic}
                   onClick={() => onProp("italic", !selection.italic, "Estilo do texto")}
@@ -242,16 +270,16 @@ export function PropsPanel({
                   <IconItalic aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Sublinhado"
                   aria-pressed={selection.underline}
                   onClick={() => onProp("underline", !selection.underline, "Estilo do texto")}
                 >
                   <IconUnderline aria-hidden="true" />
                 </IconButton>
-                <span className={styles.forgeEditorRule} aria-hidden="true" />
+                <span className={FORGE_EDITOR_RULE} aria-hidden="true" />
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Alinhar à esquerda"
                   aria-pressed={selection.align === "left"}
                   onClick={() => onProp("align", "left", "Alinhar texto")}
@@ -259,7 +287,7 @@ export function PropsPanel({
                   <IconAlignLeft aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Centralizar texto"
                   aria-pressed={selection.align === "center"}
                   onClick={() => onProp("align", "center", "Alinhar texto")}
@@ -267,7 +295,7 @@ export function PropsPanel({
                   <IconAlignCenter aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  className={styles.forgeEditorIcon}
+                  className={FORGE_EDITOR_ICON}
                   label="Alinhar à direita"
                   aria-pressed={selection.align === "right"}
                   onClick={() => onProp("align", "right", "Alinhar texto")}
@@ -279,39 +307,39 @@ export function PropsPanel({
           </>
         )}
         {isImage && (
-          <div className={styles.forgeEditorProp} data-wide="">
+          <div className={FORGE_EDITOR_PROP} data-wide="">
             <Button tone="secondary" onClick={onReplaceImage}>
               <IconPhotoUp aria-hidden="true" />
               Substituir imagem…
             </Button>
           </div>
         )}
-        <div className={styles.forgeEditorProp} data-wide="">
+        <div className={FORGE_EDITOR_PROP} data-wide="">
           Transformar
-          <span className={styles.forgeEditorPropRow}>
+          <span className={FORGE_EDITOR_PROP_ROW}>
             <IconButton
-              className={styles.forgeEditorIcon}
+              className={FORGE_EDITOR_ICON}
               label="Espelhar na horizontal"
               onClick={() => onCommand("flipH")}
             >
               <IconFlipVertical aria-hidden="true" />
             </IconButton>
             <IconButton
-              className={styles.forgeEditorIcon}
+              className={FORGE_EDITOR_ICON}
               label="Espelhar na vertical"
               onClick={() => onCommand("flipV")}
             >
               <IconFlipHorizontal aria-hidden="true" />
             </IconButton>
             <IconButton
-              className={styles.forgeEditorIcon}
+              className={FORGE_EDITOR_ICON}
               label="Girar 90 graus"
               onClick={() => onCommand("rotate90")}
             >
               <IconRotateClockwise aria-hidden="true" />
             </IconButton>
             <IconButton
-              className={styles.forgeEditorIcon}
+              className={FORGE_EDITOR_ICON}
               label="Centralizar no documento"
               onClick={() => onCommand("center")}
             >

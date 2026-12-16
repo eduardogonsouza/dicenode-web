@@ -9,7 +9,43 @@ import { toolDef } from "@/utils/forge/editor/tools";
 import type { EditorEngine } from "@/utils/forge/editor/engine";
 import { TOOL_ICONS } from "./ToolPalette";
 import type { EditorCommand, Ink, InkKey, ToolId } from "@/types/forge";
-import styles from "@/styles/forgeEditor.module.scss";
+import { FORGE_EDITOR_SWATCH, FORGE_EDITOR_OPTION_NUMBER } from "@/components/forgeEditorClasses";
+
+const FORGE_EDITOR_OPTIONS =
+  "absolute z-4 top-[calc(var(--bar)_+_var(--edge))] left-[calc(var(--rail)_+_var(--edge)_*_2)] right-[calc(var(--panel)_+_var(--edge)_*_2)] flex justify-center pointer-events-none max-md:inset-x-(--edge)";
+
+const FORGE_EDITOR_OPTIONS_STRIP =
+  "flex items-center gap-2 max-w-full min-h-9.5 py-1 px-2.5 overflow-x-auto [scrollbar-width:none] pointer-events-auto text-text bg-surface rounded-md [box-shadow:var(--shadow-md)]";
+
+const FORGE_EDITOR_OPTIONS_TOOL =
+  "flex flex-none items-center gap-1.5 [font:600_var(--text-xs)/1_var(--font-sans)] [&_svg]:w-4 [&_svg]:h-4";
+
+const FORGE_EDITOR_OPTION_LABEL = "max-lg:sr-only";
+
+const FORGE_EDITOR_OPTIONS_RULE = "flex-none self-stretch w-[1px] my-0.5 mx-0 bg-line";
+
+const FORGE_EDITOR_OPTION = [
+  "flex flex-none items-center gap-1.5 whitespace-nowrap [font:500_var(--text-sm)/1_var(--font-sans)]",
+  "[&_input[type=range]]:w-[110px] [&_input[type=range]]:[accent-color:var(--text)] [&_output]:min-w-[4ch] [&_output]:font-bold",
+  "[&_output]:text-[length:var(--text-xs)] [&_output]:leading-none [&_output]:[font-family:var(--font-sans)]",
+  "[&_output]:tabular-nums",
+].join(" ");
+
+const FORGE_EDITOR_OPTION_FONT = "w-[180px]";
+
+const FORGE_EDITOR_OPTIONS_HINT =
+  "flex-auto min-w-[12ch] my-0 mx-1 overflow-hidden text-ellipsis whitespace-nowrap [font:400_var(--text-sm)/1.2_var(--font-sans)] text-muted max-lg:hidden";
+
+const FORGE_EDITOR_FLOAT = [
+  "absolute z-4 flex items-center gap-0.5 p-1 text-text bg-surface border border-solid border-line rounded-md",
+  "[box-shadow:0_8px_22px_rgba(0,0,0,0.3607843137)] [translate:-50%_0] animate-forge-editor-float-in",
+  "data-above:[translate:-50%_-100%] motion-reduce:animate-none",
+].join(" ");
+
+const FORGE_EDITOR_FLOAT_SWATCH = "grid place-items-center w-8.5 h-8.5";
+
+const FORGE_EDITOR_FLOAT_BUTTON =
+  "[--control-height:34px] text-text rounded-sm [&_svg]:w-4.5 [&_svg]:h-4.5 hover:not-disabled:[background:#000] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:1px]";
 
 const FONT_OPTIONS = FONTS.map(({ family, label }) => ({ value: family, label }));
 
@@ -54,21 +90,17 @@ export function ToolOptions({
   const Glyph = TOOL_ICONS[tool];
   const shows = (key: string) => SHOWS[key]?.includes(tool) ?? false;
   return (
-    <div className={`${styles.forgeEditorOptions} max-md:inset-x-(--edge)`}>
-      <div
-        className={styles.forgeEditorOptionsStrip}
-        role="toolbar"
-        aria-label="Opções da ferramenta"
-      >
-        <span className={styles.forgeEditorOptionsTool}>
+    <div className={FORGE_EDITOR_OPTIONS}>
+      <div className={FORGE_EDITOR_OPTIONS_STRIP} role="toolbar" aria-label="Opções da ferramenta">
+        <span className={FORGE_EDITOR_OPTIONS_TOOL}>
           <Glyph aria-hidden="true" />
-          <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>{def.label}</span>
+          <span className={FORGE_EDITOR_OPTION_LABEL}>{def.label}</span>
         </span>
-        <span className={styles.forgeEditorOptionsRule} aria-hidden="true" />
+        <span className={FORGE_EDITOR_OPTIONS_RULE} aria-hidden="true" />
         {shows("color") && (
-          <label className={styles.forgeEditorOption}>
+          <label className={FORGE_EDITOR_OPTION}>
             Cor
-            <span className={styles.forgeEditorSwatch}>
+            <span className={FORGE_EDITOR_SWATCH}>
               <input
                 type="color"
                 aria-label="Cor"
@@ -80,9 +112,9 @@ export function ToolOptions({
         )}
         {shows("stroke") && (
           <>
-            <label className={styles.forgeEditorOption}>
+            <label className={FORGE_EDITOR_OPTION}>
               Contorno
-              <span className={styles.forgeEditorSwatch}>
+              <span className={FORGE_EDITOR_SWATCH}>
                 <input
                   type="color"
                   aria-label="Cor do contorno"
@@ -91,10 +123,10 @@ export function ToolOptions({
                 />
               </span>
             </label>
-            <label className={styles.forgeEditorOption}>
+            <label className={FORGE_EDITOR_OPTION}>
               Espessura
               <NumberField
-                className={styles.forgeEditorOptionNumber}
+                className={FORGE_EDITOR_OPTION_NUMBER}
                 aria-label="Espessura do contorno"
                 value={ink.strokeWidth}
                 min={0}
@@ -105,7 +137,7 @@ export function ToolOptions({
           </>
         )}
         {shows("size") && (
-          <label className={styles.forgeEditorOption}>
+          <label className={FORGE_EDITOR_OPTION}>
             Tamanho
             <input
               type="range"
@@ -119,7 +151,7 @@ export function ToolOptions({
           </label>
         )}
         {shows("opacity") && (
-          <label className={styles.forgeEditorOption}>
+          <label className={FORGE_EDITOR_OPTION}>
             Opacidade
             <input
               type="range"
@@ -134,21 +166,21 @@ export function ToolOptions({
         )}
         {shows("text") && (
           <>
-            <label className={styles.forgeEditorOption}>
+            <label className={FORGE_EDITOR_OPTION}>
               Fonte
               <Select
                 compact
-                className={styles.forgeEditorOptionFont}
+                className={FORGE_EDITOR_OPTION_FONT}
                 aria-label="Fonte do texto"
                 options={FONT_OPTIONS}
                 value={ink.font}
                 onChange={(event) => onInk("font", event.currentTarget.value)}
               />
             </label>
-            <label className={styles.forgeEditorOption}>
+            <label className={FORGE_EDITOR_OPTION}>
               Tamanho
               <NumberField
-                className={styles.forgeEditorOptionNumber}
+                className={FORGE_EDITOR_OPTION_NUMBER}
                 aria-label="Tamanho da fonte"
                 value={ink.fontSize}
                 min={6}
@@ -159,13 +191,11 @@ export function ToolOptions({
           </>
         )}
         {tool === "crop" && (
-          <span className={styles.forgeEditorOption}>
+          <span className={FORGE_EDITOR_OPTION}>
             <output>{cropSize}</output>
             <Button tone="primary" title="Aplicar recorte" onClick={() => onCommand("applyCrop")}>
               <IconCheck aria-hidden="true" />
-              <span className={`${styles.forgeEditorOptionLabel} max-lg:sr-only`}>
-                Aplicar recorte
-              </span>
+              <span className={FORGE_EDITOR_OPTION_LABEL}>Aplicar recorte</span>
             </Button>
             <Button tone="secondary" onClick={() => onCommand("cancelCrop")}>
               Cancelar
@@ -173,7 +203,7 @@ export function ToolOptions({
           </span>
         )}
         {tool === "hand" && (
-          <span className={styles.forgeEditorOption}>
+          <span className={FORGE_EDITOR_OPTION}>
             <Button tone="secondary" onClick={() => onCommand("fit")}>
               Ajustar à tela
             </Button>
@@ -182,7 +212,7 @@ export function ToolOptions({
             </Button>
           </span>
         )}
-        <span className={`${styles.forgeEditorOptionsHint} max-lg:hidden`}>{def.hint}</span>
+        <span className={FORGE_EDITOR_OPTIONS_HINT}>{def.hint}</span>
       </div>
     </div>
   );
@@ -221,15 +251,15 @@ function SelectionBar({ engine, color, onColor, onCommand }: SelectionBarProps) 
   const place = barPlacement(selectionBox);
   return (
     <div
-      className={styles.forgeEditorFloat}
+      className={FORGE_EDITOR_FLOAT}
       data-above={place.above || undefined}
       style={{ left: place.left, top: place.top }}
       role="toolbar"
       aria-label="Ações da seleção"
     >
       {color && (
-        <label className={styles.forgeEditorFloatSwatch}>
-          <span className={styles.forgeEditorSwatch}>
+        <label data-forge-editor-float-swatch="" className={FORGE_EDITOR_FLOAT_SWATCH}>
+          <span className={FORGE_EDITOR_SWATCH}>
             <input
               type="color"
               aria-label="Cor"
@@ -240,21 +270,21 @@ function SelectionBar({ engine, color, onColor, onCommand }: SelectionBarProps) 
         </label>
       )}
       <IconButton
-        className={styles.forgeEditorFloatButton}
+        className={FORGE_EDITOR_FLOAT_BUTTON}
         label="Duplicar (Ctrl D)"
         onClick={() => onCommand("duplicate")}
       >
         <IconCopy aria-hidden="true" />
       </IconButton>
       <IconButton
-        className={styles.forgeEditorFloatButton}
+        className={FORGE_EDITOR_FLOAT_BUTTON}
         label="Centralizar no documento"
         onClick={() => onCommand("center")}
       >
         <IconFocusCentered aria-hidden="true" />
       </IconButton>
       <IconButton
-        className={styles.forgeEditorFloatButton}
+        className={FORGE_EDITOR_FLOAT_BUTTON}
         label="Apagar (Del)"
         onClick={() => onCommand("remove")}
       >

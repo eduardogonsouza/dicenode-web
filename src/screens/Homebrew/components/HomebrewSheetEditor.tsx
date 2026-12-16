@@ -12,8 +12,14 @@ import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import { HomebrewFormBody } from "./HomebrewForm";
 import { firstValues, withArticle } from "@/utils/campaigns/homebrew/newEntry";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/pages.module.scss";
+import { PANEL_ERROR } from "@/components/panelClasses";
+
+const HOMEBREW_SHEET = `rounded-lg bg-surface max-md:p-5 grid content-start gap-4.5 p-[18px_22px_26px] text-text`;
+
+const HOMEBREW_SHEET_BAR =
+  "flex flex-wrap items-center gap-2 pb-3 [border-bottom:1px_solid_var(--line)]";
+
+const HOMEBREW_SHEET_STATUS = "ml-auto [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
 
 interface BookPickProps {
   label: string;
@@ -107,18 +113,15 @@ export function HomebrewSheetEditor({
         : "Editando…";
 
   return (
-    <section
-      className={`${sheet.sheetPaper} max-md:p-5 ${styles.homebrewSheet}`}
-      aria-label={`Editar ${entry.name}`}
-    >
-      <div className={styles.homebrewSheetBar}>
+    <section className={HOMEBREW_SHEET} aria-label={`Editar ${entry.name}`}>
+      <div className={HOMEBREW_SHEET_BAR}>
         {bookEntries.length > 0 && (
           <Button tone="secondary" onClick={() => setChoosing(true)}>
             <IconBook aria-hidden="true" />
             Partir do livro
           </Button>
         )}
-        <span className={styles.homebrewSheetStatus} aria-live="polite">
+        <span className={HOMEBREW_SHEET_STATUS} aria-live="polite">
           {status}
         </span>
         {fresh && (
@@ -131,7 +134,7 @@ export function HomebrewSheetEditor({
         </Button>
       </div>
       {(actions.update.isError || actions.remove.isError) && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {describeError(actions.update.error ?? actions.remove.error)}
         </p>
       )}

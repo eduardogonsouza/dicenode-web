@@ -1,17 +1,17 @@
-import { IconDice5 } from "@tabler/icons-react";
+import { IconDice5, IconSword } from "@tabler/icons-react";
 import { useState } from "react";
 import { Card } from "@/components/Card";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData, SheetAttack } from "@/types/character";
-import type { RollRequest } from "@/types/dice";
+import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog, WeaponDef } from "@/types/ordem";
 import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
 import { RichValue } from "@/components/RichValue";
 import {
   attackFromWeapon,
+  attackPlan,
   criticalText,
-  damageRoll,
   extraDamageRoll,
   sheetAttackTest,
   weaponItem,
@@ -26,7 +26,7 @@ import {
   type SheetUpdate,
 } from "./SheetCards";
 import { WeaponPicker } from "./SheetPickers";
-import styles from "@/styles/characters.module.scss";
+import { ROLL_CELL } from "@/components/sheetClasses";
 
 const ATTACKS: EntryLens<SheetAttack> = {
   read: (data) => data.attacks,
@@ -38,6 +38,7 @@ interface AttacksProps {
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
+  onAttack: (plan: AttackPlan) => void;
 }
 
 const signed = (value: number) => (value >= 0 ? `+${value}` : String(value));
@@ -50,9 +51,35 @@ function rollText(request: RollRequest) {
 
 function attackNote(attack: SheetAttack) {
   const skill = skills.find((entry) => entry.key === attack.skill)?.label;
-  return [skill, `crítico ${criticalText(attack)}`, attack.damageType, attack.range]
-    .filter(Boolean)
-    .join(" · ");
+  return [skill, attack.damageType, attack.range].filter(Boolean).join(" · ");
+}
+
+function AttackButton({
+  data,
+  attack,
+  onAttack,
+}: {
+  data: CharacterData;
+  attack: SheetAttack;
+  onAttack: (plan: AttackPlan) => void;
+}) {
+  const plan = attackPlan(data, attack);
+  const caption = `Atacar · crítico ${criticalText(attack)}`;
+  const dice = [rollText(plan.test), plan.damage ? rollText(plan.damage) : "sem dano"].join(" · ");
+  return (
+    <button
+      type="button"
+      className={ROLL_CELL}
+      aria-label={`${caption} ${dice} com ${attack.name}`}
+      onClick={() => onAttack(plan)}
+    >
+      <small>{caption}</small>{" "}
+      <span>
+        <IconSword aria-hidden="true" />
+        {dice}
+      </span>
+    </button>
+  );
 }
 
 export function RollButton({
@@ -72,7 +99,7 @@ export function RollButton({
   return (
     <button
       type="button"
-      className={styles.charactersRollCell}
+      className={ROLL_CELL}
       aria-label={`${caption} ${value} de ${subject}`}
       disabled={!request || busy}
       onClick={() =>
@@ -89,7 +116,7 @@ export function RollButton({
   );
 }
 
-export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
+export function AttacksCard({ data, catalog, onChange, onRoll, onAttack }: AttacksProps) {
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
   const edited = editing === null ? undefined : data.attacks[editing];
@@ -150,12 +177,7 @@ export function AttacksCard({ data, catalog, onChange, onRoll }: AttacksProps) {
                         request={sheetAttackTest(data, attack)}
                         onRoll={onRoll}
                       />
-                      <RollButton
-                        caption="Dano"
-                        subject={attack.name}
-                        request={damageRoll(attack, data.attributes)}
-                        onRoll={onRoll}
-                      />
+                      <AttackButton data={data} attack={attack} onAttack={onAttack} />
                       {extra && (
                         <RollButton
                           caption="Extra"

@@ -15,7 +15,6 @@ import type {
   LiveSettings,
   LiveStatus,
   LiveTarget,
-  MoveRequestMessage,
   TokenPatchMessage,
 } from "@/types/live";
 import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
@@ -24,7 +23,6 @@ import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
   liveClocks,
   liveResources,
-  liveMoveTarget,
   liveInitiative,
   liveObjectImages,
   liveScene,
@@ -34,7 +32,10 @@ import {
   PRESENCE_TIMEOUT_MS,
   visibleWorld,
 } from "@/utils/live/projection";
-import { upMessageSchema } from "@/utils/live/protocol";
+import { LIVE_PROTOCOL, upMessageSchema } from "@/utils/live/protocol";
+import type { DragArbiter, DragOutcome } from "@/hooks/live/usePlayerMovePreviews";
+
+const WAITING_PAUSE = "O mestre está preparando a mesa.";
 
 const settingsSchema = z.object({
   followMaster: z.boolean(),
@@ -50,15 +51,20 @@ const DEFAULT_SETTINGS: LiveSettings = {
 };
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
+const ASSET_BATCH_MS = 300;
+const HOLD_TICK_MS = 1_000;
 
-const keyByImage = new Map<string, string>();
+let keyByImage = new Map<string, string>();
 
 async function keyAll(images: string[]) {
-  await Promise.all(
-    images
-      .filter((image) => !keyByImage.has(image))
-      .map(async (image) => keyByImage.set(image, await imageKey(image))),
+  const known = keyByImage;
+  const keys = new Map(
+    await Promise.all(
+      images.map(async (image) => [image, known.get(image) ?? (await imageKey(image))] as const),
+    ),
   );
+  keyByImage = keys;
+  return keys;
 }
 
 interface BroadcasterOptions {
@@ -66,10 +72,10 @@ interface BroadcasterOptions {
   document: TabletopDocument;
   viewport: Viewport;
   links: Pick<SheetLinks, "sheets" | "catalog">;
-  assetIdOf?: (image: string) => string | undefined;
+  assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
-  onMissingAssets?: () => void;
-  onMoveRequest: (request: MoveRequestMessage, from: string | null, allowed: boolean) => void;
+  leading?: boolean;
+  drags?: DragArbiter;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
   onDrawRequest?: (request: DrawRequestMessage, from: string | null, allowed: boolean) => void;
 }
@@ -101,8 +107,8 @@ export function useLiveBroadcaster({
   links,
   assetIdOf,
   assetVersion = 0,
-  onMissingAssets,
-  onMoveRequest,
+  leading = true,
+  drags,
   onTokenPatch,
   onDrawRequest,
 }: BroadcasterOptions) {
@@ -112,6 +118,7 @@ export function useLiveBroadcaster({
   const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
   const [greetings, setGreetings] = useState(0);
   const [pause, setPause] = useState<string | null>(null);
+  const shownPause = pause ?? (document.shownToPlayers ? null : WAITING_PAUSE);
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
   const channelRef = useRef<LiveChannel | null>(null);
@@ -119,11 +126,13 @@ export function useLiveBroadcaster({
   const documentRef = useRef(document);
   const sentImages = useRef(new Set<string>());
   const build = useRef(0);
-  const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point }>());
+  const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point; dragId?: string }>());
   const settleTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const frame = useRef<number | null>(null);
   const pendingPointers = useRef(new Map<string, LivePointer | null>());
   const pointerFrame = useRef<number | null>(null);
+  const assetSendTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastAssetVersion = useRef(assetVersion);
 
   const flushPointers = useCallback(() => {
     pointerFrame.current = null;
@@ -150,8 +159,8 @@ export function useLiveBroadcaster({
     ? visibleWorld(viewRectOf(viewport))
     : null;
 
-  const relayMove = useCallback((ref: EntityRef, point: Point) => {
-    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point });
+  const relayMove = useCallback((ref: EntityRef, point: Point, dragId?: string) => {
+    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point, dragId });
     frame.current ??= requestAnimationFrame(() => {
       frame.current = null;
       const sceneNow = playerScene(documentRef.current);
@@ -163,10 +172,36 @@ export function useLiveBroadcaster({
           id: move.ref.id,
           ...move.point,
           revision: revision.current,
+          ...(move.dragId ? { dragId: move.dragId } : {}),
         });
       }
       pendingMoves.current.clear();
     });
+  }, []);
+
+  const sendOutcome = useCallback(
+    (outcome: DragOutcome | null) => {
+      if (!outcome) {
+        return;
+      }
+      const { tokenId, move, hold, denied } = outcome;
+      if (denied) {
+        channelRef.current?.send({ type: "drag-denied", tokenId, ...denied });
+      }
+      if (hold !== undefined) {
+        channelRef.current?.send({ type: "hold", tokenId, name: hold });
+      }
+      if (move) {
+        relayMove({ kind: "token", id: tokenId }, { x: move.x, y: move.y }, move.dragId);
+      }
+    },
+    [relayMove],
+  );
+
+  const expireHolds = useEffectEvent(() => drags?.expire().forEach(sendOutcome));
+  useEffect(() => {
+    const timer = setInterval(() => expireHolds(), HOLD_TICK_MS);
+    return () => clearInterval(timer);
   }, []);
 
   const receive = useEffectEvent((data: unknown, from: string | null) => {
@@ -176,14 +211,9 @@ export function useLiveBroadcaster({
     }
     const message = parsed.data;
     const now = Date.now();
-    if (message.type === "move-request") {
-      onMoveRequest(message, from, settings.ownTokensMovable);
-      if (
-        !message.final &&
-        liveMoveTarget(documentRef.current, message, from, settings.ownTokensMovable)
-      ) {
-        relayMove({ kind: "token", id: message.tokenId }, { x: message.x, y: message.y });
-      }
+    if (message.type === "drag") {
+      const name = players.find((player) => player.userId === from)?.name ?? "Um jogador";
+      sendOutcome(drags?.drag(message, from, settings.ownTokensMovable, name) ?? null);
       return;
     }
     if (message.type === "token-patch") {
@@ -201,17 +231,30 @@ export function useLiveBroadcaster({
       return;
     }
     setPlayers((current) => {
-      const others = current.filter((player) => player.clientId !== message.clientId);
       if (message.type === "presence" && message.leaving) {
-        return others;
+        return current.filter((player) => player.clientId !== message.clientId);
       }
       const known = current.find((player) => player.clientId === message.clientId);
-      return known && now - known.seenAt < PRUNE_MS
-        ? current
-        : [
-            ...others,
-            { clientId: message.clientId, name: message.name, userId: from, seenAt: now },
-          ];
+      const nextPending =
+        message.type === "presence" ? (message.pendingImages ?? 0) : (known?.pendingImages ?? 0);
+      if (
+        known &&
+        now - known.seenAt < PRUNE_MS &&
+        (known.pendingImages ?? 0) === nextPending &&
+        known.name === message.name
+      ) {
+        return current;
+      }
+      const updated: LivePlayer = {
+        clientId: message.clientId,
+        name: message.name,
+        userId: from,
+        seenAt: now,
+        pendingImages: nextPending,
+      };
+      return known
+        ? current.map((player) => (player.clientId === message.clientId ? updated : player))
+        : [...current, updated];
     });
     if (message.type === "presence" && message.leaving) {
       pendingPointers.current.delete(message.clientId);
@@ -237,6 +280,9 @@ export function useLiveBroadcaster({
   });
 
   useEffect(() => {
+    if (!leading) {
+      return;
+    }
     const channel = openLiveChannel({
       target,
       role: "master",
@@ -248,7 +294,7 @@ export function useLiveBroadcaster({
       channel.close();
       channelRef.current = null;
     };
-  }, [target]);
+  }, [target, leading]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -274,19 +320,23 @@ export function useLiveBroadcaster({
   const send = useEffectEvent(async () => {
     const id = ++build.current;
     const raw = {
-      scene: liveScene(scene, links.sheets, (id) => links.catalog.findCondition(id)?.name ?? id),
+      scene: liveScene(
+        scene,
+        links.sheets,
+        (id) => links.catalog.findCondition(id)?.name ?? id,
+        document,
+      ),
       objectImages: liveObjectImages(document, scene),
     };
     const images = collectImages(raw);
-    await keyAll(images);
+    const keys = await keyAll(images);
     if (id !== build.current || !channelRef.current) {
       return;
     }
-    const keyOf = (image: string) => keyByImage.get(image);
+    const keyOf = (image: string) => keys.get(image);
     const packed = packImages(raw, keyOf) as typeof raw;
     const fresh: Record<string, string> = {};
     const assets: Record<string, string> = {};
-    let missing = false;
     for (const image of images) {
       const key = keyOf(image);
       if (!key) {
@@ -296,17 +346,16 @@ export function useLiveBroadcaster({
         fresh[key] = image;
         sentImages.current.add(key);
       }
-      const assetId = assetIdOf?.(image);
+      const assetId = assetIdOf?.(key);
       if (assetId) {
         assets[key] = assetId;
-      } else {
-        missing = true;
       }
     }
     const index = document.scenes.findIndex((entry) => entry.id === scene.id);
     revision.current = Math.max(revision.current + 1, Date.now());
     const message = {
       type: "snapshot",
+      protocol: LIVE_PROTOCOL,
       revision: revision.current,
       title: document.title,
       sceneNumber: String(index + 1).padStart(2, "0"),
@@ -317,7 +366,7 @@ export function useLiveBroadcaster({
       initiative: liveInitiative(document, scene),
       camera,
       ownTokensMovable: settings.ownTokensMovable,
-      pause,
+      pause: shownPause,
       clocks: liveClocks(document),
       resources: liveResources(document),
       poll,
@@ -326,13 +375,16 @@ export function useLiveBroadcaster({
       display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
     };
     channelRef.current.send(message, { ...message, images: {}, assets });
-    if (missing && target.tabletopId !== null) {
-      onMissingAssets?.();
-    }
+  });
+
+  const sendNow = useEffectEvent(() => {
+    clearTimeout(assetSendTimer.current);
+    assetSendTimer.current = undefined;
+    void send();
   });
 
   useEffect(() => {
-    void send();
+    sendNow();
   }, [
     scene,
     document.initiative,
@@ -346,17 +398,31 @@ export function useLiveBroadcaster({
     settings.followMaster,
     settings.playersDraw,
     settings.playerSound,
-    assetVersion,
     greetings,
     status,
+    leading,
     links.sheets,
     links.catalog,
   ]);
 
-  const sendPause = useEffectEvent(() => channelRef.current?.send({ type: "pause", pause }));
+  useEffect(() => {
+    if (assetVersion === lastAssetVersion.current) {
+      return;
+    }
+    lastAssetVersion.current = assetVersion;
+    clearTimeout(assetSendTimer.current);
+    assetSendTimer.current = setTimeout(() => {
+      assetSendTimer.current = undefined;
+      void send();
+    }, ASSET_BATCH_MS);
+  }, [assetVersion]);
+
+  const sendPause = useEffectEvent(() =>
+    channelRef.current?.send({ type: "pause", pause: shownPause }),
+  );
   useEffect(() => {
     sendPause();
-  }, [pause]);
+  }, [shownPause]);
 
   const sendPoll = useEffectEvent(() => channelRef.current?.send({ type: "poll", poll }));
   useEffect(() => {
@@ -387,6 +453,13 @@ export function useLiveBroadcaster({
       }
       const key = `${ref.kind}:${ref.id}`;
       clearTimeout(settleTimers.current.get(key));
+      if (ref.kind === "token") {
+        sendOutcome(
+          point
+            ? (drags?.masterGrab(ref.id, point) ?? null)
+            : (drags?.masterRelease(ref.id) ?? null),
+        );
+      }
       if (point === null) {
         pendingMoves.current.delete(key);
         settleTimers.current.set(
@@ -412,7 +485,7 @@ export function useLiveBroadcaster({
       }
       relayMove(ref, point);
     },
-    [relayMove],
+    [relayMove, sendOutcome, drags],
   );
 
   useEffect(
@@ -423,6 +496,7 @@ export function useLiveBroadcaster({
       if (pointerFrame.current !== null) {
         cancelAnimationFrame(pointerFrame.current);
       }
+      clearTimeout(assetSendTimer.current);
       settleTimers.current.forEach((timer) => clearTimeout(timer));
     },
     [],

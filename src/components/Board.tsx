@@ -1,8 +1,10 @@
-import { IconBroadcast } from "@tabler/icons-react";
+import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
+import { IconBroadcast, IconPhoto, IconUser } from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -19,7 +21,7 @@ import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
 import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
-import { DraftLayer } from "./DraftLayer";
+import { DraftLayer } from "@/components/DraftLayer";
 import {
   beginGesture,
   findEntity,
@@ -29,11 +31,11 @@ import {
   type GestureContext,
   type PointerSample,
 } from "@/utils/tabletop/stage/gestures";
-import { objectTransform } from "./ObjectMark";
-import { SceneCanvas } from "./SceneCanvas";
-import { tokenTransform, type SelectEntity } from "./TokenMark";
-import { SelectionBar } from "./SelectionBar";
-import { TransformHandles } from "./TransformHandles";
+import { objectTransform } from "@/components/ObjectMark";
+import { SceneCanvas } from "@/components/SceneCanvas";
+import { tokenTransform, type SelectEntity } from "@/components/TokenMark";
+import { SelectionBar } from "@/components/SelectionBar";
+import { TransformHandles } from "@/components/TransformHandles";
 import {
   boundsOf,
   CORNERS,
@@ -42,7 +44,14 @@ import {
   type Handle,
 } from "@/utils/tabletop/stage/transform";
 import { panBy, viewBoxOf, zoomAt } from "@/utils/tabletop/stage/viewport";
-import styles from "@/styles/tabletop.module.scss";
+
+const STAGE_FOLDER = "h-full";
+const STAGE_BOARD =
+  "relative h-full touch-none @container bg-bg data-[tool=pan]:cursor-grab [&:is([data-tool=token],[data-tool=fog],[data-tool=draw],[data-tool=erase],[data-tool=measure],[data-tool=door],[data-tool=template],[data-tool=stamp],[data-tool=text],[data-tool=shape])]:cursor-crosshair data-dropping:[outline:3px_dashed_var(--brand)] data-dropping:outline-offset-[-12px]";
+const STAGE_CANVAS = "block size-full select-none";
+const STAGE_EMPTY =
+  "absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-6 pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none in-data-compact:pt-[calc(var(--bar)+56px)] in-data-compact:pb-[88px] md:in-data-compact:pl-[calc(var(--edge)+16px)] md:in-[[data-compact]:not([data-dock-open])]:pr-[calc(var(--edge)+16px)] md:in-[[data-compact][data-dock-open]]:pr-[calc(var(--edge)+var(--dock-card-width)+20px)] [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 max-md:in-data-dock-open:hidden";
+const STAGE_EMPTY_ACTIONS = "flex flex-wrap justify-center gap-x-(--space-2)";
 
 const DRAG_THRESHOLD = 4;
 const HANDLE_LIFT = 44;
@@ -63,6 +72,8 @@ interface BoardProps {
   viewport: Viewport;
   selection: EntityRef[];
   objectImages: ReadonlyMap<string, string | null>;
+  tokenImages?: ReadonlyMap<string, TokenImage>;
+  glidingTokens?: ReadonlySet<string>;
   options?: ReactNode;
   marks?: ReactNode;
   selectionActions?: ReactNode;
@@ -72,6 +83,8 @@ interface BoardProps {
   onRuler?: (ruler: { from: Point; to: Point } | null) => void;
   onSelectSame?: (ref: EntityRef) => void;
   onSelectDrawing?: (strokeId: string) => void;
+  selectedDoorId?: string | null;
+  onSelectDoor?: (doorId: string) => void;
   audience?: Audience;
   display?: TokenDisplay;
   onViewportChange: Dispatch<SetStateAction<Viewport>>;
@@ -81,6 +94,8 @@ interface BoardProps {
   onDropFiles: (files: File[], point: Point) => void;
   onDropLibrary: (drop: LibraryDrop, point: Point) => void;
   onGoLive: () => void;
+  onChooseMap: () => void;
+  onPlaceToken: () => void;
   onPreview?: (sceneId: string, ref: EntityRef, point: Point | null) => void;
   tokenInit?: GestureContext["tokenInit"];
   onTokenPlaced?: GestureContext["onTokenPlaced"];
@@ -178,6 +193,8 @@ export function Board({
   viewport,
   selection,
   objectImages,
+  tokenImages,
+  glidingTokens,
   options,
   marks,
   selectionActions,
@@ -187,6 +204,8 @@ export function Board({
   onRuler,
   onSelectSame,
   onSelectDrawing,
+  selectedDoorId = null,
+  onSelectDoor,
   audience = "master",
   display,
   onViewportChange,
@@ -196,6 +215,8 @@ export function Board({
   onDropFiles,
   onDropLibrary,
   onGoLive,
+  onChooseMap,
+  onPlaceToken,
   onPreview,
   tokenInit,
   onTokenPlaced,
@@ -203,6 +224,7 @@ export function Board({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const activeRef = useRef<ActiveGesture | null>(null);
+  const previews = useRef(new Map<string, { ref: EntityRef; preview: EntityPreview }>());
   const suppressClick = useRef(false);
   const touches = useRef(new Map<number, Point>());
   const pinch = useRef<{ distance: number; mid: Point } | null>(null);
@@ -253,7 +275,7 @@ export function Board({
     shiftKey: event.shiftKey,
   });
 
-  const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
+  const applyPreview = (ref: EntityRef, preview: EntityPreview | null) => {
     const entity = findEntity(scene, ref);
     const attribute = ref.kind === "token" ? "data-token-id" : "data-object-id";
     const node = svgRef.current?.querySelector<SVGGElement>(
@@ -274,6 +296,20 @@ export function Board({
     }
   };
 
+  const previewEntity = (ref: EntityRef, preview: EntityPreview | null) => {
+    const key = `${ref.kind}:${ref.id}`;
+    if (preview) {
+      previews.current.set(key, { ref, preview });
+    } else {
+      previews.current.delete(key);
+    }
+    applyPreview(ref, preview);
+  };
+
+  useLayoutEffect(() => {
+    previews.current.forEach(({ ref, preview }) => applyPreview(ref, preview));
+  });
+
   const previewDrawing = (strokeId: string, delta: Point | null) => {
     const node = svgRef.current?.querySelector<SVGElement>(
       `[data-drawing-id="${CSS.escape(strokeId)}"]`,
@@ -283,13 +319,23 @@ export function Board({
     }
   };
 
-  const finish = useCallback((active: ActiveGesture) => {
+  const finishGesture = (cancelled: boolean, event?: PointerEvent<HTMLDivElement>) => {
+    const active = activeRef.current;
+    if (!active || (event && event.pointerId !== active.pointerId)) {
+      return;
+    }
     activeRef.current = null;
     setPanning(false);
     if (surfaceRef.current?.hasPointerCapture(active.pointerId)) {
       surfaceRef.current.releasePointerCapture(active.pointerId);
     }
-  }, []);
+    if (cancelled || !event) {
+      active.gesture.cancel();
+    } else {
+      active.gesture.end(sample(event), active.moved);
+    }
+  };
+  const cancelFromWindow = useEffectEvent(() => finishGesture(true));
 
   useEffect(() => {
     const surface = surfaceRef.current;
@@ -318,16 +364,17 @@ export function Board({
       if (event.key !== "Escape") {
         return;
       }
-      const active = activeRef.current;
-      if (active) {
-        finish(active);
-        active.gesture.cancel();
-      }
+      cancelFromWindow();
       setOwned(null);
     };
+    const leave = () => cancelFromWindow();
     window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [finish]);
+    window.addEventListener("blur", leave);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("blur", leave);
+    };
+  }, []);
 
   const spread = () => {
     const [first, second] = [...touches.current.values()];
@@ -348,11 +395,7 @@ export function Board({
     if (touches.current.size !== 2) {
       return pinch.current !== null;
     }
-    const active = activeRef.current;
-    if (active) {
-      finish(active);
-      active.gesture.cancel();
-    }
+    finishGesture(true);
     pinch.current = spread();
     return true;
   };
@@ -415,6 +458,7 @@ export function Board({
       onTokenPlaced,
       sketch: onSketch,
       drawing: onSelectDrawing && { select: onSelectDrawing, preview: previewDrawing },
+      door: onSelectDoor && { selectedId: selectedDoorId, select: onSelectDoor },
     };
     const target = entityTarget(event.target);
     const toolGesture = () =>
@@ -471,21 +515,12 @@ export function Board({
 
   const endGesture = (event: PointerEvent<HTMLDivElement>) => {
     endPinch(event);
-    const active = activeRef.current;
-    if (!active || event.pointerId !== active.pointerId) {
-      return;
-    }
-    finish(active);
-    active.gesture.end(sample(event), active.moved);
+    finishGesture(false, event);
   };
 
   const cancelGesture = (event: PointerEvent<HTMLDivElement>) => {
     endPinch(event);
-    const active = activeRef.current;
-    if (active && event.pointerId === active.pointerId) {
-      finish(active);
-      active.gesture.cancel();
-    }
+    finishGesture(true, event);
   };
 
   const acceptsDrop = (event: DragEvent) =>
@@ -510,10 +545,10 @@ export function Board({
   };
 
   return (
-    <div className={styles.stageFolder}>
+    <div className={STAGE_FOLDER}>
       <div
         ref={surfaceRef}
-        className={styles.stageBoard}
+        className={STAGE_BOARD}
         data-tool={tool}
         data-space={space.active || undefined}
         data-panning={panning || undefined}
@@ -522,6 +557,7 @@ export function Board({
         onPointerMove={moveGesture}
         onPointerUp={endGesture}
         onPointerCancel={cancelGesture}
+        onLostPointerCapture={(event) => finishGesture(true, event)}
         onClickCapture={(event) => {
           if (suppressClick.current) {
             event.stopPropagation();
@@ -550,7 +586,7 @@ export function Board({
       >
         <SceneCanvas
           ref={svgRef}
-          className={styles.stageCanvas}
+          className={STAGE_CANVAS}
           scene={displayScene}
           audience={audience}
           display={display}
@@ -560,6 +596,8 @@ export function Board({
           zoom={viewport.zoom}
           selection={selectedIds}
           objectImages={objectImages}
+          tokenImages={tokenImages}
+          glidingTokens={glidingTokens}
           onSelect={onSelectEntity}
           overlay={
             <>
@@ -572,17 +610,20 @@ export function Board({
           }
         />
         {isEmpty(scene) && (
-          <div className={`${styles.stageEmpty} max-md:pr-[calc(16px+var(--tray-space,0px))]`}>
+          <div className={STAGE_EMPTY}>
             <h2>Cena em branco</h2>
-            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
-              Solte uma imagem aqui para virar o mapa.
-            </p>
-            <p className={`${styles.stagePointerHint} pointer-coarse:hidden`}>
-              <kbd>T</kbd> coloca um token, <kbd>F</kbd> pinta a névoa, <kbd>P</kbd> risca o mapa.
-            </p>
-            <p className={`${styles.stageTouchHint} pointer-coarse:block`}>
-              O mapa entra pelo painel Cena. Tokens, névoa e traços ficam na barra de baixo.
-            </p>
+            <p>Comece escolhendo a imagem do mapa ou pondo um token.</p>
+            <div className={STAGE_EMPTY_ACTIONS}>
+              <Button tone="primary" data-board-chrome onClick={onChooseMap}>
+                <IconPhoto aria-hidden="true" />
+                Escolher imagem do mapa
+              </Button>
+              <Button data-board-chrome onClick={onPlaceToken}>
+                <IconUser aria-hidden="true" />
+                Pôr um token
+              </Button>
+            </div>
+            <p className="pointer-coarse:hidden">Ou arraste uma imagem para cá.</p>
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>
                 <IconBroadcast aria-hidden="true" />

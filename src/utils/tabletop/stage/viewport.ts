@@ -9,6 +9,7 @@ export const OFF_WORLD_REACH = 6_000;
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 6;
 const FRAME_MARGIN = 3;
+const PORTRAIT_ZOOM = 2;
 
 const FRAME_WIDTH = WORLD_WIDTH + RULER_SIZE;
 const FRAME_HEIGHT = WORLD_HEIGHT + RULER_SIZE;
@@ -83,7 +84,8 @@ export function fitViewport(width: number, height: number, insets: Insets): View
   const freeWidth = Math.max(1, width - insets.left - insets.right);
   const freeHeight = Math.max(1, height - insets.top - insets.bottom);
   const base = Math.min(width / FRAME_WIDTH, height / FRAME_HEIGHT);
-  const fit = Math.min(freeWidth / FRAME_WIDTH, freeHeight / FRAME_HEIGHT);
+  const portraitZoom = freeHeight > freeWidth ? PORTRAIT_ZOOM : 1;
+  const fit = Math.min((freeWidth / FRAME_WIDTH) * portraitZoom, freeHeight / FRAME_HEIGHT);
   const shiftX = insets.left + freeWidth / 2 - width / 2;
   const shiftY = insets.top + freeHeight / 2 - height / 2;
   return clampViewport({

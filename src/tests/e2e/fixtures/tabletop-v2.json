@@ -1,0 +1,397 @@
+{
+  "tokenLibrary": [
+    {
+      "id": "lib-zumbi",
+      "name": "Zumbi",
+      "creatureId": "creature-zumbi",
+      "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+      "variants": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC"
+      ],
+      "color": "#ffb02e",
+      "frame": "circle",
+      "opacity": 1,
+      "defaultSize": 80,
+      "rotation": 0,
+      "mirrorX": false,
+      "mirrorY": false,
+      "showLabel": false,
+      "createdOnTable": false
+    },
+    {
+      "id": "lib-guarda",
+      "name": "Guarda",
+      "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NQQkAAAgEsEtjRttrCcHPYP+lpl9ELBaLxWKxWCwWi8VisVgsvrOJVBXX9GFIywAAAABJRU5ErkJggg==",
+      "variants": [
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NQQkAAAgEsEtjRttrCcHPYP+lpl9ELBaLxWKxWCwWi8VisVgsvrOJVBXX9GFIywAAAABJRU5ErkJggg=="
+      ],
+      "color": "#ffb02e",
+      "frame": "circle",
+      "opacity": 1,
+      "defaultSize": 80,
+      "rotation": 0,
+      "mirrorX": false,
+      "mirrorY": false,
+      "showLabel": false,
+      "createdOnTable": true
+    }
+  ],
+  "objectLibrary": [],
+  "audioLibrary": [],
+  "title": "Mesa v2 de teste",
+  "scenes": [
+    {
+      "id": "scene-1",
+      "name": "Salão",
+      "world": {
+        "width": 1600,
+        "height": 1000
+      },
+      "background": {
+        "color": "#1a1a21",
+        "imageDataUrl": null,
+        "imageName": null,
+        "fit": "cover"
+      },
+      "grid": {
+        "kind": "square",
+        "visible": true,
+        "size": 50,
+        "color": "#ffffff",
+        "opacity": 0.18,
+        "metersPerCell": 1.5
+      },
+      "objects": [],
+      "tokens": [
+        {
+          "id": "zumbi-1",
+          "name": "zumbi-1",
+          "x": 200,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC"
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-zumbi",
+          "creatureId": "creature-zumbi"
+        },
+        {
+          "id": "zumbi-2",
+          "name": "zumbi-2",
+          "x": 320,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC"
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-zumbi",
+          "creatureId": "creature-zumbi"
+        },
+        {
+          "id": "zumbi-3",
+          "name": "zumbi-3",
+          "x": 440,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC"
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-zumbi",
+          "creatureId": "creature-zumbi"
+        },
+        {
+          "id": "zumbi-estranho",
+          "name": "zumbi-estranho",
+          "x": 560,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAIAAAD/zu84AAAALklEQVR4nO3NQQkAAAgEsEtjfhtqCh/CYP9luk5FIBAIBAKBQCAQCAQCgUDwKVjUMP6X0KWoMAAAAABJRU5ErkJggg==",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAIAAAD/zu84AAAALklEQVR4nO3NQQkAAAgEsEtjfhtqCh/CYP9luk5FIBAIBAKBQCAQCAQCgUDwKVjUMP6X0KWoMAAAAABJRU5ErkJggg=="
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-zumbi",
+          "creatureId": "creature-zumbi"
+        },
+        {
+          "id": "guarda-1",
+          "name": "guarda-1",
+          "x": 680,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NQQkAAAgEsEtjRttrCcHPYP+lpl9ELBaLxWKxWCwWi8VisVgsvrOJVBXX9GFIywAAAABJRU5ErkJggg==",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAIAAAADnC86AAAALklEQVR4nO3NQQkAAAgEsEtjRttrCcHPYP+lpl9ELBaLxWKxWCwWi8VisVgsvrOJVBXX9GFIywAAAABJRU5ErkJggg=="
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-guarda"
+        },
+        {
+          "id": "solto-1",
+          "name": "solto-1",
+          "x": 800,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLnN2v264oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy75R7imDLug9gAAAABJRU5ErkJggg==",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLnN2v264oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy75R7imDLug9gAAAABJRU5ErkJggg==",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLrN7vm64oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy7Ik7imXGg0agAAAABJRU5ErkJggg=="
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": null
+        },
+        {
+          "id": "solto-2",
+          "name": "solto-2",
+          "x": 920,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLrN7vm64oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy7Ik7imXGg0agAAAABJRU5ErkJggg==",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLnN2v264oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy75R7imDLug9gAAAABJRU5ErkJggg==",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLrN7vm64oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy7Ik7imXGg0agAAAABJRU5ErkJggg=="
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": null
+        },
+        {
+          "id": "solto-3",
+          "name": "solto-3",
+          "x": 1040,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJ0lEQVR4nO3NMQ0AAAwDoPpXWwlVsWMJGCA9FoFAIBAIBAKBQPAlGAtoQKbuvy6xAAAAAElFTkSuQmCC",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJ0lEQVR4nO3NMQ0AAAwDoPpXWwlVsWMJGCA9FoFAIBAIBAKBQPAlGAtoQKbuvy6xAAAAAElFTkSuQmCC"
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": null
+        },
+        {
+          "id": "sem-imagem",
+          "name": "sem-imagem",
+          "x": 1160,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": null,
+          "variants": [],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": null
+        }
+      ],
+      "fog": {
+        "baseHidden": false,
+        "strokes": [],
+        "exploration": false,
+        "explored": []
+      },
+      "drawings": [],
+      "templates": [],
+      "doors": [],
+      "lighting": {
+        "darkness": 0,
+        "color": "#05050a",
+        "followsHour": false
+      },
+      "audio": {
+        "trackId": null,
+        "volume": 1,
+        "playlist": [],
+        "shuffle": false
+      },
+      "notes": ""
+    },
+    {
+      "id": "scene-2",
+      "name": "Porão",
+      "world": {
+        "width": 1600,
+        "height": 1000
+      },
+      "background": {
+        "color": "#1a1a21",
+        "imageDataUrl": null,
+        "imageName": null,
+        "fit": "cover"
+      },
+      "grid": {
+        "kind": "square",
+        "visible": true,
+        "size": 50,
+        "color": "#ffffff",
+        "opacity": 0.18,
+        "metersPerCell": 1.5
+      },
+      "objects": [],
+      "tokens": [
+        {
+          "id": "zumbi-4",
+          "name": "zumbi-4",
+          "x": 300,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45HkwpoTb9TKj4QEhISSg+EhISE0gMhISGh9EBISGjZB+6P/pdNl/90AAAAAElFTkSuQmCC",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAANklEQVR4nO3OQQ0AMAgEMNSgH4ebC45Hkwpo9bxTKj4QEhISSg+EhISE0gMhISGh9EBISGjZB7Ji/pdQasXJAAAAAElFTkSuQmCC"
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": "lib-zumbi",
+          "creatureId": "creature-zumbi"
+        },
+        {
+          "id": "solto-4",
+          "name": "solto-4",
+          "x": 500,
+          "y": 600,
+          "size": 80,
+          "rotation": 0,
+          "color": "#ffb02e",
+          "imageDataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLnN2v264oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy75R7imDLug9gAAAABJRU5ErkJggg==",
+          "variants": [
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLnN2v264oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy75R7imDLug9gAAAABJRU5ErkJggg==",
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAATElEQVR4nO3PQQkAMAzAwAqrf1ubiD2OQSACLrN7vm64oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCxy7Ik7imXGg0agAAAABJRU5ErkJggg=="
+          ],
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "mirrorX": false,
+          "mirrorY": false,
+          "frame": "circle",
+          "showLabel": false,
+          "libraryId": null
+        }
+      ],
+      "fog": {
+        "baseHidden": false,
+        "strokes": [],
+        "exploration": false,
+        "explored": []
+      },
+      "drawings": [],
+      "templates": [],
+      "doors": [],
+      "lighting": {
+        "darkness": 0,
+        "color": "#05050a",
+        "followsHour": false
+      },
+      "audio": {
+        "trackId": null,
+        "volume": 1,
+        "playlist": [],
+        "shuffle": false
+      },
+      "notes": ""
+    }
+  ],
+  "activeSceneId": "scene-1",
+  "playerSceneId": "scene-1",
+  "shownToPlayers": true,
+  "initiative": {
+    "combatants": [],
+    "round": 1,
+    "currentTurnIndex": 0
+  },
+  "clocks": [],
+  "resources": [],
+  "worldHour": 12,
+  "options": {
+    "autoDying": true,
+    "conditionIcons": true,
+    "auras": true,
+    "triggerAlerts": true
+  },
+  "updatedAt": "2026-12-15T00:23:19.573Z",
+  "version": 2
+}

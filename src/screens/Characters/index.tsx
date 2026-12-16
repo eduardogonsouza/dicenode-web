@@ -24,10 +24,11 @@ import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
-import { CampaignAgentEmpty } from "./components/CampaignAgentEmpty";
+import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
-import browse from "@/styles/browse.module.scss";
-import styles from "@/styles/characters.module.scss";
+import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
+
+const LIST_PAGE = "grid content-start gap-5";
 
 interface AgentListProps {
   records: CharacterRecord[];
@@ -128,7 +129,7 @@ export function CharactersPage() {
   return (
     <>
       <PageHeader title="Agentes">
-        <div className={`${browse.browseHeader} max-md:*:basis-full`}>
+        <div className={BROWSE_HEADER}>
           {!emptyOffersCreate && (
             <CreateAgentButton
               campaignId={scope?.id ?? null}
@@ -138,7 +139,7 @@ export function CharactersPage() {
           )}
           {agents.length > 0 && (
             <BrowseTools>
-              <div className={browse.browseSearch} data-browse-search="">
+              <div className={BROWSE_SEARCH} data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nos agentes"
@@ -167,7 +168,7 @@ export function CharactersPage() {
           )}
         </div>
       </PageHeader>
-      <div className={styles.charactersListPage}>
+      <div className={LIST_PAGE}>
         {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}
         {characters.isError && (
           <Notice tone="alert" onRetry={() => void characters.refetch()}>
