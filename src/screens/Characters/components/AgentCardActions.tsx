@@ -15,8 +15,11 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
-import styles from "@/styles/characters.module.scss";
-import browse from "@/styles/browse.module.scss";
+import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
+
+const DELIVERY_FIELDS =
+  "grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0";
+const DELIVERY_SELECT = "[--field-height:auto] min-h-10 py-1 wrap-anywhere";
 
 function DeliveryDialog({
   record,
@@ -58,11 +61,12 @@ function DeliveryDialog({
       error={delivery.isError ? describeError(delivery.error) : null}
       onConfirm={() => delivery.mutate()}
     >
-      <div className={styles.agentDeliveryFields}>
+      <div className={DELIVERY_FIELDS}>
         {!record.campaignId && (
           <label>
             Campanha
             <Select
+              className={DELIVERY_SELECT}
               value={campaignId}
               disabled={delivery.isPending}
               options={[
@@ -79,6 +83,7 @@ function DeliveryDialog({
         <label>
           Jogador da campanha
           <Select
+            className={DELIVERY_SELECT}
             value={playerId}
             disabled={!players.length || delivery.isPending}
             options={[
@@ -173,12 +178,13 @@ export function AgentCardActions({
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={browse.browseSurface}
+        className={BROWSE_SURFACE}
+        data-browse-surface=""
         tabIndex={-1}
         aria-hidden="true"
       />
       <span
-        className={browse.browseActions}
+        className={BROWSE_ACTIONS}
         data-view={view}
         role="group"
         aria-label={`Ações de ${record.name}`}

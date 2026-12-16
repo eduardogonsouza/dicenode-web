@@ -11,8 +11,12 @@ import { useSession } from "@/utils/session/store";
 import type { Campaign } from "@/types/campaigns";
 import { updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacters } from "@/hooks/characters/queries";
-import sheet from "@/styles/components.module.scss";
-import pages from "@/styles/pages.module.scss";
+import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+import { DIALOG_FORM } from "@/components/formClasses";
+
+const PICK_LIST = "flex flex-wrap gap-2 m-0 p-0 list-none";
+
+const EMPTY = "wrap-anywhere";
 
 interface BringAgentDialogProps {
   campaign: Campaign;
@@ -33,15 +37,15 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Trazer um agente seu">
-      <div className={sheet.sheetDialogForm}>
-        <p className={sheet.sheetMuted}>
+      <div className={DIALOG_FORM}>
+        <p className={PANEL_MUTED}>
           Só aparecem os agentes que ainda não estão em nenhuma campanha.
         </p>
-        {characters.isPending && <p className={sheet.sheetMuted}>Buscando seus agentes…</p>}
+        {characters.isPending && <p className={PANEL_MUTED}>Buscando seus agentes…</p>}
         {characters.isSuccess && free.length === 0 && (
-          <p className={sheet.sheetMuted}>Nenhum agente livre. Crie um novo para esta campanha.</p>
+          <p className={PANEL_MUTED}>Nenhum agente livre. Crie um novo para esta campanha.</p>
         )}
-        <ul className={pages.campaignsPickList}>
+        <ul className={PICK_LIST}>
           {free.map((record) => (
             <li key={record.id}>
               <Button
@@ -55,7 +59,7 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
           ))}
         </ul>
         {bring.isError && (
-          <p className={sheet.sheetError} role="alert">
+          <p className={PANEL_ERROR} role="alert">
             {describeError(bring.error)}
           </p>
         )}
@@ -73,6 +77,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
       <EmptyState
         icon={IconUserPlus}
         title="Você ainda não tem agente nesta campanha"
+        className={EMPTY}
         actions={
           <>
             <CreateAgentButton

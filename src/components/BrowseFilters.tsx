@@ -5,7 +5,12 @@ import { TextButton } from "@/components/TextButton";
 import { plural } from "@/utils/format";
 import type { Selection } from "@/utils/catalog/facets";
 import type { BrowseGroup, BrowseOrderOption } from "@/types/browse";
-import styles from "@/styles/browse.module.scss";
+
+const FILTERS = "grid gap-[18px]";
+const GROUP = "min-w-0 m-0 p-0 border-0 [&>div]:clear-both";
+const LEGEND =
+  "float-left w-full mb-2 pt-2.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted [border-top:1px_solid_var(--line-strong)]";
+const CLEAR = "justify-self-start";
 
 interface BrowseFiltersProps<O extends string> {
   groups: readonly BrowseGroup[];
@@ -28,14 +33,14 @@ export function BrowseFilters<O extends string>({
 }: BrowseFiltersProps<O>) {
   const active = Object.values(selection).some((values) => values.length > 0);
   return (
-    <section className={styles.browseFilters} aria-label="Filtros">
-      <fieldset className={styles.browseFilterGroup}>
-        <legend>Ordenar por</legend>
+    <section className={FILTERS} aria-label="Filtros">
+      <fieldset className={GROUP}>
+        <legend className={LEGEND}>Ordenar por</legend>
         <Choice label="Ordenar por" value={order} options={orders} onChange={onOrder} />
       </fieldset>
       {groups.map((group) => (
-        <fieldset key={group.key} className={styles.browseFilterGroup}>
-          <legend>{group.label}</legend>
+        <fieldset key={group.key} className={GROUP}>
+          <legend className={LEGEND}>{group.label}</legend>
           <PickMany
             label={group.label}
             chosen={selection[group.key] ?? []}
@@ -52,7 +57,7 @@ export function BrowseFilters<O extends string>({
         </fieldset>
       ))}
       {active && (
-        <TextButton className={styles.browseClear} onClick={onClear}>
+        <TextButton className={CLEAR} onClick={onClear}>
           <IconFilterOff aria-hidden="true" />
           Limpar filtros
         </TextButton>
