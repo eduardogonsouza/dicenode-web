@@ -9,7 +9,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { TextButton } from "@/components/TextButton";
-import styles from "@/styles/tabletop.module.scss";
+
+const GUIDE_STEPS = "grid gap-(--space-5) m-0 mb-(--space-5) p-0 list-none [counter-reset:guide]";
+const GUIDE_STEP =
+  "grid grid-cols-[32px_minmax(0,1fr)] gap-y-(--space-1) gap-x-(--space-3) [counter-increment:guide] before:content-[counter(guide)] before:grid before:row-[1/span_3] before:place-items-center before:size-8 before:[font:400_var(--text-md)/1_var(--font-stencil)] before:text-text before:bg-raised before:border before:border-line-strong before:rounded-full [&_h3]:col-start-2 [&_h3]:m-0 [&_h3]:[font:700_var(--text-lg)/1.3_var(--font-sans)] [&_h3]:text-text [&_p]:col-start-2 [&_p]:m-0 [&_p]:[font:400_var(--text-md)/1.45_var(--font-sans)] [&_p]:text-muted [&_[data-text-button]]:col-start-2 [&_[data-text-button]]:justify-self-start [&_[data-text-button]]:mt-(--space-2)";
 
 interface TableGuideProps {
   open: boolean;
@@ -62,7 +65,7 @@ export function TableGuide({
     },
     {
       title: "Abra a tela dos jogadores",
-      text: "Numa TV ou segunda janela deste computador. Na mesa de uma campanha, também dá para mandar o link para quem joga online.",
+      text: "Abre outra janela para pôr numa TV ou segunda tela; na mesa de uma campanha, também dá para mandar o link a quem joga online.",
       action: {
         label: "Abrir a tela dos jogadores",
         icon: <IconDeviceTv aria-hidden="true" />,
@@ -72,8 +75,8 @@ export function TableGuide({
     {
       title: "Mostre a cena",
       text: waiting
-        ? "Até você liberar, a tela dos jogadores mostra que a mesa está sendo preparada."
-        : "A cena marcada no ar é a que os jogadores veem. Para trocar, abra outra cena e use Pôr esta cena no ar.",
+        ? "Os jogadores veem só um aviso de espera até você apertar Mostrar aos jogadores."
+        : "Os jogadores veem a cena que está no ar; para trocar, abra outra cena e use Pôr esta cena no ar.",
       action: waiting
         ? {
             label: "Mostrar aos jogadores",
@@ -90,9 +93,9 @@ export function TableGuide({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Como usar a mesa">
-      <ol className={styles.guideSteps}>
+      <ol className={GUIDE_STEPS}>
         {steps.map(({ title, text, action }) => (
-          <li key={title} className={styles.guideStep}>
+          <li key={title} className={GUIDE_STEP}>
             <h3>{title}</h3>
             <p>{text}</p>
             {action && (

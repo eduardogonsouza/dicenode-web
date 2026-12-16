@@ -153,11 +153,17 @@ import {
 } from "@/utils/tabletop/editor/layout";
 import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
-import styles from "@/styles/tabletop.module.scss";
 import { toastUndo } from "@/components/Toaster";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
 import { linkedCharacterIds } from "@/utils/tabletop/model/linkedVitals";
+
+const SHELL =
+  "[--bar:54px] [--edge:12px] [--rail-space:82px] [--dock-card-width:300px] [--tray-space:76px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:270px] md:data-compact:[--dock-card-width:min(340px,calc(100vw-24px))] max-md:data-compact:[--dock-card-width:calc(100vw-24px)] data-compact:[--rail-space:var(--edge)] data-compact:[--tray-space:136px] max-md:[--bar:52px] not-data-compact:data-labels:[--rail-space:212px] not-data-compact:data-dock-labels:[--tray-width:224px] not-data-compact:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]";
+const SHELL_STAGE = "absolute inset-0";
+const STAGE_DRAWING_SELECTION =
+  "fill-none stroke-text [stroke-opacity:0.5] [stroke-dasharray:7_9] pointer-events-none";
+const SHELL_HIDDEN_INPUT = "absolute size-px overflow-hidden [clip-path:inset(50%)]";
 
 interface TabletopEditorProps {
   store: EditorStore;
@@ -334,7 +340,9 @@ export function TabletopEditor({
     if (!document.options.triggerAlerts) {
       return;
     }
-    toast(zone.label ? `${token.name}: ${zone.label}` : `${token.name} entrou num gatilho.`);
+    toast(
+      zone.label ? `${token.name}: ${zone.label}` : `${token.name} entrou numa zona de gatilho.`,
+    );
     const sound = document.audioLibrary.find((item) => item.id === zone.soundId);
     if (sound) {
       void playEffect(sound);
@@ -813,7 +821,7 @@ export function TabletopEditor({
         const assetIdOf = live.assetIdOf;
         void Promise.all(sceneImages.map(imageKey)).then((keys) => {
           if (keys.some((key) => !assetIdOf(key))) {
-            toast("Os jogadores verão o mapa assim que ele terminar de subir.");
+            toast("Os jogadores verão o mapa assim que ele terminar de ser enviado.");
           }
         });
       }
@@ -831,14 +839,14 @@ export function TabletopEditor({
 
   const exportExtras: MenuExtra[] = [
     {
-      label: "Exportar pacote com áudios",
+      label: "Baixar a mesa com os sons",
       run: () =>
         void downloadPackage(store.getSnapshot().document).catch(() =>
-          toast("Não deu para montar o pacote. Tente de novo."),
+          toast("Não deu para baixar a mesa com os sons. Tente de novo."),
         ),
     },
     {
-      label: "Exportar esta cena",
+      label: "Baixar uma cópia desta cena",
       run: () => downloadScene(store.getSnapshot().document, scene.id),
     },
   ];
@@ -887,19 +895,24 @@ export function TabletopEditor({
     { id: "live", group: "Cena", label: "Pôr esta cena no ar", run: goLive },
     { id: "undo", group: "Mesa", label: "Desfazer", run: () => store.undo() },
     { id: "redo", group: "Mesa", label: "Refazer", run: () => store.redo() },
-    { id: "view", group: "Mesa", label: "Enquadrar o mapa", run: () => setChosenViewport(null) },
-    { id: "export", group: "Mesa", label: "Exportar em JSON", run: menu.onExport },
+    {
+      id: "view",
+      group: "Mesa",
+      label: "Ver o mapa inteiro",
+      run: () => setChosenViewport(null),
+    },
+    { id: "export", group: "Mesa", label: "Baixar uma cópia da mesa", run: menu.onExport },
     ...exportExtras.map((extra) => ({
       id: `extra-${extra.label}`,
       group: "Mesa",
       label: extra.label,
       run: extra.run,
     })),
-    { id: "import", group: "Mesa", label: "Importar mesa, cena ou pacote", run: menu.onImport },
+    { id: "import", group: "Mesa", label: "Abrir um arquivo de mesa ou cena", run: menu.onImport },
     {
       id: "player-view",
       group: "Mesa",
-      label: asPlayer ? "Voltar à vista do mestre" : "Ver como os jogadores",
+      label: asPlayer ? "Ver o mapa sem a névoa" : "Ver o mapa com a névoa",
       run: () => setAsPlayer((current) => !current),
     },
     { id: "help", group: "Mesa", label: "Atalhos", run: menu.onHelp },
@@ -934,7 +947,7 @@ export function TabletopEditor({
           .map((token) => ({
             id: `find-${token.id}`,
             group: "Token",
-            label: token.visible ? token.name : `${token.name} (oculto)`,
+            label: token.visible ? token.name : `${token.name} (escondido dos jogadores)`,
             run: () => findToken(token),
           }))
       : [];
@@ -1007,31 +1020,30 @@ export function TabletopEditor({
       id: "monitor",
       ...PANELS.monitor,
       content: (
-        <>
-          <PlayerMonitor
-            scene={liveScene}
-            number={sceneNumber(document.scenes, liveScene.id)}
-            waiting={!document.shownToPlayers}
-            pause={broadcast.pause}
-            objectImages={objectImages}
-            tokenImages={liveTokenImages}
-            display={document.options}
-            linkPath={live.target.tabletopId !== null ? live.playersPath : null}
-            playerView={asPlayer}
-            onOpen={openPlayers}
-            onTogglePlayerView={() => runAction({ type: "playerView" })}
-            overlay={
-              <>
-                <PointerMarks pointers={broadcast.pointers} />
-                {scene.id === liveScene.id && (
-                  <>
-                    <SketchMarks sketches={sketches} />
-                    <PingMarks pings={pings} />
-                  </>
-                )}
-              </>
-            }
-          />
+        <PlayerMonitor
+          scene={liveScene}
+          number={sceneNumber(document.scenes, liveScene.id)}
+          waiting={!document.shownToPlayers}
+          pause={broadcast.pause}
+          objectImages={objectImages}
+          tokenImages={liveTokenImages}
+          display={document.options}
+          linkPath={live.target.tabletopId !== null ? live.playersPath : null}
+          playerView={asPlayer}
+          onOpen={openPlayers}
+          onTogglePlayerView={() => runAction({ type: "playerView" })}
+          overlay={
+            <>
+              <PointerMarks pointers={broadcast.pointers} />
+              {scene.id === liveScene.id && (
+                <>
+                  <SketchMarks sketches={sketches} />
+                  <PingMarks pings={pings} />
+                </>
+              )}
+            </>
+          }
+        >
           <LiveConsole
             status={broadcast.status}
             players={broadcast.players}
@@ -1051,7 +1063,7 @@ export function TabletopEditor({
               )
             }
           />
-        </>
+        </PlayerMonitor>
       ),
     },
     ...(forgeTabletopId !== null
@@ -1073,7 +1085,7 @@ export function TabletopEditor({
 
   return (
     <div
-      className={`${styles.shell} not-data-compact:max-xl:[--dock-card-width:270px] data-compact:[--dock-card-width:min(340px,calc(100vw-24px))] max-md:data-compact:[--dock-card-width:calc(100vw-24px)] data-compact:[--rail-space:var(--edge)] data-compact:[--tray-space:136px] max-md:[--bar:52px] not-data-compact:data-labels:[--rail-space:212px] not-data-compact:data-dock-labels:[--tray-width:224px] not-data-compact:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]`}
+      className={SHELL}
       data-blocked={banner ? "" : undefined}
       data-compact={compact ? "" : undefined}
       data-dock-open={dock.anyOpen ? "" : undefined}
@@ -1097,7 +1109,12 @@ export function TabletopEditor({
         onGuide={() => setGuideOpen(true)}
         menu={menu}
       />
-      <ToolRail tool={tool} onToolChange={pickTool} onCustomize={() => setSettingsOpen(true)} />
+      <ToolRail
+        tool={tool}
+        named={buttonLabels}
+        onToolChange={pickTool}
+        onCustomize={() => setSettingsOpen(true)}
+      />
       {focused ? (
         <FocusDrawer onBack={showList} onClose={closeFocus}>
           {peekedId ? (
@@ -1148,7 +1165,7 @@ export function TabletopEditor({
         />
       )}
       <ZoomControls zoom={viewport.zoom} onAction={runAction} />
-      <main className={styles.shellStage}>
+      <main className={SHELL_STAGE}>
         {banner}
         <SceneTabs
           scenes={document.scenes}
@@ -1212,7 +1229,7 @@ export function TabletopEditor({
               <>
                 {selectedDrawing && (
                   <polyline
-                    className={styles.stageDrawingSelection}
+                    className={STAGE_DRAWING_SELECTION}
                     points={polylinePoints(selectedDrawing.points)}
                     strokeWidth={selectedDrawing.size + 14}
                     strokeLinecap="round"
@@ -1265,12 +1282,12 @@ export function TabletopEditor({
           />
         </SceneTabs>
       </main>
-      <PanelDock entries={panels} isOpen={dock.isOpen} onToggle={dock.toggle} />
+      <PanelDock entries={panels} named={dockLabels} isOpen={dock.isOpen} onToggle={dock.toggle} />
       <input
         ref={importRef}
         type="file"
         accept="application/json,.json,.dicenode"
-        className={styles.shellHiddenInput}
+        className={SHELL_HIDDEN_INPUT}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -1288,7 +1305,7 @@ export function TabletopEditor({
         ref={mapRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={styles.shellHiddenInput}
+        className={SHELL_HIDDEN_INPUT}
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -1356,7 +1373,7 @@ export function TabletopEditor({
         title="Trocar a mesa inteira?"
         description={
           replacement &&
-          `A mesa atual, com ${plural(document.scenes.length, "cena", "cenas")}, dá lugar a “${replacement.title}”, com ${plural(replacement.scenes.length, "cena", "cenas")}. Isso não se desfaz: exporte antes se quiser guardar a atual.`
+          `A mesa atual, com ${plural(document.scenes.length, "cena", "cenas")}, vai ser trocada por “${replacement.title}”, com ${plural(replacement.scenes.length, "cena", "cenas")}. Não dá para desfazer: baixe uma cópia antes se quiser guardar a atual.`
         }
         confirmLabel="Trocar a mesa"
         tone="danger"
