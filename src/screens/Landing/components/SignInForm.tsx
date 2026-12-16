@@ -8,8 +8,8 @@ import type { AuthFormState } from "@/types/auth";
 import { FormMessage } from "@/components/FormMessage";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { ResendVerification } from "@/components/ResendVerification";
-import styles from "@/styles/auth.module.scss";
 import { textButtonClass } from "@/components/TextButton";
+import { AUTH_FORM, AUTH_DIVIDER, AUTH_TEXT } from "@/components/authClasses";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -30,8 +30,8 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
   const [state, action, pending] = useActionState(submit, { status: "idle" });
 
   return (
-    <div className={styles.formsForm}>
-      <form action={action} className={styles.formsForm}>
+    <div className={AUTH_FORM}>
+      <form action={action} className={AUTH_FORM}>
         <TextField
           label="E-mail"
           name="email"
@@ -60,9 +60,9 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
           Esqueci a senha
         </Link>
       </form>
-      <p className={styles.formsDivider}>ou entre com</p>
+      <p className={AUTH_DIVIDER}>ou entre com</p>
       <OAuthButtons returnTo={returnTo} />
-      <p className={styles.formsText}>
+      <p className={AUTH_TEXT}>
         Ainda não tem conta?{" "}
         <Link to="/auth/cadastro" className={textButtonClass()}>
           Criar conta
