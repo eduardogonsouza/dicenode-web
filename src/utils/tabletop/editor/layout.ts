@@ -17,7 +17,7 @@ const DOCK_PANELS: readonly DockPanelId[] = [
   "audio",
   "monitor",
 ];
-const DEFAULT_OPEN: readonly DockPanelId[] = ["monitor"];
+const DEFAULT_OPEN: readonly DockPanelId[] = [];
 const storedDock = z
   .array(z.string())
   .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)))

@@ -8,7 +8,14 @@ import { initials } from "@/utils/format";
 import { isDown } from "@/utils/tabletop/model/dying";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { ConditionBadges } from "@/components/ConditionBadges";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  STAGE_TOKEN,
+  STAGE_FOCUS_RING,
+  STAGE_SELECTION,
+  STAGE_IMAGE_LOADING,
+} from "./stageClasses";
+
+const STAGE_TOKEN_DOWN = "data-down:[filter:grayscale(1)_brightness(0.7)]";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
 
@@ -150,11 +157,9 @@ export const TokenMark = memo(function TokenMark({
 
   return (
     <g
-      className={
-        [interactive && styles.stageToken, glide && styles.stageTokenGlide]
-          .filter(Boolean)
-          .join(" ") || undefined
-      }
+      className={STAGE_TOKEN}
+      data-interactive={interactive || undefined}
+      data-glide={glide || undefined}
       data-token-id={token.id}
       style={{ transform: tokenTransform(token) }}
       opacity={token.visible ? token.opacity : 0.8}
@@ -187,9 +192,9 @@ export const TokenMark = memo(function TokenMark({
             pointerEvents="none"
           />
         )}
-        {interactive && <circle className={styles.stageFocusRing} r={radius + 5} />}
-        {selected && <circle className={styles.stageSelection} r={radius + 7} />}
-        <g className={down ? styles.stageTokenDown : undefined}>
+        {interactive && <circle className={STAGE_FOCUS_RING} r={radius + 5} />}
+        {selected && <circle className={STAGE_SELECTION} r={radius + 7} />}
+        <g className={STAGE_TOKEN_DOWN} data-down={down || undefined}>
           <Face
             token={token}
             half={half}
@@ -201,7 +206,8 @@ export const TokenMark = memo(function TokenMark({
         {imageStatus === "loading" &&
           (token.frame === "square" ? (
             <rect
-              className={styles.stageImageLoading}
+              data-loading
+              className={STAGE_IMAGE_LOADING}
               x={-half.x - 6}
               y={-half.y - 6}
               width={(half.x + 6) * 2}
@@ -214,7 +220,8 @@ export const TokenMark = memo(function TokenMark({
             />
           ) : (
             <ellipse
-              className={styles.stageImageLoading}
+              data-loading
+              className={STAGE_IMAGE_LOADING}
               rx={half.x + 6}
               ry={half.y + 6}
               fill="none"

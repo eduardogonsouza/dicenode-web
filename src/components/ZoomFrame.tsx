@@ -8,7 +8,33 @@ import {
   type ReactNode,
 } from "react";
 import { clamp } from "@/utils/schema";
-import styles from "@/styles/forge.module.scss";
+
+const ZOOM_FRAME = "flex flex-1 flex-col min-h-0";
+
+const ZOOM_BAR = [
+  "flex flex-wrap items-center gap-1.5 pb-2.5 [&_[data-zoom-action]]:inline-flex [&_[data-zoom-action]]:items-center",
+  "[&_[data-zoom-action]]:justify-center [&_[data-zoom-action]]:gap-1.5 [&_[data-zoom-action]]:min-w-10",
+  "[&_[data-zoom-action]]:h-10 [&_[data-zoom-action]]:py-0 [&_[data-zoom-action]]:px-2",
+  "[&_[data-zoom-action]]:[font:600_var(--text-xs)/1_var(--font-sans)] [&_[data-zoom-action]]:text-text",
+  "[&_[data-zoom-action]]:bg-transparent [&_[data-zoom-action]]:border [&_[data-zoom-action]]:border-solid",
+  "[&_[data-zoom-action]]:border-line-strong [&_[data-zoom-action]]:rounded-md [&_[data-zoom-action]]:cursor-pointer",
+  "[&_[data-zoom-action]]:touch-manipulation [&_[data-zoom-action]]:[-webkit-tap-highlight-color:transparent]",
+  "[&_[data-zoom-action]_svg]:w-4.5 [&_[data-zoom-action]_svg]:h-4.5 [&_[data-zoom-action]:disabled]:[opacity:0.35]",
+  "[&_[data-zoom-action]:disabled]:cursor-default [&_[data-zoom-action]:focus-visible]:[outline:2px_solid_var(--brand)]",
+  "[&_[data-zoom-action]:focus-visible]:[outline-offset:2px]",
+].join(" ");
+
+const ZOOM_VALUE =
+  "min-w-13 [font:400_var(--text-touch)/1_var(--font-stencil)] text-text text-center";
+
+const ZOOM_FIT = "px-[10px_12px]";
+
+const ZOOM_HINT = "ml-auto [font:400_var(--text-xs)/1.3_var(--font-sans)] text-muted max-xs:hidden";
+
+const ZOOM_SCROLL =
+  "flex-1 min-h-0 pb-8 overflow-auto overscroll-contain [touch-action:pan-x_pan-y] [scrollbar-color:var(--line)_transparent] data-[mode=text]:text-[length:calc(var(--zoom)_*_var(--text-lg))]";
+
+const ZOOM_CONTENT = "in-data-[mode=page]:w-[calc(var(--zoom)_*_100%)] min-w-0";
 
 const DOUBLE_TAP_MS = 300;
 const STEP = 1.25;
@@ -149,9 +175,10 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
   }, [min, max]);
 
   return (
-    <div className={styles.zoomFrame}>
-      <div className={styles.zoomBar} role="toolbar" aria-label={`Zoom de ${label}`}>
+    <div className={ZOOM_FRAME}>
+      <div className={ZOOM_BAR} role="toolbar" aria-label={`Zoom de ${label}`}>
         <button
+          data-zoom-action=""
           type="button"
           aria-label="Afastar"
           disabled={zoom <= min}
@@ -159,10 +186,11 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
         >
           <IconMinus aria-hidden="true" />
         </button>
-        <output className={styles.zoomValue} aria-live="polite">
+        <output className={ZOOM_VALUE} aria-live="polite">
           {percent(zoom)}
         </output>
         <button
+          data-zoom-action=""
           type="button"
           aria-label="Aproximar"
           disabled={zoom >= max}
@@ -171,25 +199,26 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
           <IconPlus aria-hidden="true" />
         </button>
         <button
+          data-zoom-action=""
           type="button"
-          className={styles.zoomFit}
+          className={ZOOM_FIT}
           disabled={zoom === min}
           onClick={() => zoomTo(min)}
         >
           <IconArrowsMinimize aria-hidden="true" />
           Ajustar
         </button>
-        <span className={`${styles.zoomHint} max-xs:hidden`}>
+        <span className={ZOOM_HINT}>
           {mode === "page" ? "Pinça ou dois toques para aproximar" : "Pinça para mudar a letra"}
         </span>
       </div>
       <div
         ref={frame}
-        className={styles.zoomScroll}
+        className={ZOOM_SCROLL}
         data-mode={mode}
         style={{ "--zoom": zoom } as CSSProperties}
       >
-        <div className={styles.zoomContent}>{children(zoom)}</div>
+        <div className={ZOOM_CONTENT}>{children(zoom)}</div>
       </div>
     </div>
   );

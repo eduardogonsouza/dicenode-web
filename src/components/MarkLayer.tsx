@@ -131,7 +131,7 @@ function TemplateLabel({ template, grid }: { template: AreaTemplate; grid: GridS
       fontSize={22}
     >
       {template.trigger
-        ? ["Gatilho", template.label].filter(Boolean).join(" · ")
+        ? ["Zona de gatilho", template.label].filter(Boolean).join(" · ")
         : `${template.label} · ${meterFormat.format(meters)} m`}
     </text>
   );

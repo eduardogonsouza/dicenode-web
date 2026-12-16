@@ -4,7 +4,15 @@ import type { EntityRef, ObjectEntity, Point } from "@/types/tabletop";
 import { IconGlyph } from "@/components/IconGlyph";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import type { SelectEntity } from "./TokenMark";
-import styles from "@/styles/tabletop.module.scss";
+import {
+  STAGE_TOKEN,
+  STAGE_FOCUS_RING,
+  STAGE_IMAGE_LOADING,
+  STAGE_SELECTION,
+} from "./stageClasses";
+
+const STAGE_STAMP_OUTLINE =
+  "text-bg [&_*]:stroke-current [&_*]:[stroke-width:calc(5px*var(--icon-scale,1))] [&_*]:[stroke-linejoin:round]";
 
 interface ObjectMarkProps {
   object: ObjectEntity;
@@ -85,7 +93,8 @@ export const ObjectMark = memo(function ObjectMark({
 
   return (
     <g
-      className={interactive ? styles.stageToken : undefined}
+      className={STAGE_TOKEN}
+      data-interactive={interactive || undefined}
       data-object-id={object.id}
       style={{ transform: objectTransform(object, object) }}
       opacity={object.visible ? object.opacity : 0.6}
@@ -101,7 +110,7 @@ export const ObjectMark = memo(function ObjectMark({
         onKeyDown: selectWithKey,
       })}
     >
-      {interactive && <rect className={styles.stageFocusRing} {...box} />}
+      {interactive && <rect className={STAGE_FOCUS_RING} {...box} />}
       <g transform={`scale(${object.mirrorX ? -1 : 1} ${object.mirrorY ? -1 : 1})`}>
         {object.text ? (
           <>
@@ -127,7 +136,12 @@ export const ObjectMark = memo(function ObjectMark({
         ) : object.icon ? (
           <>
             <rect {...box} fill="transparent" />
-            <IconGlyph name={object.icon} {...box} className={styles.stageStampOutline} />
+            <IconGlyph
+              name={object.icon}
+              {...box}
+              data-stamp-outline
+              className={STAGE_STAMP_OUTLINE}
+            />
             <IconGlyph name={object.icon} {...box} style={{ color: object.color }} />
           </>
         ) : image ? (
@@ -135,7 +149,8 @@ export const ObjectMark = memo(function ObjectMark({
             <image href={image} {...box} preserveAspectRatio="none" />
             {imageStatus === "loading" && (
               <rect
-                className={styles.stageImageLoading}
+                data-loading
+                className={STAGE_IMAGE_LOADING}
                 {...box}
                 fill="none"
                 stroke={canvasTheme.chalkDim}
@@ -148,7 +163,8 @@ export const ObjectMark = memo(function ObjectMark({
         ) : (
           <>
             <rect
-              className={imageStatus === "loading" ? styles.stageImageLoading : undefined}
+              data-loading={imageStatus === "loading" || undefined}
+              className={STAGE_IMAGE_LOADING}
               {...box}
               fill={canvasTheme.tokenFill}
               stroke={canvasTheme.chalkDim}
@@ -183,7 +199,7 @@ export const ObjectMark = memo(function ObjectMark({
       )}
       {selected && (
         <rect
-          className={styles.stageSelection}
+          className={STAGE_SELECTION}
           x={box.x - 8}
           y={box.y - 8}
           width={box.width + 16}
