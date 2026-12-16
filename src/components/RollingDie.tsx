@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useCalmMotion } from "@/hooks/useCalmMotion";
-import styles from "@/styles/components.module.scss";
 import { LogoDie } from "./Logo";
+
+const DIE_SHADOW = "fill-bg stroke-none";
+const DIE_FACE =
+  "[font:400_var(--text-display-sm)_var(--font-stencil)] fill-current stroke-none [text-anchor:middle] [dominant-baseline:central]";
 
 const CENTER = 32;
 const SIDES = 20;
@@ -139,7 +142,7 @@ export function RollingDie() {
       <g clipPath={`url(#${CLIP_ID})`}>
         <ellipse
           ref={shadow}
-          className={styles.loadingShadow}
+          className={DIE_SHADOW}
           cx={CENTER}
           cy={CENTER + 19}
           rx={SHADOW_RX}
@@ -159,7 +162,7 @@ export function RollingDie() {
           <LogoDie face={false} />
           <text
             ref={face}
-            className={styles.loadingFace}
+            className={DIE_FACE}
             x={CENTER}
             y={CENTER}
             filter={`url(#${FACE_BLUR_ID})`}

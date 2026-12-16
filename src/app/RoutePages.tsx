@@ -6,7 +6,7 @@ import { textButtonClass } from "@/components/TextButton";
 import { AuthSheet } from "@/components/AuthSheet";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { useSession } from "@/utils/session/store";
-import styles from "@/styles/auth.module.scss";
+import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
 
 function useHomeLink() {
   return useSession()
@@ -18,8 +18,8 @@ export function NotFoundPage() {
   const home = useHomeLink();
   return (
     <AuthSheet title="Página não encontrada">
-      <div className={styles.formsForm}>
-        <p className={styles.formsText}>Este endereço não existe ou mudou de lugar.</p>
+      <div className={AUTH_FORM}>
+        <p className={AUTH_TEXT}>Este endereço não existe ou mudou de lugar.</p>
         <Link to={home.to} className={buttonClass("secondary")}>
           {home.label}
         </Link>
@@ -32,10 +32,8 @@ export function RouteError() {
   const home = useHomeLink();
   return (
     <AuthSheet title="Algo deu errado">
-      <div className={styles.formsForm}>
-        <p className={styles.formsText}>
-          Esta página travou. O que já estava salvo continua guardado.
-        </p>
+      <div className={AUTH_FORM}>
+        <p className={AUTH_TEXT}>Esta página travou. O que já estava salvo continua guardado.</p>
         <Button tone="primary" onClick={() => window.location.reload()}>
           <IconRefresh aria-hidden="true" />
           Tentar de novo
