@@ -347,7 +347,7 @@ test("new map shows loading state while upload takes 2 s and appears once upload
 
     await masterPage.getByRole("button", { name: "Mostrar aos jogadores" }).click();
     await expect(
-      masterPage.getByText("Os jogadores verão o mapa assim que ele terminar de subir."),
+      masterPage.getByText("Os jogadores verão o mapa assim que ele terminar de ser enviado."),
     ).toBeVisible();
 
     await expect(playerPage.getByText("Carregando o mapa…")).toBeVisible();
@@ -552,6 +552,8 @@ test("jogador no celular acompanha turnos longos e acessa a forja e a ficha", as
   await expect(page.getByRole("dialog", { name: "Forja" })).toBeVisible();
   await page.getByLabel("Fechar a forja e voltar à mesa").click();
   await page.getByRole("button", { name: /Minha ficha/ }).click();
+  const currentInHand = page.getByLabel("Gaveta da minha ficha").locator('[aria-current="step"]');
+  await expect(currentInHand).toBeInViewport({ ratio: 0.95, timeout: 2500 });
   await page.getByRole("button", { name: "Agente", exact: true }).click();
   await expect(page.getByRole("region", { name: "Token Agente" })).toBeVisible();
   await page.keyboard.press("Escape");

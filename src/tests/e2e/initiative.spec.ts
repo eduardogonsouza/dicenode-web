@@ -35,7 +35,7 @@ for (const mobile of [false, true]) {
         true,
       );
       await panel.getByText("Marcar todos").click();
-      await expect(panel.getByText("Rolar 2")).toBeEnabled();
+      await expect(panel.getByText("Rolar para 2 marcados")).toBeEnabled();
       const next = panel.getByText("Próximo turno");
       await next.click();
       await expect(row).toHaveAttribute("aria-current", "step");
