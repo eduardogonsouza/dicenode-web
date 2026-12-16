@@ -8,7 +8,8 @@ import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { useSession } from "@/utils/session/store";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
-import sheet from "@/styles/components.module.scss";
+import { DIALOG_FORM } from "@/components/formClasses";
+import { PANEL_MUTED } from "@/components/panelClasses";
 
 const DELETE_MESSAGES = {
   bad_request: "O e-mail digitado não confere com o da conta.",
@@ -32,8 +33,8 @@ export function DeleteSection() {
   };
 
   return (
-    <div className={sheet.sheetDialogForm}>
-      <p className={sheet.sheetMuted}>
+    <div className={DIALOG_FORM}>
+      <p className={PANEL_MUTED}>
         Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
         volta.
       </p>

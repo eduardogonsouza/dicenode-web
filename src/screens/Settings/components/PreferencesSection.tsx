@@ -9,8 +9,9 @@ import { PLAY_STYLES } from "@/utils/shell/playStyle";
 import { SHEET_SCALES, setSheetScale, useSheetScale } from "@/utils/characters/sheetScale";
 import { useSession } from "@/utils/session/store";
 import { SettingRow } from "./SettingRow";
-import sheet from "@/styles/components.module.scss";
-import styles from "@/styles/settings.module.scss";
+import { PANEL_ERROR } from "@/components/panelClasses";
+import { DIALOG_FORM } from "@/components/formClasses";
+import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
 
 const MOTION_OPTIONS = [
   { value: "device", label: "Seguir o aparelho" },
@@ -19,7 +20,9 @@ const MOTION_OPTIONS = [
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-const HELP_CLASS = `${sheet.sheetMuted} text-(length:--text-sm)`;
+const HELP_CLASS = "m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted";
+
+const FULL_FORM = `${DIALOG_FORM} w-full`;
 
 function PlayStyleChoice() {
   const current = useSession()?.profile.playStyle ?? "both";
@@ -27,11 +30,11 @@ function PlayStyleChoice() {
   const value = save.variables ?? current;
   const shown = PLAY_STYLES.find((style) => style.value === value);
   return (
-    <div className={sheet.sheetDialogForm}>
+    <div className={DIALOG_FORM}>
       <Choice label="Jogar ou mestrar" value={value} options={PLAY_STYLES} onChange={save.mutate} />
       <p className={HELP_CLASS}>{shown?.hint} O menu mostra só o que serve para isso.</p>
       {save.isError && (
-        <p className={sheet.sheetError} role="alert">
+        <p className={PANEL_ERROR} role="alert">
           {describeError(save.error)}
         </p>
       )}
@@ -45,7 +48,7 @@ export function PreferencesSection() {
   const followTurn = useFollowTurn();
   const sheetScale = useSheetScale();
   return (
-    <ul className={styles.settingsRows}>
+    <ul className={SETTINGS_ROWS}>
       <SettingRow name="Jogar ou mestrar" value={<PlayStyleChoice />} />
       <SettingRow
         name="Reduzir movimento"
@@ -61,7 +64,7 @@ export function PreferencesSection() {
       <SettingRow
         name="Letra da ficha"
         value={
-          <div className={sheet.sheetDialogForm}>
+          <div className={DIALOG_FORM}>
             <Choice
               label="Tamanho da letra da ficha"
               value={sheetScale}
@@ -75,7 +78,7 @@ export function PreferencesSection() {
       <SettingRow
         name="Som da mesa"
         value={
-          <div className={`${sheet.sheetDialogForm} w-full`}>
+          <div className={FULL_FORM}>
             <RangeRow
               label="Volume geral"
               value={audio.volume}
@@ -92,7 +95,7 @@ export function PreferencesSection() {
       <SettingRow
         name="Vez no combate"
         value={
-          <div className={sheet.sheetDialogForm}>
+          <div className={DIALOG_FORM}>
             <SwitchRow
               label="Levar meu mapa até o token da vez"
               checked={followTurn}
