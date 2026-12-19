@@ -119,7 +119,7 @@ export function liveSoundtrack(
   scene: TabletopScene,
 ): LiveSoundtrack | null {
   const item = document.audioLibrary.find((entry) => entry.id === scene.audio.trackId);
-  return item?.url
+  return item
     ? { id: item.id, url: item.url, volume: scene.audio.volume * item.volume, loop: item.loop }
     : null;
 }

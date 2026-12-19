@@ -2,13 +2,9 @@ import { IconMusicOff, IconPlayerPlay, IconTrash, IconUpload } from "@tabler/ico
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Card } from "@/components/Card";
-import {
-  playEffect,
-  setMasterVolume,
-  setMuted,
-  useAudioPreferences,
-} from "@/utils/tabletop/editor/audio";
+import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
 import { storeAudio } from "@/utils/tabletop/editor/persistence";
+import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
 import { addAudioItem, removeAudioItem } from "@/utils/tabletop/model/library";
 import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
@@ -35,6 +31,7 @@ interface AudioPanelProps {
   scene: TabletopScene;
   liveScene: TabletopScene;
   library: AudioLibraryItem[];
+  playEffect: (item: AudioLibraryItem) => void;
   edit: EditDocument;
 }
 
@@ -61,7 +58,6 @@ const KINDS = [
   { value: "sfx", label: "Efeito sonoro" },
 ] as const;
 
-const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 function nameFromUrl(url: string) {
@@ -73,7 +69,7 @@ function nameFromUrl(url: string) {
   }
 }
 
-export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps) {
+export function AudioPanel({ scene, liveScene, library, edit, playEffect }: AudioPanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<AudioKind>("music");
   const [error, setError] = useState<string | null>(null);
@@ -173,9 +169,7 @@ export function AudioPanel({ scene, liveScene, library, edit }: AudioPanelProps)
                     label={
                       item.kind === "music" ? `Usar ${item.name} nesta cena` : `Tocar ${item.name}`
                     }
-                    onClick={() =>
-                      item.kind === "music" ? setTrack(item.id) : void playEffect(item)
-                    }
+                    onClick={() => (item.kind === "music" ? setTrack(item.id) : playEffect(item))}
                   >
                     <IconPlayerPlay aria-hidden="true" />
                   </IconButton>

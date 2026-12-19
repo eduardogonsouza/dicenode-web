@@ -134,6 +134,7 @@ import type {
 } from "@/types/editor";
 import type {
   EntityRef,
+  AudioLibraryItem,
   ObjectLibraryItem,
   Point,
   ReversibleDocumentCommand,
@@ -348,6 +349,10 @@ export function TabletopEditor({
   );
   const liveTokenImages = useTokenImages(liveScene.tokens, document.tokenLibrary, document.images);
   useSoundtrack(liveScene, document.audioLibrary, live.leading ?? true);
+  function playSceneEffect(item: AudioLibraryItem) {
+    void playEffect(item);
+    broadcast.shareEffect(item);
+  }
   useTriggerZones(liveScene, (token, zone) => {
     if (!document.options.triggerAlerts) {
       return;
@@ -357,7 +362,7 @@ export function TabletopEditor({
     );
     const sound = document.audioLibrary.find((item) => item.id === zone.soundId);
     if (sound) {
-      void playEffect(sound);
+      playSceneEffect(sound);
     }
   });
 
@@ -1064,6 +1069,7 @@ export function TabletopEditor({
           scene={scene}
           liveScene={liveScene}
           library={document.audioLibrary}
+          playEffect={playSceneEffect}
           edit={edit}
         />
       ),

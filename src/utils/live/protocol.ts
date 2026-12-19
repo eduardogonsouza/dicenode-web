@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
 
 export const LIVE_CHANNEL_PREFIX = "dicenode-live:";
 
@@ -52,9 +53,31 @@ export const pollSchema = z.object({
 
 export const soundtrackSchema = z.object({
   id: z.string().max(80),
-  url: z.url({ protocol: /^https?$/ }).max(2_048),
+  url: z
+    .url({ protocol: /^https?$/ })
+    .max(2_048)
+    .nullable(),
   volume: z.number().min(0).max(1),
   loop: z.boolean(),
+});
+
+export const AUDIO_CHUNK_BYTES = 384 * 1024;
+
+export const audioMessageSchema = z.object({
+  type: z.literal("audio"),
+  transfer: z.string().max(80),
+  track: soundtrackSchema,
+  effect: z.boolean(),
+  index: z
+    .int()
+    .min(0)
+    .max(Math.ceil(MAX_AUDIO_BYTES / AUDIO_CHUNK_BYTES) - 1),
+  last: z.boolean(),
+  data: z.string().max(4 * Math.ceil(AUDIO_CHUNK_BYTES / 3)),
+  mime: z
+    .string()
+    .regex(/^audio\/[\w.+-]+$/)
+    .max(100),
 });
 
 export const LIVE_PROTOCOL = 3;
@@ -80,6 +103,7 @@ export const snapshotMessageSchema = z.object({
   poll: pollSchema.nullable().catch(null),
   playersDraw: z.boolean().catch(false),
   soundtrack: soundtrackSchema.nullable().catch(null),
+  musicPosition: finite.nonnegative().optional(),
   display: z
     .object({ conditionIcons: z.boolean(), auras: z.boolean() })
     .catch({ conditionIcons: true, auras: true }),
@@ -150,6 +174,12 @@ const pollMessageSchema = z.object({ type: z.literal("poll"), poll: pollSchema.n
 
 export const downMessageSchema = z.discriminatedUnion("type", [
   snapshotMessageSchema,
+  audioMessageSchema,
+  z.object({
+    type: z.literal("music-position"),
+    id: z.string().max(80),
+    position: finite.nonnegative(),
+  }),
   moveMessageSchema,
   cameraMessageSchema,
   forgeMessageSchema,

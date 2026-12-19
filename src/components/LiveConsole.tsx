@@ -129,7 +129,7 @@ export function LiveConsole({
             onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
           />
           <SwitchRow
-            label="Tocar a música da cena para os jogadores online"
+            label="Tocar músicas e efeitos para os jogadores"
             checked={settings.playerSound}
             onChange={(playerSound) => onSettings({ playerSound })}
           />

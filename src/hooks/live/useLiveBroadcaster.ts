@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
+import { sendAudio } from "@/utils/live/audio";
+import { soundtrackPosition } from "@/utils/tabletop/editor/audio";
+import type { AudioLibraryItem } from "@/types/tabletop";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
@@ -317,6 +320,49 @@ export function useLiveBroadcaster({
     return () => clearInterval(timer);
   }, [players]);
 
+  const music = settings.playerSound
+    ? document.audioLibrary.find((item) => item.id === scene.audio.trackId)
+    : undefined;
+  const musicId = music?.id;
+  const blobId = music?.blobId;
+
+  useEffect(() => {
+    if (!musicId || !leading) return;
+    const timer = setInterval(() => {
+      const position = soundtrackPosition(musicId);
+      if (position !== undefined) {
+        channelRef.current?.send({ type: "music-position", id: musicId, position });
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [musicId, leading]);
+
+  useEffect(() => {
+    const channel = channelRef.current;
+    if (!channel || !musicId || !blobId) return;
+    const controller = new AbortController();
+    void sendAudio(
+      channel,
+      { id: musicId, url: null, volume: 1, loop: true },
+      blobId,
+      false,
+      controller.signal,
+    );
+    return () => controller.abort();
+  }, [musicId, blobId, greetings, leading, target, status]);
+
+  function shareEffect(item: AudioLibraryItem) {
+    const channel = channelRef.current;
+    if (settings.playerSound && channel) {
+      void sendAudio(
+        channel,
+        { id: item.id, url: item.url, volume: item.volume, loop: false },
+        item.blobId,
+        true,
+      );
+    }
+  }
+
   const send = useEffectEvent(async () => {
     const id = ++build.current;
     const raw = {
@@ -372,6 +418,7 @@ export function useLiveBroadcaster({
       poll,
       playersDraw: settings.playersDraw,
       soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
+      musicPosition: musicId ? soundtrackPosition(musicId) : undefined,
       display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
     };
     channelRef.current.send(message, { ...message, images: {}, assets });
@@ -546,6 +593,7 @@ export function useLiveBroadcaster({
     players,
     pointers,
     settings,
+    shareEffect,
     updateSettings,
     preview,
     announceForge,

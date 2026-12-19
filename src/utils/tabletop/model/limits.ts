@@ -6,6 +6,7 @@ export const MAX_TOKENS = 1_000;
 export const MAX_OBJECTS = 2_000;
 export const MAX_LIBRARY_ITEMS = 1_000;
 export const MAX_AUDIO_LIBRARY_ITEMS = 200;
+export const MAX_AUDIO_BYTES = 30 * 1024 * 1024;
 export const MAX_PLAYLIST_TRACKS = 50;
 export const MAX_FOG_STROKES = 5_000;
 export const MAX_DRAWING_STROKES = 5_000;

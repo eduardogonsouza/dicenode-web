@@ -1,4 +1,8 @@
 import { PlayerTurns } from "@/screens/Players/components/PlayerTurns";
+import { Popover } from "@base-ui/react/popover";
+import { Range } from "@/components/PaperControls";
+import { readStored, writeStored } from "@/utils/storage";
+import { z } from "zod";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { createId } from "@/utils/id";
@@ -19,12 +23,11 @@ import type {
   LiveCamera,
   LiveImageStatus,
   LivePoll,
-  LiveSoundtrack,
   LiveStatus,
   LiveTarget,
   LiveView,
 } from "@/types/live";
-import type { AudioLibraryItem, Point, TabletopScene, TokenEntity } from "@/types/tabletop";
+import type { Point, TabletopScene, TokenEntity } from "@/types/tabletop";
 import { HandSheet } from "@/screens/Players/components/HandSheet";
 import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import { PageTitle } from "@/components/PageHeader";
@@ -35,6 +38,7 @@ import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import {
+  IconAdjustmentsHorizontal,
   IconArrowLeft,
   IconFocusCentered,
   IconLoader2,
@@ -45,7 +49,7 @@ import {
   IconVolume,
   IconVolumeOff,
 } from "@tabler/icons-react";
-import { usePlayback } from "@/utils/tabletop/editor/audio";
+import { usePlayerAudio } from "@/hooks/live/usePlayerAudio";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
@@ -340,17 +344,7 @@ function PollCard({
     </section>
   );
 }
-function trackOf({ id, url, loop }: LiveSoundtrack): AudioLibraryItem {
-  return {
-    id,
-    name: "",
-    kind: "music",
-    url,
-    blobId: null,
-    volume: 1,
-    loop,
-  };
-}
+
 function subscribe(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
   return () => document.removeEventListener("fullscreenchange", onChange);
@@ -379,6 +373,17 @@ function FullscreenButton() {
     </button>
   );
 }
+function usePlayerVolume(userId: string | null, channel: "music" | "effects") {
+  const key = `dicenode-player-${channel}:${userId ?? "guest"}`;
+  const [value, onChange] = useState(() => readStored(key, z.int().min(0).max(100)) ?? 100);
+  return {
+    label: channel === "music" ? "Música" : "Efeitos sonoros",
+    value,
+    onChange,
+    onCommit: (next: number) => writeStored(key, next),
+  };
+}
+
 export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
   const exit = exitTo && (
     <Link to={exitTo} className={PLAYER_SCREEN_TOOL} title="Sair da mesa">
@@ -398,32 +403,52 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
   const [held, setHeld] = useState<Held | null>(null);
   const dragRef = useRef<string | null>(null);
   const blockedRef = useRef<string | null>(null);
-  const { view, status, holds, outdated, point, drag, patchToken, vote, draw, pings, sketches } =
-    useLiveReceiver(target, identity, {
-      onForge: () => void refreshForge(),
-      onDragDenied: (message) => {
-        if (message.dragId !== dragRef.current) return;
-        dragRef.current = null;
-        blockedRef.current = message.tokenId;
-        setHeld(null);
-        toast(deniedText(message));
-      },
-      onDragMove: (dragId) =>
-        setHeld((current) =>
-          current?.dropped && isOwnEcho(dragId, current.dragId) ? null : current,
-        ),
-    });
+  const {
+    view,
+    musicFile,
+    musicStart,
+    status,
+    holds,
+    outdated,
+    point,
+    drag,
+    patchToken,
+    vote,
+    draw,
+    pings,
+    sketches,
+  } = useLiveReceiver(target, identity, {
+    onForge: () => void refreshForge(),
+    onEffect: (url, volume) => audio.playEffect(url, volume),
+    onDragDenied: (message) => {
+      if (message.dragId !== dragRef.current) return;
+      dragRef.current = null;
+      blockedRef.current = message.tokenId;
+      setHeld(null);
+      toast(deniedText(message));
+    },
+    onDragMove: (dragId) =>
+      setHeld((current) =>
+        current?.dropped && isOwnEcho(dragId, current.dragId) ? null : current,
+      ),
+  });
   const [penOn, setPenOn] = useState(false);
   const [penPoints, setPenPoints] = useState<Point[] | null>(null);
   const canDraw = Boolean(view?.playersDraw) && userId !== null;
   const drawing = penOn && canDraw && !view?.pause;
-  const [soundOn, setSoundOn] = useState(false);
-  const soundtrack = view?.soundtrack ?? null;
-  const track = useMemo(
-    () => (soundOn && soundtrack ? trackOf(soundtrack) : null),
-    [soundOn, soundtrack],
+  const soundtrack = view?.soundtrack;
+  const url =
+    soundtrack?.url ?? (musicFile && musicFile.id === soundtrack?.id ? musicFile.url : null);
+  const musicVolume = usePlayerVolume(userId, "music");
+  const effectsVolume = usePlayerVolume(userId, "effects");
+  const audio = usePlayerAudio(
+    url,
+    ((soundtrack?.volume ?? 0) * musicVolume.value) / 100,
+    soundtrack?.loop ?? false,
+    musicStart,
+    effectsVolume.value / 100,
   );
-  usePlayback(track, soundtrack?.volume ?? 0);
+  const { soundOn } = audio;
   const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
@@ -743,18 +768,47 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               </button>
             )}
             {exit}
-            {view.soundtrack && (
+            <div className="pointer-events-auto flex flex-none">
               <button
                 type="button"
-                className={PLAYER_SCREEN_TOOL}
+                className={`${PLAYER_SCREEN_TOOL} rounded-r-none`}
                 title={soundOn ? "Desligar o som" : "Ligar o som"}
+                aria-label={soundOn ? "Desligar o som" : "Ligar o som"}
                 aria-pressed={soundOn}
-                onClick={() => setSoundOn((current) => !current)}
+                onClick={audio.toggle}
               >
                 {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
-                <span>{soundOn ? "Som ligado" : "Ligar o som"}</span>
               </button>
-            )}
+              <Popover.Root>
+                <Popover.Trigger
+                  className={`${PLAYER_SCREEN_TOOL} justify-center rounded-l-none border-l-0 hover:bg-hover data-popup-open:bg-brand-soft`}
+                  title="Ajustar volumes"
+                  aria-label="Ajustar volumes"
+                >
+                  <IconAdjustmentsHorizontal aria-hidden="true" />
+                  <span>Volumes</span>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Positioner className="z-30" sideOffset={8} align="end">
+                    <Popover.Popup
+                      className="grid w-56 gap-2 rounded-lg border border-line bg-surface p-4 text-text shadow-lg"
+                      aria-label="Meu volume"
+                    >
+                      {[musicVolume, effectsVolume].map((control) => (
+                        <div key={control.label} className="grid gap-1">
+                          <div className="flex justify-between text-sm font-semibold">
+                            {control.label}
+                            <span className="tabular-nums">{control.value}%</span>
+                          </div>
+                          <Range {...control} min={0} max={100} step={1} />
+                        </div>
+                      ))}
+                      <span className="text-xs text-muted">Só você ouve esses ajustes.</span>
+                    </Popover.Popup>
+                  </Popover.Positioner>
+                </Popover.Portal>
+              </Popover.Root>
+            </div>
             {!view.pause && canDraw && (
               <button
                 type="button"
