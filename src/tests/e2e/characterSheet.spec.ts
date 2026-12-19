@@ -91,7 +91,7 @@ const tabData = {
   },
 };
 
-async function openSheet(page: Page, populated = false) {
+async function openSheet(page: Page, populated = false, dice: number[][] = []) {
   const id = "11111111-1111-4111-8111-111111111111";
   const now = "2026-12-15T10:00:00Z";
   const record = {
@@ -108,6 +108,22 @@ async function openSheet(page: Page, populated = false) {
       skills: { acrobacia: { trained: 5, other: 2 }, adestramento: { trained: 0, other: 3 } },
       tokenAssetId: "token",
       ...(populated ? tabData : {}),
+      ...(dice.length
+        ? {
+            attributes: { agi: 3, for: 4, int: 1, pre: 2, vig: 1 },
+            attacks: [
+              {
+                ...tabData.attacks[0],
+                name: "Lâmina",
+                skill: "luta",
+                bonus: 10,
+                damage: "3d12+4",
+                critical: 14,
+                multiplier: 4,
+              },
+            ],
+          }
+        : {}),
       conditions: [] as string[],
       powers: populated ? [power] : [],
       defenses: { resistances: populated ? [{ type: "Energia", value: 5 }] : [] },
@@ -146,13 +162,26 @@ async function openSheet(page: Page, populated = false) {
     [`GET /characters/${id}`]: ok(record),
     [`GET /characters/${id}/rolls`]: ok({ rolls }),
     [`POST /characters/${id}/rolls`]: ({ body }) => {
-      const { sides, mode = "sum", count = 1, modifier = 0, label = null } = body as {
+      const {
+        sides,
+        mode = "sum",
+        count = 1,
+        modifier = 0,
+        label = null,
+      } = body as {
         sides: number;
         mode?: string;
         count?: number;
         modifier?: number;
         label?: string;
       };
+      const values = dice.shift() ?? Array(count).fill(2);
+      const base =
+        mode === "sum"
+          ? values.reduce((a, b) => a + b, 0)
+          : mode === "keep-lowest"
+            ? Math.min(...values)
+            : Math.max(...values);
       const roll = {
         id: `roll-${rolls.length}`,
         characterId: id,
@@ -163,8 +192,8 @@ async function openSheet(page: Page, populated = false) {
         mode,
         modifier,
         label,
-        rolls: Array(count).fill(2),
-        total: (mode === "sum" ? count : 1) * 2 + modifier,
+        rolls: values,
+        total: base + modifier,
       };
       rolls.unshift(roll);
       return { status: 200, body: roll };
@@ -411,6 +440,41 @@ test("habilidades preservam a foto, as ações e o estado recolhido", async ({ p
   await expect(page.getByRole("dialog", { name: "Poder do livro" })).toBeVisible();
 });
 
+for (const width of [360, 1600]) {
+  test(`margem de crítico usa o dado natural em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openSheet(page, true, [
+      [2, 7, 9, 1],
+      [1, 3, 11],
+      [18, 5, 3, 2],
+      [2, 11, 4, 7, 10, 2, 8, 6, 5, 12, 8, 9],
+    ]);
+    if (width < 768) await page.getByRole("button", { name: "Combate", exact: true }).click();
+    const attack = page.getByRole("button", { name: /^Atacar ·/ });
+    const dock = page.locator("[data-attack-dock]");
+    await attack.click();
+    await expect(dock).toContainText("Dado natural: 9");
+    await expect(dock).toContainText("Margem de crítico: 14+");
+    await expect(dock).toContainText("Dano · 3d12+4");
+    await expect(dock.locator("[data-critical]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+    await attack.click();
+    await expect(dock.locator("[data-critical]")).toHaveText("18");
+    await expect(dock).toContainText("Crítico ×4");
+    await expect(dock).toContainText("Dano crítico · 3d12 → 12d12+4");
+    await expect(dock.locator("p strong")).toHaveText(["28", "88"]);
+    await expect
+      .poll(() =>
+        dock.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            el.firstElementChild!.scrollHeight <= el.firstElementChild!.clientHeight,
+        ),
+      )
+      .toBe(true);
+  });
+}
+
 test("combate e rituais abrem e fecham os resultados sem trocar de aba", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await openSheet(page, true);
@@ -419,6 +483,22 @@ test("combate e rituais abrem e fecham os resultados sem trocar de aba", async (
   await page.getByRole("button", { name: /^Atacar ·/ }).click();
   await expect(result).toContainText("Faísca de aurora");
   await expect(result).toHaveCSS("bottom", "0px");
+  for (const name of ["Recolher o menu", "Abrir o menu"]) {
+    const toggle = page.getByRole("button", { name });
+    await expect
+      .poll(() =>
+        result.evaluate((dock) => {
+          const menu = document.querySelector("header:has(a[href='/campanhas'])")!;
+          const rows = dock.firstElementChild!;
+          return (
+            dock.getBoundingClientRect().left >= menu.getBoundingClientRect().right &&
+            rows.scrollHeight <= rows.clientHeight
+          );
+        }),
+      )
+      .toBe(true);
+    await toggle.click();
+  }
   await close.click();
   await expect(result).toBeHidden();
   await page.getByRole("tab", { name: /Rituais/ }).click();

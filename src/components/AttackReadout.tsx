@@ -2,21 +2,25 @@ import { motion } from "motion/react";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { AttackRoll } from "@/types/dice";
+import { formatExpression } from "@/utils/dice/dice";
 
 const ATTACK_DOCK = [
-  "fixed inset-x-0 bottom-0 z-2 flex items-start gap-3.5 bg-raised shadow-md pt-3",
-  "px-[max(24px,calc((100vw-1392px)/2))] pb-[calc(12px+env(safe-area-inset-bottom))] max-md:px-3",
+  "fixed left-[var(--menu-width,0px)] right-0 bottom-0 z-2 flex items-start gap-3.5 bg-raised shadow-md pt-3",
+  "px-[max(24px,calc((100%-var(--menu-width,0px)-1392px)/2))] pb-[calc(12px+env(safe-area-inset-bottom))] max-md:px-3",
   "in-data-sections:bottom-(--sheet-bar)",
 ].join(" ");
 
-const ATTACK_ROWS = "grid flex-1 gap-2.5 min-w-0 wrap-anywhere max-h-[60dvh] overflow-y-auto";
-
-const CRITICAL = [
-  "py-1 px-2.5 [font:400_var(--text-control)/1_var(--font-stencil)] border border-text",
-  "rounded-(--radius-pill)",
-].join(" ");
+const ATTACK_ROWS = "grid gap-2.5 wrap-anywhere overflow-clip py-2";
 
 const ATTACK_DAMAGE = "pt-2.5 border-t border-line";
+
+function damageLabel({ damage, critical, plan }: AttackRoll) {
+  if (!damage || !plan) return;
+  const formula = formatExpression(damage);
+  if (!critical) return `Dano · ${formula}`;
+  const base = `${plan.damage?.count ?? 1}d${damage.sides}`;
+  return `Dano crítico · ${base} → ${formula}`;
+}
 
 export function AttackReadout({ attack, children }: { attack: AttackRoll; children: ReactNode }) {
   const dock = useRef<HTMLDivElement>(null);
@@ -43,11 +47,36 @@ export function AttackReadout({ attack, children }: { attack: AttackRoll; childr
       exit={{ opacity: 0, y: 18 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className={ATTACK_ROWS}>
-        <RollReadout roll={attack.test}>
-          {attack.critical && <span className={CRITICAL}>Crítico</span>}
-        </RollReadout>
-        {attack.damage && <RollReadout roll={attack.damage} className={ATTACK_DAMAGE} />}
+      <div className="flex-1 min-w-0 -my-2 max-h-[60dvh] overflow-y-auto">
+        <div className={ATTACK_ROWS}>
+          <RollReadout roll={attack.test} label={attack.plan?.title} critical={attack.critical} />
+          {attack.plan && (
+            <div
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
+              role="status"
+            >
+              {attack.critical && (
+                <strong className="rounded-full bg-brand px-2.5 py-1 text-on-brand">
+                  Crítico ×{attack.plan.multiplier}
+                </strong>
+              )}
+              <span>
+                Dado natural:{" "}
+                <b className="text-text">{attack.test.total - attack.test.modifier}</b>
+              </span>
+              <span>
+                Margem de crítico: <b className="text-text">{attack.plan.threat}+</b>
+              </span>
+            </div>
+          )}
+          {attack.damage && (
+            <RollReadout
+              roll={attack.damage}
+              label={damageLabel(attack)}
+              className={ATTACK_DAMAGE}
+            />
+          )}
+        </div>
       </div>
       {children}
     </motion.div>

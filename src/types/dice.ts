@@ -26,6 +26,8 @@ export interface RollRequest {
 }
 
 export interface AttackPlan {
+  title: string;
+  multiplier: number;
   test: RollRequest;
   damage: RollRequest | null;
   critical: RollRequest | null;
@@ -33,6 +35,7 @@ export interface AttackPlan {
 }
 
 export interface AttackRoll {
+  plan?: AttackPlan;
   test: RollResult;
   damage: RollResult | null;
   critical: boolean;
