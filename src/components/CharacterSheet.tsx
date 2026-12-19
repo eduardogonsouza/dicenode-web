@@ -25,12 +25,10 @@ import { Stepper } from "@/components/Stepper";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { PrintSheet } from "./PrintSheet";
-
 const CLOSE_ROLL = [
   "grid flex-none place-items-center size-8 text-text bg-transparent border border-line",
   "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]",
 ].join(" ");
-
 const SHEET_PAGE = [
   "data-rolling:[&_[data-roll-history]]:[--history-bottom:calc(var(--roll-dock)+env(safe-area-inset-bottom))]",
   "grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
@@ -41,9 +39,7 @@ const SHEET_PAGE = [
   "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))]",
   "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
 ].join(" ");
-
 const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
-
 const AGENT_NAME = [
   "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
   "[&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em]",
@@ -57,20 +53,16 @@ const AGENT_NAME = [
   "[&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0",
   "in-data-sections:[&_p]:text-[length:var(--text-xs)]",
 ].join(" ");
-
 const NEX = [
   "flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex]",
   "in-data-sections:justify-self-start in-data-sections:gap-1.5",
 ].join(" ");
-
 const NEX_LABEL = "[font:600_var(--text-xs)/1_var(--font-sans)]";
-
 const NEX_VALUE = [
   "min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center",
   "not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14",
   "in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]",
 ].join(" ");
-
 const AGENT_FACTS = [
   "m-0 flex flex-wrap gap-[18px] not-in-data-sections:max-[1361px]:col-span-2",
   "not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts]",
@@ -82,7 +74,6 @@ const AGENT_FACTS = [
   "[&_input]:border-b [&_input]:border-line-strong [&_input]:focus-visible:outline-none",
   "in-data-sections:[&_:is(dd,input)]:text-[length:var(--text-sm)] in-data-sections:[&_input]:w-full",
 ].join(" ");
-
 const SAVE_STATE = [
   "m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed",
   "border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold",
@@ -91,18 +82,14 @@ const SAVE_STATE = [
   "not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start",
   "in-data-sections:[grid-area:nex] in-data-sections:self-center",
 ].join(" ");
-
 const BOARD = [
   "grid grid-cols-[minmax(280px,320px)_minmax(0,1fr)_minmax(0,1.15fr)]",
   "@min-[721px]/sheet:@max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]",
   "@max-[721px]/sheet:grid-cols-1 items-start gap-[18px] min-w-0 m-0 p-0 border-0",
   "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
 ].join(" ");
-
 const STATUS = "grid gap-[18px] min-w-0";
-
 const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
-
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: "salva",
   saving: "salvando…",
@@ -110,15 +97,12 @@ export const SAVE_LABELS: Record<SaveState, string> = {
   readonly: "só leitura",
   failed: "não salvou",
 };
-
 const NEX_STEP = 5;
-
 interface CharacterSheetProps {
   sheet: CharacterSheetSession;
   onReload: () => void;
   children?: ReactNode;
 }
-
 export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
   const { record, catalog, data, setData, changeVitals, header, setHeader, state, locked, max } =
     sheet;
@@ -126,15 +110,27 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
   const { roll, attack, toss, strike, clear } = useSheetRoll(record.id, recorded);
-  const shown = attack ?? (roll && { test: roll, damage: null, critical: false });
+  const shown =
+    attack ??
+    (roll && {
+      test: roll,
+      damage: null,
+      critical: false,
+    });
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find((entry) => entry.id === record.campaignId);
   const campaignName = record.campaignId ? (campaign?.name ?? "—") : "sem campanha";
   const client = useQueryClient();
   const [portraitId, setPortraitId] = useState(record.imageAssetId);
   const savePortrait = useMutation({
-    mutationFn: (imageAssetId: string | null) => updateCharacter(record.id, { imageAssetId }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: characterKeys.list }),
+    mutationFn: (imageAssetId: string | null) =>
+      updateCharacter(record.id, {
+        imageAssetId,
+      }),
+    onSuccess: () =>
+      void client.invalidateQueries({
+        queryKey: characterKeys.list,
+      }),
   });
   const changePortrait = (imageAssetId: string | null) => {
     setPortraitId(imageAssetId);
@@ -149,9 +145,10 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
   const pickSection = (next: SheetSection) => {
     setSection(next);
     if (isPart(next)) setPart(next);
-    window.scrollTo({ top: 0 });
+    window.scrollTo({
+      top: 0,
+    });
   };
-
   return (
     <div
       className={SHEET_PAGE}
@@ -170,7 +167,9 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       <div
         className={SHEET_SCALED}
         data-floating-history={floatingHistory || undefined}
-        style={{ zoom: scale }}
+        style={{
+          zoom: scale,
+        }}
       >
         {children}
 
@@ -181,8 +180,18 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           variantData={data}
           locked={locked}
           onPortrait={changePortrait}
-          onToken={(tokenAssetId) => setData((current) => ({ ...current, tokenAssetId }))}
-          onVariants={(next) => setData((current) => ({ ...current, ...next }))}
+          onToken={(tokenAssetId) =>
+            setData((current) => ({
+              ...current,
+              tokenAssetId,
+            }))
+          }
+          onVariants={(next) =>
+            setData((current) => ({
+              ...current,
+              ...next,
+            }))
+          }
         >
           <div className={AGENT_NAME}>
             <input
@@ -190,7 +199,12 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
               value={header.name}
               maxLength={160}
               disabled={locked}
-              onChange={(event) => setHeader({ ...header, name: event.currentTarget.value })}
+              onChange={(event) =>
+                setHeader({
+                  ...header,
+                  name: event.currentTarget.value,
+                })
+              }
             />
             <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
           </div>
@@ -225,7 +239,12 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
                   value={header.player}
                   maxLength={120}
                   disabled={locked}
-                  onChange={(event) => setHeader({ ...header, player: event.currentTarget.value })}
+                  onChange={(event) =>
+                    setHeader({
+                      ...header,
+                      player: event.currentTarget.value,
+                    })
+                  }
                 />
               </dd>
             </div>
@@ -241,13 +260,22 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           <legend className="sr-only">Ficha de {header.name}</legend>
           {shows("status") && (
             <div className={STATUS}>
-              <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+              {!narrow && (
+                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+              )}
               <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
+              {narrow && (
+                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
+              )}
               <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
               <DefensesCard data={data} onChange={setData} />
             </div>
           )}
-          {shows("pericias") && <SkillsCard data={data} onChange={setData} onRoll={toss} />}
+          {shows("pericias") && (
+            <>
+              <SkillsCard data={data} onChange={setData} onRoll={toss} />
+            </>
+          )}
           {narrow && section === "mais" && (
             <SheetMore
               data={data}
@@ -268,15 +296,17 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
             />
           )}
           {shows(part) && (
-            <SheetTabs
-              data={data}
-              catalog={catalog}
-              onChange={setData}
-              onRoll={toss}
-              onAttack={strike}
-              part={part}
-              onPartChange={setPart}
-            />
+            <>
+              <SheetTabs
+                data={data}
+                catalog={catalog}
+                onChange={setData}
+                onRoll={toss}
+                onAttack={strike}
+                part={part}
+                onPartChange={setPart}
+              />
+            </>
           )}
         </fieldset>
       </div>
@@ -301,7 +331,6 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     </div>
   );
 }
-
 function CloseRoll({ onClick }: { onClick: () => void }) {
   return (
     <button className={CLOSE_ROLL} type="button" aria-label="Fechar a rolagem" onClick={onClick}>
@@ -309,7 +338,6 @@ function CloseRoll({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
-
 function SheetNotice({ state, onReload }: { state: SaveState; onReload: () => void }) {
   if (state === "conflict") {
     return (
