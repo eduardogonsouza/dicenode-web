@@ -48,6 +48,8 @@ interface TopBarProps {
   cloud?: CloudControls;
   canUndo: boolean;
   canRedo: boolean;
+  liveName: string | null;
+  onReturnLive: () => void;
   activeIsLive: boolean;
   waiting: boolean;
   screens: number;
@@ -60,6 +62,8 @@ interface TopBarProps {
 }
 
 interface LiveStateProps {
+  liveName: string | null;
+  onReturnLive: () => void;
   activeIsLive: boolean;
   waiting: boolean;
   screens: number;
@@ -203,15 +207,18 @@ function HistoryButton({
   );
 }
 
-function LiveState({ activeIsLive, waiting, screens, onGoLive }: LiveStateProps) {
+function LiveState({
+  liveName,
+  onReturnLive,
+  activeIsLive,
+  waiting,
+  screens,
+  onGoLive,
+}: LiveStateProps) {
   if (waiting) {
     return (
       <Tooltip label="Os jogadores veem só um aviso de espera até você apertar este botão.">
-        <Button
-          tone="live"
-          className={LIVE_ACTION}
-          onClick={onGoLive}
-        >
+        <Button tone="live" className={LIVE_ACTION} onClick={onGoLive}>
           <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
           <span className="max-md:hidden">Mostrar aos jogadores</span>
           <span className={LIVE_SHORT}>Pôr no ar</span>
@@ -229,16 +236,26 @@ function LiveState({ activeIsLive, waiting, screens, onGoLive }: LiveStateProps)
     );
   }
   return (
-    <Button
-      tone="live"
-      className={LIVE_ACTION}
-      onClick={onGoLive}
-    >
-      <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
-      <span className="whitespace-nowrap">
-        Pôr <span className="max-md:hidden">esta cena </span>no ar
-      </span>
-    </Button>
+    <>
+      <button
+        className="md:hidden min-w-0 max-w-[32vw] truncate text-xs min-h-11 cursor-pointer"
+        hidden={!liveName}
+        data-return-live={liveName || undefined}
+        title={"Voltar à cena no ar · " + liveName}
+        aria-label={"Voltar à cena no ar · " + liveName}
+        onClick={onReturnLive}
+      >
+        ↩ No ar
+        <br />
+        {liveName}
+      </button>
+      <Button tone="live" className={LIVE_ACTION} onClick={onGoLive}>
+        <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
+        <span className="whitespace-nowrap">
+          Pôr <span className="max-md:hidden">esta cena </span>no ar
+        </span>
+      </Button>
+    </>
   );
 }
 
@@ -249,6 +266,8 @@ export function TopBar({
   cloud,
   canUndo,
   canRedo,
+  liveName,
+  onReturnLive,
   activeIsLive,
   waiting,
   screens,
@@ -272,7 +291,7 @@ export function TopBar({
         <LogoMark className={SHELL_BRAND_MARK} />
       </Link>
       <Crumbs items={trail} className={SHELL_CRUMBS} currentAs="h1" />
-      <span className={TOP_SPACER} aria-hidden="true" />
+      <span hidden={!!liveName && !activeIsLive} className={TOP_SPACER} aria-hidden="true" />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
       <div className={SHELL_HISTORY_GROUP}>
         <HistoryButton
@@ -292,27 +311,21 @@ export function TopBar({
         />
       </div>
       <LiveState
+        liveName={liveName}
+        onReturnLive={onReturnLive}
         activeIsLive={activeIsLive}
         waiting={waiting}
         screens={screens}
         onGoLive={onGoLive}
       />
       <Tooltip label="Configurações da mesa">
-        <Button
-          className={TOP_ACTION}
-          aria-label="Configurações da mesa"
-          onClick={onSettings}
-        >
+        <Button className={TOP_ACTION} aria-label="Configurações da mesa" onClick={onSettings}>
           <IconSettings aria-hidden="true" />
           <span className="max-[1500px]:hidden">Configurações</span>
         </Button>
       </Tooltip>
       <Tooltip label="Como usar a mesa">
-        <Button
-          className={TOP_ACTION}
-          aria-label="Como usar"
-          onClick={onGuide}
-        >
+        <Button className={TOP_ACTION} aria-label="Como usar" onClick={onGuide}>
           <IconHelp aria-hidden="true" />
           <span className="max-[1500px]:sr-only">Como usar</span>
         </Button>
