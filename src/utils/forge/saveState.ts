@@ -9,6 +9,8 @@ export const initialSaveState: SaveState = {
 
 export function saveReducer(state: SaveState, event: SaveEvent): SaveState {
   switch (event.type) {
+    case "import":
+      return { ...initialSaveState, status: "dirty" };
     case "edit":
       if (state.status === "saving") return { ...state, editedWhileSaving: true };
       if (state.status === "error" || state.status === "conflict" || state.status === "dirty")

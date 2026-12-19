@@ -1,3 +1,4 @@
+import { packProject } from "../project";
 import {
   ActiveSelection,
   Canvas,
@@ -82,6 +83,7 @@ export interface EditorEngine {
   replaceSelectedImage(file: File): Promise<void>;
   addImage(file: File): Promise<void>;
   currentDesign(): ForgeDesign;
+  projectFile(): Promise<Blob>;
   finishEditing(): void;
   editCount(): number;
   renderImage(): Promise<Blob>;
@@ -1213,6 +1215,7 @@ export function createEditorEngine(
     replaceSelectedImage,
     addImage,
     currentDesign,
+    projectFile: () => packProject(currentDesign(), registry),
     finishEditing: exitTextEditing,
     editCount: () => dirtyTick,
     async renderImage() {

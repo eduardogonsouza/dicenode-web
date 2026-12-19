@@ -160,6 +160,7 @@ export interface SaveState {
 }
 
 export type SaveEvent =
+  | { type: "import" }
   | { type: "edit" }
   | { type: "start" }
   | { type: "success"; documentId: string; revision: number }
