@@ -85,6 +85,7 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     const critical = isCritical(test, plan.threat);
     const damage = critical ? plan.critical : plan.damage;
     const result = {
+      plan,
       test,
       damage: damage && (await settle(damage)),
       critical,

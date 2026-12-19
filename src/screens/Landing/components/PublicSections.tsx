@@ -3,6 +3,7 @@ import type { Audience } from "@/types/editor";
 import { useState, useRef, useEffect } from "react";
 import { IconChevronRight } from "@tabler/icons-react";
 import { Link as RouterLink } from "react-router";
+import { buttonClass } from "@/components/Button";
 import { questions, guides, notice } from "@/publicContent/entry";
 import { articles, systems, pathFor } from "@/publicContent/guides";
 import { OptionTabs } from "@/components/OptionTabs";
@@ -55,11 +56,9 @@ export function SessionGuides() {
 }
 
 export function AccessOptions({ form, invite }: { form: React.ReactNode; invite: boolean }) {
-  const [login, set] = useState(Boolean(invite));
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     function enter() {
-      set(true);
       requestAnimationFrame(() => {
         panel.current?.scrollIntoView({ block: "start" });
         panel.current?.querySelector("input")?.focus({ preventScroll: true });
@@ -73,21 +72,13 @@ export function AccessOptions({ form, invite }: { form: React.ReactNode; invite:
   return (
     <div ref={panel} className="ux-pad access">
       {invite && <p>Entre ou crie uma conta para aceitar o convite da campanha.</p>}
-      {login ? (
-        <>
-          <button className="compare-action" onClick={() => set(false)}>
-            Voltar às opções
-          </button>
-          {form}
-        </>
-      ) : (
-        <div className="ux">
-          <RouterLink className="ux-primary" to="/guest">
+      {form}
+      {!invite && (
+        <div className="grid gap-2 border-t border-line pt-4">
+          <RouterLink className={buttonClass("secondary")} to="/guest">
             Abrir mesa sem conta
           </RouterLink>
           <small>Seu progresso fica neste navegador.</small>
-          <RouterLink to="/auth/cadastro">Criar conta</RouterLink>
-          <small>Para jogar online e convidar o grupo.</small>
         </div>
       )}
     </div>

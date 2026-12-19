@@ -16,6 +16,8 @@ const ROLL_READOUT_MODIFIER = "[font:400_var(--text-touch)/1_var(--font-stencil)
 
 interface RollReadoutProps {
   roll: RollResult;
+  label?: string;
+  critical?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -33,14 +35,20 @@ function rollId(roll: RollResult) {
   return lastRollId;
 }
 
-export function RollReadout({ roll, className, children }: RollReadoutProps) {
+export function RollReadout({
+  roll,
+  label = roll.label,
+  critical,
+  className,
+  children,
+}: RollReadoutProps) {
   const kept = keptDice(roll);
   const marksKept = kept.includes(false);
   const id = rollId(roll);
   return (
     <div className={className ? `${ROLL_READOUT_READOUT} ${className}` : ROLL_READOUT_READOUT}>
       <p className={ROLL_READOUT_RESULT} aria-live="polite">
-        {roll.label && <span className={ROLL_READOUT_LABEL}>{roll.label}</span>}
+        {label && <span className={ROLL_READOUT_LABEL}>{label}</span>}
         <strong
           key={`total-${id}`}
           className={ROLL_READOUT_TOTAL}
@@ -52,7 +60,8 @@ export function RollReadout({ roll, className, children }: RollReadoutProps) {
           {roll.rolls.map((value, index) => (
             <span
               key={`${id}-${index}`}
-              className={ROLL_READOUT_DIE}
+              className={`${ROLL_READOUT_DIE} data-critical:bg-brand! data-critical:text-on-brand! data-critical:border-brand`}
+              data-critical={(critical && kept[index]) || undefined}
               data-state={marksKept ? (kept[index] ? "kept" : "dropped") : undefined}
               style={{ "--roll-delay": `${index * 50}ms` } as CSSProperties}
             >

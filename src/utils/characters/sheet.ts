@@ -313,6 +313,8 @@ const prefixed = (prefix: string, request: RollRequest | null) =>
 export function attackPlan(data: CharacterData, attack: SheetAttack): AttackPlan {
   const test = sheetAttackTest(data, attack);
   return {
+    title: test.label ?? attack.name,
+    multiplier: multiplierOf(attack),
     test: { ...test, label: `Teste · ${test.label}` },
     damage: prefixed("Dano", damageRoll(attack, data.attributes)),
     critical: prefixed("Dano crítico", criticalDamageRoll(attack, data.attributes)),

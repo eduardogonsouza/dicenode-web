@@ -321,16 +321,9 @@
 .ux-faq small {
   margin: 16px 0;
 }
-.access .ux {
-  gap: 10px;
-}
 .access small {
-  margin: -4px 0 4px;
   text-align: center;
-}
-.access h2 {
-  font-size: 21px;
-  margin-bottom: 4px;
+  color: var(--muted);
 }
 .access {
   scroll-margin-top: 12px;
@@ -341,8 +334,8 @@
   }
   [data-entry] section[aria-labelledby="titulo"] > div:has(> h1) {
     min-height: 0;
-    padding: clamp(100px, 17svh, 160px) 0 0;
-    gap: 12px;
+    padding: 124px 0 0;
+    gap: 8px;
     justify-self: center;
     width: min(100%, 460px);
   }
@@ -356,8 +349,7 @@
     line-height: 1.45;
   }
   [data-entry] h1 ~ a {
-    margin: 0;
-    min-height: 44px;
+    display: none;
   }
   [data-entry] #entrar {
     min-width: 0;
@@ -409,15 +401,6 @@
     width: auto;
     z-index: 6;
     background: var(--surface);
-  }
-}
-@media (max-height: 700px) and (width < 760px) {
-  [data-entry] section[aria-labelledby="titulo"] > div:has(> h1) {
-    padding-top: 78px;
-    gap: 6px;
-  }
-  [data-entry] .access .ux {
-    gap: 8px;
   }
 }
 .camera-label {
@@ -490,47 +473,17 @@
   min-height: 44px;
   font-size: 14px;
 }
-[data-entry] #entrar:has(.access > .ux) {
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-}
-[data-entry] #entrar .access:has(> .ux) {
-  padding: 0;
-}
-[data-entry] #entrar .access > .ux a {
-  justify-content: center;
-  font-size: 16px;
-  min-height: 50px;
-}
-[data-entry] #entrar .access > .ux small {
-  text-align: center;
-  margin: 0 0 12px;
-  color: var(--text);
-}
-[data-entry] section[aria-labelledby="titulo"] > div:has(> h1) {
-  padding-top: clamp(148px, 23svh, 215px);
-}
 [data-entry] #entrar {
   scroll-margin-top: 12px;
 }
 @media (width < 1024px) {
-  [data-entry] #entrar:has(.access > .ux) {
-    position: relative;
-    overflow: visible;
-    isolation: isolate;
+  [data-entry] h1 ~ a {
+    display: none;
   }
-  [data-entry] #entrar:has(.access > .ux)::before {
-    content: "";
-    position: absolute;
-    inset: -32px -100vw -28px;
-    background: linear-gradient(transparent, var(--bg) 32%, var(--bg));
-    z-index: -1;
-    pointer-events: none;
-  }
-  [data-entry] #entrar .access > .ux small {
-    color: var(--muted);
-    font-size: 14px;
+  .access,
+  .access > .grid,
+  .access form {
+    gap: 12px;
   }
 }
 @media (min-width: 800px) {
@@ -542,13 +495,6 @@
     order: 0;
     flex-basis: auto;
     gap: 28px;
-  }
-}
-@media (min-width: 1024px) {
-  [data-entry] #entrar:has(.access > .ux) {
-    padding: 24px;
-    background: var(--surface);
-    border: 1px solid var(--line);
   }
 }
 .reading-links {
@@ -744,31 +690,6 @@
 .transfer .ux-row {
   padding-bottom: 10px;
   overflow-wrap: anywhere;
-}
-.access .ux a {
-  justify-content: start;
-  text-align: left;
-  gap: 12px;
-  padding: 14px 12px;
-}
-.access .ux a svg:last-child {
-  margin-left: auto;
-  width: 17px;
-  color: var(--muted);
-}
-.access .ux small {
-  margin: 4px 0 0;
-  text-align: left;
-  font-weight: 400;
-}
-.access .ux-primary {
-  min-height: 48px;
-}
-.access .ux {
-  gap: 8px;
-}
-.access h2 {
-  margin-bottom: 8px;
 }
 .recovery {
   gap: 12px;
