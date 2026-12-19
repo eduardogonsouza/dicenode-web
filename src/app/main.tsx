@@ -6,6 +6,7 @@ import "@fontsource-variable/libre-franklin";
 import "@fontsource/roboto/latin-500.css";
 import "@fontsource/saira-stencil-one/400.css";
 import "@/styles/tailwind.css";
+import "@/styles/flows.css";
 import { syncProfile } from "@/api/auth";
 import { App } from "./App";
 

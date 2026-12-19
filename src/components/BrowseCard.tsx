@@ -76,7 +76,7 @@ interface BrowseCardProps {
   gridFacts: readonly BrowseFact[];
   seal?: string;
   stats?: readonly BrowseStat[];
-  note?: string;
+  note?: ReactNode;
   imageUrl?: string;
   tint?: string | null;
   badge?: string;
