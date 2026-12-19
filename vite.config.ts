@@ -1,3 +1,4 @@
+import { publicPages } from "./publicPages";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -8,7 +9,7 @@ const apiBaseUrl =
   process.env.VITE_API_BASE_URL ?? fileEnv[`VITE_API_URL_${process.env.API_TARGET}`] ?? "";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [publicPages(), react(), tailwindcss()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
