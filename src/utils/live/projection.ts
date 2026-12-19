@@ -171,16 +171,26 @@ export function liveInitiative(
   document: TabletopDocument,
   scene: TabletopScene,
 ): LiveInitiative | null {
-  const hidden = new Set(scene.tokens.filter((token) => !token.visible).map((token) => token.id));
+  const hidden = new Set(
+    document.scenes.flatMap((item) =>
+      (item.id === scene.id ? scene : item).tokens
+        .filter((token) => !token.visible)
+        .map((token) => token.id),
+    ),
+  );
   const { combatants, currentTurnIndex, round } = document.initiative;
   const shown = combatants.filter((entry) => !entry.tokenId || !hidden.has(entry.tokenId));
   if (shown.length === 0) {
     return null;
   }
   const current = combatants[currentTurnIndex];
+  const hiddenTurn = current && !shown.includes(current);
   return {
     round,
-    currentId: current && shown.includes(current) ? current.id : null,
+    currentId: current && !hiddenTurn ? current.id : null,
+    ...(hiddenTurn && document.initiative.announceHiddenTurns
+      ? { announceHiddenTurn: true as const }
+      : {}),
     combatants: shown.map((entry) => ({
       id: entry.id,
       name: entry.name,

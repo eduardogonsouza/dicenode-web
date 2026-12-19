@@ -11,9 +11,7 @@ import {
   ARCHIVE_GROUP_TITLE,
   ARCHIVE_COUNT,
 } from "@/components/archiveClasses";
-
 const ARCHIVE_DOT = "w-[9px] h-[9px] rounded-full";
-
 interface CreatureWallProps {
   groups: ArchiveGroup[];
   selectedKey: string | null;
@@ -22,9 +20,7 @@ interface CreatureWallProps {
   pathOf?: (key: string) => string;
   badgeOf?: (entry: ArchiveEntry) => string | undefined;
 }
-
 const shown = (value: number | null) => (value === null ? "—" : String(value));
-
 interface CreatureCardProps {
   entry: ArchiveEntry;
   view: BrowseView;
@@ -33,9 +29,11 @@ interface CreatureCardProps {
   badge: string | undefined;
   current: boolean;
 }
-
-const NO_SHEET: BrowseFact = { label: "Ficha", value: "Ainda sem ficha", dim: true };
-
+const NO_SHEET: BrowseFact = {
+  label: "Ficha",
+  value: "Ainda sem ficha",
+  dim: true,
+};
 function elementFact(element: string | null): BrowseFact {
   const label = elementLabel(element);
   return {
@@ -51,11 +49,16 @@ function elementFact(element: string | null): BrowseFact {
     dim: !label,
   };
 }
-
 function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCardProps) {
   const data = entry.creature?.data ?? {};
-  const pv: BrowseFact = { label: "PV", value: shown(readNumber(data, "pv")) };
-  const defense: BrowseFact = { label: "Defesa", value: shown(readNumber(data, "defesa")) };
+  const pv: BrowseFact = {
+    label: "PV",
+    value: shown(readNumber(data, "pv")),
+  };
+  const defense: BrowseFact = {
+    label: "Defesa",
+    value: shown(readNumber(data, "defesa")),
+  };
   const element = elementFact(entry.element);
   return (
     <BrowseCard
@@ -67,17 +70,37 @@ function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCar
       tint={entry.element ? elementColor(entry.element) : null}
       facts={
         entry.creature
-          ? [element, { label: "VD", value: shown(entry.vd) }, pv, defense]
+          ? [
+              element,
+              {
+                label: "VD",
+                value: shown(entry.vd),
+              },
+              pv,
+              defense,
+            ]
           : [NO_SHEET]
       }
-      gridFacts={entry.creature ? [element, pv, defense] : [NO_SHEET]}
+      gridFacts={
+        entry.creature
+          ? [
+              {
+                label: "PV",
+                value: (
+                  <>
+                    {pv.value} · Defesa {defense.value}
+                  </>
+                ),
+              },
+            ]
+          : [NO_SHEET]
+      }
       seal={entry.vd === null ? undefined : `VD ${entry.vd}`}
-      badge={badge}
+      badge={badge ?? (!entry.creature ? "Só token" : undefined)}
       current={current}
     />
   );
 }
-
 export function CreatureWall({
   groups,
   selectedKey,
@@ -94,9 +117,22 @@ export function CreatureWall({
             id={`grupo-${group.key}`}
             className={ARCHIVE_GROUP_TITLE}
             data-element={group.color ? "" : undefined}
-            style={group.color ? ({ "--element": group.color } as CSSProperties) : undefined}
+            style={
+              group.color
+                ? ({
+                    "--element": group.color,
+                  } as CSSProperties)
+                : undefined
+            }
           >
-            {group.color && <span className={ARCHIVE_DOT} style={{ background: group.color }} />}
+            {group.color && (
+              <span
+                className={ARCHIVE_DOT}
+                style={{
+                  background: group.color,
+                }}
+              />
+            )}
             {group.label}
             <span className={ARCHIVE_COUNT}>{group.entries.length}</span>
           </h2>

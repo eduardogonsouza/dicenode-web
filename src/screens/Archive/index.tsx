@@ -1,3 +1,4 @@
+import { useSession } from "@/utils/session/store";
 import { PANEL_FILE_INPUT } from "@/components/panelClasses";
 import {
   IconBox,
@@ -53,16 +54,12 @@ import {
 } from "@/hooks/archive/queries";
 import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
 import { ARCHIVE } from "@/components/archiveClasses";
-
 const HEADER_ACTIONS =
   "flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center";
-
 interface ArchivePageProps {
   view: "creatures" | "objects";
 }
-
 const OBJECT_BASE = 100;
-
 async function uploadAll(files: FileList, maxSize: number) {
   const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
   const errors: string[] = [];
@@ -77,16 +74,30 @@ async function uploadAll(files: FileList, maxSize: number) {
       );
     }
   }
-  return { uploaded, errors };
+  return {
+    uploaded,
+    errors,
+  };
 }
-
 export function ArchivePage({ view }: ArchivePageProps) {
   const { entryKey = null } = useParams();
   const navigate = useNavigate();
   const scope = masteredScope(useCampaignScope());
   const scopePending = useScopePending();
   const scoped = (path: string) => withCampaign(path, scope?.id ?? null);
-  const [query, setQuery] = useState("");
+  const searchKey = [
+    "dicenode-archive-search",
+    useSession()?.profile.id,
+    scope?.id ?? "personal",
+    view,
+  ].join(":");
+  const [query, setQuery] = useState(() => {
+    try {
+      return sessionStorage.getItem(searchKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
   const [cardView, setCardView] = useBrowseView("bestiary", "grid");
   const [errors, setErrors] = useState<string[]>([]);
   const [importing, setImporting] = useState(false);
@@ -97,7 +108,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const createCreature = useCreateCreature();
   const createTokens = useCreateTokens();
   const createObjects = useCreateObjects();
-
   const campaignBestiary = useCampaignBestiary(scope?.id ?? null, Boolean(scope));
   const ownEntries = buildEntries(tokens.data ?? [], creatures.data ?? []);
   const entries = scope
@@ -136,7 +146,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
     view === "creatures" ? (selected ?? (entryKey ? undefined : groups[0]?.entries[0])) : undefined;
   const shownObject =
     view === "objects" ? (selectedObject ?? (entryKey ? undefined : objectItems[0])) : undefined;
-
   const importImages = async (files: FileList | null) => {
     if (!files || files.length === 0) {
       return;
@@ -149,7 +158,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
     try {
       if (view === "creatures") {
         await createTokens.mutateAsync(
-          uploaded.map((image) => ({ name: image.name, imageAssetId: image.assetId })),
+          uploaded.map((image) => ({
+            name: image.name,
+            imageAssetId: image.assetId,
+          })),
         );
       } else {
         await createObjects.mutateAsync(
@@ -171,7 +183,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
       setImporting(false);
     }
   };
-
   const resultLine = entries.length > 0 && (
     <ResultLine
       count={shownCount}
@@ -180,15 +191,19 @@ export function ArchivePage({ view }: ArchivePageProps) {
       onRemove={filters.toggle}
     />
   );
-
   const createButton = (
     <Button
       tone="primary"
       disabled={createCreature.isPending}
       onClick={() =>
         createCreature.mutate(
-          { name: "Nova criatura", token: null },
-          { onSuccess: ({ token }) => void navigate(entryPath(token.id)) },
+          {
+            name: "Nova criatura",
+            token: null,
+          },
+          {
+            onSuccess: ({ token }) => void navigate(entryPath(token.id)),
+          },
         )
       }
     >
@@ -196,19 +211,16 @@ export function ArchivePage({ view }: ArchivePageProps) {
       Criar criatura
     </Button>
   );
-
   const emptyLibrary =
     !loading &&
     !failure &&
     (view === "creatures" ? entries.length === 0 : objectItems.length === 0 && !query);
-
   const importButton = (tone?: "secondary") => (
     <Button tone={tone} disabled={importing} onClick={() => fileRef.current?.click()}>
       <IconUpload aria-hidden="true" />
       {importing ? "Enviando…" : view === "creatures" ? "Importar retratos" : "Importar objetos"}
     </Button>
   );
-
   const wall = (
     <>
       {loading && <Notice tone="status">Abrindo o bestiário…</Notice>}
@@ -261,7 +273,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
       )}
     </>
   );
-
   const page = shownEntry ? (
     <CreaturePage
       key={shownEntry.key}
@@ -284,9 +295,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
     </EmptyState>
   );
-
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
-
   const header = (scopeActions?: ReactNode) => (
     <PageHeader
       title="Bestiário"
@@ -322,13 +331,13 @@ export function ArchivePage({ view }: ArchivePageProps) {
             tabs={[
               {
                 to: scoped("/arquivo"),
-                label: "Criaturas e tokens",
+                label: "Criaturas e tokens (" + shownCount + ")",
                 current: view === "creatures",
                 icon: IconSkull,
               },
               {
                 to: scoped("/arquivo/objetos"),
-                label: "Objetos",
+                label: "Objetos (" + objectItems.length + ")",
                 current: view === "objects",
                 icon: IconBox,
               },
@@ -341,7 +350,14 @@ export function ArchivePage({ view }: ArchivePageProps) {
                 label="Procurar no bestiário"
                 placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
                 value={query}
-                onChange={setQuery}
+                onChange={(value) => {
+                  setQuery(value);
+                  try {
+                    sessionStorage.setItem(searchKey, value);
+                  } catch {
+                    return;
+                  }
+                }}
               />
               {view === "creatures" && (
                 <FilterPopover
@@ -367,7 +383,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
       </div>
     </PageHeader>
   );
-
   return (
     <>
       {!scope && header()}
@@ -395,8 +410,14 @@ export function ArchivePage({ view }: ArchivePageProps) {
             open={open}
             back={
               view === "creatures"
-                ? { to: "/arquivo", label: "Criaturas" }
-                : { to: "/arquivo/objetos", label: "Objetos" }
+                ? {
+                    to: "/arquivo",
+                    label: "Criaturas",
+                  }
+                : {
+                    to: "/arquivo/objetos",
+                    label: "Objetos",
+                  }
             }
             list={wall}
             detail={page}

@@ -7,12 +7,10 @@ import { ROLE_LABEL, tableFact } from "@/utils/campaigns/campaignBrowse";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
-
 interface CampaignCardProps {
   campaign: Campaign;
   view: BrowseView;
 }
-
 function TableAction({ campaign }: { campaign: Campaign }) {
   const page = `/campanhas/${campaign.id}`;
   if (!campaign.tabletopId) {
@@ -33,11 +31,17 @@ function TableAction({ campaign }: { campaign: Campaign }) {
     </Link>
   );
 }
-
 export function CampaignCard({ campaign, view }: CampaignCardProps) {
   const role = ROLE_LABEL[campaign.role];
-  const table = { label: "Mesa", value: tableFact(campaign), dim: !campaign.tabletopUpdatedAt };
-  const touched = { label: "Última atividade", value: formatRelative(campaign.updatedAt) };
+  const table = {
+    label: "Mesa",
+    value: tableFact(campaign),
+    dim: !campaign.tabletopUpdatedAt,
+  };
+  const touched = {
+    label: "Última atividade",
+    value: formatRelative(campaign.updatedAt),
+  };
   return (
     <li>
       <BrowseCard
@@ -48,10 +52,16 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
         imageUrl={campaign.coverUrl}
         seal={role}
         facts={[
-          { label: "Papel", value: role },
+          {
+            label: "Papel",
+            value: role,
+          },
           table,
           touched,
-          { label: "Criada", value: formatDate(campaign.createdAt) },
+          {
+            label: "Criada",
+            value: formatDate(campaign.createdAt),
+          },
         ]}
         gridFacts={[table, touched]}
         actions={
@@ -70,6 +80,13 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
               aria-label={`Ações de ${campaign.name}`}
             >
               <TableAction campaign={campaign} />
+              <Link
+                data-members-link=""
+                to={"/campanhas/" + campaign.id + "/membros"}
+                className={buttonClass("ghost")}
+              >
+                Membros
+              </Link>
               <Link to={`/campanhas/${campaign.id}`} className={buttonClass("ghost")}>
                 Ver campanha
               </Link>

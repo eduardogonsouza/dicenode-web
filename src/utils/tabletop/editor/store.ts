@@ -36,6 +36,8 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
     origin: ChangeOrigin = "local",
   ) => {
     const before = snapshot.document;
+    if (origin === "local" && command)
+      document = { ...document, updatedAt: new Date().toISOString() };
     snapshot = { document, canUndo: past.length > 0, canRedo: future.length > 0 };
     onChange(before, document, command, origin);
     listeners.forEach((listener) => listener());

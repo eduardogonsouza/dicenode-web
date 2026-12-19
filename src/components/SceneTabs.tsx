@@ -114,10 +114,10 @@ function ScenePicker({
   };
   return (
     <>
-      <div className={SCENE_PICKER}>
+      <div data-scene-picker="" className={SCENE_PICKER}>
         <CabinetTrigger
-          label={`${sceneNumber(scenes, active.id)} ${active.name}`}
-          mark={active.id === liveSceneId && <LiveMark />}
+          label={active.name}
+
           hint="Cenas"
           onOpen={() => setOpen(true)}
         />

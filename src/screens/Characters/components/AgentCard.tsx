@@ -1,15 +1,13 @@
-import { BrowseCard, BrowseCards, type BrowseFact, type BrowseStat } from "@/components/BrowseCard";
+import { ResourceReadings } from "@/screens/Characters/components/ResourceReadings";
+import { BrowseCard, BrowseCards, type BrowseFact } from "@/components/BrowseCard";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useThumbnailUrls } from "@/hooks/archive/queries";
-import { useOrdemCatalog } from "@/hooks/characters/queries";
 import { normalizeCharacter } from "@/utils/characters/normalize";
-import { maxVitals, shownVitals, VITALS } from "@/utils/characters/sheet";
-import { formatRelative } from "@/utils/format";
+import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import type { BrowseView } from "@/types/browse";
-import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
+import type { CharacterRecord } from "@/types/character";
 import type { Campaign } from "@/types/campaigns";
 import { AgentCardActions } from "./AgentCardActions";
-
 interface AgentCardProps {
   record: CharacterRecord;
   view: BrowseView;
@@ -17,20 +15,9 @@ interface AgentCardProps {
   campaigns: Campaign[];
   myId: string;
 }
-
-function vitalStats(data: CharacterData, max: CharacterVitals | null): BrowseStat[] {
-  if (!max) return [];
-  return shownVitals(data).map((key) => ({
-    label: VITALS.find((vital) => vital.key === key)?.label ?? key,
-    value: data.vitals[key],
-    max: max[key],
-  }));
-}
-
 function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardProps) {
   const { data } = normalizeCharacter(record.data);
   const urls = useThumbnailUrls([record.imageAssetId]);
-  const { catalog } = useOrdemCatalog(record.campaignId);
   const klass: BrowseFact = {
     label: "Classe",
     value: data.klass?.label ?? "Sem classe",
@@ -60,25 +47,39 @@ function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardPro
       }
       imageUrl={record.imageAssetId ? urls.get(record.imageAssetId) : undefined}
       facts={[
-        klass,
-        { label: "Origem", value: data.origin?.label ?? "Sem origem", dim: !data.origin },
-        { label: "NEX", value: `${data.progression.nex}%` },
-        campaign,
         {
           label: "Jogador",
           value: record.playerName || "Sem jogador",
-          dim: !record.playerName,
         },
+        campaign,
+        {
+          label: "NEX",
+          value: data.progression.nex + "%",
+        },
+        ...(data.klass ? [klass] : []),
+        ...(data.origin
+          ? [
+              {
+                label: "Origem",
+                value: data.origin.label,
+              },
+            ]
+          : []),
       ]}
-      stats={vitalStats(data, maxVitals(data, catalog))}
-      note={`Editado ${formatRelative(record.updatedAt)}`}
+      note={<ResourceReadings data={data} keys={shownVitals(data)} specs={VITALS} />}
       seal={`NEX ${data.progression.nex}%`}
-      badge={record.deliveredUnseen ? "Nova" : undefined}
-      gridFacts={[klass, campaign]}
+      badge={record.deliveredUnseen ? "Nova" : record.ownerId === myId ? "Minha ficha" : undefined}
+      gridFacts={[
+        {
+          label: "Jogador",
+          value: record.playerName || "Sem jogador",
+        },
+        campaign,
+        ...(data.klass ? [klass] : []),
+      ]}
     />
   );
 }
-
 interface AgentCardsProps {
   records: CharacterRecord[];
   view: BrowseView;
@@ -86,7 +87,6 @@ interface AgentCardsProps {
   campaigns: Campaign[];
   myId: string;
 }
-
 export function AgentCards({ records, view, campaignNameOf, campaigns, myId }: AgentCardsProps) {
   return (
     <BrowseCards view={view}>

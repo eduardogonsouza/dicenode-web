@@ -5,17 +5,17 @@ test.use({ viewport: { width: 400, height: 900 } });
 
 test("a entrada alterna entre autenticação e mesa rápida", async ({ page }) => {
   await page.goto("/");
-  const quick = page.getByRole("tab", { name: "Mesa rápida" });
-  await quick.click();
-  await expect(quick).toHaveAttribute("aria-selected", "true");
-  await expect(quick).not.toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
-  const panel = page.getByRole("tabpanel");
-  await expect(panel.getByRole("link", { name: "Abrir mesa rápida" })).toBeVisible();
-  await page.getByRole("tab", { name: "Entrar" }).click();
+  const panel = page.locator("#entrar");
+  await expect(panel.getByRole("link", { name: "Abrir mesa sem conta" })).toHaveAttribute(
+    "href",
+    "/guest",
+  );
+  await expect(panel.getByRole("link", { name: "Criar conta" })).toBeVisible();
+  await page.locator('header a[href="#entrar"]').click();
   await expect(panel.getByRole("link", { name: "Esqueci a senha" })).toBeVisible();
 });
 
-test("a Forja no celular alterna colunas e abre o menu do documento privado", async ({ page }) => {
+async function prepareForge(page: import("@playwright/test").Page) {
   const user = { ...profile, playStyle: "both" };
   const campaign = {
     id: "c1",
@@ -47,6 +47,9 @@ test("a Forja no celular alterna colunas e abre o menu do documento privado", as
     "GET /campaigns/c1/forge": ok({ documents: [document], canEdit: true, expiresInSeconds: 3600 }),
     "GET /campaigns/c1/members": ok({ members: [] }),
   });
+}
+test("a Forja no celular alterna colunas e abre o menu do documento privado", async ({ page }) => {
+  await prepareForge(page);
   await page.goto("/campanhas/c1/forja");
   await page.getByText("Só você · 1").click();
   await expect(page.locator('[data-side="shared"]')).toBeHidden();
@@ -65,4 +68,38 @@ test("a Forja no celular alterna colunas e abre o menu do documento privado", as
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
+});
+
+test("baixar e reabrir um projeto preserva as camadas e mantém a prévia aberta", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await prepareForge(page);
+  await page.goto("/campanhas/c1/forja/editor?modelo=carta-lacrada");
+  const download = async () => {
+    await page.getByRole("button", { name: "Baixar documento" }).click();
+    const dialog = page.getByRole("dialog", { name: "Baixar documento" });
+    await dialog.getByLabel("Formato").selectOption("forja");
+    const file = page.waitForEvent("download");
+    await dialog.getByRole("button", { name: "Baixar projeto" }).click();
+    const result = await file;
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    return result.path();
+  };
+  const original = await download();
+  const { readFile } = await import("node:fs/promises");
+  const buffer = await readFile(original);
+  const before = JSON.parse(buffer.toString()).design.objects;
+  expect(before.length).toBeGreaterThan(0);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page
+    .locator('input[accept=".forja"]')
+    .setInputFiles({ name: "Cópia.forja", mimeType: "application/json", buffer });
+  await expect(page.getByLabel("Nome do documento")).toHaveValue("Cópia");
+  const after = JSON.parse(await readFile(await download(), "utf8")).design.objects;
+  expect(after).toHaveLength(before.length);
+  expect(after.map((o: { type: string }) => o.type)).toEqual(
+    before.map((o: { type: string }) => o.type),
+  );
 });

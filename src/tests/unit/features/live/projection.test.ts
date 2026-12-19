@@ -131,8 +131,18 @@ describe("live projection", () => {
   });
 
   it("drops hidden combatants and hides whose turn it is when it is theirs", () => {
-    expect(liveInitiative(document, scene)).toEqual({
+    const publicOrder = liveInitiative(document, scene);
+    expect(publicOrder?.currentId).toBeNull();
+    expect(publicOrder?.combatants.map((item) => item.id)).toEqual(["i1", "i3"]);
+    expect(publicOrder).not.toHaveProperty("announceHiddenTurn");
+    expect(
+      liveInitiative(
+        { ...document, initiative: { ...document.initiative, announceHiddenTurns: true } },
+        scene,
+      ),
+    ).toEqual({
       round: 2,
+      announceHiddenTurn: true,
       currentId: null,
       combatants: [
         { id: "i1", name: "Agatha", tokenId: "agatha", color: null },

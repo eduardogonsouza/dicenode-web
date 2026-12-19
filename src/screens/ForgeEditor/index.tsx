@@ -1,3 +1,5 @@
+import { DownloadDialog } from "./components/DownloadDialog";
+import { unpackProject } from "@/utils/forge/project";
 import {
   useCallback,
   useEffect,
@@ -34,7 +36,6 @@ import { useForge, useForgeActions, useForgeDesignSave } from "@/hooks/forge/que
 import { MAX_DOCUMENT_BYTES } from "@/utils/forge/design";
 import { createEditorEngine, type EditorEngine } from "@/utils/forge/editor/engine";
 import { useEditorState } from "@/utils/forge/editor/store";
-import { fileSlug } from "@/utils/forge/files";
 import { hasUnsavedChanges, initialSaveState, saveReducer } from "@/utils/forge/saveState";
 import { forgeEditorPath, forgePagePath, forgeTemplatesPath } from "@/utils/forge/templates";
 import { findTemplate } from "@/utils/forge/catalog";
@@ -45,7 +46,7 @@ import { EditorPanels } from "./components/EditorPanels";
 import { ForgeGuide } from "./components/ForgeGuide";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { LayersPanel } from "./components/LayersPanel";
-import { ActionMenu, MenuBar, type MenuDef } from "./components/MenuBar";
+import { MenuBar, type MenuDef } from "./components/MenuBar";
 import { PropsPanel } from "./components/PropsPanel";
 import { SaveControl } from "./components/SaveControl";
 import { StatusBar } from "./components/StatusBar";
@@ -99,9 +100,6 @@ const FORGE_EDITOR_ZOOM = "flex flex-none items-center max-md:hidden";
 
 const FORGE_EDITOR_ZOOM_LEVEL =
   "min-w-[5ch] font-bold text-[length:var(--text-xs)] leading-none [font-family:var(--font-sans)] tabular-nums text-center max-md:hidden";
-
-const FORGE_EDITOR_MENU_ICON =
-  "grid place-items-center w-8.5 h-8.5 cursor-pointer data-popup-open:text-text data-popup-open:bg-brand-soft data-popup-open:[box-shadow:inset_0_0_0_1px_var(--brand)] max-md:hidden";
 
 const FORGE_EDITOR_MESSAGE = [
   "absolute inset-0 z-6 grid place-content-center [justify-items:center] gap-3.5 p-6 text-center",
@@ -518,19 +516,34 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     }
   };
 
-  const exportAs = useCallback(
-    async (format: "png" | "jpg" | "pdf") => {
-      if (!engine) return;
-      try {
-        const file = await engine.exportAs(format, fileSlug(docName));
-        engine.setHint(`Exportado: ${file}`);
-      } catch {
-        engine.setHint("A exportação falhou. Tente de novo.");
-      }
-    },
-    [engine, docName],
-  );
-
+  const [downloading, setDownloading] = useState(false);
+  const projectInput = useRef<HTMLInputElement>(null);
+  async function openProject(file: File) {
+    if (!engine || save.status === "saving" || phase.kind === "loading") return;
+    if (
+      !confirm(
+        "Abrir como novo documento e enviar as imagens à Forja?" +
+          (unsaved ? " As alterações não salvas serão descartadas." : ""),
+      )
+    )
+      return;
+    setPhase({ kind: "loading", label: "Abrindo projeto…" });
+    try {
+      const design = await unpackProject(file);
+      const { missing } = await engine.open({ design });
+      lastTick.current = engine.editCount();
+      dispatch({ type: "import" });
+      setDocName(file.name.replace(/\.forja$/i, "").slice(0, 160));
+      if (missing)
+        engine.setHint("Algumas camadas não carregaram. Confira o projeto antes de salvar.");
+    } catch {
+      engine.setHint(
+        "Não foi possível abrir o projeto. Confira o arquivo .forja, o limite de 50 MB e sua conexão.",
+      );
+    } finally {
+      setPhase({ kind: "ready" });
+    }
+  }
   const onUi = useCallback(
     (command: UiCommand) => {
       if (command === "importImage") importRef.current?.click();
@@ -540,7 +553,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     [saveNow, panelsOpen],
   );
 
-  useEditorKeys(engine, phase.kind === "ready", onUi);
+  useEditorKeys(engine, phase.kind === "ready" && !downloading, onUi);
 
   const run = (id: EditorCommand) => engine?.command(id);
   const ink = (key: InkKey, value: string | number) => {
@@ -576,11 +589,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         ),
       ]
     : [];
-  const exports = [
-    item("Exportar PNG, com transparência", () => void exportAs("png")),
-    item("Exportar JPG, fundo branco", () => void exportAs("jpg")),
-    item("Exportar PDF, uma página", () => void exportAs("pdf")),
-  ];
+
   const menus: MenuDef[] = [
     {
       label: "Arquivo",
@@ -593,7 +602,8 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           onSelect: () => onUi("importImage"),
         },
         "separator",
-        ...exports,
+        item("Baixar…", () => setDownloading(true)),
+        { label: "Abrir projeto…", onSelect: () => projectInput.current?.click() },
         "separator",
         item(`Voltar aos ${backLabel.toLowerCase()}`, () => void navigate(backTo)),
       ],
@@ -678,7 +688,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <canvas ref={canvasRef} />
       </div>
 
-      <header className={FORGE_EDITOR_TOP}>
+      <header data-proof="" className={FORGE_EDITOR_TOP}>
         <h1 className={ACCESSIBLE_LABEL}>Editor da Forja: {docName}</h1>
         <Link to={backTo} className={FORGE_EDITOR_BACK}>
           <IconArrowLeft aria-hidden="true" />
@@ -700,7 +710,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <MenuBar menus={menus} />
         <span className={FORGE_EDITOR_SPACER} />
         <IconButton
-          className={FORGE_EDITOR_ICON}
+          className={FORGE_EDITOR_ICON + " max-[360px]:hidden"}
           label="Desfazer (Ctrl Z)"
           disabled={!canUndo}
           onClick={() => run("undo")}
@@ -743,12 +753,14 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         >
           <IconLayoutSidebarRight aria-hidden="true" />
         </IconButton>
-        <ActionMenu
-          label="Exportar"
-          className={`${FORGE_EDITOR_ICON} ${FORGE_EDITOR_MENU_ICON}`}
-          icon={<IconDownload aria-hidden="true" />}
-          entries={exports}
-        />
+        <IconButton
+          label="Baixar documento"
+          className={FORGE_EDITOR_ICON}
+          disabled={!engine || phase.kind !== "ready"}
+          onClick={() => setDownloading(true)}
+        >
+          <IconDownload aria-hidden="true" />
+        </IconButton>
         <IconButton
           className={DESKTOP_ICON}
           label="Como usar o editor"
@@ -894,6 +906,20 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </div>
       )}
 
+      {engine && downloading && (
+        <DownloadDialog name={docName} engine={engine} close={() => setDownloading(false)} />
+      )}
+      <input
+        type="file"
+        hidden
+        accept=".forja"
+        ref={projectInput}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void openProject(file);
+        }}
+      />
       <ImageInput inputRef={importRef} onFile={(file) => void engine?.addImage(file)} />
       <ImageInput
         inputRef={replaceRef}

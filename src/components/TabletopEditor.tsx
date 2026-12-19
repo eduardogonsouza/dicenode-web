@@ -1145,6 +1145,8 @@ export function TabletopEditor({
       data-dock-labels={dockLabels || undefined}
     >
       <TopBar
+        liveName={document.shownToPlayers ? liveScene.name : null}
+        onReturnLive={() => selectScene(liveScene.id)}
         title={document.title}
         trail={trail}
         saveStatus={saveStatus}
