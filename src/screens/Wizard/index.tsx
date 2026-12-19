@@ -1,10 +1,11 @@
-import { IconArrowLeft, IconArrowRight, IconCheck } from "@tabler/icons-react";
+import { StepHelp, WizardProgress } from "@/screens/Wizard/components/WizardProgress";
+import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
-import { TextButton } from "@/components/TextButton";
 import {
+  grantedSkills,
   buildCharacterData,
   characterName,
   emptyWizardDraft,
@@ -23,74 +24,31 @@ import { WizardAgent } from "./components/WizardAgent";
 import { WizardAttributes } from "./components/WizardAttributes";
 import { WizardCampaign } from "./components/WizardCampaign";
 import { WizardClass } from "./components/WizardClass";
+import { skillLabel } from "./components/WizardOrigin";
 import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardSkills } from "./components/WizardSkills";
 import { PANEL_ERROR } from "@/components/panelClasses";
 import { NOTE } from "./wizardClasses";
-
-const FRAME = "@container/wizard grid grid-cols-1 gap-[18px] w-full max-w-[720px] lg:max-w-[752px] lg:px-4 my-0 mx-auto wrap-anywhere";
-const DOTS = "grid auto-cols-fr grid-flow-col mt-0 mx-0 -mb-px pt-0 px-0 pb-px list-none";
-const STAGE =
-  "relative before:absolute not-first:before:top-[15px] not-first:before:right-[calc(50%+19px)] not-first:before:w-[calc(100%-38px)] not-first:before:h-0.5 before:bg-line-strong [li[data-done]+&]:before:bg-muted";
-const STAGE_BUTTON =
-  "relative z-[1] grid justify-items-center gap-1.5 w-full p-0 [font:600_var(--text-xs)/1.1_var(--font-sans)] @max-[366px]/wizard:text-[length:var(--text-micro)] text-muted bg-transparent border-0 cursor-pointer disabled:not-aria-[current=step]:text-line-strong disabled:cursor-default aria-[current=step]:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
-const DOT =
-  "grid place-items-center size-[30px] [font:400_var(--text-lg)/1_var(--font-stencil)] text-muted bg-bg border-2 border-line-strong rounded-full [&_svg]:size-4 [&_svg]:stroke-[3] in-data-done:text-text in-data-done:bg-muted in-data-done:border-muted in-aria-[current=step]:text-text in-aria-[current=step]:bg-brand-soft in-aria-[current=step]:border-brand";
 const STEP =
   "grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none data-light:pb-5 data-light:text-text data-light:bg-surface data-light:shadow-md";
 const FOOT =
   "sticky bottom-0 max-md:bottom-[calc(var(--bottom-bar)+1px)] z-[2] flex items-center gap-2.5 lg:-mx-4 lg:px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] rounded-lg bg-bg border-t border-line shadow-[0_-8px_20px_#00000070] [&>[data-text-button]:last-child]:ml-auto";
 const NOTICE = "flex-1 m-0 [font:400_var(--text-xs)/1.35_var(--font-sans)] text-muted";
-
 export interface StepProps {
   draft: WizardDraft;
   catalog: OrdemCatalog;
   onChange: (draft: WizardDraft) => void;
 }
-
 export interface ChoiceStepProps extends StepProps {
   onChosen: (draft: WizardDraft) => void;
 }
-
 const STEPS = ["Origem", "Classe", "Atributos", "Perícias", "Agente"] as const;
 const CAMPAIGN_STEP = "Campanha";
 const LAST = STEPS.length - 1;
 const PROGRESS_KEY = "dicenode-wizard";
-
-interface StepDotsProps {
-  labels: readonly string[];
-  step: number;
-  reachable: (index: number) => boolean;
-  onGo: (index: number) => void;
-}
-
-function StepDots({ labels, step, reachable, onGo }: StepDotsProps) {
-  return (
-    <ol className={DOTS} aria-label="Etapas">
-      {labels.map((label, index) => (
-        <li className={STAGE} key={label} data-done={index < step || undefined}>
-          <button
-            className={STAGE_BUTTON}
-            type="button"
-            aria-current={index === step ? "step" : undefined}
-            disabled={!reachable(index)}
-            onClick={() => onGo(index)}
-          >
-            <span className={DOT} aria-hidden="true">
-              {index < step ? <IconCheck /> : index + 1}
-            </span>
-            {label}
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function progressKey(presetCampaignId: string | null) {
   return presetCampaignId === null ? PROGRESS_KEY : `${PROGRESS_KEY}:${presetCampaignId}`;
 }
-
 function useWizardProgress(presetCampaignId: string | null) {
   const key = progressKey(presetCampaignId);
   const [saved] = useState(() => readStored(key, wizardProgressSchema));
@@ -98,18 +56,19 @@ function useWizardProgress(presetCampaignId: string | null) {
   const [step, setStep] = useState(saved?.step ?? 0);
   const [campaignId, setCampaignId] = useState(presetCampaignId ?? saved?.campaignId ?? "");
   const [campaignChosen, setCampaignChosen] = useState(presetCampaignId !== null);
-
   useEffect(() => {
-    writeStored(key, { draft, step, campaignId });
+    writeStored(key, {
+      draft,
+      step,
+      campaignId,
+    });
   }, [key, draft, step, campaignId]);
-
   const reset = () => {
     removeStored(key);
     setDraft(emptyWizardDraft());
     setCampaignId(presetCampaignId ?? "");
     setCampaignChosen(presetCampaignId !== null);
   };
-
   return {
     draft,
     setDraft,
@@ -123,7 +82,6 @@ function useWizardProgress(presetCampaignId: string | null) {
     clear: () => removeStored(key),
   };
 }
-
 export function WizardPage() {
   const navigate = useNavigate();
   const [search] = useSearchParams();
@@ -161,22 +119,31 @@ export function WizardPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const ready = !isPending && !error;
-  const status = ready ? stepStatus(step, draft, catalog) : { blocked: null, warning: null };
+  const status = ready
+    ? stepStatus(step, draft, catalog)
+    : {
+        blocked: null,
+        warning: null,
+      };
   const contentReachable = (index: number) =>
     index <= step ||
-    Array.from({ length: index }, (_, at) => stepStatus(at, draft, catalog).blocked).every(
-      (blocked) => blocked === null,
-    );
-
+    Array.from(
+      {
+        length: index,
+      },
+      (_, at) => stepStatus(at, draft, catalog).blocked,
+    ).every((blocked) => blocked === null);
   const reachable = (index: number) => {
     if (asksCampaign && index === 0) return true;
     return !asking && contentReachable(index - offset);
   };
-
   const focusStep = () => {
-    window.scrollTo({ top: 0 });
+    window.scrollTo({
+      top: 0,
+    });
     requestAnimationFrame(() => sheetRef.current?.focus());
   };
+  const [resume, setResume] = useState<number | null>(null);
   const goTo = (next: number) => {
     setStep(next);
     focusStep();
@@ -190,7 +157,6 @@ export function WizardPage() {
     setCampaignChosen(true);
     goTo(step);
   };
-
   const create = async () => {
     setCreating(true);
     try {
@@ -209,38 +175,67 @@ export function WizardPage() {
       setCreating(false);
     }
   };
-
-  const stepProps = { draft, catalog, onChange: setDraft };
+  const stepProps = {
+    draft,
+    catalog,
+    onChange: setDraft,
+  };
+  const advance = (next: WizardDraft) => {
+    const target = resume ?? step + 1;
+    for (let i = 0; i < target; i++) {
+      if (stepStatus(i, next, catalog).blocked) {
+        goTo(i);
+        return;
+      }
+    }
+    goTo(target);
+    setResume(null);
+  };
   const choose = (next: WizardDraft) => {
     setDraft(next);
-    goTo(step + 1);
+    advance(next);
   };
-
   return (
     <>
-      <PageHeader
-        title="Novo agente"
-        actions={
-          draft.originId !== null && (
-            <TextButton
-              tone="manila"
-              onClick={() => {
+      <PageHeader title="Novo agente" />
+      <div className="ux-wizard">
+        {
+          <WizardProgress
+            restart={() => {
+              if (confirm("Apagar as escolhas deste rascunho e começar de novo?")) {
+                setResume(null);
                 reset();
                 goTo(0);
-              }}
-            >
-              Começar do zero
-            </TextButton>
-          )
+              }
+            }}
+            labels={asksCampaign ? [CAMPAIGN_STEP, ...STEPS] : STEPS}
+            current={asking ? 0 : step + offset}
+            reachable={reachable}
+            go={(i) => {
+              setResume(i >= offset && i - offset < step ? (resume ?? step) : null);
+              if (asksCampaign && i === 0) askCampaign();
+              else goTo(i - offset);
+            }}
+            values={[
+              ...(asksCampaign
+                ? [campaigns.data?.find((c) => c.id === campaignId)?.name ?? "Sem campanha"]
+                : []),
+              catalog.findOrigin(draft.originId)?.name,
+              catalog.findClass(draft.classId)?.name,
+              (resume ?? step) >= 2
+                ? Object.entries(draft.attributes)
+                    .map(([k, v]) => k.toUpperCase() + " " + v)
+                    .join(" · ")
+                : null,
+              (resume ?? step) >= 3
+                ? [...grantedSkills(draft, catalog), ...Object.values(draft.choices).flat()]
+                    .map(skillLabel)
+                    .join(", ")
+                : null,
+              draft.name,
+            ]}
+          />
         }
-      />
-      <div className={FRAME}>
-        <StepDots
-          labels={asksCampaign ? [CAMPAIGN_STEP, ...STEPS] : STEPS}
-          step={asking ? 0 : step + offset}
-          reachable={reachable}
-          onGo={(index) => (asksCampaign && index === 0 ? askCampaign() : goTo(index - offset))}
-        />
         <section
           ref={sheetRef}
           tabIndex={-1}
@@ -248,6 +243,7 @@ export function WizardPage() {
           data-light={(!asking && step === 3) || undefined}
           aria-label={asking ? CAMPAIGN_STEP : STEPS[step]}
         >
+          {ready && !asking && <StepHelp step={step} />}
           {isPending && <p className={NOTE}>Abrindo o catálogo de Ordem…</p>}
           {error && (
             <p className={PANEL_ERROR} role="alert">
@@ -270,7 +266,10 @@ export function WizardPage() {
                 <WizardAgent
                   {...stepProps}
                   onPortrait={(imageAssetId) =>
-                    setDraft((current) => ({ ...current, imageAssetId }))
+                    setDraft((current) => ({
+                      ...current,
+                      imageAssetId,
+                    }))
                   }
                 />
               )}
@@ -287,7 +286,7 @@ export function WizardPage() {
             <Button
               tone="secondary"
               aria-label="Voltar"
-              onClick={() => (step === 0 ? askCampaign() : goTo(step - 1))}
+              onClick={() => (step === 0 ? askCampaign() : (setResume(null), goTo(step - 1)))}
             >
               <IconArrowLeft aria-hidden="true" />
             </Button>
@@ -304,9 +303,15 @@ export function WizardPage() {
             <Button
               tone="primary"
               disabled={status.blocked !== null || !ready || creating}
-              onClick={() => (step === LAST ? void create() : goTo(step + 1))}
+              onClick={() => (step === LAST ? void create() : advance(draft))}
             >
-              {step === LAST ? (creating ? "Criando…" : "Criar a ficha") : "Continuar"}
+              {step === LAST
+                ? creating
+                  ? "Criando…"
+                  : "Criar a ficha"
+                : resume !== null
+                  ? "Voltar a " + STEPS[resume]
+                  : "Continuar"}
               {step < LAST && <IconArrowRight aria-hidden="true" />}
             </Button>
           )}
