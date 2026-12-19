@@ -40,12 +40,13 @@ import {
   SHELL_TOGGLE,
 } from "./shellClasses";
 
-const SHELL = "flex min-h-dvh max-md:flex-col print:block print:min-h-0";
+const SHELL =
+  "flex min-h-dvh max-md:flex-col print:block print:min-h-0 [--menu-width:232px] data-folded:[--menu-width:4rem] data-narrow:[--menu-width:0px]";
 
 const SKIP_LINK = `fixed top-2 left-2 z-10 py-2.5 px-3.5 [font:600_var(--text-xs)/1_var(--font-sans)] text-on-brand bg-brand rounded-md [transform:translateY(-200%)] focus-visible:[transform:none] print:hidden ${SHELL_FOCUS}`;
 
 const BOARD =
-  "sticky top-0 z-5 flex flex-none flex-col gap-3.5 w-[232px] h-dvh pt-4 px-2.5 pb-0 bg-surface border-r border-line md:data-collapsed:items-center md:data-collapsed:w-16 md:data-collapsed:px-2 print:hidden";
+  "sticky top-0 z-5 flex flex-none flex-col gap-3.5 w-(--menu-width) h-dvh pt-4 px-2.5 pb-0 bg-surface border-r border-line md:data-collapsed:items-center md:data-collapsed:px-2 print:hidden";
 
 const HOME =
   "inline-flex flex-none self-start ml-2 text-text no-underline hover:[filter:brightness(0.8)] md:in-data-collapsed:self-center md:in-data-collapsed:ml-0";
@@ -165,7 +166,12 @@ export function AppShell() {
 
   return (
     <ShellMenuContext.Provider value={() => setMoreOpen(true)}>
-      <div className={SHELL} data-bar={(narrow && !onSheet) || undefined}>
+      <div
+        className={SHELL}
+        data-folded={folded || undefined}
+        data-narrow={narrow || undefined}
+        data-bar={(narrow && !onSheet) || undefined}
+      >
         <a href="#conteudo" className={SKIP_LINK}>
           Pular para o conteúdo
         </a>
