@@ -1,12 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  useSyncExternalStore,
-} from "react";
+import { PlayerTurns } from "@/screens/Players/components/PlayerTurns";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { createId } from "@/utils/id";
 import { HOLD_TIMEOUT_MS, isOwnEcho } from "@/hooks/live/usePlayerMovePreviews";
@@ -25,7 +18,6 @@ import type {
   DragDeniedMessage,
   LiveCamera,
   LiveImageStatus,
-  LiveInitiative,
   LivePoll,
   LiveSoundtrack,
   LiveStatus,
@@ -60,17 +52,6 @@ import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePl
 import { PANEL_MUTED } from "@/components/panelClasses";
 import { ForgeCube } from "@/screens/Players/components/ForgeCube";
 import { useRefreshForge } from "@/hooks/forge/queries";
-
-const PLAYER_SCREEN_RULER =
-  "relative col-start-1 row-start-2 h-14 text-text bg-bg bg-[repeating-linear-gradient(90deg,var(--line-strong)_0_1px,transparent_1px_16px)] bg-size-[100%_8px] bg-no-repeat border-t border-line-strong [@media(max-height:500px)]:h-10";
-const PLAYER_SCREEN_MARKS =
-  "grid grid-cols-[repeat(var(--count),minmax(124px,1fr))] overflow-x-auto overflow-y-hidden [scrollbar-width:thin] overscroll-x-contain h-full m-0 p-0 list-none";
-const PLAYER_SCREEN_MARK =
-  "relative flex items-baseline gap-2 min-w-0 pt-5 px-3 pb-0 text-muted before:absolute before:top-0 before:left-0 before:w-0.5 before:h-[18px] before:bg-line-strong aria-[current=step]:text-text aria-[current=step]:before:bg-text aria-[current=step]:bg-brand-soft aria-[current=step]:shadow-[inset_0_-3px_var(--brand)] max-md:gap-[5px] max-md:px-2 [@media(max-height:500px)]:pt-3";
-const PLAYER_SCREEN_MARK_NUMBER =
-  "[font:400_clamp(var(--text-lg),1.4vw,var(--text-time))/1_var(--font-stencil)] [@media(max-height:500px)]:text-[length:var(--text-md)]";
-const PLAYER_SCREEN_MARK_NAME =
-  "truncate [font:400_clamp(var(--text-md),1.3vw,var(--text-xl))/1.2_var(--font-sans)] in-aria-[current=step]:font-bold [@media(max-height:500px)]:text-[length:var(--text-xs)]";
 const PLAYER_SCREEN_HAND = "grid";
 const PLAYER_SCREEN_ORDER =
   "grid max-h-[min(30dvh,210px)] overflow-y-auto wrap-anywhere [scrollbar-width:thin] m-0 py-0 pr-0 pl-[22px] [font:400_var(--text-md)/26px_var(--font-sans)] [&_li[aria-current]]:font-bold [&_li[aria-current]]:underline [&_li[aria-current]]:decoration-2 [&_li[aria-current]]:underline-offset-4";
@@ -91,7 +72,7 @@ const POLL_OPTION =
 const PLAYER_SCREEN_FULLSCREEN =
   "absolute z-3 top-2.5 right-2.5 grid place-items-center w-[38px] h-[42px] p-0 text-muted bg-bg/88 border border-line rounded-md opacity-70 [transition:opacity_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] focus-visible:text-text focus-visible:opacity-100 hover:not-focus-visible:text-text hover:not-focus-visible:opacity-100 hover:bg-bg hover:border-muted [&_svg]:size-[18px]";
 const PLAYER_SCREEN_TOOL =
-  "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-[42px] max-[900px]:min-h-[42px] max-[900px]:p-0 max-[900px]:[&_span]:sr-only min-[900px]:min-h-9 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current";
+  "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-[42px] max-[900px]:min-h-[42px] max-[900px]:p-0 max-[900px]:not-data-follow:[&_span]:sr-only data-follow:px-3 min-[900px]:min-h-9 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current";
 const PLAYER_SCREEN_SCREEN =
   "fixed inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_auto] overflow-hidden text-text bg-bg data-waiting:place-items-center data-waiting:grid-cols-[1fr] data-waiting:grid-rows-[1fr]";
 const PLAYER_SCREEN_WAITING_BOARD = "absolute inset-0 size-full";
@@ -119,7 +100,6 @@ const PLAYER_SCREEN_SPINNER = "motion-safe:not-in-data-reduce-motion:animate-spi
 const PLAYER_SCREEN_OFFLINE =
   "absolute z-4 top-[62px] w-max max-w-[calc(100%-24px)] rounded-md left-1/2 m-0 py-1.5 px-3 -translate-x-1/2 [font:700_var(--text-xs)/1.4_var(--font-sans)] text-text bg-surface shadow-md";
 const PLAYER_SCREEN_ROUND = "[font:400_var(--text-lg)/1_var(--font-stencil)] tracking-normal";
-
 interface PlayerScreenProps {
   target: LiveTarget;
   userId: string | null;
@@ -127,26 +107,21 @@ interface PlayerScreenProps {
   characters?: CharacterRecord[];
   exitTo?: string;
 }
-
 const LOCAL_WAITING =
   "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, abra o painel Jogadores veem e clique em Abrir a tela dos jogadores.";
-
 interface SheetChoice {
   characters: CharacterRecord[] | undefined;
   chosenId: string | null;
   onChoose: (id: string) => void;
 }
-
 interface Held {
   tokenId: string;
   at: Point;
   dragId: string;
   dropped: boolean;
 }
-
 const OUTDATED = "Atualize a página para continuar na mesa.";
 const HOLD_KEEPALIVE_MS = 2_000;
-
 function deniedText(message: DragDeniedMessage) {
   if (message.reason === "held") {
     return `${message.name ?? "Outra pessoa"} está movendo este token`;
@@ -155,16 +130,16 @@ function deniedText(message: DragDeniedMessage) {
     ? "O mestre pegou este token"
     : "O mestre travou este token";
 }
-
-const EMPTY_SCENE = parseScene({ id: "aguardando", name: "" });
+const EMPTY_SCENE = parseScene({
+  id: "aguardando",
+  name: "",
+});
 const PLAYER_PEN_COLOR = waxColors[4].value;
-
 const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   connecting: "Conectando à mesa…",
   offline: "Sem conexão com a mesa. Tentando de novo.",
   unauthorized: "Sua sessão expirou. Entre de novo para ver a mesa.",
 };
-
 function cameraOf(
   view: LiveView,
   scene: TabletopScene,
@@ -182,11 +157,9 @@ function cameraOf(
     ? narrowFraming(view.camera, aspect, focus)
     : (view.camera ?? WHOLE_MAP);
 }
-
 function framing(camera: LiveCamera) {
   return `${camera.x} ${camera.y} ${camera.width} ${camera.height}`;
 }
-
 function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
   if (!held) {
     return scene;
@@ -194,18 +167,26 @@ function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
   return {
     ...scene,
     tokens: scene.tokens.map((token) =>
-      token.id === held.tokenId ? { ...token, ...held.at } : token,
+      token.id === held.tokenId
+        ? {
+            ...token,
+            ...held.at,
+          }
+        : token,
     ),
   };
 }
-
-function useCurrentTurn(initiative: LiveInitiative | null) {
+function useCurrentTurn(initiative: LiveView["initiative"]) {
   const index = initiative?.combatants.findIndex((entry) => entry.id === initiative.currentId);
   const current = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const row = current.current;
     if (!row) return;
-    const reveal = () => row.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const reveal = () =>
+      row.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(row.parentElement ?? row);
@@ -213,36 +194,6 @@ function useCurrentTurn(initiative: LiveInitiative | null) {
   }, [index, initiative?.currentId, initiative?.combatants.length]);
   return current;
 }
-
-function TurnRuler({ initiative, scene }: { initiative: LiveInitiative; scene: TabletopScene }) {
-  const current = useCurrentTurn(initiative);
-  const numbers = new Map(scene.tokens.map((token, at) => [token.id, at + 1]));
-  return (
-    <div
-      className={PLAYER_SCREEN_RULER}
-      style={{ "--count": initiative.combatants.length } as CSSProperties}
-    >
-      <ol className={PLAYER_SCREEN_MARKS} aria-label={`Ordem de ação, rodada ${initiative.round}`}>
-        {initiative.combatants.map((entry) => {
-          const number = entry.tokenId ? numbers.get(entry.tokenId) : undefined;
-          return (
-            <li
-              key={entry.id}
-              ref={entry.id === initiative.currentId ? current : undefined}
-              title={entry.name}
-              className={PLAYER_SCREEN_MARK}
-              aria-current={entry.id === initiative.currentId ? "step" : undefined}
-            >
-              {number !== undefined && <span className={PLAYER_SCREEN_MARK_NUMBER}>{number}</span>}
-              <span className={PLAYER_SCREEN_MARK_NAME}>{entry.name}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
 function situationOf(view: LiveView, userId: string | null) {
   const { initiative, scene } = view;
   const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
@@ -253,9 +204,10 @@ function situationOf(view: LiveView, userId: string | null) {
       ? "Sua vez"
       : current
         ? `Vez de ${current.name}`
-        : "Ordem de ação";
+        : initiative.announceHiddenTurn
+          ? "Turno oculto"
+          : "Ordem de ação";
 }
-
 function HandCard({
   view,
   userId,
@@ -272,7 +224,6 @@ function HandCard({
   const { initiative, scene } = view;
   const current = useCurrentTurn(initiative);
   const mine = scene.tokens.filter((token) => userId !== null && token.ownerId === userId);
-
   return (
     <aside className={PLAYER_SCREEN_HAND} aria-label="Minha ficha">
       <Card label="Minha ficha" title={initiative ? "Ordem de ação" : "Minha ficha"}>
@@ -334,9 +285,12 @@ function HandCard({
     </aside>
   );
 }
-
-const WHOLE_MAP: LiveCamera = { x: 0, y: 0, width: WORLD_WIDTH, height: WORLD_HEIGHT };
-
+const WHOLE_MAP: LiveCamera = {
+  x: 0,
+  y: 0,
+  width: WORLD_WIDTH,
+  height: WORLD_HEIGHT,
+};
 function narrowFraming(camera: LiveCamera | null, aspect: number, focus: Point | null): LiveCamera {
   const base = camera ?? WHOLE_MAP;
   if (aspect <= 0 || base.width / base.height <= aspect) {
@@ -346,9 +300,13 @@ function narrowFraming(camera: LiveCamera | null, aspect: number, focus: Point |
   const center = focus
     ? clamp(focus.x, base.x + width / 2, base.x + base.width - width / 2)
     : base.x + base.width / 2;
-  return { x: center - width / 2, y: base.y, width, height: base.height };
+  return {
+    x: center - width / 2,
+    y: base.y,
+    width,
+    height: base.height,
+  };
 }
-
 function PollCard({
   poll,
   onVote,
@@ -382,16 +340,21 @@ function PollCard({
     </section>
   );
 }
-
 function trackOf({ id, url, loop }: LiveSoundtrack): AudioLibraryItem {
-  return { id, name: "", kind: "music", url, blobId: null, volume: 1, loop };
+  return {
+    id,
+    name: "",
+    kind: "music",
+    url,
+    blobId: null,
+    volume: 1,
+    loop,
+  };
 }
-
 function subscribe(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
   return () => document.removeEventListener("fullscreenchange", onChange);
 }
-
 function FullscreenButton() {
   const full = useSyncExternalStore(
     subscribe,
@@ -416,7 +379,6 @@ function FullscreenButton() {
     </button>
   );
 }
-
 export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
   const exit = exitTo && (
     <Link to={exitTo} className={PLAYER_SCREEN_TOOL} title="Sair da mesa">
@@ -425,7 +387,13 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     </Link>
   );
   const [clientId] = useState(() => crypto.randomUUID());
-  const identity = useMemo(() => ({ clientId, name }), [clientId, name]);
+  const identity = useMemo(
+    () => ({
+      clientId,
+      name,
+    }),
+    [clientId, name],
+  );
   const refreshForge = useRefreshForge();
   const [held, setHeld] = useState<Held | null>(null);
   const dragRef = useRef<string | null>(null);
@@ -477,7 +445,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [ownCamera, setOwnCamera] = useState<LiveCamera | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-
   const scene = useMemo(() => (view ? moveToken(view.scene, held) : null), [view, held]);
   const gliding = useMemo(
     () => new Set(scene?.tokens.flatMap((token) => (token.id === held?.tokenId ? [] : [token.id]))),
@@ -572,7 +539,10 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     onSelect: (tokenId) => openToken(tokenId),
     onDrag: (tokenId, at, final) => {
       if (!view || !scene) return;
-      const clamped = { x: clamp(at.x, 0, WORLD_WIDTH), y: clamp(at.y, 0, WORLD_HEIGHT) };
+      const clamped = {
+        x: clamp(at.x, 0, WORLD_WIDTH),
+        y: clamp(at.y, 0, WORLD_HEIGHT),
+      };
       const fresh = !(held && held.tokenId === tokenId && !held.dropped);
       let dragId = held?.dragId ?? "";
       if (fresh) {
@@ -590,7 +560,12 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
         drag("grab", scene.id, tokenId, dragId, clamped);
       }
       dragRef.current = dragId;
-      setHeld({ tokenId, at: clamped, dragId, dropped: final });
+      setHeld({
+        tokenId,
+        at: clamped,
+        dragId,
+        dropped: final,
+      });
       setDragCamera(final ? null : (current) => current ?? camera);
       if (!fresh || final) {
         drag(final ? "drop" : "move", scene.id, tokenId, dragId, clamped);
@@ -606,7 +581,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
       : undefined,
   });
   const selected = scene?.tokens.find((token) => token.id === selectedId) ?? null;
-
   function openToken(tokenId: string | null) {
     setSelectedId(tokenId);
     const token = scene?.tokens.find((entry) => entry.id === tokenId);
@@ -625,7 +599,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
       );
     }
   }
-
   if (!view || !scene) {
     return (
       <>
@@ -653,7 +626,13 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             )}
             {exit}
             {status === "unauthorized" && (
-              <Link to="/" state={{ from: location.pathname }} className={buttonClass("secondary")}>
+              <Link
+                to="/"
+                state={{
+                  from: location.pathname,
+                }}
+                className={buttonClass("secondary")}
+              >
                 Entrar de novo
               </Link>
             )}
@@ -664,7 +643,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
       </>
     );
   }
-
   return (
     <>
       <main className={PLAYER_SCREEN_SCREEN} data-expanded={expanded || undefined}>
@@ -744,6 +722,11 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             {!view.pause && (
               <p data-scene-tag className={PLAYER_SCREEN_SCENE_TAG} title={scene.name}>
                 <span className={PLAYER_SCREEN_NUMBER}>{view.sceneNumber}</span>
+                {ownCamera ? (
+                  <span className="camera-label">Câmera livre</span>
+                ) : (
+                  <span className="camera-label">Visão do mestre</span>
+                )}
                 <span>{scene.name}</span>
               </p>
             )}
@@ -756,7 +739,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
                 onClick={() => setOwnCamera(null)}
               >
                 <IconFocusCentered aria-hidden="true" />
-                <span>Ver a mesma parte do mapa que o mestre</span>
+                <span>Voltar ao mestre</span>
               </button>
             )}
             {exit}
@@ -833,13 +816,19 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
           {status === "unauthorized" && (
             <p data-offline className={PLAYER_SCREEN_OFFLINE} role="alert">
               {STATUS_TEXT.unauthorized}{" "}
-              <Link to="/" state={{ from: location.pathname }} className={textButtonClass()}>
+              <Link
+                to="/"
+                state={{
+                  from: location.pathname,
+                }}
+                className={textButtonClass()}
+              >
                 Entrar de novo
               </Link>
             </p>
           )}
         </div>
-        {view.initiative && <TurnRuler initiative={view.initiative} scene={scene} />}
+        {view.initiative && !expanded && <PlayerTurns initiative={view.initiative} />}
         {(userId !== null || (characters?.length ?? 0) > 0) && (
           <HandDrawer
             open={expanded}
@@ -857,7 +846,11 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               view={view}
               userId={userId}
               status={status}
-              sheets={{ characters, chosenId, onChoose: setChosenId }}
+              sheets={{
+                characters,
+                chosenId,
+                onChoose: setChosenId,
+              }}
               onOpenToken={(tokenId) => {
                 setExpanded(false);
                 openToken(tokenId);

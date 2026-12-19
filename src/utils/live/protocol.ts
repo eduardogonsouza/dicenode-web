@@ -23,6 +23,7 @@ const liveCombatantSchema = z.object({
 });
 
 export const liveInitiativeSchema = z.object({
+  announceHiddenTurn: z.literal(true).optional(),
   round: z.number().int().min(1),
   currentId: z.string().nullable(),
   combatants: z.array(liveCombatantSchema).max(200),
