@@ -1,3 +1,4 @@
+import type { EditorStore } from "@/types/editor";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ChangeOrigin } from "@/types/editor";
@@ -49,8 +50,7 @@ import { blankTabletop, loadCloudTabletop } from "@/utils/cloud/opening";
 import { createCloudSync } from "@/utils/cloud/sync";
 import { publishCover } from "@/utils/cloud/publishCover";
 import { textButtonClass } from "@/components/TextButton";
-import { IconCloudDownload, IconCloudUpload } from "@tabler/icons-react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/components/FormMessage";
 
@@ -58,48 +58,162 @@ const CLOUD_BANNER =
   "absolute z-6 [--banner-room:calc(100%-var(--rail-space)-var(--tray-space)-var(--dock-card-width)-2*var(--edge))] top-[calc(var(--bar)+var(--edge))] left-[calc(var(--rail-space)+var(--banner-room)/2)] flex flex-wrap items-center gap-y-3 gap-x-5 box-border w-[min(600px,var(--banner-room))] py-3.5 px-[18px] -translate-x-1/2 text-text bg-surface bg-none shadow-md max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none";
 const CLOUD_BANNER_TEXT =
   "grid flex-[1_1_320px] gap-1 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.5_var(--font-sans)]";
-const CLOUD_BANNER_ACTIONS = "flex flex-wrap gap-1.5";
 const FORMS_FORM = "grid gap-4";
 const FORMS_TEXT = "m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]";
 
-interface ConflictBannerProps {
-  onTakeCloud: () => Promise<void>;
-  onKeepMine: () => Promise<void>;
-}
-
-type Choice = "cloud" | "mine";
-
-function ConflictBanner({ onTakeCloud, onKeepMine }: ConflictBannerProps) {
-  const choice = useMutation({
-    mutationFn: (picked: Choice) => (picked === "cloud" ? onTakeCloud() : onKeepMine()),
+function changedTokens(local: TabletopDocument, cloud: TabletopDocument) {
+  const tokens = (doc: TabletopDocument) =>
+    new Map(
+      doc.scenes.flatMap((scene) =>
+        scene.tokens.map((token) => [scene.id + ":" + token.id, token] as const),
+      ),
+    );
+  const left = tokens(local);
+  const right = tokens(cloud);
+  return Array.from(new Set([...left.keys(), ...right.keys()])).flatMap((key) => {
+    const a = left.get(key),
+      b = right.get(key);
+    if (
+      a &&
+      b &&
+      a.name === b.name &&
+      a.x === b.x &&
+      a.y === b.y &&
+      a.visible === b.visible &&
+      a.hp?.current === b.hp?.current
+    )
+      return [];
+    return [a?.name || b?.name || "Sem nome"];
   });
-  const busy = choice.isPending || choice.isSuccess ? choice.variables : null;
-  const error = choice.isError ? describeError(choice.error) : null;
-
+}
+type Choice = "cloud" | "mine";
+interface ConflictBannerProps {
+  tabletopId: string;
+  store: EditorStore;
+  onTakeCloud: (revision: number) => Promise<void>;
+  onKeepMine: (revision: number) => Promise<void>;
+}
+function ConflictBanner({ tabletopId, store, onTakeCloud, onKeepMine }: ConflictBannerProps) {
+  const { document: local } = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const [selected, pick] = useState<Choice | null>(null);
+  const remote = useQuery({
+    queryKey: ["conflict", tabletopId],
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const version = await getSnapshot(tabletopId);
+      return {
+        revision: version.revision,
+        updatedAt: version.snapshotUpdatedAt ?? version.updatedAt,
+        document:
+          version.snapshot == null
+            ? blankTabletop(version.name)
+            : await resolveSnapshot(version.snapshot, tabletopId),
+      };
+    },
+  });
+  const choice = useMutation({
+    mutationFn: async (picked: Choice) => {
+      if (!remote.data) return;
+      await (picked === "cloud" ? onTakeCloud : onKeepMine)(remote.data.revision);
+    },
+    onError: () => {
+      pick(null);
+      void remote.refetch();
+    },
+  });
+  const busy = choice.isPending || choice.isSuccess || remote.isFetching;
+  const cloud = remote.data?.document;
+  const cloudTime = remote.data?.updatedAt;
+  const changed = cloud ? changedTokens(local, cloud) : [];
+  const count = (doc: TabletopDocument) =>
+    doc.scenes.reduce((sum, scene) => sum + scene.tokens.length, 0);
   return (
-    <section className={CLOUD_BANNER} role="alert" aria-label="Conflito na mesa">
+    <section
+      className={CLOUD_BANNER}
+      style={{ maxHeight: "70dvh", overflow: "auto" }}
+      aria-label="Conflito na mesa"
+    >
       <div className={CLOUD_BANNER_TEXT}>
-        <h2>Esta mesa mudou em outra aba ou aparelho</h2>
-        <p>
-          A nuvem recebeu mudanças que esta tela ainda não tem. Escolha qual versão continua; a
-          outra fica em Mesa › Versões anteriores.
-        </p>
-        {error && <FormMessage tone="error">{error}</FormMessage>}
-      </div>
-      <div className={CLOUD_BANNER_ACTIONS}>
-        <Button tone="secondary" disabled={busy !== null} onClick={() => choice.mutate("cloud")}>
-          <IconCloudDownload aria-hidden="true" />
-          {busy === "cloud" ? "Abrindo…" : "Abrir a da nuvem"}
-        </Button>
-        <Button tone="primary" disabled={busy !== null} onClick={() => choice.mutate("mine")}>
-          <IconCloudUpload aria-hidden="true" />
-          {busy === "mine" ? "Enviando…" : "Manter a minha"}
-        </Button>
+        <h2>Qual versão da mesa você quer manter?</h2>
+        {remote.isFetching && <p role="status">Conferindo a nuvem…</p>}
+        {remote.isError ? (
+          <Button tone="secondary" onClick={() => void remote.refetch()}>
+            Tentar carregar a nuvem novamente
+          </Button>
+        ) : (
+          cloud && (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(["mine", "cloud"] as const).map((side) => {
+                  const doc = side === "mine" ? local : cloud;
+                  return (
+                    <button
+                      key={side}
+                      disabled={busy}
+                      aria-pressed={selected === side}
+                      className="grid min-w-0 wrap-anywhere gap-1 rounded-md border border-line p-3 text-left cursor-pointer aria-pressed:border-brand aria-pressed:bg-brand-soft"
+                      onClick={() => pick(side)}
+                    >
+                      <b>{side === "mine" ? "Neste aparelho" : "Na nuvem"}</b>
+                      <span className={local.updatedAt !== cloudTime ? "font-bold" : ""}>
+                        {new Date(
+                          side === "cloud" && cloudTime ? cloudTime : doc.updatedAt,
+                        ).toLocaleString("pt-BR")}
+                      </span>
+                      <span
+                        className={
+                          activeScene(local).name !== activeScene(cloud).name ? "font-bold" : ""
+                        }
+                      >
+                        Cena · {activeScene(doc).name}
+                      </span>
+                      <span className={changed.length > 0 ? "font-bold" : ""}>
+                        {count(doc)} tokens na mesa
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {changed.length > 0 && (
+                <p>
+                  Tokens diferentes · {changed.slice(0, 4).join(", ")}
+                  {changed.length > 4 ? " e mais " + (changed.length - 4) : ""}
+                </p>
+              )}
+              <p role="status">
+                {selected === "cloud"
+                  ? "A versão da nuvem substituirá as alterações deste aparelho."
+                  : selected === "mine"
+                    ? "A cópia deste aparelho substituirá a versão da nuvem."
+                    : "Selecione uma versão para continuar."}
+              </p>
+              <Button
+                tone="primary"
+                disabled={busy || !selected}
+                onClick={() => selected && choice.mutate(selected)}
+              >
+                {choice.isPending
+                  ? "Aplicando…"
+                  : selected === "mine"
+                    ? "Manter a minha"
+                    : selected === "cloud"
+                      ? "Abrir a da nuvem"
+                      : "Continuar"}
+              </Button>
+            </>
+          )
+        )}
+        {choice.isError && (
+          <FormMessage tone="error">
+            Não foi possível aplicar a escolha. Confira as versões atualizadas.
+          </FormMessage>
+        )}
       </div>
     </section>
   );
 }
-
 export { loadCloudTabletop };
 
 function sceneHasImageKey(
@@ -217,8 +331,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     },
   );
   const replaceWithCloud = useCallback(
-    async (origin: ChangeOrigin) => {
+    async (origin: ChangeOrigin, expected?: number) => {
       const remote = await getSnapshot(data.tabletopId);
+      if (expected !== undefined && expected !== remote.revision) throw new Error("revision");
       const document =
         remote.snapshot != null
           ? await resolveSnapshot(remote.snapshot, data.tabletopId)
@@ -350,9 +465,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     data.dirty,
   ]);
 
-  const takeCloud = async () => {
+  const takeCloud = async (revision: number) => {
     await keepThisCopy();
-    await replaceWithCloud("local");
+    await replaceWithCloud("local", revision);
   };
 
   const restoreVersion = async (versionId: string) => {
@@ -373,8 +488,9 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     sync.settle({ revision: sync.getRevision(), dirty: true }, true);
   };
 
-  const keepMine = async () => {
+  const keepMine = async (revision: number) => {
     const remote = await getCloudTabletop(data.tabletopId);
+    if (remote.revision !== revision) throw new Error("revision");
     sync.settle({ revision: remote.revision, dirty: true }, true);
   };
 
@@ -387,7 +503,14 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         createBlankDocument={() => blankTabletop(data.name)}
         cloud={{ status, pendingImages, onSyncNow: () => void sync.sync() }}
         banner={
-          status === "conflict" && <ConflictBanner onTakeCloud={takeCloud} onKeepMine={keepMine} />
+          status === "conflict" && (
+            <ConflictBanner
+              tabletopId={data.tabletopId}
+              store={store}
+              onTakeCloud={takeCloud}
+              onKeepMine={keepMine}
+            />
+          )
         }
         account={account}
         drawerSource={data.campaignId ? drawerSource : undefined}
