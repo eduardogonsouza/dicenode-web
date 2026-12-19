@@ -1,3 +1,4 @@
+import { TransferSummary } from "@/screens/GuestTabletop/components/TransferSummary";
 import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
 import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import { IconCloudUpload } from "@tabler/icons-react";
@@ -13,24 +14,21 @@ import { getSession } from "@/utils/session/store";
 import type { TabletopDocument } from "@/types/tabletop";
 import { uploadGuestCampaign } from "@/api/cloud";
 import { prepareSnapshot } from "@/utils/cloud/assets";
-
 interface GuestUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   document: () => TabletopDocument;
 }
-
 interface UploadRequest {
   campaign: string;
   tabletop: string;
 }
-
-const UPLOAD_MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
-
+const UPLOAD_MESSAGES = {
+  conflict: "Você já tem uma campanha com esse nome. Escolha outro.",
+};
 function progressText(done: number, total: number) {
   return done < total ? `Enviando imagens: ${done + 1} de ${total}…` : "Criando a campanha…";
 }
-
 export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadDialogProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -51,30 +49,30 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
       return uploadGuestCampaign(request.campaign, request.tabletop, snapshot, keyFor(request));
     },
     onSuccess: async (created) => {
-      await client.invalidateQueries({ queryKey: queryKeys.campaigns });
+      await client.invalidateQueries({
+        queryKey: queryKeys.campaigns,
+      });
       const target = created.tabletops[0];
       void navigate(target ? `/mesa/${target.id}` : "/campanhas");
     },
   });
   const pending = upload.isPending || upload.isSuccess;
   const error = upload.isError ? describeError(upload.error, UPLOAD_MESSAGES) : null;
-
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const campaign = String(form.get("campaign") ?? "").trim();
     if (getSession() && campaign) {
-      upload.mutate({ campaign, tabletop: campaign });
+      upload.mutate({
+        campaign,
+        tabletop: campaign,
+      });
     }
   };
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Levar para uma campanha">
+    <Dialog open={open} onOpenChange={onOpenChange} title="Copiar para uma campanha">
       <form className={DIALOG_FORM} onSubmit={submit}>
-        <p className={PANEL_MUTED}>
-          A mesa rápida vira a mesa de uma campanha nova na sua conta, com as imagens. A cópia deste
-          navegador continua aqui.
-        </p>
+        <TransferSummary table={document()} />
         <TextField label="Nome da campanha" name="campaign" required defaultValue={title} />
         {error && (
           <p className={PANEL_ERROR} role="alert">
@@ -90,7 +88,7 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
           </Button>
           <Button type="submit" tone="primary" disabled={pending}>
             <IconCloudUpload aria-hidden="true" />
-            {pending ? "Enviando…" : "Criar a campanha"}
+            {pending ? "Copiando…" : "Criar e copiar"}
           </Button>
         </div>
       </form>

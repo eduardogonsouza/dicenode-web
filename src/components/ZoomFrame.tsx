@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { clamp } from "@/utils/schema";
+import { wheelPixels } from "@/utils/wheel";
 
 const ZOOM_FRAME = "flex flex-1 flex-col min-h-0";
 
@@ -155,8 +156,9 @@ export function ZoomFrame({ mode, min = 1, max = 5, label, children }: ZoomFrame
       if (!event.ctrlKey) return;
       event.preventDefault();
       const box = node.getBoundingClientRect();
+      const { y } = wheelPixels(event);
       zoomToRef.current(
-        zoomRef.current * Math.exp(-event.deltaY / 300),
+        zoomRef.current * Math.exp(-y / 300),
         event.clientX - box.left,
         event.clientY - box.top,
       );

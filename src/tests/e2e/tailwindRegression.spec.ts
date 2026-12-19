@@ -167,7 +167,9 @@ test("impressão redefine zoom da ficha para 1 mesmo com escala aumentada", asyn
   await openSheet(page);
 
   const sheetRoot = page.locator("[data-floating-history]").first();
+  const rollHistory = page.locator("[data-roll-history]").first();
   await expect(sheetRoot).toHaveCSS("zoom", "1.3");
+  await expect(rollHistory).toHaveCSS("zoom", "1");
   await page.emulateMedia({ media: "print" });
   await expect(sheetRoot).toHaveCSS("zoom", "1");
 });

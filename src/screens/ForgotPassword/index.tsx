@@ -1,4 +1,5 @@
-import { useActionState } from "react";
+import { RecoveryHelp } from "@/screens/ForgotPassword/RecoveryHelp";
+import { useActionState, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -9,25 +10,32 @@ import { describeAuthError } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { textButtonClass } from "@/components/TextButton";
 import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
-
 const FORMS_ROW = "flex flex-wrap items-center justify-between gap-3";
-
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
   try {
     await requestPasswordReset(email);
-    return { status: "done", email };
+    return {
+      status: "done",
+      email,
+    };
   } catch (error) {
-    return { status: "error", email, message: describeAuthError(error) };
+    return {
+      status: "error",
+      email,
+      message: describeAuthError(error),
+    };
   }
 }
-
 export function ForgotPasswordPage() {
-  const [state, action, pending] = useActionState(submit, { status: "idle" });
-
+  const [mode, setMode] = useState<false | "edit" | "help">(false);
+  const [state, action, pending] = useActionState(submit, {
+    status: "idle",
+  });
   return (
     <AuthSheet title="Esqueci a senha">
-      {state.status === "done" ? (
+      <RecoveryHelp done={state.status === "done"} mode={mode} change={setMode} />
+      {mode === "help" ? null : state.status === "done" && mode !== "edit" ? (
         <div className={AUTH_FORM}>
           <FormMessage tone="info">
             <p>
@@ -35,13 +43,26 @@ export function ForgotPasswordPage() {
               instantes. Ele vale por 1 hora.
             </p>
           </FormMessage>
+          {
+            <button className="compare-action" onClick={() => setMode("edit")}>
+              Corrigir e-mail
+            </button>
+          }
           <Link to="/" className={textButtonClass()}>
             Voltar para a entrada
           </Link>
         </div>
       ) : (
-        <form action={action} className={AUTH_FORM}>
-          <p className={AUTH_TEXT}>Mandamos um link para o seu e-mail para criar uma senha nova.</p>
+        <form
+          action={(data) => {
+            setMode(false);
+            return action(data);
+          }}
+          className={AUTH_FORM}
+        >
+          <p className={AUTH_TEXT}>
+            Informe seu e-mail para receber um link e criar uma senha nova.
+          </p>
           <TextField
             label="E-mail"
             name="email"

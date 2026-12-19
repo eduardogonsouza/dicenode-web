@@ -1,4 +1,4 @@
-.tabler-icon {
+:where(.tabler-icon:not(svg .tabler-icon)) {
   transform-origin: 50% 50%;
 
   > :is(path, circle, rect, line) {
@@ -12,7 +12,7 @@
       button,
       summary,
       label,
-      [role="button"],
+      [role="button"]:not(g),
       [role="tab"],
       [role="menuitem"],
       [role="option"],
@@ -306,6 +306,11 @@
 
     & .tabler-icon-check {
       animation: icon-check 0.55s var(--ease-out);
+    }
+
+    & svg .tabler-icon,
+    & svg .tabler-icon > :is(path, circle, rect, line) {
+      animation: none;
     }
   }
 }

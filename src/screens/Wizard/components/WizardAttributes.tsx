@@ -19,7 +19,7 @@ interface AttributeInputProps {
   label: string;
   value: number;
   accepts: (value: number) => boolean;
-  onSet: (value: number) => void;
+  onSet: (value: number) => boolean;
 }
 
 function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
@@ -28,7 +28,7 @@ function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
     setTyped(text);
     const next = Number(text);
     if (text.trim() !== "" && accepts(next)) {
-      onSet(next);
+      if (!onSet(next)) setTyped(null);
     }
   };
 
@@ -67,7 +67,21 @@ export function WizardAttributes({ draft, onChange }: Omit<StepProps, "catalog">
             label={label}
             value={draft.attributes[key]}
             accepts={accepts(key)}
-            onSet={(value) => onChange(setAttribute(draft, key, value))}
+            onSet={(value) => {
+              if (value === draft.attributes[key]) return true;
+              if (
+                key === "int" &&
+                Object.entries(draft.choices).some(
+                  ([id, picks]) => id.startsWith("classe-") && picks.length,
+                ) &&
+                !window.confirm(
+                  "Mudar Intelecto remove as perícias escolhidas para a classe. Continuar?",
+                )
+              )
+                return false;
+              onChange(setAttribute(draft, key, value));
+              return true;
+            }}
           />
         )}
       />

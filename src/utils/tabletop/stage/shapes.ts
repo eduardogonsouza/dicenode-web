@@ -75,6 +75,56 @@ function pointInPolygon(polygon: Point[], point: Point): boolean {
   return inside;
 }
 
+function distanceToPolygonEdge(polygon: Point[], point: Point): number {
+  let closest = Infinity;
+  for (let index = 0; index < polygon.length; index++) {
+    const start = polygon[index];
+    const end = polygon[(index + 1) % polygon.length];
+    if (start && end) {
+      closest = Math.min(closest, distanceToSegment(point, start, end));
+    }
+  }
+  return closest;
+}
+
+export function pointOnTemplateBorder(
+  template: AreaTemplate,
+  point: Point,
+  tolerance: number,
+): boolean {
+  const [origin, target] = template.points;
+  const radius = distance(origin, target);
+  switch (template.shape) {
+    case "circle": {
+      const band = Math.min(tolerance, Math.max(4, radius * 0.4));
+      return Math.abs(distance(origin, point) - radius) <= band;
+    }
+    case "square": {
+      const band = Math.min(tolerance, Math.max(4, radius * 0.4));
+      return (
+        distanceToPolygonEdge(
+          [
+            { x: origin.x - radius, y: origin.y - radius },
+            { x: origin.x + radius, y: origin.y - radius },
+            { x: origin.x + radius, y: origin.y + radius },
+            { x: origin.x - radius, y: origin.y + radius },
+          ],
+          point,
+        ) <= band
+      );
+    }
+    case "cone": {
+      const band = Math.min(tolerance, Math.max(4, radius * 0.4));
+      return distanceToPolygonEdge(conePoints(origin, target), point) <= band;
+    }
+    case "line": {
+      const half = template.size / 2;
+      const band = Math.min(tolerance, Math.max(4, half * 0.6));
+      return Math.abs(distanceToSegment(point, origin, target) - half) <= band;
+    }
+  }
+}
+
 export function pointInTemplate(template: AreaTemplate, point: Point): boolean {
   const [origin, target] = template.points;
   const radius = distance(origin, target);

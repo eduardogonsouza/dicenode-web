@@ -546,8 +546,15 @@ test("jogador no celular acompanha turnos longos e acessa a forja e a ficha", as
     })),
   };
   master.state.client?.send(JSON.stringify(snapshot));
-  const active = page.getByLabel("Ordem de ação, rodada 3").locator('[aria-current="step"]');
+  const bar = page.getByRole("button", { name: "Mostrar ordem completa" });
+  await expect(bar).toContainText("Participante 9");
+  await bar.click();
+  const active = page
+    .getByRole("region", { name: "Ordem de ação", exact: true })
+    .locator('[aria-current="step"]');
+  await expect(active).toHaveText(/Participante 9/);
   await expect(active).toBeInViewport({ ratio: 0.95 });
+  await page.getByRole("button", { name: "Recolher ordem" }).click();
   await page.getByRole("button", { name: "Abrir a forja" }).click();
   await expect(page.getByRole("dialog", { name: "Forja" })).toBeVisible();
   await page.getByLabel("Fechar a forja e voltar à mesa").click();
@@ -639,4 +646,44 @@ test("a player's drag is cancelled with a notice when the master takes the token
   await expect(page.getByText("O mestre pegou este token")).toBeVisible();
   await page.mouse.up();
   await expect.poll(() => tokenX(page)).toBe(900);
+});
+
+test("o conflito compara a cena local e a nuvem antes de habilitar a substituição", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await storeSession(page, tokens("master-conflict"));
+  await page.addInitScript(
+    ({ id, userId }) => {
+      localStorage.setItem(
+        "dicenode-sync:" + id,
+        JSON.stringify({ userId, revision: 0, dirty: true }),
+      );
+      localStorage.setItem(
+        "dicenode-journal:cloud:" + id,
+        JSON.stringify({
+          version: 2,
+          title: "Cópia local",
+          activeSceneId: "s1",
+          playerSceneId: "s1",
+          scenes: [
+            { id: "s1", name: "Biblioteca", tokens: [{ id: "t1", name: "Lia", x: 10, y: 10 }] },
+          ],
+        }),
+      );
+    },
+    { id: TABLETOP_ID, userId: profile.id },
+  );
+  const room = createRoomHandlers();
+  await mockApi(page, baseMasterRoutes(), [room.masterHandler]);
+  await page.goto("/mesa/" + TABLETOP_ID);
+  const banner = page.getByRole("region", { name: "Conflito na mesa" });
+  await expect(banner.getByRole("button", { name: "Continuar" })).toBeDisabled();
+  await expect(banner).toContainText("Biblioteca");
+  await expect(banner).toContainText("Lia");
+  await banner.getByRole("button", { name: /Na nuvem/ }).click();
+  await expect(banner.getByRole("button", { name: "Abrir a da nuvem" })).toBeEnabled();
+  await banner.getByRole("button", { name: /Neste aparelho/ }).click();
+  await expect(banner.getByRole("button", { name: "Manter a minha" })).toBeEnabled();
+  expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

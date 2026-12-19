@@ -261,6 +261,16 @@ select:not([multiple]):not([size]) {
   background-repeat: no-repeat;
 }
 
+:where(select option, select optgroup) {
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+:where(select option:checked) {
+  color: var(--brand-ink);
+  background-color: var(--raised);
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -302,6 +312,11 @@ button {
 @media (forced-colors: active) {
   select:not([multiple]):not([size]) {
     appearance: auto;
+  }
+
+  :where(select option, select optgroup) {
+    color: CanvasText;
+    background-color: Canvas;
   }
 
   :is(

@@ -36,13 +36,22 @@ for (const mobile of [false, true]) {
       );
       await panel.getByText("Marcar todos").click();
       await expect(panel.getByText("Rolar para 2 marcados")).toBeEnabled();
-      const next = panel.getByText("Próximo turno");
+      await panel.getByRole("button", { name: "Concluir edição" }).click();
+      await expect(panel.getByText("Encerrar combate")).toBeVisible();
+      const next = panel.getByRole("button", { name: /Passar para/ });
+      await expect(next).toContainText("Uma personagem");
       await next.click();
-      await expect(row).toHaveAttribute("aria-current", "step");
+      await expect(
+        panel.getByRole("heading", { name: "Uma personagem com um nome bastante comprido" }),
+      ).toBeVisible();
+      await expect(panel.locator('li[aria-current="step"]')).toContainText("Uma personagem");
       await next.click();
       await expect(panel.locator("header")).toContainText("Rodada 2");
       await panel.getByLabel("Voltar turno").click();
-      await expect(row).toHaveAttribute("aria-current", "step");
+      await expect(
+        panel.getByRole("heading", { name: "Uma personagem com um nome bastante comprido" }),
+      ).toBeVisible();
+      await expect(panel.locator('li[aria-current="step"]')).toContainText("Uma personagem");
     });
   });
 }

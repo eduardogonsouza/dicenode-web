@@ -34,8 +34,15 @@ export function updateForgeDocument(
   });
 }
 
-const imageName = (image: Blob) =>
-  image.type === "image/webp" ? "documento.webp" : "documento.png";
+const imageName = (image: Blob) => {
+  if (image.type === "image/webp") {
+    return "documento.webp";
+  }
+  if (image.type === "image/jpeg") {
+    return "documento.jpg";
+  }
+  return "documento.png";
+};
 
 const designBlob = (design: ForgeDesign) =>
   new Blob([JSON.stringify(design)], { type: "application/json" });

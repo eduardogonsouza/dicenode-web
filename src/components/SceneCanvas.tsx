@@ -27,6 +27,26 @@ const NO_TOKEN_IMAGES: ReadonlyMap<string, TokenImage> = new Map();
 const NO_GLIDE: ReadonlySet<string> = new Set();
 const MASTER_DARKNESS = 0.6;
 const FULL_DISPLAY: TokenDisplay = { conditionIcons: true, auras: true };
+const GRAIN_TILE = 96;
+const GRAIN_LAYERS = [
+  { opacity: 0.03, count: 140, seed: 11 },
+  { opacity: 0.055, count: 95, seed: 29 },
+  { opacity: 0.085, count: 45, seed: 53 },
+].map(({ opacity, count, seed }) => {
+  let state = seed;
+  const next = () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+  const d = Array.from({ length: count }, () => {
+    const x = Math.floor(next() * GRAIN_TILE);
+    const y = Math.floor(next() * GRAIN_TILE);
+    const w = next() > 0.7 ? 2 : 1;
+    const h = next() > 0.7 ? 2 : 1;
+    return `M${x} ${y}h${w}v${h}h-${w}z`;
+  }).join("");
+  return { opacity, d };
+});
 
 const FIT: Record<TabletopScene["background"]["fit"], string> = {
   cover: "xMidYMid slice",
@@ -196,6 +216,12 @@ const SceneLayers = memo(function SceneLayers({
       : [],
   );
 
+  const lightsKey = lights
+    .map(
+      (light) => `${light.id}:${Math.round(light.x)},${Math.round(light.y)},${Math.round(light.r)}`,
+    )
+    .join("|");
+
   return (
     <>
       <defs>
@@ -208,19 +234,25 @@ const SceneLayers = memo(function SceneLayers({
         <clipPath id={ids.circle} clipPathUnits="objectBoundingBox">
           <circle cx={0.5} cy={0.5} r={0.5} />
         </clipPath>
-        <filter id={ids.wax}>
+        <filter id={ids.wax} x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves={2} result="noise" />
           <feDisplacementMap in="SourceGraphic" in2="noise" scale={7} />
         </filter>
-        <filter id={ids.grain} x="0" y="0" width="100%" height="100%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.7"
-            numOctaves={2}
-            stitchTiles="stitch"
-          />
-          <feColorMatrix values="0 0 0 0 0.75  0 0 0 0 0.74  0 0 0 0 0.68  0 0 0 0.1 0" />
-        </filter>
+        <pattern
+          id={ids.grain}
+          width={GRAIN_TILE}
+          height={GRAIN_TILE}
+          patternUnits="userSpaceOnUse"
+        >
+          {GRAIN_LAYERS.map((layer) => (
+            <path
+              key={layer.opacity}
+              d={layer.d}
+              fill={canvasTheme.fogGrain}
+              fillOpacity={layer.opacity}
+            />
+          ))}
+        </pattern>
       </defs>
 
       {rulers && (
@@ -257,7 +289,7 @@ const SceneLayers = memo(function SceneLayers({
             <stop offset="55%" stopColor="black" />
             <stop offset="100%" stopColor="white" />
           </radialGradient>
-          <mask id={ids.lit} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
+          <mask key={lightsKey} id={ids.lit} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
             <rect {...world} fill="white" />
             {lights.map((light) => (
               <circle
@@ -273,6 +305,7 @@ const SceneLayers = memo(function SceneLayers({
       )}
       {darkness > 0 && (
         <rect
+          key={lights.length > 0 ? lightsKey : "unlit"}
           {...world}
           fill={lighting.color}
           opacity={darkness}

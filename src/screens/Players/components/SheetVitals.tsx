@@ -22,7 +22,6 @@ import {
   CHARACTERS_VITAL_VALUE,
   VITAL_METER_BASE,
 } from "@/components/vitalClasses";
-
 const VITAL_STEP =
   "h-[var(--control-height,34px)] p-0 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong hover:not-active:bg-[#000] hover:border-muted max-md:h-11 max-md:rounded-sm max-md:not-hover:not-active:bg-raised focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 const CHARACTERS_VITAL_INPUT =
@@ -43,21 +42,23 @@ const CHARACTERS_TEMP_HINT =
   "col-start-2 -mt-0.5 [font:400_var(--text-hint)/1.3_var(--font-sans)] text-center text-muted";
 const CHARACTERS_CARD_FOOT =
   "flex flex-wrap items-center justify-between gap-2 pt-2 [font:400_var(--text-sm)/1_var(--font-sans)] border-t border-line [&_[role=group]]:gap-1 [&_[role=group]]:p-0 [&_[role=group]]:bg-transparent [&_[role=group]]:border-none [&_[role=group]>[aria-pressed=false]]:border [&_[role=group]>[aria-pressed=false]]:border-line-strong";
-
 interface VitalProps {
   data: CharacterData;
   max: CharacterVitals | null;
   onChange: (data: CharacterData) => void;
   onVitals: (diff: VitalsDiff) => void;
 }
-
 const RESOURCES = [
-  { value: "pe-san", label: "PE e SAN" },
-  { value: "pd", label: "PD" },
+  {
+    value: "pe-san",
+    label: "PE e SAN",
+  },
+  {
+    value: "pd",
+    label: "PD",
+  },
 ] as const;
-
 const selectAll = (event: FocusEvent<HTMLInputElement>) => event.currentTarget.select();
-
 function StepButton({
   step,
   label,
@@ -78,7 +79,6 @@ function StepButton({
     </button>
   );
 }
-
 interface VitalMeterProps {
   vital: VitalKey;
   data: CharacterData;
@@ -87,7 +87,6 @@ interface VitalMeterProps {
   onVitals: (diff: VitalsDiff) => void;
   onEditTemps?: () => void;
 }
-
 export function VitalMeter({
   vital,
   data,
@@ -96,6 +95,12 @@ export function VitalMeter({
   onVitals,
   onEditTemps,
 }: VitalMeterProps) {
+  const [previous, remember] = useState<{
+    value: number;
+    target: number;
+    temp: number;
+    targetTemp: number;
+  } | null>(null);
   const maxId = useId();
   const spec = VITALS.find((entry) => entry.key === vital);
   const label = spec?.label ?? vital;
@@ -104,8 +109,19 @@ export function VitalMeter({
   const temp = data.tempVitals[vital];
   const scale = limit ? Math.max(limit, current + temp) : 0;
   const share = (value: number) => (scale ? Math.min(1, value / scale) : 0);
-  const step = (delta: number) => () => onVitals({ [vital]: delta });
-  const setCurrent = (value: number) => onVitals({ [vital]: clampVital(value, limit) - current });
+  const step = (delta: number) => () => {
+    const absorbed = Math.min(temp, Math.max(0, -delta));
+    const target = clampVital(current + delta + absorbed, limit);
+    if (absorbed || target !== current)
+      remember({ value: current, target, temp, targetTemp: temp - absorbed });
+    onVitals({
+      [vital]: delta,
+    });
+  };
+  const setCurrent = (value: number) =>
+    onVitals({
+      [vital]: clampVital(value, limit) - current,
+    });
   return (
     <div
       className={CHARACTERS_VITAL}
@@ -115,6 +131,23 @@ export function VitalMeter({
       <span className={CHARACTERS_VITAL_LABEL}>
         <b>{label}</b>
         <small>{name}</small>
+        {previous && previous.target === current && previous.targetTemp === temp && (
+          <button
+            className="vital-undo"
+            onClick={() => {
+              const delta = previous.value - current;
+              if (delta < 0 && temp > 0 && onChange) {
+                onChange({ ...data, vitals: { ...data.vitals, [vital]: previous.value } });
+              } else if (previous.temp !== temp)
+                onVitals({ [vital]: delta, [TEMP_OF[vital]]: previous.temp });
+              else setCurrent(previous.value);
+              remember(null);
+            }}
+            aria-label={"Desfazer alteração de " + label}
+          >
+            Desfazer
+          </button>
+        )}
         <span className={CHARACTERS_VITAL_READING}>
           <span
             className={CHARACTERS_VITAL_VALUE}
@@ -166,7 +199,12 @@ export function VitalMeter({
         <span
           className={CHARACTERS_METER}
           data-unknown={limit === null || undefined}
-          style={{ "--fill": share(current), "--temp": share(temp) } as CSSProperties}
+          style={
+            {
+              "--fill": share(current),
+              "--temp": share(temp),
+            } as CSSProperties
+          }
         >
           {limit === null ? (
             onChange ? (
@@ -201,7 +239,6 @@ export function VitalMeter({
     </div>
   );
 }
-
 function TemporaryForm({
   data,
   onVitals,
@@ -220,7 +257,10 @@ function TemporaryForm({
         name: key,
         label: `${VITALS.find((entry) => entry.key === key)?.label ?? key} temporários`,
         initial: String(data.tempVitals[key]),
-        count: { min: 0, max: 99 },
+        count: {
+          min: 0,
+          max: 99,
+        },
       })),
     },
   ];
@@ -242,13 +282,11 @@ function TemporaryForm({
     />
   );
 }
-
 function clearedTemps(data: CharacterData): VitalsDiff {
   return Object.fromEntries(
     VITALS.filter(({ key }) => data.tempVitals[key] > 0).map(({ key }) => [TEMP_OF[key], 0]),
   );
 }
-
 export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
   const [editingTemps, setEditingTemps] = useState(false);
   const onEditTemps = () => setEditingTemps(true);
@@ -296,7 +334,6 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
     </>
   );
 }
-
 export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
   return (
     <Card label="Vitais">
@@ -307,7 +344,12 @@ export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
           label="Recursos do agente"
           value={data.resource}
           options={RESOURCES}
-          onChange={(resource) => onChange({ ...data, resource })}
+          onChange={(resource) =>
+            onChange({
+              ...data,
+              resource,
+            })
+          }
         />
       </div>
     </Card>

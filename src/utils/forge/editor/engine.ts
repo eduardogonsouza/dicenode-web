@@ -1,3 +1,4 @@
+import { packProject } from "../project";
 import {
   ActiveSelection,
   Canvas,
@@ -43,6 +44,7 @@ import { INK_DEFAULT, toolDef } from "@/utils/forge/editor/tools";
 import { cropArea, coverCrop } from "@/utils/forge/geometry";
 import { MAX_DOCUMENT_SIDE, storedDesign } from "@/utils/forge/design";
 import { forgeImageOfPath } from "@/utils/forge/credits";
+import { wheelPixels } from "@/utils/wheel";
 import type {
   AdjustKey,
   EditorCommand,
@@ -81,6 +83,7 @@ export interface EditorEngine {
   replaceSelectedImage(file: File): Promise<void>;
   addImage(file: File): Promise<void>;
   currentDesign(): ForgeDesign;
+  projectFile(): Promise<Blob>;
   finishEditing(): void;
   editCount(): number;
   renderImage(): Promise<Blob>;
@@ -735,13 +738,14 @@ export function createEditorEngine(
     const event = info.e;
     event.preventDefault();
     event.stopPropagation();
+    const delta = wheelPixels(event);
     if (event.shiftKey) {
-      canvas.relativePan(new Point(-event.deltaY, -event.deltaX));
+      canvas.relativePan(new Point(-delta.y, -delta.x));
       emitLive();
       return;
     }
-    const speed = event.ctrlKey ? 0.99 : 0.999;
-    zoomTo(canvas.getZoom() * speed ** event.deltaY, canvas.getViewportPoint(event));
+    const speed = event.ctrlKey && event.deltaMode === 0 ? 0.99 : 0.999;
+    zoomTo(canvas.getZoom() * speed ** delta.y, canvas.getViewportPoint(event));
   }
 
   function onPath({ path }: { path: FabricObject }) {
@@ -1211,6 +1215,7 @@ export function createEditorEngine(
     replaceSelectedImage,
     addImage,
     currentDesign,
+    projectFile: () => packProject(currentDesign(), registry),
     finishEditing: exitTextEditing,
     editCount: () => dirtyTick,
     async renderImage() {

@@ -41,18 +41,29 @@ export function TemplateShape({ template }: { template: AreaTemplate }) {
       );
     case "cone":
       return <polygon points={polylinePoints(conePoints(origin, target))} {...paint} />;
-    case "line":
+    case "line": {
+      const pad = template.size / 2;
       return (
-        <line
-          x1={origin.x}
-          y1={origin.y}
-          x2={target.x}
-          y2={target.y}
-          stroke={template.color}
-          strokeOpacity={0.5}
-          strokeWidth={template.size}
-        />
+        <>
+          <rect
+            x={Math.min(origin.x, target.x) - pad}
+            y={Math.min(origin.y, target.y) - pad}
+            width={Math.abs(target.x - origin.x) + template.size}
+            height={Math.abs(target.y - origin.y) + template.size}
+            fill="transparent"
+          />
+          <line
+            x1={origin.x}
+            y1={origin.y}
+            x2={target.x}
+            y2={target.y}
+            stroke={template.color}
+            strokeOpacity={0.5}
+            strokeWidth={template.size}
+          />
+        </>
       );
+    }
   }
 }
 
@@ -105,19 +116,39 @@ function Door({ door }: { door: DoorMarker }) {
   );
 }
 
-function templateAnchor(template: AreaTemplate): Point {
+function templateAnchor(template: Pick<AreaTemplate, "shape" | "points">): Point {
   const [origin, target] = template.points;
   return template.shape === "cone" || template.shape === "line"
     ? { x: (origin.x + target.x) / 2, y: (origin.y + target.y) / 2 }
     : origin;
 }
 
-function TemplateLabel({ template, grid }: { template: AreaTemplate; grid: GridScale }) {
+export function formatTemplateMeters(
+  template: Pick<AreaTemplate, "points">,
+  grid: GridScale,
+): string {
   const [origin, target] = template.points;
   const meters = (distance(origin, target) / grid.size) * grid.metersPerCell;
+  return `${meterFormat.format(meters)} m`;
+}
+
+export function TemplateLabel({
+  template,
+  grid,
+  draft = false,
+}: {
+  template: Pick<AreaTemplate, "id" | "shape" | "points" | "label" | "trigger">;
+  grid: GridScale;
+  draft?: boolean;
+}) {
+  const meters = formatTemplateMeters(template, grid);
   const at = templateAnchor(template);
+  const text = template.trigger
+    ? ["Zona de gatilho", template.label, ...(draft ? [meters] : [])].filter(Boolean).join(" · ")
+    : [template.label, meters].filter(Boolean).join(" · ");
   return (
     <text
+      data-template-id={draft ? undefined : template.id}
       x={at.x}
       y={at.y}
       textAnchor="middle"
@@ -130,11 +161,24 @@ function TemplateLabel({ template, grid }: { template: AreaTemplate; grid: GridS
       fontWeight={700}
       fontSize={22}
     >
-      {template.trigger
-        ? ["Zona de gatilho", template.label].filter(Boolean).join(" · ")
-        : `${template.label} · ${meterFormat.format(meters)} m`}
+      {text}
     </text>
   );
+}
+
+function templateFilterKey(template: AreaTemplate): string {
+  const [origin, target] = template.points;
+  return `${template.shape}:${origin.x},${origin.y}:${target.x},${target.y}:${template.size}:${template.color}:${template.trigger ? 1 : 0}`;
+}
+
+function drawingsFilterKey(drawings: DrawStroke[]): string {
+  return drawings
+    .map((stroke) => {
+      const first = stroke.points[0];
+      const last = stroke.points[stroke.points.length - 1];
+      return `${stroke.id}:${stroke.color}:${stroke.size}:${stroke.points.length}:${first?.x ?? 0},${first?.y ?? 0}:${last?.x ?? 0},${last?.y ?? 0}`;
+    })
+    .join("|");
 }
 
 export const MarkLayer = memo(function MarkLayer({
@@ -145,26 +189,32 @@ export const MarkLayer = memo(function MarkLayer({
   waxFilter,
 }: MarkLayerProps) {
   return (
-    <g aria-hidden="true" pointerEvents="none">
-      <g filter={`url(#${waxFilter})`} strokeLinecap="round" strokeLinejoin="round">
-        {templates.map((template) => (
-          <TemplateShape key={template.id} template={template} />
-        ))}
-        {drawings.map((stroke) => (
-          <polyline
-            key={stroke.id}
-            data-drawing-id={stroke.id}
-            points={polylinePoints(stroke.points)}
-            fill="none"
-            stroke={stroke.color}
-            strokeWidth={stroke.size}
-            strokeDasharray={
-              stroke.masterOnly ? `${stroke.size * 2} ${stroke.size * 2}` : undefined
-            }
-            opacity={stroke.masterOnly ? 0.6 : 0.92}
-          />
-        ))}
-      </g>
+    <g aria-hidden="true" pointerEvents="none" strokeLinecap="round" strokeLinejoin="round">
+      {templates.map((template) => (
+        <g key={template.id} data-template-id={template.id}>
+          <g key={templateFilterKey(template)} filter={`url(#${waxFilter})`}>
+            <TemplateShape template={template} />
+          </g>
+        </g>
+      ))}
+      {drawings.length > 0 && (
+        <g key={drawingsFilterKey(drawings)} filter={`url(#${waxFilter})`}>
+          {drawings.map((stroke) => (
+            <polyline
+              key={stroke.id}
+              data-drawing-id={stroke.id}
+              points={polylinePoints(stroke.points)}
+              fill="none"
+              stroke={stroke.color}
+              strokeWidth={stroke.size}
+              strokeDasharray={
+                stroke.masterOnly ? `${stroke.size * 2} ${stroke.size * 2}` : undefined
+              }
+              opacity={stroke.masterOnly ? 0.6 : 0.92}
+            />
+          ))}
+        </g>
+      )}
       {templates
         .filter((template) => template.label || template.trigger)
         .map((template) => (
