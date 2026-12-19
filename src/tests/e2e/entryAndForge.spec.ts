@@ -3,14 +3,20 @@ import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
 test.use({ viewport: { width: 400, height: 900 } });
 
-test("a entrada alterna entre autenticação e mesa rápida", async ({ page }) => {
+test("a entrada oferece login, cadastro e mesa rápida sem cliques prévios", async ({ page }) => {
   await page.goto("/");
   const panel = page.locator("#entrar");
+  await expect(panel.locator('input[type="email"]')).toBeInViewport();
+  await expect(panel.locator('input[type="password"]')).toBeInViewport();
+  await expect(panel.getByRole("link", { name: "Continuar com o Google" })).toBeInViewport();
   await expect(panel.getByRole("link", { name: "Abrir mesa sem conta" })).toHaveAttribute(
     "href",
     "/guest",
   );
   await expect(panel.getByRole("link", { name: "Criar conta" })).toBeVisible();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await expect(panel.locator('input[type="email"]')).toBeInViewport();
+  await expect(panel.getByRole("link", { name: "Continuar com o Google" })).toBeInViewport();
   await page.locator('header a[href="#entrar"]').click();
   await expect(panel.getByRole("link", { name: "Esqueci a senha" })).toBeVisible();
 });
