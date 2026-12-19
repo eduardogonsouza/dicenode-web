@@ -18,58 +18,53 @@ import { MembersGuide } from "./components/MembersGuide";
 import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import { SHEET_PAPER } from "@/components/sheetClasses";
 import { MEMBER_LIST } from "@/components/memberClasses";
-
 const LAYOUT =
   "grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]";
-
 const SHEET = `${SHEET_PAPER} gap-5`;
-
 const HEAD_ROW = "flex flex-wrap items-center justify-between gap-3";
-
 const TITLE = "m-0 [font:800_var(--text-time)/1.2_var(--font-sans)]";
-
 const SUMMARY = [
   "grid grid-cols-[repeat(4,max-content)] max-sm:grid-cols-2 gap-1.5 m-0 px-0 pt-0 pb-3 list-none border-b border-solid border-line",
   "[&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:py-1.5 [&_li]:px-2.5 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
   "[&_li]:text-muted [&_li]:bg-raised [&_li]:rounded-sm",
 ].join(" ");
-
 const COUNT =
   "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none tabular-nums text-text";
-
 const PART = "grid gap-2.5";
-
 const PART_TITLE =
   "flex items-baseline gap-2 m-0 [font:800_var(--text-control)/1.2_var(--font-sans)]";
-
 const PART_COUNT = "[font:400_var(--text-lg)/1_var(--font-stencil)] text-muted";
-
 interface SummaryItem {
   count: number;
   one: string;
   many: string;
 }
-
 function GroupSummary({ items }: { items: readonly SummaryItem[] }) {
   return (
     <ul className={SUMMARY} aria-label="Resumo do grupo">
       {items.map((item) => (
         <li key={item.many}>
-          <span className={COUNT}>{item.count}</span>
-          {item.count === 1 ? item.one : item.many}
+          {item.many === "Esperando" && item.count > 0 ? (
+            <a href="#esperando" className="pending-link">
+              {item.count} pendente{item.count > 1 ? "s" : ""}
+            </a>
+          ) : (
+            <>
+              <span className={COUNT}>{item.count}</span>
+              {item.count === 1 ? item.one : item.many}
+            </>
+          )}
         </li>
       ))}
     </ul>
   );
 }
-
 interface GroupPartProps {
   id: string;
   title: string;
   count: number;
   children: React.ReactNode;
 }
-
 function GroupPart({ id, title, count, children }: GroupPartProps) {
   return (
     <section className={PART} aria-labelledby={id}>
@@ -81,9 +76,7 @@ function GroupPart({ id, title, count, children }: GroupPartProps) {
     </section>
   );
 }
-
 const GUIDE_HIDDEN_KEY = "dicenode:membros-guia-oculto";
-
 function useMembersGuide() {
   const wide = useMediaQuery("(min-width: 861px)");
   const [stored, setStored] = useState<boolean | null>(() =>
@@ -96,7 +89,6 @@ function useMembersGuide() {
   };
   return [visible, setVisible] as const;
 }
-
 export function MembersPage() {
   const { campaign, fallback } = useCampaignRoute();
   const [guideVisible, setGuideVisible] = useMembersGuide();
@@ -105,7 +97,6 @@ export function MembersPage() {
   const characters = useCampaignCharacters(campaign?.id ?? null);
   const myId = useSession()?.profile.id ?? "";
   if (!campaign) return fallback;
-
   const isMaster = campaign.role === "master";
   const list = members.data ?? [];
   const masters = list.filter(({ role }) => role === "master");
@@ -123,7 +114,6 @@ export function MembersPage() {
       />
     </li>
   );
-
   return (
     <>
       <PageHeader title="Membros" />
@@ -140,6 +130,16 @@ export function MembersPage() {
               </Button>
             )}
           </div>
+          {
+            <>
+              {isMaster && (
+                <InviteCard
+                  campaignId={campaign.id}
+                  pendingIds={new Set(pending.map(({ id }) => id))}
+                />
+              )}
+            </>
+          }
           {members.isPending && <p className={PANEL_MUTED}>Buscando os membros…</p>}
           {members.isError && (
             <p className={PANEL_ERROR} role="alert">
@@ -150,15 +150,29 @@ export function MembersPage() {
             <>
               <GroupSummary
                 items={[
-                  { count: masters.length, one: "Mestre", many: "Mestres" },
-                  { count: players.length, one: "Jogador", many: "Jogadores" },
+                  {
+                    count: masters.length,
+                    one: "Mestre",
+                    many: "Mestres",
+                  },
+                  {
+                    count: players.length,
+                    one: "Jogador",
+                    many: "Jogadores",
+                  },
                   {
                     count: players.filter(({ userId }) => !agents.has(userId)).length,
                     one: "Sem agente",
                     many: "Sem agente",
                   },
                   ...(isMaster
-                    ? [{ count: pending.length, one: "Esperando", many: "Esperando" }]
+                    ? [
+                        {
+                          count: pending.length,
+                          one: "Esperando",
+                          many: "Esperando",
+                        },
+                      ]
                     : []),
                 ]}
               />
@@ -178,12 +192,6 @@ export function MembersPage() {
             <GroupPart id="esperando" title="Esperando resposta" count={pending.length}>
               <PendingInvites campaignId={campaign.id} invites={pending} />
             </GroupPart>
-          )}
-          {isMaster && (
-            <InviteCard
-              campaignId={campaign.id}
-              pendingIds={new Set(pending.map(({ id }) => id))}
-            />
           )}
         </section>
         {guideVisible && <MembersGuide isMaster={isMaster} onHide={() => setGuideVisible(false)} />}

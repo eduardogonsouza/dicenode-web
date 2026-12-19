@@ -125,8 +125,9 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
         </p>
       )}
       <p className={PANEL_MUTED}>
-        O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)} e serve para uma
-        pessoa. Se você cancelar o convite, ele para de funcionar e some daqui.
+        O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)}{" "}
+        {invite.email ? "e serve para uma pessoa." : "e pode ser usado por várias pessoas."} Se você
+        cancelar o convite, ele para de funcionar e some daqui.
       </p>
     </div>
   );
