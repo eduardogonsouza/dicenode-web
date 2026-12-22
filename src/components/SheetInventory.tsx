@@ -5,8 +5,8 @@ import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { categoryLabel, creditLabel } from "@/utils/catalog/details";
-import type { CharacterData, InventoryItem, ItemKind } from "@/types/character";
-import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
+import type { CharacterData, InventoryItem } from "@/types/character";
+import type { OrdemCatalog } from "@/types/ordem";
 import { VARIANT_KEY } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import { CreateForm } from "./CreateForm";
 import { EntryCard, EntryList } from "./EntryCard";
@@ -15,6 +15,7 @@ import {
   carryLimit,
   inventoryLoad,
   ITEM_CATEGORIES,
+  ITEM_UPGRADE_TARGETS,
   itemsByCategory,
   patente,
 } from "@/utils/characters/sheet";
@@ -86,14 +87,6 @@ interface InventoryProps {
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
 }
-
-const UPGRADE_TARGETS: Record<ItemKind, UpgradeTarget[]> = {
-  geral: ["acessorio"],
-  arma: ["arma"],
-  protecao: ["protecao"],
-  municao: ["municao"],
-  amaldicoado: ["arma", "protecao", "acessorio"],
-};
 
 const AUTO_RANK = "auto";
 
@@ -360,7 +353,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
         open={upgraded !== undefined}
         onOpenChange={(open) => !open && setUpgrading(null)}
         catalog={catalog}
-        targets={UPGRADE_TARGETS[upgraded?.kind ?? "geral"]}
+        targets={ITEM_UPGRADE_TARGETS[upgraded?.kind ?? "geral"]}
         taken={new Set(upgraded?.upgrades?.flatMap((upgrade) => (upgrade.id ? [upgrade.id] : [])))}
         onPick={(upgrade) => {
           if (upgrading !== null && upgraded) {

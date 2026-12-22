@@ -95,8 +95,16 @@ const RESISTANCE_VARIANTS: CreateVariant[] = [
   },
 ];
 
+const BONUS_VARIANTS: CreateVariant[] = [
+  {
+    value: "bonus",
+    label: "Bônus",
+    fields: [{ name: "bonus", label: "Valor", initial: "0", count: { min: -99, max: 99 } }],
+  },
+];
+
 export function DefensesCard({ data, onChange }: DefensesProps) {
-  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<"resistance" | "bonus" | null>(null);
   const fromItems = itemResistances(data);
   const written = data.defenses.resistances;
   const setWritten = (resistances: CharacterData["defenses"]["resistances"]) =>
@@ -107,19 +115,34 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
       index === 0 ? `${part.value} ${part.label}` : `${signed(part.value)} ${part.label}`,
     )
     .join(" ");
-  const editor = adding && (
-    <CreateForm
-      title="Anotar resistência"
-      variants={RESISTANCE_VARIANTS}
-      onClose={() => setAdding(false)}
-      onSave={(values) => {
-        const value = readCount(values.value, 0);
-        if (value > 0) {
-          setWritten([...written, { type: values.type ?? RESISTANCE_TYPES[0], value }]);
+  const close = () => setEditing(null);
+  const editor =
+    editing === "bonus" ? (
+      <CreateForm
+        title="Outros bônus de Defesa"
+        variants={BONUS_VARIANTS}
+        values={{ bonus: String(data.defenses.bonus) }}
+        onClose={close}
+        onSave={(values) =>
+          onChange({
+            ...data,
+            defenses: { ...data.defenses, bonus: readCount(values.bonus, 0) },
+          })
         }
-      }}
-    />
-  );
+      />
+    ) : editing === "resistance" ? (
+      <CreateForm
+        title="Anotar resistência"
+        variants={RESISTANCE_VARIANTS}
+        onClose={close}
+        onSave={(values) => {
+          const value = readCount(values.value, 0);
+          if (value > 0) {
+            setWritten([...written, { type: values.type ?? RESISTANCE_TYPES[0], value }]);
+          }
+        }}
+      />
+    ) : null;
   return (
     <Card label="Defesas" meta="calculadas pela ficha" editor={editor}>
       <dl className={LEDGER}>
@@ -165,9 +188,12 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
           </ul>
         )}
         <div className={CARD_FOOT_ACTIONS}>
-          <Button tone="secondary" onClick={() => setAdding(true)}>
+          <Button tone="secondary" onClick={() => setEditing("resistance")}>
             <IconPlus aria-hidden="true" />
             Anotar resistência
+          </Button>
+          <Button tone="secondary" onClick={() => setEditing("bonus")}>
+            Outros bônus de Defesa
           </Button>
         </div>
       </section>

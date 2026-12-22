@@ -27,6 +27,7 @@ import {
   type CreateField,
   type CreateVariant,
 } from "@/components/CreateForm";
+import { MIN_ITEM_SLOTS } from "./normalize";
 import { ATTACK_SKILLS } from "./sheet";
 
 const SKILL_OPTIONS = [
@@ -57,7 +58,7 @@ const slots: CreateField = {
   name: "slots",
   label: "Espaços",
   initial: "1",
-  count: { min: 0, max: 10 },
+  count: { min: MIN_ITEM_SLOTS, max: 10 },
 };
 const quantity: CreateField = {
   name: "quantity",
@@ -302,7 +303,7 @@ export function toItem(values: CreatedValues, base?: InventoryItem): InventoryIt
     uid: base?.uid ?? createId("item"),
     source: base?.source ?? { kind: "free" },
     name: values.name ?? "",
-    slots: Math.max(0, readCount(values.slots, 1)),
+    slots: Math.max(MIN_ITEM_SLOTS, readCount(values.slots, 1)),
     quantity: Math.max(1, readCount(values.quantity, base?.quantity ?? 1)),
     category: values.category ?? "0",
     notes: values.notes ?? "",
