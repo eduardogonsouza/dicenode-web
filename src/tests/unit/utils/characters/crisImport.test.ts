@@ -77,6 +77,39 @@ describe("importação do C.R.I.S.", () => {
     expect(rituals[0] && ritualElement(rituals[0], catalog)).toBe("morte");
   });
 
+  it("liga cada imagem à arma, ao item, ao poder e ao ritual de onde veio", () => {
+    const sheet = crisSheetSchema.parse({
+      className: "Combatente",
+      sheetPictureURL: "capa",
+      sheetPictureHurtURL: "ferido",
+      sheetPictureCrazyURL: "perdida",
+      attacks: [{ name: "Pistola", pictureURL: "pistola" }, { name: "Soco" }],
+      inventory: [{ name: "Pistola", pictureURL: "pistola" }],
+      powers: [
+        { name: "Terapia", pictureURL: "poder" },
+        { name: "NEX 10% - A Favorita", pictureURL: "trilha" },
+      ],
+      rituals: [{ name: "Afogar", pictureURL: "ritual" }],
+    });
+    const cover = "00000000-0000-4000-8000-000000000001";
+    const hurt = "00000000-0000-4000-8000-000000000002";
+    const saved = new Map([
+      ["capa", cover],
+      ["ferido", hurt],
+      ["pistola", "id-pistola"],
+      ["poder", "id-poder"],
+      ["ritual", "id-ritual"],
+    ]);
+    const { data, pictures } = crisToCharacter(sheet, catalog, saved);
+    expect(pictures).toEqual(["ferido", "perdida", "poder", "ritual", "pistola"]);
+    expect(data.attacks.map(({ imageAssetId }) => imageAssetId)).toEqual(["id-pistola", undefined]);
+    expect(data.inventory.items[0]?.imageAssetId).toBe("id-pistola");
+    expect(data.powers.map(({ imageAssetId }) => imageAssetId)).toEqual(["id-poder"]);
+    expect(data.rituals[0]?.imageAssetId).toBe("id-ritual");
+    expect(data.tokenVariants?.map(({ assetId }) => assetId)).toEqual([cover, hurt]);
+    expect(crisToCharacter(sheet, catalog).data.tokenVariants).toEqual([]);
+  });
+
   it("traz as modificações dos itens, ligadas ao livro quando existem lá", () => {
     const [pistol] = convert({
       inventory: [

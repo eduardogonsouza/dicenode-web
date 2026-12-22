@@ -4,17 +4,16 @@ import { useAssetUrls, useCreatures, useObjectItems, useTokenItems } from "@/hoo
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useCampaignCharacters, useCharacters } from "@/hooks/characters/queries";
 import { tokenAssetOf } from "@/utils/characters/schema";
-import {
-  objectLibraryItem,
-  tokenLibraryItem,
-  assetImageId,
-  DEFAULT_FRAMING,
-} from "@/utils/tabletop/model/schema";
+import { objectLibraryItem, tokenLibraryItem, assetImageId } from "@/utils/tabletop/model/schema";
 import { tokenInitFromCreature } from "@/utils/tabletop/model/creatureToken";
 import { linkSheet } from "@/utils/tabletop/model/linkedVitals";
 import type { AccountLibrary, AccountLibraryEntry } from "@/types/editor";
 import { imageOfAsset } from "@/utils/cloud/assets";
-import { readArchiveVariants, type ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
+import {
+  assetVariant,
+  readArchiveVariants,
+  type ArchiveVariant,
+} from "@/utils/tabletop/model/tokenVariants";
 import type { ImageId, Variant } from "@/types/tabletop";
 
 const ACCOUNT_PREFIX = "account:";
@@ -35,12 +34,6 @@ export const accountTokenItem = (
     variants,
     defaultVariantId: variants[0]?.id ?? null,
   });
-
-const assetVariant = (assetId: string): ArchiveVariant => ({
-  id: `variant-${assetId}`,
-  assetId,
-  framing: { ...DEFAULT_FRAMING },
-});
 
 async function loadVariants(variants: readonly ArchiveVariant[], campaignId: string | null) {
   const images: Record<ImageId, string> = {};

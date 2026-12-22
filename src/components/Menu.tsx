@@ -13,8 +13,8 @@ const MENU_POPUP = [
 ].join(" ");
 
 const MENU_ITEM = [
-  "flex items-center gap-2.5 min-h-10 py-0 px-[var(--space-3)] [font:500_var(--text-md)/1.3_var(--font-sans)] text-text",
-  "no-underline rounded-md cursor-pointer [outline:none] [&_svg]:flex-none [&_svg]:w-4.5 [&_svg]:h-4.5 [&_kbd]:ml-auto",
+  "flex items-center gap-2.5 min-h-10 [:where(&)]:px-[var(--space-3)] [font:500_var(--text-md)/1.3_var(--font-sans)] text-text",
+  "no-underline rounded-md cursor-pointer [outline:none] [&_svg]:flex-none [:where(&)_svg]:size-4.5 [&_kbd]:ml-auto",
   "[&_kbd]:pl-[var(--space-4)] [&_kbd]:[font:400_var(--text-xs)/1_var(--font-sans)] [&_kbd]:text-muted data-danger:text-danger",
   "data-highlighted:bg-hover data-disabled:cursor-default data-disabled:text-muted",
 ].join(" ");

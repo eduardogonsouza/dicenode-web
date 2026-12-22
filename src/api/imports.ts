@@ -10,11 +10,11 @@ export function importFromCris(link: string) {
   return apiFetch("/imports/cris", importedSheet, { method: "POST", body: { link } });
 }
 
-export async function pictureFromCris(link: string) {
+export async function pictureFromCris(link: string, address: string) {
   const picture = await apiFetch("/imports/cris/picture", z.instanceof(Blob), {
     method: "POST",
-    body: { link },
+    body: { link, address },
     responseType: "blob",
   });
-  return new File([picture], "retrato", { type: picture.type });
+  return new File([picture], "imagem", { type: picture.type });
 }

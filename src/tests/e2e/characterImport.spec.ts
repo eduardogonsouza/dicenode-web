@@ -68,6 +68,11 @@ test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentad
 }) => {
   const assetId = "22222222-2222-4222-8222-222222222222";
   const sheetPictureURL = "https://firebasestorage.googleapis.com/foto";
+  const pictured = {
+    sheetPictureHurtURL: "ferido",
+    attacks: [{ name: "Faca", pictureURL: "faca" }],
+    inventory: [{ name: "Mapa", pictureURL: "sumiu" }, { name: "Mapa" }],
+  };
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     "base64",
@@ -85,12 +90,17 @@ test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentad
       const { link } = body as { link: string };
       return link === "privada" && isPrivate
         ? { status: 403, body: { error: { code: "private_sheet", message: "Privada" } } }
-        : { status: 200, body: { ...sheet, name: link, sheetPictureURL } };
+        : {
+            status: 200,
+            body: { ...sheet, name: link, sheetPictureURL, ...(link === "Ana" ? pictured : {}) },
+          };
     },
-    "POST /imports/cris/picture": ({ body }) =>
-      (body as { link: string }).link === "semfoto"
+    "POST /imports/cris/picture": ({ body }) => {
+      const { link, address } = body as { link: string; address: string };
+      return link === "semfoto" || address === "sumiu"
         ? { status: 404, body: { error: { code: "not_found", message: "Sem foto" } } }
-        : { status: 200, raw: png, contentType: "image/png" },
+        : { status: 200, raw: png, contentType: "image/png" };
+    },
     "POST /assets/upload": ok({
       id: assetId,
       contentType: "image/webp",
@@ -137,7 +147,9 @@ test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentad
   await dialog.getByRole("button", { name: "Criar agente" }).click();
   await expect(dialog.getByRole("heading", { name: "3 agentes criados" })).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Abrir ficha de Ana" })).toBeVisible();
-  await expect(dialog.getByText(/^Sem a foto: semfoto\./)).toBeVisible();
+  await expect(
+    dialog.getByText(/^Sem a foto: semfoto\. Faltaram imagens: Ana \(1\)\./),
+  ).toBeVisible();
   isPrivate = false;
   await dialog.getByRole("button", { name: "Tentar de novo" }).click();
   await dialog.getByRole("button", { name: "Criar agente" }).click();
@@ -146,7 +158,12 @@ test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentad
   await expect(dialog).toBeHidden();
   const created = calls
     .filter((call) => call.path === "POST /characters")
-    .map((call) => call.body as { name: string; imageAssetId: string | null });
+    .map((call) => call.body as { name: string; imageAssetId: string | null; data: unknown });
+  expect(created[0]?.data).toMatchObject({
+    attacks: [{ name: "Faca", imageAssetId: assetId }],
+    tokenVariants: [{ assetId }],
+  });
+  expect(created[0]?.data).not.toHaveProperty("inventory.items.0.imageAssetId");
   expect(created.map(({ name, imageAssetId }) => [name, imageAssetId])).toEqual([
     ["Ana", assetId],
     ["Bruno", assetId],

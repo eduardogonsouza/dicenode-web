@@ -53,17 +53,19 @@ export const legacyAssetIds = z
     ),
   );
 
+export const assetVariant = (assetId: string): ArchiveVariant => ({
+  id: `variant-${assetId}`,
+  assetId,
+  framing: { ...DEFAULT_FRAMING },
+});
+
 export function readArchiveVariants(data: unknown): ArchiveVariant[] {
   const source = asObject(data) as { tokenVariants?: unknown; tokenVariantAssetIds?: unknown };
   const current = archiveVariantList.parse(source.tokenVariants);
   if (current.length > 0) {
     return current;
   }
-  return legacyAssetIds.parse(source.tokenVariantAssetIds).map((assetId) => ({
-    id: `variant-${assetId}`,
-    assetId,
-    framing: { ...DEFAULT_FRAMING },
-  }));
+  return legacyAssetIds.parse(source.tokenVariantAssetIds).map(assetVariant);
 }
 
 export function writeArchiveVariants(
