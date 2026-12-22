@@ -1,4 +1,5 @@
 import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
+import { audioReceiver } from "@/utils/live/audio";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { parseScene } from "@/utils/tabletop/model/schema";
@@ -177,6 +178,7 @@ function withMove(view: LiveView, move: MoveMessage): LiveView {
 }
 
 interface ReceiverOptions {
+  onEffect?: (url: string, volume: number) => void;
   onForge?: () => void;
   onDragDenied?: (message: DragDeniedMessage) => void;
   onDragMove?: (dragId: string) => void;
@@ -185,9 +187,12 @@ interface ReceiverOptions {
 export function useLiveReceiver(
   target: LiveTarget,
   identity: Identity,
-  { onForge, onDragDenied, onDragMove }: ReceiverOptions = {},
+  { onForge, onDragDenied, onDragMove, onEffect }: ReceiverOptions = {},
 ) {
   const [view, setView] = useState<LiveView | null>(null);
+  const [receiveAudio] = useState(audioReceiver);
+  const [musicStart, setMusicStart] = useState<number | null>(null);
+  const [musicFile, setMusicFile] = useState<{ id: string; url: string } | null>(null);
   const [status, setStatus] = useState<LiveStatus>("local");
   const [holds, setHolds] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [outdated, setOutdated] = useState(false);
@@ -365,6 +370,9 @@ export function useLiveReceiver(
     }
     latest.current = message.revision;
     latestSnapshot.current = message;
+    setMusicStart(
+      message.musicPosition === undefined ? null : performance.now() - message.musicPosition * 1000,
+    );
     for (const [key, image] of Object.entries(message.images)) {
       imageByKey.set(key, image);
     }
@@ -423,6 +431,18 @@ export function useLiveReceiver(
       return;
     }
     const message = parsed.data;
+    if (message.type === "music-position") {
+      if (message.id === latestSnapshot.current?.soundtrack?.id) {
+        setMusicStart(performance.now() - message.position * 1000);
+      }
+      return;
+    }
+    if (message.type === "audio") {
+      const audio = receiveAudio(message);
+      if (audio?.effect) onEffect?.(audio.url, audio.volume);
+      else if (audio) setMusicFile(audio);
+      return;
+    }
     if (message.type === "snapshot") {
       if (message.protocol !== LIVE_PROTOCOL) {
         setOutdated(true);
@@ -580,6 +600,8 @@ export function useLiveReceiver(
 
   return {
     view,
+    musicFile,
+    musicStart,
     status,
     holds,
     outdated,

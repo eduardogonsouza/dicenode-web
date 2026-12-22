@@ -22,6 +22,7 @@ interface Channel {
 }
 
 interface Playing {
+  id: string;
   key: string;
   channel: Channel;
   volume: number;
@@ -136,6 +137,12 @@ function stop(channel: Channel) {
   channel.release();
 }
 
+export function soundtrackPosition(id: string) {
+  if (soundtrack?.id !== id) return undefined;
+  const { element } = soundtrack.channel;
+  return element.paused && !element.ended ? undefined : element.currentTime;
+}
+
 async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   const key = item ? `${item.id}:${item.url ?? item.blobId}` : "";
   if (soundtrack?.key === key) {
@@ -155,7 +162,7 @@ async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   const channel = openChannel(source);
   channel.element.loop = item.loop;
   setLevel(channel, 0);
-  soundtrack = { key, channel, volume: volume * item.volume };
+  soundtrack = { id: item.id, key, channel, volume: volume * item.volume };
   start(channel.element);
   setLevel(channel, gain(soundtrack.volume), FADE_MS);
 }

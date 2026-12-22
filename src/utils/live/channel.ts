@@ -138,6 +138,7 @@ export function openLiveChannel({
 
   return {
     send(message, remoteMessage = message) {
+      if (closed) return "offline";
       local?.postMessage({ direction: outbound, message });
       if (!ready || !socket) {
         return "offline";

@@ -472,6 +472,142 @@ test("player shows Imagem indisponível after three empty sign responses", async
   expect(signCalls).toBe(3);
 });
 
+test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser, page }) => {
+  const player = await browser.newPage();
+  const room = createRoomHandlers();
+  const listener = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  await storeSession(listener, tokens("listener-audio", { ...playerProfile, id: "user-player-2" }));
+  await mockApi(listener, basePlayerRoutes(), [room.playerHandler]);
+  for (const session of [page, player, listener]) {
+    await session.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this instanceof HTMLAudioElement) {
+          Object.assign(window, { testAudio: this });
+        }
+        return play.call(this);
+      };
+    });
+  }
+  const position = (session: Page) =>
+    session.evaluate(
+      () => (window as Window & { testAudio?: HTMLAudioElement }).testAudio?.currentTime ?? 0,
+    );
+  await storeSession(page, tokens("master-audio"));
+  await mockApi(page, baseMasterRoutes(), [room.masterHandler]);
+  await storeSession(player, tokens("player-audio", playerProfile));
+  await mockApi(player, basePlayerRoutes(), [room.playerHandler]);
+  await player.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    let blocked = true;
+    HTMLMediaElement.prototype.play = function () {
+      if (blocked) {
+        blocked = false;
+        return Promise.reject(new DOMException("Autoplay", "NotAllowedError"));
+      }
+      this.addEventListener(
+        "playing",
+        () => {
+          document.body.dataset.audio = this.loop ? "music" : "effect";
+        },
+        { once: true },
+      );
+      this.addEventListener("pause", () => {
+        document.body.dataset.audio = "paused";
+      });
+      return play.call(this);
+    };
+  });
+  await page.goto(`/mesa/${TABLETOP_ID}`);
+  await expect(page.getByText("salva na nuvem")).toBeVisible();
+  await page.getByRole("button", { name: /Áudio/ }).click();
+  const wav = Buffer.alloc(1100044, 128);
+  wav.write("RIFF");
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(22050, 24);
+  wav.writeUInt32LE(22050, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  await page
+    .locator('input[accept="audio/*"]')
+    .setInputFiles({ name: "Chuva.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: /Usar Chuva/ }).click();
+  await expect.poll(() => position(page)).toBeGreaterThan(0);
+  const seek = (session: Page, seconds: number) =>
+    session.evaluate((time) => {
+      const audio = (window as Window & { testAudio?: HTMLAudioElement }).testAudio;
+      if (!audio) throw new Error("Áudio ausente");
+      audio.currentTime = time;
+    }, seconds);
+  await seek(page, 15);
+  await player.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await player.getByTitle("Ligar o som").click();
+  await expect(player.locator("body")).toHaveAttribute("data-audio", "music", { timeout: 10000 });
+  const drift = async () => Math.abs((await position(page)) - (await position(player)));
+  await expect.poll(drift, { timeout: 3000 }).toBeLessThan(0.5);
+  await player.getByTitle("Desligar o som").click();
+  await expect(player.locator("body")).toHaveAttribute("data-audio", "paused");
+  await player.getByTitle("Ligar o som").click();
+  await expect(player.locator("body")).toHaveAttribute("data-audio", "music");
+  await expect.poll(drift).toBeLessThan(0.5);
+  await listener.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  const volume = (session: Page) =>
+    session.evaluate(() => (window as Window & { testAudio?: HTMLAudioElement }).testAudio?.volume);
+  await expect.poll(() => volume(listener)).toBe(1);
+  const masterVolume = await volume(page);
+  await player.getByTitle("Ajustar volumes").click();
+  const slider = player.getByRole("slider", { name: "Música" });
+  await slider.press("Home");
+  await expect.poll(() => volume(player)).toBe(0);
+  await slider.press("ArrowRight");
+  await expect.poll(() => volume(player)).toBe(0.01);
+  await expect.poll(() => volume(listener)).toBe(1);
+  expect(await volume(page)).toBe(masterVolume);
+  await expect.poll(drift).toBeLessThan(0.5);
+  await expect(player.getByRole("dialog", { name: "Meu volume" })).toBeInViewport({ ratio: 1 });
+  await player.keyboard.press("Escape");
+  await listener.getByTitle("Ajustar volumes").click();
+  await expect(listener.getByRole("dialog", { name: "Meu volume" })).toBeInViewport({ ratio: 1 });
+  await listener.getByRole("slider", { name: "Música" }).press("ArrowLeft");
+  await listener.getByRole("slider", { name: "Efeitos sonoros" }).press("Home");
+
+  await expect.poll(() => volume(listener)).toBe(0.99);
+  await listener.reload();
+  await expect.poll(() => volume(listener)).toBe(0.99);
+  await expect.poll(() => volume(player)).toBe(0.01);
+  await seek(player, 2);
+  await expect.poll(drift, { timeout: 7000 }).toBeLessThan(0.5);
+  await page.getByRole("button", { name: "Tirar a música da cena" }).click();
+  await expect(player.locator("body")).toHaveAttribute("data-audio", "paused");
+  await page.getByText("Efeito sonoro", { exact: true }).click();
+  await page
+    .locator('input[accept="audio/*"]')
+    .setInputFiles({ name: "Trovao.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: /Tocar Trovao/ }).click();
+  await expect(player.locator("body")).toHaveAttribute("data-audio", "effect");
+  expect(await volume(player)).toBe(1);
+  await expect.poll(() => volume(listener)).toBe(0);
+  await player.getByTitle("Ajustar volumes").click();
+  const effects = player.getByRole("slider", { name: "Efeitos sonoros" });
+  await effects.press("ArrowLeft");
+  await expect.poll(() => volume(player)).toBe(0.99);
+  await expect(slider).toHaveValue("1");
+
+  await effects.press("Home");
+  await expect.poll(() => volume(player)).toBe(0);
+  await effects.press("End");
+  await expect.poll(() => volume(player)).toBe(1);
+  expect(await volume(listener)).toBe(0);
+  await listener.close();
+  await player.close();
+});
+
 function fakeMaster() {
   const live = ws.link(`${FAKE_API.replace(/^http/, "ws")}/tabletops/${TABLETOP_ID}/live`);
   const state: { client: WsClient | null; drags: Array<Record<string, unknown>>; hp: number } = {
