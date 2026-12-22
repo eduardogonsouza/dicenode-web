@@ -21,6 +21,7 @@ import {
 import { classVitals, patenteForPrestige } from "@/utils/ordem/rules";
 import { attributes as attributeList, elements, skills as skillList } from "@/utils/ordem/skills";
 import { sameText } from "@/utils/search";
+import { assetVariant, type ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import { flag, freeText, list, looseNumber } from "@/utils/schema";
 import type {
   CharacterData,
@@ -55,6 +56,7 @@ const optionalCount = z.preprocess(blankAsMissing, z.coerce.number().optional().
 const named = {
   name: words.transform((value) => value || UNNAMED_ENTRY),
   description: words,
+  pictureURL: words,
 };
 const weaponStats = {
   damage: words,
@@ -119,6 +121,10 @@ export const crisSheetSchema = z.object({
   name: words,
   player: words,
   sheetPictureURL: words,
+  sheetPictureHurtURL: words,
+  sheetPictureDyingURL: words,
+  sheetPictureDisturbedURL: words,
+  sheetPictureCrazyURL: words,
   className: words,
   statsClass: words,
   backgroundName: words,
@@ -174,13 +180,17 @@ export type CrisSheet = z.output<typeof crisSheetSchema>;
 type CrisAttack = z.output<typeof crisAttack>;
 type CrisRitual = z.output<typeof crisRitual>;
 type CrisItem = z.output<typeof crisItem>;
+type CrisPower = CrisSheet["powers"][number];
 
 export interface CrisImport {
   name: string;
   playerName: string | null;
   data: CharacterData;
   extras: string[];
+  pictures: string[];
 }
+
+type SavedPictures = ReadonlyMap<string, string>;
 
 export interface PreviewEntry {
   name: string;
@@ -232,25 +242,29 @@ function findTrail(sheet: CrisSheet, klass: ClassDef | null, catalog: OrdemCatal
   return catalog.trailsForClass(klass?.id ?? null).find(hasAbility) ?? null;
 }
 
-function importPowers(
-  sheet: CrisSheet,
-  klass: ClassDef | null,
-  catalog: OrdemCatalog,
-  isKnown: (name: string) => boolean,
-): ContentRef[] {
-  const classPowers = catalog.powers.filter((power) => power.classId === klass?.id);
-  return sheet.powers.flatMap((power) => {
-    const name = abilityName(power.name) || power.name;
-    if (isKnown(name)) {
-      return [];
-    }
-    const def = byName(classPowers, name) ?? byName(catalog.powers, name);
-    return [
-      def
-        ? { ...refOf(def), description: ownText(power.description) }
-        : { id: createId("poder"), label: name, description: power.description },
-    ];
-  });
+function importPower(power: CrisPower, klass: ClassDef | null, catalog: OrdemCatalog): ContentRef {
+  const name = abilityName(power.name) || power.name;
+  const classPowers = catalog.powers.filter(({ classId }) => classId === klass?.id);
+  const def = byName(classPowers, name) ?? byName(catalog.powers, name);
+  return def
+    ? { ...refOf(def), description: ownText(power.description) }
+    : { id: createId("poder"), label: name, description: power.description };
+}
+
+const distinct = (values: string[]) => [...new Set(values.filter(Boolean))];
+
+const statePictures = (sheet: CrisSheet) =>
+  distinct([
+    sheet.sheetPictureHurtURL,
+    sheet.sheetPictureDyingURL,
+    sheet.sheetPictureDisturbedURL,
+    sheet.sheetPictureCrazyURL,
+  ]);
+
+function importTokenVariants(sheet: CrisSheet, saved: SavedPictures): ArchiveVariant[] {
+  const states = statePictures(sheet).filter((address) => saved.has(address));
+  const shown = states.length > 0 ? [sheet.sheetPictureURL, ...states] : [];
+  return distinct(shown.map((address) => saved.get(address) ?? "")).map(assetVariant);
 }
 
 function ritualStats(ritual: CrisRitual): Partial<RitualRef> {
@@ -474,7 +488,11 @@ function importRank(sheet: CrisSheet, catalog: OrdemCatalog): string | null {
   return rank && rank.id !== earned?.id ? rank.id : null;
 }
 
-export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisImport {
+export function crisToCharacter(
+  sheet: CrisSheet,
+  catalog: OrdemCatalog,
+  savedPictures: SavedPictures = new Map(),
+): CrisImport {
   const klass =
     byName(catalog.classes, sheet.className) ?? byName(catalog.classes, sheet.statsClass);
   const origin = byName(catalog.origins, sheet.backgroundName);
@@ -487,6 +505,12 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
       description: ownText(description),
     }))
     .filter(({ name, description }) => description && isKnown(name));
+  const chosenPowers = sheet.powers.filter(({ name }) => !isKnown(abilityName(name) || name));
+  const pictured = [...chosenPowers, ...sheet.rituals, ...sheet.attacks, ...sheet.inventory];
+  const pictureOf = ({ pictureURL }: { pictureURL: string }) => {
+    const imageAssetId = savedPictures.get(pictureURL);
+    return imageAssetId ? { imageAssetId } : {};
+  };
 
   const draft: CharacterData = {
     ...emptyCharacterData(),
@@ -517,9 +541,19 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
       pd: sheet.currentPd,
     },
     resource: sheet.isPdOn ? "pd" : "pe-san",
-    powers: importPowers(sheet, klass, catalog, isKnown),
-    rituals: sheet.rituals.map((ritual) => importRitual(ritual, catalog)),
-    attacks: sheet.attacks.map((attack) => importAttack(attack, catalog)),
+    powers: chosenPowers.map((power) => ({
+      ...importPower(power, klass, catalog),
+      ...pictureOf(power),
+    })),
+    rituals: sheet.rituals.map((ritual) => ({
+      ...importRitual(ritual, catalog),
+      ...pictureOf(ritual),
+    })),
+    attacks: sheet.attacks.map((attack) => ({
+      ...importAttack(attack, catalog),
+      ...pictureOf(attack),
+    })),
+    tokenVariants: importTokenVariants(sheet, savedPictures),
   };
   const converted = normalizeCharacter({
     ...draft,
@@ -528,7 +562,10 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
       ...draft.inventory,
       prestige: sheet.prestigePoints,
       rank: importRank(sheet, catalog),
-      items: sheet.inventory.map((item) => importItem(item, sheet, catalog)),
+      items: sheet.inventory.map((item) => ({
+        ...importItem(item, sheet, catalog),
+        ...pictureOf(item),
+      })),
     },
   }).data;
   const data = normalizeCharacter({
@@ -545,6 +582,7 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
     playerName: sheet.player.slice(0, PLAYER_LIMIT) || null,
     data: { ...data, identity: { ...data.identity, notes: crisNotes(sheet, extras) } },
     extras,
+    pictures: distinct([...statePictures(sheet), ...pictured.map(({ pictureURL }) => pictureURL)]),
   };
 }
 
@@ -576,7 +614,10 @@ function previewFacts(data: CharacterData): ImportPreview["facts"] {
   ].filter((fact) => fact.value !== "");
 }
 
-export function importPreview({ data }: CrisImport, catalog: OrdemCatalog): ImportPreview {
+export function importPreview(
+  { data, pictures }: CrisImport,
+  catalog: OrdemCatalog,
+): ImportPreview {
   const abilities = [
     ...data.powers.map((power) => ({
       name: power.label,
@@ -600,6 +641,11 @@ export function importPreview({ data }: CrisImport, catalog: OrdemCatalog): Impo
     items: tally(items),
     itemCount: items.length,
     hasRituals: data.rituals.length > 0,
-    facts: previewFacts(data),
+    facts: [
+      ...previewFacts(data),
+      ...(pictures.length > 0
+        ? [{ label: "Outras imagens", value: `${pictures.length}, além da foto do personagem` }]
+        : []),
+    ],
   };
 }

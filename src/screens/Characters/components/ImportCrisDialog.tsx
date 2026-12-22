@@ -73,12 +73,23 @@ function FailureNotice({
   );
 }
 
-function lostPhotoMessage(names: string[]) {
-  return names.length > 0 ? `Sem a foto: ${names.join(", ")}. ${SAVE_PHOTO}` : null;
+function lostImagesMessage(photos: string[], pictures: string[] = []) {
+  const lost = [
+    photos.length > 0 && `Sem a foto: ${photos.join(", ")}.`,
+    pictures.length > 0 && `Faltaram imagens: ${pictures.join(", ")}.`,
+  ].filter(Boolean);
+  return lost.length > 0 ? [...lost, SAVE_PHOTO].join(" ") : null;
 }
 
-const savedWithoutPhoto = (saved: Iterable<SavedAgent>) =>
-  [...saved].filter(({ photoLost }) => photoLost).map(({ record }) => record.name);
+function lostWhenSaved(saved: Iterable<SavedAgent>) {
+  const all = [...saved];
+  return lostImagesMessage(
+    all.filter(({ photoLost }) => photoLost).map(({ record }) => record.name),
+    all
+      .filter(({ picturesLost }) => picturesLost > 0)
+      .map(({ record, picturesLost }) => `${record.name} (${picturesLost})`),
+  );
+}
 
 export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisDialogProps) {
   const navigate = useNavigate();
@@ -96,9 +107,9 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
     if (!only || entries.length > 1) {
       return;
     }
-    const lostPhoto = lostPhotoMessage(savedWithoutPhoto(done));
-    if (lostPhoto) {
-      toast(lostPhoto, { duration: LOST_PHOTO_TOAST_MS });
+    const lostImages = lostWhenSaved(done);
+    if (lostImages) {
+      toast(lostImages, { duration: LOST_PHOTO_TOAST_MS });
     }
     leave();
     void navigate(`/fichas/${only.record.id}`);
@@ -239,7 +250,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
   }
 
   if (missing.length === 0 && !cris.isCreating) {
-    const lostPhoto = lostPhotoMessage(savedWithoutPhoto(saved.values()));
+    const lostImages = lostWhenSaved(saved.values());
     return (
       <Dialog
         open={open}
@@ -261,7 +272,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
               </AgentCard>
             ))}
           </Gallery>
-          {lostPhoto && <Notice>{lostPhoto}</Notice>}
+          {lostImages && <Notice>{lostImages}</Notice>}
           {failureNotices}
         </div>
         <div className={FOOT}>
@@ -277,7 +288,8 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
     );
   }
 
-  const foundWithoutPhoto = lostPhotoMessage(
+  const savesPictures = cris.pictures.done < cris.pictures.total;
+  const foundWithoutPhoto = lostImagesMessage(
     agents.filter(({ photoLost }) => photoLost).map(({ result }) => result.name),
   );
   return (
@@ -311,7 +323,11 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
       </div>
       <div className={FOOT}>
         {cris.isCreating ? (
-          <ImportProgress label="Agentes criados:" done={saved.size} total={agents.length} />
+          <ImportProgress
+            label={savesPictures ? "Imagens salvas:" : "Agentes criados:"}
+            done={savesPictures ? cris.pictures.done : saved.size}
+            total={savesPictures ? cris.pictures.total : agents.length}
+          />
         ) : (
           <label className={CONSENT_ROW}>
             <input
