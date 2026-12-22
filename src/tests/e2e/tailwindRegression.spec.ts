@@ -124,6 +124,27 @@ test("filtro de agentes no histórico exibe todos os agentes sem rolagem interna
   expect(metrics).toEqual({ overflowY: 0, overflowX: 0, truncated: 0 });
 });
 
+test("menu de criar agente mantém ícones e respiro sem mudar os outros menus", async ({ page }) => {
+  await storeSession(page, tokens("menu-icons"));
+  await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /characters": ok({ characters: [makeCharacter()] }),
+    "GET /catalog": ok({ entries: [] }),
+  });
+  await page.goto("/fichas");
+  await page.getByRole("button", { name: "Outras formas de criar o agente" }).click();
+  const option = page.getByRole("menuitem", { name: /Importar do C\.R\.I\.S\./ });
+  await expect(option).toHaveCSS("padding", "12px");
+  await expect(option.locator("svg")).toHaveCSS("width", "36px");
+  await expect(option.locator("svg")).toHaveCSS("height", "36px");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Conta de/ }).click();
+  const signOut = page.getByRole("menuitem", { name: "Sair da conta" });
+  await expect(signOut).toHaveCSS("padding", "0px 12px");
+  await expect(signOut.locator("svg")).toHaveCSS("width", "18px");
+});
+
 test("lixeira não cria rolagem horizontal com nome longo sem espaços", async ({ page }) => {
   const deletedAt = new Date().toISOString();
   await storeSession(page, tokens("trash-regression"));
