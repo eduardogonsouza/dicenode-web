@@ -31,10 +31,7 @@ export function SplitButton({ children, menuLabel, options }: SplitButtonProps) 
     <span className={SPLIT}>
       {children}
       <Menu.Root>
-        <Menu.Trigger
-          className={MORE}
-          aria-label={menuLabel}
-        >
+        <Menu.Trigger className={MORE} aria-label={menuLabel}>
           <IconChevronDown aria-hidden="true" />
         </Menu.Trigger>
         <MenuPopup className={MENU}>

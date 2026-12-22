@@ -7,11 +7,15 @@ const sheet = {
   nex: "55%",
   currentPv: 20,
   maxPv: 40,
+  movement: 9,
+  futureField: "guardado",
   powers: [{ name: "Memórias de uma investigação muito longa" }],
   inventory: [{ name: "Expedição".repeat(15) }, { name: "Mapa" }, { name: "Mapa" }],
 };
 
-test("a importação permite corrigir o link e exige consentimento a cada prévia", async ({ page }) => {
+test("a importação permite corrigir o link e exige consentimento a cada prévia", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 400, height: 900 });
   await storeSession(page, tokens("import"));
   const calls = await mockApi(page, {
@@ -42,10 +46,112 @@ test("a importação permite corrigir o link e exige consentimento a cada prévi
   await expect(create).toBeDisabled();
   await dialog.getByRole("checkbox").check();
   await expect(create).toBeEnabled();
-  await dialog.getByRole("button", { name: "Usar outro link" }).click();
+  await dialog.getByRole("button", { name: "Mais links" }).click();
   await search(link);
   await expect(create).toBeDisabled();
-  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await dialog.getByText("Vai para as Anotações da ficha · 1").click();
+  await expect(dialog.getByText("Deslocamento: 9 m")).toBeVisible();
+  await dialog.getByRole("button", { name: "Fechar" }).click();
   await expect(dialog).toBeHidden();
   expect(calls.some((call) => call.path === "POST /characters")).toBe(false);
+  await page.getByRole("button", { name: "Importar do C.R.I.S." }).click();
+  await search(link);
+  await dialog.getByRole("checkbox").check();
+  await create.click();
+  await expect
+    .poll(() => calls.find((call) => call.path === "POST /characters")?.body)
+    .toMatchObject({ importedSheet: { futureField: "guardado", movement: 9 } });
+});
+
+test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentadas de novo", async ({
+  page,
+}) => {
+  const assetId = "22222222-2222-4222-8222-222222222222";
+  const sheetPictureURL = "https://firebasestorage.googleapis.com/foto";
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  let isFull = true;
+  let isPrivate = true;
+  await page.setViewportSize({ width: 400, height: 900 });
+  await storeSession(page, tokens("import"));
+  const calls = await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /characters": ok({ characters: [] }),
+    "GET /catalog": ok({ entries: [] }),
+    "POST /imports/cris": ({ body }) => {
+      const { link } = body as { link: string };
+      return link === "privada" && isPrivate
+        ? { status: 403, body: { error: { code: "private_sheet", message: "Privada" } } }
+        : { status: 200, body: { ...sheet, name: link, sheetPictureURL } };
+    },
+    "POST /imports/cris/picture": ({ body }) =>
+      (body as { link: string }).link === "semfoto"
+        ? { status: 404, body: { error: { code: "not_found", message: "Sem foto" } } }
+        : { status: 200, raw: png, contentType: "image/png" },
+    "POST /assets/upload": ok({
+      id: assetId,
+      contentType: "image/webp",
+      sizeBytes: 10,
+      sha256: "a".repeat(64),
+      createdAt: "2026-12-22T12:00:00Z",
+    }),
+    "POST /characters": ({ body }) => {
+      const draft = body as { name: string; imageAssetId: string | null };
+      if (draft.name === "Bruno" && isFull) {
+        isFull = false;
+        return { status: 409, body: { error: { code: "conflict", message: "Cheio" } } };
+      }
+      return {
+        status: 201,
+        body: {
+          ...draft,
+          id: "11111111-1111-4111-8111-111111111111",
+          ownerId: profile.id,
+          revision: 0,
+          vitalsRevision: 0,
+          notes: null,
+          deliveredUnseen: false,
+          deletedAt: null,
+          createdAt: "2026-12-22T12:00:00Z",
+          updatedAt: "2026-12-22T12:00:00Z",
+        },
+      };
+    },
+  });
+  await page.goto("/fichas");
+  await page.getByRole("button", { name: "Importar do C.R.I.S." }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("Ana\nBruno\nprivada\nsemfoto\nAna");
+  await dialog.getByRole("button", { name: "Buscar fichas" }).click();
+  await expect(dialog.getByRole("img", { name: "Foto de Ana" })).toBeVisible();
+  await expect(dialog.getByRole("alert")).toContainText("Essa ficha é privada");
+  expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await dialog.getByText("Ana", { exact: true }).click();
+  await expect(dialog.getByText("Mapa ×2").first()).toBeVisible();
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Criar 3 agentes" }).click();
+  await expect(dialog.getByText("Não deu para criar: Bruno")).toBeVisible();
+  await dialog.getByRole("button", { name: "Criar agente" }).click();
+  await expect(dialog.getByRole("heading", { name: "3 agentes criados" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Abrir ficha de Ana" })).toBeVisible();
+  await expect(dialog.getByText(/^Sem a foto: semfoto\./)).toBeVisible();
+  isPrivate = false;
+  await dialog.getByRole("button", { name: "Tentar de novo" }).click();
+  await dialog.getByRole("button", { name: "Criar agente" }).click();
+  await expect(dialog.getByRole("heading", { name: "4 agentes criados" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Concluir" }).click();
+  await expect(dialog).toBeHidden();
+  const created = calls
+    .filter((call) => call.path === "POST /characters")
+    .map((call) => call.body as { name: string; imageAssetId: string | null });
+  expect(created.map(({ name, imageAssetId }) => [name, imageAssetId])).toEqual([
+    ["Ana", assetId],
+    ["Bruno", assetId],
+    ["semfoto", null],
+    ["Bruno", assetId],
+    ["privada", assetId],
+  ]);
 });

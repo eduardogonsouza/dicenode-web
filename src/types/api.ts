@@ -6,4 +6,5 @@ export interface RequestOptions {
   token?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
+  responseType?: "blob";
 }

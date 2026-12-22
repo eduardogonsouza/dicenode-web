@@ -198,8 +198,10 @@ export function TermsPage() {
       <p>
         Você pode trazer uma ficha de outro serviço, como o C.R.I.S., colando o link dela. A
         importação é não oficial e não tem vínculo com o serviço de origem: o DiceNode lê só os
-        dados públicos daquela ficha, uma vez, a seu pedido. Importe apenas fichas suas ou que você
-        tenha permissão para usar. O resultado pode vir incompleto, então confira a ficha depois.
+        dados públicos daquela ficha e a foto do personagem, a seu pedido. Importe apenas fichas
+        suas ou que você tenha permissão para usar. O resultado pode vir incompleto, então confira a
+        ficha depois. Junto da ficha criada fica guardada uma cópia dos dados lidos, para corrigir
+        erros da importação; ela é apagada quando a ficha é excluída de vez.
       </p>
 
       <h2>Mudanças</h2>
@@ -235,6 +237,10 @@ export function PrivacyPage() {
         <li>
           <strong>O que você cria:</strong> campanhas, mesas, fichas, criaturas, convites e os
           arquivos que você envia, como imagens e áudios.
+        </li>
+        <li>
+          <strong>Fichas importadas:</strong> uma cópia dos dados públicos lidos no serviço de
+          origem, junto da ficha criada, e a foto do personagem, guardada entre as suas imagens.
         </li>
         <li>
           <strong>Registros técnicos:</strong> o servidor anota o endereço IP, a página pedida e o

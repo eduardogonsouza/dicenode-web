@@ -1,9 +1,25 @@
 import { z } from "zod";
 import { createId } from "@/utils/id";
+import { formatModifier } from "@/utils/dice/dice";
+import { crisExtras, crisNotes } from "@/utils/characters/crisExtras";
+import { isCrisStandardText } from "@/utils/characters/crisStandardTexts";
+import {
+  BASE_DEFENSE,
+  defense,
+  itemResistances,
+  RESISTANCE_TYPES,
+  resistances,
+} from "@/utils/characters/defenses";
 import { emptyCharacterData, normalizeCharacter } from "@/utils/characters/normalize";
-import { attackFromWeapon, weaponItem, catalogItem } from "@/utils/characters/sheet";
-import { classVitals } from "@/utils/ordem/rules";
-import { attributes as attributeList, skills as skillList } from "@/utils/ordem/skills";
+import {
+  attackFromWeapon,
+  catalogItem,
+  ITEM_UPGRADE_TARGETS,
+  skillBonus,
+  weaponItem,
+} from "@/utils/characters/sheet";
+import { classVitals, patenteForPrestige } from "@/utils/ordem/rules";
+import { attributes as attributeList, elements, skills as skillList } from "@/utils/ordem/skills";
 import { sameText } from "@/utils/search";
 import { flag, freeText, list, looseNumber } from "@/utils/schema";
 import type {
@@ -12,32 +28,48 @@ import type {
   ContentRef,
   InventoryItem,
   ItemKind,
+  ItemUpgrade,
   RitualRef,
   SheetAttack,
 } from "@/types/character";
 import type { AttributeKey, ClassDef, OrdemCatalog, TrailDef } from "@/types/ordem";
 
-const LONG_TEXT = 20_000;
+const LONG_TEXT = 100_000;
 const MAX_ENTRIES = 500;
-const NOTES_LIMIT = 20_000;
+const NAME_LIMIT = 160;
 const PLAYER_LIMIT = 120;
 const UNNAMED = "Agente sem nome";
+const UNNAMED_ENTRY = "Sem nome";
 const NEX_PREFIX = /^NEX\s*\d+%\s*-\s*/i;
+const NEX_PER_LEVEL = 5;
+const DICE_AND_MORE = /^(\s*\d*d\d+(?:\s*[+-]\s*\d+(?!\d*\s*d))?)\s*\+\s*(.*d\d+.*)$/i;
 
-const words = freeText(LONG_TEXT).transform((value) => value.trim());
-const count = (fallback: number) => looseNumber(fallback);
-const named = { name: words, description: words };
-
-const crisAttack = z.object({
-  ...named,
-  attackBonus: count(0),
+const numberAsText = (value: unknown) => (typeof value === "number" ? String(value) : value);
+const words = z.preprocess(
+  numberAsText,
+  freeText(LONG_TEXT).transform((value) => value.trim()),
+);
+const blankAsMissing = (value: unknown) => (value === "" || value === null ? undefined : value);
+const count = (fallback: number) => z.preprocess(blankAsMissing, looseNumber(fallback));
+const optionalCount = z.preprocess(blankAsMissing, z.coerce.number().optional().catch(undefined));
+const named = {
+  name: words.transform((value) => value || UNNAMED_ENTRY),
+  description: words,
+};
+const weaponStats = {
   damage: words,
   criticalRange: count(20),
   criticalMult: count(2),
   damageType: words,
+  range: words,
+};
+
+const crisAttack = z.object({
+  ...named,
+  ...weaponStats,
+  attackBonus: count(0),
   damageAttribute: words,
   extraDamage: words,
-  range: words,
   skillUsed: words,
 });
 
@@ -49,17 +81,29 @@ const crisRitual = z.object({
   target: words,
   area: words,
   duration: words,
-  resistance: words,
+  effect: words,
+  element: words,
+  save: words,
+  normalDice: words,
+  discenteDice: words,
+  verdadeiroDice: words,
 });
 
 const crisItem = z.object({
   ...named,
+  ...weaponStats,
+  secondaryDamage: words,
+  handling: words,
+  type: words,
+  proficiencie: words,
+  ammunitionName: words,
   itemType: words,
-  category: z.coerce.string().catch(""),
+  category: words,
   slots: count(1),
   equipped: flag(false),
   defense: count(0),
   element: words,
+  mods: list(z.object(named), MAX_ENTRIES),
 });
 
 const crisSkill = z.object({
@@ -74,7 +118,9 @@ const withDefault = <T extends z.ZodType>(schema: T) => schema.catch(() => schem
 export const crisSheetSchema = z.object({
   name: words,
   player: words,
+  sheetPictureURL: words,
   className: words,
+  statsClass: words,
   backgroundName: words,
   nex: words,
   attributes: withDefault(
@@ -97,6 +143,22 @@ export const crisSheetSchema = z.object({
   prestigePoints: count(0),
   patent: words,
   resistencias: z.record(z.string(), z.unknown()).catch({}),
+  resistances: words,
+  imunidades: list(words, MAX_ENTRIES),
+  vulnerabilidades: list(words, MAX_ENTRIES),
+  proficiencies: words,
+  protectionDefense: optionalCount,
+  bonusDefense: optionalCount,
+  currentProtection: words,
+  block: optionalCount,
+  evade: optionalCount,
+  movement: optionalCount,
+  isNexLevelOn: flag(false),
+  nexString: words,
+  peTurn: words,
+  ritualsDc: count(0),
+  creditsLimit: words,
+  maxLoad: count(0),
   description: withDefault(
     z.object({
       physical: words,
@@ -108,7 +170,7 @@ export const crisSheetSchema = z.object({
   ),
 });
 
-type CrisSheet = z.output<typeof crisSheetSchema>;
+export type CrisSheet = z.output<typeof crisSheetSchema>;
 type CrisAttack = z.output<typeof crisAttack>;
 type CrisRitual = z.output<typeof crisRitual>;
 type CrisItem = z.output<typeof crisItem>;
@@ -116,9 +178,8 @@ type CrisItem = z.output<typeof crisItem>;
 export interface CrisImport {
   name: string;
   playerName: string | null;
-  notes: string;
   data: CharacterData;
-  skipped: string[];
+  extras: string[];
 }
 
 export interface PreviewEntry {
@@ -132,6 +193,7 @@ interface ImportPreview {
   items: PreviewEntry[];
   itemCount: number;
   hasRituals: boolean;
+  facts: Array<{ label: string; value: string }>;
 }
 
 const ITEM_KINDS: Record<string, ItemKind> = {
@@ -152,62 +214,108 @@ const attributeKey = (label: string): AttributeKey | undefined =>
 
 const skillOf = (label: string) => skillList.find((skill) => sameText(skill.label, label)) ?? null;
 
+const elementKey = (label: string) =>
+  elements.find((element) => sameText(element.label, label))?.value ?? "";
+
 const abilityName = (name: string) => name.replace(NEX_PREFIX, "").trim();
 
+const ownText = (text: string) => (text && !isCrisStandardText(text) ? text : "");
+
+const lines = (...parts: string[]) => parts.filter(Boolean).join("\n");
+
 function findTrail(sheet: CrisSheet, klass: ClassDef | null, catalog: OrdemCatalog) {
-  const names = sheet.powers.map((power) => abilityName(power.name));
+  const names = sheet.powers
+    .filter((power) => NEX_PREFIX.test(power.name) || !byName(catalog.powers, power.name))
+    .map((power) => abilityName(power.name));
   const hasAbility = (trail: TrailDef) =>
     trail.abilities.some((ability) => names.some((name) => sameText(ability.name, name)));
   return catalog.trailsForClass(klass?.id ?? null).find(hasAbility) ?? null;
 }
 
-function importPowers(sheet: CrisSheet, catalog: OrdemCatalog, known: string[]): ContentRef[] {
+function importPowers(
+  sheet: CrisSheet,
+  klass: ClassDef | null,
+  catalog: OrdemCatalog,
+  isKnown: (name: string) => boolean,
+): ContentRef[] {
+  const classPowers = catalog.powers.filter((power) => power.classId === klass?.id);
   return sheet.powers.flatMap((power) => {
-    const name = abilityName(power.name);
-    if (!name || known.some((ability) => sameText(ability, name))) {
+    const name = abilityName(power.name) || power.name;
+    if (isKnown(name)) {
       return [];
     }
-    const def = byName(catalog.powers, name);
+    const def = byName(classPowers, name) ?? byName(catalog.powers, name);
     return [
-      def ? refOf(def) : { id: createId("poder"), label: name, description: power.description },
+      def
+        ? { ...refOf(def), description: ownText(power.description) }
+        : { id: createId("poder"), label: name, description: power.description },
     ];
   });
 }
 
-function importRitual(ritual: CrisRitual, catalog: OrdemCatalog): RitualRef {
-  const def = byName(catalog.rituals, ritual.name);
-  if (def) {
-    return refOf(def);
-  }
+function ritualStats(ritual: CrisRitual): Partial<RitualRef> {
   return {
-    id: createId("ritual"),
-    label: ritual.name,
-    description: ritual.description,
-    circle: ritual.circle,
     execution: ritual.execution,
     range: ritual.range,
     target: ritual.target,
     area: ritual.area,
     duration: ritual.duration,
-    resistance: ritual.resistance,
+    resistance: ritual.save,
   };
+}
+
+function hasStandardStats(ritual: CrisRitual): boolean {
+  const { name, execution, range, target, area, duration, save } = ritual;
+  return isCrisStandardText([name, execution, range, target, area, duration, save].join());
+}
+
+function importRitual(ritual: CrisRitual, catalog: OrdemCatalog): RitualRef {
+  const def = byName(catalog.rituals, ritual.name);
+  const dice = {
+    dice: ritual.normalDice,
+    diceDiscente: ritual.discenteDice,
+    diceTrue: ritual.verdadeiroDice,
+  };
+  if (def) {
+    return {
+      ...refOf(def),
+      ...dice,
+      ...(hasStandardStats(ritual) ? {} : ritualStats(ritual)),
+      description: ownText(ritual.description),
+    };
+  }
+  return {
+    id: `${elementKey(ritual.element)}:${createId("ritual")}`,
+    label: ritual.name,
+    description: lines(ritual.description, ritual.effect && `Efeito: ${ritual.effect}`),
+    circle: ritual.circle,
+    ...ritualStats(ritual),
+    ...dice,
+  };
+}
+
+function splitDamage(attack: CrisAttack) {
+  const extra = attack.extraDamage === "0" ? "" : attack.extraDamage;
+  const [, first, rest] = DICE_AND_MORE.exec(attack.damage) ?? [];
+  return first && rest
+    ? { damage: first.trim(), extraDamage: [rest.trim(), extra].filter(Boolean).join("+") }
+    : { damage: attack.damage, extraDamage: extra };
 }
 
 function importAttack(attack: CrisAttack, catalog: OrdemCatalog): SheetAttack {
   const weapon = byName(catalog.weapons, attack.name);
   return {
     ...(weapon ? attackFromWeapon(weapon) : { id: createId("atk") }),
+    ...splitDamage(attack),
     name: attack.name,
     bonus: attack.attackBonus,
-    damage: attack.damage,
-    notes: weapon ? "" : attack.description,
+    notes: weapon ? ownText(attack.description) : attack.description,
     critical: attack.criticalRange,
     multiplier: attack.criticalMult,
     damageType: attack.damageType,
     range: attack.range,
     skill: skillOf(attack.skillUsed)?.key ?? "",
     damageAttribute: attributeKey(attack.damageAttribute),
-    extraDamage: attack.extraDamage === "0" ? "" : attack.extraDamage,
   };
 }
 
@@ -220,6 +328,35 @@ function catalogBase(item: CrisItem, catalog: OrdemCatalog): InventoryItem | nul
   return def ? catalogItem(def) : null;
 }
 
+function weaponSummary(item: CrisItem): string {
+  if (item.itemType !== "weapon") {
+    return "";
+  }
+  const parts = [
+    item.damage && `Dano ${item.damage}`,
+    item.secondaryDamage && `Dano secundário ${item.secondaryDamage}`,
+    `Crítico ${item.criticalRange}/x${item.criticalMult}`,
+    item.damageType,
+    item.range,
+    item.type,
+    item.handling,
+    item.proficiencie,
+    item.ammunitionName && `Munição: ${item.ammunitionName}`,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
+function importUpgrades(item: CrisItem, kind: ItemKind, catalog: OrdemCatalog): ItemUpgrade[] {
+  const targets = ITEM_UPGRADE_TARGETS[kind];
+  const fitting = catalog.upgrades.filter((upgrade) => targets.includes(upgrade.target));
+  return item.mods.map((mod) => {
+    const def = byName(fitting, mod.name);
+    return def
+      ? { id: def.id, name: def.name, description: ownText(mod.description) || def.description }
+      : { id: null, name: mod.name, description: mod.description };
+  });
+}
+
 function freeItem(item: CrisItem): InventoryItem {
   return {
     uid: createId("item"),
@@ -228,32 +365,37 @@ function freeItem(item: CrisItem): InventoryItem {
     slots: item.slots,
     quantity: 1,
     category: item.category,
-    notes: item.description,
+    notes: "",
     equipped: item.equipped,
-    defense: item.defense,
-    element: item.element.toLowerCase(),
+    element: elementKey(item.element),
   };
 }
 
-function importItem(item: CrisItem, catalog: OrdemCatalog): InventoryItem {
+function importItem(item: CrisItem, sheet: CrisSheet, catalog: OrdemCatalog): InventoryItem {
   const base = catalogBase(item, catalog);
+  const kind = ITEM_KINDS[item.itemType] ?? "geral";
+  const hasAttack = byName(sheet.attacks, item.name) !== null;
   return {
     ...(base ?? freeItem(item)),
+    notes: base
+      ? lines(ownText(item.description) || base.notes, hasAttack ? "" : weaponSummary(item))
+      : lines(item.description, weaponSummary(item)),
     name: item.name,
     slots: item.slots,
     category: item.category,
     equipped: item.equipped,
-    kind: ITEM_KINDS[item.itemType] ?? "geral",
+    defense: item.defense || (base?.defense ?? 0),
+    upgrades: importUpgrades(item, kind, catalog),
+    kind,
   };
 }
 
-function importSkills(sheet: CrisSheet, skipped: string[]) {
+function importSkills(sheet: CrisSheet) {
   const skills: CharacterData["skills"] = {};
   const skillAttributes: CharacterData["skillAttributes"] = {};
   for (const entry of sheet.skills) {
     const skill = skillOf(entry.name);
     if (!skill) {
-      skipped.push(`Perícia ${entry.name}`);
       continue;
     }
     skills[skill.key] = { trained: entry.trainingDegree, other: entry.otherBonus };
@@ -274,40 +416,77 @@ function vitalBonus(
   const base = klass
     ? classVitals(klass, data.attributes, data.progression.nex, catalog.nexLevels)
     : null;
+  const beyondClass = (max: number, fromClass: number | null | undefined) =>
+    max > 0 ? max - (fromClass ?? 0) : 0;
   return {
-    pv: sheet.maxPv - (base?.pv ?? 0),
-    pe: sheet.maxPe - (base?.pe ?? 0),
-    san: sheet.maxSan - (base?.san ?? 0),
-    pd: sheet.maxPd - (base?.pd ?? 0),
+    pv: beyondClass(sheet.maxPv, base?.pv),
+    pe: beyondClass(sheet.maxPe, base?.pe),
+    san: beyondClass(sheet.maxSan, base?.san),
+    pd: beyondClass(sheet.maxPd, base?.pd),
   };
 }
 
-function resistances(sheet: CrisSheet) {
-  return Object.entries(sheet.resistencias).flatMap(([type, value]) => {
+const withoutAccents = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "");
+
+function writtenResistances(text: string) {
+  const plain = withoutAccents(text);
+  return RESISTANCE_TYPES.map((type) => ({
+    type,
+    value: new RegExp(`${withoutAccents(type)}\\s*:?\\s*\\+?(\\d+)`, "i").exec(plain)?.[1],
+  }));
+}
+
+function importResistances(sheet: CrisSheet, data: CharacterData) {
+  const taken = new Set(itemResistances(data).map((entry) => entry.type));
+  const marked = Object.entries(sheet.resistencias).map(([type, value]) => ({
+    type: RESISTANCE_TYPES.find((known) => sameText(known, type)) ?? type,
+    value,
+  }));
+  return [...marked, ...writtenResistances(sheet.resistances)].flatMap(({ type, value }) => {
     const amount = Number(value);
-    return amount > 0 ? [{ type, value: amount }] : [];
+    if (!(amount > 0) || taken.has(type)) {
+      return [];
+    }
+    taken.add(type);
+    return [{ type, value: amount }];
   });
 }
 
-function matchOrSkip<T extends { id: string; name: string }>(
-  entries: readonly T[],
-  name: string,
-  label: string,
-  skipped: string[],
-): T | null {
-  const def = name ? byName(entries, name) : null;
-  if (name && !def) {
-    skipped.push(`${label} ${name}`);
-  }
-  return def;
+function defenseBonus(sheet: CrisSheet, data: CharacterData): number {
+  const { protectionDefense, bonusDefense, attributes } = sheet;
+  return protectionDefense === undefined && bonusDefense === undefined
+    ? 0
+    : BASE_DEFENSE +
+        attributes.dex +
+        (protectionDefense ?? 0) +
+        (bonusDefense ?? 0) -
+        defense(data);
+}
+
+function importNex(sheet: CrisSheet): number {
+  const value = Number.parseInt(sheet.nex, 10);
+  return sheet.isNexLevelOn && !sheet.nex.includes("%") ? value * NEX_PER_LEVEL : value;
+}
+
+function importRank(sheet: CrisSheet, catalog: OrdemCatalog): string | null {
+  const rank = byName(catalog.patentes, sheet.patent);
+  const earned = patenteForPrestige(catalog.patentes, sheet.prestigePoints);
+  return rank && rank.id !== earned?.id ? rank.id : null;
 }
 
 export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisImport {
-  const skipped: string[] = [];
-  const klass = matchOrSkip(catalog.classes, sheet.className, "Classe", skipped);
-  const origin = matchOrSkip(catalog.origins, sheet.backgroundName, "Origem", skipped);
+  const klass =
+    byName(catalog.classes, sheet.className) ?? byName(catalog.classes, sheet.statsClass);
+  const origin = byName(catalog.origins, sheet.backgroundName);
   const trail = findTrail(sheet, klass, catalog);
-  const known = [...(klass?.abilities ?? []), ...(trail?.abilities ?? [])].map((a) => a.name);
+  const known = [...(klass?.abilities ?? []), ...(trail?.abilities ?? [])];
+  const isKnown = (name: string) => byName(known, name) !== null;
+  const customAbilities = sheet.powers
+    .map(({ name, description }) => ({
+      name: abilityName(name),
+      description: ownText(description),
+    }))
+    .filter(({ name, description }) => description && isKnown(name));
 
   const draft: CharacterData = {
     ...emptyCharacterData(),
@@ -317,6 +496,7 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
       personality: sheet.description.personal,
       background: sheet.description.history,
       objective: sheet.description.goal,
+      notes: "",
     },
     attributes: {
       agi: sheet.attributes.dex,
@@ -328,8 +508,8 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
     origin: origin && refOf(origin),
     klass: klass && refOf(klass),
     trail: trail && refOf(trail),
-    progression: { nex: Number.parseInt(sheet.nex, 10) },
-    ...importSkills(sheet, skipped),
+    progression: { nex: importNex(sheet) },
+    ...importSkills(sheet),
     vitals: {
       pv: sheet.currentPv,
       pe: sheet.currentPe,
@@ -337,28 +517,34 @@ export function crisToCharacter(sheet: CrisSheet, catalog: OrdemCatalog): CrisIm
       pd: sheet.currentPd,
     },
     resource: sheet.isPdOn ? "pd" : "pe-san",
-    powers: importPowers(sheet, catalog, known),
+    powers: importPowers(sheet, klass, catalog, isKnown),
     rituals: sheet.rituals.map((ritual) => importRitual(ritual, catalog)),
     attacks: sheet.attacks.map((attack) => importAttack(attack, catalog)),
-    defenses: { resistances: resistances(sheet) },
   };
-  const data = normalizeCharacter({
+  const converted = normalizeCharacter({
     ...draft,
     vitalBonus: vitalBonus(sheet, klass, normalizeCharacter(draft).data, catalog),
     inventory: {
       ...draft.inventory,
       prestige: sheet.prestigePoints,
-      rank: matchOrSkip(catalog.patentes, sheet.patent, "Patente", skipped)?.id ?? null,
-      items: sheet.inventory.map((item) => importItem(item, catalog)),
+      rank: importRank(sheet, catalog),
+      items: sheet.inventory.map((item) => importItem(item, sheet, catalog)),
     },
   }).data;
+  const data = normalizeCharacter({
+    ...converted,
+    defenses: {
+      resistances: importResistances(sheet, converted),
+      bonus: defenseBonus(sheet, converted),
+    },
+  }).data;
+  const extras = crisExtras({ sheet, data, catalog, customAbilities });
 
   return {
-    name: sheet.name || UNNAMED,
+    name: sheet.name.slice(0, NAME_LIMIT) || UNNAMED,
     playerName: sheet.player.slice(0, PLAYER_LIMIT) || null,
-    notes: sheet.description.anotation.slice(0, NOTES_LIMIT),
-    data,
-    skipped: [...new Set(skipped)],
+    data: { ...data, identity: { ...data.identity, notes: crisNotes(sheet, extras) } },
+    extras,
   };
 }
 
@@ -376,6 +562,18 @@ function tally(entries: ReadonlyArray<Omit<PreviewEntry, "count">>): PreviewEntr
     }
   }
   return [...grouped.values()];
+}
+
+function previewFacts(data: CharacterData): ImportPreview["facts"] {
+  const trained = skillList
+    .filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0)
+    .map((skill) => `${skill.label} ${formatModifier(skillBonus(data, skill))}`);
+  const resisted = resistances(data).map((entry) => `${entry.type} ${entry.value}`);
+  return [
+    { label: "Defesa", value: String(defense(data)) },
+    { label: "Perícias treinadas", value: trained.join(", ") },
+    { label: "Resistências", value: resisted.join(", ") },
+  ].filter((fact) => fact.value !== "");
 }
 
 export function importPreview({ data }: CrisImport, catalog: OrdemCatalog): ImportPreview {
@@ -402,5 +600,6 @@ export function importPreview({ data }: CrisImport, catalog: OrdemCatalog): Impo
     items: tally(items),
     itemCount: items.length,
     hasRituals: data.rituals.length > 0,
+    facts: previewFacts(data),
   };
 }
