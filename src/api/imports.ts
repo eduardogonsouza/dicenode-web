@@ -1,6 +1,20 @@
 import { apiFetch } from "@/api/client";
 import { crisSheetSchema } from "@/utils/characters/crisImport";
+import { z } from "zod";
+
+const importedSheet = z
+  .looseObject({})
+  .transform((original) => ({ original, sheet: crisSheetSchema.parse(original) }));
 
 export function importFromCris(link: string) {
-  return apiFetch("/imports/cris", crisSheetSchema, { method: "POST", body: { link } });
+  return apiFetch("/imports/cris", importedSheet, { method: "POST", body: { link } });
+}
+
+export async function pictureFromCris(link: string) {
+  const picture = await apiFetch("/imports/cris/picture", z.instanceof(Blob), {
+    method: "POST",
+    body: { link },
+    responseType: "blob",
+  });
+  return new File([picture], "retrato", { type: picture.type });
 }

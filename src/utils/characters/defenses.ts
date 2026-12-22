@@ -33,7 +33,7 @@ export const RESISTANCE_TYPES = [
   "Paranormal",
 ] as const;
 
-const BASE_DEFENSE = 10;
+export const BASE_DEFENSE = 10;
 const DEFENSE_BONUS = /\+(\d+) (?:de|em|na) Defesa/;
 const RESISTANCE = /resistência (?:a |à )?(mental|[A-ZÀ-Ú][a-zà-ú]+|dano) (\d+)/g;
 
@@ -59,6 +59,7 @@ export function defenseParts(data: CharacterData): DefensePart[] {
     { label: "base", value: BASE_DEFENSE },
     { label: "Agilidade", value: data.attributes.agi },
     ...items,
+    ...(data.defenses.bonus === 0 ? [] : [{ label: "outros", value: data.defenses.bonus }]),
   ];
 }
 

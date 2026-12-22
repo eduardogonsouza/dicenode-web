@@ -52,7 +52,7 @@ export async function requestWith<T>(
   client: AxiosInstance,
   path: string,
   schema: z.ZodType<T>,
-  { method = "GET", body, token, headers, timeoutMs }: RequestOptions = {},
+  { method = "GET", body, token, headers, timeoutMs, responseType }: RequestOptions = {},
 ): Promise<T> {
   let payload: unknown;
   try {
@@ -60,6 +60,7 @@ export async function requestWith<T>(
       url: apiUrl(path),
       method,
       data: body,
+      responseType,
       headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers,
       timeout: timeoutMs ?? (body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS),
     });

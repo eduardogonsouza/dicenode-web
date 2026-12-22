@@ -310,6 +310,7 @@ function BackPage({ data, catalog }: PrintSheetProps) {
           <Field label="Personalidade">{plainText(data.identity.personality)}</Field>
           <Field label="Histórico">{plainText(data.identity.background)}</Field>
           <Field label="Objetivo">{plainText(data.identity.objective)}</Field>
+          {data.identity.notes && <Field label="Anotações">{plainText(data.identity.notes)}</Field>}
         </div>
       </Section>
     </div>

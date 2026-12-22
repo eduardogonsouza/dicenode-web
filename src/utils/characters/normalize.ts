@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { MAX_ATTACKS } from "@/utils/archive/creatureData";
 import { ATTRIBUTE_KEYS, skills } from "@/utils/ordem/skills";
 import { createId } from "@/utils/id";
 import {
@@ -23,8 +22,11 @@ export const MIN_ATTRIBUTE = 0;
 export const MAX_ATTRIBUTE = 10;
 export const MIN_NEX = 5;
 export const MAX_NEX = 99;
-const MAX_INVENTORY_ITEMS = 200;
-const MAX_CONTENT_REFS = 100;
+export const MIN_ITEM_SLOTS = -10;
+const MAX_SHEET_ENTRIES = 500;
+const STORY_LIMIT = 100_000;
+const DESCRIPTION_LIMIT = 40_000;
+const DETAIL_LIMIT = 300;
 
 const KNOWN_SKILLS = new Set(skills.map((skill) => skill.key));
 
@@ -39,7 +41,7 @@ const contentRef = z
   .object({
     id: requiredText(80),
     label: text("", 160),
-    description: freeText(4_000),
+    description: freeText(DESCRIPTION_LIMIT),
     imageAssetId: optionalText,
   })
   .transform(({ id, label, description, imageAssetId }) => ({
@@ -58,17 +60,17 @@ const ritualRef = z
   .object({
     id: requiredText(80),
     label: text("", 160),
-    description: freeText(4_000),
+    description: freeText(DESCRIPTION_LIMIT),
     circle: looseInteger(0, 0, 4),
-    execution: text("", 60),
-    range: text("", 60),
-    area: text("", 80),
-    target: text("", 80),
-    duration: text("", 60),
-    resistance: text("", 80),
-    dice: text("", 40),
-    diceDiscente: text("", 40),
-    diceTrue: text("", 40),
+    execution: text("", DETAIL_LIMIT),
+    range: text("", DETAIL_LIMIT),
+    area: text("", DETAIL_LIMIT),
+    target: text("", DETAIL_LIMIT),
+    duration: text("", DETAIL_LIMIT),
+    resistance: text("", DETAIL_LIMIT),
+    dice: text("", DETAIL_LIMIT),
+    diceDiscente: text("", DETAIL_LIMIT),
+    diceTrue: text("", DETAIL_LIMIT),
     imageAssetId: optionalText,
   })
   .transform(({ id, label, imageAssetId, ...details }) => ({
@@ -81,17 +83,17 @@ const ritualRef = z
 const sheetAttack = z
   .object({
     id: optionalText,
-    name: text("", 120),
+    name: text(""),
     bonus: looseInteger(0, -99, 99),
-    damage: text("", 120),
-    notes: freeText(2_000),
+    damage: text("", DETAIL_LIMIT),
+    notes: freeText(DESCRIPTION_LIMIT),
     critical: looseInteger(20, 2, 20),
     multiplier: looseInteger(2, 1, 10),
-    damageType: text("", 40),
-    range: text("", 40),
+    damageType: text("", DETAIL_LIMIT),
+    range: text("", DETAIL_LIMIT),
     skill: text("", 30),
     damageAttribute: z.enum(ATTRIBUTE_KEYS).optional().catch(undefined),
-    extraDamage: text("", 60),
+    extraDamage: text("", DETAIL_LIMIT),
     imageAssetId: optionalText,
   })
   .transform(({ id, imageAssetId, ...attack }) => ({
@@ -102,15 +104,15 @@ const sheetAttack = z
 
 const itemUpgrade = z.object({
   id: optionalText,
-  name: requiredText(80),
-  description: freeText(2_000),
+  name: requiredText(),
+  description: freeText(DESCRIPTION_LIMIT),
 });
 
 const resistance = z.object({ type: requiredText(40), value: looseInteger(0, 0, 999) });
 
 const skillPoints = z.object({
   trained: looseInteger(0, 0, 15),
-  other: looseInteger(0, -20, 40),
+  other: looseInteger(0, -99, 99),
 });
 
 const characterSkills = z
@@ -138,10 +140,10 @@ const inventoryItem = z
     uid: text("", 60).transform((value) => value || createId("item")),
     source: inventorySource,
     name: requiredText(),
-    slots: looseNumber(0, 0, 999),
+    slots: looseNumber(0, MIN_ITEM_SLOTS, 999),
     quantity: looseInteger(1, 1, 9_999),
     category: text("", 60),
-    notes: freeText(2_000),
+    notes: freeText(DESCRIPTION_LIMIT),
     equipped: flag(false),
     kind: z.enum(["geral", "arma", "protecao", "municao", "amaldicoado"]).catch("geral"),
     defense: looseInteger(0, 0, 99),
@@ -155,10 +157,11 @@ const characterData = z.object({
   identity: withDefaults(
     z.object({
       player: freeText(120),
-      appearance: freeText(4_000),
-      personality: freeText(4_000),
-      background: freeText(4_000),
-      objective: freeText(4_000),
+      appearance: freeText(STORY_LIMIT),
+      personality: freeText(STORY_LIMIT),
+      background: freeText(STORY_LIMIT),
+      objective: freeText(STORY_LIMIT),
+      notes: freeText(STORY_LIMIT),
     }),
   ),
   attributes: withDefaults(
@@ -189,9 +192,11 @@ const characterData = z.object({
   ),
   tempVitals: withDefaults(z.object({ pv: vital, pe: vital, san: vital, pd: vital })),
   resource: z.enum(["pe-san", "pd"]).catch("pe-san"),
-  powers: list(contentRef, MAX_CONTENT_REFS),
-  rituals: list(ritualRef, MAX_CONTENT_REFS),
-  defenses: withDefaults(z.object({ resistances: list(resistance, 30) })),
+  powers: list(contentRef, MAX_SHEET_ENTRIES),
+  rituals: list(ritualRef, MAX_SHEET_ENTRIES),
+  defenses: withDefaults(
+    z.object({ resistances: list(resistance, 30), bonus: looseInteger(0, -99, 99) }),
+  ),
   tokenAssetId: optionalText,
   tokenVariantAssetIds: legacyAssetIds,
   tokenVariants: archiveVariantList,
@@ -200,11 +205,11 @@ const characterData = z.object({
       credit: funds,
       prestige: funds,
       rank: optionalText,
-      items: list(inventoryItem, MAX_INVENTORY_ITEMS),
+      items: list(inventoryItem, MAX_SHEET_ENTRIES),
     }),
   ),
-  attacks: list(sheetAttack, MAX_ATTACKS),
-  unknownRefs: list(requiredText(80), MAX_CONTENT_REFS),
+  attacks: list(sheetAttack, MAX_SHEET_ENTRIES),
+  unknownRefs: list(requiredText(80), MAX_SHEET_ENTRIES),
 });
 
 export const wizardProgressSchema = z.object({

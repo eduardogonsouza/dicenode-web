@@ -118,7 +118,8 @@ const SKILL_TOTAL = [
   "[&_span]:[font:700_var(--text-sm)/1_var(--font-sans)]",
 ].join(" ");
 
-const IDENTITY = "grid grid-cols-2 gap-y-[22px] gap-x-[18px] @max-[721px]/sheet:grid-cols-1";
+const IDENTITY =
+  "grid grid-cols-2 gap-y-[22px] gap-x-[18px] *:data-wide:col-span-full @max-[721px]/sheet:grid-cols-1";
 
 export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
@@ -419,12 +420,13 @@ export function IdentityCard({ data, onChange }: CardProps) {
     ["personality", "Personalidade"],
     ["background", "Histórico"],
     ["objective", "Objetivo"],
+    ["notes", "Anotações"],
   ] as const;
   return (
     <Card label="Descrição">
       <div className={IDENTITY}>
         {fields.map(([key, label]) => (
-          <div key={key} className={LABELLED}>
+          <div key={key} className={LABELLED} data-wide={key === "notes" || undefined}>
             <span>{label}</span>
             <RichField
               label={label}

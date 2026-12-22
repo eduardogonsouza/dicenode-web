@@ -12,6 +12,7 @@ import type {
   CharacterVitals,
   ContentRef,
   InventoryItem,
+  ItemKind,
   SheetAttack,
 } from "@/types/character";
 import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
@@ -22,6 +23,7 @@ import type {
   PowerDef,
   ItemDef,
   SkillSpec,
+  UpgradeTarget,
   WeaponDef,
 } from "@/types/ordem";
 
@@ -333,6 +335,14 @@ export function extraDamageRoll(attack: SheetAttack): RollRequest | null {
     : null;
 }
 
+export const ITEM_UPGRADE_TARGETS: Record<ItemKind, UpgradeTarget[]> = {
+  geral: ["acessorio"],
+  arma: ["arma"],
+  protecao: ["protecao"],
+  municao: ["municao"],
+  amaldicoado: ["arma", "protecao", "acessorio"],
+};
+
 export const ITEM_CATEGORIES = ["I", "II", "III", "IV"] as const;
 
 export function itemsByCategory(data: CharacterData): Record<string, number> {
@@ -473,7 +483,8 @@ export function isProficient(data: CharacterData, catalog: OrdemCatalog, weapon:
 }
 
 export function inventoryLoad(data: CharacterData): number {
-  return data.inventory.items.reduce((total, item) => total + item.slots * item.quantity, 0);
+  const load = data.inventory.items.reduce((total, item) => total + item.slots * item.quantity, 0);
+  return Math.max(0, load);
 }
 
 export function carryLimit(data: CharacterData): number {

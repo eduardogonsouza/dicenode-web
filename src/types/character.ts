@@ -66,6 +66,7 @@ export interface SheetAttack extends CreatureAttack {
 
 interface CharacterDefenses {
   resistances: Array<{ type: string; value: number }>;
+  bonus: number;
 }
 
 interface CharacterIdentity {
@@ -74,6 +75,7 @@ interface CharacterIdentity {
   personality: string;
   background: string;
   objective: string;
+  notes: string;
 }
 
 interface CharacterSkill {
@@ -146,6 +148,7 @@ export interface CharacterDraft {
   system: string;
   imageAssetId?: string | null;
   data: CharacterData;
+  importedSheet?: object;
 }
 
 export interface CharacterPatch {
