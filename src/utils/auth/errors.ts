@@ -3,6 +3,8 @@ import { ApiError } from "@/api/http";
 
 const AUTH_MESSAGES: Record<string, string> = {
   invalid_credentials: "E-mail ou senha incorretos.",
+  too_many_login_attempts:
+    "Muitas tentativas nesta conta. Espere 15 minutos ou recupere a senha para entrar agora.",
   email_not_confirmed:
     "Confirme seu e-mail antes de entrar. O link chegou na sua caixa de entrada.",
   over_email_send_rate_limit:
