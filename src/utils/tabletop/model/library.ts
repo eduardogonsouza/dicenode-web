@@ -1,4 +1,4 @@
-import { MAX_AUDIO_LIBRARY_ITEMS, MAX_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
+import { MAX_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
 import { updateDocument } from "@/utils/tabletop/model/operations";
 import {
   audioLibraryItem,
@@ -89,6 +89,11 @@ export function objectItemFrom(draft: ImageDraft): ObjectLibraryItem {
   });
 }
 
+export function libraryRoom(document: TabletopDocument, kind: EntityKind): number {
+  const used = kind === "token" ? document.tokenLibrary : document.objectLibrary;
+  return Math.max(0, MAX_LIBRARY_ITEMS - used.length);
+}
+
 export function addLibraryItems(
   document: TabletopDocument,
   tokens: TokenLibraryItem[],
@@ -98,8 +103,8 @@ export function addLibraryItems(
   return updateDocument(document, (current) => ({
     ...current,
     images: { ...current.images, ...images },
-    tokenLibrary: [...current.tokenLibrary, ...tokens].slice(0, MAX_LIBRARY_ITEMS),
-    objectLibrary: [...current.objectLibrary, ...objects].slice(0, MAX_LIBRARY_ITEMS),
+    tokenLibrary: [...current.tokenLibrary, ...tokens],
+    objectLibrary: [...current.objectLibrary, ...objects],
   }));
 }
 
@@ -152,7 +157,7 @@ export function addAudioItem(
   }
   return updateDocument(document, (current) => ({
     ...current,
-    audioLibrary: [...current.audioLibrary, parsed.data].slice(0, MAX_AUDIO_LIBRARY_ITEMS),
+    audioLibrary: [...current.audioLibrary, parsed.data],
   }));
 }
 

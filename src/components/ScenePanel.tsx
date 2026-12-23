@@ -12,6 +12,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { IMAGE_ACCEPT, readMapFile } from "@/utils/tabletop/editor/imageFiles";
+import { MAX_SCENE_NOTES } from "@/utils/tabletop/model/limits";
 import { patchScene, patchSceneSection } from "@/utils/tabletop/model/operations";
 import { duplicateScene, moveScene } from "@/utils/tabletop/model/scenes";
 import { darknessAt } from "@/utils/tabletop/model/worldHour";
@@ -132,16 +133,24 @@ function lightOf(scene: TabletopScene) {
 function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: string) => void }) {
   const [draft, setDraft] = useState(notes);
   return (
-    <textarea
-      className={inputClass}
-      aria-label="Notas do mestre nesta cena"
-      placeholder="Notas só para você: o NPC mente sobre a chave…"
-      rows={3}
-      maxLength={4_000}
-      value={draft}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => draft !== notes && onCommit(draft)}
-    />
+    <>
+      <textarea
+        className={inputClass}
+        aria-label="Notas do mestre nesta cena"
+        placeholder="Notas só para você: o NPC mente sobre a chave…"
+        rows={3}
+        maxLength={MAX_SCENE_NOTES}
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => draft !== notes && onCommit(draft)}
+      />
+      {draft.length >= MAX_SCENE_NOTES && (
+        <p className={PANEL_ERROR} role="status">
+          A nota chegou ao limite de {MAX_SCENE_NOTES.toLocaleString("pt-BR")} letras. O que passar
+          disso não entra.
+        </p>
+      )}
+    </>
   );
 }
 

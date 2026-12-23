@@ -57,6 +57,7 @@ interface TextInputProps {
   value: string;
   onCommit: (value: string) => void;
   stack?: boolean;
+  maxLength?: number;
 }
 
 interface NumberInputProps {
@@ -203,17 +204,22 @@ function commitOnEnter(event: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
-export function TextInput({ label, value, onCommit, stack }: TextInputProps) {
+export function TextInput({ label, value, onCommit, stack, maxLength }: TextInputProps) {
+  const [typed, setTyped] = useState<number | null>(null);
+  const counter = maxLength ? ` (${typed ?? value.length}/${maxLength})` : "";
   return (
-    <Row label={label} stack={stack}>
+    <Row label={`${label}${counter}`} stack={stack}>
       {(id) => (
         <input
           key={value}
           id={id}
           className={inputClass}
           defaultValue={value}
+          maxLength={maxLength}
+          onChange={maxLength ? (event) => setTyped(event.currentTarget.value.length) : undefined}
           onKeyDown={commitOnEnter}
           onBlur={(event) => {
+            setTyped(null);
             const next = event.currentTarget.value.trim();
             if (next && next !== value) {
               onCommit(next);

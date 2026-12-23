@@ -5,6 +5,7 @@ import {
   clamp,
   color,
   flag,
+  freeText,
   integer,
   list,
   number,
@@ -287,7 +288,7 @@ export const scene = z.object({
   doors: entities(door, limits.MAX_DOORS),
   lighting: withDefaults(lighting),
   audio: withDefaults(sceneAudio),
-  notes: z.string().max(4_000).catch(""),
+  notes: freeText(limits.MAX_SCENE_NOTES),
 });
 
 export const tokenLibraryItem = z

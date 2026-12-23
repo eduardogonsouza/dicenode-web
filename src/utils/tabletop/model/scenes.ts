@@ -1,6 +1,5 @@
 import { createId } from "@/utils/id";
 import { uniqueName } from "./geometry";
-import { MAX_SCENES } from "./limits";
 import { updateDocument } from "./operations";
 import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
@@ -37,7 +36,7 @@ export function importScene(
   source: TabletopDocument,
 ): ReversibleDocumentCommand | null {
   const [scene] = source.scenes;
-  if (!scene || document.scenes.length >= MAX_SCENES) {
+  if (!scene) {
     return null;
   }
   return updateDocument(document, (current) => {
