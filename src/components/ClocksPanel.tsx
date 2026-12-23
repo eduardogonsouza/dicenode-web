@@ -168,6 +168,11 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
           Criar
         </button>
       </form>
+      {resources.length >= MAX_RESOURCES && (
+        <p className={PANEL_MUTED} role="status">
+          Limite de {MAX_RESOURCES} recursos. Apague um para criar outro.
+        </p>
+      )}
       {resources.length === 0 ? (
         <p className={PANEL_MUTED}>
           Anote o que o grupo gasta, como “Balas 4”, e os jogadores veem num canto da tela deles.
@@ -246,6 +251,11 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
               Criar
             </button>
           </form>
+          {clocks.length >= MAX_CLOCKS && (
+            <p className={PANEL_MUTED} role="status">
+              Limite de {MAX_CLOCKS} relógios. Apague um para criar outro.
+            </p>
+          )}
           <Choice
             label="Quantas fatias"
             value={segments}

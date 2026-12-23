@@ -1,5 +1,6 @@
 import { ATTRIBUTE_INPUT } from "@/components/sheetClasses";
 import { useState } from "react";
+import { ConfirmDialog } from "@/components/Dialog";
 import { setAttribute } from "@/utils/characters/draft";
 import { attributePointsLeft, canSetAttribute } from "@/utils/ordem/rules";
 import type { AttributeKey } from "@/types/ordem";
@@ -48,6 +49,7 @@ function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
 }
 
 export function WizardAttributes({ draft, onChange }: Omit<StepProps, "catalog">) {
+  const [pendingIntellect, setPendingIntellect] = useState<number | null>(null);
   const left = attributePointsLeft(draft.attributes);
   const accepts = (key: AttributeKey) => (value: number) =>
     canSetAttribute(draft.attributes, key, value);
@@ -73,17 +75,29 @@ export function WizardAttributes({ draft, onChange }: Omit<StepProps, "catalog">
                 key === "int" &&
                 Object.entries(draft.choices).some(
                   ([id, picks]) => id.startsWith("classe-") && picks.length,
-                ) &&
-                !window.confirm(
-                  "Mudar Intelecto remove as perícias escolhidas para a classe. Continuar?",
                 )
-              )
+              ) {
+                setPendingIntellect(value);
                 return false;
+              }
               onChange(setAttribute(draft, key, value));
               return true;
             }}
           />
         )}
+      />
+      <ConfirmDialog
+        open={pendingIntellect !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingIntellect(null);
+        }}
+        title="Mudar Intelecto?"
+        description="As perícias que você escolheu para a classe serão retiradas, porque a quantidade depende do Intelecto."
+        confirmLabel="Mudar Intelecto"
+        onConfirm={() => {
+          if (pendingIntellect !== null) onChange(setAttribute(draft, "int", pendingIntellect));
+          setPendingIntellect(null);
+        }}
       />
     </div>
   );

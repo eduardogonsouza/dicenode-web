@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/PageHeader";
 import { textButtonClass } from "@/components/TextButton";
 import { AuthSheet } from "@/components/AuthSheet";
 import { LoadingScreen } from "@/components/LoadingScreen";
+import { useCrashReport } from "@/hooks/useCrashReport";
 import { useSession } from "@/utils/session/store";
 import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
 
@@ -30,6 +31,7 @@ export function NotFoundPage() {
 
 export function RouteError() {
   const home = useHomeLink();
+  useCrashReport();
   return (
     <AuthSheet title="Algo deu errado">
       <div className={AUTH_FORM}>

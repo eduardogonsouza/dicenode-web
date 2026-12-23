@@ -1,4 +1,4 @@
-import { IconCrown, IconPlayerPlay, IconPlus, IconUser } from "@tabler/icons-react";
+import { IconCrown, IconMap, IconPlayerPlay, IconPlus, IconUser } from "@tabler/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
@@ -10,32 +10,25 @@ import { createTabletop, deleteTabletop, renameTabletop } from "@/api/campaigns"
 import { describeError } from "@/api/describeError";
 import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
 import { ROLE_LABEL } from "@/utils/campaigns/campaignBrowse";
-import { formatRelative, initials } from "@/utils/format";
+import { formatRelative } from "@/utils/format";
 import type { Campaign } from "@/types/campaigns";
 import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import { PANEL_ERROR } from "@/components/panelClasses";
 
 const COVER = [
-  "relative isolate grid grid-cols-[minmax(0,1fr)] min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md",
-  "after:absolute after:inset-0 after:-z-1",
+  "relative isolate grid grid-cols-[minmax(0,1fr)] not-data-empty:min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md",
+  "data-empty:bg-surface after:absolute after:inset-0 after:-z-1 data-empty:after:content-none",
   "after:[background:linear-gradient(to_bottom,transparent_30%,color-mix(in_srgb,var(--bg)_88%,transparent)_78%,var(--bg))]",
-  "max-sm:min-h-0 max-sm:mb-4 max-sm:after:content-none",
+  "max-sm:not-data-empty:min-h-0 max-sm:mb-4 max-sm:after:content-none",
 ].join(" ");
 
-const COVER_LAYER = "absolute inset-0 -z-2 size-full max-sm:static max-sm:z-auto max-sm:h-auto";
+const COVER_IMAGE =
+  "absolute inset-0 -z-2 size-full object-cover max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video";
 
-const COVER_IMAGE = `${COVER_LAYER} object-cover max-sm:aspect-video`;
+const COVER_EMPTY =
+  "absolute inset-0 -z-2 [background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px]";
 
-const COVER_EMPTY = [
-  COVER_LAYER,
-  "grid place-content-center justify-items-center gap-2.5 pb-[120px] max-sm:pt-5 max-sm:pb-5 max-sm:px-4",
-  "[background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px]",
-].join(" ");
-
-const COVER_INITIALS =
-  "[font:400_var(--text-cover-initials)/1_var(--font-stencil)] tracking-[0.04em] text-muted max-sm:text-[length:var(--text-agent)]";
-
-const COVER_HINT = "[font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted text-center";
+const COVER_HINT = "m-0 [font:500_var(--text-md)/1.45_var(--font-sans)] text-muted";
 
 const COVER_BODY =
   "flex flex-wrap items-end self-end justify-between gap-x-6 gap-y-4 pt-6 px-7 pb-[26px] max-sm:px-4 max-sm:pt-[18px] max-sm:pb-[18px]";
@@ -56,7 +49,7 @@ const COVER_ACTIONS =
 
 interface CampaignCoverProps {
   campaign: Campaign;
-  readiness: { ready: number; total: number };
+  readiness: { ready: number; total: number } | null;
   options: ReactNode;
   primaryAction?: boolean;
 }
@@ -183,27 +176,19 @@ function tableLine(campaign: Campaign) {
   return `Mesa salva ${formatRelative(campaign.tabletopUpdatedAt)}`;
 }
 
-function EmptyCover({ campaign }: { campaign: Campaign }) {
-  const master = campaign.role === "master";
-  const text = campaign.tabletopId
-    ? campaign.tabletopUpdatedAt
-      ? master
-        ? "Mesa pronta. Abra para conduzir a sessão."
-        : "Mesa pronta para a sessão."
-      : master
-        ? "Mesa vazia. Abra para montar a primeira cena."
-        : "O mestre ainda não montou a primeira cena."
-    : master
+function emptyCoverText({ role, tabletopId, tabletopUpdatedAt }: Campaign) {
+  const master = role === "master";
+  if (!tabletopId) {
+    return master
       ? "A campanha ainda não tem mesa."
       : "O mestre ainda não criou a mesa desta campanha.";
-  return (
-    <div className={COVER_EMPTY}>
-      <span className={COVER_INITIALS} aria-hidden="true">
-        {initials(campaign.name)}
-      </span>
-      <span className={COVER_HINT}>{text}</span>
-    </div>
-  );
+  }
+  if (!tabletopUpdatedAt) {
+    return master
+      ? "Mesa vazia. Abra para montar a primeira cena."
+      : "O mestre ainda não montou a primeira cena.";
+  }
+  return master ? "Mesa pronta. Abra para conduzir a sessão." : "Mesa pronta para a sessão.";
 }
 
 export function CampaignCover({
@@ -223,24 +208,29 @@ export function CampaignCover({
       : "Abrir sala de espera";
   const openTone = primaryAction && (master || tableReady) ? "primary" : "secondary";
   return (
-    <section className={COVER} aria-labelledby="campanha-nome">
+    <section
+      className={COVER}
+      aria-labelledby="campanha-nome"
+      data-empty={!campaign.coverUrl || undefined}
+    >
       <PageTitle title={campaign.name} />
       {campaign.coverUrl ? (
         <img className={COVER_IMAGE} src={campaign.coverUrl} alt="" />
       ) : (
-        <EmptyCover campaign={campaign} />
+        <div className={COVER_EMPTY} aria-hidden="true" />
       )}
       <div className={COVER_BODY}>
         <div className={COVER_TEXT}>
           <p className={COVER_META}>
             <RoleIcon aria-hidden="true" />
-            {ROLE_LABEL[campaign.role]} · {tableLine(campaign)} · {readiness.ready} de{" "}
-            {readiness.total} jogadores com agente
+            {ROLE_LABEL[campaign.role]} · {tableLine(campaign)}
+            {readiness && ` · ${readiness.ready} de ${readiness.total} jogadores com agente`}
           </p>
           <h1 id="campanha-nome" className={COVER_NAME}>
             {campaign.name}
           </h1>
           {campaign.description && <p className={COVER_DESCRIPTION}>{campaign.description}</p>}
+          {!campaign.coverUrl && <p className={COVER_HINT}>{emptyCoverText(campaign)}</p>}
         </div>
         <div className={COVER_ACTIONS}>
           {tabletopId ? (
@@ -253,6 +243,12 @@ export function CampaignCover({
             </Link>
           ) : (
             master && <CreateTable campaign={campaign} />
+          )}
+          {master && tabletopId && !campaign.coverUrl && (
+            <Link to={`/mesa/${tabletopId}`} className={buttonClass("secondary")}>
+              <IconMap aria-hidden="true" />
+              Escolher mapa
+            </Link>
           )}
           {options}
         </div>

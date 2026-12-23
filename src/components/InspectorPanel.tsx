@@ -125,13 +125,10 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
           <TextInput
             label="Texto"
             value={object.text}
+            maxLength={MAX_MAP_TEXT}
             onCommit={(text) => {
-              const trimmed = text.trim().slice(0, MAX_MAP_TEXT);
-              if (trimmed && object.text) {
-                patch({
-                  text: trimmed,
-                  width: (object.width / object.text.length) * trimmed.length,
-                });
+              if (object.text) {
+                patch({ text, width: (object.width / object.text.length) * text.length });
               }
             }}
           />

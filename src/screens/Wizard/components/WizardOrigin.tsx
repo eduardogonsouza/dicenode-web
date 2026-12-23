@@ -10,7 +10,15 @@ import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { OrdemCatalog, OriginDef } from "@/types/ordem";
 import type { ChoiceStepProps } from "@/screens/Wizard";
-import { CHOSEN, NOTE, OPTIONS, OPTION_LIST, OPTION_ROW, OPTION_NAME, OPTION_HINT } from "../wizardClasses";
+import {
+  CHOSEN,
+  NOTE,
+  OPTIONS,
+  OPTION_LIST,
+  OPTION_ROW,
+  OPTION_NAME,
+  OPTION_HINT,
+} from "../wizardClasses";
 
 const EMPTY = `${NOTE} p-3.5`;
 const ORIGIN_DETAIL =
@@ -114,9 +122,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
         })}
         {shown.length === 0 && <li className={EMPTY}>Nada com “{query.trim()}”.</li>}
       </ul>
-      <p className={NOTE}>
-        {plural(catalog.origins.length, "origem", "origens")} no livro
-      </p>
+      <p className={NOTE}>{plural(catalog.origins.length, "origem", "origens")} no livro</p>
     </div>
   );
 }

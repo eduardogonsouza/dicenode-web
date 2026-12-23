@@ -406,7 +406,7 @@ export function useLiveReceiver(
         if (assetId) {
           toFetch.push(key);
         }
-      } else if (existing.assetId !== assetId) {
+      } else if (existing.assetId !== assetId || existing.state.status === "unavailable") {
         clearTimeout(existing.timer);
         tracked.current.set(key, {
           assetId,
@@ -424,6 +424,24 @@ export function useLiveReceiver(
       void fetchKeys(toFetch);
     }
   });
+
+  const [retries, setRetries] = useState(0);
+  const retryImages = useCallback(() => setRetries((count) => count + 1), []);
+  const retryMissing = useEffectEvent(() => {
+    const missing = [...tracked.current].filter(
+      ([, entry]) => entry.state.status === "unavailable",
+    );
+    missing.forEach(([, entry]) => {
+      entry.state = INITIAL_IMAGE_STATE;
+    });
+    publishView();
+    fetchKeys(missing.map(([key]) => key));
+  });
+  useEffect(() => {
+    if (retries > 0) {
+      retryMissing();
+    }
+  }, [retries]);
 
   const receive = useEffectEvent((data: unknown) => {
     const parsed = downMessageSchema.safeParse(data);
@@ -612,5 +630,6 @@ export function useLiveReceiver(
     draw,
     pings,
     sketches,
+    retryImages,
   };
 }

@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAssetUrl } from "@/components/ImageField";
 import { TextButton } from "@/components/TextButton";
+import { useSheetScale } from "@/utils/characters/sheetScale";
 import { skills } from "@/utils/ordem/skills";
 import type {
   CatalogEntry,
@@ -916,6 +917,7 @@ function ReadingBody({
 }
 
 export function Reading({ entry, kind, catalog, entries, campaignName, actions }: ReadingProps) {
+  const scale = useSheetScale();
   const line = kind.line?.(entry, catalog);
   const details = readDetails(entry);
   const source = sourceLine(entry, details);
@@ -925,6 +927,7 @@ export function Reading({ entry, kind, catalog, entries, campaignName, actions }
     <motion.article
       data-catalog-reading=""
       className={CATALOG_READING}
+      style={{ zoom: scale }}
       aria-label={entry.name}
       initial={{ opacity: 0, y: 14, rotate: -0.5 }}
       animate={{ opacity: 1, y: 0, rotate: 0 }}

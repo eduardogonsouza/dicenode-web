@@ -420,7 +420,7 @@ function textBody(settings: ToolSettings, onChange: Change): ToolBody {
     summary: [settings.mapText || "Sem texto", String(settings.textSize)],
     content: (
       <>
-        <OptionRow label="O que escrever">
+        <OptionRow label="O que escrever" value={`${settings.mapText.length}/${MAX_MAP_TEXT}`}>
           <input
             className={inputClass}
             aria-label="O que escrever"

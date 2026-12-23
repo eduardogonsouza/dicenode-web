@@ -16,6 +16,7 @@ import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
@@ -223,7 +224,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
   );
   const wall = (
     <>
-      {loading && <Notice tone="status">Abrindo o bestiário…</Notice>}
+      {loading && <LoadingBlocks shape="cards" label="Abrindo o bestiário…" />}
       {failure && (
         <Notice tone="alert" onRetry={retry}>
           {describeError(failure)}
@@ -295,7 +296,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
     </EmptyState>
   );
-  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  if (scopePending) return <LoadingBlocks shape="cards" label="Abrindo a campanha…" />;
   const header = (scopeActions?: ReactNode) => (
     <PageHeader
       title="Bestiário"

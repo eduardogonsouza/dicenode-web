@@ -12,6 +12,7 @@ import {
 import {
   addLibraryItems,
   libraryEntries,
+  libraryRoom,
   objectItemFrom,
   removeLibraryItem,
   tokenItemFrom,
@@ -22,7 +23,7 @@ import { searchBy } from "@/utils/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
 import { Choice, NumberInput } from "@/components/PaperControls";
-import { MAX_PLACE_COUNT } from "@/utils/tabletop/model/limits";
+import { MAX_LIBRARY_ITEMS, MAX_PLACE_COUNT } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { VirtualTiles } from "./VirtualTiles";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
@@ -90,6 +91,12 @@ const TILE_REMOVE_CLASS = [
   "pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px]",
 ].join(" ");
 
+function leftOutNotice(count: number, kind: EntityKind) {
+  const limit = MAX_LIBRARY_ITEMS.toLocaleString("pt-BR");
+  const items = kind === "token" ? "tokens" : "objetos";
+  return `${plural(count, "imagem ficou", "imagens ficaram")} de fora: a biblioteca aceita até ${limit} ${items}. Tire alguns e importe o resto.`;
+}
+
 export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryPanelProps) {
   const touch = useMediaQuery("(pointer: coarse)");
   const [kind, setKind] = useState<EntityKind>("token");
@@ -106,12 +113,14 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
       return;
     }
     setBusy(true);
+    const accepted = [...files].slice(0, libraryRoom(document, kind));
+    const leftOut = files.length - accepted.length;
     const { drafts, errors: failures } = await readImageFiles(
-      files,
+      accepted,
       kind === "token" ? TOKEN_IMAGE_SIZE : OBJECT_IMAGE_SIZE,
     );
     setBusy(false);
-    setErrors(failures);
+    setErrors(leftOut > 0 ? [leftOutNotice(leftOut, kind), ...failures] : failures);
     if (drafts.length > 0) {
       const made = kind === "token" ? drafts.map(tokenItemFrom) : [];
       edit((current) =>

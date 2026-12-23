@@ -13,6 +13,7 @@ import { HomebrewFormBody } from "./HomebrewForm";
 import { firstValues, withArticle } from "@/utils/campaigns/homebrew/newEntry";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
 import { PANEL_ERROR } from "@/components/panelClasses";
+import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 
 const HOMEBREW_SHEET = `rounded-lg bg-surface max-md:p-5 grid content-start gap-4.5 p-[18px_22px_26px] text-text`;
 
@@ -107,10 +108,10 @@ export function HomebrewSheetEditor({
   const status = !named(values)
     ? "Dê um nome para salvar"
     : actions.update.isPending
-      ? "Salvando…"
+      ? SAVING
       : values === saved
-        ? "Salvo"
-        : "Editando…";
+        ? SAVED_ON_ACCOUNT
+        : EDITING;
 
   return (
     <section className={HOMEBREW_SHEET} aria-label={`Editar ${entry.name}`}>

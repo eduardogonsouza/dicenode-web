@@ -14,46 +14,35 @@ import {
 } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
-import { parseDiceExpression, formatExpression, rollDice, rollFromRecord } from "@/utils/dice/dice";
-import { useArrivingRolls } from "@/hooks/characters/rolls";
-import { useSession } from "@/utils/session/store";
+import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
 import { activeScene, playerScene } from "@/utils/tabletop/model/document";
 import {
   moveEntities,
-  placeLibraryToken,
-  placeLibraryTokens,
-  placeObject,
-  pasteEntities,
   removeEntities,
   rotateEntities,
   setEntityFlags,
   toggleTokenLabels,
   type CopiedEntity,
 } from "@/utils/tabletop/model/entities";
-import { addCombatants, updateInitiative } from "@/utils/tabletop/model/initiative";
-import { addLibraryItems, libraryEntries } from "@/utils/tabletop/model/library";
+import {
+  addCombatants,
+  combatantsLeftOut,
+  updateInitiative,
+} from "@/utils/tabletop/model/initiative";
+import { MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
+import { libraryEntries } from "@/utils/tabletop/model/library";
 import {
   addScene,
   clearDoors,
   clearDrawings,
   clearTemplates,
   coverFog,
-  moveTemplate,
   patchScene,
-  patchSceneSection,
   patchTemplate,
-  removeDoor,
-  removeTemplate,
-  rotateTemplate,
   setTableOptions,
 } from "@/utils/tabletop/model/operations";
-import { deleteScene, importScene } from "@/utils/tabletop/model/scenes";
-import {
-  recolorDrawing,
-  removeDrawing,
-  removePlayerDrawings,
-  rotateDrawing,
-} from "@/utils/tabletop/model/drawings";
+import { deleteScene } from "@/utils/tabletop/model/scenes";
+import { recolorDrawing, removePlayerDrawings } from "@/utils/tabletop/model/drawings";
 import { ClocksPanel } from "@/components/ClocksPanel";
 import { SelectionActions } from "@/components/SelectionActions";
 import { TableSettings } from "@/components/TableSettings";
@@ -105,7 +94,6 @@ import {
   useButtonLabels,
   useDockLabels,
   useFollowTurn,
-  usePlayerRollAlerts,
 } from "@/utils/tabletop/editor/preferences";
 import { usePings, useSketches } from "@/hooks/live/usePings";
 import { PingMarks } from "@/components/PingMarks";
@@ -115,16 +103,13 @@ import { DoorSelection } from "@/components/DoorSelection";
 import { formatTemplateMeters } from "@/components/MarkLayer";
 import { TemplateSelection } from "@/components/TemplateSelection";
 import { boundsOf, entityBox } from "@/utils/tabletop/stage/transform";
-import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
-import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
 import type {
   AccountLibrary,
   CloudControls,
   DockPanelId,
   EditorAction,
   EditorStore,
-  LibraryDrop,
   LiveHost,
   MenuExtra,
   SaveStatus,
@@ -135,23 +120,25 @@ import type {
 import type {
   EntityRef,
   AudioLibraryItem,
-  ObjectLibraryItem,
   Point,
-  ReversibleDocumentCommand,
   TabletopDocument,
   TokenEntity,
-  TokenLibraryItem,
 } from "@/types/tabletop";
 import { playEffect, useSoundtrack } from "@/utils/tabletop/editor/audio";
+import { useAudioNotices } from "@/hooks/tabletop/useAudioNotices";
+import { useDocumentEdit } from "@/hooks/tabletop/useDocumentEdit";
+import { useLibraryPlacement } from "@/hooks/tabletop/useLibraryPlacement";
+import { useSceneClipboard } from "@/hooks/tabletop/useSceneClipboard";
+import { useTableFiles } from "@/hooks/tabletop/useTableFiles";
+import { useTableMarks } from "@/hooks/tabletop/useTableMarks";
+import { useTableRolls } from "@/hooks/tabletop/useTableRolls";
 import { useTriggerZones } from "@/hooks/tabletop/useTriggerZones";
 import {
-  DocumentFileError,
   downloadDocument,
   downloadPackage,
   downloadScene,
-  readDocumentFile,
 } from "@/utils/tabletop/editor/documentFiles";
-import { IMAGE_ACCEPT, isImageFile, readMapFile } from "@/utils/tabletop/editor/imageFiles";
+import { IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
 import { TableGuide } from "@/components/TableGuide";
 import {
   chromeInsets,
@@ -161,7 +148,6 @@ import {
 } from "@/utils/tabletop/editor/layout";
 import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
-import { toastUndo } from "@/components/Toaster";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
 import { linkedCharacterIds } from "@/utils/tabletop/model/linkedVitals";
@@ -186,26 +172,12 @@ interface TabletopEditorProps {
   live: LiveHost;
 }
 
-type DocumentEdit = (document: TabletopDocument) => ReversibleDocumentCommand | null;
-
 interface SheetPeek {
   characterId: string;
   selection: EntityRef[];
 }
 
-const MAX_ROLLS = 20;
 const LABELS_MIN_WIDTH = 1101;
-
-function announceRolls(records: RollRecord[]) {
-  const [only] = records;
-  if (only && records.length === 1) {
-    toast(`${only.characterName}: ${only.total}`, { description: only.label ?? undefined });
-    return;
-  }
-  toast(`${records.length} rolagens novas`, {
-    description: records.map((record) => `${record.characterName} ${record.total}`).join(" · "),
-  });
-}
 
 export function TabletopEditor({
   store,
@@ -232,17 +204,11 @@ export function TabletopEditor({
   };
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_TOOL_SETTINGS);
   const [selection, setSelection] = useState<EntityRef[]>([]);
-  const [drawingId, setDrawingId] = useState<string | null>(null);
-  const [doorId, setDoorId] = useState<string | null>(null);
-  const [templateId, setTemplateId] = useState<string | null>(null);
   const [asPlayer, setAsPlayer] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [chosenViewport, setChosenViewport] = useState<Viewport | null>(null);
-  const [rolls, setRolls] = useState<RollResult[]>([]);
-  const session = useSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [replacement, setReplacement] = useState<TabletopDocument | null>(null);
   const [removingSceneId, setRemovingSceneId] = useState<string | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [sheetPeek, setSheetPeek] = useState<SheetPeek | null>(null);
@@ -256,7 +222,6 @@ export function TabletopEditor({
   const openPlayers = () => window.open(live.playersPath, "dicenode-jogadores");
   const dock = useDock();
   const autoPanels = useAutoPanels();
-  const playerRollAlerts = usePlayerRollAlerts();
   const windowSize = useWindowSize();
   const roomForLabels = windowSize.width >= LABELS_MIN_WIDTH;
   const buttonLabels = useButtonLabels() && roomForLabels;
@@ -315,18 +280,14 @@ export function TabletopEditor({
         : scene;
     return asPlayer ? playerView(moved) : moved;
   }, [broadcast.settings.ownTokensMovable, scene, liveScene.id, playerMoves.previews, asPlayer]);
-  const selectedDrawing =
-    drawingId && selection.length === 0
-      ? scene.drawings.find((stroke) => stroke.id === drawingId)
-      : undefined;
-  const selectedDoor =
-    doorId && selection.length === 0 && !selectedDrawing
-      ? scene.doors.find((door) => door.id === doorId)
-      : undefined;
-  const selectedTemplate =
-    templateId && selection.length === 0 && !selectedDrawing && !selectedDoor
-      ? scene.templates.find((template) => template.id === templateId)
-      : undefined;
+  const edit = useDocumentEdit(store);
+  const {
+    drawing: selectedDrawing,
+    door: selectedDoor,
+    template: selectedTemplate,
+    selectMark,
+    runOnMark,
+  } = useTableMarks({ scene, active: selection.length === 0, edit });
 
   const newCreature = useNewCreature({
     campaignId: account?.campaignId ?? null,
@@ -349,6 +310,7 @@ export function TabletopEditor({
   );
   const liveTokenImages = useTokenImages(liveScene.tokens, document.tokenLibrary, document.images);
   useSoundtrack(liveScene, document.audioLibrary, live.leading ?? true);
+  useAudioNotices();
   function playSceneEffect(item: AudioLibraryItem) {
     void playEffect(item);
     broadcast.shareEffect(item);
@@ -376,8 +338,6 @@ export function TabletopEditor({
 
   const [pings, addPing] = usePings();
   const [sketches, addSketch] = useSketches();
-  const clipboard = useRef<CopiedEntity[]>([]);
-  const hover = useRef<Point | null>(null);
   const followTurn = useFollowTurn();
   const { combatants, currentTurnIndex, round } = document.initiative;
   const turnTokenId = combatants[currentTurnIndex]?.tokenId;
@@ -411,143 +371,42 @@ export function TabletopEditor({
     }
   };
 
-  const edit = useCallback(
-    (build: DocumentEdit, undoNotice?: string) => {
-      const command = build(store.getSnapshot().document);
-      store.execute(command);
-      if (command && undoNotice) {
-        toastUndo(undoNotice, store.undo);
-      }
+  const selectEntity = useCallback(
+    (ref: EntityRef, additive: boolean) => {
+      selectMark(null);
+      setSelection((current) => {
+        if (!additive) {
+          return [ref];
+        }
+        return current.some((other) => sameRef(other, ref))
+          ? current.filter((other) => !sameRef(other, ref))
+          : [...current, ref];
+      });
     },
-    [store],
+    [selectMark],
   );
 
-  const selectEntity = useCallback((ref: EntityRef, additive: boolean) => {
-    setDrawingId(null);
-    setDoorId(null);
-    setTemplateId(null);
-    setSelection((current) => {
-      if (!additive) {
-        return [ref];
-      }
-      return current.some((other) => sameRef(other, ref))
-        ? current.filter((other) => !sameRef(other, ref))
-        : [...current, ref];
-    });
-  }, []);
-
-  const libraryItem = useCallback(
-    async (drop: LibraryDrop): Promise<TokenLibraryItem | ObjectLibraryItem | null> => {
-      const current = store.getSnapshot().document;
-      const library = drop.kind === "token" ? current.tokenLibrary : current.objectLibrary;
-      const found = library.find((entry) => entry.id === drop.id);
-      if (!account || !drop.id.startsWith("account:") || (found && drop.kind !== "token")) {
-        return found ?? null;
-      }
-      const copied = await account.materialize(drop.kind, drop.id);
-      if (copied && !found) {
-        const latest = store.getSnapshot().document;
-        store.execute(
-          drop.kind === "token"
-            ? addLibraryItems(latest, [copied.item as TokenLibraryItem], [], copied.images)
-            : addLibraryItems(latest, [], [copied.item as ObjectLibraryItem]),
-        );
-      }
-      return copied?.item ?? found ?? null;
-    },
-    [store, account],
-  );
-
-  const placeFromLibrary = useCallback(
-    (drop: LibraryDrop, point: Point, count = 1, select = true) => {
-      void libraryItem(drop)
-        .then((item) => {
-          if (!item) {
-            return;
-          }
-          const current = store.getSnapshot().document;
-          const target = activeScene(current);
-          if (drop.kind === "token" && count > 1) {
-            const token = item as TokenLibraryItem;
-            const ids = Array.from({ length: count }, () => createId("token"));
-            store.execute(
-              placeLibraryTokens(current, target.id, token, point, ids, account?.tokenInit(token)),
-            );
-            if (select) setSelection(ids.map((id) => ({ kind: "token", id })));
-            return;
-          }
-          const id = createId(drop.kind);
-          store.execute(
-            drop.kind === "token"
-              ? placeLibraryToken(
-                  current,
-                  target.id,
-                  item as TokenLibraryItem,
-                  point,
-                  id,
-                  account?.tokenInit(item as TokenLibraryItem),
-                )
-              : placeObject(current, target.id, item as ObjectLibraryItem, point, id),
-          );
-          if (select) setSelection([{ kind: drop.kind, id }]);
-        })
-        .catch(() => toast("Não deu para trazer esse item da conta. Tente de novo."));
-    },
-    [store, libraryItem, account],
-  );
-
-  const dropFiles = async (files: File[]) => {
-    const image = files.find(isImageFile);
-    if (!image) {
-      toast("Solte uma imagem PNG, JPEG, WebP ou GIF para virar o mapa.");
-      return;
-    }
-    try {
-      const map = await readMapFile(image);
-      edit((current) =>
-        patchSceneSection(current, scene.id, "background", {
-          imageDataUrl: map.imageDataUrl,
-          imageName: map.name,
-        }),
-      );
-      toast(`${map.name} virou o mapa desta cena. Ctrl+Z desfaz.`);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : "Não deu para abrir a imagem.");
-    }
-  };
+  const placeFromLibrary = useLibraryPlacement({ store, account, onPlaced: setSelection });
+  const { replacement, setReplacement, dropFiles, importFile } = useTableFiles({
+    sceneId: scene.id,
+    edit,
+    onSceneImported: () => setSelection([]),
+  });
+  const clipboard = useSceneClipboard({ scene, edit, onPasted: setSelection });
 
   const addToInitiative = (tokens: TokenEntity[]) => {
-    edit((current) =>
-      updateInitiative(current, (state) =>
-        addCombatants(
-          state,
-          tokens.map((token) => ({ name: token.name, tokenId: token.id, color: token.color })),
-        ),
-      ),
-    );
+    const drafts = tokens.map(({ name, id, color }) => ({ name, tokenId: id, color }));
+    const leftOut = combatantsLeftOut(document.initiative, drafts);
+    edit((current) => updateInitiative(current, (state) => addCombatants(state, drafts)));
+    if (leftOut > 0) {
+      toast(
+        `${plural(leftOut, "token ficou", "tokens ficaram")} fora da ordem de ação, que aceita até ${MAX_INITIATIVE_COMBATANTS}.`,
+      );
+    }
     revealPanel("initiative");
   };
 
-  const keepRoll = (result: RollResult) =>
-    setRolls((current) => [result, ...current].slice(0, MAX_ROLLS));
-
-  const roll = (request: RollRequest) => {
-    keepRoll(rollDice(request));
-    revealPanel("dice");
-  };
-
-  useArrivingRolls(account?.campaignId ?? null, session?.profile.id ?? null, (records) => {
-    records.forEach((record) => {
-      const result = rollFromRecord(record);
-      keepRoll({
-        ...result,
-        label: `${record.characterName} · ${result.label ?? formatExpression(result)}`,
-      });
-    });
-    if (playerRollAlerts) {
-      announceRolls(records);
-    }
-  });
+  const { rolls, roll } = useTableRolls(account?.campaignId ?? null, () => revealPanel("dice"));
 
   const closeFocus = () => {
     setSelection([]);
@@ -577,26 +436,6 @@ export function TabletopEditor({
     setChosenViewport(null);
   };
 
-  const importFile = async (file: File | undefined) => {
-    if (!file) {
-      return;
-    }
-    try {
-      const imported = await readDocumentFile(file);
-      if (imported.kind === "table") {
-        setReplacement(imported.document);
-        return;
-      }
-      edit(
-        (current) => importScene(current, imported.document),
-        `${imported.document.scenes[0]?.name ?? "A cena"} entrou na mesa.`,
-      );
-      setSelection([]);
-    } catch (error) {
-      toast(error instanceof DocumentFileError ? error.message : "Não deu para ler o arquivo.");
-    }
-  };
-
   const selectedEntities = (): CopiedEntity[] =>
     selection.flatMap((ref): CopiedEntity[] => {
       if (ref.kind === "token") {
@@ -607,77 +446,8 @@ export function TabletopEditor({
       return entity ? [{ kind: "object", entity }] : [];
     });
 
-  const drawingAction = (action: EditorAction) => {
-    if (!selectedDrawing) {
-      return false;
-    }
-    const strokeId = selectedDrawing.id;
-    if (action.type === "delete") {
-      edit((current) => removeDrawing(current, scene.id, strokeId), "Traço apagado.");
-      setDrawingId(null);
-      return true;
-    }
-    if (action.type === "rotate") {
-      edit((current) => rotateDrawing(current, scene.id, strokeId, action.degrees));
-      return true;
-    }
-    if (action.type === "escape") {
-      setDrawingId(null);
-    }
-    return false;
-  };
-
-  const doorAction = (action: EditorAction) => {
-    if (!selectedDoor) {
-      return false;
-    }
-    const doorToRemove = selectedDoor.id;
-    if (action.type === "delete") {
-      edit((current) => removeDoor(current, scene.id, doorToRemove), "Porta apagada.");
-      setDoorId(null);
-      return true;
-    }
-    if (action.type === "escape") {
-      setDoorId(null);
-    }
-    return false;
-  };
-
-  const templateAction = (action: EditorAction) => {
-    if (!selectedTemplate) {
-      return false;
-    }
-    const id = selectedTemplate.id;
-    if (action.type === "delete") {
-      edit(
-        (current) => removeTemplate(current, scene.id, id),
-        selectedTemplate.trigger ? "Zona de gatilho apagada." : "Área apagada.",
-      );
-      setTemplateId(null);
-      return true;
-    }
-    if (
-      action.type === "rotate" &&
-      (selectedTemplate.shape === "cone" || selectedTemplate.shape === "line")
-    ) {
-      edit((current) => rotateTemplate(current, scene.id, id, action.degrees));
-      return true;
-    }
-    if (action.type === "nudge") {
-      const step = scene.grid.size;
-      edit((current) =>
-        moveTemplate(current, scene.id, id, { x: action.dx * step, y: action.dy * step }),
-      );
-      return true;
-    }
-    if (action.type === "escape") {
-      setTemplateId(null);
-    }
-    return false;
-  };
-
   const runAction = (action: EditorAction) => {
-    if (drawingAction(action) || doorAction(action) || templateAction(action)) {
+    if (runOnMark(action)) {
       return;
     }
     switch (action.type) {
@@ -765,32 +535,12 @@ export function TabletopEditor({
       case "rotate":
         edit((current) => rotateEntities(current, scene.id, selection, action.degrees));
         return;
-      case "copy": {
-        const chosen = selectedEntities();
-        if (chosen.length > 0) {
-          clipboard.current = chosen;
-          toast(chosen.length === 1 ? "Copiado." : `${chosen.length} itens copiados.`);
-        }
+      case "copy":
+        clipboard.copy(selectedEntities());
         return;
-      }
-      case "paste": {
-        const copied = clipboard.current;
-        const first = copied[0];
-        if (!first) {
-          return;
-        }
-        const at = hover.current ?? {
-          x: first.entity.x + scene.grid.size,
-          y: first.entity.y + scene.grid.size,
-        };
-        const ids = copied.map((item) => createId(item.kind));
-        edit(
-          (current) => pasteEntities(current, scene.id, copied, at, ids),
-          copied.length === 1 ? "Colado." : `${copied.length} itens colados.`,
-        );
-        setSelection(copied.map((item, index) => ({ kind: item.kind, id: ids[index] ?? "" })));
+      case "paste":
+        clipboard.paste();
         return;
-      }
       case "palette":
       case "find":
         setPaletteOpen(true);
@@ -889,7 +639,7 @@ export function TabletopEditor({
     clearDrawings: () => edit((current) => clearDrawings(current, scene.id), "Desenhos apagados."),
     clearDoors: () => edit((current) => clearDoors(current, scene.id)),
     clearTemplates: () => {
-      setTemplateId(null);
+      selectMark(null);
       edit((current) => clearTemplates(current, scene.id), "Áreas apagadas.");
     },
   };
@@ -987,7 +737,7 @@ export function TabletopEditor({
   };
 
   const queryCommands = (query: string): PaletteCommand[] => {
-    const expression = parseDiceExpression(query);
+    const { expression } = parseTypedDice(query);
     const rolls: PaletteCommand[] = expression
       ? [
           {
@@ -1060,7 +810,11 @@ export function TabletopEditor({
         />
       ),
     },
-    { id: "dice", ...PANELS.dice, content: <DicePanel rolls={rolls} onRoll={roll} /> },
+    {
+      id: "dice",
+      ...PANELS.dice,
+      content: <DicePanel rolls={rolls} campaignId={account?.campaignId ?? null} onRoll={roll} />,
+    },
     {
       id: "audio",
       ...PANELS.audio,
@@ -1251,30 +1005,22 @@ export function TabletopEditor({
             display={document.options}
             onViewportChange={changeViewport}
             onSelect={(refs) => {
-              setDrawingId(null);
-              setDoorId(null);
-              setTemplateId(null);
+              selectMark(null);
               setSelection(refs);
             }}
-            onSelectDrawing={(strokeId) => {
+            onSelectDrawing={(id) => {
               setSelection([]);
-              setDoorId(null);
-              setTemplateId(null);
-              setDrawingId(strokeId);
+              selectMark({ kind: "drawing", id });
             }}
             selectedDoorId={selectedDoor?.id ?? null}
             onSelectDoor={(id) => {
               setSelection([]);
-              setDrawingId(null);
-              setTemplateId(null);
-              setDoorId(id);
+              selectMark({ kind: "door", id });
             }}
             selectedTemplateId={selectedTemplate?.id ?? null}
             onSelectTemplate={(id) => {
               setSelection([]);
-              setDrawingId(null);
-              setDoorId(null);
-              setTemplateId(id);
+              selectMark({ kind: "template", id });
               setTool("select");
             }}
             onSelectEntity={selectEntity}
@@ -1287,9 +1033,7 @@ export function TabletopEditor({
             onPreview={broadcast.preview}
             onPing={ping}
             onSketch={sketch}
-            onHover={(point) => {
-              hover.current = point;
-            }}
+            onHover={clipboard.trackPointer}
             onRuler={(shown) => {
               if (scene.id === liveScene.id) {
                 broadcast.ruler(shown);

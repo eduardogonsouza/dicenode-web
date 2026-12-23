@@ -11,10 +11,10 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
+    "test": "node runVitest.js run",
     "test:e2e": "playwright test",
     "scan:ui": "node scripts/ui-scan/scan.mjs",
-    "check": "tsc -b && eslint . && prettier --check . && vitest run"
+    "check": "tsc -b && eslint . && prettier --check . && node runVitest.js run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

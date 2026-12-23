@@ -26,7 +26,9 @@ const entries = [
   })),
 ];
 
-test("o assistente mantém as ações acima da navegação e as escolhas na prévia", async ({ page }) => {
+test("o assistente mantém as ações acima da navegação e as escolhas na prévia", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 400, height: 900 });
   await storeSession(page, tokens("wizard"));
   await mockApi(page, {
@@ -47,7 +49,9 @@ test("o assistente mantém as ações acima da navegação e as escolhas na pré
   const bar = page.getByRole("navigation", { name: "Principal" });
   await expect(bar).toBeVisible();
   const top = await bar.evaluate((node) => node.getBoundingClientRect().top);
-  expect(await next.evaluate((node) => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
+  expect(await next.evaluate((node) => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    top,
+  );
   const skill = page.getByRole("button", { name: /^Acrobacia/ });
   await skill.click();
   await page.getByRole("button", { name: "Tirar Acrobacia" }).click();

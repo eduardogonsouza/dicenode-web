@@ -26,7 +26,7 @@ const PLACEHOLDERS = [0, 1, 2];
 
 const PAGE = "grid gap-5";
 
-const PLACEHOLDER = "aspect-video bg-raised opacity-60";
+const PLACEHOLDER = "aspect-video rounded-lg bg-raised";
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();

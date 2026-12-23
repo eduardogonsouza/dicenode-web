@@ -5,6 +5,7 @@ import {
   IconCircle,
   IconColorPicker,
   IconCrop,
+  IconDots,
   IconEraser,
   IconHandStop,
   IconLine,
@@ -18,6 +19,7 @@ import { Fragment } from "react";
 import { Tooltip } from "@/components/Tooltip";
 import { TOOLS } from "@/utils/forge/editor/tools";
 import type { Ink, InkKey, ToolId } from "@/types/forge";
+import { ActionMenu } from "./MenuBar";
 import { FORGE_EDITOR_DARK, FORGE_EDITOR_SWATCH } from "@/components/forgeEditorClasses";
 
 const FORGE_EDITOR_RAIL_RULE =
@@ -28,7 +30,6 @@ const FORGE_EDITOR_RAIL = [
   "max-h-[calc(100%_-_var(--bar)_-_var(--edge)_*_2_-_34px)] p-1.5 overflow-y-auto [scrollbar-width:none]",
   "lg:in-data-tool-labels:items-stretch lg:in-data-tool-labels:w-[var(--rail)] max-md:top-auto max-md:right-(--edge)",
   "max-md:bottom-(--edge) max-md:flex-row max-md:max-h-none max-md:max-w-[calc(100%-var(--edge)*2)] max-md:overflow-x-auto",
-  "max-md:pr-8 max-md:[mask-image:linear-gradient(to_left,transparent,#000_32px)]",
 ].join(" ");
 
 const FORGE_EDITOR_TOOL = [
@@ -70,8 +71,18 @@ export const TOOL_ICONS: Record<ToolId, Icon> = {
 
 const GROUP_STARTS = new Set<ToolId>(["brush", "text", "picker"]);
 
-const RAIL_RULE = `${FORGE_EDITOR_RAIL_RULE} max-md:w-px max-md:h-[60%] max-md:mx-0.5`;
-const WIDE_RAIL_RULE = `${RAIL_RULE} max-lg:hidden`;
+const MORE_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>([
+  "crop",
+  "rect",
+  "ellipse",
+  "line",
+  "picker",
+]);
+
+const RAIL_RULE = `${FORGE_EDITOR_RAIL_RULE} max-md:hidden`;
+const WIDE_RAIL_RULE = `${FORGE_EDITOR_RAIL_RULE} max-lg:hidden`;
+const TABLET_UP_TOOL = `${FORGE_EDITOR_TOOL} max-md:hidden`;
+const MORE_BUTTON = `${FORGE_EDITOR_TOOL} md:hidden`;
 const WIDE_TOOL = `${FORGE_EDITOR_TOOL} max-lg:hidden`;
 
 interface ToolPaletteProps {
@@ -94,6 +105,9 @@ export function ToolPalette({
   onImage,
 }: ToolPaletteProps) {
   const LabelsIcon = labels ? IconChevronsLeft : IconChevronsRight;
+  const moreTools = TOOLS.filter(({ id }) => MORE_TOOLS.has(id));
+  const hiddenTool = moreTools.find(({ id }) => id === tool);
+  const MoreIcon = hiddenTool ? TOOL_ICONS[hiddenTool.id] : IconDots;
 
   return (
     <nav className={`${FORGE_EDITOR_DARK} ${FORGE_EDITOR_RAIL}`} aria-label="Ferramentas">
@@ -105,7 +119,7 @@ export function ToolPalette({
             <Tooltip label={`${def.label} (${def.key})`} side="right">
               <button
                 type="button"
-                className={FORGE_EDITOR_TOOL}
+                className={MORE_TOOLS.has(def.id) ? TABLET_UP_TOOL : FORGE_EDITOR_TOOL}
                 aria-pressed={tool === def.id}
                 aria-label={`${def.label}, tecla ${def.key}`}
                 onClick={() => onTool(def.id)}
@@ -123,7 +137,7 @@ export function ToolPalette({
       <Tooltip label="Importar imagem (Ctrl O)" side="right">
         <button
           type="button"
-          className={FORGE_EDITOR_TOOL}
+          className={TABLET_UP_TOOL}
           aria-label="Importar imagem"
           onClick={onImage}
         >
@@ -133,6 +147,17 @@ export function ToolPalette({
           </span>
         </button>
       </Tooltip>
+      <ActionMenu
+        label={hiddenTool ? `Mais ferramentas, ${hiddenTool.label} em uso` : "Mais ferramentas"}
+        icon={<MoreIcon aria-hidden="true" />}
+        pressed={Boolean(hiddenTool)}
+        className={MORE_BUTTON}
+        entries={[
+          ...moreTools.map(({ id, label }) => ({ label, onSelect: () => onTool(id) })),
+          "separator",
+          { label: "Importar imagem", onSelect: onImage },
+        ]}
+      />
       <span data-forge-editor-inks="" className={FORGE_EDITOR_INKS}>
         <label className={FORGE_EDITOR_SWATCH} title="Cor">
           <input

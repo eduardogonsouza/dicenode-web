@@ -1,5 +1,5 @@
 import { AnimatePresence } from "motion/react";
-import { IconCloudDownload, IconX } from "@tabler/icons-react";
+import { IconCloudDownload, IconSchool, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSheetRoll } from "@/hooks/characters/rolls";
@@ -11,12 +11,15 @@ import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { AttackReadout } from "./AttackReadout";
 import type { SaveState } from "@/types/character";
-import { patente, setNex } from "@/utils/characters/sheet";
+import { patente, setClass, setNex } from "@/utils/characters/sheet";
+import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { Button } from "@/components/Button";
+import { ClassPicker } from "./SheetPickers";
 import { AttributesCard, SkillsCard } from "./SheetCards";
 import { ConditionsCard } from "./SheetConditions";
 import { DefensesCard } from "./SheetDefenses";
 import { VitalsCard } from "@/screens/Players/components/SheetVitals";
-import { SheetBar, SheetMore, type SheetSection } from "./SheetBar";
+import { SheetBar, SheetMore, VitalStrip, type SheetSection } from "./SheetBar";
 import { isPart, SheetTabs, type Part } from "./SheetTabs";
 import type { CharacterSheetSession } from "@/hooks/characters/useCharacterSheet";
 import { Notice } from "@/components/Notice";
@@ -30,16 +33,19 @@ const CLOSE_ROLL = [
   "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]",
 ].join(" ");
 const SHEET_PAGE = [
-  "data-rolling:[&_[data-roll-history]]:[--history-bottom:calc(var(--roll-dock)+env(safe-area-inset-bottom))]",
   "grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
-  "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--sheet-bar:var(--bottom-bar)]",
-  "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-16",
+  "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--vital-strip:32px] data-sections:[--sheet-bar:calc(var(--bottom-bar)+var(--vital-strip))]",
+  "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-6",
   "[@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)]",
   "[@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)]",
   "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))]",
   "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
 ].join(" ");
 const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
+const TOOLS = "flex items-start gap-2 max-md:*:min-h-11 empty:hidden";
+const TOOLS_END = "flex items-start gap-2 not-first:ml-auto";
+const CHOOSE_CLASS =
+  "in-data-sections:min-h-11 max-md:my-1 md:max-[900px]:px-2.5 md:max-[900px]:leading-[1.2] md:max-[900px]:whitespace-normal md:max-[900px]:[&_svg]:hidden";
 const AGENT_NAME = [
   "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
   "[&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em]",
@@ -91,8 +97,8 @@ const BOARD = [
 const STATUS = "grid gap-[18px] min-w-0";
 const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
 export const SAVE_LABELS: Record<SaveState, string> = {
-  saved: "salva",
-  saving: "salvando…",
+  saved: SAVED_ON_ACCOUNT,
+  saving: SAVING,
   conflict: "alguém mudou esta ficha",
   readonly: "só leitura",
   failed: "não salvou",
@@ -101,9 +107,10 @@ const NEX_STEP = 5;
 interface CharacterSheetProps {
   sheet: CharacterSheetSession;
   onReload: () => void;
-  children?: ReactNode;
+  back?: ReactNode;
+  actions?: ReactNode;
 }
-export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
+export function CharacterSheet({ sheet, onReload, back, actions }: CharacterSheetProps) {
   const { record, catalog, data, setData, changeVitals, header, setHeader, state, locked, max } =
     sheet;
   const rank = patente(data, catalog);
@@ -137,8 +144,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     savePortrait.mutate(imageAssetId);
   };
   const narrow = useMediaQuery("(max-width: 760px)");
-  const floatingHistory = recorded && !narrow;
   const scale = useSheetScale();
+  const [choosingClass, setChoosingClass] = useState(false);
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
   const shows = (target: SheetSection) => !narrow || target === section;
@@ -149,6 +156,9 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       top: 0,
     });
   };
+  const attributes = (
+    <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} tip={!locked} />
+  );
   return (
     <div
       className={SHEET_PAGE}
@@ -166,12 +176,26 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 
       <div
         className={SHEET_SCALED}
-        data-floating-history={floatingHistory || undefined}
+        data-sheet-body
         style={{
           zoom: scale,
         }}
       >
-        {children}
+        <div className={TOOLS} data-tools-start={!back || undefined}>
+          {back}
+          {((recorded && !narrow) || actions) && (
+            <div className={TOOLS_END}>
+              {recorded && !narrow && (
+                <RollHistory
+                  characterId={record.id}
+                  campaignId={record.campaignId}
+                  master={campaign?.role === "master"}
+                />
+              )}
+              {actions}
+            </div>
+          )}
+        </div>
 
         <AgentHeader
           name={header.name}
@@ -206,7 +230,24 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
                 })
               }
             />
-            <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
+            <p>
+              {[role || (locked && "sem classe"), data.trail?.label].filter(Boolean).join(" · ")}
+              {!data.klass && !locked && (
+                <Button className={CHOOSE_CLASS} onClick={() => setChoosingClass(true)}>
+                  <IconSchool aria-hidden="true" />
+                  Escolher classe
+                </Button>
+              )}
+            </p>
+            <ClassPicker
+              open={choosingClass}
+              onOpenChange={setChoosingClass}
+              catalog={catalog}
+              onPick={(klass) => {
+                setData((current) => setClass(current, klass, catalog));
+                setChoosingClass(false);
+              }}
+            />
           </div>
           <div className={NEX}>
             <span className={NEX_LABEL}>NEX</span>
@@ -260,13 +301,9 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
           <legend className="sr-only">Ficha de {header.name}</legend>
           {shows("status") && (
             <div className={STATUS}>
-              {!narrow && (
-                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-              )}
+              {!narrow && attributes}
               <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
-              {narrow && (
-                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-              )}
+              {narrow && attributes}
               <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
               <DefensesCard data={data} onChange={setData} />
             </div>
@@ -311,15 +348,8 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
         </fieldset>
       </div>
 
+      {narrow && <VitalStrip data={data} max={max} />}
       {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
-
-      {floatingHistory && (
-        <RollHistory
-          characterId={record.id}
-          campaignId={record.campaignId}
-          master={campaign?.role === "master"}
-        />
-      )}
 
       <AnimatePresence>
         {shown && (

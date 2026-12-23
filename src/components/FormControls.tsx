@@ -29,13 +29,7 @@ interface BoundProps {
 }
 
 function Dot({ color }: { color: string }) {
-  return (
-    <span
-      className={DOT}
-      style={{ "--dot": color } as CSSProperties}
-      aria-hidden="true"
-    />
-  );
+  return <span className={DOT} style={{ "--dot": color } as CSSProperties} aria-hidden="true" />;
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {

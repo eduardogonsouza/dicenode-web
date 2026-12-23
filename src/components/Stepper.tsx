@@ -24,11 +24,23 @@ export function Stepper({
 }: StepperProps) {
   return (
     <span className={STEPPER}>
-      <button className={STEP_BUTTON} type="button" aria-label={`Baixar ${label}`} disabled={!canLower} onClick={onLower}>
+      <button
+        className={STEP_BUTTON}
+        type="button"
+        aria-label={`Baixar ${label}`}
+        disabled={!canLower}
+        onClick={onLower}
+      >
         <IconMinus aria-hidden="true" />
       </button>
       {children}
-      <button className={STEP_BUTTON} type="button" aria-label={`Subir ${label}`} disabled={!canRaise} onClick={onRaise}>
+      <button
+        className={STEP_BUTTON}
+        type="button"
+        aria-label={`Subir ${label}`}
+        disabled={!canRaise}
+        onClick={onRaise}
+      >
         <IconPlus aria-hidden="true" />
       </button>
     </span>

@@ -47,7 +47,7 @@ export function NavBar({ campaign, page, hint, overview, onClose }: NavBarProps)
         )}
         <div className={HEADING_TEXT}>
           <p className={PAGE_TITLE}>{page}</p>
-          <p className={PAGE_CAMPAIGN}>{campaign.name}</p>
+          {!overview && <p className={PAGE_CAMPAIGN}>{campaign.name}</p>}
           {hint && <p className={PAGE_HINT}>{hint}</p>}
         </div>
       </div>

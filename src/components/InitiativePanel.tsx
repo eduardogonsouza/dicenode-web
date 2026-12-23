@@ -18,7 +18,7 @@ import {
   sortByScore,
   updateInitiative,
 } from "@/utils/tabletop/model/initiative";
-import { parseDiceExpression, rollDice } from "@/utils/dice/dice";
+import { parseTypedDice, rollDice } from "@/utils/dice/dice";
 import { plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { InitiativeState } from "@/types/tabletop";
@@ -75,7 +75,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
     edit((document) => updateInitiative(document, update));
   const { combatants, round, currentTurnIndex } = initiative;
   const markedCount = combatants.filter((combatant) => marked.has(combatant.id)).length;
-  const expression = parseDiceExpression(dice);
+  const { expression } = parseTypedDice(dice);
   const list = useRef<HTMLOListElement>(null);
   const [manage, setManage] = useState(combatants.length === 0);
   const active = combatants[currentTurnIndex];
@@ -274,13 +274,18 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             className={inputClass}
             aria-label="Nome de quem entra na ordem"
             disabled={full}
-            placeholder={full ? "Lista cheia" : "Nome"}
+            placeholder="Nome"
             maxLength={60}
           />
           <button type="submit" disabled={full} className={INK_SECONDARY}>
             Adicionar
           </button>
         </form>
+        {full && (
+          <p className={PANEL_MUTED} role="status">
+            Limite de {MAX_INITIATIVE_COMBATANTS} na ordem. Tire alguém para adicionar outro.
+          </p>
+        )}
         {combatants.length > 0 && (
           <div className={END} data-end="">
             <TextButton

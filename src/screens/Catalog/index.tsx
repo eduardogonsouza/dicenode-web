@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { IndexList } from "@/components/IndexList";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -199,7 +200,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         (e) => searchableText(e.data),
       ])
     : browse.visible;
-  const hasFilters = !searching && (browse.groups.length > 0 || browse.cost !== null);
+  const hasFilters = !searching && (browse.groups.length > 0 || browse.activeFilters > 0);
   const selected = searching
     ? (matches.find((e) => e.slug === slug && e.kind === kind.kind) ?? matches[0])
     : slug
@@ -294,11 +295,17 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         />
       ) : (
         <div className={CATALOG_NOTHING}>
-          <p>{browse.activeFilters > 0 ? "Nada com esses filtros." : "Nada com essa busca."}</p>
-          <TextButton onClick={browse.clearAll}>
-            <IconX aria-hidden="true" />
-            Limpar
-          </TextButton>
+          {browse.activeFilters > 0 ? (
+            <>
+              <p>Nada com esses filtros.</p>
+              <TextButton onClick={browse.clearFilters}>
+                <IconX aria-hidden="true" />
+                Tirar filtros
+              </TextButton>
+            </>
+          ) : (
+            <p>Ainda não há nada nesta parte do catálogo.</p>
+          )}
         </div>
       )}
     </div>
@@ -355,7 +362,7 @@ export function CatalogPage() {
   const { catalog } = useOrdemCatalog(scope?.id ?? null);
   const kind = kindOf(kindPath, Boolean(scope));
   const homebrew = useCatalogHomebrew(scope, kind);
-  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  if (scopePending) return <LoadingBlocks label="Abrindo a campanha…" />;
   return (
     <>
       <PageHeader title="Catálogo" hint={undefined}>
@@ -369,7 +376,7 @@ export function CatalogPage() {
           />
         }
       </PageHeader>
-      {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
+      {entries.isPending && <LoadingBlocks label="Abrindo o catálogo…" />}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
           {describeError(entries.error)}

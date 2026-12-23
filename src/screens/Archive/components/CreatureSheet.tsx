@@ -12,7 +12,12 @@ import {
   writeAttacks,
 } from "@/utils/archive/creatureData";
 import { RollReadout } from "./RollReadout";
-import { formatExpression, parseDiceExpression, rollDice } from "@/utils/dice/dice";
+import {
+  formatExpression,
+  ignoredDiceNote,
+  parseDiceExpression,
+  rollDice,
+} from "@/utils/dice/dice";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import type { CreatureAttack, ResourceMode } from "@/types/archive";
@@ -286,7 +291,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
                     toss({
                       ...damage,
                       mode: "sum",
-                      label: `${attack.name} · ${formatExpression(damage)}`,
+                      label: `${attack.name} · ${formatExpression(damage)}${ignoredDiceNote(attack.damage)}`,
                     });
                   }
                 }}

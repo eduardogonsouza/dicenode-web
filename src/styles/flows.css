@@ -25,7 +25,7 @@
 }
 .ux p,
 .ux small {
-  color: #bdbdbd;
+  color: var(--muted);
 }
 .ux small {
   font-size: 13px;
@@ -54,13 +54,13 @@
   opacity: 0.6;
 }
 .ux :is(a, button):hover:not(:disabled) {
-  background: #30243a;
-  border-color: var(--brand-ink);
+  background: var(--hover-raised);
+  border-color: var(--muted);
 }
 .ux button[aria-pressed="true"] {
   border-color: var(--brand);
   background: var(--brand-soft);
-  color: #eccaff;
+  color: var(--text);
 }
 .ux .ux-primary {
   background: var(--brand-dark);
@@ -68,7 +68,7 @@
   color: white;
 }
 .ux .ux-primary:hover:not(:disabled) {
-  background: #a41eef;
+  background: var(--brand-dark);
 }
 .ux-row,
 .ux-tabs {
@@ -83,7 +83,7 @@
 .ux-tabs button {
   background: none;
   border-color: transparent;
-  color: #bebebe;
+  color: var(--muted);
 }
 .ux-tabs {
   gap: 4px;
@@ -189,7 +189,7 @@
   background: var(--brand-soft);
 }
 .global-list small {
-  color: #c9c9c9;
+  color: var(--muted);
 }
 @media (max-width: 850px) {
   .ux-tabs {

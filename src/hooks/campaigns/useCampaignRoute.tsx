@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { buttonClass } from "@/components/Button";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { useCampaign } from "@/hooks/campaigns/queries";
 
@@ -23,7 +24,7 @@ export function useCampaignRoute() {
   const { campaignId = "" } = useParams();
   const { campaign, query } = useCampaign(campaignId);
   const fallback = query.isPending ? (
-    <Notice tone="status">Abrindo a campanha…</Notice>
+    <LoadingBlocks label="Abrindo a campanha…" />
   ) : query.isError ? (
     <Notice tone="alert" onRetry={() => void query.refetch()}>
       {describeError(query.error)}

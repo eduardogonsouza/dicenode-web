@@ -1,7 +1,7 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
-import { rollDice, rollFromRecord } from "@/utils/dice/dice";
+import { mergeRolls, rollDice, rollFromRecord, splitRoll } from "@/utils/dice/dice";
 import { isCritical } from "@/utils/characters/sheet";
 import type { AttackPlan, AttackRoll, RollRecord, RollRequest, RollResult } from "@/types/dice";
 
@@ -66,17 +66,23 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
   const [roll, setRoll] = useState<RollResult | null>(null);
   const [attack, setAttack] = useState<AttackRoll | null>(null);
   const [tossed, setTossed] = useState<string | null>(null);
+  const rollOnServer = async (request: RollRequest) => {
+    const saved = await Promise.all(
+      splitRoll(request).map((part) => rollForCharacter(characterId, part)),
+    );
+    return mergeRolls(request, saved.map(rollFromRecord));
+  };
   const record = useMutation({
-    mutationFn: (request: RollRequest) => rollForCharacter(characterId, request),
-    onSuccess: (saved) => {
-      setRoll(rollFromRecord(saved));
+    mutationFn: rollOnServer,
+    onSuccess: (result) => {
+      setRoll(result);
       void client.invalidateQueries({ queryKey: rollKeys.all });
     },
     onError: (_error, request) => setRoll(unrecorded(request)),
   });
   const settle = (request: RollRequest): Promise<RollResult> =>
     recorded
-      ? rollForCharacter(characterId, request).then(rollFromRecord, () => unrecorded(request))
+      ? rollOnServer(request).catch(() => unrecorded(request))
       : Promise.resolve(rollDice(request));
   const rolledTest = (plan: AttackPlan) =>
     roll && !record.isPending && tossed === plan.test.label ? roll : null;

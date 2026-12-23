@@ -3,6 +3,7 @@ import { Navigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { Button } from "@/components/Button";
 import { KindPicker } from "@/components/KindPicker";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { AssetScope } from "@/hooks/archive/assetScope";
@@ -37,7 +38,7 @@ export function HomebrewPage() {
   const homebrew = useCatalogHomebrew(scope, kind);
   const suffix = scopeSuffix(params);
 
-  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  if (scopePending) return <LoadingBlocks label="Abrindo a campanha…" />;
   if (!scope) return <Navigate replace to="/catalogo" />;
 
   if ((!kindPath || !homebrewKind) && entries.data) {
@@ -72,7 +73,7 @@ export function HomebrewPage() {
             </Button>
           )}
       </div>
-      {entries.isPending && <Notice tone="status">Abrindo o homebrew…</Notice>}
+      {entries.isPending && <LoadingBlocks label="Abrindo o homebrew…" />}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
           {describeError(entries.error)}

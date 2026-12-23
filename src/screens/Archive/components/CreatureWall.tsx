@@ -81,20 +81,7 @@ function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCar
             ]
           : [NO_SHEET]
       }
-      gridFacts={
-        entry.creature
-          ? [
-              {
-                label: "PV",
-                value: (
-                  <>
-                    {pv.value} · Defesa {defense.value}
-                  </>
-                ),
-              },
-            ]
-          : [NO_SHEET]
-      }
+      gridFacts={entry.creature ? [pv, defense] : [NO_SHEET]}
       seal={entry.vd === null ? undefined : `VD ${entry.vd}`}
       badge={badge ?? (!entry.creature ? "Só token" : undefined)}
       current={current}

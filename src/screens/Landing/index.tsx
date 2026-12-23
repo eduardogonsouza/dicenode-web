@@ -3,6 +3,7 @@ import { heading, description } from "@/publicContent/entry";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { IconChevronsDown } from "@tabler/icons-react";
+import { env } from "@/utils/env";
 import { buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { readFromState, returnPathAfterSignIn } from "@/utils/auth/returnPath";
@@ -39,9 +40,9 @@ const LANDING_PAGE_HERO = [
 ].join(" ");
 const LANDING_PAGE_HERO_SHADE = [
   "absolute inset-0 [z-index:-1]",
-  "[background:linear-gradient(0deg,var(--bg)_0%,transparent_40%),linear-gradient(90deg,color-mix(in_srgb,var(--shade)_88%,transparent)_0%,color-mix(in_srgb,var(--shade)_66%,transparent)_42%,transparent_68%)]",
+  "[background:linear-gradient(0deg,var(--bg)_0%,transparent_40%),linear-gradient(90deg,color-mix(in_srgb,var(--shade)_72%,transparent)_0%,color-mix(in_srgb,var(--shade)_44%,transparent)_36%,transparent_56%)]",
   "max-lg:bottom-auto max-lg:h-[60svh]",
-  "max-lg:bg-[linear-gradient(0deg,var(--bg)_0%,color-mix(in_srgb,var(--shade)_90%,transparent)_42%,color-mix(in_srgb,var(--shade)_35%,transparent)_72%,color-mix(in_srgb,var(--shade)_70%,transparent)_100%)]",
+  "max-lg:bg-[linear-gradient(0deg,var(--bg)_0%,color-mix(in_srgb,var(--shade)_80%,transparent)_42%,color-mix(in_srgb,var(--shade)_12%,transparent)_72%,color-mix(in_srgb,var(--shade)_40%,transparent)_100%)]",
 ].join(" ");
 const LANDING_PAGE_HERO_COPY =
   "grid gap-4.5 max-w-[640px] pb-3 max-lg:content-end max-lg:min-h-[60svh] max-lg:pt-20 max-lg:pb-2 max-lg:px-0";
@@ -49,6 +50,8 @@ const LANDING_PAGE_HEADLINE =
   "m-0 [font:800_var(--text-hero)/1.04_var(--font-sans)] [letter-spacing:-0.02em] text-balance text-text";
 const LANDING_PAGE_LEDE =
   "m-0 max-w-[52ch] [font:400_var(--text-display-sm)/1.6_var(--font-sans)] text-text max-lg:text-[length:var(--text-lg)]";
+const LANDING_PAGE_QUICK_START =
+  "grid grid-cols-[3fr_2fr] gap-2 max-w-[460px] lg:hidden [&>*]:min-h-11 [&>*]:justify-center [&>*:only-child]:col-span-full";
 const LANDING_PAGE_SCROLL_CUE =
   "justify-self-start inline-flex items-center gap-2 mt-2.5 [font:600_var(--text-xs)/1_var(--font-sans)] no-underline text-text [&_svg]:w-5 [&_svg]:h-5 hover:underline";
 
@@ -120,6 +123,16 @@ export function LandingPage() {
               {heading}
             </h1>
             <p className={LANDING_PAGE_LEDE}>{description}</p>
+            <div className={LANDING_PAGE_QUICK_START}>
+              <Link to="/guest" className={buttonClass("primary")}>
+                Abrir mesa sem conta
+              </Link>
+              {env.remoteEnabled && (
+                <a href="#entrar" className={buttonClass("secondary")}>
+                  Entrar
+                </a>
+              )}
+            </div>
             <a href="#mesa-ao-vivo" className={LANDING_PAGE_SCROLL_CUE}>
               <IconChevronsDown aria-hidden="true" stroke={1.8} />
               Conheça a mesa

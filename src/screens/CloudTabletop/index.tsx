@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import type { ChangeOrigin } from "@/types/editor";
 import { usePeerSession } from "@/hooks/live/usePeerSession";
 import { createPeerSession, type PeerCloud } from "@/utils/live/peerSession";
-import { Link, isRouteErrorResponse, useLoaderData, useRouteError } from "react-router";
+import { Link, isRouteErrorResponse, useLoaderData } from "react-router";
+import { useCrashReport } from "@/hooks/useCrashReport";
 import { AuthSheet } from "@/components/AuthSheet";
 import { useCampaigns, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
@@ -49,6 +50,7 @@ import { rememberPlace } from "@/utils/shell/recentPlaces";
 import { blankTabletop, loadCloudTabletop } from "@/utils/cloud/opening";
 import { createCloudSync } from "@/utils/cloud/sync";
 import { publishCover } from "@/utils/cloud/publishCover";
+import { SAVED_ON_ACCOUNT } from "@/utils/saveLabels";
 import { textButtonClass } from "@/components/TextButton";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
@@ -480,7 +482,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     }
     if (status !== "synced") {
       throw new RestoreBlockedError(
-        "Há mudanças que ainda não foram para a nuvem. Espere aparecer “salva na nuvem” e tente de novo.",
+        `Há mudanças que ainda não foram salvas na conta. Espere aparecer “${SAVED_ON_ACCOUNT}” e tente de novo.`,
       );
     }
     const version = await getTabletopVersion(data.tabletopId, versionId);
@@ -551,7 +553,7 @@ function errorText(error: unknown) {
 }
 
 export function CloudTabletopError() {
-  const error = useRouteError();
+  const error = useCrashReport();
   return (
     <AuthSheet title="A mesa não abriu">
       <div className={FORMS_FORM}>

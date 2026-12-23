@@ -4,6 +4,7 @@ import {
   createStructuralCommand,
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
+import { overflowNotice } from "@/utils/tabletop/model/overflow";
 import type {
   ChangeOrigin,
   DocumentChangeListener,
@@ -29,6 +30,7 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
   let future: ReversibleDocumentCommand[] = [];
   let snapshot: EditorSnapshot = { document: initial, canUndo: false, canRedo: false };
   const listeners = new Set<() => void>();
+  const refusalListeners = new Set<(notice: string) => void>();
 
   const publish = (
     document: TabletopDocument,
@@ -51,13 +53,26 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
         listeners.delete(listener);
       };
     },
-    execute(command: ReversibleDocumentCommand | null) {
+    onRefusal(listener: (notice: string) => void) {
+      refusalListeners.add(listener);
+      return () => {
+        refusalListeners.delete(listener);
+      };
+    },
+    execute(command: ReversibleDocumentCommand | null): boolean {
       if (!command) {
-        return;
+        return false;
+      }
+      const next = applyDocumentCommand(snapshot.document, command);
+      const refusal = overflowNotice(snapshot.document, next);
+      if (refusal) {
+        refusalListeners.forEach((listener) => listener(refusal));
+        return false;
       }
       past = trimDocumentCommandHistory([...past, command], MAX_HISTORY_ENTRIES, MAX_HISTORY_COST);
       future = [];
-      publish(applyDocumentCommand(snapshot.document, command), command);
+      publish(next, command);
+      return true;
     },
     replace(next: TabletopDocument, origin: ChangeOrigin = "local") {
       const command = createStructuralCommand(snapshot.document, next);

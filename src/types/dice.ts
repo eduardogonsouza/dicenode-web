@@ -5,12 +5,18 @@ export type DieType = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
 
 export type RollMode = "keep-highest" | "keep-lowest" | "sum";
 
+export interface DiceGroup {
+  count: number;
+  sides: number;
+}
+
 export interface RollResult {
   id: string;
   die: DieType;
   sides: number;
   count: number;
   modifier: number;
+  extra?: DiceGroup[];
   rolls: number[];
   total: number;
   timestamp: string;
@@ -21,6 +27,7 @@ export interface RollRequest {
   sides: number;
   count?: number;
   modifier?: number;
+  extra?: DiceGroup[];
   mode?: RollMode;
   label?: string;
 }
@@ -41,10 +48,9 @@ export interface AttackRoll {
   critical: boolean;
 }
 
-export interface DiceExpression {
-  count: number;
-  sides: number;
+export interface DiceExpression extends DiceGroup {
   modifier: number;
+  extra?: DiceGroup[];
 }
 
 export type RollRecord = z.output<typeof rollRecordSchema>;

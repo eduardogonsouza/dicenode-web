@@ -1,5 +1,6 @@
 import type { KeyOption } from "match-sorter";
 import { useState, type ReactNode } from "react";
+import { ClearSearch } from "@/components/ClearSearch";
 import { Dialog } from "@/components/Dialog";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
@@ -81,7 +82,17 @@ function DrawerBody<T>({
       </div>
       <div className={DRAWER_RESULTS}>
         {shown.length === 0 ? (
-          <p className={DRAWER_EMPTY}>Nada com esse nome aqui.</p>
+          <div className="grid gap-2">
+            <p className={DRAWER_EMPTY}>
+              {query.trim() ? "Nada com esse nome aqui." : "Nada com esse filtro."}
+            </p>
+            <ClearSearch
+              query={query}
+              filtered={group !== EVERY}
+              onClearQuery={() => setQuery("")}
+              onClearFilter={() => setGroup(EVERY)}
+            />
+          </div>
         ) : (
           <EntryList label="Opções do catálogo">
             {shown.map((item) => (

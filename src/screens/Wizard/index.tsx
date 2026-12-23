@@ -3,6 +3,7 @@ import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/Dialog";
 import { PageHeader } from "@/components/PageHeader";
 import {
   grantedSkills,
@@ -116,6 +117,7 @@ export function WizardPage() {
     setCampaignId(next);
   };
   const [creating, setCreating] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const ready = !isPending && !error;
@@ -198,16 +200,24 @@ export function WizardPage() {
   return (
     <>
       <PageHeader title="Novo agente" />
+      <ConfirmDialog
+        open={restarting}
+        onOpenChange={setRestarting}
+        title="Começar de novo?"
+        description="As escolhas deste rascunho serão apagadas."
+        confirmLabel="Apagar e recomeçar"
+        tone="danger"
+        onConfirm={() => {
+          setRestarting(false);
+          setResume(null);
+          reset();
+          goTo(0);
+        }}
+      />
       <div className="ux-wizard">
         {
           <WizardProgress
-            restart={() => {
-              if (confirm("Apagar as escolhas deste rascunho e começar de novo?")) {
-                setResume(null);
-                reset();
-                goTo(0);
-              }
-            }}
+            restart={() => setRestarting(true)}
             labels={asksCampaign ? [CAMPAIGN_STEP, ...STEPS] : STEPS}
             current={asking ? 0 : step + offset}
             reachable={reachable}

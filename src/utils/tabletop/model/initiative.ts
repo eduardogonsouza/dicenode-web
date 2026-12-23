@@ -28,11 +28,11 @@ export function updateInitiative(
   }));
 }
 
-export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]): InitiativeState {
+function newcomers(state: InitiativeState, drafts: CombatantDraft[]): CombatantDraft[] {
   const present = new Set(
     state.combatants.flatMap((entry) => (entry.tokenId ? [entry.tokenId] : [])),
   );
-  const fresh = drafts.filter((draft) => {
+  return drafts.filter((draft) => {
     if (!draft.tokenId) {
       return true;
     }
@@ -40,7 +40,15 @@ export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]):
     present.add(draft.tokenId);
     return !seen;
   });
-  const added: Combatant[] = fresh.map((draft) => ({
+}
+
+export function combatantsLeftOut(state: InitiativeState, drafts: CombatantDraft[]): number {
+  const room = Math.max(0, MAX_INITIATIVE_COMBATANTS - state.combatants.length);
+  return Math.max(0, newcomers(state, drafts).length - room);
+}
+
+export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]): InitiativeState {
+  const added: Combatant[] = newcomers(state, drafts).map((draft) => ({
     id: createId("initiative"),
     tokenId: draft.tokenId,
     conditions: undefined,

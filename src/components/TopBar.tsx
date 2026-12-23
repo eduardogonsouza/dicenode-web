@@ -7,7 +7,9 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Link } from "react-router";
+import { toast } from "sonner";
 import { plural } from "@/utils/format";
+import { SAVED_ON_ACCOUNT, SAVED_ON_BROWSER, SAVING } from "@/utils/saveLabels";
 import { Button } from "@/components/Button";
 import { Crumbs, type Crumb } from "@/components/Crumbs";
 import { LogoMark } from "@/components/Logo";
@@ -24,7 +26,9 @@ const LIVE_SHORT = "whitespace-nowrap md:hidden";
 const TOP_SPACER = "hidden max-md:block max-md:flex-1";
 const TOP_ACTION = "max-[1500px]:px-[9px] max-md:hidden";
 const SHELL_STATUS =
-  "flex-none whitespace-nowrap py-0.5 px-1.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-transparent rounded-sm bg-transparent [&:not([data-status=ok],[data-error],[data-sync]:hover)]:text-brand-ink [&:not([data-status=ok],[data-sync]:hover)]:border-line-strong data-error:text-on-brand [&[data-error]:not([data-sync]:hover)]:bg-brand data-sync:cursor-pointer data-sync:not-data-error:hover:text-text data-sync:not-data-error:hover:bg-hover data-sync:not-data-error:hover:border-muted data-sync:data-error:hover:bg-brand-dark data-sync:data-error:hover:border-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-[390px]:not-data-[status=ok]:max-w-[76px] max-[390px]:not-data-[status=ok]:px-0.5 max-[390px]:not-data-[status=ok]:wrap-anywhere max-[480px]:data-[status=ok]:sr-only max-md:whitespace-normal min-[390px]:max-md:max-w-[94px]";
+  "flex-none whitespace-nowrap py-0.5 px-1.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-transparent rounded-sm bg-transparent [&:not([data-status=ok],[data-error],[data-sync]:hover)]:text-brand-ink [&:not([data-status=ok],[data-sync]:hover)]:border-line-strong data-error:text-on-brand [&[data-error]:not([data-sync]:hover)]:bg-brand data-sync:cursor-pointer data-sync:not-data-error:hover:text-text data-sync:not-data-error:hover:bg-hover data-sync:not-data-error:hover:border-muted data-sync:data-error:hover:bg-brand-dark data-sync:data-error:hover:border-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-[390px]:not-data-[status=ok]:max-w-[76px] max-[390px]:not-data-[status=ok]:px-0.5 max-[390px]:not-data-[status=ok]:wrap-anywhere max-md:data-[status=ok]:sr-only max-md:whitespace-normal min-[390px]:max-md:max-w-[94px]";
+const SAVE_DOT =
+  "md:hidden grid flex-none place-items-center size-11 -ml-2 p-0 bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] before:size-2 before:rounded-full before:bg-muted";
 const SHELL_STATUS_SHORT = "hidden max-[1200px]:inline";
 const SHELL_STATUS_SLOT = "contents";
 const HISTORY_BUTTON =
@@ -80,48 +84,57 @@ interface HistoryButtonProps {
 }
 
 const SAVE_LABELS: Record<SaveStatus, string> = {
-  ok: "guardada neste navegador",
+  ok: SAVED_ON_BROWSER,
   failed: "não deu para salvar · tentando de novo",
   unavailable: "este navegador não guarda a mesa",
 };
 
+const SAVE_SHORT_LABELS: Record<SaveStatus, string> = {
+  ok: SAVED_ON_BROWSER,
+  failed: "Falha ao salvar",
+  unavailable: "Não salva",
+};
+
 const CLOUD_LABELS: Record<SyncStatus, string> = {
-  synced: "salva na nuvem",
-  pending: "falta enviar para a nuvem · enviar agora",
-  syncing: "enviando para a nuvem…",
-  failed: "não foi para a nuvem · tentar agora",
+  synced: SAVED_ON_ACCOUNT,
+  pending: "falta salvar na conta · salvar agora",
+  syncing: SAVING,
+  failed: "não salvou na conta · tentar agora",
   conflict: "mudou em outra aba ou aparelho",
 };
 
 const CLOUD_SHORT_LABELS: Record<SyncStatus, string> = {
-  synced: "na nuvem",
-  pending: "enviar",
-  syncing: "enviando…",
+  synced: SAVED_ON_ACCOUNT,
+  pending: "salvar",
+  syncing: SAVING,
   failed: "tentar de novo",
   conflict: "duas versões",
 };
 
-const OFFLINE_LABEL = "sem internet · envia quando voltar";
+const OFFLINE_LABEL = "sem internet · salva quando voltar";
+
+function SaveDot({ label }: { label: string }) {
+  return (
+    <button type="button" className={SAVE_DOT} aria-label={label} onClick={() => toast(label)} />
+  );
+}
 
 function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: CloudControls }) {
   const online = useOnline();
   if (saveStatus !== "ok" || !cloud) {
     return (
-      <span
-        className={SHELL_STATUS}
-        data-error={saveStatus === "failed" || undefined}
-        data-status={saveStatus}
-        role="status"
-      >
-        <span className="max-[1200px]:hidden">{SAVE_LABELS[saveStatus]}</span>
-        <span className="min-[1200px]:hidden">
-          {saveStatus === "ok"
-            ? "Salva aqui"
-            : saveStatus === "failed"
-              ? "Falha ao salvar"
-              : "Não salva"}
+      <>
+        {saveStatus === "ok" && <SaveDot label={SAVE_LABELS.ok} />}
+        <span
+          className={SHELL_STATUS}
+          data-error={saveStatus === "failed" || undefined}
+          data-status={saveStatus}
+          role="status"
+        >
+          <span className="max-[1200px]:hidden">{SAVE_LABELS[saveStatus]}</span>
+          <span className="min-[1200px]:hidden">{SAVE_SHORT_LABELS[saveStatus]}</span>
         </span>
-      </span>
+      </>
     );
   }
   const uploadingImages = cloud.pendingImages > 0 && cloud.status !== "conflict";
@@ -152,6 +165,7 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   );
   return (
     <span className={SHELL_STATUS_SLOT} aria-live="polite">
+      {state === "ok" && <SaveDot label={longText} />}
       {waiting && !offline && !uploadingImages ? (
         <button
           type="button"
@@ -291,8 +305,8 @@ export function TopBar({
         <LogoMark className={SHELL_BRAND_MARK} />
       </Link>
       <Crumbs items={trail} className={SHELL_CRUMBS} currentAs="h1" />
-      <span hidden={!!liveName && !activeIsLive} className={TOP_SPACER} aria-hidden="true" />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
+      <span hidden={!!liveName && !activeIsLive} className={TOP_SPACER} aria-hidden="true" />
       <div className={SHELL_HISTORY_GROUP}>
         <HistoryButton
           label="Desfazer"

@@ -11,12 +11,7 @@ export function RichField(props: RichEditorProps) {
   return (
     <Suspense
       fallback={
-        <div
-          className={LOADING}
-          role="group"
-          aria-busy="true"
-          aria-label={props.label}
-        >
+        <div className={LOADING} role="group" aria-busy="true" aria-label={props.label}>
           <RichValue value={props.value} />
         </div>
       }

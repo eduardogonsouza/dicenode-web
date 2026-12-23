@@ -1,9 +1,10 @@
 import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { INVITE_PARAM } from "@/utils/campaigns/scope";
 import { Button, buttonClass } from "@/components/Button";
+import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { invitePath } from "@/utils/auth/returnPath";
 import { describeError } from "@/api/describeError";
@@ -86,31 +87,39 @@ function inviteLink(token: string) {
 }
 
 function CreatedLink({ invite }: { invite: CreatedInvite }) {
-  const [copied, setCopied] = useState(false);
+  const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+  const field = useRef<HTMLInputElement>(null);
   const link = inviteLink(invite.token);
-  const copy = () =>
-    void navigator.clipboard.writeText(link).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopy("done");
+    } catch {
+      setCopy("failed");
+      field.current?.focus();
+      field.current?.select();
+    }
+  };
 
   return (
     <div className={INVITE_STEP}>
       <label className={MEMBER_FIELD}>
         <span className={MEMBER_LABEL}>Link do convite</span>
         <input
+          ref={field}
           className={LINK_INPUT}
           readOnly
           value={link}
           onFocus={(event) => event.target.select()}
         />
       </label>
-      <Button tone="primary" className={START} onClick={copy}>
+      <Button tone="primary" className={START} onClick={() => void copyLink()}>
         <IconCopy aria-hidden="true" />
-        {copied ? "Copiado" : "Copiar link"}
+        {copy === "done" ? "Copiado" : "Copiar link"}
       </Button>
       <p className={LIVE} aria-live="polite">
-        {copied ? "Link copiado." : ""}
+        {copy === "done" && "Link copiado."}
+        {copy === "failed" && "Não deu para copiar. Segure o link para copiar."}
       </p>
       <figure className={QR}>
         <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
@@ -210,6 +219,7 @@ export function PendingInvites({
   invites: readonly PendingInvite[];
 }) {
   const revoke = useAction(revokeInvite, [queryKeys.invites(campaignId)]);
+  const [canceling, setCanceling] = useState<PendingInvite | null>(null);
 
   return (
     <>
@@ -226,7 +236,10 @@ export function PendingInvites({
               <Button
                 tone="secondary"
                 disabled={revoke.isPending}
-                onClick={() => revoke.mutate(invite.id)}
+                onClick={() => {
+                  revoke.reset();
+                  setCanceling(invite);
+                }}
               >
                 Cancelar convite
               </Button>
@@ -234,11 +247,26 @@ export function PendingInvites({
           </li>
         ))}
       </ul>
-      {revoke.isError && (
-        <p className={PANEL_ERROR} role="alert">
-          {describeError(revoke.error)}
-        </p>
-      )}
+      <ConfirmDialog
+        open={canceling !== null}
+        onOpenChange={(open) => {
+          if (!open && !revoke.isPending) setCanceling(null);
+        }}
+        title={
+          canceling?.email
+            ? `Cancelar o convite de ${canceling.email}?`
+            : "Cancelar o link para qualquer pessoa?"
+        }
+        description="O link para de funcionar na hora. Para convidar de novo, gere outro."
+        confirmLabel="Cancelar convite"
+        cancelLabel="Manter convite"
+        tone="danger"
+        pending={revoke.isPending}
+        error={revoke.isError ? describeError(revoke.error) : null}
+        onConfirm={() =>
+          canceling && revoke.mutate(canceling.id, { onSuccess: () => setCanceling(null) })
+        }
+      />
     </>
   );
 }

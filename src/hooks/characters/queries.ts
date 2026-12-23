@@ -1,7 +1,15 @@
-import { queryOptions, skipToken, useQuery, type QueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { buildOrdemCatalog, EMPTY_CATALOG } from "@/utils/ordem/catalog";
 import {
+  createCharacter,
   getCharacter,
   listCampaignCharacters,
   listCatalog,
@@ -11,6 +19,7 @@ import {
 import { describeError } from "@/api/describeError";
 import { catalogListSchema } from "@/utils/characters/schema";
 import { readStored, writeStored } from "@/utils/storage";
+import type { CharacterDraft } from "@/types/character";
 
 const SAVED_CATALOG_KEY = "dicenode-catalog";
 const savedCatalogSchema = catalogListSchema.shape.entries;
@@ -33,6 +42,19 @@ export function restoreFromTrash(client: QueryClient, id: string) {
     () => refreshCharacters(client),
     (error: unknown) => toast.error(describeError(error)),
   );
+}
+
+export function useDuplicateCharacter() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: CharacterDraft) =>
+      createCharacter({ ...draft, name: `${draft.name} (cópia)` }),
+    onSuccess: (copy) => {
+      void client.invalidateQueries({ queryKey: characterKeys.list });
+      toast.success(`Cópia criada: ${copy.name}.`);
+    },
+    onError: (error) => toast.error(describeError(error)),
+  });
 }
 
 export function useCharacters(enabled = true) {

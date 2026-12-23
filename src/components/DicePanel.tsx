@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { Card } from "@/components/Card";
+import { textButtonClass } from "@/components/TextButton";
 import {
   DICE_TYPES,
   DIE_SIDES,
   formatExpression,
   formatModifier,
-  parseDiceExpression,
+  MAX_ROLLS,
+  parseTypedDice,
 } from "@/utils/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, inputClass } from "@/components/PaperControls";
@@ -20,6 +23,7 @@ import {
 
 interface DicePanelProps {
   rolls: RollResult[];
+  campaignId: string | null;
   onRoll: (request: RollRequest) => void;
 }
 
@@ -59,7 +63,7 @@ function describe(roll: RollResult) {
   return `${roll.label ?? formatExpression(roll)}: ${roll.rolls.join(", ")}${modifier}`;
 }
 
-export function DicePanel({ rolls, onRoll }: DicePanelProps) {
+export function DicePanel({ rolls, campaignId, onRoll }: DicePanelProps) {
   const [mode, setMode] = useState<RollMode>("sum");
   const [error, setError] = useState<string | null>(null);
   const [latest] = rolls;
@@ -73,9 +77,10 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
     event.preventDefault();
     const field = event.currentTarget.elements.namedItem("expression");
     const text = field instanceof HTMLInputElement ? field.value : "";
-    const expression = parseDiceExpression(text);
+    const { expression, unread } = parseTypedDice(text);
     if (!expression) {
-      setError("Escreva algo como 2d6+3 ou 3d20.");
+      const example = "Escreva algo como 2d6+3 ou 2d6+1d8, com até 20 dados de cada tipo.";
+      setError(unread ? `Não entendi “${unread}”. ${example}` : example);
       return;
     }
     roll({ ...expression, mode, label: formatExpression(expression) });
@@ -136,6 +141,20 @@ export function DicePanel({ rolls, onRoll }: DicePanelProps) {
               </li>
             ))}
           </ol>
+        )}
+        {rolls.length >= MAX_ROLLS && (
+          <p className={PANEL_MUTED}>
+            Mostrando as últimas {MAX_ROLLS} rolagens. As mais antigas saíram desta lista.
+          </p>
+        )}
+        {campaignId && rolls.length > 1 && (
+          <Link
+            to={`/campanhas/${campaignId}#rolagens`}
+            target="_blank"
+            className={textButtonClass()}
+          >
+            Ver o histórico das fichas na campanha
+          </Link>
         )}
       </div>
     </Card>

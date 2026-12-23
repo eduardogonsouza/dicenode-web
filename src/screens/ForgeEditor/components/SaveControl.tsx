@@ -1,10 +1,10 @@
 import { IconDeviceFloppy, IconEye, IconEyeOff } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
 import type { SaveStatus } from "@/types/forge";
+import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 
 const FORGE_EDITOR_SAVE = "flex flex-none items-center gap-2.5 max-md:order-1";
 
-const SAVE_LABEL = "max-md:not-in-data-save-error:sr-only";
 const FORGE_EDITOR_SAVE_STATUS = [
   "max-md:sr-only md:max-lg:not-data-[status=error]:not-data-[status=conflict]:sr-only py-[3px] px-[7px] whitespace-nowrap",
   "[font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted [border:1px_dashed_var(--line-strong)] rounded-sm",
@@ -34,11 +34,11 @@ function statusLabel(status: SaveStatus, shared: boolean): string {
     case "new":
       return "Ainda não salvo";
     case "saved":
-      return shared ? "Salvo" : "Rascunho salvo";
+      return shared ? SAVED_ON_ACCOUNT : "Rascunho salvo na conta";
     case "dirty":
       return "Alterações não salvas";
     case "saving":
-      return "Salvando…";
+      return SAVING;
     case "error":
       return "Não foi possível salvar";
     case "conflict":
@@ -55,7 +55,7 @@ export function SaveControl({
   onShare,
 }: SaveControlProps) {
   return (
-    <div className={FORGE_EDITOR_SAVE} data-save-error={status === "error" || undefined}>
+    <div className={FORGE_EDITOR_SAVE}>
       <span className={FORGE_EDITOR_SAVE_STATUS} data-status={status} role="status">
         {statusLabel(status, shared)}
       </span>
@@ -75,7 +75,7 @@ export function SaveControl({
       )}
       <Button tone="secondary" disabled={status === "saving"} onClick={onSave}>
         <IconDeviceFloppy aria-hidden="true" />
-        <span className={SAVE_LABEL}>{status === "error" ? "Tentar de novo" : "Salvar"}</span>
+        {status === "error" ? "Tentar de novo" : "Salvar"}
       </Button>
     </div>
   );

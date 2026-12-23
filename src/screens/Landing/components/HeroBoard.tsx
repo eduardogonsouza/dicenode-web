@@ -12,10 +12,10 @@ import {
 } from "@/utils/landing/heroLoop";
 
 const LANDING_PAGE_HERO_BOARD =
-  "absolute inset-0 [z-index:-2] bg-bg [&_[data-token-id]]:[transition:transform_900ms_var(--ease-out)] max-lg:bottom-auto max-lg:h-[88svh]";
+  "absolute inset-0 [z-index:-2] bg-bg [&_[data-token-id]]:[transition:transform_900ms_var(--ease-out)] max-lg:bottom-auto max-lg:h-[60svh]";
 
 const LANDING_PAGE_HERO_CANVAS =
-  "block w-full h-full [mask-image:linear-gradient(to_right,#000_52%,transparent_66%)] max-lg:mask-none max-sm:[&_text]:hidden";
+  "block w-full h-full [mask-image:linear-gradient(to_right,#000_72%,transparent_96%)] max-lg:mask-none max-sm:[&_text]:hidden";
 
 const WIDE_FRAMING = "0 0 1600 1000";
 const NARROW_FRAMING = "100 0 1100 1000";

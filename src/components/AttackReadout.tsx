@@ -18,7 +18,12 @@ function damageLabel({ damage, critical, plan }: AttackRoll) {
   if (!damage || !plan) return;
   const formula = formatExpression(damage);
   if (!critical) return `Dano · ${formula}`;
-  const base = `${plan.damage?.count ?? 1}d${damage.sides}`;
+  const base = formatExpression({
+    count: plan.damage?.count ?? 1,
+    sides: damage.sides,
+    modifier: 0,
+    extra: plan.damage?.extra,
+  });
   return `Dano crítico · ${base} → ${formula}`;
 }
 

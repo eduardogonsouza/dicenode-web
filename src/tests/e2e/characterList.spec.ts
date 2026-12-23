@@ -43,7 +43,7 @@ test("o cartão sem retrato mantém as iniciais na grade e o menu na lista móve
   await expect(dialog).toContainText(name);
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(dialog).toBeHidden();
-  await expect(actions.getByRole("link", { name: "Abrir ficha" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute(
     "href",
     `/fichas/${agent.id}`,
   );

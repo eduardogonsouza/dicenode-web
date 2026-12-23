@@ -14,6 +14,7 @@ import {
 import { SiteFooter } from "@/components/SiteFooter";
 import { FORGE_IMAGE_KEYS, FORGE_IMAGES } from "@/utils/forge/credits";
 import { SITE_HOME } from "@/components/siteClasses";
+import { useSheetScale } from "@/utils/characters/sheetScale";
 
 const SITE_TOPBAR =
   "flex items-center justify-between gap-4 h-18 py-0 px-8 [border-bottom:1px_solid_var(--line)] [&_a]:no-underline max-sm:px-4";
@@ -119,7 +120,7 @@ function LegalDocument({
         </Link>
       </header>
       <AuthSheet title={title} wide brand={false}>
-        <div className={LEGAL_DOCUMENT}>
+        <div className={LEGAL_DOCUMENT} style={{ zoom: useSheetScale() }}>
           {dated && <p className={LEGAL_UPDATED}>Atualizado em {LEGAL_UPDATED_AT}</p>}
           {children}
         </div>
@@ -244,7 +245,9 @@ export function PrivacyPage() {
         </li>
         <li>
           <strong>Registros técnicos:</strong> o servidor anota o endereço IP, a página pedida e o
-          horário de cada acesso, para conter abusos e investigar falhas.
+          horário de cada acesso, para conter abusos e investigar falhas. Quando uma página trava, o
+          app manda ao servidor a mensagem técnica do erro, o navegador e o tipo de página, sem o
+          seu nome, o seu e-mail nem o código da mesa ou da ficha.
         </li>
       </ul>
 

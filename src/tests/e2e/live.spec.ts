@@ -229,7 +229,7 @@ test("old map from local copy appears on remote player without PUT /snapshot and
     );
 
     await masterPage.goto(`/mesa/${TABLETOP_ID}`);
-    await expect(masterPage.getByText("salva na nuvem")).toBeVisible();
+    await expect(masterPage.getByText("Salvo na conta").filter({ visible: true })).toBeVisible();
 
     await playerPage.goto(`/mesa/${TABLETOP_ID}/jogadores`);
     await expect(playerPage.getByText("O mestre está preparando a mesa.")).toBeVisible();
@@ -411,7 +411,9 @@ test("dragging a token on a cloud tabletop makes zero HTTP requests", async ({ p
   expect(calls.slice(before)).toEqual([]);
 });
 
-test("player shows Imagem indisponível after three empty sign responses", async ({ page }) => {
+test("a tela dos jogadores avisa que o mapa não chegou e tenta de novo quando pedem", async ({
+  page,
+}) => {
   const live = ws.link(`${FAKE_API.replace(/^http/, "ws")}/tabletops/${TABLETOP_ID}/live`);
   const missingKey = "deadbeef".repeat(8);
   let signCalls = 0;
@@ -465,11 +467,14 @@ test("player shows Imagem indisponível after three empty sign responses", async
 
   await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
   await expect(page.getByText("Carregando o mapa…")).toBeVisible();
-  await expect(page.getByText("Imagem indisponível")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("O mapa não chegou.")).toBeVisible({ timeout: 10_000 });
   expect(signCalls).toBe(3);
 
   await page.waitForTimeout(2_000);
   expect(signCalls).toBe(3);
+
+  await page.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect.poll(() => signCalls).toBeGreaterThan(3);
 });
 
 test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser, page }) => {
@@ -519,7 +524,7 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
     };
   });
   await page.goto(`/mesa/${TABLETOP_ID}`);
-  await expect(page.getByText("salva na nuvem")).toBeVisible();
+  await expect(page.getByText("Salvo na conta").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: /Áudio/ }).click();
   const wav = Buffer.alloc(1100044, 128);
   wav.write("RIFF");

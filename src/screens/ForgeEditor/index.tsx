@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { toast } from "sonner";
 import { z } from "zod";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import {
@@ -57,6 +58,15 @@ import { useEditorKeys, type UiCommand } from "./components/useEditorKeys";
 import type { Campaign } from "@/types/campaigns";
 import type { EditorCommand, ForgeTemplate, InkKey, PropKey } from "@/types/forge";
 import { FORGE_EDITOR_RULE, FORGE_EDITOR_ICON } from "@/components/forgeEditorClasses";
+
+const PROJECT_TOO_BIG =
+  "Este projeto passa de 50 MB. Abra o original, reduza as imagens e baixe o projeto de novo.";
+
+function projectFailure(error: unknown) {
+  return error instanceof ApiError
+    ? `As imagens do projeto não foram enviadas. ${describeError(error)}`
+    : "Este arquivo não é um projeto da Forja ou está danificado. Use um .forja baixado pelo editor.";
+}
 
 const FORGE_EDITOR_OUTSIDE = "max-w-[880px] my-0 mx-auto py-8 px-4";
 
@@ -518,15 +528,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
 
   const [downloading, setDownloading] = useState(false);
   const projectInput = useRef<HTMLInputElement>(null);
+  const [pendingProject, setPendingProject] = useState<File | null>(null);
   async function openProject(file: File) {
+    setPendingProject(null);
     if (!engine || save.status === "saving" || phase.kind === "loading") return;
-    if (
-      !confirm(
-        "Abrir como novo documento e enviar as imagens à Forja?" +
-          (unsaved ? " As alterações não salvas serão descartadas." : ""),
-      )
-    )
-      return;
     setPhase({ kind: "loading", label: "Abrindo projeto…" });
     try {
       const design = await unpackProject(file);
@@ -536,10 +541,8 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       setDocName(file.name.replace(/\.forja$/i, "").slice(0, 160));
       if (missing)
         engine.setHint("Algumas camadas não carregaram. Confira o projeto antes de salvar.");
-    } catch {
-      engine.setHint(
-        "Não foi possível abrir o projeto. Confira o arquivo .forja, o limite de 50 MB e sua conexão.",
-      );
+    } catch (error) {
+      toast(projectFailure(error));
     } finally {
       setPhase({ kind: "ready" });
     }
@@ -603,7 +606,11 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         },
         "separator",
         item("Baixar…", () => setDownloading(true)),
-        { label: "Abrir projeto…", onSelect: () => projectInput.current?.click() },
+        {
+          label: save.status === "saving" ? "Abrir projeto… (salvando)" : "Abrir projeto…",
+          disabled: save.status === "saving",
+          onSelect: () => projectInput.current?.click(),
+        },
         "separator",
         item(`Voltar aos ${backLabel.toLowerCase()}`, () => void navigate(backTo)),
       ],
@@ -744,7 +751,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           </IconButton>
         </div>
         <IconButton
-          className={FORGE_EDITOR_ICON}
+          className={DESKTOP_ICON}
           label={
             panelsOpen ? "Esconder camadas e propriedades (Tab)" : "Camadas e propriedades (Tab)"
           }
@@ -755,7 +762,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         </IconButton>
         <IconButton
           label="Baixar documento"
-          className={FORGE_EDITOR_ICON}
+          className={DESKTOP_ICON}
           disabled={!engine || phase.kind !== "ready"}
           onClick={() => setDownloading(true)}
         >
@@ -917,7 +924,9 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void openProject(file);
+          if (!file) return;
+          if (file.size > MAX_DOCUMENT_BYTES) toast(PROJECT_TOO_BIG);
+          else setPendingProject(file);
         }}
       />
       <ImageInput inputRef={importRef} onFile={(file) => void engine?.addImage(file)} />
@@ -946,6 +955,21 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         onImportImage={() => onUi("importImage")}
         onTextTool={() => engine?.setTool("text")}
         onShowPanels={() => setPanelsPref(true)}
+      />
+      <ConfirmDialog
+        open={pendingProject !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingProject(null);
+        }}
+        title="Abrir como novo documento?"
+        description={
+          unsaved
+            ? "As imagens do projeto serão enviadas à Forja. As alterações não salvas deste documento serão descartadas."
+            : "As imagens do projeto serão enviadas à Forja."
+        }
+        confirmLabel="Abrir projeto"
+        tone={unsaved ? "danger" : "primary"}
+        onConfirm={() => pendingProject && void openProject(pendingProject)}
       />
       <ConfirmDialog
         open={confirmReload}

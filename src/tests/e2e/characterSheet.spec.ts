@@ -271,13 +271,13 @@ test("cabeçalho, atributos e perícias da ficha se adaptam à largura", async (
     await trained.click();
     await expect(trained).toHaveAttribute("aria-pressed", "true");
     await expect(skills.locator("tbody tr")).toHaveCount(1);
-    await expect(skills.locator("tbody")).toContainText("Acrobacia");
+    await expect(skills.locator("tbody tr")).toContainText("Acrobacia");
     await trained.click();
     await page.evaluate(() => window.scrollTo(0, 0));
   }
 });
 
-test("o botão Histórico deixa Remover acessível ao rolar o inventário", async ({ page }) => {
+test("o botão Histórico fica no topo e não cobre a ficha ao rolar", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await openSheet(page, true);
   await page.getByRole("tab", { name: /Inventário/ }).click();
@@ -285,13 +285,10 @@ test("o botão Histórico deixa Remover acessível ao rolar o inventário", asyn
   const remove = page.getByRole("button", { name: /Remover Diário/ });
   await expect(remove).toBeVisible();
   const history = page.getByRole("button", { name: /^Histórico/ });
-  const bounds = await history.evaluate((node) => node.getBoundingClientRect().toJSON());
-  await remove.evaluate((node, top) => {
-    window.scrollBy({ top: node.getBoundingClientRect().top - top, behavior: "instant" });
-  }, bounds.top);
-  expect(await remove.evaluate((node) => node.getBoundingClientRect().right)).toBeLessThanOrEqual(
-    bounds.left,
-  );
+  await page.evaluate(() => window.scrollTo({ top: 0 }));
+  await expect(history).toBeInViewport();
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
+  await expect(history).not.toBeInViewport();
   await remove.click({ trial: true });
 });
 

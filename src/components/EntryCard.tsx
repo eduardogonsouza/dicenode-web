@@ -54,7 +54,7 @@ const ENTRY_PHOTO_FULL =
   "block justify-self-center max-w-full max-h-[min(70dvh,640px)] object-contain border border-line";
 
 const ENTRY_ACTIONS = [
-  "flex flex-wrap items-center gap-2 py-3 px-4 bg-raised border-t border-line in-data-floating-history:pr-32",
+  "flex flex-wrap items-center gap-2 py-3 px-4 bg-raised border-t border-line",
   "[&_small]:[font:600_var(--text-sm)/1.35_var(--font-sans)] [&_small]:text-muted",
 ].join(" ");
 

@@ -22,6 +22,13 @@ const FLUSH_MS = 80;
 const PRESENCE_MS = 4_000;
 const JOIN_MS = 2_500;
 const SAVED_WAIT_MS = 3_000;
+const FAILURES_TO_WARN = 3;
+const CONTENT_KINDS: ReadonlySet<PeerMessage["kind"]> = new Set(["change", "state", "saved"]);
+
+const unprepared = (message: PeerMessage) => (error: unknown) => {
+  console.warn("A mudança foi enviada sem preparar as imagens.", error);
+  return message;
+};
 
 type ChangeMessage = Extract<PeerMessage, { kind: "change" }>;
 type SavedMessage = Extract<PeerMessage, { kind: "saved" }>;
@@ -63,6 +70,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   let joining = true;
   let leading = false;
   let lastSaved = 0;
+  let failures = 0;
   let pullNext = false;
   let incoming: Promise<void> = Promise.resolve();
   let outgoing: Promise<void> = Promise.resolve();
@@ -70,6 +78,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   let joinTimer: ReturnType<typeof setTimeout> | undefined;
   let presenceTimer: ReturnType<typeof setInterval> | undefined;
 
+  const isFailing = () => failures >= FAILURES_TO_WARN;
   const header = () => ({ type: "peer" as const, session, active, joining });
   const current = (): TabletopDocument | null => store?.getSnapshot().document ?? null;
   const self = (now: number): PeerPresence => ({ session, active, joining, seenAt: now });
@@ -85,7 +94,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
 
   function post(message: PeerMessage, remote?: unknown) {
     outgoing = outgoing.then(async () => {
-      const prepared = remote ?? (await toRemote(message).catch(() => message));
+      const prepared = remote ?? (await toRemote(message).catch(unprepared(message)));
       if (channel?.send(message, prepared) === "too-big") {
         await resyncThroughCloud();
       }
@@ -217,9 +226,8 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   }
 
   async function handle(data: unknown) {
-    const parsed = peerMessageSchema.safeParse(data);
-    if (!parsed.success || parsed.data.session === session) return;
-    const message = parsed.data;
+    const message = peerMessageSchema.parse(data);
+    if (message.session === session) return;
     clock = Math.max(clock, message.active);
     if (message.kind === "bye") {
       peers.delete(message.session);
@@ -237,11 +245,23 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
     if (message.kind === "change") await onChange(message);
     if (message.kind === "state") await onState(message);
     if (message.kind === "saved") await onSaved(message);
+    if (CONTENT_KINDS.has(message.kind)) countFailures(0);
     refreshLeader();
   }
 
+  function countFailures(next: number) {
+    const wasFailing = isFailing();
+    failures = next;
+    if (isFailing() !== wasFailing) listeners.forEach((listener) => listener());
+  }
+
+  function reportFailure(error: unknown) {
+    console.warn("A mudança da outra tela não foi aplicada.", error);
+    countFailures(failures + 1);
+  }
+
   function receive(data: unknown) {
-    incoming = incoming.then(() => handle(data)).catch(() => undefined);
+    incoming = incoming.then(() => handle(data)).catch(reportFailure);
   }
 
   function sendPresence() {
@@ -255,7 +275,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
       const live = [...peers.values()].filter((peer) => now - peer.seenAt < JOIN_MS * 4);
       const settledExists = live.some((peer) => !peer.joining);
       if (!settledExists && electLeader(self(now), live, now) === session) {
-        incoming = incoming.then(finishJoining).catch(() => undefined);
+        incoming = incoming.then(finishJoining).catch(reportFailure);
         return;
       }
       rejoin();
@@ -282,6 +302,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
         listeners.delete(listener);
       };
     },
+    isFailing,
     local,
     seenNow: () => Object.fromEntries(seen),
     announceSaved(revision: number, seenNow: Record<string, number>) {

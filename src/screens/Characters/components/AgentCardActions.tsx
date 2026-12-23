@@ -2,14 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { createCharacter, deleteCharacter, deliverCharacter } from "@/api/characters";
+import { deleteCharacter, deliverCharacter } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Select } from "@/components/FormControls";
-import { buttonClass } from "@/components/Button";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useMembers } from "@/hooks/campaigns/queries";
-import { characterKeys, refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
+import {
+  characterKeys,
+  refreshCharacters,
+  restoreFromTrash,
+  useDuplicateCharacter,
+} from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
@@ -130,22 +134,7 @@ export function AgentCardActions({
       setAction(null);
     },
   });
-  const duplicate = useMutation({
-    mutationFn: () =>
-      createCharacter({
-        name: `${record.name} (cópia)`,
-        campaignId: record.campaignId,
-        playerName: record.playerName,
-        system: record.system,
-        imageAssetId: record.imageAssetId,
-        data: normalizeCharacter(record.data).data,
-      }),
-    onSuccess: (copy) => {
-      void client.invalidateQueries({ queryKey: characterKeys.list });
-      toast.success(`Cópia criada: ${copy.name}.`);
-    },
-    onError: (error) => toast.error(describeError(error)),
-  });
+  const duplicate = useDuplicateCharacter();
   const menuOptions: MenuOption[] = [
     ...(campaigns.length > 0
       ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
@@ -155,7 +144,15 @@ export function AgentCardActions({
           {
             label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",
             onSelect: () => {
-              if (!duplicate.isPending) duplicate.mutate();
+              if (!duplicate.isPending)
+                duplicate.mutate({
+                  name: record.name,
+                  campaignId: record.campaignId,
+                  playerName: record.playerName,
+                  system: record.system,
+                  imageAssetId: record.imageAssetId,
+                  data: normalizeCharacter(record.data).data,
+                });
             },
           },
         ]
@@ -189,9 +186,6 @@ export function AgentCardActions({
         role="group"
         aria-label={`Ações de ${record.name}`}
       >
-        <Link to={`/fichas/${record.id}`} className={buttonClass("secondary")}>
-          Abrir ficha
-        </Link>
         <OptionsMenu label="Mais" options={menuOptions} />
       </span>
       {action === "deliver" && (

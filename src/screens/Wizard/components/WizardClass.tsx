@@ -61,7 +61,11 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
       <h3 className={CLASS_NAME}>
         {klass.name} {isOnlyHere(klass.source) && <Tag>{ONLY_HERE}</Tag>}
       </h3>
-      {klass.tagline && <p data-lead className={LEAD}>{klass.tagline}</p>}
+      {klass.tagline && (
+        <p data-lead className={LEAD}>
+          {klass.tagline}
+        </p>
+      )}
       {klass.paragraphs[0] && <p>{klass.paragraphs[0]}</p>}
       <dl className={VITALS}>
         {(
