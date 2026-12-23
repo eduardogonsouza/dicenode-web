@@ -1,4 +1,4 @@
-import { parseDiceExpression, formatExpression } from "@/utils/dice/dice";
+import { formatExpression, ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
@@ -18,6 +18,7 @@ import type {
 import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
 import type {
   AttributeKey,
+  ClassDef,
   OrdemCatalog,
   PatenteDef,
   PowerDef,
@@ -157,6 +158,40 @@ export function setNex(data: CharacterData, nex: number, catalog: OrdemCatalog):
   return followMaximums(data, { ...data, progression: { nex: next } }, catalog);
 }
 
+export function setClass(
+  data: CharacterData,
+  klass: ClassDef,
+  catalog: OrdemCatalog,
+): CharacterData {
+  const typed = maxVitals(data, catalog);
+  const chosen = { ...data, klass: { id: klass.id, label: klass.name } };
+  const base = maxVitals({ ...chosen, vitalBonus: NO_VITALS }, catalog) ?? NO_VITALS;
+  const settle = (key: VitalKey) => {
+    const keepsTyped = Boolean(typed?.[key]);
+    const max = keepsTyped ? (typed?.[key] ?? 0) : base[key];
+    return {
+      bonus: max - base[key],
+      current: keepsTyped || data.vitals[key] > 0 ? Math.min(data.vitals[key], max) : max,
+    };
+  };
+  const settled = { pv: settle("pv"), pe: settle("pe"), san: settle("san"), pd: settle("pd") };
+  return {
+    ...chosen,
+    vitalBonus: {
+      pv: settled.pv.bonus,
+      pe: settled.pe.bonus,
+      san: settled.san.bonus,
+      pd: settled.pd.bonus,
+    },
+    vitals: {
+      pv: settled.pv.current,
+      pe: settled.pe.current,
+      san: settled.san.current,
+      pd: settled.pd.current,
+    },
+  };
+}
+
 export function setTraining(data: CharacterData, skill: string, trained: number): CharacterData {
   const current = data.skills[skill] ?? { trained: 0, other: 0 };
   const entry = { ...current, trained };
@@ -285,7 +320,11 @@ export function damageRoll(
   const bonus =
     attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
   const total = { ...expression, modifier: expression.modifier + bonus };
-  return { ...total, mode: "sum", label: `${attack.name} · ${formatExpression(total)}` };
+  return {
+    ...total,
+    mode: "sum",
+    label: `${attack.name} · ${formatExpression(total)}${ignoredDiceNote(attack.damage)}`,
+  };
 }
 
 export function criticalDamageRoll(
@@ -301,11 +340,12 @@ export function criticalDamageRoll(
     count: (normal.count ?? 1) * multiplier,
     sides: normal.sides,
     modifier: normal.modifier ?? 0,
+    extra: normal.extra?.map((group) => ({ ...group, count: group.count * multiplier })),
   };
   return {
     ...normal,
-    count: expression.count,
-    label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})`,
+    ...expression,
+    label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})${ignoredDiceNote(attack.damage)}`,
   };
 }
 
@@ -330,7 +370,7 @@ export function extraDamageRoll(attack: SheetAttack): RollRequest | null {
     ? {
         ...expression,
         mode: "sum",
-        label: `${attack.name} · extra ${formatExpression(expression)}`,
+        label: `${attack.name} · extra ${formatExpression(expression)}${ignoredDiceNote(attack.extraDamage ?? "")}`,
       }
     : null;
 }

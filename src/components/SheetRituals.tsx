@@ -1,7 +1,7 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
 import { Card } from "@/components/Card";
-import { parseDiceExpression } from "@/utils/dice/dice";
+import { ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
@@ -116,7 +116,13 @@ function DiceButtons({
         type="button"
         className={ROLL_CELL}
         aria-label={`${caption} ${ritual[key]} de ${ritual.label}`}
-        onClick={() => onRoll({ ...expression, mode: "sum", label: `${ritual.label} · ${label}` })}
+        onClick={() =>
+          onRoll({
+            ...expression,
+            mode: "sum",
+            label: `${ritual.label} · ${label}${ignoredDiceNote(ritual[key] ?? "")}`,
+          })
+        }
       >
         <small>{caption}</small>{" "}
         <span>

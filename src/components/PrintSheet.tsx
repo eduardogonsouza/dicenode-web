@@ -85,8 +85,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function rollText({ count = 1, sides = 20, modifier = 0 }: RollRequest) {
-  return formatExpression({ count, sides, modifier });
+function rollText(request: RollRequest) {
+  return formatExpression({ count: 1, modifier: 0, ...request });
 }
 
 function blankRows(count: number, columns: number, key: string) {
