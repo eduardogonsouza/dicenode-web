@@ -7,6 +7,7 @@ import { loadAudio } from "./persistence";
 const PREFERENCES_KEY = "dicenode-audio";
 const FADE_MS = 1_200;
 const FADE_STEP_MS = 50;
+const UNLOCK_EVENTS = ["pointerdown", "pointerup", "keydown"] as const;
 
 const storedPreferences = z
   .object({ volume: z.number().min(0).max(1).catch(0.8), muted: z.boolean().catch(false) })
@@ -35,9 +36,10 @@ interface Source {
 
 const blobUrls = new Map<string, string>();
 const listeners = new Set<() => void>();
+const failureListeners = new Set<(name: string) => void>();
 let preferences: Preferences = readPreferences();
 let soundtrack: Playing | null = null;
-let blocked: (() => void) | null = null;
+let blocked: HTMLAudioElement | null = null;
 let context: AudioContext | null = null;
 
 function readPreferences(): Preferences {
@@ -115,26 +117,61 @@ function resumeOutput() {
   void context?.resume().catch(() => undefined);
 }
 
-function start(element: HTMLAudioElement) {
+function setBlocked(element: HTMLAudioElement | null) {
+  blocked = element;
+  UNLOCK_EVENTS.forEach((event) =>
+    element
+      ? window.addEventListener(event, unlock, true)
+      : window.removeEventListener(event, unlock, true),
+  );
+  listeners.forEach((listener) => listener());
+}
+
+function unlock() {
+  const element = blocked;
+  if (!element) {
+    return;
+  }
   resumeOutput();
-  element.play().catch(() => {
-    const retry = () => {
-      window.removeEventListener("pointerdown", retry);
-      blocked = null;
-      resumeOutput();
-      void element.play().catch(() => undefined);
-    };
-    if (blocked) {
-      window.removeEventListener("pointerdown", blocked);
+  element.play().then(
+    () => {
+      if (blocked === element) {
+        setBlocked(null);
+      }
+    },
+    () => undefined,
+  );
+}
+
+function start(element: HTMLAudioElement, name: string) {
+  resumeOutput();
+  element.play().catch((error: unknown) => {
+    const reason = error instanceof DOMException ? error.name : "";
+    if (reason === "NotAllowedError") {
+      setBlocked(element);
+    } else if (reason !== "AbortError") {
+      failureListeners.forEach((listener) => listener(name));
     }
-    blocked = retry;
-    window.addEventListener("pointerdown", retry, { once: true });
   });
 }
 
 function stop(channel: Channel) {
   channel.element.pause();
   channel.release();
+  if (blocked === channel.element) {
+    setBlocked(null);
+  }
+}
+
+export function onAudioFailure(listener: (name: string) => void) {
+  failureListeners.add(listener);
+  return () => {
+    failureListeners.delete(listener);
+  };
+}
+
+export function useAudioBlocked(): boolean {
+  return useSyncExternalStore(subscribe, () => blocked !== null);
 }
 
 export function soundtrackPosition(id: string) {
@@ -163,7 +200,7 @@ async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   channel.element.loop = item.loop;
   setLevel(channel, 0);
   soundtrack = { id: item.id, key, channel, volume: volume * item.volume };
-  start(channel.element);
+  start(channel.element, item.name);
   setLevel(channel, gain(soundtrack.volume), FADE_MS);
 }
 
@@ -173,7 +210,7 @@ export async function playEffect(item: AudioLibraryItem) {
     const channel = openChannel(source);
     channel.element.addEventListener("ended", channel.release, { once: true });
     setLevel(channel, gain(item.volume));
-    start(channel.element);
+    start(channel.element, item.name);
   }
 }
 

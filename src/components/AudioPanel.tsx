@@ -69,6 +69,13 @@ function nameFromUrl(url: string) {
   }
 }
 
+function storageFailure(error: unknown) {
+  const full = error instanceof DOMException && error.name === "QuotaExceededError";
+  return full
+    ? "Falta espaço neste computador para guardar o arquivo. Libere espaço ou tire sons da lista e tente de novo."
+    : "Este navegador não deixou guardar o arquivo. A janela anônima costuma impedir; tente numa janela comum.";
+}
+
 export function AudioPanel({ scene, liveScene, library, edit, playEffect }: AudioPanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<AudioKind>("music");
@@ -105,8 +112,8 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
       setError(null);
       const name = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Áudio";
       edit((document) => addAudioItem(document, { name, kind, blobId }));
-    } catch {
-      setError("Este navegador não deixou guardar o arquivo.");
+    } catch (failure) {
+      setError(storageFailure(failure));
     }
   };
 

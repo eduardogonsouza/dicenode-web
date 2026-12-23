@@ -33,7 +33,7 @@ import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import { PageTitle } from "@/components/PageHeader";
 import { Link, useLocation } from "react-router";
 import { buttonClass } from "@/components/Button";
-import { textButtonClass } from "@/components/TextButton";
+import { TextButton, textButtonClass } from "@/components/TextButton";
 import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
@@ -50,6 +50,7 @@ import {
   IconVolumeOff,
 } from "@tabler/icons-react";
 import { usePlayerAudio } from "@/hooks/live/usePlayerAudio";
+import { useAudioBlockedNotice } from "@/hooks/tabletop/useAudioNotices";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
@@ -417,6 +418,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     draw,
     pings,
     sketches,
+    retryImages,
   } = useLiveReceiver(target, identity, {
     onForge: () => void refreshForge(),
     onEffect: (url, volume) => audio.playEffect(url, volume),
@@ -449,6 +451,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     effectsVolume.value / 100,
   );
   const { soundOn } = audio;
+  useAudioBlockedNotice(audio.blocked);
   const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
@@ -506,6 +509,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     }
     return null;
   }, [view]);
+  const missingImage = mapImageStatus !== null || (view?.unavailableImages.size ?? 0) > 0;
   const tokenImageStatus = useMemo(() => {
     if (!view || (view.pendingImages.size === 0 && view.unavailableImages.size === 0)) {
       return undefined;
@@ -843,7 +847,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               onClose={() => setSelectedId(null)}
             />
           )}
-          {!view.pause && !view.poll && !selected && mapImageStatus && (
+          {!view.pause && !view.poll && !selected && missingImage && (
             <div
               className={PLAYER_SCREEN_MAP_STATUS}
               data-floating={scene.background.imageDataUrl ? true : undefined}
@@ -857,7 +861,12 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               ) : (
                 <>
                   <IconPhotoOff aria-hidden="true" />
-                  <span>Imagem indisponível</span>
+                  <span>
+                    {mapImageStatus ? "O mapa não chegou." : "Uma imagem da cena não chegou."}
+                  </span>
+                  <TextButton className="pointer-events-auto" onClick={retryImages}>
+                    Tentar de novo
+                  </TextButton>
                 </>
               )}
             </div>
