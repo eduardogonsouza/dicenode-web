@@ -1,5 +1,6 @@
 import { IconHistory } from "@tabler/icons-react";
 import { useEffect, useId, useState } from "react";
+import { Button } from "@/components/Button";
 import { ProfileLink } from "@/components/ProfileLink";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls, useCharacterRolls } from "@/hooks/characters/rolls";
@@ -7,15 +8,13 @@ import { rollFromRecord } from "@/utils/dice/dice";
 import type { RollRecord } from "@/types/dice";
 import { RollDiceValues } from "@/screens/Profile/components/RollDiceValues";
 
-const HISTORY =
-  "fixed right-[max(16px,env(safe-area-inset-right))] bottom-[var(--history-bottom)] [--history-bottom:calc(16px+env(safe-area-inset-bottom))] z-[3] grid justify-items-end gap-2 w-[min(320px,calc(100vw-32px))] pointer-events-none *:pointer-events-auto";
-const TAB = [
-  "inline-flex items-center gap-2 h-10 py-0 px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-raised border border-line-strong rounded-[var(--radius-pill)] shadow-md cursor-pointer",
-  "[&_svg]:size-[18px] [&_b]:[font:400_var(--text-touch)/1_var(--font-stencil)] [&_b]:tracking-normal [&_b]:text-inherit",
-  "hover:bg-hover-raised hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]",
+const HISTORY = "relative";
+const COUNT = "[font:400_var(--text-touch)/1_var(--font-stencil)]";
+const DRAWER = [
+  "absolute top-[calc(100%+8px)] not-in-data-tools-start:right-0 in-data-tools-start:left-0 z-[3]",
+  "grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] data-tools:grid-rows-[auto_auto_minmax(0,1fr)] w-[min(320px,calc(100vw-32px))]",
+  "max-h-[min(420px,calc(100dvh-160px))] text-text bg-bg border border-line-strong rounded-lg shadow-lg",
 ].join(" ");
-const DRAWER =
-  "grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] data-tools:grid-rows-[auto_auto_minmax(0,1fr)] w-full max-h-[min(420px,calc(100dvh-var(--history-bottom)-120px))] text-text bg-bg border border-line-strong rounded-lg shadow-lg";
 const HEAD =
   "flex items-baseline justify-between mx-3 my-0 pt-2.5 pb-1.5 border-b border-line [font:600_var(--text-xs)/1.2_var(--font-sans)] [&_h2]:m-0 [&_h2]:[font:inherit] [&_span]:font-normal [&_span]:text-muted";
 const TOOLS = "grid grid-cols-1 gap-2 px-3 pt-2";
@@ -60,6 +59,15 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
 
   return (
     <div data-roll-history className={HISTORY}>
+      <Button
+        aria-expanded={open}
+        aria-controls={drawerId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <IconHistory aria-hidden="true" />
+        <span>Histórico</span>
+        {sheetRolls.data && <b className={COUNT}>{sheetRolls.data.length}</b>}
+      </Button>
       {open && (
         <RollHistoryPanel
           id={drawerId}
@@ -69,17 +77,6 @@ export function RollHistory({ characterId, campaignId, master }: RollHistoryProp
           master={master}
         />
       )}
-      <button
-        type="button"
-        className={TAB}
-        aria-expanded={open}
-        aria-controls={drawerId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <IconHistory aria-hidden="true" />
-        <span>Histórico</span>
-        {sheetRolls.data && <b>{sheetRolls.data.length}</b>}
-      </button>
     </div>
   );
 }
@@ -236,9 +233,7 @@ function RollEntry({ record, showsAgent, names }: RollEntryProps) {
   const roll = rollFromRecord(record);
   return (
     <li className={ENTRY}>
-      <span className={LABEL}>
-        {record.label ?? `${roll.count}d${roll.sides}`}
-      </span>
+      <span className={LABEL}>{record.label ?? `${roll.count}d${roll.sides}`}</span>
       <strong className={TOTAL}>{roll.total}</strong>
       <span className={DICE}>
         {showsAgent && record.userId && (

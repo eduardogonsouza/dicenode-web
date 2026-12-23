@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router";
+import { useSheetScale } from "@/utils/characters/sheetScale";
 import { nextListIndex } from "@/utils/keys";
 
 const INDEX_LIST_ENTRY_ICON = [
@@ -77,6 +78,7 @@ const SELECTED = '[aria-current="page"], [aria-checked="true"]';
 
 export function IndexList<T>(props: IndexListProps<T>) {
   const { label, items, getKey, getName, getDetail, getIcon, selectedKey, paper, cards } = props;
+  const scale = useSheetScale();
   const listRef = useRef<HTMLElement>(null);
   const checkedIndex = items.findIndex((item) => getKey(item) === selectedKey);
 
@@ -125,6 +127,7 @@ export function IndexList<T>(props: IndexListProps<T>) {
             listRef.current = node;
           }}
           className={INDEX_LIST_LIST}
+          style={{ zoom: scale }}
           aria-label={label}
         >
           <AnimatePresence initial={false}>

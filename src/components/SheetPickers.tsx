@@ -26,6 +26,7 @@ import { elementLabel } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import type { CharacterData, InventoryItem } from "@/types/character";
 import type {
+  ClassDef,
   ConditionDef,
   ItemDef,
   OrdemCatalog,
@@ -623,6 +624,46 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
             />
           }
         />
+      )}
+    />
+  );
+}
+
+export function ClassPicker({
+  open,
+  onOpenChange,
+  catalog,
+  onPick,
+}: Omit<PickerProps<ClassDef>, "data">) {
+  return (
+    <CatalogDrawer
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Escolher classe"
+      hint="A classe calcula PV, PE e SAN. As perícias treinadas você marca depois, na tabela de Perícias."
+      items={catalog.classes}
+      keys={[nameKey]}
+      idOf={(klass) => klass.id}
+      render={(klass) => (
+        <EntryCard
+          kind="classe"
+          name={klass.name}
+          tag={isOnlyHere(klass.source) ? ONLY_HERE : undefined}
+          summary={klass.tagline}
+          quick={
+            <PickButton
+              verb="Escolher"
+              name={klass.name}
+              icon={IconCheck}
+              blocked={null}
+              onPick={() => onPick(klass)}
+            />
+          }
+        >
+          {klass.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </EntryCard>
       )}
     />
   );

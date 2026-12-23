@@ -23,6 +23,8 @@ const INITIALS =
 const BODY = "grid content-start gap-3 min-w-0";
 const TOP = "flex flex-wrap items-center gap-y-2 gap-x-3";
 const NAME = "[font:800_var(--text-browse-name)/1.2_var(--font-sans)] wrap-anywhere";
+const NAME_LINK =
+  "relative z-[1] underline [text-decoration-color:var(--line-strong)] [text-underline-offset:4px] hover:[text-decoration-color:var(--brand-ink)] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 rounded-[var(--radius-xs)]";
 const TAG =
   "py-[3px] px-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-raised rounded-sm";
 const ACTIONS = "contents @max-[561px]/browse:hidden";
@@ -68,6 +70,7 @@ export interface BrowseStat {
 
 interface BrowseCardProps {
   to?: string;
+  nameTo?: string;
   view: BrowseView;
   name: string;
   openLabel?: string;
@@ -127,8 +130,23 @@ function Stat({ stat }: { stat: BrowseStat }) {
   );
 }
 
+function CardName({
+  name,
+  nameTo,
+  className,
+}: Pick<BrowseCardProps, "name" | "nameTo"> & { className: string }) {
+  return nameTo ? (
+    <Link to={nameTo} className={`${className} ${NAME_LINK}`}>
+      {name}
+    </Link>
+  ) : (
+    <span className={className}>{name}</span>
+  );
+}
+
 function ListBody({
   name,
+  nameTo,
   openLabel,
   facts,
   stats = [],
@@ -140,7 +158,7 @@ function ListBody({
   return (
     <span className={BODY}>
       <span className={TOP}>
-        <span className={NAME}>{name}</span>
+        <CardName name={name} nameTo={nameTo} className={NAME} />
         {badge && <span className={TAG}>{badge}</span>}
         {actions ? (
           <span className={ACTIONS}>{actions}</span>
@@ -173,7 +191,7 @@ function ListBody({
   );
 }
 
-function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
+function GridBody({ name, nameTo, gridFacts, seal, badge }: BrowseCardProps) {
   return (
     <>
       {seal && (
@@ -183,7 +201,7 @@ function GridBody({ name, gridFacts, seal, badge }: BrowseCardProps) {
       )}
       {badge && <span className={BADGE}>{badge}</span>}
       <span className={CAPTION}>
-        <span className={CAPTION_NAME}>{name}</span>
+        <CardName name={name} nameTo={nameTo} className={CAPTION_NAME} />
         {gridFacts.map((fact) => (
           <Fact key={fact.label} fact={fact} className={ROW} />
         ))}

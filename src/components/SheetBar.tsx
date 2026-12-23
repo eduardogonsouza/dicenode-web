@@ -12,9 +12,21 @@ import { BottomBar, bottomBarItemClass } from "@/components/BottomBar";
 import { Button } from "@/components/Button";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
-import type { CharacterData } from "@/types/character";
+import { shownVitals, VITALS } from "@/utils/characters/sheet";
+import type { CharacterData, CharacterVitals } from "@/types/character";
 
 const SHEET_MORE = "grid gap-3 [&>details]:grid [&>details]:gap-3";
+
+const VITAL_STRIP = [
+  "fixed inset-x-0 bottom-(--bottom-bar) z-6 flex items-center justify-center gap-5 h-(--vital-strip)",
+  "bg-raised border-t border-line print:hidden",
+].join(" ");
+
+const VITAL_STRIP_ITEM = [
+  "inline-flex items-baseline gap-1.5 text-text data-low:text-danger [&_abbr]:no-underline",
+  "[&_abbr]:[font:600_var(--text-xs)/1_var(--font-sans)] not-data-low:[&_abbr]:text-muted",
+  "[&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-touch)] [&_b]:font-normal [&_b]:leading-none [&_b]:tabular-nums",
+].join(" ");
 
 const MORE_SUMMARY = [
   "grid grid-cols-[auto_1fr_auto] items-center gap-3 min-h-[54px] px-4",
@@ -56,6 +68,30 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
         </button>
       ))}
     </BottomBar>
+  );
+}
+
+export function VitalStrip({ data, max }: { data: CharacterData; max: CharacterVitals | null }) {
+  return (
+    <div className={VITAL_STRIP} role="group" aria-label="Vitais agora">
+      {shownVitals(data).map((key) => {
+        const current = data.vitals[key];
+        const limit = max?.[key] ?? null;
+        const spec = VITALS.find((entry) => entry.key === key);
+        return (
+          <span
+            key={key}
+            className={VITAL_STRIP_ITEM}
+            data-low={(limit && current <= limit / 4) || undefined}
+          >
+            <abbr title={spec?.name}>{spec?.label}</abbr>
+            <b>
+              {current}/{limit ?? "—"}
+            </b>
+          </span>
+        );
+      })}
+    </div>
   );
 }
 

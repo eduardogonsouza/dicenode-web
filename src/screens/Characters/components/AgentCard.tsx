@@ -35,6 +35,7 @@ function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardPro
     <BrowseCard
       view={view}
       name={record.name}
+      nameTo={`/fichas/${record.id}`}
       actions={
         <AgentCardActions
           record={record}

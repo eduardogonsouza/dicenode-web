@@ -17,6 +17,7 @@ import {
   weaponItem,
 } from "@/utils/characters/sheet";
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "@/utils/characters/sheetForms";
+import { formatExpression } from "@/utils/dice/dice";
 import {
   AddBar,
   Empty,
@@ -41,12 +42,9 @@ interface AttacksProps {
   onAttack: (plan: AttackPlan) => void;
 }
 
-const signed = (value: number) => (value >= 0 ? `+${value}` : String(value));
-
 function rollText(request: RollRequest) {
-  const modifier = request.modifier ?? 0;
   const worst = request.mode === "keep-lowest" ? " pior" : "";
-  return `${request.count}d${request.sides}${modifier ? signed(modifier) : ""}${worst}`;
+  return `${formatExpression({ count: 1, modifier: 0, ...request }, "-")}${worst}`;
 }
 
 function attackNote(attack: SheetAttack) {

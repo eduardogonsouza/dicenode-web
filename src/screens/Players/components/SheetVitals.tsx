@@ -23,20 +23,20 @@ import {
   VITAL_METER_BASE,
 } from "@/components/vitalClasses";
 const VITAL_STEP =
-  "h-[var(--control-height,34px)] p-0 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong hover:not-active:bg-[#000] hover:border-muted max-md:h-11 max-md:rounded-sm max-md:not-hover:not-active:bg-raised focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
+  "h-[var(--control-height,34px)] p-0 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong hover:not-active:bg-[#000] hover:border-muted max-md:h-11.5 max-md:rounded-sm max-md:not-hover:not-active:bg-raised focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 const CHARACTERS_VITAL_INPUT =
   "w-[3ch] min-w-6 min-h-6 p-0 [font:inherit] text-right [text-shadow:inherit] [letter-spacing:inherit] text-inherit bg-transparent border-x-0 border-t-0 border-b-2 border-transparent supports-[field-sizing:content]:w-auto supports-[field-sizing:content]:field-sizing-content focus:border-b-current focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 focus-visible:rounded-[var(--radius-xs)] data-maximum:text-[length:var(--text-md)] data-maximum:text-left data-maximum:text-muted pointer-coarse:not-data-maximum:text-[length:var(--text-vital)]!";
 const CHARACTERS_VITAL_MAX = "text-[length:var(--text-md)] text-left text-muted";
 const CHARACTERS_TEMP_BADGE =
   "pt-[3px] px-1.5 pb-0.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-raised border border-dashed border-line-strong rounded-sm hover:bg-hover-raised hover:border-muted hover:border-solid focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 const CHARACTERS_VITAL_ROW =
-  "grid grid-cols-[var(--control-height,34px)_var(--control-height,34px)_minmax(0,1fr)_var(--control-height,34px)_var(--control-height,34px)] gap-1 max-md:grid-cols-4 max-md:gap-2";
-const CHARACTERS_METER = `${VITAL_METER_BASE} cursor-pointer md:data-unknown:bg-transparent max-md:col-span-full max-md:-order-1 max-md:h-8 max-md:pointer-coarse:min-h-[46px] max-md:bg-raised`;
+  "grid grid-cols-[var(--control-height,34px)_var(--control-height,34px)_minmax(0,1fr)_var(--control-height,34px)_var(--control-height,34px)] gap-1 max-md:grid-cols-[44px_44px_minmax(0,1fr)_44px_44px]";
+const CHARACTERS_METER = `${VITAL_METER_BASE} cursor-pointer md:data-unknown:bg-transparent max-md:h-11.5 max-md:bg-raised`;
 const CHARACTERS_METER_UNKNOWN =
   "inline-flex items-center justify-center size-full py-0 px-1.5 [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted bg-transparent border-none whitespace-nowrap [button&]:cursor-pointer [button&]:rounded-[var(--radius-xs)] [button&]:transition-colors [button&]:duration-(--duration-state) [button&]:ease-(--ease-out) [button&]:hover:text-text [button&]:hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 const CHARACTERS_METER_RANGE =
   "absolute inset-0 size-full m-0 opacity-0 cursor-pointer appearance-none [&::-webkit-slider-thumb]:w-0.5 [&::-webkit-slider-thumb]:h-[34px] [&::-webkit-slider-thumb]:appearance-none [&::-moz-range-thumb]:w-0.5 [&::-moz-range-thumb]:h-[34px] [&::-moz-range-thumb]:border-none pointer-coarse:pointer-events-none";
-const CHARACTERS_VITALS = "not-[[hidden]]:grid gap-2.5 max-md:gap-6";
+const CHARACTERS_VITALS = "not-[[hidden]]:grid gap-2.5 max-md:gap-4";
 const CHARACTERS_TEMP_ACTIONS = "grid grid-cols-2 gap-2 [&_[data-text-button]]:px-2";
 const CHARACTERS_TEMP_HINT =
   "col-start-2 -mt-0.5 [font:400_var(--text-hint)/1.3_var(--font-sans)] text-center text-muted";

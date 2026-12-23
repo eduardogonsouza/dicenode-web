@@ -1,7 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import type { ComponentProps, ReactNode } from "react";
 
-const MENU_POSITIONER = "z-30";
+const MENU_POSITIONER = "z-30 print:hidden";
 
 const MENU_POPUP = [
   "min-w-[min(240px,100vw_-_32px)] max-w-[calc(100vw_-_32px)] max-h-[min(100dvh_-_32px,var(--available-height,100dvh))]",

@@ -34,6 +34,8 @@ import {
 } from "@/utils/characters/sheet";
 import { AttributeStar } from "@/screens/Wizard/components/AttributeStar";
 import { PANEL_MUTED } from "@/components/panelClasses";
+import { TextButton } from "@/components/TextButton";
+import { setRollTipSeen, useRollTipSeen } from "@/utils/characters/rollTip";
 import { RichField } from "@/components/RichField";
 
 const TOGGLE_BASE = [
@@ -72,6 +74,14 @@ const TABLE = [
   "[&_thead_th]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_thead_th]:whitespace-nowrap",
   "[&_thead_th]:text-muted [&_thead_th]:border-line-strong [&_tbody_th]:font-bold [&_tbody_:is(th,td)]:py-1.5",
 ].join(" ");
+
+const SKILL_COLUMNS =
+  "@container/skills [&>div]:grid [&>div]:items-start [&>div]:gap-x-8 @min-[640px]/skills:[&>div]:grid-cols-2";
+
+const SECOND_HEAD = "@max-[640px]/skills:hidden";
+
+const TIP =
+  "flex items-center justify-between gap-3 m-0 px-3 py-2 [font:500_var(--text-md)/1.4_var(--font-sans)] text-text bg-raised border border-line-strong rounded-md";
 
 const TRAINING_HEADING = "w-[62px] pointer-coarse:w-[68px]";
 
@@ -217,8 +227,10 @@ export function AttributesCard({
   catalog,
   onChange,
   onRoll,
-}: CatalogProps & Pick<RollingProps, "onRoll">) {
+  tip,
+}: CatalogProps & Pick<RollingProps, "onRoll"> & { tip: boolean }) {
   const [editing, setEditing] = useState(false);
+  const tipSeen = useRollTipSeen();
   return (
     <Card
       label="Atributos"
@@ -234,6 +246,12 @@ export function AttributesCard({
         </button>
       }
     >
+      {tip && !tipSeen && (
+        <p className={TIP}>
+          Toque num atributo para rolar.
+          <TextButton onClick={() => setRollTipSeen(true)}>Entendi</TextButton>
+        </p>
+      )}
       <AttributeStar
         values={data.attributes}
         controls={(key, label, value) =>
@@ -293,6 +311,7 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const shown = onlyTrained
     ? skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0)
     : skills;
+  const half = Math.ceil(shown.length / 2);
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
     <Card label="Perícias" meta={plural(trainedCount, "treinada", "treinadas")}>
@@ -314,103 +333,131 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
           </span>
         </span>
       </div>
-      <table className={TABLE} data-skills>
-        <thead>
-          <tr>
-            <th scope="col">Perícia</th>
-            <th className={TRAINING_HEADING} scope="col">
-              Treino
-            </th>
-            <th className={BONUS_HEADING} scope="col">
-              Outros
-            </th>
-            <th className={TOTAL_HEADING} scope="col">
-              Total
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((skill) => {
-            const entry = data.skills[skill.key] ?? { trained: 0, other: 0 };
-            const total = skillBonus(data, skill);
-            const attribute = skillAttribute(data, skill);
-            const borrowed = attribute !== attributeOf(skill);
-            return (
-              <tr key={skill.key} data-trained={entry.trained > 0 || undefined}>
-                <th scope="row">
-                  <span className={SKILL_CELL}>
-                    <button
-                      type="button"
-                      className={SKILL_NAME}
-                      title={`Rolar ${skill.label}`}
-                      onClick={() => onRoll(skillTest(data, skill))}
-                    >
-                      <IconDice5 aria-hidden="true" />
-                      {skill.label}
-                    </button>
-                    <span className={SKILL_FACTS}>
-                      <select
-                        className={SKILL_ATTRIBUTE}
-                        aria-label={`Atributo de ${skill.label}`}
-                        title={
-                          borrowed
-                            ? `Rolando com outro atributo; o padrão é ${skill.attribute}`
-                            : "Trocar o atributo desta perícia"
-                        }
-                        data-borrowed={borrowed || undefined}
-                        value={attribute}
-                        onChange={(event) =>
-                          onChange(
-                            setSkillAttribute(
-                              data,
-                              skill,
-                              event.currentTarget.value as AttributeKey,
-                            ),
-                          )
-                        }
-                      >
-                        {attributes.map((option) => (
-                          <option key={option.key} value={option.key}>
-                            {option.short}
-                          </option>
-                        ))}
-                      </select>
-                      {diceText(data, attribute)}
-                      <SkillMarks skill={skill} />
-                    </span>
-                  </span>
-                </th>
-                <td>
-                  <Select
-                    className={TRAINING}
-                    aria-label={`Treino em ${skill.label}`}
-                    value={entry.trained}
-                    options={TRAINING_OPTIONS}
-                    onChange={(event) =>
-                      onChange(setTraining(data, skill.key, Number(event.currentTarget.value)))
-                    }
-                  />
-                </td>
-                <td>
-                  <NumberField
-                    className={BONUS}
-                    live
-                    aria-label={`Outros bônus em ${skill.label}`}
-                    value={entry.other}
-                    onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
-                  />
-                </td>
-                <td className={SKILL_TOTAL}>
-                  <span>{total < 0 ? "−" : "+"}</span>
-                  {Math.abs(total)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className={SKILL_COLUMNS} data-skills>
+        <div>
+          <SkillTable
+            skills={shown.slice(0, half)}
+            data={data}
+            onChange={onChange}
+            onRoll={onRoll}
+          />
+          {shown.length > half && (
+            <SkillTable
+              continued
+              skills={shown.slice(half)}
+              data={data}
+              onChange={onChange}
+              onRoll={onRoll}
+            />
+          )}
+        </div>
+      </div>
       {shown.length === 0 && <Empty>Nenhuma perícia treinada ainda.</Empty>}
     </Card>
+  );
+}
+
+function SkillTable({
+  skills: shown,
+  continued = false,
+  data,
+  onChange,
+  onRoll,
+}: RollingProps & { skills: readonly SkillSpec[]; continued?: boolean }) {
+  return (
+    <table className={TABLE}>
+      <colgroup>
+        <col />
+        <col className={TRAINING_HEADING} />
+        <col className={BONUS_HEADING} />
+        <col className={TOTAL_HEADING} />
+      </colgroup>
+      <thead className={continued ? SECOND_HEAD : undefined}>
+        <tr>
+          <th scope="col">Perícia</th>
+          <th scope="col">Treino</th>
+          <th scope="col">Outros</th>
+          <th scope="col">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {shown.map((skill) => (
+          <SkillRow key={skill.key} skill={skill} data={data} onChange={onChange} onRoll={onRoll} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function SkillRow({ skill, data, onChange, onRoll }: RollingProps & { skill: SkillSpec }) {
+  const entry = data.skills[skill.key] ?? { trained: 0, other: 0 };
+  const total = skillBonus(data, skill);
+  const attribute = skillAttribute(data, skill);
+  const borrowed = attribute !== attributeOf(skill);
+  return (
+    <tr data-trained={entry.trained > 0 || undefined}>
+      <th scope="row">
+        <span className={SKILL_CELL}>
+          <button
+            type="button"
+            className={SKILL_NAME}
+            title={`Rolar ${skill.label}`}
+            onClick={() => onRoll(skillTest(data, skill))}
+          >
+            <IconDice5 aria-hidden="true" />
+            {skill.label}
+          </button>
+          <span className={SKILL_FACTS}>
+            <select
+              className={SKILL_ATTRIBUTE}
+              aria-label={`Atributo de ${skill.label}`}
+              title={
+                borrowed
+                  ? `Rolando com outro atributo; o padrão é ${skill.attribute}`
+                  : "Trocar o atributo desta perícia"
+              }
+              data-borrowed={borrowed || undefined}
+              value={attribute}
+              onChange={(event) =>
+                onChange(setSkillAttribute(data, skill, event.currentTarget.value as AttributeKey))
+              }
+            >
+              {attributes.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.short}
+                </option>
+              ))}
+            </select>
+            {diceText(data, attribute)}
+            <SkillMarks skill={skill} />
+          </span>
+        </span>
+      </th>
+      <td>
+        <Select
+          className={TRAINING}
+          aria-label={`Treino em ${skill.label}`}
+          value={entry.trained}
+          options={TRAINING_OPTIONS}
+          onChange={(event) =>
+            onChange(setTraining(data, skill.key, Number(event.currentTarget.value)))
+          }
+        />
+      </td>
+      <td>
+        <NumberField
+          className={BONUS}
+          live
+          aria-label={`Outros bônus em ${skill.label}`}
+          value={entry.other}
+          onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
+        />
+      </td>
+      <td className={SKILL_TOTAL}>
+        <span>{total < 0 ? "−" : "+"}</span>
+        {Math.abs(total)}
+      </td>
+    </tr>
   );
 }
 

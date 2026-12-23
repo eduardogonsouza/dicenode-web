@@ -62,16 +62,18 @@ export function PreferencesSection() {
         }
       />
       <SettingRow
-        name="Letra da ficha"
+        name="Tamanho da letra"
         value={
           <div className={DIALOG_FORM}>
             <Choice
-              label="Tamanho da letra da ficha"
+              label="Tamanho da letra"
               value={sheetScale}
               options={SHEET_SCALES}
               onChange={setSheetScale}
             />
-            <p className={HELP_CLASS}>Vale para todas as fichas, só neste aparelho.</p>
+            <p className={HELP_CLASS}>
+              Vale para as fichas, o Catálogo, o Homebrew e as páginas de termos, só neste aparelho.
+            </p>
           </div>
         }
       />
