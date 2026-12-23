@@ -83,7 +83,8 @@ test("baixar e reabrir um projeto preserva as camadas e mantém a prévia aberta
   await prepareForge(page);
   await page.goto("/campanhas/c1/forja/editor?modelo=carta-lacrada");
   const download = async () => {
-    await page.getByRole("button", { name: "Baixar documento" }).click();
+    await page.getByRole("button", { name: "Menu do editor" }).click();
+    await page.getByRole("menuitem", { name: "Baixar…" }).click();
     const dialog = page.getByRole("dialog", { name: "Baixar documento" });
     await dialog.getByLabel("Formato").selectOption("forja");
     const file = page.waitForEvent("download");
@@ -98,10 +99,10 @@ test("baixar e reabrir um projeto preserva as camadas e mantém a prévia aberta
   const buffer = await readFile(original);
   const before = JSON.parse(buffer.toString()).design.objects;
   expect(before.length).toBeGreaterThan(0);
-  page.once("dialog", (dialog) => void dialog.accept());
   await page
     .locator('input[accept=".forja"]')
     .setInputFiles({ name: "Cópia.forja", mimeType: "application/json", buffer });
+  await page.getByRole("alertdialog").getByRole("button", { name: "Abrir projeto" }).click();
   await expect(page.getByLabel("Nome do documento")).toHaveValue("Cópia");
   const after = JSON.parse(await readFile(await download(), "utf8")).design.objects;
   expect(after).toHaveLength(before.length);

@@ -85,10 +85,11 @@ export function ActionMenu({
   icon,
   entries,
   className,
-}: MenuDef & { icon: ReactNode; className: string }) {
+  pressed,
+}: MenuDef & { icon: ReactNode; className: string; pressed: boolean }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={className} aria-label={label}>
+      <Menu.Trigger className={className} aria-label={label} aria-pressed={pressed}>
         {icon}
       </Menu.Trigger>
       <MenuPopup>
