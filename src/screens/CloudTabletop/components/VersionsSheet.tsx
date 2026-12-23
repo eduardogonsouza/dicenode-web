@@ -108,7 +108,7 @@ function VersionList({
   if (versions.length === 0) {
     return (
       <EmptyState bare icon={IconHistory} title="Nenhuma versão guardada ainda">
-        As versões aparecem conforme a mesa é salva na nuvem.
+        As versões aparecem conforme a mesa é salva na conta.
       </EmptyState>
     );
   }

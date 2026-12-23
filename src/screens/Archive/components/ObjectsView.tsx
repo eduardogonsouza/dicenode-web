@@ -29,6 +29,7 @@ import {
   ARCHIVE_PAGE_FOOT,
 } from "@/components/archiveClasses";
 import { PANEL_FILE_INPUT, PANEL_ERROR } from "@/components/panelClasses";
+import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 
 const ARCHIVE_PINS = "flex flex-wrap gap-3.5 m-0 p-0 list-none";
 
@@ -178,7 +179,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
           <span className={ARCHIVE_STATUS} role="status">
-            {save.isPending ? "salvando…" : name === savedName ? "salvo" : "editando…"}
+            {save.isPending ? SAVING : name === savedName ? SAVED_ON_ACCOUNT : EDITING}
           </span>
         </p>
       </div>

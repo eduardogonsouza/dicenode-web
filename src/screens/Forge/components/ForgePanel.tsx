@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
@@ -20,7 +21,7 @@ import { ForgeCreateButton } from "@/components/ForgeCreateButton";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
-import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
+import { FORGE_EMPTY } from "@/components/forgeClasses";
 import { PANEL_ERROR } from "@/components/panelClasses";
 
 const FORGE_MANAGER = "grid gap-3";
@@ -143,7 +144,7 @@ export function ForgeManagerSection({
   const { list, documents, actions, reading, removing, renaming } = manager;
 
   if (list.isPending) {
-    return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
+    return <LoadingBlocks label="Abrindo a forja…" count={4} />;
   }
   if (list.isError) {
     return (

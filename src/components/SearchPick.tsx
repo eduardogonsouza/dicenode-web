@@ -2,6 +2,7 @@ import type { KeyOption } from "match-sorter";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { nextListIndex } from "@/utils/keys";
 import { searchBy } from "@/utils/search";
+import { ClearSearch } from "./ClearSearch";
 import { Choice } from "./PaperControls";
 import { SearchField } from "./SearchField";
 import { PANEL_MUTED } from "@/components/panelClasses";
@@ -118,7 +119,17 @@ export function SearchPick<T>({
           onChange={setGroup}
         />
       )}
-      {found.length === 0 && <p className={PANEL_MUTED}>{empty}</p>}
+      {found.length === 0 && (
+        <>
+          <p className={PANEL_MUTED}>{empty}</p>
+          <ClearSearch
+            query={query}
+            filtered={group !== EVERY}
+            onClearQuery={() => setQuery("")}
+            onClearFilter={() => setGroup(EVERY)}
+          />
+        </>
+      )}
       <ul ref={listRef} className={SEARCH_PICK_LIST} aria-label="Resultados">
         {found.map((item) => {
           const id = idOf(item);

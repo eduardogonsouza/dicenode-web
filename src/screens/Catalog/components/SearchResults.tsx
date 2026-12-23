@@ -1,6 +1,8 @@
 import type { CatalogEntry } from "@/types/ordem";
 import type { KindSpec } from "@/utils/catalog/kinds";
 import { Link as RouterLink } from "react-router";
+import { TextButton } from "@/components/TextButton";
+
 export function searchableText(value: unknown): string {
   if (typeof value === "string") return value;
   return value && typeof value === "object"
@@ -25,7 +27,9 @@ export function SearchResults({
     return (
       <div className="ux ux-pad">
         <p>Nenhuma regra encontrada.</p>
-        <button onClick={clear}>Limpar busca</button>
+        <TextButton className="mx-0" onClick={clear}>
+          Limpar busca
+        </TextButton>
       </div>
     );
   return (

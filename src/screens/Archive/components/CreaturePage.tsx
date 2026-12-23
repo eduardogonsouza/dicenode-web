@@ -42,6 +42,7 @@ import {
   ARCHIVE_PAGE_FOOT,
 } from "@/components/archiveClasses";
 import { PANEL_FILE_INPUT, PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 
 const ARCHIVE_APPEARANCE =
   "grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1";
@@ -270,12 +271,12 @@ function CreatureEditor({
   });
 
   const status = saveCreature.isPending
-    ? "salvando…"
+    ? SAVING
     : saveCreature.isError
       ? describeError(saveCreature.error)
       : draft === saved
-        ? "salvo"
-        : "editando…";
+        ? SAVED_ON_ACCOUNT
+        : EDITING;
   const variants = (
     <details className={ARCHIVE_TOKEN_VARIANTS}>
       <summary>Variantes</summary>
@@ -380,7 +381,7 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
     <NameLine
       name={name}
       meta="token sem ficha"
-      status={saveToken.isPending ? "salvando…" : name === saved ? "salvo" : "editando…"}
+      status={saveToken.isPending ? SAVING : name === saved ? SAVED_ON_ACCOUNT : EDITING}
       onChange={setName}
     />
   );
