@@ -16,6 +16,7 @@ import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { CampaignForm } from "@/components/CampaignForm";
+import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { MemberCard } from "@/components/MemberCard";
 import { CampaignCover, useTableOptions } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
@@ -23,7 +24,7 @@ import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/
 import { MEMBER_LIST, MEMBER_NAME, MEMBER_WAITING } from "@/components/memberClasses";
 import { HOME_CARD, HOME_CARD_TITLE } from "./campaignClasses";
 
-const HOME = "grid gap-5 items-start";
+const HOME = "grid content-start gap-5 items-start";
 
 const HOME_CARD_HEAD = "flex flex-wrap items-baseline justify-between gap-2";
 
@@ -110,11 +111,12 @@ function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMem
 interface GroupCardProps {
   campaign: Campaign;
   members: readonly CampaignMember[];
+  loading: boolean;
   agents: ReadonlyMap<string, MemberAgent>;
   myId: string;
 }
 
-function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
+function GroupCard({ campaign, members, loading, agents, myId }: GroupCardProps) {
   const isMaster = campaign.role === "master";
   const invites = useInvites(isMaster ? campaign.id : "");
   const waiting = (invites.data ?? []).filter(({ status }) => status === "pending").length;
@@ -130,6 +132,7 @@ function GroupCard({ campaign, members, agents, myId }: GroupCardProps) {
           Ver membros
         </Link>
       </header>
+      {loading && <LoadingBlocks label="Buscando os membros…" count={3} />}
       <ul className={MEMBER_LIST}>
         {members.map((member) => (
           <li key={member.userId}>
@@ -170,7 +173,8 @@ export function CampaignPage() {
   const myId = useSession()?.profile.id ?? "";
   if (!campaign) return fallback;
 
-  const list = members.data ?? [];
+  const groupPending = members.isPending || characters.isPending;
+  const list = groupPending ? [] : (members.data ?? []);
   const agents = agentsByOwner(characters.data ?? []);
   const needsAgent = campaign.role !== "master" && characters.isSuccess && !agents.has(myId);
 
@@ -178,7 +182,7 @@ export function CampaignPage() {
     <AssetScope campaignId={campaign.id}>
       <CampaignCover
         campaign={campaign}
-        readiness={agentReadiness(list, agents)}
+        readiness={groupPending ? null : agentReadiness(list, agents)}
         primaryAction={!needsAgent}
         options={
           <CampaignOptions campaign={campaign} me={list.find(({ userId }) => userId === myId)} />
@@ -186,7 +190,13 @@ export function CampaignPage() {
       />
       <div className={HOME}>
         {needsAgent && <CampaignAgentEmpty campaign={campaign} />}
-        <GroupCard campaign={campaign} members={list} agents={agents} myId={myId} />
+        <GroupCard
+          campaign={campaign}
+          members={list}
+          loading={groupPending}
+          agents={agents}
+          myId={myId}
+        />
         {campaign.role === "master" && <CampaignRolls campaignId={campaign.id} />}
       </div>
     </AssetScope>
