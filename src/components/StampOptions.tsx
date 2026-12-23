@@ -1,4 +1,5 @@
 import { IconSearch } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
@@ -8,12 +9,11 @@ import {
   DEFAULT_RECENT,
   pushRecent,
   RECENT_LIMIT,
-  searchStamps,
-  stampIcons,
   stampLabel,
 } from "@/utils/tabletop/stamps/catalog";
+import { searchStamps, stampIcons } from "@/utils/tabletop/stamps/search";
 import { IconGlyph } from "@/components/IconGlyph";
-import { useIconSet } from "@/utils/tabletop/stamps/iconSet";
+import { loadStampNames } from "@/utils/tabletop/stamps/iconSet";
 import type { ToolSettings } from "@/types/editor";
 import { ColorPick, OptionRow, PanelHint } from "@/components/ToolPanel";
 import { z } from "zod";
@@ -36,13 +36,14 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const tabler = useIconSet("tabler", open);
-  const game = useIconSet("game", open);
-  const ready = tabler !== null && game !== null;
-  const icons = useMemo(
-    () => (tabler && game ? stampIcons([...tabler.keys(), ...game.keys()]) : []),
-    [tabler, game],
-  );
+  const names = useQuery({
+    queryKey: ["stamp-names"],
+    queryFn: loadStampNames,
+    enabled: open,
+    staleTime: Infinity,
+    refetchInterval: false,
+  });
+  const icons = useMemo(() => stampIcons(names.data ?? []), [names.data]);
   const results = searchStamps(icons, query);
 
   const close = () => {
@@ -93,8 +94,11 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
         />
         <TextButton onClick={close}>Cancelar</TextButton>
       </div>
-      {!ready && <PanelHint>Abrindo os ícones…</PanelHint>}
-      {ready && results.length === 0 && <PanelHint>Nenhum ícone com esse nome.</PanelHint>}
+      {names.isPending && <PanelHint>Abrindo os ícones…</PanelHint>}
+      {names.isError && <PanelHint>Os ícones não abriram. Confira a sua conexão.</PanelHint>}
+      {names.isSuccess && results.length === 0 && (
+        <PanelHint>Nenhum ícone com esse nome.</PanelHint>
+      )}
       {results.length > 0 && (
         <div className={RESULT_GRID}>
           {results.map((icon) => (

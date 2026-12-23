@@ -1,60 +1,51 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { GAME_ICON_PREFIX } from "./catalog";
+import { loaders, starts } from "virtual:stamp-index";
+import { PORTUGUESE } from "./catalog";
 
 interface IconShape {
   body: string;
   size: number;
 }
 
-type IconBodies = ReadonlyMap<string, IconShape>;
-type IconSetId = "tabler" | "game";
+const COMMON_CHUNK = 0;
 
-type IconSetData = (typeof import("@iconify-json/tabler"))["icons"];
-
-const SETS: Record<IconSetId, { prefix: string; load: () => Promise<{ icons: IconSetData }> }> = {
-  tabler: { prefix: "", load: () => import("@iconify-json/tabler") },
-  game: { prefix: GAME_ICON_PREFIX, load: () => import("@iconify-json/game-icons") },
-};
-
-const loaded = new Map<IconSetId, IconBodies>();
-const pending = new Map<IconSetId, Promise<void>>();
+const shapes = new Map<string, IconShape>();
+const pending = new Map<number, Promise<void>>();
 const listeners = new Set<() => void>();
 
-export const iconSetOf = (name: string): IconSetId =>
-  name.startsWith(GAME_ICON_PREFIX) ? "game" : "tabler";
+export const chunkOf = (name: string) =>
+  name in PORTUGUESE
+    ? COMMON_CHUNK
+    : Math.max(
+        starts.findLastIndex((start) => start <= name),
+        0,
+      ) + 1;
 
-function readSet({ icons, aliases = {}, width = 16 }: IconSetData, prefix: string): IconBodies {
-  const bodies = new Map(
-    Object.entries(icons).map(([name, icon]) => [
-      prefix + name,
-      { body: icon.body, size: icon.width ?? width },
-    ]),
-  );
-  for (const [name, alias] of Object.entries(aliases)) {
-    const shape = bodies.get(prefix + alias.parent);
-    if (shape) {
-      bodies.set(prefix + name, shape);
-    }
+async function readChunk(chunk: number) {
+  const icons = await loaders[chunk]?.();
+  for (const [name, [body, size]] of Object.entries(icons?.default ?? {})) {
+    shapes.set(name, { body, size });
   }
-  return bodies;
+  listeners.forEach((listener) => listener());
 }
 
-function loadIconSet(id: IconSetId): Promise<void> {
-  if (!pending.has(id)) {
-    const { prefix, load } = SETS[id];
-    pending.set(
-      id,
-      load().then(({ icons }) => {
-        loaded.set(id, readSet(icons, prefix));
-        listeners.forEach((listener) => listener());
-      }),
-    );
-  }
-  return pending.get(id) ?? Promise.resolve();
+function loadChunk(chunk: number): Promise<void> {
+  const reading =
+    pending.get(chunk) ??
+    readChunk(chunk).catch((error: unknown) => {
+      pending.delete(chunk);
+      throw error;
+    });
+  pending.set(chunk, reading);
+  return reading;
 }
 
-export function loadIconSets(names: readonly string[]) {
-  return Promise.all([...new Set(names.map(iconSetOf))].map(loadIconSet));
+export function loadIcons(names: readonly string[]) {
+  return Promise.all([...new Set(names.map(chunkOf))].map(loadChunk));
+}
+
+export async function loadStampNames(): Promise<string[]> {
+  return (await import("virtual:stamp-names")).default.split(" ");
 }
 
 function subscribe(listener: () => void) {
@@ -64,13 +55,13 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useIconSet(id: IconSetId, active = true): IconBodies | null {
-  const snapshot = () => loaded.get(id) ?? null;
-  const bodies = useSyncExternalStore(subscribe, snapshot, snapshot);
+export function useIcon(name: string): IconShape | null {
+  const snapshot = () => shapes.get(name) ?? null;
+  const shape = useSyncExternalStore(subscribe, snapshot, snapshot);
   useEffect(() => {
-    if (active && !bodies) {
-      loadIconSet(id);
+    if (!shape) {
+      loadChunk(chunkOf(name)).catch(() => undefined);
     }
-  }, [active, bodies, id]);
-  return bodies;
+  }, [shape, name]);
+  return shape;
 }
