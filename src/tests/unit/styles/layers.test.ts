@@ -27,7 +27,7 @@ const layerOf = (css: string, snippet: string) =>
 describe("camadas do tailwind.css", () => {
   it("põe os mínimos de toque em base, para o utilitário do componente vencer", () => {
     expect(layerOf(tailwindCss, ':where(button:not([role="switch"]))')).toBe("@layer base");
-    expect(layerOf(tailwindCss, ":where(input[type=\"range\"])")).toBe("@layer base");
+    expect(layerOf(tailwindCss, ':where(input[type="range"])')).toBe("@layer base");
     expect(layerOf(tailwindCss, "appearance: base-select")).toBe("@layer base");
   });
 

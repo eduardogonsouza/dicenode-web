@@ -48,11 +48,7 @@ export function TextField({
         {optional && <span className={OPTIONAL}> (opcional)</span>}
       </Field.Label>
       {rows ? (
-        <Field.Control
-          className={INPUT}
-          render={<textarea rows={rows} />}
-          {...input}
-        />
+        <Field.Control className={INPUT} render={<textarea rows={rows} />} {...input} />
       ) : (
         <div className={CONTROL}>
           <Field.Control

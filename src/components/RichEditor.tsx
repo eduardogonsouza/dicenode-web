@@ -45,9 +45,7 @@ const Mention = createReactInlineContentSpec(
     content: "none",
   },
   {
-    render: ({ inlineContent }) => (
-      <span className={MENTION}>@{inlineContent.props.name}</span>
-    ),
+    render: ({ inlineContent }) => <span className={MENTION}>@{inlineContent.props.name}</span>,
   },
 );
 
@@ -143,11 +141,7 @@ export default function RichEditor({ label, value, onChange, placeholder }: Rich
     );
 
   return (
-    <div
-      className={EDITOR}
-      role="group"
-      aria-label={label}
-    >
+    <div className={EDITOR} role="group" aria-label={label}>
       <BlockNoteView
         editor={editor}
         theme="dark"

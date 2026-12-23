@@ -11,11 +11,7 @@ export function RollDiceValues({ record }: { record: RollRecord }) {
   return (
     <>
       {roll.rolls.map((value, index) => (
-        <span
-          key={index}
-          className={DIE}
-          data-kept={(marksKept && kept[index]) || undefined}
-        >
+        <span key={index} className={DIE} data-kept={(marksKept && kept[index]) || undefined}>
           {value}
         </span>
       ))}
