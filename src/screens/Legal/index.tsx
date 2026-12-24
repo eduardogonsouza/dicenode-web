@@ -13,23 +13,7 @@ import {
 } from "@/utils/legal/links";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FORGE_IMAGE_KEYS, FORGE_IMAGES } from "@/utils/forge/credits";
-import { SITE_HOME } from "@/components/siteClasses";
 import { useSheetScale } from "@/utils/characters/sheetScale";
-
-const SITE_TOPBAR =
-  "flex items-center justify-between gap-4 h-18 py-0 px-8 [border-bottom:1px_solid_var(--line)] [&_a]:no-underline max-sm:px-4";
-
-const LEGAL_DOCUMENT = [
-  "grid gap-3.5 [font:400_var(--text-lg)/1.65_var(--font-sans)] [&_h2]:m-[18px_0_0] [&_h2]:pb-1.5",
-  "[&_h2]:[font:700_var(--text-xl)/1.3_var(--font-sans)] [&_h2]:[letter-spacing:-0.01em]",
-  "[&_h2]:[border-bottom:1px_solid_var(--line)] [&_h3]:[font:700_var(--text-lg)/1.4_var(--font-sans)] [&_section]:grid",
-  "[&_section]:gap-3.5 [&_p]:max-w-[54ch] [&_p]:m-0 [&_ul]:max-w-[54ch] [&_ul]:m-0 [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5",
-  "[&_ul]:[list-style:square] [&_a]:text-inherit [&_a]:underline [&_a]:[text-underline-offset:3px]",
-  "[@media(hover:hover)]:[&_a:hover]:text-text [@media(hover:hover)]:[&_a:hover]:[text-decoration-color:var(--brand-ink)]",
-  "[@media(hover:hover)]:[&_a:hover]:[text-decoration-thickness:2px]",
-].join(" ");
-
-const LEGAL_UPDATED = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
 
 const LICENSES = {
   mit: { name: "Licença MIT", url: "https://opensource.org/license/mit" },
@@ -98,8 +82,6 @@ const CREDITS = [
   },
 ];
 
-const SITE_LOGO = "[--logo-size:var(--text-touch)]";
-
 function LegalDocument({
   title,
   dated = true,
@@ -111,17 +93,28 @@ function LegalDocument({
 }) {
   return (
     <>
-      <header className={SITE_TOPBAR}>
-        <Link to="/" className={SITE_HOME} aria-label="DiceNode, página inicial">
-          <Logo className={SITE_LOGO} />
+      <header className="flex items-center justify-between gap-4 h-18 py-0 px-8 [border-bottom:1px_solid_var(--line)] [&_a]:no-underline max-sm:px-4">
+        <Link
+          to="/"
+          className="inline-flex no-underline hover:[filter:brightness(0.8)]"
+          aria-label="DiceNode, página inicial"
+        >
+          <Logo className="[--logo-size:var(--text-touch)]" />
         </Link>
         <Link to="/#entrar" className={buttonClass("secondary")}>
           Entrar
         </Link>
       </header>
       <AuthSheet title={title} wide brand={false}>
-        <div className={LEGAL_DOCUMENT} style={{ zoom: useSheetScale() }}>
-          {dated && <p className={LEGAL_UPDATED}>Atualizado em {LEGAL_UPDATED_AT}</p>}
+        <div
+          className="grid gap-3.5 [font:400_var(--text-lg)/1.65_var(--font-sans)] [&_h2]:m-[18px_0_0] [&_h2]:pb-1.5 [&_h2]:[font:700_var(--text-xl)/1.3_var(--font-sans)] [&_h2]:[letter-spacing:-0.01em] [&_h2]:[border-bottom:1px_solid_var(--line)] [&_h3]:[font:700_var(--text-lg)/1.4_var(--font-sans)] [&_section]:grid [&_section]:gap-3.5 [&_p]:max-w-[54ch] [&_p]:m-0 [&_ul]:max-w-[54ch] [&_ul]:m-0 [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5 [&_ul]:[list-style:square] [&_a]:text-inherit [&_a]:underline [&_a]:[text-underline-offset:3px] [@media(hover:hover)]:[&_a:hover]:text-text [@media(hover:hover)]:[&_a:hover]:[text-decoration-color:var(--brand-ink)] [@media(hover:hover)]:[&_a:hover]:[text-decoration-thickness:2px]"
+          style={{ zoom: useSheetScale() }}
+        >
+          {dated && (
+            <p className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+              Atualizado em {LEGAL_UPDATED_AT}
+            </p>
+          )}
           {children}
         </div>
       </AuthSheet>

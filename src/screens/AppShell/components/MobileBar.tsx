@@ -1,6 +1,6 @@
 import { IconDots } from "@tabler/icons-react";
 import { Link } from "react-router";
-import { BottomBar, bottomBarItemClass } from "@/components/BottomBar";
+import { BottomBar, BottomBarItem } from "@/components/BottomBar";
 import type { NavNote } from "@/utils/shell/campaignNav";
 
 interface MobileBarProps {
@@ -14,25 +14,20 @@ export function MobileBar({ notes, current, onMore }: MobileBarProps) {
   return (
     <BottomBar label="Principal">
       {notes.map(({ key, to, label, icon: NoteIcon }) => (
-        <Link
+        <BottomBarItem
+          as={Link}
           key={key}
           to={to}
-          className={bottomBarItemClass}
           aria-current={current === key ? "page" : undefined}
         >
           <NoteIcon aria-hidden="true" />
           {label}
-        </Link>
+        </BottomBarItem>
       ))}
-      <button
-        type="button"
-        className={bottomBarItemClass}
-        aria-current={inMore ? "true" : undefined}
-        onClick={onMore}
-      >
+      <BottomBarItem type="button" aria-current={inMore ? "true" : undefined} onClick={onMore}>
         <IconDots aria-hidden="true" />
         Mais
-      </button>
+      </BottomBarItem>
     </BottomBar>
   );
 }

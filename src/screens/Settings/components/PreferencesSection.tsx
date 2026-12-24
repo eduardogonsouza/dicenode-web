@@ -9,7 +9,6 @@ import { PLAY_STYLES } from "@/utils/shell/playStyle";
 import { SHEET_SCALES, setSheetScale, useSheetScale } from "@/utils/characters/sheetScale";
 import { useSession } from "@/utils/session/store";
 import { SettingRow } from "./SettingRow";
-import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
 import { PanelError } from "@/components/PanelText";
 
 const MOTION_OPTIONS = [
@@ -19,10 +18,6 @@ const MOTION_OPTIONS = [
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-const HELP_CLASS = "m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted";
-
-const FULL_FORM = `grid gap-[13px] w-full`;
-
 function PlayStyleChoice() {
   const current = useSession()?.profile.playStyle ?? "both";
   const save = useMutation({ mutationFn: setPlayStyle });
@@ -31,7 +26,9 @@ function PlayStyleChoice() {
   return (
     <div className="grid gap-[13px]">
       <Choice label="Jogar ou mestrar" value={value} options={PLAY_STYLES} onChange={save.mutate} />
-      <p className={HELP_CLASS}>{shown?.hint} O menu mostra só o que serve para isso.</p>
+      <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
+        {shown?.hint} O menu mostra só o que serve para isso.
+      </p>
       {save.isError && <PanelError role="alert">{describeError(save.error)}</PanelError>}
     </div>
   );
@@ -43,7 +40,7 @@ export function PreferencesSection() {
   const followTurn = useFollowTurn();
   const sheetScale = useSheetScale();
   return (
-    <ul className={SETTINGS_ROWS}>
+    <ul className="grid m-0 p-0 list-none">
       <SettingRow name="Jogar ou mestrar" value={<PlayStyleChoice />} />
       <SettingRow
         name="Reduzir movimento"
@@ -66,7 +63,7 @@ export function PreferencesSection() {
               options={SHEET_SCALES}
               onChange={setSheetScale}
             />
-            <p className={HELP_CLASS}>
+            <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
               Vale para as fichas, o Catálogo, o Homebrew e as páginas de termos, só neste aparelho.
             </p>
           </div>
@@ -75,7 +72,7 @@ export function PreferencesSection() {
       <SettingRow
         name="Som da mesa"
         value={
-          <div className={FULL_FORM}>
+          <div className="grid gap-[13px] w-full">
             <RangeRow
               label="Volume geral"
               value={audio.volume}
@@ -98,7 +95,7 @@ export function PreferencesSection() {
               checked={followTurn}
               onChange={setFollowTurn}
             />
-            <p className={HELP_CLASS}>
+            <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
               Só na sua tela de mestre: o token da vez ganha um anel e o mapa vai até ele. Os
               jogadores não veem.
             </p>

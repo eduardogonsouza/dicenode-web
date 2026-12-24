@@ -11,7 +11,6 @@ import { describePasswordProblem } from "@/utils/auth/password";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { usePasswordCheck } from "@/hooks/auth/usePasswordCheck";
 import type { AuthFormState } from "@/types/auth";
-import { AUTH_FORM } from "@/components/authClasses";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const password = String(form.get("password") ?? "");
@@ -41,7 +40,7 @@ export function UpdatePasswordPage() {
   return (
     <AuthSheet title="Senha nova">
       {token ? (
-        <form action={action} onSubmit={check} className={AUTH_FORM}>
+        <form action={action} onSubmit={check} className="grid gap-4">
           <input type="hidden" name="token" value={token} />
           <NewPasswordFields name="password" label="Senha nova" confirmLabel="Repita a senha" />
           {message && (
@@ -54,7 +53,7 @@ export function UpdatePasswordPage() {
           </Button>
         </form>
       ) : (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <FormMessage tone="error">
             <p>Este link está incompleto. Peça um link novo.</p>
           </FormMessage>

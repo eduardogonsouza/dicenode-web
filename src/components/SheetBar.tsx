@@ -6,7 +6,7 @@ import {
   IconPentagon,
 } from "@tabler/icons-react";
 import { useShellMenu } from "@/hooks/shellMenu";
-import { BottomBar, bottomBarItemClass } from "@/components/BottomBar";
+import { BottomBar, BottomBarItem } from "@/components/BottomBar";
 import { Button } from "@/components/Button";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
@@ -33,16 +33,15 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
   return (
     <BottomBar label="Partes da ficha">
       {bar.map(({ value, label, icon: PartIcon }) => (
-        <button
+        <BottomBarItem
           key={value}
           type="button"
-          className={bottomBarItemClass}
           aria-current={value === section || undefined}
           onClick={() => onPick(value)}
         >
           <PartIcon aria-hidden="true" />
           {label}
-        </button>
+        </BottomBarItem>
       ))}
     </BottomBar>
   );

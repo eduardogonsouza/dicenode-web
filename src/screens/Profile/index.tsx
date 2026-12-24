@@ -12,18 +12,7 @@ import { AgentsTab } from "./components/AgentsTab";
 import { CampaignsTab } from "./components/CampaignsTab";
 import { ProfileHeader } from "./components/ProfileHeader";
 import { RollsTab } from "./components/RollsTab";
-
-const PROFILE_PAGE = [
-  "grid grid-cols-1 gap-4.5 content-start pb-5.5 text-text bg-surface [box-shadow:var(--shadow-md)] [&>nav]:mx-5.5",
-  "max-md:shadow-none max-md:[&>[aria-haspopup]]:w-[calc(100%-32px)] max-md:[&>[aria-haspopup]]:mx-4",
-].join(" ");
-
-const PROFILE_STRANGER_NOTE =
-  "mx-5.5 [font:400_var(--text-control)/1.4_var(--font-sans)] text-muted max-md:mx-4";
-
-const PROFILE_TAB_BODY = "mx-5.5 grid grid-cols-1 gap-3.5 max-md:mx-4";
-
-const PROFILE_MESSAGE = "max-md:m-4";
+import type { ReactNode } from "react";
 
 function tabsOf({ campaigns, agents, stats }: UserProfile) {
   return [
@@ -51,25 +40,27 @@ function ProfileView({ profile }: { profile: UserProfile }) {
   const [params] = useSearchParams();
   if (profile.relation === "stranger") {
     return (
-      <article className={PROFILE_PAGE}>
+      <ProfileSheet>
         <ProfileHeader profile={profile} />
-        <p className={PROFILE_STRANGER_NOTE}>Vocês não dividem nenhuma campanha.</p>
-      </article>
+        <p className="mx-5.5 [font:400_var(--text-control)/1.4_var(--font-sans)] text-muted max-md:mx-4">
+          Vocês não dividem nenhuma campanha.
+        </p>
+      </ProfileSheet>
     );
   }
   const tabs = tabsOf(profile);
   const current = tabs.find(({ key }) => key === params.get("aba"))?.key ?? "sobre";
   return (
-    <article className={PROFILE_PAGE}>
+    <ProfileSheet>
       <ProfileHeader profile={profile} />
       <PageTabs
         label="Seções do perfil"
         tabs={tabs.map((tab) => ({ ...tab, to: `?aba=${tab.key}`, current: tab.key === current }))}
       />
-      <div className={PROFILE_TAB_BODY}>
+      <div className="mx-5.5 grid grid-cols-1 gap-3.5 max-md:mx-4">
         <TabBody tab={current} profile={profile} />
       </div>
-    </article>
+    </ProfileSheet>
   );
 }
 
@@ -77,7 +68,7 @@ function Loaded({ query }: { query: UseQueryResult<UserProfile> }) {
   if (query.data) return <ProfileView profile={query.data} />;
   if (query.isError) {
     return (
-      <div className={PROFILE_MESSAGE}>
+      <div className="max-md:m-4">
         <Notice tone="alert" onRetry={() => void query.refetch()}>
           {describeError(query.error)}
         </Notice>
@@ -101,4 +92,12 @@ export function ProfilePage() {
   if (!userId) return <OwnProfile />;
   if (userId === myId) return <Navigate to="/perfil" replace />;
   return <OtherProfile userId={userId} />;
+}
+
+function ProfileSheet({ children }: { children: ReactNode }) {
+  return (
+    <article className="grid grid-cols-1 gap-4.5 content-start pb-5.5 text-text bg-surface [box-shadow:var(--shadow-md)] [&>nav]:mx-5.5 max-md:shadow-none max-md:[&>[aria-haspopup]]:w-[calc(100%-32px)] max-md:[&>[aria-haspopup]]:mx-4">
+      {children}
+    </article>
+  );
 }

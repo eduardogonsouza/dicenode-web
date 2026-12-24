@@ -15,7 +15,6 @@ import { ForgeCreateMenu } from "./components/ForgeCreateMenu";
 import { ForgeManagerSection, useForgeManager } from "./components/ForgePanel";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
-import { FORGE_PAGE } from "@/components/forgeClasses";
 import { BrowseHeader } from "@/components/BrowseParts";
 
 function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
@@ -70,7 +69,7 @@ function MasterForge({ campaignId }: { campaignId: string }) {
           </BrowseTools>
         </BrowseHeader>
       </PageHeader>
-      <div data-forge-page="" className={FORGE_PAGE}>
+      <div data-forge-page="" className="grid gap-3">
         <ForgeManagerSection manager={manager}>
           <ForgeBoard manager={manager} visible={shown} />
         </ForgeManagerSection>

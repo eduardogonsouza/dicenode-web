@@ -5,20 +5,7 @@ import { useSaveProfileSection } from "@/hooks/profile/queries";
 import type { UserProfile } from "@/types/profile";
 import { savedBody } from "@/utils/profile/sections";
 import { OBJECT_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
-
-const PROFILE_COVER_EDIT =
-  "absolute z-2 top-3 right-3 flex flex-wrap justify-end gap-1.5 max-w-[calc(100%_-_24px)]";
-
-const PROFILE_COVER_BUTTON = [
-  "inline-flex items-center justify-center gap-2 min-w-[var(--control-height,38px)] min-h-[var(--control-height,38px)] py-0 px-3",
-  "[font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-surface border border-solid border-line-strong rounded-md",
-  "[box-shadow:0_2px_6px_rgba(0,0,0,0.4)] cursor-pointer [&_svg]:w-4 [&_svg]:h-4 [&_svg]:flex-none hover:bg-hover",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px] disabled:[cursor:progress]",
-  "disabled:[opacity:0.8]",
-].join(" ");
-
-const PROFILE_COVER_ERROR =
-  "basis-full m-0 py-1.5 px-2.5 [font:600_var(--text-md)/1.4_var(--font-sans)] text-text bg-surface";
+import type { ComponentProps } from "react";
 
 export function CoverEdit({ profile }: { profile: UserProfile }) {
   const save = useSaveProfileSection("identity");
@@ -33,27 +20,36 @@ export function CoverEdit({ profile }: { profile: UserProfile }) {
   const hasCover = Boolean(profile.editable?.coverAssetId);
 
   return (
-    <div className={PROFILE_COVER_EDIT}>
-      <button type="button" className={PROFILE_COVER_BUTTON} disabled={busy} onClick={pick}>
+    <div className="absolute z-2 top-3 right-3 flex flex-wrap justify-end gap-1.5 max-w-[calc(100%_-_24px)]">
+      <ProfileCoverButton type="button" disabled={busy} onClick={pick}>
         <IconPhoto aria-hidden="true" />
         {busy ? "Enviando…" : hasCover ? "Trocar capa" : "Pôr capa"}
-      </button>
+      </ProfileCoverButton>
       {hasCover && !busy && (
-        <button
-          type="button"
-          className={PROFILE_COVER_BUTTON}
-          aria-label="Tirar capa"
-          onClick={() => setCover(null)}
-        >
+        <ProfileCoverButton type="button" aria-label="Tirar capa" onClick={() => setCover(null)}>
           <IconTrash aria-hidden="true" />
-        </button>
+        </ProfileCoverButton>
       )}
       {input}
       {problem && (
-        <p className={PROFILE_COVER_ERROR} role="alert">
+        <p
+          className="basis-full m-0 py-1.5 px-2.5 [font:600_var(--text-md)/1.4_var(--font-sans)] text-text bg-surface"
+          role="alert"
+        >
           {problem}
         </p>
       )}
     </div>
+  );
+}
+
+function ProfileCoverButton({ children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className="inline-flex items-center justify-center gap-2 min-w-[var(--control-height,38px)] min-h-[var(--control-height,38px)] py-0 px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-surface border border-solid border-line-strong rounded-md [box-shadow:0_2px_6px_rgba(0,0,0,0.4)] cursor-pointer [&_svg]:w-4 [&_svg]:h-4 [&_svg]:flex-none hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px] disabled:[cursor:progress] disabled:[opacity:0.8]"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

@@ -5,13 +5,9 @@ import { isConfirmingEnter } from "@/utils/keys";
 import { LIMIT_SUGGESTIONS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
 import { SectionCard } from "./SectionCard";
-import { PROFILE_LABEL } from "@/components/profileClasses";
 import { PanelNote } from "@/components/PanelText";
 import { PaperInput } from "@/components/PaperControls";
-
-const PROFILE_EDIT_LIST = "grid gap-1.5";
-
-const PROFILE_EDIT_SUGGESTIONS = "flex flex-wrap gap-1.5";
+import { ProfileLabel } from "@/components/ProfileParts";
 
 const MAX_ITEMS = 20;
 
@@ -32,8 +28,8 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
     setText("");
   };
   return (
-    <div className={PROFILE_EDIT_LIST}>
-      <span className={PROFILE_LABEL}>{label}</span>
+    <div className="grid gap-1.5">
+      <ProfileLabel>{label}</ProfileLabel>
       <Tags
         label={label}
         items={items.map((item) => ({
@@ -83,9 +79,9 @@ export function LimitsSection({ value, onChange, onSaved }: SectionProps<"limits
         onChange={(veils) => onChange({ ...value, veils })}
       />
       {suggestions.length > 0 && (
-        <div className={PROFILE_EDIT_LIST}>
-          <span className={PROFILE_LABEL}>Sugestões comuns</span>
-          <div className={PROFILE_EDIT_SUGGESTIONS}>
+        <div className="grid gap-1.5">
+          <ProfileLabel>Sugestões comuns</ProfileLabel>
+          <div className="flex flex-wrap gap-1.5">
             {suggestions.map((suggestion) => (
               <Button
                 key={suggestion}

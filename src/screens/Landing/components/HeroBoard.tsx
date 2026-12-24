@@ -11,12 +11,6 @@ import {
   stageHeroScene,
 } from "@/utils/landing/heroLoop";
 
-const LANDING_PAGE_HERO_BOARD =
-  "absolute inset-0 [z-index:-2] bg-bg [&_[data-token-id]]:[transition:transform_900ms_var(--ease-out)] max-lg:bottom-auto max-lg:h-[60svh]";
-
-const LANDING_PAGE_HERO_CANVAS =
-  "block w-full h-full [mask-image:linear-gradient(to_right,#000_72%,transparent_96%)] max-lg:mask-none max-sm:[&_text]:hidden";
-
 const WIDE_FRAMING = "0 0 1600 1000";
 const NARROW_FRAMING = "100 0 1100 1000";
 const NARROW_QUERY = "(max-width: 1100px)";
@@ -46,10 +40,13 @@ export function HeroBoard({ scene }: { scene: TabletopScene }) {
   const staged = useMemo(() => stageHeroScene(scene), [scene]);
 
   return (
-    <div className={LANDING_PAGE_HERO_BOARD} aria-hidden="true">
+    <div
+      className="absolute inset-0 [z-index:-2] bg-bg [&_[data-token-id]]:[transition:transform_900ms_var(--ease-out)] max-lg:bottom-auto max-lg:h-[60svh]"
+      aria-hidden="true"
+    >
       <SceneCanvas
         key={heroCycle(step)}
-        className={LANDING_PAGE_HERO_CANVAS}
+        className="block w-full h-full [mask-image:linear-gradient(to_right,#000_72%,transparent_96%)] max-lg:mask-none max-sm:[&_text]:hidden"
         scene={heroScene(staged, step)}
         audience="players"
         label="Mesa de exemplo"

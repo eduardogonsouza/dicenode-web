@@ -9,8 +9,6 @@ import { FormMessage } from "@/components/FormMessage";
 import { describeAuthError } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { textButtonClass } from "@/components/TextButton";
-import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
-const FORMS_ROW = "flex flex-wrap items-center justify-between gap-3";
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
   try {
@@ -36,7 +34,7 @@ export function ForgotPasswordPage() {
     <AuthSheet title="Esqueci a senha">
       <RecoveryHelp done={state.status === "done"} mode={mode} change={setMode} />
       {mode === "help" ? null : state.status === "done" && mode !== "edit" ? (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <FormMessage tone="info">
             <p>
               Se existir uma conta com {state.email}, o link para criar uma senha nova chega em
@@ -58,9 +56,9 @@ export function ForgotPasswordPage() {
             setMode(false);
             return action(data);
           }}
-          className={AUTH_FORM}
+          className="grid gap-4"
         >
-          <p className={AUTH_TEXT}>
+          <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
             Informe seu e-mail para receber um link e criar uma senha nova.
           </p>
           <TextField
@@ -76,7 +74,7 @@ export function ForgotPasswordPage() {
               <p>{state.message}</p>
             </FormMessage>
           )}
-          <div className={FORMS_ROW}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Link to="/" className={textButtonClass()}>
               Voltar
             </Link>

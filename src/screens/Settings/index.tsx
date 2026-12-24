@@ -11,24 +11,6 @@ import { PrivacySection } from "./components/PrivacySection";
 import { SettingsNav } from "./components/SettingsNav";
 import { TermsSection } from "./components/TermsSection";
 
-const SHEET_SECTION_TITLE = [
-  "m-[0_0_13px] [font:600_var(--text-xs)/24px_var(--font-sans)] [border-bottom:2px_solid_var(--line-strong)] max-md:m-0",
-  "max-md:border-0 max-md:[font:700_var(--text-nav-title-sm)/1.2_var(--font-sans)] max-md:text-text",
-].join(" ");
-
-const SETTINGS_PAGE = "w-full max-w-[880px] mx-auto";
-
-const SETTINGS_LAYOUT =
-  "grid [grid-template-columns:210px_minmax(0,1fr)] gap-4.5 items-start max-md:grid-cols-1";
-
-const SETTINGS_CONTENT = `grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface max-md:not-in-data-section:hidden [box-shadow:var(--shadow-md)] gap-4 [&>div>[data-text-button]]:justify-self-start`;
-
-const SETTINGS_BACK =
-  "hidden items-center gap-1 justify-self-start min-h-11 [font:600_var(--text-lg)/1.3_var(--font-sans)] text-text [&_svg]:w-4.5 [&_svg]:h-4.5 max-md:inline-flex max-md:-ml-3 max-md:w-11 max-md:justify-center";
-
-const SETTINGS_HEADING = "max-md:in-data-section:hidden";
-const SECTION_HEADING = "max-md:flex max-md:items-center max-md:gap-1";
-
 const CONTENT: Record<SettingsSection, ReactNode> = {
   conta: <AccountSection />,
   preferencias: <PreferencesSection />,
@@ -45,22 +27,28 @@ export function SettingsPage() {
     return <Navigate to="/configuracoes" replace />;
   }
   return (
-    <div className={SETTINGS_PAGE} data-section={secao ? "" : undefined}>
-      <div className={SETTINGS_HEADING}>
+    <div className="w-full max-w-[880px] mx-auto" data-section={secao ? "" : undefined}>
+      <div className="max-md:in-data-section:hidden">
         <PageHeader title="Configurações" />
       </div>
-      <div className={SETTINGS_LAYOUT}>
+      <div className="grid [grid-template-columns:210px_minmax(0,1fr)] gap-4.5 items-start max-md:grid-cols-1">
         <SettingsNav current={section.key} />
-        <section className={SETTINGS_CONTENT} aria-labelledby="settings-title">
-          <div className={SECTION_HEADING}>
+        <section
+          className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface max-md:not-in-data-section:hidden [box-shadow:var(--shadow-md)] gap-4 [&>div>[data-text-button]]:justify-self-start"
+          aria-labelledby="settings-title"
+        >
+          <div className="max-md:flex max-md:items-center max-md:gap-1">
             <Link
               to="/configuracoes"
-              className={SETTINGS_BACK}
+              className="hidden items-center gap-1 justify-self-start min-h-11 [font:600_var(--text-lg)/1.3_var(--font-sans)] text-text [&_svg]:w-4.5 [&_svg]:h-4.5 max-md:inline-flex max-md:-ml-3 max-md:w-11 max-md:justify-center"
               aria-label="Voltar para Configurações"
             >
               <IconChevronLeft aria-hidden="true" />
             </Link>
-            <h2 id="settings-title" className={SHEET_SECTION_TITLE}>
+            <h2
+              id="settings-title"
+              className="m-[0_0_13px] [font:600_var(--text-xs)/24px_var(--font-sans)] [border-bottom:2px_solid_var(--line-strong)] max-md:m-0 max-md:border-0 max-md:[font:700_var(--text-nav-title-sm)/1.2_var(--font-sans)] max-md:text-text"
+            >
               {section.label}
             </h2>
           </div>

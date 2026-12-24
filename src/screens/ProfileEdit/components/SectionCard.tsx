@@ -8,9 +8,6 @@ import type { DraftSection, SectionBodies } from "@/utils/profile/sections";
 import { SAVED_ON_ACCOUNT } from "@/utils/saveLabels";
 import { PanelError } from "@/components/PanelText";
 
-const PROFILE_EDIT_FORM =
-  "grid grid-cols-1 gap-4 [justify-items:start] [&>:not([data-text-button])]:justify-self-stretch [&>[data-text-button]]:justify-self-end";
-
 const SAVE_MESSAGES = {
   invalid_discord: "Use só letras minúsculas, números, ponto e sublinhado.",
   showcase_not_owned: "Escolha só agentes seus.",
@@ -45,7 +42,7 @@ export function SectionCard<S extends DraftSection>({
   return (
     <Card label={title} meta={meta}>
       <form
-        className={PROFILE_EDIT_FORM}
+        className="grid grid-cols-1 gap-4 [justify-items:start] [&>:not([data-text-button])]:justify-self-stretch [&>[data-text-button]]:justify-self-end"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
