@@ -295,7 +295,7 @@ test.describe("fontes de campo no toque em celular", () => {
 
     await openSheet(page);
     await expect(page.getByLabel("Nome do agente")).toHaveCSS("font-size", "22px");
-    await expect(page.getByLabel("Pontos de vida atual")).toHaveCSS("font-size", "24px");
+    await expect(page.getByLabel("Pontos de vida atual")).toHaveCSS("font-size", "26px");
     await page
       .getByRole("region", { name: "Atributos" })
       .getByRole("button", { name: "Editar" })

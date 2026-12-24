@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyLevel, levelPlan, NO_CHOICES } from "@/utils/characters/levelUp";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { restGains } from "@/utils/characters/rest";
+import { powerCost } from "@/utils/catalog/powerCost";
 import { diceInText, powerUse, ritualVersions } from "@/utils/characters/spending";
 import { buildOrdemCatalog } from "@/utils/ordem/catalog";
 import type { CatalogEntry } from "@/types/ordem";
@@ -70,6 +71,18 @@ describe("gasto de PE", () => {
     expect(powerUse("Ataque Especial", special)).toMatchObject({ cost: 2, bonus: 5 });
     expect(powerUse("Mãos Firmes", "gasta 2 PE para +1d20 no teste.")).toMatchObject({ bonus: 0 });
     expect(powerUse("Passivo", "Recebe +2 em Diplomacia.")).toBeNull();
+  });
+
+  it("usa o custo escrito no poder antes do custo do texto", () => {
+    const text = "Gaste 2 PE para agir.";
+    expect(powerUse("Eco", text, "4")).toMatchObject({ cost: 4 });
+    expect(powerUse("Eco", text, "0")).toBeNull();
+    expect(powerUse("Eco", text, "1 PE por turno")).toBeNull();
+    expect(powerCost([text], "0")).toBeNull();
+    expect(powerCost([text], "1 PE por turno")).toMatchObject({
+      amount: null,
+      written: "1 PE por turno",
+    });
   });
 });
 

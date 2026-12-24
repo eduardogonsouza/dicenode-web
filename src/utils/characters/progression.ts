@@ -11,6 +11,7 @@ export interface Gain {
   kind: GainKind;
   name: string;
   detail: string;
+  cost?: string;
   choose?: "trilha" | "poder";
   powerIndex?: number;
   imageAssetId?: string;
@@ -94,6 +95,7 @@ function powerGain(
         kind: "poder",
         name: owned.power.label,
         detail: describePower(owned.power, catalog),
+        cost: catalog.findPower(owned.power.id)?.cost,
         powerIndex: owned.index,
         imageAssetId: owned.power.imageAssetId,
       }
@@ -154,6 +156,7 @@ export function progression(data: CharacterData, catalog: OrdemCatalog): Progres
     kind: "origem",
     name: power.name,
     detail: power.description,
+    cost: power.cost,
   }));
   const fromClass = klass ? classGains(klass, data, catalog, powers) : { gains: [], slotsUsed: 0 };
   const extras: Gain[] = powers.slice(fromClass.slotsUsed).map(({ power, index }) => ({
@@ -162,6 +165,7 @@ export function progression(data: CharacterData, catalog: OrdemCatalog): Progres
     kind: "poder",
     name: power.label,
     detail: describePower(power, catalog),
+    cost: catalog.findPower(power.id)?.cost,
     powerIndex: index,
     imageAssetId: power.imageAssetId,
   }));

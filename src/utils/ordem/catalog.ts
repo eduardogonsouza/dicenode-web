@@ -99,6 +99,7 @@ const powerData = z.object({
   rules: wordList,
   prerequisites: words,
   repeatable: flag(false),
+  cost: words,
   referencePowerId: optionalId,
   imageAssetId: optionalId,
 });

@@ -35,6 +35,34 @@ const rank = {
     itemLimits: { I: 1, II: 1, III: 0, IV: 0 },
   },
 };
+const occultist = {
+  id: "occultist",
+  name: "Ocultista",
+  kind: "class",
+  slug: "ocultista",
+  ownerId: null,
+  campaignId: null,
+  source: "livro",
+  data: {
+    progression: "nex",
+    pv: { base: 12, perNex: 2, attribute: "vig" },
+    pe: { base: 4, perNex: 4, attribute: "pre" },
+    san: { base: 20, perNex: 5, attribute: null },
+    abilities: [
+      {
+        name: "Escolhido pelo Outro Lado",
+        description: "Pode gastar PE para conjurar rituais de 1º círculo.",
+      },
+      { name: "Sentir a membrana", description: "Percebe o Outro Lado sem gastar nada." },
+    ],
+    nexTable: [
+      { nex_percentual: 5, habilidades: ["Escolhido pelo Outro Lado", "Sentir a membrana"] },
+      { nex_percentual: 10, habilidades: ["Habilidade de trilha"] },
+      { nex_percentual: 15, habilidades: ["Poder de ocultista"] },
+      { nex_percentual: 30, habilidades: ["Poder de ocultista"] },
+    ],
+  },
+};
 const tabData = {
   attacks: [
     {
@@ -99,6 +127,7 @@ async function openSheet(
     acrobacia: { trained: 5, other: 2 },
     adestramento: { trained: 0, other: 3 },
   },
+  overrides: Record<string, unknown> = {},
 ) {
   const id = "11111111-1111-4111-8111-111111111111";
   const now = "2026-12-15T10:00:00Z";
@@ -135,6 +164,8 @@ async function openSheet(
       conditions: [] as string[],
       powers: populated ? [power] : [],
       defenses: { resistances: populated ? [{ type: "Energia", value: 5 }] : [] },
+      vitals: { pv: 0, pe: 0, san: 0, pd: 0 },
+      ...overrides,
     },
     notes: null,
     deletedAt: null,
@@ -166,7 +197,7 @@ async function openSheet(
   await mockApi(page, {
     "GET /profile": ok(profile),
     "GET /campaigns": ok({ campaigns: [] }),
-    "GET /catalog": ok({ entries: populated ? [condition, rank] : [] }),
+    "GET /catalog": ok({ entries: populated ? [condition, rank, occultist] : [] }),
     [`GET /characters/${id}`]: ok(record),
     [`GET /characters/${id}/rolls`]: ok({ rolls }),
     [`POST /characters/${id}/rolls`]: ({ body }) => {
@@ -207,10 +238,16 @@ async function openSheet(
       return { status: 200, body: roll };
     },
     [`PATCH /characters/${id}/vitals`]: ({ body }) => {
-      const { addConditions = [], removeConditions = [] } = body as {
+      const {
+        addConditions = [],
+        removeConditions = [],
+        pe = 0,
+      } = body as {
         addConditions?: string[];
         removeConditions?: string[];
+        pe?: number;
       };
+      record.data.vitals.pe += pe;
       record.data.conditions = [...record.data.conditions, ...addConditions].filter(
         (key) => !removeConditions.includes(key),
       );
@@ -350,15 +387,14 @@ test("o botão Histórico fica no topo e não cobre a ficha ao rolar", async ({ 
   await page.setViewportSize({ width: 1366, height: 900 });
   await openSheet(page, true);
   await page.getByRole("tab", { name: /Inventário/ }).click();
-  await page.getByRole("button", { name: /^Diário das/ }).click();
-  const remove = page.getByRole("button", { name: /Remover Diário/ });
-  await expect(remove).toBeVisible();
+  const options = page.getByRole("button", { name: "Mais ações de Mapa das ilhas" });
+  await expect(options).toBeVisible();
   const history = page.getByRole("button", { name: /^Histórico/ });
   await page.evaluate(() => window.scrollTo({ top: 0 }));
   await expect(history).toBeInViewport();
   await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight }));
   await expect(history).not.toBeInViewport();
-  await remove.click({ trial: true });
+  await options.click({ trial: true });
 });
 
 test("a impressão quebra nomes longos e mantém frente e verso em A4", async ({ page }) => {
@@ -386,11 +422,27 @@ test("o histórico mostra o dado mantido e fecha com Escape", async ({ page }) =
   await page.getByRole("button", { name: "Rolar Agilidade" }).click();
   await toggle.click();
   await expect(history.getByRole("listitem")).toHaveCount(1);
-  await expect(history.locator("[data-kept]").first()).toHaveCSS("font-weight", "700");
-  const list = history.getByRole("list");
-  expect(await list.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
+  await expect(history.locator("[data-kept]").first()).toHaveCSS("color", "rgb(245, 245, 245)");
+  await history.getByRole("button", { name: "Rolar Agilidade de novo" }).click();
+  await expect(history.getByRole("listitem")).toHaveCount(2);
   await page.keyboard.press("Escape");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
+
+test("o histórico junta o ataque e o dano da mesma jogada", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openSheet(page, true, [
+    [20, 7, 9, 1],
+    [1, 3, 11],
+  ]);
+  await page.getByRole("button", { name: /^Atacar ·/ }).click();
+  await expect(page.locator("[data-attack-dock]")).toContainText("Dado natural: 20");
+  await page.getByRole("button", { name: /^Histórico/ }).click();
+  const plays = page.getByRole("region", { name: "Histórico de rolagens" }).getByRole("listitem");
+  await expect(plays).toHaveCount(1);
+  await expect(plays.locator("strong")).toHaveText("Lâmina");
+  await expect(plays).toContainText("Ataque · 20 natural");
+  await expect(plays).toContainText("Dano crítico");
 });
 
 test("a impressão mostra apenas a ficha com a estrela de 62 mm", async ({ page }) => {
@@ -447,9 +499,52 @@ test.describe("Ficha por toque", () => {
       ),
     ).toBe(true);
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    const summary = page.locator("summary").filter({ hasText: "Rolagens" });
+    const summary = page.locator("summary").filter({ hasText: "Descrição" });
     await summary.click();
     await expect(summary.locator("svg").last()).toHaveCSS("rotate", "180deg");
+  });
+  test("no celular o Histórico fica no topo e abre a janela Rolagens presa embaixo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSheet(page, true, [
+      [20, 7, 9, 1],
+      [1, 3, 11],
+    ]);
+    const back = page.getByRole("link", { name: "Agentes" }).first();
+    const history = page.getByRole("button", { name: /^Histórico/ });
+    const more = page.getByRole("button", { name: "Mais ações", exact: true });
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      const boxes = await Promise.all([back, history, more].map((item) => item.boundingBox()));
+      expect(boxes.map((box) => box?.height)).toEqual([44, 44, 44]);
+      expect(new Set(boxes.map((box) => box?.y)).size).toBe(1);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      ).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Mais", exact: true }).click();
+    await expect(page.locator("summary").filter({ hasText: "Descrição" })).toBeVisible();
+    await expect(page.locator("summary").filter({ hasText: "Rolagens" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Combate", exact: true }).click();
+    await page.getByRole("button", { name: /^Atacar ·/ }).click();
+    await expect(page.locator("[data-attack-dock]")).toContainText("Dado natural: 20");
+    await history.click();
+    const dialog = page.getByRole("dialog", { name: "Rolagens" });
+    const plays = dialog.getByRole("listitem");
+    await expect(plays).toHaveCount(1);
+    await expect(plays).toContainText("Ataque");
+    await expect(plays).toContainText("Dano crítico");
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box && [box.x, box.width, box.y + box.height];
+      })
+      .toEqual([0, 390, 844]);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(history).toBeFocused();
   });
 });
 
@@ -457,7 +552,7 @@ test("a ficha permite escolher e retirar condições e anotar resistências", as
   await page.setViewportSize({ width: 400, height: 900 });
   await openSheet(page, true);
   const conditions = page.getByRole("region", { name: "Condições", exact: true });
-  await conditions.getByRole("button", { name: "Condição do livro" }).click();
+  await conditions.getByRole("button", { name: "Pôr condição" }).click();
   const drawer = page.getByRole("dialog", { name: "Condições" });
   const search = drawer.getByLabel("Procurar no catálogo");
   await search.fill("ausente");
@@ -465,9 +560,9 @@ test("a ficha permite escolher e retirar condições e anotar resistências", as
   await search.fill("Fadiga");
   await drawer.getByRole("button", { name: "Pôr Fadiga" }).click();
   const entry = conditions.getByRole("article", { name: "Fadiga" });
-  await entry.getByRole("button", { name: /Fadiga/ }).click();
   await expect(entry.getByText("O agente precisa de descanso.")).toBeVisible();
-  await entry.getByRole("button", { name: "Remover Fadiga" }).click();
+  await entry.getByRole("button", { name: "Mais ações de Fadiga" }).click();
+  await page.getByRole("menuitem", { name: "Remover" }).click();
   await expect(conditions.getByText("Nenhuma condição.")).toBeVisible();
   const defenses = page.getByRole("region", { name: "Defesas", exact: true });
   await expect(defenses.locator("dd").first()).toHaveText("13");
@@ -479,13 +574,10 @@ test("a ficha permite escolher e retirar condições e anotar resistências", as
   await expect(defenses.getByText("Energia", { exact: true })).toBeVisible();
 });
 
-test("habilidades preservam a foto, as ações e o estado recolhido", async ({ page }) => {
+test("habilidades preservam a foto e as ações, sempre abertas", async ({ page }) => {
   await openSheet(page, true);
   await page.getByRole("tab", { name: /Habilidades/ }).click();
   const entry = page.getByRole("article", { name: investigation });
-  const toggle = entry.getByRole("button", { name: new RegExp("^" + investigation) });
-  await expect(entry.locator("figure")).toHaveCount(0);
-  await toggle.click();
   const image = entry.getByRole("button", { name: /Ver a imagem/ });
   await expect(image.locator("img")).toHaveCSS("width", "132px");
   await image.click();
@@ -493,17 +585,128 @@ test("habilidades preservam a foto, as ações e o estado recolhido", async ({ p
   await expect(dialog.getByRole("img")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await page.setViewportSize({ width: 1060, height: 900 });
-  await expect(image.locator("img")).toHaveCSS("width", "120px");
-  await toggle.click();
-  await expect(entry.locator("figure")).toBeHidden();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await toggle.click();
-  await entry.getByRole("button", { name: /Editar/ }).click();
+  await entry.getByRole("button", { name: /^Mais ações/ }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
-  await expect(toggle).toBeVisible();
+  await expect(image).toBeVisible();
   await page.getByRole("button", { name: "Poder do livro" }).click();
   await expect(page.getByRole("dialog", { name: "Poder do livro" })).toBeVisible();
+});
+
+test("ritual mostra tudo aberto, desconta ao conjurar e avisa quando falta", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true, [], undefined, { vitals: { pv: 20, pe: 3, san: 20, pd: 0 } });
+  await page.getByRole("tab", { name: /Rituais/ }).click();
+  const rituals = page.getByRole("region", { name: "Rituais", exact: true });
+  const ritual = rituals.getByRole("article", { name: /Eco das memórias/ });
+  await expect(rituals.getByText("3 PE para gastar")).toBeVisible();
+  for (const fact of ["Execução", "Alcance", "Duração"]) {
+    await expect(ritual.getByText(fact, { exact: true })).toBeVisible();
+  }
+  await expect(ritual.getByText("Resistência", { exact: true })).toHaveCount(0);
+  await expect(ritual.getByText("3 PE", { exact: true })).toHaveCount(1);
+  await ritual.getByRole("button", { name: "Ler tudo" }).click();
+  await expect(ritual.getByText("todos veem o reflexo")).toBeInViewport();
+  await ritual.getByRole("button", { name: "Ler menos" }).click();
+  await ritual.getByRole("button", { name: /^Mais ações/ }).click();
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Remover" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await ritual.getByRole("button", { name: "Conjurar" }).click();
+  await rituals.getByRole("button", { name: /Normal por 3 PE/ }).click();
+  await expect(ritual.getByText("Faltam 3 PE")).toBeVisible();
+  await expect(ritual.getByRole("button", { name: "Conjurar" })).toHaveCount(0);
+});
+
+test("habilidades separam o que se usa do que sempre vale, na unidade da ficha", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true, [], undefined, {
+    klass: { id: "ocultista", label: "Ocultista" },
+    progression: { nex: 15 },
+    resource: "pd",
+    vitals: { pv: 20, pe: 9, san: 9, pd: 5 },
+  });
+  await page.getByRole("tab", { name: /Habilidades/ }).click();
+  const abilities = page.getByRole("region", { name: "Habilidades", exact: true });
+  await expect(abilities.getByText("5 PD para gastar")).toBeVisible();
+  const using = abilities.getByRole("region", { name: "Para usar" });
+  const always = abilities.getByRole("region", { name: "Sempre valendo" });
+  const memory = using.getByRole("article", { name: investigation });
+  await expect(memory.getByText("2 PD", { exact: true }).last()).toBeVisible();
+  await expect(memory.getByRole("button", { name: "Usar" })).toBeVisible();
+  const variable = using.getByRole("article", { name: "Escolhido pelo Outro Lado" });
+  await expect(variable).toContainText("PD variável");
+  await expect(variable.getByRole("button", { name: "Usar" })).toHaveCount(0);
+  await expect(always.getByRole("article", { name: "Sentir a membrana" })).toBeVisible();
+  await expect(abilities).not.toContainText(/\bPE\b/);
+  const top = async (name: RegExp) =>
+    (await abilities.getByRole("button", { name }).boundingBox())?.y ?? Infinity;
+  const groupTop = (await using.boundingBox())?.y ?? 0;
+  expect(await top(/^Subir para NEX 20%/)).toBeLessThan(groupTop);
+  expect(await top(/^Escolher trilha/)).toBeLessThan(groupTop);
+});
+
+test("inventário conta a munição e veste a proteção sem abrir o item", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  const item = { slots: 1, quantity: 1, category: "0" };
+  await openSheet(page, true, [], undefined, {
+    inventory: {
+      prestige: 0,
+      credit: 0,
+      items: [
+        { ...item, uid: "arma", kind: "arma", name: "Revólver" },
+        { ...item, uid: "colete", kind: "protecao", name: "Colete", defense: 5 },
+        { ...item, uid: "balas", kind: "municao", name: "Balas curtas" },
+      ],
+    },
+  });
+  const openInventory = () => page.getByRole("tab", { name: /Inventário/ }).click();
+  await openInventory();
+  const inventory = page.getByRole("region", { name: "Inventário", exact: true });
+  const row = (name: string) => inventory.getByRole("listitem").filter({ hasText: name });
+  await expect(row("Revólver").getByRole("button", { name: /Equipa/ })).toHaveCount(0);
+  const defense = page.getByRole("region", { name: "Defesas", exact: true }).locator("dd").first();
+  await expect(defense).toHaveText("13");
+  await row("Colete").getByRole("button", { name: "Equipar" }).click();
+  await expect(row("Colete").getByRole("button", { name: "Equipado" })).toBeVisible();
+  await expect(defense).toHaveText("18");
+  await row("Balas curtas").getByRole("button", { name: "Gastar um" }).click();
+  await expect(row("Balas curtas").getByRole("button", { name: "Gastar um" })).toBeDisabled();
+  await expect(page.getByText("Salvo na conta")).toBeVisible();
+  await page.waitForResponse((response) => response.request().method() === "PUT");
+  await page.reload();
+  await openInventory();
+  const count = row("Balas curtas").getByRole("status");
+  await expect(count).toHaveText("0");
+  await row("Balas curtas").getByRole("button", { name: "Pôr mais um" }).click();
+  await expect(count).toHaveText("1");
+});
+
+test("ataque mostra as três rolagens e guarda detalhe, editar e remover no menu", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true);
+  const attacks = page.getByRole("region", { name: "Ataques", exact: true });
+  const attack = attacks.getByRole("article").first();
+  const pick = async (name: string) => {
+    await attack.getByRole("button", { name: /^Mais ações/ }).click();
+    await page.getByRole("menuitem", { name }).click();
+  };
+  await expect(attack.getByRole("button", { name: /^(Teste|Atacar|Extra)/ })).toHaveCount(3);
+  await expect(attack.locator("dl")).toHaveCount(0);
+  await pick("Ver detalhes");
+  await expect(attack.getByText("Crítico", { exact: true })).toBeVisible();
+  await pick("Editar");
+  await expect(attacks.getByRole("button", { name: "Criar ataque" })).toHaveCount(0);
+  await attacks.getByRole("button", { name: "Cancelar" }).click();
+  await attacks.getByRole("button", { name: "Arma do livro" }).click();
+  await expect(page.getByRole("dialog", { name: "Arma do livro" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await pick("Remover");
+  await expect(attacks.getByText(/Nenhum ataque anotado/)).toBeVisible();
 });
 
 for (const width of [360, 1600]) {
@@ -569,11 +772,11 @@ test("combate e rituais abrem e fecham os resultados sem trocar de aba", async (
   await expect(result).toBeHidden();
   await page.getByRole("tab", { name: /Rituais/ }).click();
   const ritual = page.getByRole("article", { name: /Eco das memórias/ });
-  await ritual.getByRole("button", { name: /^Eco das/ }).click();
   await expect(
     ritual.getByRole("list", { name: "Versões do ritual" }).getByRole("listitem"),
   ).toHaveCount(2);
-  await ritual.getByRole("button", { name: /^Verdadeiro 4d6/ }).click();
+  await ritual.getByRole("button", { name: /^Mais ações/ }).click();
+  await page.getByRole("menuitem", { name: "Rolar 4d6 (Verdadeiro)" }).click();
   await expect(result).toContainText("Verdadeiro");
   await close.click();
   await expect(result).toBeHidden();
@@ -588,13 +791,16 @@ test("inventário mostra sobrecarga, uso, melhorias e limites da patente", async
   await page.locator("summary").filter({ hasText: "Inventário" }).click();
   const inventory = page.getByRole("region", { name: "Inventário", exact: true });
   await expect(inventory.getByText("sobrecarregado")).toBeVisible();
-  const wear = inventory.getByRole("button", { name: "Em uso" });
-  await expect(wear).toHaveCSS("border-style", "dashed");
+  const wear = inventory.getByRole("button", { name: /^Equipa/ });
+  await expect(wear).toHaveText("Equipar");
   await wear.click();
-  await expect(wear).toHaveCSS("border-style", "solid");
-  const entry = inventory.getByRole("article", { name: /Diário das/ });
+  await expect(wear).toHaveText("Equipado");
+  const entry = inventory.getByRole("listitem").filter({ hasText: "Diário das" }).first();
   await entry.getByRole("button", { name: /^Diário das/ }).click();
-  await entry.getByRole("button", { name: /Editar Diário/ }).click();
+  await expect(entry.getByText("Protege as páginas da chuva.")).toBeVisible();
+  await expect(entry.getByRole("button", { name: "Pôr melhoria" })).toBeVisible();
+  await entry.getByRole("button", { name: /^Mais ações/ }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   await inventory.getByText("Mais detalhes", { exact: true }).click();
   await inventory.getByRole("button", { name: "Melhoria em branco" }).click();
   await inventory.getByLabel("Nome da melhoria 2").fill("Índice remissivo");
@@ -614,10 +820,11 @@ test("o editor de itens respeita limites, aceita texto e descarta mudanças ao c
   await openSheet(page, true);
   await page.getByRole("tab", { name: /Inventário/ }).click();
   const inventory = page.getByRole("region", { name: "Inventário", exact: true });
-  const entry = inventory.getByRole("article", { name: /Diário das/ });
-  await entry.getByRole("button", { name: /^Diário das/ }).click();
-  const edit = entry.getByRole("button", { name: /Editar Diário/ });
-  await edit.click();
+  const edit = async () => {
+    await inventory.getByRole("button", { name: /^Mais ações de Diário/ }).click();
+    await page.getByRole("menuitem", { name: "Editar" }).click();
+  };
+  await edit();
   const quantity = inventory.getByLabel("Quantidade", { exact: true });
   await quantity.press("ArrowDown");
   await expect(quantity).toHaveValue("1");
@@ -632,7 +839,7 @@ test("o editor de itens respeita limites, aceita texto e descarta mudanças ao c
   await inventory.getByRole("button", { name: "Remover", exact: true }).click();
   await expect(inventory.getByRole("button", { name: "Pôr imagem" })).toBeVisible();
   await inventory.getByRole("button", { name: "Cancelar", exact: true }).click();
-  await edit.click();
+  await edit();
   await inventory.getByText("Mais detalhes", { exact: true }).click();
   await expect(editor).toContainText("Anotações de campo");
   await expect(editor).not.toContainText("Nova pista");

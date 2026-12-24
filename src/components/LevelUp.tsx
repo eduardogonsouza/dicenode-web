@@ -22,7 +22,7 @@ import { PowerPicker, RitualPicker, TrailPicker } from "./SheetPickers";
 const SECTION = "grid gap-2";
 const SECTION_TITLE = "m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]";
 const VITAL_CHANGES =
-  "flex flex-wrap gap-x-5 gap-y-1 m-0 p-0 list-none [font:600_var(--text-md)/1.4_var(--font-sans)] tabular-nums";
+  "flex flex-wrap gap-x-5 gap-y-1 m-0 p-0 list-none font-sans text-[length:var(--text-md)] leading-[1.4] font-semibold tabular-nums";
 const GAIN =
   "p-3 bg-bg border border-line rounded-md [font:400_var(--text-md)/1.5_var(--font-sans)]";
 const PICKED =
