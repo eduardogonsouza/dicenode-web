@@ -1,4 +1,4 @@
-import { IconCheck, IconRoute } from "@tabler/icons-react";
+import { IconCheck, IconRoute, IconStairsUp } from "@tabler/icons-react";
 import { useState } from "react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
@@ -15,6 +15,10 @@ import { powerReading } from "@/utils/characters/richText";
 import { pickedRef } from "@/utils/characters/sheet";
 import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "@/utils/characters/sheetForms";
+import { levelPlan } from "@/utils/characters/levelUp";
+import { powerUse, type ResourceUse } from "@/utils/characters/spending";
+import { LevelUp } from "./LevelUp";
+import { UseCell } from "./UseCell";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
 import { PANEL_LIST } from "@/components/panelClasses";
 import { ENTRIES, SHEET_NOTE } from "@/components/sheetClasses";
@@ -40,6 +44,7 @@ interface AbilitiesProps {
   data: CharacterData;
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
+  onUse: (use: ResourceUse) => void;
 }
 
 const POWERS: EntryLens<ContentRef> = {
@@ -98,17 +103,22 @@ function byStep(gains: Gain[]) {
 
 function GainRow({
   gain,
+  data,
+  onUse,
   onChoose,
   onEdit,
   onRemove,
 }: {
   gain: Gain;
+  data: CharacterData;
+  onUse: (use: ResourceUse) => void;
   onChoose: (what: "trilha" | "poder") => void;
   onEdit: (index: number) => void;
   onRemove: (index: number) => void;
 }) {
   const { choose, powerIndex } = gain;
   const reading = powerReading(gain.detail);
+  const use = choose ? null : powerUse(gain.name, gain.detail);
   return (
     <li>
       <EntryCard
@@ -118,7 +128,7 @@ function GainRow({
         pending={Boolean(choose)}
         facts={choose ? undefined : reading.facts}
         quick={
-          choose && (
+          choose ? (
             <Button
               tone="primary"
               aria-label={`Escolher ${choose} do NEX ${gain.nex}%`}
@@ -127,6 +137,17 @@ function GainRow({
               <IconCheck aria-hidden="true" />
               Escolher {choose}
             </Button>
+          ) : (
+            use && (
+              <UseCell
+                data={data}
+                verb="Usar"
+                subject={gain.name}
+                cost={use.cost}
+                value={use.bonus > 0 ? `+${use.bonus}` : "usar"}
+                onUse={() => onUse(use)}
+              />
+            )
           )
         }
         onEdit={powerIndex === undefined ? undefined : () => onEdit(powerIndex)}
@@ -138,8 +159,10 @@ function GainRow({
   );
 }
 
-export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
+export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps) {
   const adding = useAdding();
+  const [rising, setRising] = useState(false);
+  const plan = levelPlan(data, catalog);
   const [choosingTrail, setChoosingTrail] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
   const edited = editing === null ? undefined : data.powers[editing];
@@ -155,34 +178,49 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
   };
   const choose = (what: "trilha" | "poder") =>
     what === "trilha" ? setChoosingTrail(true) : adding.start("catalog");
-  const editor = adding.creating ? (
-    <CreateForm
-      title="Criar poder"
-      variants={POWER_VARIANTS}
-      onClose={adding.stop}
-      onSave={(values) => addPower(toPower(values))}
-    />
-  ) : (
-    edited && (
-      <CreateForm
-        title="Editar poder"
-        variants={POWER_VARIANTS}
-        values={fromPower(edited, editedBookText)}
-        onClose={() => setEditing(null)}
-        onSave={(values) =>
-          onChange({
-            ...data,
-            powers: data.powers.map((power, at) =>
-              at === editing ? toPower(values, power.id, editedBookText) : power,
-            ),
-          })
-        }
+  const editor =
+    rising && plan ? (
+      <LevelUp
+        data={data}
+        catalog={catalog}
+        plan={plan}
+        onRise={onChange}
+        onClose={() => setRising(false)}
       />
-    )
-  );
+    ) : adding.creating ? (
+      <CreateForm
+        title="Criar poder"
+        variants={POWER_VARIANTS}
+        onClose={adding.stop}
+        onSave={(values) => addPower(toPower(values))}
+      />
+    ) : (
+      edited && (
+        <CreateForm
+          title="Editar poder"
+          variants={POWER_VARIANTS}
+          values={fromPower(edited, editedBookText)}
+          onClose={() => setEditing(null)}
+          onSave={(values) =>
+            onChange({
+              ...data,
+              powers: data.powers.map((power, at) =>
+                at === editing ? toPower(values, power.id, editedBookText) : power,
+              ),
+            })
+          }
+        />
+      )
+    );
   return (
     <Card label="Habilidades" meta={`${owned} em uso`} editor={editor}>
       <AddBar catalogLabel="Poder do livro" createLabel="Criar poder" onAdd={adding.start} />
+      {plan && (
+        <Button className="justify-self-start" onClick={() => setRising(true)}>
+          <IconStairsUp aria-hidden="true" />
+          Subir para NEX {plan.nex}%
+        </Button>
+      )}
       {klass ? (
         <p className={TRAIL_LINE}>
           {trail ? (
@@ -214,6 +252,8 @@ export function AbilitiesCard({ data, catalog, onChange }: AbilitiesProps) {
                   <GainRow
                     key={gain.key}
                     gain={gain}
+                    data={data}
+                    onUse={onUse}
                     onChoose={choose}
                     onEdit={setEditing}
                     onRemove={(index) => removeWithUndo(onChange, POWERS, index, gain.name)}

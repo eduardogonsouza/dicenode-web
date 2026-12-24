@@ -10,6 +10,7 @@ import type { CharacterData } from "@/types/character";
 import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
 import { progression } from "@/utils/characters/progression";
+import type { ResourceUse } from "@/utils/characters/spending";
 import { AbilitiesCard } from "./SheetAbilities";
 import { AttacksCard } from "./SheetAttacks";
 import { IdentityCard, type SheetUpdate } from "./SheetCards";
@@ -44,6 +45,7 @@ export interface PartProps {
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
+  onUse: (use: ResourceUse) => void;
 }
 
 interface SheetTabsProps extends PartProps {
@@ -69,10 +71,9 @@ export function SheetTabs({
   data,
   catalog,
   onChange,
-  onRoll,
-  onAttack,
   part,
   onPartChange,
+  ...actions
 }: SheetTabsProps) {
   const counts: Record<Part, number> = {
     combate: data.attacks.length,
@@ -81,7 +82,7 @@ export function SheetTabs({
     inventario: data.inventory.items.length,
     descricao: 0,
   };
-  const cardProps = { data, catalog, onChange };
+  const cardProps = { data, catalog, onChange, ...actions };
 
   return (
     <Tabs.Root
@@ -99,14 +100,20 @@ export function SheetTabs({
       </Tabs.List>
       {PARTS.map((entry) => (
         <Tabs.Panel key={entry.value} value={entry.value} className={PART_PANEL}>
-          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} onAttack={onAttack} />
+          <PartContent part={entry.value} {...cardProps} />
         </Tabs.Panel>
       ))}
     </Tabs.Root>
   );
 }
 
-export function PartContent({ part, onRoll, onAttack, ...cardProps }: PartProps & { part: Part }) {
+export function PartContent({
+  part,
+  onRoll,
+  onAttack,
+  onUse,
+  ...cardProps
+}: PartProps & { part: Part }) {
   switch (part) {
     case "combate":
       return (
@@ -116,9 +123,9 @@ export function PartContent({ part, onRoll, onAttack, ...cardProps }: PartProps 
         </>
       );
     case "habilidades":
-      return <AbilitiesCard {...cardProps} />;
+      return <AbilitiesCard {...cardProps} onUse={onUse} />;
     case "rituais":
-      return <RitualsCard {...cardProps} onRoll={onRoll} />;
+      return <RitualsCard {...cardProps} onRoll={onRoll} onUse={onUse} />;
     case "inventario":
       return <InventoryCard {...cardProps} />;
     case "descricao":
