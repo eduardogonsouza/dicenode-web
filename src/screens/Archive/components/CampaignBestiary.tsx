@@ -4,7 +4,6 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { SearchPick } from "@/components/SearchPick";
 import { SplitView } from "@/components/SplitView";
@@ -283,9 +282,7 @@ export function CampaignBestiary({
         </>,
       )}
       <section className={ARCHIVE} aria-label="Bestiário da campanha">
-        {bestiary.isPending && (
-          <LoadingBlocks shape="cards" label="Abrindo o bestiário da campanha…" />
-        )}
+        {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
         {bestiary.isError && (
           <Notice tone="alert" onRetry={() => void bestiary.refetch()}>
             {describeError(bestiary.error)}

@@ -11,21 +11,19 @@ export function useLoadingGate(page: string) {
         state.fetchStatus === "fetching" &&
         state.fetchFailureCount === 0,
     }) > 0;
-  const [firstPage] = useState(page);
   const [lingering, setLingering] = useState(false);
-  const [opened, setOpened] = useState(false);
+  const [openedPage, setOpenedPage] = useState<string | null>(null);
 
   if (loading && !lingering) setLingering(true);
-  if (page !== firstPage && !opened) setOpened(true);
 
   useEffect(() => {
     if (loading || !lingering) return;
     const timer = window.setTimeout(() => {
       setLingering(false);
-      setOpened(true);
+      setOpenedPage(page);
     }, LINGER_MS);
     return () => window.clearTimeout(timer);
-  }, [loading, lingering]);
+  }, [loading, lingering, page]);
 
-  return (loading || lingering) && !opened;
+  return (loading || lingering) && openedPage !== page;
 }

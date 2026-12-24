@@ -2,7 +2,6 @@ import { IconHelp } from "@tabler/icons-react";
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "@/components/Button";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { PageHeader } from "@/components/PageHeader";
 import { describeError } from "@/api/describeError";
 import { useMediaQuery } from "@/hooks/browser";
@@ -141,7 +140,7 @@ export function MembersPage() {
               )}
             </>
           }
-          {members.isPending && <LoadingBlocks label="Buscando os membros…" count={4} />}
+          {members.isPending && <p className={PANEL_MUTED}>Buscando os membros…</p>}
           {members.isError && (
             <p className={PANEL_ERROR} role="alert">
               {describeError(members.error)}
