@@ -1,11 +1,17 @@
-import { IconMusicOff, IconPlayerPlay, IconTrash, IconUpload } from "@tabler/icons-react";
+import {
+  IconMusicOff,
+  IconPlayerPlay,
+  IconTrash,
+  IconUpload,
+  IconVolume,
+} from "@tabler/icons-react";
 import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Card } from "@/components/Card";
 import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
 import { storeAudio } from "@/utils/tabletop/editor/persistence";
 import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
-import { addAudioItem, removeAudioItem } from "@/utils/tabletop/model/library";
+import { addAudioItem, removeAudioItem, setAudioVolume } from "@/utils/tabletop/model/library";
 import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
@@ -44,13 +50,15 @@ const ADD_BUTTON = [
 ].join(" ");
 
 const TRACK = [
-  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line",
+  "grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line",
   "data-current:bg-brand-soft data-current:shadow-[inset_0_0_0_1px_var(--brand)]",
 ].join(" ");
 
+const TRACK_VOLUME = "col-span-full px-2 pb-2";
+
 const TRACK_NAME = [
   "overflow-hidden [font:400_var(--text-sm)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap",
-  "[&_small]:block [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted",
+  "[&_small]:block [&_small]:truncate [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted",
 ].join(" ");
 
 const KINDS = [
@@ -80,6 +88,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<AudioKind>("music");
   const [error, setError] = useState<string | null>(null);
+  const [tuningId, setTuningId] = useState<string | null>(null);
   const preferences = useAudioPreferences();
   const tracks = library.filter((item) => item.kind === kind);
   const current = library.find((item) => item.id === scene.audio.trackId);
@@ -130,7 +139,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
         {current && (
           <>
             <RangeRow
-              label="Volume da música"
+              label="Volume da música nesta cena"
               value={scene.audio.volume}
               min={0}
               max={1}
@@ -185,6 +194,13 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
                     <small>{item.url ? "link" : "arquivo guardado neste navegador"}</small>
                   </span>
                   <IconButton
+                    label={`Volume de ${item.name}: ${percent(item.volume)}`}
+                    aria-expanded={tuningId === item.id}
+                    onClick={() => setTuningId(tuningId === item.id ? null : item.id)}
+                  >
+                    <IconVolume aria-hidden="true" />
+                  </IconButton>
+                  <IconButton
                     label={`Tirar ${item.name} da lista`}
                     onClick={() =>
                       edit(
@@ -195,6 +211,23 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
                   >
                     <IconTrash aria-hidden="true" />
                   </IconButton>
+                  {tuningId === item.id && (
+                    <div className={TRACK_VOLUME}>
+                      <RangeRow
+                        label={
+                          item.kind === "music" ? "Volume desta música" : "Volume deste efeito"
+                        }
+                        value={item.volume}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onCommit={(volume) =>
+                          edit((document) => setAudioVolume(document, item.id, volume))
+                        }
+                      />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

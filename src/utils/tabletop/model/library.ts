@@ -108,6 +108,34 @@ export function addLibraryItems(
   }));
 }
 
+export function renameLibraryItem(
+  document: TabletopDocument,
+  kind: EntityKind,
+  itemId: string,
+  name: string,
+): ReversibleDocumentCommand | null {
+  const renamed = <T extends { id: string; name: string }>(item: T): T =>
+    item.id === itemId ? { ...item, name } : item;
+  return updateDocument(document, (current) =>
+    kind === "token"
+      ? { ...current, tokenLibrary: current.tokenLibrary.map(renamed) }
+      : { ...current, objectLibrary: current.objectLibrary.map(renamed) },
+  );
+}
+
+export function setAudioVolume(
+  document: TabletopDocument,
+  itemId: string,
+  volume: number,
+): ReversibleDocumentCommand | null {
+  return updateDocument(document, (current) => ({
+    ...current,
+    audioLibrary: current.audioLibrary.map((item) =>
+      item.id === itemId ? { ...item, volume } : item,
+    ),
+  }));
+}
+
 export function removeLibraryItem(
   document: TabletopDocument,
   kind: EntityKind,

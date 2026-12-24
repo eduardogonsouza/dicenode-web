@@ -1,10 +1,16 @@
-import { IconTrash, IconUpload } from "@tabler/icons-react";
+import { IconFolder, IconPencil, IconTrash, IconUpload } from "@tabler/icons-react";
+import { ImportReview } from "@/components/ImportReview";
+import type { ImageDraft } from "@/utils/tabletop/model/library";
+import { Button } from "@/components/Button";
+import { Dialog, DialogActions } from "@/components/Dialog";
+import { TextField } from "@/components/TextField";
 import { useDeferredValue, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/browser";
 import { Card } from "@/components/Card";
 import { SearchField } from "@/components/SearchField";
 import {
   IMAGE_ACCEPT,
+  isImageFile,
   OBJECT_IMAGE_SIZE,
   readImageFiles,
   TOKEN_IMAGE_SIZE,
@@ -15,6 +21,7 @@ import {
   libraryRoom,
   objectItemFrom,
   removeLibraryItem,
+  renameLibraryItem,
   tokenItemFrom,
 } from "@/utils/tabletop/model/library";
 import { LIBRARY_MIME } from "@/components/Board";
@@ -24,7 +31,7 @@ import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
 import { Choice, NumberInput } from "@/components/PaperControls";
 import { MAX_LIBRARY_ITEMS, MAX_PLACE_COUNT } from "@/utils/tabletop/model/limits";
-import { clamp } from "@/utils/schema";
+import { clamp, MAX_TEXT } from "@/utils/schema";
 import { VirtualTiles } from "./VirtualTiles";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import {
@@ -80,8 +87,8 @@ const TILE_NAME_CLASS = [
   "pointer-coarse:text-[length:var(--text-sm)] pointer-coarse:last:row-[1/span_2]",
 ].join(" ");
 
-const TILE_REMOVE_CLASS = [
-  "absolute top-1.5 right-1.5 grid place-items-center size-6 p-0 rounded-sm",
+const TILE_ACTION_CLASS = [
+  "absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm",
   "text-on-brand bg-brand border-0 [&_svg]:size-[13px]",
   "transition-opacity duration-(--duration-state) ease-(--ease-out)",
   "[@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0",
@@ -90,6 +97,60 @@ const TILE_REMOVE_CLASS = [
   "pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted",
   "pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px]",
 ].join(" ");
+
+const TILE_RENAME_CLASS = `${TILE_ACTION_CLASS} left-1.5`;
+const TILE_REMOVE_CLASS = `${TILE_ACTION_CLASS} right-1.5`;
+
+interface RenamingItem {
+  kind: EntityKind;
+  id: string;
+  name: string;
+}
+
+function RenameItem({
+  item,
+  onRename,
+  onClose,
+}: {
+  item: RenamingItem;
+  onRename: (name: string) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState(item.name);
+  const typed = name.trim();
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()} title={`Renomear ${item.name}`}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!typed) {
+            return;
+          }
+          if (typed !== item.name) {
+            onRename(typed);
+          }
+          onClose();
+        }}
+      >
+        <TextField
+          label="Nome"
+          name="name"
+          value={name}
+          maxLength={MAX_TEXT}
+          onValueChange={setName}
+        />
+        <DialogActions>
+          <Button type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" tone="primary" disabled={!typed}>
+            Salvar nome
+          </Button>
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}
 
 function leftOutNotice(count: number, kind: EntityKind) {
   const limit = MAX_LIBRARY_ITEMS.toLocaleString("pt-BR");
@@ -103,22 +164,31 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [count, setCount] = useState(1);
+  const [renaming, setRenaming] = useState<RenamingItem | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  const [review, setReview] = useState<File[] | null>(null);
   const search = useDeferredValue(query);
   const entries = searchBy(libraryEntries(document, kind, account), search, ["name"]);
 
-  const importImages = async (files: FileList | null) => {
-    if (!files || files.length === 0) {
+  const importImages = async (images: { file: File; name?: string }[]) => {
+    if (images.length === 0) {
       return;
     }
     setBusy(true);
-    const accepted = [...files].slice(0, libraryRoom(document, kind));
-    const leftOut = files.length - accepted.length;
-    const { drafts, errors: failures } = await readImageFiles(
-      accepted,
-      kind === "token" ? TOKEN_IMAGE_SIZE : OBJECT_IMAGE_SIZE,
-    );
+    const accepted = images.slice(0, libraryRoom(document, kind));
+    const leftOut = images.length - accepted.length;
+    const drafts: ImageDraft[] = [];
+    const failures: string[] = [];
+    for (const { file, name } of accepted) {
+      const read = await readImageFiles(
+        [file],
+        kind === "token" ? TOKEN_IMAGE_SIZE : OBJECT_IMAGE_SIZE,
+      );
+      drafts.push(...read.drafts.map((draft) => (name ? { ...draft, name } : draft)));
+      failures.push(...read.errors);
+    }
     setBusy(false);
     setErrors(leftOut > 0 ? [leftOutNotice(leftOut, kind), ...failures] : failures);
     if (drafts.length > 0) {
@@ -136,9 +206,35 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
     }
   };
 
+  const chooseImages = (files: File[]) => {
+    if (busy) {
+      return;
+    }
+    const images = files.filter(isImageFile);
+    if (images.length > 1) {
+      setReview(images);
+      return;
+    }
+    const [only = files[0]] = images;
+    void importImages(only ? [{ file: only }] : []);
+  };
+
   return (
     <Card label="Biblioteca" meta={plural(entries.length, "item", "itens")}>
-      <div className={PANEL_BODY}>
+      <div
+        className={PANEL_BODY}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes("Files")) {
+            event.preventDefault();
+          }
+        }}
+        onDrop={(event) => {
+          if (event.dataTransfer.types.includes("Files")) {
+            event.preventDefault();
+            chooseImages([...event.dataTransfer.files]);
+          }
+        }}
+      >
         <Choice
           label="Tokens ou objetos"
           value={kind}
@@ -163,6 +259,12 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
             <IconUpload aria-hidden="true" />
             {busy ? "Importando…" : "Importar imagens"}
           </TextButton>
+          {!touch && (
+            <TextButton onClick={() => folderRef.current?.click()} disabled={busy}>
+              <IconFolder aria-hidden="true" />
+              Importar pasta
+            </TextButton>
+          )}
         </div>
         {errors.map((error) => (
           <p key={error} className={PANEL_ERROR} role="alert">
@@ -178,10 +280,32 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
-            void importImages(event.currentTarget.files);
+            chooseImages([...(event.currentTarget.files ?? [])]);
             event.currentTarget.value = "";
           }}
         />
+        <input
+          ref={folderRef}
+          type="file"
+          {...{ webkitdirectory: "" }}
+          className={PANEL_FILE_INPUT}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            chooseImages([...(event.currentTarget.files ?? [])]);
+            event.currentTarget.value = "";
+          }}
+        />
+        {review && (
+          <ImportReview
+            files={review}
+            onImport={(images) => {
+              setReview(null);
+              void importImages(images);
+            }}
+            onClose={() => setReview(null)}
+          />
+        )}
         {entries.length === 0 ? (
           <p className={PANEL_MUTED}>
             {search
@@ -230,23 +354,45 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                   {entry.source && <span className={TILE_SOURCE_CLASS}>{entry.source}</span>}
                 </button>
                 {!entry.source && (
-                  <button
-                    type="button"
-                    className={TILE_REMOVE_CLASS}
-                    aria-label={`Tirar ${entry.name} da biblioteca`}
-                    onClick={() =>
-                      edit(
-                        (current) => removeLibraryItem(current, kind, entry.id),
-                        `${entry.name} saiu da biblioteca.`,
-                      )
-                    }
-                  >
-                    <IconTrash aria-hidden="true" />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className={TILE_RENAME_CLASS}
+                      aria-label={`Renomear ${entry.name}`}
+                      onClick={() => setRenaming({ kind, id: entry.id, name: entry.name })}
+                    >
+                      <IconPencil aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={TILE_REMOVE_CLASS}
+                      aria-label={`Tirar ${entry.name} da biblioteca`}
+                      onClick={() =>
+                        edit(
+                          (current) => removeLibraryItem(current, kind, entry.id),
+                          `${entry.name} saiu da biblioteca.`,
+                        )
+                      }
+                    >
+                      <IconTrash aria-hidden="true" />
+                    </button>
+                  </>
                 )}
               </div>
             )}
           </VirtualTiles>
+        )}
+        {renaming && (
+          <RenameItem
+            item={renaming}
+            onRename={(name) =>
+              edit(
+                (current) => renameLibraryItem(current, renaming.kind, renaming.id, name),
+                `${renaming.name} agora se chama ${name}.`,
+              )
+            }
+            onClose={() => setRenaming(null)}
+          />
         )}
       </div>
     </Card>
