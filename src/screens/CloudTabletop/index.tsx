@@ -528,6 +528,9 @@ export function CloudTabletopPage() {
   useEffect(() => {
     rememberPlace("mesa", { userId: data.userId, to: `/mesa/${data.tabletopId}`, name: data.name });
   }, [data.userId, data.tabletopId, data.name]);
+  useEffect(() => {
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, [data.tabletopId]);
   return <CloudEditor key={data.tabletopId} data={data} />;
 }
 

@@ -21,6 +21,7 @@ export const queryKeys = {
   trashedCampaigns: ["trash", "campaigns"],
   trashedTabletops: ["trash", "tabletops"],
   tabletop: (id: string | null) => ["tabletop", id],
+  scenes: (tabletopId: string | null) => ["tabletop", tabletopId, "scenes"],
   members: (campaignId: string) => ["members", campaignId],
   invites: (campaignId: string) => ["invites", campaignId],
 } as const;

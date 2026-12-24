@@ -1,25 +1,22 @@
-import { IconCrown, IconMap, IconPlayerPlay, IconPlus, IconUser } from "@tabler/icons-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { IconPlus, IconUserPlus } from "@tabler/icons-react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { deleteTabletop, renameTabletop } from "@/api/campaigns";
+import { describeError } from "@/api/describeError";
 import { Button, buttonClass } from "@/components/Button";
+import { BannerActions, CampaignBanner } from "@/components/CampaignBanner";
+import { CampaignOptions } from "@/components/CampaignOptions";
 import { ConfirmDialog, Dialog } from "@/components/Dialog";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { PageTitle } from "@/components/PageHeader";
-import { TextField } from "@/components/TextField";
-import { createTabletop, deleteTabletop, renameTabletop } from "@/api/campaigns";
-import { describeError } from "@/api/describeError";
-import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
-import { ROLE_LABEL } from "@/utils/campaigns/campaignBrowse";
-import { formatRelative } from "@/utils/format";
-import type { Campaign } from "@/types/campaigns";
 import { PanelError } from "@/components/PanelText";
-
-interface CampaignCoverProps {
-  campaign: Campaign;
-  readiness: { ready: number; total: number } | null;
-  options: ReactNode;
-  primaryAction?: boolean;
-}
+import { TableLink } from "@/components/TableLink";
+import { TextField } from "@/components/TextField";
+import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
+import { useCreateTable } from "@/hooks/campaigns/useCreateTable";
+import { tableLine } from "@/utils/campaigns/campaignBrowse";
+import { INVITE_PARAM } from "@/utils/campaigns/scope";
+import type { Campaign } from "@/types/campaigns";
 
 interface NameDialogProps {
   open: boolean;
@@ -30,8 +27,6 @@ interface NameDialogProps {
   error: string | null;
   onSubmit: (name: string) => void;
 }
-
-const CREATE_MESSAGES = { conflict: "Esta campanha já tem uma mesa ativa." };
 
 function NameDialog({
   open,
@@ -64,7 +59,7 @@ function NameDialog({
   );
 }
 
-export function useTableOptions(tabletopId: string | null) {
+function useTableOptions(tabletopId: string | null) {
   const tabletop = useTabletop(tabletopId);
   const [renaming, setRenaming] = useState(false);
   const [trashing, setTrashing] = useState(false);
@@ -109,129 +104,61 @@ export function useTableOptions(tabletopId: string | null) {
   return { options, dialogs };
 }
 
-function CreateTable({ campaign }: { campaign: Campaign }) {
-  const create = useAction(
-    (name: string) => createTabletop(campaign.id, name),
-    [queryKeys.campaigns],
-  );
-  return (
-    <>
-      <Button
-        tone="primary"
-        disabled={create.isPending}
-        onClick={() => create.mutate(campaign.name)}
-      >
-        <IconPlus aria-hidden="true" />
-        {create.isPending ? "Criando a mesa…" : "Criar a mesa"}
-      </Button>
-      {create.isError && (
-        <PanelError role="alert">{describeError(create.error, CREATE_MESSAGES)}</PanelError>
-      )}
-    </>
-  );
-}
-
-function tableLine(campaign: Campaign) {
-  if (!campaign.tabletopId) return "Sem mesa";
-  if (!campaign.tabletopUpdatedAt) return "Mesa vazia";
-  return `Mesa salva ${formatRelative(campaign.tabletopUpdatedAt)}`;
-}
-
-function emptyCoverText({ role, tabletopId, tabletopUpdatedAt }: Campaign) {
-  const master = role === "master";
-  if (!tabletopId) {
-    return master
-      ? "A campanha ainda não tem mesa."
+function coverLine(campaign: Campaign) {
+  if (campaign.role === "player" && !campaign.tabletopUpdatedAt) {
+    return campaign.tabletopId
+      ? "O mestre ainda não montou a primeira cena."
       : "O mestre ainda não criou a mesa desta campanha.";
   }
-  if (!tabletopUpdatedAt) {
-    return master
-      ? "Mesa vazia. Abra para montar a primeira cena."
-      : "O mestre ainda não montou a primeira cena.";
-  }
-  return master ? "Mesa pronta. Abra para conduzir a sessão." : "Mesa pronta para a sessão.";
+  return tableLine(campaign);
 }
 
-export function CampaignCover({
-  campaign,
-  readiness,
-  options,
-  primaryAction = true,
-}: CampaignCoverProps) {
-  const master = campaign.role === "master";
-  const RoleIcon = master ? IconCrown : IconUser;
-  const { tabletopId } = campaign;
-  const tableReady = Boolean(campaign.tabletopUpdatedAt);
-  const openLabel = master
-    ? "Abrir a mesa"
-    : tableReady
-      ? "Entrar na mesa"
-      : "Abrir sala de espera";
-  const openTone = primaryAction && (master || tableReady) ? "primary" : "secondary";
+interface CampaignCoverProps {
+  campaign: Campaign;
+  canLeave: boolean;
+  primaryAction: boolean;
+}
+
+export function CampaignCover({ campaign, canLeave, primaryAction }: CampaignCoverProps) {
+  const isMaster = campaign.role === "master";
+  const table = useTableOptions(isMaster ? campaign.tabletopId : null);
+  const { create, error } = useCreateTable(campaign);
   return (
-    <section
-      className="relative isolate grid grid-cols-[minmax(0,1fr)] not-data-empty:min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md data-empty:bg-surface after:absolute after:inset-0 after:-z-1 data-empty:after:content-none after:[background:linear-gradient(to_bottom,transparent_30%,color-mix(in_srgb,var(--bg)_88%,transparent)_78%,var(--bg))] max-sm:not-data-empty:min-h-0 max-sm:mb-4 max-sm:after:content-none"
-      aria-labelledby="campanha-nome"
-      data-empty={!campaign.coverUrl || undefined}
-    >
+    <CampaignBanner campaign={campaign} heading="h1" short>
       <PageTitle title={campaign.name} />
-      {campaign.coverUrl ? (
-        <img
-          className="absolute inset-0 -z-2 size-full object-cover max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video"
-          src={campaign.coverUrl}
-          alt=""
-        />
-      ) : (
-        <div
-          className="absolute inset-0 -z-2 [background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px]"
-          aria-hidden="true"
-        />
-      )}
-      <div className="flex flex-wrap items-end self-end justify-between gap-x-6 gap-y-4 pt-6 px-7 pb-[26px] max-sm:px-4 max-sm:pt-[18px] max-sm:pb-[18px]">
-        <div className="grid gap-1.5 min-w-0 max-w-[62ch]">
-          <p className="m-0 [font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted [&_svg]:inline-block [&_svg]:size-[15px] [&_svg]:mr-1.5 [&_svg]:align-[-3px]">
-            <RoleIcon aria-hidden="true" />
-            {ROLE_LABEL[campaign.role]} · {tableLine(campaign)}
-            {readiness && ` · ${readiness.ready} de ${readiness.total} jogadores com agente`}
-          </p>
-          <h1
-            id="campanha-nome"
-            className="m-0 [font:800_var(--text-cover-name)/1.05_var(--font-sans)] tracking-[-0.02em] text-text text-balance wrap-anywhere max-sm:text-[length:var(--text-time)]"
+      <p className="m-0 [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">
+        {coverLine(campaign)}
+      </p>
+      <BannerActions>
+        {isMaster && !campaign.tabletopId ? (
+          <Button
+            tone="primary"
+            disabled={create.isPending}
+            onClick={() => create.mutate(undefined)}
           >
-            {campaign.name}
-          </h1>
-          {campaign.description && (
-            <p className="m-0 [font:400_var(--text-control)/1.5_var(--font-sans)] text-text wrap-anywhere">
-              {campaign.description}
-            </p>
-          )}
-          {!campaign.coverUrl && (
-            <p className="m-0 [font:500_var(--text-md)/1.45_var(--font-sans)] text-muted">
-              {emptyCoverText(campaign)}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:basis-full max-sm:*:flex-[1_1_100%] max-sm:*:justify-center">
-          {tabletopId ? (
-            <Link
-              to={master ? `/mesa/${tabletopId}` : `/mesa/${tabletopId}/jogadores`}
-              className={buttonClass(openTone)}
-            >
-              <IconPlayerPlay aria-hidden="true" />
-              {openLabel}
-            </Link>
-          ) : (
-            master && <CreateTable campaign={campaign} />
-          )}
-          {master && tabletopId && !campaign.coverUrl && (
-            <Link to={`/mesa/${tabletopId}`} className={buttonClass("secondary")}>
-              <IconMap aria-hidden="true" />
-              Escolher mapa
-            </Link>
-          )}
-          {options}
-        </div>
-      </div>
-    </section>
+            <IconPlus aria-hidden="true" />
+            {create.isPending ? "Criando a mesa…" : "Criar a mesa"}
+          </Button>
+        ) : (
+          <TableLink campaign={campaign} tone={primaryAction ? "primary" : "secondary"} />
+        )}
+        {isMaster && (
+          <Link
+            to={`/campanhas/${campaign.id}/membros?${INVITE_PARAM}=1`}
+            className={buttonClass("secondary")}
+          >
+            <IconUserPlus aria-hidden="true" />
+            Convidar jogador
+          </Link>
+        )}
+        <CampaignOptions
+          campaign={campaign}
+          canLeave={canLeave}
+          before={table.options}
+          dialogs={table.dialogs}
+        />
+      </BannerActions>
+      {error && <PanelError role="alert">{error}</PanelError>}
+    </CampaignBanner>
   );
 }

@@ -18,10 +18,10 @@ export function CampaignRolls({ campaignId }: { campaignId: string }) {
 
   return (
     <section
-      className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-4 col-span-full"
+      className="grid p-4 text-text bg-surface border border-line rounded-lg gap-3 col-span-full"
       aria-labelledby="rolagens"
     >
-      <h2 id="rolagens" className="m-0 [font:800_var(--text-xl)/1.2_var(--font-sans)]">
+      <h2 id="rolagens" className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)]">
         Rolagens
       </h2>
       <AgentFilter rolls={all} hidden={hidden} onToggle={toggleAgent} />
