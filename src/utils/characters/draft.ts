@@ -1,6 +1,5 @@
 import {
   applyGrants,
-  attributePointsLeft,
   choiceOptions,
   classVitals,
   freeSkillCount,
@@ -118,40 +117,6 @@ export function missingChoices(draft: WizardDraft, catalog: OrdemCatalog): numbe
     (total, slot) => total + Math.max(0, slot.count - (draft.choices[slot.key] ?? []).length),
     0,
   );
-}
-
-interface StepStatus {
-  blocked: string | null;
-  warning: string | null;
-}
-
-const OPEN: StepStatus = { blocked: null, warning: null };
-
-function pointsWarning(left: number): string | null {
-  if (left <= 0) return null;
-  const verb = left === 1 ? "Sobra" : "Sobram";
-  return `${verb} ${plural(left, "ponto", "pontos")}. Pode seguir e distribuir depois.`;
-}
-
-function skillsWarning(missing: number): string | null {
-  if (missing <= 0) return null;
-  const verb = missing === 1 ? "Falta" : "Faltam";
-  return `${verb} ${plural(missing, "perícia", "perícias")}. Pode escolher depois na ficha.`;
-}
-
-export function stepStatus(step: number, draft: WizardDraft, catalog: OrdemCatalog): StepStatus {
-  switch (step) {
-    case 0:
-      return { ...OPEN, blocked: draft.originId ? null : "Escolha uma origem para continuar." };
-    case 1:
-      return { ...OPEN, blocked: draft.classId ? null : "Escolha uma classe para continuar." };
-    case 2:
-      return { ...OPEN, warning: pointsWarning(attributePointsLeft(draft.attributes)) };
-    case 3:
-      return { ...OPEN, warning: skillsWarning(missingChoices(draft, catalog)) };
-    default:
-      return { ...OPEN, blocked: draft.name.trim() ? null : "Dê um nome ao agente." };
-  }
 }
 
 export function setAttribute(draft: WizardDraft, key: AttributeKey, value: number): WizardDraft {

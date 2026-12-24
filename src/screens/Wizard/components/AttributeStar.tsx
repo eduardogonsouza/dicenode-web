@@ -11,7 +11,7 @@ interface AttributeStarProps {
 export function AttributeStar({ values, controls }: AttributeStarProps) {
   return (
     <div
-      className="@container relative mx-auto aspect-[636/641] w-[min(100%,400px)] not-in-data-print-sheet:max-md:w-[min(100%,300px)] md:in-data-agent-preview:w-[min(100%,300px)] in-data-print-sheet:w-[62mm] before:absolute before:inset-0 before:bg-text before:[mask:var(--star-art)_center/contain_no-repeat] before:pointer-events-none"
+      className="@container relative mx-auto aspect-[636/641] w-[min(100%,400px)] not-in-data-print-sheet:max-md:w-[min(100%,300px)] in-data-print-sheet:w-[62mm] before:absolute before:inset-0 before:bg-text before:[mask:var(--star-art)_center/contain_no-repeat] before:pointer-events-none"
       style={{ "--star-art": `url(${starArt})` } as CSSProperties}
     >
       {attributes.map((attribute) => (
