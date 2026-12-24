@@ -709,6 +709,62 @@ test("jogador no celular acompanha turnos longos e acessa a forja e a ficha", as
   await page.getByRole("link", { name: "Sair da mesa" }).click({ trial: true });
 });
 
+test("na ficha completa da mesa o menu do ataque abre e Esc fecha uma camada por vez", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const master = fakeMaster();
+  const agent = {
+    id: "ficha-1",
+    ownerId: playerProfile.id,
+    campaignId: CAMPAIGN_ID,
+    name: "Helena",
+    playerName: "Jogador",
+    system: "ordem",
+    imageAssetId: null,
+    revision: 1,
+    data: {
+      attributes: { agi: 3, for: 2, int: 1, pre: 2, vig: 1 },
+      attacks: [{ id: "faca", name: "Faca", damage: "1d4", bonus: 0 }],
+    },
+    notes: null,
+    deletedAt: null,
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
+  await storeSession(page, tokens("player-sheet", playerProfile));
+  await mockApi(
+    page,
+    basePlayerRoutes({
+      [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({ characters: [agent] }),
+      "GET /characters/ficha-1": ok(agent),
+      "GET /characters/ficha-1/rolls": ok({ rolls: [] }),
+      [`GET /catalog?campaignId=${CAMPAIGN_ID}`]: ok({ entries: [] }),
+    }),
+    [master.handler],
+  );
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await page.getByRole("button", { name: /Minha ficha/ }).click();
+  await page.getByRole("button", { name: "Ficha completa" }).click();
+  const full = page.getByRole("dialog", { name: "Ficha de Helena" });
+  await full.getByRole("button", { name: "Combate", exact: true }).click();
+  await full.getByRole("button", { name: "Mais ações de Faca" }).click();
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toBeHidden();
+  await expect(full).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await full.getByRole("button", { name: "Arma do livro" }).click();
+  const picker = page.getByRole("dialog").filter({ hasNot: page.getByLabel("Mais ações de Faca") });
+  await expect(picker).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(picker).toBeHidden();
+  await expect(full).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(full).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ficha completa" })).toBeVisible();
+});
+
 async function tokenX(page: Page) {
   return page.locator('[data-token-id="agente"]').evaluate((node) => {
     const matrix = new DOMMatrix(getComputedStyle(node).transform);
