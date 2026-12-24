@@ -1,4 +1,4 @@
-import { IconCopy, IconLink, IconPlus } from "@tabler/icons-react";
+import { IconCopy, IconLink, IconPlus, IconShare } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
@@ -31,6 +31,8 @@ const INVITE_TOGGLE = "w-fit list-none [&::-webkit-details-marker]:hidden";
 const INVITE_STEP = "grid gap-3 mt-3.5";
 
 const START = "justify-self-start";
+
+const LINK_ACTIONS = "flex flex-wrap gap-2";
 
 const LINK_INPUT = [
   "min-h-10 px-2.5 [font:400_var(--text-sm)/1_var(--font-sans)] pointer-coarse:text-[length:var(--text-control)]",
@@ -100,6 +102,15 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
       field.current?.select();
     }
   };
+  const shareLink = async () => {
+    try {
+      await navigator.share({ title: "Convite para a campanha", url: link });
+    } catch (failure) {
+      if (!(failure instanceof DOMException && failure.name === "AbortError")) {
+        await copyLink();
+      }
+    }
+  };
 
   return (
     <div className={INVITE_STEP}>
@@ -113,10 +124,18 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
           onFocus={(event) => event.target.select()}
         />
       </label>
-      <Button tone="primary" className={START} onClick={() => void copyLink()}>
-        <IconCopy aria-hidden="true" />
-        {copy === "done" ? "Copiado" : "Copiar link"}
-      </Button>
+      <div className={LINK_ACTIONS}>
+        <Button tone="primary" onClick={() => void copyLink()}>
+          <IconCopy aria-hidden="true" />
+          {copy === "done" ? "Copiado" : "Copiar link"}
+        </Button>
+        {"share" in navigator && (
+          <Button onClick={() => void shareLink()}>
+            <IconShare aria-hidden="true" />
+            Compartilhar
+          </Button>
+        )}
+      </div>
       <p className={LIVE} aria-live="polite">
         {copy === "done" && "Link copiado."}
         {copy === "failed" && "Não deu para copiar. Segure o link para copiar."}
