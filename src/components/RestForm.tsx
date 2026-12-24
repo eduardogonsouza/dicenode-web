@@ -3,7 +3,6 @@ import { InlineEditor } from "@/components/Card";
 import { Count, Drop, Pick, PickMany, type FormValues } from "@/components/FormControls";
 import { readCount } from "@/components/CreateForm";
 import { toastUndo } from "@/components/Toaster";
-import { SHEET_NOTE } from "@/components/sheetClasses";
 import { REST_DISHES, REST_PLACES, restGains } from "@/utils/characters/rest";
 import { VITALS } from "@/utils/characters/sheet";
 import { applyVitalsDiff, capHeals, type VitalsDiff } from "@/utils/characters/vitalsDiff";
@@ -11,8 +10,6 @@ import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 
-const PREVIEW = "m-0 [font:600_var(--text-md)/1.4_var(--font-sans)]";
-const PLACE = "[&_[role=group]>button]:basis-2/5";
 const MAX_RELAXING = 12;
 const SLEEP = "dormir";
 const RELAX = "relaxar";
@@ -73,7 +70,7 @@ export function RestForm({ data, catalog, max, onVitals, onClose }: RestFormProp
         chosen={actions}
         onToggle={toggle}
       />
-      <div className={PLACE}>
+      <div className="[&_[role=group]>button]:basis-2/5">
         <Pick {...bound} label="Conforto do lugar" field="place" options={REST_PLACES} />
       </div>
       {relax && (
@@ -91,10 +88,12 @@ export function RestForm({ data, catalog, max, onVitals, onClose }: RestFormProp
         field="dish"
         options={REST_DISHES.filter((dish) => !usesPd || dish.value !== "energetico")}
       />
-      <p className={PREVIEW} aria-live="polite">
+      <p className="m-0 [font:600_var(--text-md)/1.4_var(--font-sans)]" aria-live="polite">
         {summary || "Nada a recuperar."}
       </p>
-      <p className={SHEET_NOTE}>Para mais que isso, como cuidados médicos, mude os pontos à mão.</p>
+      <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
+        Para mais que isso, como cuidados médicos, mude os pontos à mão.
+      </p>
     </InlineEditor>
   );
 }

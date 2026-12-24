@@ -33,77 +33,6 @@ import { Stepper } from "@/components/Stepper";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { PrintSheet } from "./PrintSheet";
-const CLOSE_ROLL = [
-  "grid flex-none place-items-center size-8 text-text bg-transparent border border-line",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]",
-].join(" ");
-const SHEET_PAGE = [
-  "grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
-  "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--vital-strip:32px] data-sections:[--sheet-bar:calc(var(--bottom-bar)+var(--vital-strip))]",
-  "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-6",
-  "[@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)]",
-  "[@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)]",
-  "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))]",
-  "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
-].join(" ");
-const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
-const CHOOSE_CLASS =
-  "in-data-sections:min-h-11 max-md:my-1 md:max-[900px]:px-2.5 md:max-[900px]:leading-[1.2] md:max-[900px]:whitespace-normal md:max-[900px]:[&_svg]:hidden";
-const AGENT_NAME = [
-  "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
-  "[&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em]",
-  "[&_input]:text-text [&_input]:bg-transparent [&_input]:border-0 [&_input]:border-b-2",
-  "[&_input]:border-transparent [&_input:not(:focus-visible)]:hover:border-line-strong",
-  "[&_input]:focus-visible:outline-none [&_input]:focus-visible:border-line-strong",
-  "in-data-sections:[&_input]:text-[length:var(--text-time)]!",
-  "pointer-coarse:not-in-data-sections:min-[602px]:[&_input]:text-[length:var(--text-agent)]!",
-  "not-in-data-sections:max-[601px]:[&_input]:text-[length:var(--text-vital)]! [&_p]:flex [&_p]:flex-wrap",
-  "[&_p]:items-center [&_p]:gap-x-3 [&_p]:gap-y-1 [&_p]:m-0 [&_p]:mt-0.5",
-  "[&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0",
-  "in-data-sections:[&_p]:text-[length:var(--text-xs)]",
-].join(" ");
-const NEX = [
-  "flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex]",
-  "in-data-sections:justify-self-start in-data-sections:gap-1.5",
-].join(" ");
-const NEX_LABEL = "[font:600_var(--text-xs)/1_var(--font-sans)]";
-const NEX_VALUE = [
-  "min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center",
-  "not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14",
-  "in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]",
-].join(" ");
-const AGENT_FACTS = [
-  "m-0 flex flex-wrap gap-[18px] not-in-data-sections:max-[1361px]:col-span-2",
-  "not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts]",
-  "in-data-sections:grid in-data-sections:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] in-data-sections:gap-3",
-  "in-data-sections:pt-2 in-data-sections:border-t in-data-sections:border-line-strong",
-  "[&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:max-w-[26ch] [&_dd]:m-0 [&_dd]:mt-0.5",
-  "[&_dd]:wrap-anywhere [&_:is(dd,input)]:[font:400_var(--text-md)/1.3_var(--font-sans)] [&_input]:w-[140px]",
-  "[&_input]:min-w-0 [&_input]:p-0 [&_input]:text-text [&_input]:bg-transparent [&_input]:border-0",
-  "[&_input]:border-b [&_input]:border-line-strong [&_input]:focus-visible:outline-none",
-  "in-data-sections:[&_:is(dd,input)]:text-[length:var(--text-sm)] in-data-sections:[&_input]:w-full",
-].join(" ");
-const SAVE_STATE = [
-  "m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed",
-  "border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold",
-  "not-data-[state=saved]:not-data-[state=saving]:border-solid",
-  "not-data-[state=saved]:not-data-[state=saving]:border-line-strong",
-  "not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start",
-  "in-data-sections:[grid-area:nex] in-data-sections:self-center",
-].join(" ");
-const BOARD = [
-  "grid grid-cols-1 @min-[721px]/sheet:grid-cols-[300px_minmax(0,1fr)]",
-  "items-start gap-[18px] min-w-0 m-0 p-0 border-0",
-  "[&_section>header]:items-center [&_section>header]:min-h-[38px] [&_section>header]:pb-3",
-  "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
-].join(" ");
-const COLUMN = "grid gap-[18px] min-w-0";
-const SIDE =
-  "contents @min-[721px]/sheet:grid gap-[18px] min-w-0 @max-[720px]/sheet:[&>:last-child]:order-1";
-const PLAY = [
-  "contents @min-[721px]/sheet:grid grid-cols-1 items-start gap-[18px] min-w-0 [&>:first-child]:col-span-full",
-  "@min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @max-[720px]/sheet:[&>:not(:first-child)]:order-2",
-].join(" ");
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: SAVED_ON_ACCOUNT,
   saving: SAVING,
@@ -216,7 +145,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   const tabs = <SheetTabs {...partProps} part={part} onPartChange={setPart} />;
   return (
     <div
-      className={SHEET_PAGE}
+      className="grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px] data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--vital-strip:32px] data-sections:[--sheet-bar:calc(var(--bottom-bar)+var(--vital-strip))] data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-6 [@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)] [@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)] [@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))] print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden"
       data-rolling={attack ? "attack" : roll ? "" : undefined}
       data-sections={narrow || undefined}
     >
@@ -230,7 +159,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
       />
 
       <div
-        className={SHEET_SCALED}
+        className="@container/sheet grid gap-5 min-w-0 print:[zoom:1]!"
         data-sheet-body
         style={{
           zoom: scale,
@@ -273,7 +202,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
             }))
           }
         >
-          <div className={AGENT_NAME}>
+          <div className="min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0 [&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em] [&_input]:text-text [&_input]:bg-transparent [&_input]:border-0 [&_input]:border-b-2 [&_input]:border-transparent [&_input:not(:focus-visible)]:hover:border-line-strong [&_input]:focus-visible:outline-none [&_input]:focus-visible:border-line-strong in-data-sections:[&_input]:text-[length:var(--text-time)]! pointer-coarse:not-in-data-sections:min-[602px]:[&_input]:text-[length:var(--text-agent)]! not-in-data-sections:max-[601px]:[&_input]:text-[length:var(--text-vital)]! [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-x-3 [&_p]:gap-y-1 [&_p]:m-0 [&_p]:mt-0.5 [&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0 in-data-sections:[&_p]:text-[length:var(--text-xs)]">
             <input
               aria-label="Nome do agente"
               value={header.name}
@@ -289,7 +218,10 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
             <p>
               {[role || (locked && "sem classe"), data.trail?.label].filter(Boolean).join(" · ")}
               {!data.klass && !locked && (
-                <Button className={CHOOSE_CLASS} onClick={() => setChoosingClass(true)}>
+                <Button
+                  className="in-data-sections:min-h-11 max-md:my-1 md:max-[900px]:px-2.5 md:max-[900px]:leading-[1.2] md:max-[900px]:whitespace-normal md:max-[900px]:[&_svg]:hidden"
+                  onClick={() => setChoosingClass(true)}
+                >
                   <IconSchool aria-hidden="true" />
                   Escolher classe
                 </Button>
@@ -306,8 +238,8 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
               }}
             />
           </div>
-          <div className={NEX}>
-            <span className={NEX_LABEL}>NEX</span>
+          <div className="flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex] in-data-sections:justify-self-start in-data-sections:gap-1.5">
+            <span className="[font:600_var(--text-xs)/1_var(--font-sans)]">NEX</span>
             <Stepper
               label="o NEX"
               canLower={!locked && data.progression.nex > MIN_NEX}
@@ -315,10 +247,12 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
               onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
               onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
             >
-              <span className={NEX_VALUE}>{data.progression.nex}%</span>
+              <span className="min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14 in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]">
+                {data.progression.nex}%
+              </span>
             </Stepper>
           </div>
-          <dl className={AGENT_FACTS}>
+          <dl className="m-0 flex flex-wrap gap-[18px] not-in-data-sections:max-[1361px]:col-span-2 not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts] in-data-sections:grid in-data-sections:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] in-data-sections:gap-3 in-data-sections:pt-2 in-data-sections:border-t in-data-sections:border-line-strong [&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:max-w-[26ch] [&_dd]:m-0 [&_dd]:mt-0.5 [&_dd]:wrap-anywhere [&_:is(dd,input)]:[font:400_var(--text-md)/1.3_var(--font-sans)] [&_input]:w-[140px] [&_input]:min-w-0 [&_input]:p-0 [&_input]:text-text [&_input]:bg-transparent [&_input]:border-0 [&_input]:border-b [&_input]:border-line-strong [&_input]:focus-visible:outline-none in-data-sections:[&_:is(dd,input)]:text-[length:var(--text-sm)] in-data-sections:[&_input]:w-full">
             <div>
               <dt>Patente</dt>
               <dd>{rank?.name ?? "—"}</dd>
@@ -347,19 +281,26 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
               </dd>
             </div>
           </dl>
-          <p className={SAVE_STATE} data-state={state} role="status">
+          <p
+            className="m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold not-data-[state=saved]:not-data-[state=saving]:border-solid not-data-[state=saved]:not-data-[state=saving]:border-line-strong not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start in-data-sections:[grid-area:nex] in-data-sections:self-center"
+            data-state={state}
+            role="status"
+          >
             {SAVE_LABELS[state]}
           </p>
         </AgentHeader>
 
         <SheetNotice state={state} onReload={onReload} />
 
-        <fieldset className={BOARD} disabled={locked}>
+        <fieldset
+          className="grid grid-cols-1 @min-[721px]/sheet:grid-cols-[300px_minmax(0,1fr)] items-start gap-[18px] min-w-0 m-0 p-0 border-0 [&_section>header]:items-center [&_section>header]:min-h-[38px] [&_section>header]:pb-3 [&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85"
+          disabled={locked}
+        >
           <legend className="sr-only">Ficha de {header.name}</legend>
           {narrow ? (
             <>
               {section === "status" && (
-                <div className={COLUMN}>
+                <div className="grid gap-[18px] min-w-0">
                   {attributes}
                   {vitals}
                   {defenses}
@@ -372,12 +313,12 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
             </>
           ) : (
             <>
-              <div className={SIDE}>
+              <div className="contents @min-[721px]/sheet:grid gap-[18px] min-w-0 @max-[720px]/sheet:[&>:last-child]:order-1">
                 {attributes}
                 {vitals}
                 {conditions}
               </div>
-              <div className={PLAY}>
+              <div className="contents @min-[721px]/sheet:grid grid-cols-1 items-start gap-[18px] min-w-0 [&>:first-child]:col-span-full @min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @max-[720px]/sheet:[&>:not(:first-child)]:order-2">
                 {defenses}
                 {skills}
                 {tabs}
@@ -402,7 +343,12 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
 }
 function CloseRoll({ onClick }: { onClick: () => void }) {
   return (
-    <button className={CLOSE_ROLL} type="button" aria-label="Fechar a rolagem" onClick={onClick}>
+    <button
+      className="grid flex-none place-items-center size-8 text-text bg-transparent border border-line focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]"
+      type="button"
+      aria-label="Fechar a rolagem"
+      onClick={onClick}
+    >
       <IconX aria-hidden="true" />
     </button>
   );

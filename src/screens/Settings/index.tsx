@@ -10,7 +10,6 @@ import { PreferencesSection } from "./components/PreferencesSection";
 import { PrivacySection } from "./components/PrivacySection";
 import { SettingsNav } from "./components/SettingsNav";
 import { TermsSection } from "./components/TermsSection";
-import { SHEET_PAPER } from "@/components/sheetClasses";
 
 const SHEET_SECTION_TITLE = [
   "m-[0_0_13px] [font:600_var(--text-xs)/24px_var(--font-sans)] [border-bottom:2px_solid_var(--line-strong)] max-md:m-0",
@@ -22,7 +21,7 @@ const SETTINGS_PAGE = "w-full max-w-[880px] mx-auto";
 const SETTINGS_LAYOUT =
   "grid [grid-template-columns:210px_minmax(0,1fr)] gap-4.5 items-start max-md:grid-cols-1";
 
-const SETTINGS_CONTENT = `${SHEET_PAPER} max-md:not-in-data-section:hidden [box-shadow:var(--shadow-md)] gap-4 [&>div>[data-text-button]]:justify-self-start`;
+const SETTINGS_CONTENT = `grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface max-md:not-in-data-section:hidden [box-shadow:var(--shadow-md)] gap-4 [&>div>[data-text-button]]:justify-self-start`;
 
 const SETTINGS_BACK =
   "hidden items-center gap-1 justify-self-start min-h-11 [font:600_var(--text-lg)/1.3_var(--font-sans)] text-text [&_svg]:w-4.5 [&_svg]:h-4.5 max-md:inline-flex max-md:-ml-3 max-md:w-11 max-md:justify-center";

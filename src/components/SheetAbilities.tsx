@@ -26,7 +26,6 @@ import { costLabel, powerCost } from "@/utils/catalog/powerCost";
 import { LevelUp } from "./LevelUp";
 import { EffortLeft, MagicCard, MagicList, SpendFoot } from "./MagicCard";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
-import { SHEET_NOTE } from "@/components/sheetClasses";
 
 const GAIN_FROM: Record<Gain["kind"], string> = {
   origem: "Vem da origem",
@@ -262,7 +261,9 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
           )}
         </p>
       ) : (
-        <p className={SHEET_NOTE}>Escolha uma classe para ver as habilidades.</p>
+        <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
+          Escolha uma classe para ver as habilidades.
+        </p>
       )}
       <AbilityGroup title="Para usar" abilities={abilities.filter(isUsable)}>
         {abilityCard}
@@ -274,7 +275,7 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
         {abilityCard}
       </AbilityGroup>
       {next && (
-        <p className={SHEET_NOTE}>
+        <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
           Próximo, no NEX {next.nex}%: {next.names.join(", ")}.
         </p>
       )}

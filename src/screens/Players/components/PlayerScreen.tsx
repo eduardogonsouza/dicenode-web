@@ -3,7 +3,16 @@ import { Popover } from "@base-ui/react/popover";
 import { Range } from "@/components/PaperControls";
 import { readStored, writeStored } from "@/utils/storage";
 import { z } from "zod";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ElementType,
+} from "react";
 import { toast } from "sonner";
 import { createId } from "@/utils/id";
 import { HOLD_TIMEOUT_MS, isOwnEcho } from "@/hooks/live/usePlayerMovePreviews";
@@ -58,54 +67,6 @@ import { ForgeCube } from "@/screens/Players/components/ForgeCube";
 import { ForgeHighlight } from "@/screens/Players/components/ForgeHighlight";
 import { useRefreshForge } from "@/hooks/forge/queries";
 import { PanelNote } from "@/components/PanelText";
-const PLAYER_SCREEN_HAND = "grid";
-const PLAYER_SCREEN_ORDER =
-  "grid max-h-[min(30dvh,210px)] overflow-y-auto wrap-anywhere [scrollbar-width:thin] m-0 py-0 pr-0 pl-[22px] [font:400_var(--text-md)/26px_var(--font-sans)] [&_li[aria-current]]:font-bold [&_li[aria-current]]:underline [&_li[aria-current]]:decoration-2 [&_li[aria-current]]:underline-offset-4";
-const PLAYER_SCREEN_SECTION = "grid gap-1 mt-1.5";
-const PLAYER_SCREEN_SECTION_TITLE =
-  "m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line";
-const PLAYER_SCREEN_MINE =
-  "grid m-0 p-0 list-none [&_li]:grid [&_li]:py-1 [&_li]:border-b [&_li]:border-line [&_b]:[font:800_var(--text-md)/1.4_var(--font-sans)] [&_span]:m-0 [&_span]:[font:400_var(--text-sm)/1.5_var(--font-sans)] [&_span]:text-muted";
-const PLAYER_SCREEN_MINE_OPEN =
-  "justify-self-start min-h-11 wrap-anywhere p-0 [font:800_var(--text-lg)/1.4_var(--font-sans)] text-text text-left underline decoration-1 underline-offset-[3px] bg-transparent border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
-const PLAYER_SCREEN_WHERE =
-  "mt-3.5 mx-0 mb-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted";
-const PLAYER_SCREEN_POLL =
-  "absolute z-2 bottom-[18px] left-1/2 grid gap-2.5 w-[min(420px,calc(100%-36px))] max-h-[calc(100%-84px)] overflow-y-auto overscroll-contain wrap-anywhere border border-line-strong rounded-lg py-3.5 px-4 text-text bg-surface shadow-md -translate-x-1/2 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_h2]:text-balance [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.4_var(--font-sans)]";
-const PLAYER_SCREEN_POLL_OPTIONS = "flex flex-wrap gap-2";
-const POLL_OPTION =
-  "max-w-full min-h-11 py-2 px-3.5 wrap-anywhere [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text bg-transparent border border-line-strong rounded-md cursor-pointer aria-pressed:bg-brand-soft aria-pressed:border-brand";
-const PLAYER_SCREEN_FULLSCREEN =
-  "absolute z-3 top-2.5 right-2.5 grid place-items-center w-[38px] h-[42px] p-0 text-muted bg-bg/88 border border-line rounded-md opacity-70 [transition:opacity_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] focus-visible:text-text focus-visible:opacity-100 hover:not-focus-visible:text-text hover:not-focus-visible:opacity-100 hover:bg-bg hover:border-muted [&_svg]:size-[18px]";
-const PLAYER_SCREEN_TOOL =
-  "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-[42px] max-[900px]:min-h-[42px] max-[900px]:p-0 max-[900px]:not-data-follow:[&_span]:sr-only data-follow:px-3 min-[900px]:min-h-9 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current";
-const PLAYER_SCREEN_SCREEN =
-  "fixed inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_auto] overflow-hidden text-text bg-bg data-waiting:place-items-center data-waiting:grid-cols-[1fr] data-waiting:grid-rows-[1fr]";
-const PLAYER_SCREEN_WAITING_BOARD = "absolute inset-0 size-full";
-const PLAYER_SCREEN_WAITING =
-  "relative grid justify-items-center gap-2.5 max-w-[44ch] p-6 text-center [&_h1]:m-0 [&_h1]:[font:800_clamp(var(--text-2xl),3vw,var(--text-roll))/1.1_var(--font-sans)] [&_h1]:tracking-[-0.015em] [&_h1]:text-balance [&_p]:m-0 [&_p:not(.text-balance)]:text-pretty [&_p]:[font:400_var(--text-md)/1.6_var(--font-sans)] [&_p]:text-muted";
-const PLAYER_SCREEN_STAGE = "relative col-start-1 row-start-1 min-w-0 min-h-0 bg-bg";
-const PLAYER_SCREEN_BOARD = "block size-full touch-none cursor-crosshair";
-const PLAYER_SCREEN_CORNER =
-  "absolute z-1 top-[62px] left-2.5 max-w-[min(320px,calc(100%-20px))] max-h-[calc(100%-78px)] overflow-auto overscroll-contain wrap-anywhere rounded-md grid justify-items-start gap-2 [scrollbar-width:thin] in-[:has(>[data-offline])]:top-28 in-[:has(>[data-offline])]:max-h-[calc(100%-128px)]";
-const PLAYER_SCREEN_CLOCKS =
-  "grid gap-1.5 m-0 py-2 px-2.5 list-none text-text bg-surface shadow-md [&_svg]:flex-none [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
-const PLAYER_SCREEN_RESOURCES =
-  "grid gap-1 min-w-40 m-0 py-2 px-3 text-text bg-surface shadow-md [&_div]:flex [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-4 [&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:m-0 [&_dd]:[font-family:var(--font-stencil)] [&_dd]:text-[length:var(--text-xl)] [&_dd]:font-normal [&_dd]:leading-none [&_dd]:tabular-nums";
-const PLAYER_SCREEN_TOOLS =
-  "absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none data-forge:right-[106px] max-[400px]:data-forge:has-[>:nth-child(5)]:[&>[data-scene-tag]]:hidden";
-const PLAYER_SCREEN_SCENE_TAG =
-  "flex items-baseline min-w-0 gap-1.5 my-0 mr-auto ml-0 py-[9px] px-2.5 [font:600_var(--text-sm)/1.2_var(--font-sans)] [&_span:last-child]:truncate text-text bg-raised rounded-md shadow-md pointer-events-none";
-const PLAYER_SCREEN_NUMBER =
-  "[font:400_var(--text-display-sm)/1_var(--font-stencil)] tracking-normal";
-const PLAYER_SCREEN_PAUSE =
-  "absolute inset-0 z-2 grid place-items-center overflow-y-auto wrap-anywhere pt-[54px] pb-2.5 bg-bg/92 [&_h2]:m-0 [&_h2]:[font:800_clamp(var(--text-2xl),3.4vw,var(--text-pause))/1.15_var(--font-sans)] [&_h2]:tracking-[-0.015em] [&_h2]:text-balance";
-const PLAYER_SCREEN_MAP_STATUS =
-  "absolute z-2 top-1/2 left-1/2 inline-flex items-center gap-2.5 py-2.5 px-4 -translate-x-1/2 -translate-y-1/2 [font:600_var(--text-sm)/1.3_var(--font-sans)] text-text bg-surface/92 border border-line-strong rounded-md shadow-md pointer-events-none data-floating:top-auto data-floating:bottom-[18px] data-floating:translate-y-0 [&_svg]:flex-none [&_svg]:size-[18px] [&_svg]:text-muted";
-const PLAYER_SCREEN_SPINNER = "motion-safe:not-in-data-reduce-motion:animate-spin";
-const PLAYER_SCREEN_OFFLINE =
-  "absolute z-4 top-[62px] w-max max-w-[calc(100%-24px)] rounded-md left-1/2 m-0 py-1.5 px-3 -translate-x-1/2 [font:700_var(--text-xs)/1.4_var(--font-sans)] text-text bg-surface shadow-md";
-const PLAYER_SCREEN_ROUND = "[font:400_var(--text-lg)/1_var(--font-stencil)] tracking-normal";
 interface PlayerScreenProps {
   target: LiveTarget;
   userId: string | null;
@@ -231,10 +192,10 @@ function HandCard({
   const current = useCurrentTurn(initiative);
   const mine = scene.tokens.filter((token) => userId !== null && token.ownerId === userId);
   return (
-    <aside className={PLAYER_SCREEN_HAND} aria-label="Minha ficha">
+    <aside className="grid" aria-label="Minha ficha">
       <Card label="Minha ficha" title={initiative ? "Ordem de ação" : "Minha ficha"}>
         {initiative ? (
-          <ol className={PLAYER_SCREEN_ORDER}>
+          <ol className="grid max-h-[min(30dvh,210px)] overflow-y-auto wrap-anywhere [scrollbar-width:thin] m-0 py-0 pr-0 pl-[22px] [font:400_var(--text-md)/26px_var(--font-sans)] [&_li[aria-current]]:font-bold [&_li[aria-current]]:underline [&_li[aria-current]]:decoration-2 [&_li[aria-current]]:underline-offset-4">
             {initiative.combatants.map((entry) => (
               <li
                 key={entry.id}
@@ -249,17 +210,19 @@ function HandCard({
           <PanelNote>A ordem de ação aparece aqui quando o combate começar.</PanelNote>
         )}
         {userId !== null && (
-          <section className={PLAYER_SCREEN_SECTION} aria-label="Seu token">
-            <h3 className={PLAYER_SCREEN_SECTION_TITLE}>Seu token</h3>
+          <section className="grid gap-1 mt-1.5" aria-label="Seu token">
+            <h3 className="m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line">
+              Seu token
+            </h3>
             {mine.length === 0 ? (
               <PanelNote>O mestre ainda não te deu um token nesta cena.</PanelNote>
             ) : (
-              <ul className={PLAYER_SCREEN_MINE}>
+              <ul className="grid m-0 p-0 list-none [&_li]:grid [&_li]:py-1 [&_li]:border-b [&_li]:border-line [&_b]:[font:800_var(--text-md)/1.4_var(--font-sans)] [&_span]:m-0 [&_span]:[font:400_var(--text-sm)/1.5_var(--font-sans)] [&_span]:text-muted">
                 {mine.map((token) => (
                   <li key={token.id}>
                     <button
                       type="button"
-                      className={PLAYER_SCREEN_MINE_OPEN}
+                      className="justify-self-start min-h-11 wrap-anywhere p-0 [font:800_var(--text-lg)/1.4_var(--font-sans)] text-text text-left underline decoration-1 underline-offset-[3px] bg-transparent border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
                       onClick={() => onOpenToken(token.id)}
                     >
                       {token.name}
@@ -283,7 +246,7 @@ function HandCard({
             linkedId={mine.find((token) => token.characterId)?.characterId ?? null}
           />
         )}
-        <p className={PLAYER_SCREEN_WHERE}>
+        <p className="mt-3.5 mx-0 mb-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted">
           {view.title} · {view.sceneNumber} {scene.name}
         </p>
         {STATUS_TEXT[status] && <PanelNote>{STATUS_TEXT[status]}</PanelNote>}
@@ -322,14 +285,17 @@ function PollCard({
 }) {
   const [chosen, setChosen] = useState<number | null>(null);
   return (
-    <section className={PLAYER_SCREEN_POLL} aria-label="Votação">
+    <section
+      className="absolute z-2 bottom-[18px] left-1/2 grid gap-2.5 w-[min(420px,calc(100%-36px))] max-h-[calc(100%-84px)] overflow-y-auto overscroll-contain wrap-anywhere border border-line-strong rounded-lg py-3.5 px-4 text-text bg-surface shadow-md -translate-x-1/2 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_h2]:text-balance [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.4_var(--font-sans)]"
+      aria-label="Votação"
+    >
       <h2>{poll.question || "Votação"}</h2>
-      <div className={PLAYER_SCREEN_POLL_OPTIONS}>
+      <div className="flex flex-wrap gap-2">
         {poll.options.map((option, index) => (
           <button
             key={option}
             type="button"
-            className={POLL_OPTION}
+            className="max-w-full min-h-11 py-2 px-3.5 wrap-anywhere [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text bg-transparent border border-line-strong rounded-md cursor-pointer aria-pressed:bg-brand-soft aria-pressed:border-brand"
             aria-pressed={chosen === index}
             onClick={() => {
               setChosen(index);
@@ -367,7 +333,7 @@ function FullscreenButton() {
   return (
     <button
       type="button"
-      className={PLAYER_SCREEN_FULLSCREEN}
+      className="absolute z-3 top-2.5 right-2.5 grid place-items-center w-[38px] h-[42px] p-0 text-muted bg-bg/88 border border-line rounded-md opacity-70 [transition:opacity_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] focus-visible:text-text focus-visible:opacity-100 hover:not-focus-visible:text-text hover:not-focus-visible:opacity-100 hover:bg-bg hover:border-muted [&_svg]:size-[18px]"
       aria-label={full ? "Sair da tela cheia" : "Tela cheia"}
       onClick={toggle}
     >
@@ -386,12 +352,31 @@ function usePlayerVolume(userId: string | null, channel: "music" | "effects") {
   };
 }
 
+interface ScreenToolProps extends ComponentProps<"button"> {
+  as?: ElementType;
+  to?: string;
+}
+
+function ScreenTool({ as: Box = "button", className, ...props }: ScreenToolProps) {
+  return (
+    <Box
+      className={[
+        "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-[42px] max-[900px]:min-h-[42px] max-[900px]:p-0 max-[900px]:not-data-follow:[&_span]:sr-only data-follow:px-3 min-[900px]:min-h-9 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      {...props}
+    />
+  );
+}
+
 export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
   const exit = exitTo && (
-    <Link to={exitTo} className={PLAYER_SCREEN_TOOL} title="Sair da mesa">
+    <ScreenTool as={Link} to={exitTo} title="Sair da mesa">
       <IconArrowLeft aria-hidden="true" />
       <span>Sair da mesa</span>
-    </Link>
+    </ScreenTool>
   );
   const [clientId] = useState(() => crypto.randomUUID());
   const identity = useMemo(
@@ -632,16 +617,16 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
   if (!view || !scene) {
     return (
       <>
-        <main className={PLAYER_SCREEN_SCREEN} data-waiting>
+        <ScreenBox data-waiting>
           <PageTitle title="Tela dos jogadores" />
           <SceneCanvas
-            className={PLAYER_SCREEN_WAITING_BOARD}
+            className="absolute inset-0 size-full"
             scene={EMPTY_SCENE}
             audience="players"
             label="Mesa vazia"
             cover
           />
-          <div className={PLAYER_SCREEN_WAITING} role="status">
+          <WaitingText role="status">
             <h1>Aguardando a mesa</h1>
             <p className="text-balance">
               {(outdated ? OUTDATED : STATUS_TEXT[status]) ??
@@ -666,22 +651,22 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
                 Entrar de novo
               </Link>
             )}
-          </div>
+          </WaitingText>
           <FullscreenButton />
-        </main>
+        </ScreenBox>
         {cube}
       </>
     );
   }
   return (
     <>
-      <main className={PLAYER_SCREEN_SCREEN} data-expanded={expanded || undefined}>
+      <ScreenBox data-expanded={expanded || undefined}>
         <PageTitle title="Tela dos jogadores" />
         <h1 className="sr-only">Tela dos jogadores</h1>
-        <div ref={stageRef} className={PLAYER_SCREEN_STAGE}>
+        <div ref={stageRef} className="relative col-start-1 row-start-1 min-w-0 min-h-0 bg-bg">
           <SceneCanvas
             ref={svgRef}
-            className={PLAYER_SCREEN_BOARD}
+            className="block size-full touch-none cursor-crosshair"
             scene={scene}
             audience="players"
             label={`Cena ${view.sceneNumber}, ${scene.name}`}
@@ -720,9 +705,12 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             {...gestures}
           />
           {!view.pause && (view.clocks.length > 0 || view.resources.length > 0) && (
-            <div className={PLAYER_SCREEN_CORNER}>
+            <div className="absolute z-1 top-[62px] left-2.5 max-w-[min(320px,calc(100%-20px))] max-h-[calc(100%-78px)] overflow-auto overscroll-contain wrap-anywhere rounded-md grid justify-items-start gap-2 [scrollbar-width:thin] in-[:has(>[data-offline])]:top-28 in-[:has(>[data-offline])]:max-h-[calc(100%-128px)]">
               {view.clocks.length > 0 && (
-                <ul className={PLAYER_SCREEN_CLOCKS} aria-label="Relógios">
+                <ul
+                  className="grid gap-1.5 m-0 py-2 px-2.5 list-none text-text bg-surface shadow-md [&_svg]:flex-none [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]"
+                  aria-label="Relógios"
+                >
                   {view.clocks.map((clock) => (
                     <li key={clock.id}>
                       <ClockFace segments={clock.segments} filled={clock.filled} size={40} />
@@ -732,7 +720,10 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
                 </ul>
               )}
               {view.resources.length > 0 && (
-                <dl className={PLAYER_SCREEN_RESOURCES} aria-label="Recursos do grupo">
+                <dl
+                  className="grid gap-1 min-w-40 m-0 py-2 px-3 text-text bg-surface shadow-md [&_div]:flex [&_div]:items-baseline [&_div]:justify-between [&_div]:gap-4 [&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:m-0 [&_dd]:[font-family:var(--font-stencil)] [&_dd]:text-[length:var(--text-xl)] [&_dd]:font-normal [&_dd]:leading-none [&_dd]:tabular-nums"
+                  aria-label="Recursos do grupo"
+                >
                   {view.resources.map((resource) => (
                     <div key={resource.id}>
                       <dt>{resource.name}</dt>
@@ -748,10 +739,19 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />
             </div>
           )}
-          <div className={PLAYER_SCREEN_TOOLS} data-forge={target.tabletopId !== null || undefined}>
+          <div
+            className="absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none data-forge:right-[106px] max-[400px]:data-forge:has-[>:nth-child(5)]:[&>[data-scene-tag]]:hidden"
+            data-forge={target.tabletopId !== null || undefined}
+          >
             {!view.pause && (
-              <p data-scene-tag className={PLAYER_SCREEN_SCENE_TAG} title={scene.name}>
-                <span className={PLAYER_SCREEN_NUMBER}>{view.sceneNumber}</span>
+              <p
+                data-scene-tag
+                className="flex items-baseline min-w-0 gap-1.5 my-0 mr-auto ml-0 py-[9px] px-2.5 [font:600_var(--text-sm)/1.2_var(--font-sans)] [&_span:last-child]:truncate text-text bg-raised rounded-md shadow-md pointer-events-none"
+                title={scene.name}
+              >
+                <span className="[font:400_var(--text-display-sm)/1_var(--font-stencil)] tracking-normal">
+                  {view.sceneNumber}
+                </span>
                 {ownCamera ? (
                   <span className="camera-label">Câmera livre</span>
                 ) : (
@@ -761,38 +761,38 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               </p>
             )}
             {!view.pause && ownCamera && (
-              <button
+              <ScreenTool
                 type="button"
                 data-follow
-                className={PLAYER_SCREEN_TOOL}
                 title="Ver a mesma parte do mapa que o mestre"
                 onClick={() => setOwnCamera(null)}
               >
                 <IconFocusCentered aria-hidden="true" />
                 <span>Voltar ao mestre</span>
-              </button>
+              </ScreenTool>
             )}
             {exit}
             <div className="pointer-events-auto flex flex-none">
-              <button
+              <ScreenTool
                 type="button"
-                className={`${PLAYER_SCREEN_TOOL} rounded-r-none`}
+                className="rounded-r-none"
                 title={soundOn ? "Desligar o som" : "Ligar o som"}
                 aria-label={soundOn ? "Desligar o som" : "Ligar o som"}
                 aria-pressed={soundOn}
                 onClick={audio.toggle}
               >
                 {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
-              </button>
+              </ScreenTool>
               <Popover.Root>
-                <Popover.Trigger
-                  className={`${PLAYER_SCREEN_TOOL} justify-center rounded-l-none border-l-0 hover:bg-hover data-popup-open:bg-brand-soft`}
+                <ScreenTool
+                  as={Popover.Trigger}
+                  className="justify-center rounded-l-none border-l-0 hover:bg-hover data-popup-open:bg-brand-soft"
                   title="Ajustar volumes"
                   aria-label="Ajustar volumes"
                 >
                   <IconAdjustmentsHorizontal aria-hidden="true" />
                   <span>Volumes</span>
-                </Popover.Trigger>
+                </ScreenTool>
                 <Popover.Portal>
                   <Popover.Positioner className="z-30" sideOffset={8} align="end">
                     <Popover.Popup
@@ -815,24 +815,26 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               </Popover.Root>
             </div>
             {!view.pause && canDraw && (
-              <button
+              <ScreenTool
                 type="button"
-                className={PLAYER_SCREEN_TOOL}
                 title={penOn ? "Parar de desenhar" : "Desenhar no mapa"}
                 aria-pressed={penOn}
                 onClick={() => setPenOn((current) => !current)}
               >
                 <IconPencil aria-hidden="true" />
                 <span>{penOn ? "Parar de desenhar" : "Desenhar no mapa"}</span>
-              </button>
+              </ScreenTool>
             )}
           </div>
           {view.pause && (
-            <div className={PLAYER_SCREEN_PAUSE} role="status">
-              <div className={PLAYER_SCREEN_WAITING}>
+            <div
+              className="absolute inset-0 z-2 grid place-items-center overflow-y-auto wrap-anywhere pt-[54px] pb-2.5 bg-bg/92 [&_h2]:m-0 [&_h2]:[font:800_clamp(var(--text-2xl),3.4vw,var(--text-pause))/1.15_var(--font-sans)] [&_h2]:tracking-[-0.015em] [&_h2]:text-balance"
+              role="status"
+            >
+              <WaitingText>
                 <p>Pausa</p>
                 <h2>{view.pause}</h2>
-              </div>
+              </WaitingText>
             </div>
           )}
           <FullscreenButton />
@@ -850,13 +852,16 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
           )}
           {!view.pause && !view.poll && !selected && missingImage && (
             <div
-              className={PLAYER_SCREEN_MAP_STATUS}
+              className="absolute z-2 top-1/2 left-1/2 inline-flex items-center gap-2.5 py-2.5 px-4 -translate-x-1/2 -translate-y-1/2 [font:600_var(--text-sm)/1.3_var(--font-sans)] text-text bg-surface/92 border border-line-strong rounded-md shadow-md pointer-events-none data-floating:top-auto data-floating:bottom-[18px] data-floating:translate-y-0 [&_svg]:flex-none [&_svg]:size-[18px] [&_svg]:text-muted"
               data-floating={scene.background.imageDataUrl ? true : undefined}
               role="status"
             >
               {mapImageStatus === "loading" ? (
                 <>
-                  <IconLoader2 className={PLAYER_SCREEN_SPINNER} aria-hidden="true" />
+                  <IconLoader2
+                    className="motion-safe:not-in-data-reduce-motion:animate-spin"
+                    aria-hidden="true"
+                  />
                   <span>Carregando o mapa…</span>
                 </>
               ) : (
@@ -873,12 +878,12 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             </div>
           )}
           {status === "offline" && (
-            <p data-offline className={PLAYER_SCREEN_OFFLINE} role="status">
+            <ConnectionNote data-offline role="status">
               {STATUS_TEXT.offline}
-            </p>
+            </ConnectionNote>
           )}
           {status === "unauthorized" && (
-            <p data-offline className={PLAYER_SCREEN_OFFLINE} role="alert">
+            <ConnectionNote data-offline role="alert">
               {STATUS_TEXT.unauthorized}{" "}
               <Link
                 to="/"
@@ -889,7 +894,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               >
                 Entrar de novo
               </Link>
-            </p>
+            </ConnectionNote>
           )}
         </div>
         {view.initiative && !expanded && <PlayerTurns initiative={view.initiative} />}
@@ -901,7 +906,10 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             detail={
               view.initiative && (
                 <>
-                  Rodada <span className={PLAYER_SCREEN_ROUND}>{view.initiative.round}</span>
+                  Rodada{" "}
+                  <span className="[font:400_var(--text-lg)/1_var(--font-stencil)] tracking-normal">
+                    {view.initiative.round}
+                  </span>
                 </>
               )
             }
@@ -922,7 +930,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             />
           </HandDrawer>
         )}
-      </main>
+      </ScreenBox>
       {cube}
       {target.tabletopId !== null && view.highlight && (
         <ForgeHighlight
@@ -932,5 +940,38 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
         />
       )}
     </>
+  );
+}
+
+function ScreenBox({ children, ...props }: ComponentProps<"main">) {
+  return (
+    <main
+      className="fixed inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_auto] overflow-hidden text-text bg-bg data-waiting:place-items-center data-waiting:grid-cols-[1fr] data-waiting:grid-rows-[1fr]"
+      {...props}
+    >
+      {children}
+    </main>
+  );
+}
+
+function WaitingText({ children, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className="relative grid justify-items-center gap-2.5 max-w-[44ch] p-6 text-center [&_h1]:m-0 [&_h1]:[font:800_clamp(var(--text-2xl),3vw,var(--text-roll))/1.1_var(--font-sans)] [&_h1]:tracking-[-0.015em] [&_h1]:text-balance [&_p]:m-0 [&_p:not(.text-balance)]:text-pretty [&_p]:[font:400_var(--text-md)/1.6_var(--font-sans)] [&_p]:text-muted"
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+function ConnectionNote({ children, ...props }: ComponentProps<"p">) {
+  return (
+    <p
+      className="absolute z-4 top-[62px] w-max max-w-[calc(100%-24px)] rounded-md left-1/2 m-0 py-1.5 px-3 -translate-x-1/2 [font:700_var(--text-xs)/1.4_var(--font-sans)] text-text bg-surface shadow-md"
+      {...props}
+    >
+      {children}
+    </p>
   );
 }

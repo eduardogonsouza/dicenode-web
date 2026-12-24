@@ -3,7 +3,6 @@ import { Button } from "@/components/Button";
 import { InlineEditor } from "@/components/Card";
 import { PickMany } from "@/components/FormControls";
 import { RichValue } from "@/components/RichValue";
-import { SHEET_NOTE, ENTRIES } from "@/components/sheetClasses";
 import {
   applyLevel,
   canTrainMore,
@@ -18,15 +17,6 @@ import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData, ContentRef } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { PowerPicker, RitualPicker, TrailPicker } from "./SheetPickers";
-
-const SECTION = "grid gap-2";
-const SECTION_TITLE = "m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]";
-const VITAL_CHANGES =
-  "flex flex-wrap gap-x-5 gap-y-1 m-0 p-0 list-none font-sans text-[length:var(--text-md)] leading-[1.4] font-semibold tabular-nums";
-const GAIN =
-  "p-3 bg-bg border border-line rounded-md [font:400_var(--text-md)/1.5_var(--font-sans)]";
-const PICKED =
-  "flex flex-wrap items-center gap-3 m-0 [font:600_var(--text-md)/1.4_var(--font-sans)]";
 
 type Asked = "power" | "trail" | "ritual";
 
@@ -56,7 +46,11 @@ function VitalChanges({
   const before = maxVitals(data, catalog);
   const after = maxVitals(risen, catalog);
   return (
-    <ul className={VITAL_CHANGES} aria-label="O que muda nos pontos" aria-live="polite">
+    <ul
+      className="flex flex-wrap gap-x-5 gap-y-1 m-0 p-0 list-none font-sans text-[length:var(--text-md)] leading-[1.4] font-semibold tabular-nums"
+      aria-label="O que muda nos pontos"
+      aria-live="polite"
+    >
       {before &&
         after &&
         VITALS.filter(({ key }) => shownVitals(data).includes(key)).map(({ key, label }) => (
@@ -112,11 +106,14 @@ export function LevelUp({ data, catalog, plan, onRise, onClose }: LevelUpProps) 
       }}
     >
       <VitalChanges data={data} risen={risen} catalog={catalog} />
-      <section className={SECTION} aria-label="O que você ganha">
-        <h4 className={SECTION_TITLE}>O que você ganha</h4>
-        <ul className={ENTRIES}>
+      <section className="grid gap-2" aria-label="O que você ganha">
+        <h4 className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">O que você ganha</h4>
+        <ul className="m-0 p-0 list-none grid gap-1.5">
           {gains.map((gain) => (
-            <li key={gain.key} className={GAIN}>
+            <li
+              key={gain.key}
+              className="p-3 bg-bg border border-line rounded-md [font:400_var(--text-md)/1.5_var(--font-sans)]"
+            >
               <b>{gain.name}</b>
               {gain.detail && !gain.choose && <RichValue value={gain.detail} />}
             </li>
@@ -124,8 +121,10 @@ export function LevelUp({ data, catalog, plan, onRise, onClose }: LevelUpProps) 
         </ul>
       </section>
       {asks.attribute && (
-        <section className={SECTION} aria-label="Atributo">
-          <h4 className={SECTION_TITLE}>Qual atributo sobe 1?</h4>
+        <section className="grid gap-2" aria-label="Atributo">
+          <h4 className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">
+            Qual atributo sobe 1?
+          </h4>
           <PickMany
             label="Atributo que sobe"
             options={attributes.map(({ key, label }) => ({
@@ -145,17 +144,17 @@ export function LevelUp({ data, catalog, plan, onRise, onClose }: LevelUpProps) 
         </section>
       )}
       {ASKED.filter(({ key }) => asks[key]).map(({ key, title, pick: verb }) => (
-        <section key={key} className={SECTION} aria-label={title}>
-          <h4 className={SECTION_TITLE}>{title}</h4>
-          <p className={PICKED}>
+        <section key={key} className="grid gap-2" aria-label={title}>
+          <h4 className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">{title}</h4>
+          <p className="flex flex-wrap items-center gap-3 m-0 [font:600_var(--text-md)/1.4_var(--font-sans)]">
             {choices[key]?.label}
             <Button onClick={() => setPicking(key)}>{choices[key] ? "Trocar" : verb}</Button>
           </p>
         </section>
       ))}
       {asks.skills > 0 && (
-        <section className={SECTION} aria-label="Perícias">
-          <h4 className={SECTION_TITLE}>
+        <section className="grid gap-2" aria-label="Perícias">
+          <h4 className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">
             Perícias que sobem um grau: {choices.skills.length} de {asks.skills}
           </h4>
           <PickMany
@@ -178,7 +177,7 @@ export function LevelUp({ data, catalog, plan, onRise, onClose }: LevelUpProps) 
         </section>
       )}
       {missing.length > 0 && (
-        <p className={SHEET_NOTE}>
+        <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
           Falta escolher: {missing.join(", ")}. Você pode subir agora e escolher depois na ficha.
         </p>
       )}

@@ -30,13 +30,7 @@ import { WizardClass } from "./components/WizardClass";
 import { skillLabel } from "./components/WizardOrigin";
 import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardSkills } from "./components/WizardSkills";
-import { NOTE } from "./wizardClasses";
 import { PanelError } from "@/components/PanelText";
-const STEP =
-  "grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none data-light:pb-5 data-light:text-text data-light:bg-surface data-light:shadow-md";
-const FOOT =
-  "sticky bottom-0 max-md:bottom-[calc(var(--bottom-bar)+1px)] z-[2] flex items-center gap-2.5 lg:-mx-4 lg:px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] rounded-lg bg-bg border-t border-line shadow-[0_-8px_20px_#00000070] [&>[data-text-button]:last-child]:ml-auto";
-const NOTICE = "flex-1 m-0 [font:400_var(--text-xs)/1.35_var(--font-sans)] text-muted";
 export interface StepProps {
   draft: WizardDraft;
   catalog: OrdemCatalog;
@@ -253,12 +247,16 @@ export function WizardPage() {
         <section
           ref={sheetRef}
           tabIndex={-1}
-          className={STEP}
+          className="grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none data-light:pb-5 data-light:text-text data-light:bg-surface data-light:shadow-md"
           data-light={(!asking && step === 3) || undefined}
           aria-label={asking ? CAMPAIGN_STEP : STEPS[step]}
         >
           {ready && !asking && <StepHelp step={step} />}
-          {isPending && <p className={NOTE}>Abrindo o catálogo de Ordem…</p>}
+          {isPending && (
+            <p className="m-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted">
+              Abrindo o catálogo de Ordem…
+            </p>
+          )}
           {error && <PanelError role="alert">{describeError(error)}</PanelError>}
           {asking ? (
             <WizardCampaign
@@ -287,7 +285,7 @@ export function WizardPage() {
           )}
           {failure && <PanelError role="alert">{failure}</PanelError>}
         </section>
-        <footer className={FOOT}>
+        <footer className="sticky bottom-0 max-md:bottom-[calc(var(--bottom-bar)+1px)] z-[2] flex items-center gap-2.5 lg:-mx-4 lg:px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] rounded-lg bg-bg border-t border-line shadow-[0_-8px_20px_#00000070] [&>[data-text-button]:last-child]:ml-auto">
           {!asking && (step > 0 || asksCampaign) && (
             <Button
               tone="secondary"
@@ -297,7 +295,10 @@ export function WizardPage() {
               <IconArrowLeft aria-hidden="true" />
             </Button>
           )}
-          <p className={NOTICE} role="status">
+          <p
+            className="flex-1 m-0 [font:400_var(--text-xs)/1.35_var(--font-sans)] text-muted"
+            role="status"
+          >
             {asking ? null : (status.blocked ?? status.warning)}
           </p>
           {asking ? (
