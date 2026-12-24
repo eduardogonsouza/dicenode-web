@@ -1,5 +1,4 @@
 import { InlineEditor } from "@/components/Card";
-import { SHEET_NOTE, ENTRIES } from "@/components/sheetClasses";
 import {
   effortLeft,
   effortUnit,
@@ -33,11 +32,11 @@ export function CastRitual({
   const unit = effortUnit(data);
   return (
     <InlineEditor title={`Conjurar ${name}`} onCancel={onClose}>
-      <p className={SHEET_NOTE}>
+      <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
         Você tem {effortLeft(data)} {unit}. Seu limite é {limit} {unit} por turno.
         {resistance && ` Resistência: DT ${difficulty}, ${resistance}.`}
       </p>
-      <ul className={ENTRIES}>
+      <ul className="m-0 p-0 list-none grid gap-1.5">
         {versions.map((version) => (
           <li
             key={version.label}
@@ -45,9 +44,13 @@ export function CastRitual({
           >
             <div>
               <p className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">{version.label}</p>
-              {version.text && <p className={SHEET_NOTE}>{inEffortUnit(data, version.text)}</p>}
+              {version.text && (
+                <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
+                  {inEffortUnit(data, version.text)}
+                </p>
+              )}
               {version.cost > limit && (
-                <p className={SHEET_NOTE}>
+                <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
                   <b>Passa do seu limite por turno.</b>
                 </p>
               )}

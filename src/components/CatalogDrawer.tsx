@@ -8,17 +8,6 @@ import { searchBy } from "@/utils/search";
 import { EntryList } from "./EntryCard";
 import { PanelNote } from "@/components/PanelText";
 
-const DRAWER_TOOLS = "grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line";
-
-const DRAWER_COUNT = "m-0 [font:400_var(--text-sm)/1_var(--font-stencil)] text-muted";
-
-const DRAWER_RESULTS = [
-  "grid content-start gap-[18px] flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px]",
-  "pb-[calc(26px+env(safe-area-inset-bottom))] bg-raised",
-].join(" ");
-
-const DRAWER_EMPTY = "m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text";
-
 const EVERY = "todos";
 
 interface DrawerFilter<T> {
@@ -65,7 +54,7 @@ function DrawerBody<T>({
 
   return (
     <>
-      <div className={DRAWER_TOOLS}>
+      <div className="grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line">
         <PanelNote>{hint}</PanelNote>
         <SearchField label="Procurar no catálogo" value={query} onChange={setQuery} />
         {filter && (
@@ -76,14 +65,17 @@ function DrawerBody<T>({
             onChange={setGroup}
           />
         )}
-        <p className={DRAWER_COUNT} aria-live="polite">
+        <p
+          className="m-0 [font:400_var(--text-sm)/1_var(--font-stencil)] text-muted"
+          aria-live="polite"
+        >
           {shown.length} de {items.length}
         </p>
       </div>
-      <div className={DRAWER_RESULTS}>
+      <div className="grid content-start gap-[18px] flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(26px+env(safe-area-inset-bottom))] bg-raised">
         {shown.length === 0 ? (
           <div className="grid gap-2">
-            <p className={DRAWER_EMPTY}>
+            <p className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text">
               {query.trim() ? "Nada com esse nome aqui." : "Nada com esse filtro."}
             </p>
             <ClearSearch

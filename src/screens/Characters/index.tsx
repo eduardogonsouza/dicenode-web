@@ -28,8 +28,6 @@ import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
 
-const LIST_PAGE = "grid content-start gap-5";
-
 interface AgentListProps {
   records: CharacterRecord[];
   total: number;
@@ -168,7 +166,7 @@ export function CharactersPage() {
           )}
         </div>
       </PageHeader>
-      <div className={LIST_PAGE}>
+      <div className="grid content-start gap-5">
         {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}
         {characters.isError && (
           <Notice tone="alert" onRetry={() => void characters.refetch()}>

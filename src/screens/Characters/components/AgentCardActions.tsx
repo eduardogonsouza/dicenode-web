@@ -21,10 +21,6 @@ import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
 import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
 
-const DELIVERY_FIELDS =
-  "grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0";
-const DELIVERY_SELECT = "[--field-height:auto] min-h-10 py-1 wrap-anywhere";
-
 function DeliveryDialog({
   record,
   campaigns,
@@ -65,12 +61,12 @@ function DeliveryDialog({
       error={delivery.isError ? describeError(delivery.error) : null}
       onConfirm={() => delivery.mutate()}
     >
-      <div className={DELIVERY_FIELDS}>
+      <div className="grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0">
         {!record.campaignId && (
           <label>
             Campanha
             <Select
-              className={DELIVERY_SELECT}
+              className="[--field-height:auto] min-h-10 py-1 wrap-anywhere"
               value={campaignId}
               disabled={delivery.isPending}
               options={[
@@ -87,7 +83,7 @@ function DeliveryDialog({
         <label>
           Jogador da campanha
           <Select
-            className={DELIVERY_SELECT}
+            className="[--field-height:auto] min-h-10 py-1 wrap-anywhere"
             value={playerId}
             disabled={!players.length || delivery.isPending}
             options={[

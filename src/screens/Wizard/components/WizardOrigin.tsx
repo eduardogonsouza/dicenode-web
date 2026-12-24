@@ -11,18 +11,11 @@ import { searchBy } from "@/utils/search";
 import type { OrdemCatalog, OriginDef } from "@/types/ordem";
 import type { ChoiceStepProps } from "@/screens/Wizard";
 import {
-  CHOSEN,
-  NOTE,
-  OPTIONS,
-  OPTION_LIST,
-  OPTION_ROW,
-  OPTION_NAME,
-  OPTION_HINT,
-} from "../wizardClasses";
-
-const EMPTY = `${NOTE} p-3.5`;
-const ORIGIN_DETAIL =
-  "grid justify-items-start gap-2.5 px-3.5 pb-4 [&_p]:m-0 [&_p]:max-w-[62ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)] [&_p]:whitespace-pre-line [&>[data-text-button]]:max-w-full [&>[data-text-button]]:whitespace-normal";
+  OptionList,
+  WizardOptionRow,
+  OptionName,
+  ChosenNote,
+} from "@/screens/Wizard/components/OptionList";
 
 export const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
 
@@ -47,7 +40,7 @@ function OriginDetail({
     grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
   );
   return (
-    <div className={ORIGIN_DETAIL}>
+    <div className="grid justify-items-start gap-2.5 px-3.5 pb-4 [&_p]:m-0 [&_p]:max-w-[62ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)] [&_p]:whitespace-pre-line [&>[data-text-button]]:max-w-full [&>[data-text-button]]:whitespace-normal">
       <Tags label="Perícias treinadas" items={trainedBy(origin).map((label) => ({ label }))} />
       <p>{origin.description}</p>
       {powers.map((power) => (
@@ -56,10 +49,10 @@ function OriginDetail({
         </p>
       ))}
       {chosen ? (
-        <p className={CHOSEN}>
+        <ChosenNote>
           <IconCheck aria-hidden="true" />
           Origem escolhida
-        </p>
+        </ChosenNote>
       ) : (
         <Button tone="primary" onClick={onChoose}>
           <IconCheck aria-hidden="true" />
@@ -79,7 +72,7 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
   ]);
 
   return (
-    <div className={OPTIONS}>
+    <div className="grid gap-3">
       <SearchField
         label="Buscar origem"
         placeholder="Nome ou perícia…"
@@ -87,28 +80,27 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
         value={query}
         onChange={setQuery}
       />
-      <ul className={OPTION_LIST} aria-label="Origens">
+      <OptionList aria-label="Origens">
         {shown.map((origin) => {
           const expanded = open === origin.id;
           const chosen = draft.originId === origin.id;
           return (
             <li key={origin.id} data-open={expanded || undefined}>
-              <button
+              <WizardOptionRow
                 type="button"
-                className={OPTION_ROW}
                 aria-expanded={expanded}
                 aria-current={chosen || undefined}
                 onClick={() => setOpen(expanded ? null : origin.id)}
               >
-                <span className={OPTION_NAME}>
+                <OptionName>
                   {origin.name}
                   {isOnlyHere(origin.source) && <Tag>{ONLY_HERE}</Tag>}
                   {chosen && <IconCheck aria-hidden="true" />}
-                </span>
-                <span className={OPTION_HINT}>
+                </OptionName>
+                <span className="[font:400_var(--text-xs)/1.3_var(--font-sans)] text-muted">
                   {trainedBy(origin).join(" · ") || "perícias à escolha"}
                 </span>
-              </button>
+              </WizardOptionRow>
               {expanded && (
                 <OriginDetail
                   origin={origin}
@@ -120,9 +112,15 @@ export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
             </li>
           );
         })}
-        {shown.length === 0 && <li className={EMPTY}>Nada com “{query.trim()}”.</li>}
-      </ul>
-      <p className={NOTE}>{plural(catalog.origins.length, "origem", "origens")} no livro</p>
+        {shown.length === 0 && (
+          <li className="m-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted p-3.5">
+            Nada com “{query.trim()}”.
+          </li>
+        )}
+      </OptionList>
+      <p className="m-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted">
+        {plural(catalog.origins.length, "origem", "origens")} no livro
+      </p>
     </div>
   );
 }

@@ -4,16 +4,6 @@ import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { AttackRoll } from "@/types/dice";
 import { formatExpression } from "@/utils/dice/dice";
 
-const ATTACK_DOCK = [
-  "fixed left-[var(--menu-width,0px)] right-0 bottom-0 z-2 flex items-start gap-3.5 bg-raised shadow-md pt-3",
-  "px-[max(24px,calc((100%-var(--menu-width,0px)-1392px)/2))] pb-[calc(12px+env(safe-area-inset-bottom))] max-md:px-3",
-  "in-data-sections:bottom-(--sheet-bar)",
-].join(" ");
-
-const ATTACK_ROWS = "grid gap-2.5 wrap-anywhere overflow-clip py-2";
-
-const ATTACK_DAMAGE = "pt-2.5 border-t border-line";
-
 function damageLabel({ damage, critical, plan }: AttackRoll) {
   if (!damage || !plan) return;
   const formula = formatExpression(damage);
@@ -46,14 +36,14 @@ export function AttackReadout({ attack, children }: { attack: AttackRoll; childr
     <motion.div
       ref={dock}
       data-attack-dock
-      className={ATTACK_DOCK}
+      className="fixed left-[var(--menu-width,0px)] right-0 bottom-0 z-2 flex items-start gap-3.5 bg-raised shadow-md pt-3 px-[max(24px,calc((100%-var(--menu-width,0px)-1392px)/2))] pb-[calc(12px+env(safe-area-inset-bottom))] max-md:px-3 in-data-sections:bottom-(--sheet-bar)"
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 18 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="flex-1 min-w-0 -my-2 max-h-[60dvh] overflow-y-auto">
-        <div className={ATTACK_ROWS}>
+        <div className="grid gap-2.5 wrap-anywhere overflow-clip py-2">
           <RollReadout roll={attack.test} label={attack.plan?.title} critical={attack.critical} />
           {attack.plan && (
             <div
@@ -78,7 +68,7 @@ export function AttackReadout({ attack, children }: { attack: AttackRoll; childr
             <RollReadout
               roll={attack.damage}
               label={damageLabel(attack)}
-              className={ATTACK_DAMAGE}
+              className="pt-2.5 border-t border-line"
             />
           )}
         </div>

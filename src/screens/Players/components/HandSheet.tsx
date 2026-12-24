@@ -21,20 +21,6 @@ import type { OrdemCatalog } from "@/types/ordem";
 import { textButtonClass } from "@/components/TextButton";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
-const HAND_SHEET_SHEET = "grid gap-2 mt-3.5";
-const HAND_SHEET_TITLE = "m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line";
-const HAND_SHEET_AGENT =
-  "flex flex-wrap items-baseline justify-between gap-y-1 gap-x-2.5 m-0 [&_b]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)] [&_select]:flex-1 [&_select]:min-w-0 [&_span]:[font:400_var(--text-xs)/1.2_var(--font-sans)] [&_span]:text-muted [&_span:not([data-state=saved],[data-state=saving])]:font-bold [&_span:not([data-state=saved],[data-state=saving])]:text-text";
-const HAND_SHEET_VITALS = "grid gap-2.5 min-w-0 m-0 p-0 border-none disabled:opacity-70";
-const HAND_SHEET_FACTS =
-  "p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] [&_b]:[font:400_var(--text-control)/1_var(--font-stencil)]";
-const HAND_SHEET_OPEN =
-  "min-h-[38px] [font:600_var(--text-xs)/1_var(--font-sans)] text-on-brand bg-brand border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
-const HAND_SHEET_ATTACKS =
-  "grid gap-1.5 [&_h4]:m-0 [&_ul]:grid [&_ul]:gap-1.5 [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-none [&_li]:grid [&_li]:grid-cols-2 [&_li]:gap-y-1 [&_li]:gap-x-1.5 [&_li>b]:col-span-full [&_li>b]:wrap-break-word [&_li>b]:[font:700_var(--text-md)/1.25_var(--font-sans)] [&_p]:m-0";
-const HAND_SHEET_ROLL = "py-2.5 px-3";
-const ROLL_DELIVERY = `m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted data-failed:max-w-none`;
-
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
   linkedId: string | null;
@@ -47,8 +33,10 @@ export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandShee
   const id = [chosenId, linkedId].find(known) ?? characters?.[0]?.id;
 
   return (
-    <section className={HAND_SHEET_SHEET} aria-label="Sua ficha">
-      <h3 className={HAND_SHEET_TITLE}>Sua ficha</h3>
+    <section className="grid gap-2 mt-3.5" aria-label="Sua ficha">
+      <h3 className="m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line">
+        Sua ficha
+      </h3>
       {!characters ? (
         <PanelNote>Procurando a sua ficha…</PanelNote>
       ) : !id ? (
@@ -115,7 +103,7 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
 
   return (
     <>
-      <p className={HAND_SHEET_AGENT}>
+      <p className="flex flex-wrap items-baseline justify-between gap-y-1 gap-x-2.5 m-0 [&_b]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)] [&_select]:flex-1 [&_select]:min-w-0 [&_span]:[font:400_var(--text-xs)/1.2_var(--font-sans)] [&_span]:text-muted [&_span:not([data-state=saved],[data-state=saving])]:font-bold [&_span:not([data-state=saved],[data-state=saving])]:text-text">
         {switcher || <b>{header.name}</b>}
         <span data-state={state}>{SAVE_LABELS[state]}</span>
       </p>
@@ -124,8 +112,11 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
           Abrir a versão mais nova
         </button>
       )}
-      <fieldset className={HAND_SHEET_VITALS} disabled={locked}>
-        <legend className={HAND_SHEET_FACTS}>
+      <fieldset
+        className="grid gap-2.5 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] [&_b]:[font:400_var(--text-control)/1_var(--font-stencil)]">
           Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b>
         </legend>
         <VitalMeters
@@ -137,7 +128,11 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         />
       </fieldset>
       {state !== "readonly" && <QuickAttacks data={data} characterId={record.id} />}
-      <button type="button" className={HAND_SHEET_OPEN} onClick={() => setFull(true)}>
+      <button
+        type="button"
+        className="min-h-[38px] [font:600_var(--text-xs)/1_var(--font-sans)] text-on-brand bg-brand border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+        onClick={() => setFull(true)}
+      >
         Ficha completa
       </button>
       {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
@@ -155,8 +150,14 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
   const { bonus, setBonus, toss } = useMomentBonus(rolling);
   return (
     data.attacks.length > 0 && (
-      <section data-hand-attacks className={HAND_SHEET_ATTACKS} aria-label="Ataques">
-        <h4 className={HAND_SHEET_FACTS}>Ataques</h4>
+      <section
+        data-hand-attacks
+        className="grid gap-1.5 [&_h4]:m-0 [&_ul]:grid [&_ul]:gap-1.5 [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-none [&_li]:grid [&_li]:grid-cols-2 [&_li]:gap-y-1 [&_li]:gap-x-1.5 [&_li>b]:col-span-full [&_li>b]:wrap-break-word [&_li>b]:[font:700_var(--text-md)/1.25_var(--font-sans)] [&_p]:m-0"
+        aria-label="Ataques"
+      >
+        <h4 className="p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] [&_b]:[font:400_var(--text-control)/1_var(--font-stencil)]">
+          Ataques
+        </h4>
         <MomentBonus value={bonus} onChange={setBonus} />
         <ul>
           {data.attacks.map((attack) => (
@@ -181,7 +182,7 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
         </ul>
         {rolling.roll && (
           <div aria-hidden="true">
-            <RollReadout roll={rolling.roll} className={HAND_SHEET_ROLL} />
+            <RollReadout roll={rolling.roll} className="py-2.5 px-3" />
           </div>
         )}
         <RollDelivery rolling={rolling} />
@@ -193,7 +194,11 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
 function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetRoll> }) {
   const { roll, pending } = rolling;
   return (
-    <p className={ROLL_DELIVERY} data-failed={rolling.failed || undefined} aria-live="polite">
+    <p
+      className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted data-failed:max-w-none"
+      data-failed={rolling.failed || undefined}
+      aria-live="polite"
+    >
       {roll && !pending && (
         <span className="sr-only">{`${roll.label ?? "Rolagem"}: ${roll.total}. `}</span>
       )}

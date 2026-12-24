@@ -1,39 +1,11 @@
 import { IconBook, IconX, IconPlus } from "@tabler/icons-react";
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ComponentProps } from "react";
 import { Button } from "@/components/Button";
 import { IconButton } from "@/components/IconButton";
 import { elementColor } from "@/utils/ordem/skills";
 import type { ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { UpgradePicker } from "./SheetPickers";
-import { SHEET_NOTE, ENTRIES } from "@/components/sheetClasses";
-
-const UPGRADES = [
-  "grid min-w-0 gap-2 m-0 pt-2.5 px-3 pb-3 border border-line rounded-md [&_legend]:px-1",
-  "[&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
-].join(" ");
-
-const UPGRADE_ITEM = [
-  "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-2 pr-1 pl-2.5 bg-bg border border-line",
-  "rounded-sm data-curse:border-[color:var(--element,var(--line-strong))]",
-  "[&_b]:[font:800_var(--text-md)/1.3_var(--font-sans)] [&_p]:line-clamp-3 [&_p]:mt-0.5",
-  "[&_p]:[font:400_var(--text-xs)/1.45_var(--font-sans)] [&_p]:text-muted",
-].join(" ");
-
-const UPGRADE_FIELDS = "grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-1.5 max-sm:grid-cols-1";
-
-const UPGRADE_INPUT = [
-  "min-w-0 h-9 py-0 px-2 [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text bg-bg border",
-  "border-line rounded-md caret-brand",
-  "[transition:border-color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)]",
-  "placeholder:text-muted hover:enabled:not-focus-visible:not-[[readonly]]:bg-[#000]",
-  "hover:enabled:not-focus-visible:not-[[readonly]]:border-muted",
-  "enabled:focus-visible:border-transparent focus-visible:[outline:2px_solid_var(--brand)]",
-  "focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-(--disabled-text)",
-  "disabled:bg-(--disabled-bg) disabled:border-transparent",
-].join(" ");
-
-const UPGRADE_ACTIONS = "flex flex-wrap gap-2";
 
 interface UpgradeListProps {
   upgrades: ItemUpgrade[];
@@ -50,20 +22,22 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
   const remove = (index: number) => onChange(upgrades.filter((_, at) => at !== index));
 
   return (
-    <fieldset className={UPGRADES}>
+    <fieldset className="grid min-w-0 gap-2 m-0 pt-2.5 px-3 pb-3 border border-line rounded-md [&_legend]:px-1 [&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)]">
       <legend>Melhorias</legend>
       {upgrades.length === 0 && (
-        <p className={SHEET_NOTE}>Nenhuma. Modificações e maldições do livro mudam o item.</p>
+        <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
+          Nenhuma. Modificações e maldições do livro mudam o item.
+        </p>
       )}
       {upgrades.length > 0 && (
-        <ul className={ENTRIES}>
+        <ul className="m-0 p-0 list-none grid gap-1.5">
           {upgrades.map((upgrade, index) => {
             const known = upgrade.id
               ? catalog?.upgrades.find((entry) => entry.id === upgrade.id)
               : null;
             return (
               <li
-                className={UPGRADE_ITEM}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-2 pr-1 pl-2.5 bg-bg border border-line rounded-sm data-curse:border-[color:var(--element,var(--line-strong))] [&_b]:[font:800_var(--text-md)/1.3_var(--font-sans)] [&_p]:line-clamp-3 [&_p]:mt-0.5 [&_p]:[font:400_var(--text-xs)/1.45_var(--font-sans)] [&_p]:text-muted"
                 key={upgrade.id ?? `livre-${index}`}
                 data-curse={known?.type === "maldicao" || undefined}
                 style={
@@ -78,16 +52,14 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
                     <p>{upgrade.description}</p>
                   </div>
                 ) : (
-                  <div className={UPGRADE_FIELDS}>
-                    <input
-                      className={UPGRADE_INPUT}
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-1.5 max-sm:grid-cols-1">
+                    <UpgradeInput
                       aria-label={`Nome da melhoria ${index + 1}`}
                       placeholder="Nome"
                       value={upgrade.name}
                       onChange={(event) => change(index, { name: event.currentTarget.value })}
                     />
-                    <input
-                      className={UPGRADE_INPUT}
+                    <UpgradeInput
                       aria-label={`Efeito da melhoria ${index + 1}`}
                       placeholder="O que ela muda"
                       value={upgrade.description}
@@ -108,7 +80,7 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
           })}
         </ul>
       )}
-      <div className={UPGRADE_ACTIONS}>
+      <div className="flex flex-wrap gap-2">
         {catalog && (
           <Button tone="primary" onClick={() => setPicking(true)}>
             <IconBook aria-hidden="true" />
@@ -140,5 +112,14 @@ export function UpgradeList({ upgrades, onChange, targets, catalog }: UpgradeLis
         />
       )}
     </fieldset>
+  );
+}
+
+function UpgradeInput(props: ComponentProps<"input">) {
+  return (
+    <input
+      className="min-w-0 h-9 py-0 px-2 [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text bg-bg border border-line rounded-md caret-brand [transition:border-color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)] placeholder:text-muted hover:enabled:not-focus-visible:not-[[readonly]]:bg-[#000] hover:enabled:not-focus-visible:not-[[readonly]]:border-muted enabled:focus-visible:border-transparent focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-(--disabled-text) disabled:bg-(--disabled-bg) disabled:border-transparent"
+      {...props}
+    />
   );
 }

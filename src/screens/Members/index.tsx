@@ -15,12 +15,11 @@ import { InviteCard, PendingInvites } from "./components/Invites";
 import { MemberCard } from "@/components/MemberCard";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { MembersGuide } from "./components/MembersGuide";
-import { SHEET_PAPER } from "@/components/sheetClasses";
 import { MEMBER_LIST } from "@/components/memberClasses";
 import { PanelNote, PanelError } from "@/components/PanelText";
 const LAYOUT =
   "grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]";
-const SHEET = `${SHEET_PAPER} gap-5`;
+const SHEET = `grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-5`;
 const HEAD_ROW = "flex flex-wrap items-center justify-between gap-3";
 const TITLE = "m-0 [font:800_var(--text-time)/1.2_var(--font-sans)]";
 const SUMMARY = [

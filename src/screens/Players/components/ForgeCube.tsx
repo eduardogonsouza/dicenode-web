@@ -7,11 +7,6 @@ import { readStored, writeStored } from "@/utils/storage";
 import { ForgeShelf } from "./ForgeShelf";
 import { IconForge } from "./IconForge";
 
-const FORGE_CUBE =
-  "fixed z-2 top-2.5 right-[54px] grid place-items-center size-11 p-0 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer motion-safe:not-in-data-reduce-motion:[transition:translate_var(--duration-state)_var(--ease-out)] [&_svg]:size-6 hover:not-active:-translate-y-px active:translate-y-px focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]";
-const FORGE_CUBE_BADGE =
-  "absolute -top-1.5 -right-1.5 min-w-5 h-5 py-0 px-[5px] [font:700_var(--text-xs)/20px_var(--font-sans)] text-bg text-center bg-text rounded-full shadow-md";
-
 const seenSchema = z.string();
 
 function seenKey(tabletopId: string) {
@@ -50,10 +45,18 @@ export function ForgeCube({ tabletopId }: { tabletopId: string }) {
 
   return (
     <>
-      <button type="button" className={FORGE_CUBE} aria-label={label} onClick={show}>
+      <button
+        type="button"
+        className="fixed z-2 top-2.5 right-[54px] grid place-items-center size-11 p-0 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer motion-safe:not-in-data-reduce-motion:[transition:translate_var(--duration-state)_var(--ease-out)] [&_svg]:size-6 hover:not-active:-translate-y-px active:translate-y-px focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]"
+        aria-label={label}
+        onClick={show}
+      >
         <IconForge aria-hidden="true" stroke={1.7} />
         {fresh > 0 && (
-          <span className={FORGE_CUBE_BADGE} aria-hidden="true">
+          <span
+            className="absolute -top-1.5 -right-1.5 min-w-5 h-5 py-0 px-[5px] [font:700_var(--text-xs)/20px_var(--font-sans)] text-bg text-center bg-text rounded-full shadow-md"
+            aria-hidden="true"
+          >
             {fresh > 9 ? "9+" : fresh}
           </span>
         )}

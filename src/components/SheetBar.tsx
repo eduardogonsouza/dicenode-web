@@ -13,17 +13,6 @@ import { mobileParts } from "@/utils/characters/sheetParts";
 import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 
-const VITAL_STRIP = [
-  "fixed inset-x-0 bottom-(--bottom-bar) z-6 flex items-center justify-center gap-5 h-(--vital-strip)",
-  "bg-raised border-t border-line print:hidden",
-].join(" ");
-
-const VITAL_STRIP_ITEM = [
-  "inline-flex items-baseline gap-1.5 text-text data-low:text-danger [&_abbr]:no-underline",
-  "[&_abbr]:[font:600_var(--text-xs)/1_var(--font-sans)] not-data-low:[&_abbr]:text-muted",
-  "[&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-touch)] [&_b]:font-normal [&_b]:leading-none [&_b]:tabular-nums",
-].join(" ");
-
 export type SheetSection = "status" | "pericias" | "mais" | Part;
 
 const partEntry = (part: Part) => PARTS.find((entry) => entry.value === part) ?? PARTS[0];
@@ -61,7 +50,11 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
 
 export function VitalStrip({ data, max }: { data: CharacterData; max: CharacterVitals | null }) {
   return (
-    <div className={VITAL_STRIP} role="group" aria-label="Vitais agora">
+    <div
+      className="fixed inset-x-0 bottom-(--bottom-bar) z-6 flex items-center justify-center gap-5 h-(--vital-strip) bg-raised border-t border-line print:hidden"
+      role="group"
+      aria-label="Vitais agora"
+    >
       {shownVitals(data).map((key) => {
         const current = data.vitals[key];
         const limit = max?.[key] ?? null;
@@ -69,7 +62,7 @@ export function VitalStrip({ data, max }: { data: CharacterData; max: CharacterV
         return (
           <span
             key={key}
-            className={VITAL_STRIP_ITEM}
+            className="inline-flex items-baseline gap-1.5 text-text data-low:text-danger [&_abbr]:no-underline [&_abbr]:[font:600_var(--text-xs)/1_var(--font-sans)] not-data-low:[&_abbr]:text-muted [&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-touch)] [&_b]:font-normal [&_b]:leading-none [&_b]:tabular-nums"
             data-low={(limit && current <= limit / 4) || undefined}
           >
             <abbr title={spec?.name}>{spec?.label}</abbr>
