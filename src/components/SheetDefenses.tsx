@@ -18,8 +18,9 @@ import { PANEL_MUTED, PANEL_LIST } from "@/components/panelClasses";
 import { CARD_FOOT_ACTIONS } from "@/components/sheetClasses";
 
 const LEDGER_ROW = [
-  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1 gap-x-3 py-2 border-b border-dashed",
-  "border-line",
+  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-1 gap-x-3 py-2 border-dashed border-line",
+  "@max-[560px]/defenses:border-b @min-[560px]/defenses:not-first:border-l",
+  "@min-[560px]/defenses:not-first:pl-5",
 ].join(" ");
 
 const LEDGER_LABEL = "grid gap-[3px] [font:800_var(--text-lg)/1.2_var(--font-sans)]";
@@ -33,7 +34,9 @@ const LEDGER_VALUE = [
   "in-data-strong:border in-data-strong:border-line-strong",
 ].join(" ");
 
-const LEDGER = "grid m-0";
+const LEDGER_FRAME = "@container/defenses";
+
+const LEDGER = "grid m-0 @min-[560px]/defenses:grid-cols-3 @min-[560px]/defenses:gap-x-5";
 
 const RESISTANCES = "grid gap-2 pt-1";
 
@@ -145,19 +148,21 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
     ) : null;
   return (
     <Card label="Defesas" meta="calculadas pela ficha" editor={editor}>
-      <dl className={LEDGER}>
-        <LedgerRow strong label="Defesa" value={String(total)} parts={defenseText} />
-        <LedgerRow
-          label="Esquiva"
-          value={String(dodge(data))}
-          parts={`reação: Defesa ${total} ${signed(reflexBonus(data))} Reflexos`}
-        />
-        <LedgerRow
-          label="Bloqueio"
-          value={`RD ${block(data)}`}
-          parts="reação: resistência a dano igual ao bônus de Fortitude"
-        />
-      </dl>
+      <div className={LEDGER_FRAME}>
+        <dl className={LEDGER}>
+          <LedgerRow strong label="Defesa" value={String(total)} parts={defenseText} />
+          <LedgerRow
+            label="Esquiva"
+            value={String(dodge(data))}
+            parts={`reação: Defesa ${total} ${signed(reflexBonus(data))} Reflexos`}
+          />
+          <LedgerRow
+            label="Bloqueio"
+            value={`RD ${block(data)}`}
+            parts="reação: resistência a dano igual ao bônus de Fortitude"
+          />
+        </dl>
+      </div>
       <section className={RESISTANCES} aria-label="Resistências">
         <h3 className={RESISTANCE_TITLE}>Resistências</h3>
         {fromItems.length + written.length === 0 ? (

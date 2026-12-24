@@ -16,7 +16,8 @@ import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
 import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/characters/normalize";
 import { SearchField } from "@/components/SearchField";
-import { plural } from "@/utils/format";
+import { Choice } from "@/components/PaperControls";
+import { formatModifier } from "@/utils/dice/dice";
 import { searchBy } from "@/utils/search";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData } from "@/types/character";
@@ -35,20 +36,19 @@ import {
   TRAINING_LEVELS,
 } from "@/utils/characters/sheet";
 import { AttributeStar } from "@/screens/Wizard/components/AttributeStar";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PANEL_LIST, PANEL_MUTED } from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
 import { setRollTipSeen, useRollTipSeen } from "@/utils/characters/rollTip";
 import { RichField } from "@/components/RichField";
 
-const TOGGLE_BASE = [
+const EDIT_TOGGLE = [
   "h-[26px] px-[9px] py-0 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-transparent border",
   "border-line-strong not-aria-pressed:hover:bg-hover aria-pressed:not-hover:bg-brand-soft",
   "aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] aria-pressed:hover:bg-[#b026ff40]",
+  "inline-flex items-center gap-[5px] rounded-md [&_svg]:size-3.5",
 ].join(" ");
 
 const ADD_BAR = "flex flex-wrap gap-2 pb-1";
-
-const ATTRIBUTE_EDIT = `${TOGGLE_BASE} inline-flex items-center gap-[5px] rounded-md [&_svg]:size-3.5`;
 
 const ATTRIBUTE_ROLL = [
   "grid place-items-center w-auto min-w-[11cqi] min-h-11 mb-[0.6cqi] px-[1cqi] py-0 text-text bg-transparent",
@@ -59,9 +59,28 @@ const ATTRIBUTE_ROLL = [
 
 const SKILL_MARK = "inline-flex text-muted [&_svg]:flex-none [&_svg]:size-4";
 
-const TABLE_BAR = "flex flex-wrap items-center justify-between gap-y-1.5 gap-x-3";
+const SKILL_LIST = `${PANEL_LIST} grid`;
 
-const TOGGLE = `${TOGGLE_BASE} rounded-sm`;
+const SKILL_ITEM = "border-line not-first:border-t";
+
+const SKILL_ROLL = [
+  "grid grid-cols-[18px_minmax(0,1fr)_auto_34px_40px] items-center gap-2.5 w-full min-h-11 px-1.5 py-1",
+  "text-left text-text bg-transparent border-0 rounded-sm enabled:hover:bg-hover",
+  "[&>svg]:size-[18px] [&>svg]:text-muted focus-visible:outline-solid focus-visible:outline-2",
+  "focus-visible:outline-brand focus-visible:-outline-offset-2",
+].join(" ");
+
+const SKILL_ROLL_NAME = [
+  "min-w-0 wrap-anywhere text-[length:var(--text-md)] leading-[1.25] font-medium in-data-trained:font-bold",
+  "[&_small]:block [&_small]:text-[length:var(--text-xs)] [&_small]:font-normal [&_small]:text-muted",
+].join(" ");
+
+const SKILL_ROLL_FACT = "[font:600_var(--text-xs)/1_var(--font-sans)] text-muted";
+
+const SKILL_ROLL_TOTAL = [
+  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none text-right",
+  "whitespace-nowrap data-boosted:text-brand-ink not-data-boosted:not-in-data-trained:text-muted",
+].join(" ");
 
 const LEGEND = [
   "grid gap-1 m-0 [font:400_var(--text-xs)/1_var(--font-sans)] text-muted [&_span]:flex [&_span]:items-center",
@@ -224,6 +243,15 @@ export function AddBar({
   );
 }
 
+function EditToggle({ editing, onToggle }: { editing: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={EDIT_TOGGLE} aria-pressed={editing} onClick={onToggle}>
+      {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
+      {editing ? "Pronto" : "Editar"}
+    </button>
+  );
+}
+
 export function AttributesCard({
   data,
   catalog,
@@ -236,17 +264,7 @@ export function AttributesCard({
   return (
     <Card
       label="Atributos"
-      meta={
-        <button
-          type="button"
-          className={ATTRIBUTE_EDIT}
-          aria-pressed={editing}
-          onClick={() => setEditing((value) => !value)}
-        >
-          {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
-          {editing ? "Pronto" : "Editar"}
-        </button>
-      }
+      meta={<EditToggle editing={editing} onToggle={() => setEditing((value) => !value)} />}
     >
       {tip && !tipSeen && (
         <p className={TIP}>
@@ -308,32 +326,38 @@ function SkillMarks({ skill }: { skill: SkillSpec }) {
   );
 }
 
-export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
-  const [onlyTrained, setOnlyTrained] = useState(false);
+type SkillScope = "trained" | "all";
+
+const SKILL_SCOPES = [
+  { value: "trained", label: "Treinadas" },
+  { value: "all", label: "Todas" },
+] as const;
+
+interface SkillsCardProps extends RollingProps {
+  bonus: number;
+  momentBonus?: ReactNode;
+}
+
+export function SkillsCard({ data, onChange, onRoll, bonus, momentBonus }: SkillsCardProps) {
+  const trained = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0);
+  const [scope, setScope] = useState<SkillScope>(trained.length > 0 ? "trained" : "all");
+  const [editing, setEditing] = useState(false);
   const [query, setQuery] = useState("");
-  const listed = onlyTrained
-    ? skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0)
-    : skills;
-  const shown = searchBy(listed, query, ["label"]);
+  const onlyTrained = scope === "trained" && !editing && !query.trim();
+  const shown = searchBy(onlyTrained ? trained : skills, query, ["label"]);
   const half = Math.ceil(shown.length / 2);
-  const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
-    <Card label="Perícias" meta={plural(trainedCount, "treinada", "treinadas")}>
+    <Card
+      label="Perícias"
+      meta={<EditToggle editing={editing} onToggle={() => setEditing((value) => !value)} />}
+    >
       <SearchField
         label="Procurar perícia"
         placeholder="Procurar perícia…"
         value={query}
         onChange={setQuery}
       />
-      <div className={TABLE_BAR}>
-        <button
-          type="button"
-          className={TOGGLE}
-          aria-pressed={onlyTrained}
-          onClick={() => setOnlyTrained((value) => !value)}
-        >
-          Só as treinadas
-        </button>
+      {editing ? (
         <span className={LEGEND}>
           <span>
             <IconLock aria-hidden="true" /> só com treino
@@ -342,36 +366,91 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
             <IconBarbell aria-hidden="true" /> penalidade de carga
           </span>
         </span>
-      </div>
-      <div className={SKILL_COLUMNS} data-skills>
-        <div>
-          <SkillTable
-            skills={shown.slice(0, half)}
-            data={data}
-            onChange={onChange}
-            onRoll={onRoll}
+      ) : (
+        <>
+          <Choice
+            label="Mostrar perícias"
+            value={scope}
+            options={SKILL_SCOPES}
+            onChange={setScope}
           />
-          {shown.length > half && (
+          {momentBonus}
+        </>
+      )}
+      {editing ? (
+        <div className={SKILL_COLUMNS} data-skills>
+          <div>
             <SkillTable
-              continued
-              skills={shown.slice(half)}
+              skills={shown.slice(0, half)}
               data={data}
               onChange={onChange}
               onRoll={onRoll}
             />
-          )}
+            {shown.length > half && (
+              <SkillTable
+                continued
+                skills={shown.slice(half)}
+                data={data}
+                onChange={onChange}
+                onRoll={onRoll}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        shown.length > 0 && <SkillList skills={shown} data={data} bonus={bonus} onRoll={onRoll} />
+      )}
       {shown.length === 0 && (
         <Empty>
-          {query.trim()
-            ? onlyTrained
-              ? "Nenhuma perícia treinada tem esse nome."
-              : "Nenhuma perícia tem esse nome."
-            : "Nenhuma perícia treinada ainda."}
+          {query.trim() ? "Nenhuma perícia tem esse nome." : "Nenhuma perícia treinada ainda."}
         </Empty>
       )}
     </Card>
+  );
+}
+
+function SkillList({
+  skills: shown,
+  data,
+  bonus,
+  onRoll,
+}: {
+  skills: readonly SkillSpec[];
+  data: CharacterData;
+  bonus: number;
+  onRoll: (request: RollRequest) => void;
+}) {
+  return (
+    <ul className={SKILL_LIST} aria-label="Perícias">
+      {shown.map((skill) => {
+        const isTrained = (data.skills[skill.key]?.trained ?? 0) > 0;
+        const attribute = skillAttribute(data, skill);
+        return (
+          <li key={skill.key} className={SKILL_ITEM}>
+            <button
+              type="button"
+              className={SKILL_ROLL}
+              title={`Rolar ${skill.label}`}
+              data-trained={isTrained || undefined}
+              onClick={() => onRoll(skillTest(data, skill))}
+            >
+              <IconDice5 aria-hidden="true" />
+              <span className={SKILL_ROLL_NAME}>
+                {skill.label}
+                {skill.trainedOnly && !isTrained && <small>só com treino</small>}
+              </span>{" "}
+              <span className={SKILL_ROLL_FACT}>
+                {attributes.find((entry) => entry.key === attribute)?.short}
+              </span>{" "}
+              <span className={SKILL_ROLL_FACT}>{diceText(data, attribute)}</span>{" "}
+              <b className={SKILL_ROLL_TOTAL} data-boosted={bonus !== 0 || undefined}>
+                {formatModifier(skillBonus(data, skill) + bonus)}
+              </b>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

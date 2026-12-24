@@ -6,6 +6,7 @@ import {
   IconSparkles,
   IconSwords,
 } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import type { CharacterData } from "@/types/character";
 import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
@@ -18,13 +19,13 @@ import { ProficienciesCard } from "./SheetProficiencies";
 import { InventoryCard } from "./SheetInventory";
 import { RitualsCard } from "./SheetRituals";
 
-const TAB_ROOT = "grid content-start min-w-0 @min-[721px]/sheet:@max-[1281px]/sheet:col-span-full";
+const TAB_ROOT = "grid content-start min-w-0";
 
 const PART_LIST =
-  "flex items-end gap-[3px] px-3.5 overflow-x-auto [scrollbar-width:none] in-data-sections:hidden";
+  "flex items-end gap-[3px] px-2 overflow-x-auto [scrollbar-width:none] in-data-sections:hidden";
 
 const PART = [
-  "inline-flex flex-none items-baseline gap-1.5 pt-[9px] px-3.5 pb-2",
+  "inline-flex flex-none items-baseline gap-1.5 pt-[9px] px-2.5 pb-2",
   "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-surface border border-line-strong",
   "border-b-0 rounded-t-md",
   "[transition:color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)]",
@@ -46,6 +47,7 @@ export interface PartProps {
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
   onUse: (use: ResourceUse) => void;
+  momentBonus?: ReactNode;
 }
 
 interface SheetTabsProps extends PartProps {
@@ -112,13 +114,19 @@ export function PartContent({
   onRoll,
   onAttack,
   onUse,
+  momentBonus,
   ...cardProps
 }: PartProps & { part: Part }) {
   switch (part) {
     case "combate":
       return (
         <>
-          <AttacksCard {...cardProps} onRoll={onRoll} onAttack={onAttack} />
+          <AttacksCard
+            {...cardProps}
+            onRoll={onRoll}
+            onAttack={onAttack}
+            momentBonus={momentBonus}
+          />
           <ProficienciesCard {...cardProps} />
         </>
       );

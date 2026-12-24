@@ -1,5 +1,5 @@
 import { IconDice5, IconSword } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData, SheetAttack } from "@/types/character";
@@ -40,6 +40,7 @@ interface AttacksProps {
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
+  momentBonus?: ReactNode;
 }
 
 function rollText(request: RollRequest) {
@@ -114,7 +115,14 @@ export function RollButton({
   );
 }
 
-export function AttacksCard({ data, catalog, onChange, onRoll, onAttack }: AttacksProps) {
+export function AttacksCard({
+  data,
+  catalog,
+  onChange,
+  onRoll,
+  onAttack,
+  momentBonus,
+}: AttacksProps) {
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
   const edited = editing === null ? undefined : data.attacks[editing];
@@ -152,6 +160,7 @@ export function AttacksCard({ data, catalog, onChange, onRoll, onAttack }: Attac
   return (
     <Card label="Ataques" meta={data.attacks.length || undefined} editor={editor}>
       <AddBar catalogLabel="Arma do livro" createLabel="Criar ataque" onAdd={adding.start} />
+      {data.attacks.length > 0 && momentBonus}
       {data.attacks.length === 0 ? (
         <Empty>Nenhum ataque anotado. Uma arma do livro já vem com dano e crítico.</Empty>
       ) : (

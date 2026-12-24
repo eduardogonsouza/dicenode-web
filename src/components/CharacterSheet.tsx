@@ -94,12 +94,17 @@ const SAVE_STATE = [
   "in-data-sections:[grid-area:nex] in-data-sections:self-center",
 ].join(" ");
 const BOARD = [
-  "grid grid-cols-[minmax(280px,320px)_minmax(0,1fr)_minmax(0,1.15fr)]",
-  "@min-[721px]/sheet:@max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]",
-  "@max-[721px]/sheet:grid-cols-1 items-start gap-[18px] min-w-0 m-0 p-0 border-0",
+  "grid grid-cols-1 @min-[721px]/sheet:grid-cols-[300px_minmax(0,1fr)]",
+  "items-start gap-[18px] min-w-0 m-0 p-0 border-0",
   "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
 ].join(" ");
-const STATUS = "grid gap-[18px] min-w-0";
+const COLUMN = "grid gap-[18px] min-w-0";
+const SIDE =
+  "contents @min-[721px]/sheet:grid gap-[18px] min-w-0 @max-[720px]/sheet:[&>:last-child]:order-1";
+const PLAY = [
+  "contents @min-[721px]/sheet:grid grid-cols-1 items-start gap-[18px] min-w-0 [&>:first-child]:col-span-full",
+  "@min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @max-[720px]/sheet:[&>:not(:first-child)]:order-2",
+].join(" ");
 const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: SAVED_ON_ACCOUNT,
@@ -155,7 +160,6 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   const [choosingClass, setChoosingClass] = useState(false);
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
-  const shows = (target: SheetSection) => !narrow || target === section;
   const pickSection = (next: SheetSection) => {
     setSection(next);
     if (isPart(next)) setPart(next);
@@ -178,6 +182,39 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   const attributes = (
     <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} tip={!locked} />
   );
+  const vitals = (
+    <VitalsCard
+      data={data}
+      catalog={catalog}
+      max={max}
+      onChange={setData}
+      onVitals={changeVitals}
+    />
+  );
+  const conditions = (
+    <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
+  );
+  const defenses = <DefensesCard data={data} onChange={setData} />;
+  const momentBonus = !locked && <MomentBonus value={bonus} onChange={setBonus} />;
+  const skills = (
+    <SkillsCard
+      data={data}
+      onChange={setData}
+      onRoll={toss}
+      bonus={bonus}
+      momentBonus={momentBonus}
+    />
+  );
+  const partProps = {
+    data,
+    catalog,
+    onChange: setData,
+    onRoll: toss,
+    onAttack: strike,
+    onUse: spend,
+    momentBonus,
+  };
+  const tabs = <SheetTabs {...partProps} part={part} onPartChange={setPart} />;
   return (
     <div
       className={SHEET_PAGE}
@@ -316,62 +353,48 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
 
         <SheetNotice state={state} onReload={onReload} />
 
-        {!locked && <MomentBonus value={bonus} onChange={setBonus} />}
-
         <fieldset className={BOARD} disabled={locked}>
           <legend className="sr-only">Ficha de {header.name}</legend>
-          {shows("status") && (
-            <div className={STATUS}>
-              {!narrow && attributes}
-              <VitalsCard
-                data={data}
-                catalog={catalog}
-                max={max}
-                onChange={setData}
-                onVitals={changeVitals}
-              />
-              {narrow && attributes}
-              <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
-              <DefensesCard data={data} onChange={setData} />
-            </div>
-          )}
-          {shows("pericias") && (
+          {narrow ? (
             <>
-              <SkillsCard data={data} onChange={setData} onRoll={toss} />
+              {section === "status" && (
+                <div className={COLUMN}>
+                  {attributes}
+                  {vitals}
+                  {defenses}
+                  {conditions}
+                </div>
+              )}
+              {section === "pericias" && skills}
+              {section === "mais" && (
+                <SheetMore
+                  {...partProps}
+                  rolls={
+                    recorded && (
+                      <RollHistoryPanel
+                        className={ROLL_HISTORY_INLINE}
+                        characterId={record.id}
+                        campaignId={record.campaignId}
+                        master={campaign?.role === "master"}
+                      />
+                    )
+                  }
+                />
+              )}
+              {section === part && tabs}
             </>
-          )}
-          {narrow && section === "mais" && (
-            <SheetMore
-              data={data}
-              catalog={catalog}
-              onChange={setData}
-              onRoll={toss}
-              onAttack={strike}
-              onUse={spend}
-              rolls={
-                recorded && (
-                  <RollHistoryPanel
-                    className={ROLL_HISTORY_INLINE}
-                    characterId={record.id}
-                    campaignId={record.campaignId}
-                    master={campaign?.role === "master"}
-                  />
-                )
-              }
-            />
-          )}
-          {shows(part) && (
+          ) : (
             <>
-              <SheetTabs
-                data={data}
-                catalog={catalog}
-                onChange={setData}
-                onRoll={toss}
-                onAttack={strike}
-                onUse={spend}
-                part={part}
-                onPartChange={setPart}
-              />
+              <div className={SIDE}>
+                {attributes}
+                {vitals}
+                {conditions}
+              </div>
+              <div className={PLAY}>
+                {defenses}
+                {skills}
+                {tabs}
+              </div>
             </>
           )}
         </fieldset>
