@@ -2,6 +2,7 @@ import { IconLock, IconMinus, IconPlus, IconX } from "@tabler/icons-react";
 import type { CharacterRecord } from "@/types/character";
 import type { TokenPatchMessage, TokenPool } from "@/types/live";
 import type { TokenEntity } from "@/types/tabletop";
+import { ConditionName } from "@/components/ConditionName";
 import { TOKEN_POOLS } from "@/utils/live/protocol";
 import { MIN_TOKEN_SIZE } from "@/utils/live/projection";
 import { MAX_TOKEN_SIZE } from "@/utils/tabletop/model/limits";
@@ -137,7 +138,9 @@ export function TokenCard({
       {token.conditions && token.conditions.length > 0 && (
         <ul className={TOKEN_CARD_CONDITIONS} aria-label="Condições">
           {token.conditions.map((condition) => (
-            <li key={condition}>{condition}</li>
+            <li key={condition}>
+              <ConditionName name={condition} />
+            </li>
           ))}
         </ul>
       )}

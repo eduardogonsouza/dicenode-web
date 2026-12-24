@@ -15,6 +15,7 @@ const TAGS_ROOT = "flex flex-wrap gap-1.5 m-0 p-0 list-none";
 
 interface TagItem {
   label: string;
+  content?: ReactNode;
   onRemove?: () => void;
 }
 
@@ -40,14 +41,14 @@ export function Tag({ children, tone = "brand" }: TagProps) {
 export function Tags({ items, label, removeVerb = "Tirar" }: TagsProps) {
   return (
     <ul className={TAGS_ROOT} aria-label={label}>
-      {items.map(({ label: text, onRemove }, index) => (
+      {items.map(({ label: text, content = text, onRemove }, index) => (
         <li
           key={`${text}-${index}`}
           className={TAGS_ITEM}
           data-tone="neutral"
           data-removable={onRemove ? "" : undefined}
         >
-          {text}
+          {content}
           {onRemove && (
             <IconButton data-tag-remove="" label={`${removeVerb} ${text}`} onClick={onRemove}>
               <IconX aria-hidden="true" />
