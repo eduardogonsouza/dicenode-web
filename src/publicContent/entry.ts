@@ -10,7 +10,7 @@ export const questions = [
   ],
   [
     "Posso preparar outra cena sem mudar a tela dos jogadores?",
-    "Sim. Abra a próxima cena para ajustar o mapa e os tokens. Os jogadores continuam na cena transmitida até você usar Pôr no ar.",
+    "Sim. Abra a próxima cena para ajustar o mapa e os tokens. Os jogadores continuam na cena transmitida até você mostrar a próxima.",
   ],
   [
     "O DiceNode inclui chamada de voz?",

@@ -11,7 +11,7 @@ import { CreateForm, type CreateVariant } from "./CreateForm";
 import { RichValue } from "@/components/RichValue";
 import { progression, trailNex, type Gain } from "@/utils/characters/progression";
 import { powerReading } from "@/utils/characters/richText";
-import { pickedRef } from "@/utils/characters/sheet";
+import { withPower } from "@/utils/catalog/give";
 import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "@/utils/characters/sheetForms";
 import { levelPlan } from "@/utils/characters/levelUp";
@@ -283,7 +283,10 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
         {...adding.control("catalog")}
         data={data}
         catalog={catalog}
-        onPick={(power) => addPower(pickedRef(power))}
+        onPick={(power) => {
+          onChange(withPower(data, power));
+          adding.stop();
+        }}
       />
       <TrailPicker
         open={choosingTrail}

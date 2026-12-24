@@ -14,7 +14,8 @@ interface CreatureWallProps {
   pathOf?: (key: string) => string;
   badgeOf?: (entry: ArchiveEntry) => string | undefined;
 }
-const shown = (value: number | null) => (value === null ? "—" : String(value));
+const numberFact = (label: string, value: number | null): BrowseFact[] =>
+  value === null ? [] : [{ label, value }];
 interface CreatureCardProps {
   entry: ArchiveEntry;
   view: BrowseView;
@@ -45,14 +46,10 @@ function elementFact(element: string | null): BrowseFact {
 }
 function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCardProps) {
   const data = entry.creature?.data ?? {};
-  const pv: BrowseFact = {
-    label: "PV",
-    value: shown(readNumber(data, "pv")),
-  };
-  const defense: BrowseFact = {
-    label: "Defesa",
-    value: shown(readNumber(data, "defesa")),
-  };
+  const points = [
+    ...numberFact("PV", readNumber(data, "pv")),
+    ...numberFact("Defesa", readNumber(data, "defesa")),
+  ];
   const element = elementFact(entry.element);
   return (
     <BrowseCard
@@ -62,20 +59,8 @@ function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCar
       openLabel="Abrir criatura"
       imageUrl={imageUrl}
       tint={entry.element ? elementColor(entry.element) : null}
-      facts={
-        entry.creature
-          ? [
-              element,
-              {
-                label: "VD",
-                value: shown(entry.vd),
-              },
-              pv,
-              defense,
-            ]
-          : [NO_SHEET]
-      }
-      gridFacts={entry.creature ? [pv, defense] : [NO_SHEET]}
+      facts={entry.creature ? [element, ...numberFact("VD", entry.vd), ...points] : [NO_SHEET]}
+      gridFacts={entry.creature ? points : [NO_SHEET]}
       seal={entry.vd === null ? undefined : `VD ${entry.vd}`}
       badge={badge ?? (!entry.creature ? "Só token" : undefined)}
       current={current}

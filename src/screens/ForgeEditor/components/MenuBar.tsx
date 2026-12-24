@@ -28,20 +28,31 @@ function MenuItems({ entries }: { entries: readonly MenuEntry[] }) {
   );
 }
 
-export function MenuBar({ menus }: { menus: readonly MenuDef[] }) {
+export function MenuBar({
+  menus,
+  compact = false,
+}: {
+  menus: readonly MenuDef[];
+  compact?: boolean;
+}) {
   return (
     <>
-      <nav className="flex flex-none gap-0.5 max-[1321px]:hidden" aria-label="Menus">
-        {menus.map((menu) => (
-          <Menu.Root key={menu.label}>
-            <ForgeEditorMenuTrigger>{menu.label}</ForgeEditorMenuTrigger>
-            <MenuPopup align="start">
-              <MenuItems entries={menu.entries} />
-            </MenuPopup>
-          </Menu.Root>
-        ))}
-      </nav>
-      <div className="min-[1322px]:hidden flex-none max-md:order-1">
+      {!compact && (
+        <nav className="flex flex-none gap-0.5 max-[1321px]:hidden" aria-label="Menus">
+          {menus.map((menu) => (
+            <Menu.Root key={menu.label}>
+              <ForgeEditorMenuTrigger>{menu.label}</ForgeEditorMenuTrigger>
+              <MenuPopup align="start">
+                <MenuItems entries={menu.entries} />
+              </MenuPopup>
+            </Menu.Root>
+          ))}
+        </nav>
+      )}
+      <div
+        className="min-[1322px]:not-data-compact:hidden flex-none max-md:order-1"
+        data-compact={compact || undefined}
+      >
         <Menu.Root>
           <ForgeEditorMenuTrigger
             className={`inline-flex items-center gap-1.5 min-w-[var(--control-height,34px)] min-h-[var(--control-height,32px)] justify-center [&_svg]:w-4.5 [&_svg]:h-4.5`}

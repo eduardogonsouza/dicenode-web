@@ -1,0 +1,136 @@
+import {
+  IconBroadcast,
+  IconChevronDown,
+  IconDeviceTv,
+  IconEyeOff,
+  IconFileText,
+} from "@tabler/icons-react";
+import { Menu } from "@base-ui/react/menu";
+import { useMemo } from "react";
+import { Button, buttonClass } from "@/components/Button";
+import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
+import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
+import { Tooltip } from "@/components/Tooltip";
+import type { TabletopScene } from "@/types/tabletop";
+import { plural } from "@/utils/format";
+import { playerView } from "@/utils/live/projection";
+
+interface AirControlProps {
+  activeName: string;
+  liveScene: TabletopScene | null;
+  library: SceneLibrary;
+  activeIsLive: boolean;
+  screens: number;
+  onShow: () => void;
+  onHide: () => void;
+  onOpenPlayers: () => void;
+  onOpenMonitor: () => void;
+  onShowDocument?: () => void;
+}
+
+function SeenNow({
+  scene,
+  library,
+  screens,
+  onOpen,
+}: {
+  scene: TabletopScene;
+  library: SceneLibrary;
+  screens: number;
+  onOpen: () => void;
+}) {
+  const projection = useMemo(() => playerView(scene), [scene]);
+  return (
+    <Tooltip label="Abrir o painel Jogadores veem">
+      <button
+        type="button"
+        className="group/seen flex flex-none items-center gap-2 min-h-10 p-0 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 pointer-coarse:min-h-11"
+        data-seen-now
+        aria-label={`Jogadores veem ${scene.name}`}
+        onClick={onOpen}
+      >
+        <ScenePreview
+          scene={projection}
+          library={library}
+          audience="players"
+          className="flex-none w-[60px] h-[38px] border border-line-strong rounded-sm group-hover/seen:border-muted max-md:w-11 max-md:h-7"
+        />
+        <span className="grid min-w-0 max-w-[14ch] pr-1.5 leading-[1.25] max-[1280px]:hidden">
+          <span className="truncate text-[length:var(--text-xs)] text-muted">
+            {screens > 0
+              ? `Jogadores veem · ${plural(screens, "tela", "telas")}`
+              : "Jogadores veem"}
+          </span>
+          <strong className="truncate text-[length:var(--text-md)] font-semibold">
+            {scene.name}
+          </strong>
+        </span>
+      </button>
+    </Tooltip>
+  );
+}
+
+export function AirControl({
+  activeName,
+  liveScene,
+  library,
+  activeIsLive,
+  screens,
+  onShow,
+  onHide,
+  onOpenPlayers,
+  onOpenMonitor,
+  onShowDocument,
+}: AirControlProps) {
+  return (
+    <div className="flex flex-none items-center gap-2" role="group" aria-label="No ar">
+      {liveScene ? (
+        <SeenNow scene={liveScene} library={library} screens={screens} onOpen={onOpenMonitor} />
+      ) : (
+        <span className="flex items-center gap-[7px] whitespace-nowrap text-[length:var(--text-sm)] text-muted max-[1280px]:sr-only [&_svg]:size-[18px]">
+          <IconEyeOff aria-hidden="true" />
+          Jogadores não veem nada
+        </span>
+      )}
+      {activeIsLive ? (
+        <Menu.Root>
+          <Menu.Trigger
+            className={buttonClass("live", "whitespace-nowrap max-md:px-3")}
+            aria-label={`No ar: ${activeName}`}
+          >
+            <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+            No ar
+            <IconChevronDown aria-hidden="true" />
+          </Menu.Trigger>
+          <MenuPopup>
+            <MenuItem onClick={onOpenPlayers}>
+              <IconDeviceTv aria-hidden="true" />
+              Abrir a tela dos jogadores
+            </MenuItem>
+            {onShowDocument && (
+              <MenuItem onClick={onShowDocument}>
+                <IconFileText aria-hidden="true" />
+                Mostrar um documento
+              </MenuItem>
+            )}
+            <MenuSeparator />
+            <MenuItem danger onClick={onHide}>
+              <IconEyeOff aria-hidden="true" />
+              Tirar do ar
+            </MenuItem>
+          </MenuPopup>
+        </Menu.Root>
+      ) : (
+        <Button
+          tone="live"
+          className="max-w-[24ch] max-md:max-w-[34vw] max-md:px-3"
+          title={`Mostrar ${activeName}`}
+          onClick={onShow}
+        >
+          <IconBroadcast className="max-md:hidden" aria-hidden="true" />
+          <span className="min-w-0 truncate">Mostrar {activeName}</span>
+        </Button>
+      )}
+    </div>
+  );
+}

@@ -8,6 +8,7 @@ import { elementLabel } from "@/utils/ordem/skills";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { categoryLabel, creditLabel } from "@/utils/catalog/details";
+import { withItem } from "@/utils/catalog/give";
 import type { CharacterData, InventoryItem } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { VARIANT_KEY } from "@/utils/campaigns/homebrew/homebrewDefaults";
@@ -346,7 +347,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
   const changeItem = (index: number, patch: Partial<InventoryItem>) =>
     setItems(inventory.items.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
   const take = (item: InventoryItem) => {
-    setItems([...inventory.items, item]);
+    onChange(withItem(data, item));
     adding.stop();
   };
   const editor = adding.creating ? (

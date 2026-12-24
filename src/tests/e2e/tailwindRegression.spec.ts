@@ -233,9 +233,7 @@ test("foco nos vitais mantém borda inferior e ficha não estoura a 320px", asyn
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("edição do perfil mantém coluna do formulário legível e prévia estilizada em tablet", async ({
-  page,
-}) => {
+test("edição do perfil mantém o formulário legível em tablet", async ({ page }) => {
   await storeSession(page, tokens("profile-edit-regression"));
   await mockApi(page, {
     "GET /profile": ok(profile),
@@ -264,7 +262,7 @@ test("edição do perfil mantém coluna do formulário legível e prévia estili
 
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/perfil/editar");
-  await expect(page.getByRole("heading", { level: 1, name: "Editar perfil" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Salvar" })).toBeVisible();
 
   for (const width of [1100, 768]) {
     await page.setViewportSize({ width, height: 900 });
@@ -275,11 +273,6 @@ test("edição do perfil mantém coluna do formulário legível e prévia estili
     const formBox = await page.locator("form").first().boundingBox();
     expect(formBox?.width ?? 0).toBeGreaterThanOrEqual(220);
   }
-
-  await expect(page.getByRole("group", { name: "Ver como" })).toHaveCSS(
-    "background-color",
-    "rgb(18, 18, 18)",
-  );
 });
 
 test.describe("fontes de campo no toque em celular", () => {

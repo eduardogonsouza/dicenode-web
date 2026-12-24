@@ -5,6 +5,7 @@ import { CampaignOptions } from "@/components/CampaignOptions";
 import { TableLink } from "@/components/TableLink";
 import { formatDate, formatRelative } from "@/utils/format";
 import { lastActivity, ROLE_LINE, tableFact } from "@/utils/campaigns/campaignBrowse";
+import { sessionLabel, upcomingSession } from "@/utils/campaigns/session";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 
@@ -21,6 +22,8 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
     label: "Última atividade",
     value: formatRelative(new Date(lastActivity(campaign)).toISOString()),
   };
+  const sessionAt = upcomingSession(campaign.nextSessionAt);
+  const session = sessionAt ? [{ label: "Próxima sessão", value: sessionLabel(sessionAt) }] : [];
   return (
     <li>
       <BrowseCard
@@ -32,12 +35,13 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
         imageUrl={campaign.coverUrl}
         seal={role}
         facts={[
+          ...session,
           { label: "Papel", value: role },
           { label: "Mesa", value: tableFact(campaign), dim: !campaign.tabletopUpdatedAt },
           activity,
           { label: "Criada", value: formatDate(campaign.createdAt) },
         ]}
-        gridFacts={[activity]}
+        gridFacts={[...session, activity]}
         actions={
           <>
             <Link

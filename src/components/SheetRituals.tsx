@@ -12,7 +12,8 @@ import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
 import type { CreatedValues } from "@/types/character";
 import { CreateForm } from "./CreateForm";
-import { pickedRef, ritualElement } from "@/utils/characters/sheet";
+import { ritualElement } from "@/utils/characters/sheet";
+import { withRitual } from "@/utils/catalog/give";
 import {
   castRitual,
   effortLeft,
@@ -182,7 +183,7 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
   };
   const setRituals = (rituals: RitualRef[]) => onChange({ ...data, rituals });
   const learn = (ritual: RitualDef) => {
-    setRituals([...data.rituals, pickedRef(ritual)]);
+    onChange(withRitual(data, ritual));
     adding.stop();
   };
   const castFoot = (ritual: RitualRef) => {

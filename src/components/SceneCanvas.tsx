@@ -71,7 +71,12 @@ interface SceneLayersProps {
 
 type PointerHandlers = Pick<
   DOMAttributes<SVGSVGElement>,
-  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave"
+  | "onPointerDown"
+  | "onPointerMove"
+  | "onPointerUp"
+  | "onPointerCancel"
+  | "onPointerLeave"
+  | "onKeyDown"
 >;
 
 interface SceneCanvasProps extends Partial<SceneLayersProps>, PointerHandlers {

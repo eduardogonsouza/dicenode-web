@@ -98,6 +98,27 @@ export function sortDocuments(
   );
 }
 
+const FILE_EXTENSION: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "text/markdown": "md",
+};
+
+export async function downloadForgeFile({ title, url, contentType }: ForgeDocument) {
+  if (!url) throw new Error("forge-file");
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`download ${response.status}`);
+  const local = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = local;
+  link.download = `${fileSlug(title)}.${FILE_EXTENSION[contentType] ?? "txt"}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(local), 0);
+}
+
 export function fileSlug(value: string): string {
   return (
     value

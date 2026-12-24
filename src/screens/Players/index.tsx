@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useParams } from "react-router";
-import { useTabletop } from "@/hooks/campaigns/queries";
+import { useCampaign, useTabletop } from "@/hooks/campaigns/queries";
 import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { useSession } from "@/utils/session/store";
@@ -25,6 +25,7 @@ export function CloudPlayersPage() {
   const tabletop = useTabletop(tabletopId);
   const campaignId = tabletop.data?.campaignId ?? null;
   const characters = useCampaignCharacters(campaignId);
+  const { campaign } = useCampaign(campaignId ?? "");
   const mine = useMemo(
     () => characters.data?.filter((character) => character.ownerId === profile?.id),
     [characters.data, profile?.id],
@@ -37,6 +38,7 @@ export function CloudPlayersPage() {
         userId={profile?.id ?? null}
         name={profile?.displayName ?? profile?.email ?? "Jogador"}
         characters={mine}
+        campaign={campaign}
         exitTo={campaignId ? `/campanhas/${campaignId}` : "/campanhas"}
       />
     </ConditionEffects>

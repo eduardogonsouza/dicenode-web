@@ -5,6 +5,7 @@ import type { CharacterRecord } from "@/types/character";
 
 const NO_CAMPAIGN = "sem-campanha";
 const ME = "voce";
+export const CLASS_FACET = "classe";
 
 export const AGENT_ORDERS: readonly BrowseOrderOption<AgentOrder>[] = [
   { value: "editado", label: "Editado" },
@@ -28,7 +29,7 @@ export function agentFacets(
       order: [...campaigns.map((campaign) => campaign.id), NO_CAMPAIGN],
     },
     {
-      key: "classe",
+      key: CLASS_FACET,
       label: "Classe",
       valueOf: (record) => sheetOf(record).klass?.label ?? null,
       labelOf: (value) => value,
@@ -48,6 +49,31 @@ const compareBy: Record<AgentOrder, (left: CharacterRecord, right: CharacterReco
   nome: (left, right) => left.name.localeCompare(right.name, "pt-BR"),
   nex: (left, right) => sheetOf(right).progression.nex - sheetOf(left).progression.nex,
 };
+
+export const AGENT_SEARCH_KEYS = [
+  "name",
+  (record: CharacterRecord) => record.playerName ?? "",
+  (record: CharacterRecord) => sheetOf(record).trail?.label ?? "",
+];
+
+export function groupByCampaign(
+  records: readonly CharacterRecord[],
+  campaigns: readonly Campaign[],
+) {
+  const known = new Set(campaigns.map(({ id }) => id));
+  return [
+    ...campaigns.map(({ id, name }) => ({
+      id,
+      name,
+      records: records.filter((record) => record.campaignId === id),
+    })),
+    {
+      id: NO_CAMPAIGN,
+      name: "Sem campanha",
+      records: records.filter(({ campaignId }) => !campaignId || !known.has(campaignId)),
+    },
+  ].filter((group) => group.records.length > 0);
+}
 
 export function sortAgents(records: readonly CharacterRecord[], order: AgentOrder) {
   return records.toSorted(compareBy[order]);

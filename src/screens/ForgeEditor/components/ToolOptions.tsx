@@ -30,9 +30,11 @@ interface ToolOptionsProps {
   selectionColor: string | null;
   onInk: (key: InkKey, value: string | number) => void;
   onCommand: (id: EditorCommand) => void;
+  bottomLimit?: number;
 }
 
 export function ToolOptions({
+  bottomLimit = 96,
   tool,
   ink,
   cropSize,
@@ -45,6 +47,7 @@ export function ToolOptions({
     return (
       <SelectionBar
         engine={engine}
+        bottomLimit={bottomLimit}
         color={selectionColor}
         onColor={(value) => onInk("color", value)}
         onCommand={onCommand}
@@ -55,7 +58,7 @@ export function ToolOptions({
   const Glyph = TOOL_ICONS[tool];
   const shows = (key: string) => SHOWS[key]?.includes(tool) ?? false;
   return (
-    <div className="absolute z-4 top-[calc(var(--bar)_+_var(--edge))] left-[calc(var(--rail)_+_var(--edge)_*_2)] right-[calc(var(--panel)_+_var(--edge)_*_2)] flex justify-center pointer-events-none max-md:inset-x-(--edge)">
+    <div className="absolute z-4 top-[calc(var(--bar)_+_var(--edge))] left-[calc(var(--rail)_+_var(--edge)_*_2)] right-[calc(var(--panel)_+_var(--edge)_*_2)] flex justify-center pointer-events-none max-md:inset-x-(--edge) in-data-simple:inset-x-(--edge)">
       <div
         className="flex items-center gap-2 max-w-full min-h-9.5 py-1 px-2.5 overflow-x-auto [scrollbar-width:none] pointer-events-auto text-text bg-surface rounded-md [box-shadow:var(--shadow-md)]"
         role="toolbar"
@@ -193,16 +196,18 @@ const GAP = 12;
 const BAR_HEIGHT = 44;
 const HALF_WIDTH = 110;
 const TOP_LIMIT = 62;
-const BOTTOM_LIMIT = 96;
 
-function barPlacement(box: { left: number; top: number; right: number; bottom: number }) {
+function barPlacement(
+  box: { left: number; top: number; right: number; bottom: number },
+  bottomLimit: number,
+) {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const center = Math.min(
     Math.max((box.left + box.right) / 2, HALF_WIDTH + 8),
     width - HALF_WIDTH - 8,
   );
-  if (box.bottom + GAP + BAR_HEIGHT <= height - BOTTOM_LIMIT)
+  if (box.bottom + GAP + BAR_HEIGHT <= height - bottomLimit)
     return { left: center, top: box.bottom + GAP, above: false };
   if (box.top - GAP - BAR_HEIGHT >= TOP_LIMIT)
     return { left: center, top: box.top - GAP, above: true };
@@ -211,15 +216,16 @@ function barPlacement(box: { left: number; top: number; right: number; bottom: n
 
 interface SelectionBarProps {
   engine: EditorEngine;
+  bottomLimit: number;
   color: string | null;
   onColor: (value: string) => void;
   onCommand: (id: EditorCommand) => void;
 }
 
-function SelectionBar({ engine, color, onColor, onCommand }: SelectionBarProps) {
+function SelectionBar({ engine, bottomLimit, color, onColor, onCommand }: SelectionBarProps) {
   const { selectionBox, transforming } = useEditorLive(engine);
   if (!selectionBox || transforming) return null;
-  const place = barPlacement(selectionBox);
+  const place = barPlacement(selectionBox, bottomLimit);
   return (
     <div
       className="absolute z-4 flex items-center gap-0.5 p-1 text-text bg-surface border border-solid border-line rounded-md [box-shadow:0_8px_22px_rgba(0,0,0,0.3607843137)] [translate:-50%_0] animate-forge-editor-float-in data-above:[translate:-50%_-100%] motion-reduce:animate-none"

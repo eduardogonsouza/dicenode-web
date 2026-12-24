@@ -296,7 +296,7 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 ### PageHeader, PageTabs, Cabinet
 
 - **`PageHeader`:** título 700 até 28px, dica `--muted`, ações à direita.
-- **`PageTabs`** (e `KindPicker`): pílulas com contador; a atual em tom suave.
+- **`PageTabs`**: pílulas com contador; a atual em tom suave.
 - **`Cabinet`** (celular): gatilho `--raised` raio `md`; gavetas em grade 2 colunas, a atual em tom suave.
 - **`Choice`** (`PaperControls`): controle segmentado sobre `--bg` com borda e raio `md`; o segmento escolhido em tom suave.
 
@@ -314,12 +314,12 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 
 - **Computador, aberta:** coluna de 232px em `--surface`, borda direita `--line`. Topo: selo do logo + "DiceNode". Campanha aberta: cartão (`--raised`, borda `--line`) com iniciais em estêncil, "campanha aberta" e o nome, que abre o `CampaignSwitcher`. Itens de 40px: ícone Tabler 19px + nome, `--muted`; hover `--hover`; **página atual em tom suave**. Pé: `StorageMeter`, conta e "Recolher o menu".
 - **Computador, recolhida:** 64px, quadrados de 44px só com ícone, o nome aparece como dica no hover e no foco.
-- **Celular (≤760px):** sem barra lateral. Uma **barra flutuante no pé** (`MobileBar`: `--surface`, borda `--line`, raio `lg`, 10px de margem) com os 3 primeiros itens da ordem (`fixedNotes`) mais "Mais"; página atual em tom suave. "Mais" abre uma folha (`MoreSheet`) com campanha, o resto das páginas, recentes, perfil, configurações, mesa rápida e sair. Na ficha (`/fichas/:id`) a barra flutuante dá lugar à `SheetBar` (mesmo visual), que ganha o item "Menu" para abrir a mesma folha. A mesa, a Forja em tela cheia e a tela dos jogadores não usam o shell.
+- **Celular (≤760px):** sem barra lateral. Uma **barra flutuante no pé** (`MobileBar`: `--surface`, borda `--line`, raio `lg`, 10px de margem) com quatro itens e "Mais"; com campanha aberta, a Mesa fica no meio; página atual em tom suave. "Mais" abre uma folha (`MoreSheet`) com campanha, o resto das páginas, recentes, perfil, configurações, mesa rápida e sair. Na ficha (`/fichas/:id`) a barra flutuante dá lugar à `SheetBar` (mesmo visual), que ganha o item "Menu" para abrir a mesma folha. A mesa, a Forja em tela cheia e a tela dos jogadores não usam o shell.
 - Sem post-its, cortiça, rotação ou alfinete.
 
 ### Mesa (aparência)
 
-Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
+Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O topo tem os modos Preparar e Conduzir, que escolhem quais painéis aparecem com nome, e o controle "No ar" com a miniatura do que os jogadores veem. O token selecionado abre um cartão ao lado dele, nunca por cima. O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
 
 ### Impressão
 

@@ -32,22 +32,13 @@ interface TrashRowProps {
   onDestroy: () => void;
 }
 
-function Countdown({ daysLeft }: { daysLeft: number }) {
-  if (daysLeft <= 1)
-    return (
-      <span
-        className={`justify-self-end py-[5px] px-2 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-raised border border-solid border-line-strong rounded-sm max-md:row-start-2 max-md:col-start-3 max-md:self-center`}
-      >
-        some hoje
-      </span>
-    );
+function Countdown({ entry: { daysLeft, soon } }: { entry: TrashEntry }) {
   return (
     <span
-      className={`grid [justify-items:end] min-w-16 [font:400_var(--text-sm)/1.1_var(--font-sans)] text-muted [&_b]:[font:400_var(--text-vital)/1_var(--font-stencil)] [&_b]:text-text max-md:row-start-2 max-md:col-start-3 max-md:self-center`}
-      aria-label={`some em ${daysLeft} dias`}
+      data-soon={soon || undefined}
+      className="justify-self-end [font:600_var(--text-sm)/1.2_var(--font-sans)] whitespace-nowrap text-muted data-soon:text-danger max-md:row-start-2 max-md:col-start-3 max-md:self-center"
     >
-      <b>{daysLeft}</b>
-      dias
+      {daysLeft <= 1 ? "some hoje" : `some em ${daysLeft} dias`}
     </span>
   );
 }
@@ -93,7 +84,7 @@ export function TrashRow(props: TrashRowProps) {
           {KIND_LABEL[entry.kind]} · {entry.detail}
         </span>
       </span>
-      <Countdown daysLeft={entry.daysLeft} />
+      <Countdown entry={entry} />
       <span className="flex items-center gap-1 max-md:col-[2/3] max-md:row-start-2">
         <Button tone="secondary" disabled={restoring || entry.block !== null} onClick={onRestore}>
           <IconRestore aria-hidden="true" />

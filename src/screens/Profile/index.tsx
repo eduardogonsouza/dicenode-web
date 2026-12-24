@@ -1,17 +1,19 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { Navigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useLocation, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Notice } from "@/components/Notice";
 import { PageTabs } from "@/components/PageTabs";
 import { useOwnProfile, useUserProfile } from "@/hooks/profile/queries";
 import type { UserProfile } from "@/types/profile";
+import { EDIT_PARAM, toEditKey, type EditKey } from "@/utils/profile/sections";
 import { useSession } from "@/utils/session/store";
 import { AboutTab } from "./components/AboutTab";
 import { AgentsTab } from "./components/AgentsTab";
 import { CampaignsTab } from "./components/CampaignsTab";
 import { ProfileHeader } from "./components/ProfileHeader";
 import { RollsTab } from "./components/RollsTab";
+import { SectionEditor } from "./components/SectionEditor";
 import type { ReactNode } from "react";
 
 function tabsOf({ campaigns, agents, stats }: UserProfile) {
@@ -23,16 +25,26 @@ function tabsOf({ campaigns, agents, stats }: UserProfile) {
   ];
 }
 
-function TabBody({ tab, profile }: { tab: string; profile: UserProfile }) {
+interface TabBodyProps {
+  tab: string;
+  profile: UserProfile;
+  editing: EditKey | null;
+}
+
+function TabBody({ tab, profile, editing }: TabBodyProps) {
   switch (tab) {
     case "campanhas":
       return <CampaignsTab campaigns={profile.campaigns ?? []} />;
     case "agentes":
-      return <AgentsTab profile={profile} />;
+      return editing === "vitrine" ? (
+        <SectionEditor section={editing} profile={profile} />
+      ) : (
+        <AgentsTab profile={profile} />
+      );
     case "rolagens":
       return <RollsTab profile={profile} />;
     default:
-      return <AboutTab profile={profile} />;
+      return <AboutTab profile={profile} editing={editing} />;
   }
 }
 
@@ -49,16 +61,27 @@ function ProfileView({ profile }: { profile: UserProfile }) {
     );
   }
   const tabs = tabsOf(profile);
-  const current = tabs.find(({ key }) => key === params.get("aba"))?.key ?? "sobre";
+  const editing = profile.relation === "self" ? toEditKey(params.get(EDIT_PARAM)) : null;
+  const asked = tabs.find(({ key }) => key === params.get("aba"))?.key ?? "sobre";
+  const current = editing === "vitrine" ? "agentes" : asked;
   return (
     <ProfileSheet>
-      <ProfileHeader profile={profile} />
+      <ProfileHeader profile={profile} editing={editing === "identidade"} />
+      {editing === "identidade" && (
+        <div className="mx-5.5 max-md:mx-4">
+          <SectionEditor section={editing} profile={profile} />
+        </div>
+      )}
       <PageTabs
         label="Seções do perfil"
-        tabs={tabs.map((tab) => ({ ...tab, to: `?aba=${tab.key}`, current: tab.key === current }))}
+        tabs={tabs.map(({ key, ...tab }) => ({
+          ...tab,
+          to: `?aba=${key}`,
+          current: key === current,
+        }))}
       />
       <div className="mx-5.5 grid grid-cols-1 gap-3.5 max-md:mx-4">
-        <TabBody tab={current} profile={profile} />
+        <TabBody tab={current} profile={profile} editing={editing} />
       </div>
     </ProfileSheet>
   );
@@ -84,6 +107,11 @@ function OwnProfile() {
 
 function OtherProfile({ userId }: { userId: string }) {
   return <Loaded query={useUserProfile(userId)} />;
+}
+
+export function ProfileEditRedirect() {
+  const section = toEditKey(useLocation().hash.slice(1)) ?? "identidade";
+  return <Navigate to={`/perfil?${EDIT_PARAM}=${section}`} replace />;
 }
 
 export function ProfilePage() {

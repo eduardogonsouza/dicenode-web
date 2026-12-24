@@ -11,45 +11,36 @@ import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
+import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { useCampaignScope, useCampaigns, useScopePending } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useBrowseView } from "@/hooks/useBrowseView";
 import { describeError } from "@/api/describeError";
+import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import { useSession } from "@/utils/session/store";
-import { AGENT_ORDERS, agentFacets, sortAgents } from "@/utils/characters/agentBrowse";
+import {
+  AGENT_ORDERS,
+  AGENT_SEARCH_KEYS,
+  agentFacets,
+  CLASS_FACET,
+  groupByCampaign,
+  sortAgents,
+} from "@/utils/characters/agentBrowse";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
-import { AgentCards } from "./components/AgentCard";
+import { AgentCards, CreateAgentCard } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 import { BrowseHeader } from "@/components/BrowseParts";
 
-interface AgentListProps {
-  records: CharacterRecord[];
-  total: number;
-  scope: Campaign | null;
-  view: BrowseView;
-  campaignNameOf: (record: CharacterRecord) => string | undefined;
-  campaigns: Campaign[];
-  myId: string;
-  onImport: () => void;
-}
+const ANY_CLASS = "todos";
 
-function AgentList({
-  records,
-  total,
-  scope,
-  view,
-  campaignNameOf,
-  campaigns,
-  myId,
-  onImport,
-}: AgentListProps) {
-  if (scope && total === 0) {
+function NoAgents({ scope, onImport }: { scope: Campaign | null; onImport: () => void }) {
+  if (scope) {
     return scope.role === "player" ? (
       <CampaignAgentEmpty campaign={scope} />
     ) : (
@@ -58,41 +49,63 @@ function AgentList({
       </EmptyState>
     );
   }
-  if (total === 0) {
-    return (
-      <EmptyState
-        icon={IconUserPlus}
-        title="Nenhum agente ainda"
-        actions={
-          <>
-            <Link to="/fichas/nova" className={buttonClass("primary")}>
-              Criar o primeiro agente
-            </Link>
-            <Button tone="secondary" onClick={onImport}>
-              Importar do C.R.I.S.
-            </Button>
-          </>
-        }
-      >
-        O assistente monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
-        perícias. Os agentes das campanhas em que você joga ou mestra também aparecem aqui.
-      </EmptyState>
-    );
-  }
-  if (records.length === 0) {
-    return (
-      <EmptyState icon={IconSearchOff} title="Nenhum agente com essa busca ou esses filtros" />
-    );
-  }
   return (
-    <AgentCards
-      records={records}
-      view={view}
-      campaignNameOf={campaignNameOf}
-      campaigns={campaigns}
-      myId={myId}
-    />
+    <EmptyState
+      icon={IconUserPlus}
+      title="Nenhum agente ainda"
+      actions={
+        <>
+          <Link to="/fichas/nova" className={buttonClass("primary")}>
+            Criar o primeiro agente
+          </Link>
+          <Button tone="secondary" onClick={onImport}>
+            Importar do C.R.I.S.
+          </Button>
+        </>
+      }
+    >
+      O assistente monta o agente a partir do catálogo de Ordem: origem, classe, atributos e
+      perícias. Os agentes das campanhas em que você joga ou mestra também aparecem aqui.
+    </EmptyState>
   );
+}
+
+function NothingFound({ query, onClear }: { query: string; onClear: () => void }) {
+  return (
+    <EmptyState
+      icon={IconSearchOff}
+      title={query ? `Ninguém com “${query}”` : "Ninguém com esses filtros"}
+      actions={<Button onClick={onClear}>Limpar</Button>}
+    >
+      {query && "A busca olha o nome do agente, do jogador e a trilha."}
+    </EmptyState>
+  );
+}
+
+interface AgentGroupsProps {
+  records: CharacterRecord[];
+  view: BrowseView;
+  campaigns: Campaign[];
+  myId: string;
+}
+
+function AgentGroups({ records, view, campaigns, myId }: AgentGroupsProps) {
+  const groups = groupByCampaign(records, campaigns);
+  return groups.map((group, index) => (
+    <section key={group.id} className="grid gap-3" aria-label={group.name}>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)] wrap-anywhere">
+          {group.name}
+        </h2>
+        <span className="[font:500_var(--text-md)/1.3_var(--font-sans)] text-muted">
+          {plural(group.records.length, "agente", "agentes")}
+        </span>
+      </div>
+      <AgentCards records={group.records} view={view} campaigns={campaigns} myId={myId}>
+        {index === groups.length - 1 && <CreateAgentCard campaignId={null} />}
+      </AgentCards>
+    </section>
+  ));
 }
 
 export function CharactersPage() {
@@ -109,20 +122,23 @@ export function CharactersPage() {
   const agents = [...mine, ...tables.flatMap((table) => table.records)];
   const filters = useBrowseFilters({
     all: agents,
-    found: searchBy(agents, query, ["name", (record) => record.playerName ?? ""]),
+    found: searchBy(agents, query, AGENT_SEARCH_KEYS),
     facets: agentFacets(list, myId),
     orders: AGENT_ORDERS,
     defaultOrder: "editado",
   });
   const shown = sortAgents(filters.visible, filters.order);
-  const campaignName = new Map(list.map((campaign) => [campaign.id, campaign.name]));
-  const campaignNameOf = (record: CharacterRecord) =>
-    record.campaignId ? campaignName.get(record.campaignId) : undefined;
+  const classes = filters.groups.find(({ key }) => key === CLASS_FACET)?.options ?? [];
+  const chosenClasses = filters.selection[CLASS_FACET] ?? [];
+  const clear = () => {
+    setQuery("");
+    filters.clear();
+  };
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
-  const emptyOffersCreate =
-    characters.isSuccess && agents.length === 0 && (!scope || scope.role === "player");
+  const ready = characters.isSuccess;
+  const emptyOffersCreate = ready && agents.length === 0 && (!scope || scope.role === "player");
 
   return (
     <>
@@ -141,18 +157,18 @@ export function CharactersPage() {
                 <SearchField
                   tone="desk"
                   label="Procurar nos agentes"
-                  placeholder="Agente ou jogador…"
+                  placeholder="Agente, jogador ou trilha…"
                   value={query}
                   onChange={setQuery}
                 />
                 <FilterPopover
-                  active={filters.active}
+                  active={filters.active - chosenClasses.length}
                   results={shown.length}
                   value={view}
                   onChange={setView}
                 >
                   <BrowseFilters
-                    groups={filters.groups}
+                    groups={filters.groups.filter(({ key }) => key !== CLASS_FACET)}
                     selection={filters.selection}
                     order={filters.order}
                     orders={AGENT_ORDERS}
@@ -162,6 +178,18 @@ export function CharactersPage() {
                   />
                 </FilterPopover>
               </div>
+              {classes.length > 1 && (
+                <div className="max-sm:basis-full max-sm:*:w-full max-sm:[&_button]:flex-1">
+                  <Choice
+                    label="Classe"
+                    value={chosenClasses.length > 1 ? "" : (chosenClasses[0] ?? ANY_CLASS)}
+                    options={[{ value: ANY_CLASS, label: "Todos" }, ...classes]}
+                    onChange={(next) =>
+                      filters.choose(CLASS_FACET, next === ANY_CLASS ? null : next)
+                    }
+                  />
+                </div>
+              )}
             </BrowseTools>
           )}
         </BrowseHeader>
@@ -173,7 +201,7 @@ export function CharactersPage() {
             {describeError(characters.error)}
           </Notice>
         )}
-        {characters.isSuccess && agents.length > 0 && (
+        {ready && agents.length > 0 && (
           <ResultLine
             count={shown.length}
             noun={["agente", "agentes"]}
@@ -181,17 +209,19 @@ export function CharactersPage() {
             onRemove={filters.toggle}
           />
         )}
-        {characters.isSuccess && (
-          <AgentList
-            records={shown}
-            total={agents.length}
-            scope={scope}
-            view={view}
-            campaignNameOf={campaignNameOf}
-            campaigns={list}
-            myId={myId}
-            onImport={() => setImporting(true)}
-          />
+        {ready && agents.length === 0 && (
+          <NoAgents scope={scope} onImport={() => setImporting(true)} />
+        )}
+        {ready && agents.length > 0 && shown.length === 0 && (
+          <NothingFound query={query.trim()} onClear={clear} />
+        )}
+        {ready && shown.length > 0 && scope && (
+          <AgentCards records={shown} view={view} campaigns={list} myId={myId}>
+            <CreateAgentCard campaignId={scope.id} />
+          </AgentCards>
+        )}
+        {ready && shown.length > 0 && !scope && (
+          <AgentGroups records={shown} view={view} campaigns={list} myId={myId} />
         )}
       </div>
       <ImportCrisDialog

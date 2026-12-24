@@ -4,7 +4,7 @@ import type { CharacterRecord } from "@/types/character";
 
 export const TRASH_DAYS = 30;
 const DAY_MS = 86_400_000;
-const SOON_DAYS = 7;
+const SOON_DAYS = 3;
 
 export type TrashKind = "campaign" | "tabletop" | "character";
 

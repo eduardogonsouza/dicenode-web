@@ -1,7 +1,7 @@
 import { Perspective } from "@/screens/Landing/components/PublicSections";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { DEMO_SELECTED_TOKEN_ID } from "@/utils/tabletop/demo/demoTable";
 import { MansionPlan } from "./MansionPlan";
 import { InitiativeList } from "./InitiativeList";
@@ -162,7 +162,7 @@ export function OrdemSection({ scene, initiative }: OrdemSectionProps) {
     </Section>
   );
 }
-export function ClosingSection() {
+export function ClosingSection({ onEnter }: { onEnter?: () => void }) {
   return (
     <section
       className="grid [justify-items:center] gap-[13px] max-w-[720px] m-[24px_auto_112px] py-13 px-8 text-center text-text bg-surface border border-solid border-line rounded-lg [box-shadow:var(--shadow-md)] max-[961px]:mx-4 max-[961px]:mt-2 max-[961px]:mb-[72px]"
@@ -175,15 +175,15 @@ export function ClosingSection() {
         A próxima sessão começa aqui.
       </h2>
       <p className="m-0 [font:400_var(--text-lg)/26px_var(--font-sans)]">
-        Abra a mesa rápida agora, sem conta, ou entre na sua conta.
+        {onEnter
+          ? "Abra a mesa rápida agora, sem conta, ou entre na sua conta."
+          : "Abra a mesa rápida agora, sem conta."}
       </p>
-      <div className="grid [grid-template-columns:repeat(2,minmax(0,220px))] justify-center gap-3 w-full mt-1.5 max-[601px]:grid-cols-1">
+      <div className="flex flex-wrap justify-center gap-3 w-full mt-1.5 [&>*]:flex-[0_1_220px] max-[601px]:[&>*]:basis-full">
         <Link to="/guest" className={buttonClass("primary")}>
           Abrir mesa rápida
         </Link>
-        <a href="#entrar" className={buttonClass("secondary")}>
-          Entrar na conta
-        </a>
+        {onEnter && <Button onClick={onEnter}>Entrar na conta</Button>}
       </div>
     </section>
   );

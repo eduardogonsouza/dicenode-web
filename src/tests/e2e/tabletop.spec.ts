@@ -1,10 +1,126 @@
 import { expect, test } from "@playwright/test";
 import v2Table from "./fixtures/tabletop-v2.json" with { type: "json" };
-import { at, board, clickAt, dragBetween, openBlankTable, panelButton, tokenNode } from "./table";
+import {
+  airControl,
+  at,
+  board,
+  clickAt,
+  dragBetween,
+  openBlankTable,
+  openOtherPanel,
+  panelButton,
+  placeToken,
+  setMode,
+  tokenCard,
+  tokenNode,
+} from "./table";
+
+test("Preparar e Conduzir trocam os painéis à vista sem fechar o que está aberto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  await openBlankTable(page);
+  await expect(panelButton(page, "Biblioteca")).toBeVisible();
+  await expect(panelButton(page, "Dados")).toHaveCount(0);
+  await panelButton(page, "Biblioteca").click();
+
+  await setMode(page, "Conduzir");
+  for (const name of ["Ordem de ação", "Dados", "Relógios e recursos"]) {
+    await expect(panelButton(page, name)).toBeVisible();
+  }
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
+  await panelButton(page, "Outros painéis").click();
+  for (const name of ["Camadas", "Jogadores veem", "Cena"]) {
+    await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+
+  await page.reload();
+  await expect(panelButton(page, "Dados")).toBeVisible();
+});
+
+test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  await openBlankTable(page);
+  const air = airControl(page);
+  await expect(air).toContainText("Jogadores não veem nada");
+  const first = await air.getByRole("button", { name: /^Mostrar / }).textContent();
+  await air.getByRole("button", { name: /^Mostrar / }).click();
+  await expect(air).not.toContainText("Jogadores não veem nada");
+  await expect(air.getByRole("button", { name: /^Jogadores veem / })).toBeVisible();
+
+  await page.getByRole("button", { name: "Nova cena" }).first().click();
+  await expect(air.getByRole("button", { name: /^Mostrar / })).not.toHaveText(first!);
+  await expect(air.getByRole("button", { name: /^Jogadores veem / })).toBeVisible();
+
+  await page.getByRole("tab", { name: /no ar/ }).click();
+  await air.getByRole("button", { name: /^No ar: / }).click();
+  await page.getByRole("menuitem", { name: "Tirar do ar" }).click();
+  await expect(air).toContainText("Jogadores não veem nada");
+  await page.getByRole("button", { name: "Desfazer" }).last().click();
+  await expect(air).not.toContainText("Jogadores não veem nada");
+});
+
+test("o cartão do token muda PV, esconde e abre o inspetor", async ({ page }) => {
+  await openBlankTable(page);
+  await placeToken(page, 660, 340);
+  const card = tokenCard(page, "Criatura 1");
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("region", { name: "Token", exact: true })).toHaveCount(0);
+
+  await card.getByRole("button", { name: "Mais opções" }).click();
+  const sheet = page.getByRole("region", { name: "Token", exact: true });
+  await sheet.getByLabel("PV máximo").fill("20");
+  await sheet.getByLabel("PV atual").fill("20");
+  await sheet.getByLabel("PV atual").press("Enter");
+  await page.keyboard.press("Escape");
+  await clickAt(page, 675, 325);
+  await card.getByRole("button", { name: "Tirar 5 pontos de vida" }).click();
+  await expect(card).toContainText("15/20");
+  await page.locator(":focus").blur();
+  await page.keyboard.press("Control+z");
+  await expect(card).toContainText("20/20");
+
+  await card.getByRole("button", { name: "Esconder dos jogadores" }).click();
+  await expect(card.getByRole("button", { name: "Mostrar aos jogadores" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+] as const) {
+  test(`a mesa cabe em ${width}×${height} com o cartão aberto`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openBlankTable(page);
+    await placeToken(page, 660, 340);
+    await page.keyboard.press("v");
+    const card = tokenCard(page, "Criatura 1");
+    await expect(card).toBeInViewport({ ratio: 1 });
+    const tools = page.getByRole("navigation", { name: "Ferramentas" });
+    const [cardBox, toolsBox, airBox] = await Promise.all([
+      card.boundingBox(),
+      tools.boundingBox(),
+      airControl(page).boundingBox(),
+    ]);
+    expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(toolsBox!.y);
+    expect(cardBox!.y).toBeGreaterThanOrEqual(airBox!.y + airBox!.height);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Painel", exact: true }).click();
+    await expect(page.getByRole("menuitemradio", { name: "Conduzir" })).toBeVisible();
+    await page.getByRole("menuitemradio", { name: "Conduzir" }).click();
+  });
+}
 
 test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
+  await setMode(page, "Conduzir");
   const map = board(page);
   const empty = page.getByRole("heading", { name: "Cena em branco" });
   const initial = await map.getAttribute("viewBox");
@@ -30,7 +146,7 @@ test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom",
 test("os interruptores da transmissão cabem no painel com rótulos longos", async ({ page }) => {
   await page.setViewportSize({ width: 1150, height: 900 });
   await openBlankTable(page);
-  await panelButton(page, "Jogadores veem").click();
+  await openOtherPanel(page, "Jogadores veem");
   const follow = page.getByRole("switch", { name: "Mostrar só a parte do mapa que estou vendo" });
   await expect(follow).toBeVisible();
   for (const width of [1150, 1366, 1600]) {
@@ -80,8 +196,12 @@ test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => 
 test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {
   await page.setViewportSize({ width: 1150, height: 900 });
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
+  await placeToken(page, 660, 340);
+  await page.keyboard.press("Escape");
+  await placeToken(page, 760, 340);
+  await page.keyboard.press("v");
+  await page.keyboard.press("Control+a");
+  await expect(page.getByRole("region", { name: /^Cartão de / })).toHaveCount(0);
   const bar = page.getByRole("toolbar", { name: "Ações da seleção" });
   await expect(bar).toBeVisible();
   for (const width of [1150, 1366, 1600]) {
@@ -119,10 +239,8 @@ test("a barra da seleção não fica sob os painéis nem sobrepõe ações", asy
 test("places, drags and undoes a token", async ({ page }) => {
   await openBlankTable(page);
 
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
-  const sheet = page.getByRole("region", { name: "Token" });
-  await expect(sheet.getByRole("heading", { name: "Criatura 1" })).toBeVisible();
+  await placeToken(page, 660, 340);
+  await expect(tokenCard(page, "Criatura 1")).toBeVisible();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
 
   await page.keyboard.press("v");
@@ -174,8 +292,8 @@ test("opens a saved v2 table with every token image, served as blob URLs", async
 
 test("ícones de condição no token não animam ao passar o mouse", async ({ page }) => {
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
+  await placeToken(page, 660, 340);
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Mais opções" }).click();
   await page.getByLabel("Nova condição").fill("Morrendo");
   await page.getByRole("button", { name: "Pôr", exact: true }).click();
   await page.keyboard.press("Escape");

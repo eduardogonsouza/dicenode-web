@@ -1,15 +1,13 @@
 import {
   IconArrowBackUp,
   IconArrowForwardUp,
-  IconBroadcast,
   IconHelp,
   IconSettings,
   type TablerIcon,
 } from "@tabler/icons-react";
-import type { ComponentProps, ElementType } from "react";
+import type { ComponentProps, ElementType, ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { plural } from "@/utils/format";
 import { SAVED_ON_ACCOUNT, SAVED_ON_BROWSER, SAVING } from "@/utils/saveLabels";
 import { Button } from "@/components/Button";
 import { Crumbs, type Crumb } from "@/components/Crumbs";
@@ -29,26 +27,14 @@ interface TopBarProps {
   cloud?: CloudControls;
   canUndo: boolean;
   canRedo: boolean;
-  liveName: string | null;
-  onReturnLive: () => void;
   activeIsLive: boolean;
-  waiting: boolean;
-  screens: number;
+  mode?: ReactNode;
+  air: ReactNode;
   onUndo: () => void;
   onRedo: () => void;
-  onGoLive: () => void;
   onSettings: () => void;
   onGuide: () => void;
   menu: TableMenuActions;
-}
-
-interface LiveStateProps {
-  liveName: string | null;
-  onReturnLive: () => void;
-  activeIsLive: boolean;
-  waiting: boolean;
-  screens: number;
-  onGoLive: () => void;
 }
 
 interface HistoryButtonProps {
@@ -213,69 +199,6 @@ function HistoryButton({
   );
 }
 
-function LiveState({
-  liveName,
-  onReturnLive,
-  activeIsLive,
-  waiting,
-  screens,
-  onGoLive,
-}: LiveStateProps) {
-  if (waiting) {
-    return (
-      <Tooltip label="Os jogadores veem só um aviso de espera até você apertar este botão.">
-        <Button
-          tone="live"
-          className="xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
-          onClick={onGoLive}
-        >
-          <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
-          <span className="max-md:hidden">Mostrar aos jogadores</span>
-          <span className="whitespace-nowrap md:hidden">Pôr no ar</span>
-        </Button>
-      </Tooltip>
-    );
-  }
-  if (activeIsLive) {
-    return (
-      <span
-        className="inline-flex flex-none items-center gap-2 min-h-10 px-3.5 [font:700_var(--text-md)/1_var(--font-sans)] whitespace-nowrap text-(--on-live) bg-live rounded-md before:size-2 before:rounded-full before:bg-current max-md:px-3"
-        role="status"
-      >
-        <span>
-          No ar<span className="max-md:hidden"> · {plural(screens, "tela", "telas")}</span>
-        </span>
-      </span>
-    );
-  }
-  return (
-    <>
-      <button
-        className="md:hidden min-w-0 max-w-[32vw] truncate text-xs min-h-11 cursor-pointer"
-        hidden={!liveName}
-        data-return-live={liveName || undefined}
-        title={"Voltar à cena no ar · " + liveName}
-        aria-label={"Voltar à cena no ar · " + liveName}
-        onClick={onReturnLive}
-      >
-        ↩ No ar
-        <br />
-        {liveName}
-      </button>
-      <Button
-        tone="live"
-        className="xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
-        onClick={onGoLive}
-      >
-        <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
-        <span className="whitespace-nowrap">
-          Pôr <span className="max-md:hidden">esta cena </span>no ar
-        </span>
-      </Button>
-    </>
-  );
-}
-
 export function TopBar({
   title,
   trail,
@@ -283,92 +206,75 @@ export function TopBar({
   cloud,
   canUndo,
   canRedo,
-  liveName,
-  onReturnLive,
   activeIsLive,
-  waiting,
-  screens,
+  mode,
+  air,
   onUndo,
   onRedo,
-  onGoLive,
   onSettings,
   onGuide,
   menu,
 }: TopBarProps) {
   const parentCrumb = trail.length >= 2 ? trail[trail.length - 2] : undefined;
-  const backLink =
-    parentCrumb?.to && parentCrumb.to !== "/"
-      ? { label: parentCrumb.label, to: parentCrumb.to }
-      : undefined;
+  const backLink = parentCrumb?.to ? { label: parentCrumb.label, to: parentCrumb.to } : undefined;
 
   return (
-    <header className="absolute inset-x-0 top-0 z-4 flex items-center gap-4 h-(--bar) min-w-0 pr-3.5 pl-[22px] bg-bg/90 border-b border-line md:max-[1500px]:gap-2 md:max-[1500px]:px-3 min-[390px]:max-md:gap-1.5 min-[390px]:max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-[390px]:has-[[data-status]:not([data-status=ok])]:[&>[data-brand]]:hidden">
+    <header className="absolute inset-x-0 top-0 z-4 flex items-center gap-4 h-(--bar) min-w-0 pr-3.5 pl-[22px] bg-bg/90 border-b border-line md:max-[1500px]:gap-2 md:max-[1500px]:px-3 min-[390px]:max-md:gap-1.5 min-[390px]:max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-[390px]:has-[[data-status]:not([data-status=ok])]:[&_[data-brand]]:hidden max-md:has-[[data-seen-now]]:[&_[data-brand]]:hidden">
       <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
-      <Link
-        to="/"
-        data-brand
-        className="group/brand flex flex-none items-center justify-center focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-        aria-label="DiceNode, página inicial"
-      >
-        <LogoMark className="size-[26px] text-brand-ink group-hover/brand:text-brand-dark" />
-      </Link>
-      <Crumbs
-        items={trail}
-        className="flex-1 min-w-[140px] overflow-hidden [&_ol]:flex-nowrap [&_ol]:items-center [&_ol]:min-w-0 [&_ol]:text-[length:var(--text-md)] [&_li]:flex [&_li]:items-center [&_li]:min-w-0 [&_li]:overflow-hidden [&_a]:min-w-0 [&_a]:truncate [&_[aria-current=page]]:min-w-0 [&_[aria-current=page]]:truncate max-md:hidden max-[1200px]:min-w-0 pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center"
-        currentAs="h1"
-      />
-      <SaveState saveStatus={saveStatus} cloud={cloud} />
-      <span
-        hidden={!!liveName && !activeIsLive}
-        className="hidden max-md:block max-md:flex-1"
-        aria-hidden="true"
-      />
-      <div className="flex flex-none overflow-hidden bg-raised border border-line-strong rounded-sm">
-        <HistoryButton
-          label="Desfazer"
-          shortcut="Ctrl+Z"
-          enabled={canUndo}
-          icon={IconArrowBackUp}
-          onClick={onUndo}
+      <div className="flex flex-1 items-center gap-4 min-w-0 md:max-[1500px]:gap-2 max-md:gap-1.5">
+        <Link
+          to="/"
+          data-brand
+          className="group/brand flex flex-none items-center justify-center focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          aria-label="DiceNode, página inicial"
+        >
+          <LogoMark className="size-[26px] text-brand-ink group-hover/brand:text-brand-dark" />
+        </Link>
+        <Crumbs
+          items={trail}
+          className="flex-1 min-w-[140px] overflow-hidden [&_ol]:flex-nowrap [&_ol]:items-center [&_ol]:min-w-0 [&_ol]:text-[length:var(--text-md)] [&_li]:flex [&_li]:items-center [&_li]:min-w-0 [&_li]:overflow-hidden [&_a]:min-w-0 [&_a]:truncate [&_[aria-current=page]]:min-w-0 [&_[aria-current=page]]:truncate max-md:hidden max-[1200px]:min-w-0 in-data-compact:[&_li:not(:last-child)]:hidden in-data-compact:[&_li:last-child::before]:hidden pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center"
+          currentAs="h1"
         />
-        <HistoryButton
-          label="Refazer"
-          shortcut="Ctrl+Shift+Z"
-          enabled={canRedo}
-          icon={IconArrowForwardUp}
-          iconOnly
-          onClick={onRedo}
-        />
+        <SaveState saveStatus={saveStatus} cloud={cloud} />
+        <div className="flex flex-none overflow-hidden bg-raised border border-line-strong rounded-sm">
+          <HistoryButton
+            label="Desfazer"
+            shortcut="Ctrl+Z"
+            enabled={canUndo}
+            icon={IconArrowBackUp}
+            onClick={onUndo}
+          />
+          <HistoryButton
+            label="Refazer"
+            shortcut="Ctrl+Shift+Z"
+            enabled={canRedo}
+            icon={IconArrowForwardUp}
+            iconOnly
+            onClick={onRedo}
+          />
+        </div>
       </div>
-      <LiveState
-        liveName={liveName}
-        onReturnLive={onReturnLive}
-        activeIsLive={activeIsLive}
-        waiting={waiting}
-        screens={screens}
-        onGoLive={onGoLive}
-      />
-      <Tooltip label="Configurações da mesa">
-        <Button
-          className="max-[1500px]:px-[9px] max-md:hidden"
-          aria-label="Configurações da mesa"
-          onClick={onSettings}
-        >
-          <IconSettings aria-hidden="true" />
-          <span className="max-[1500px]:hidden">Configurações</span>
-        </Button>
-      </Tooltip>
-      <Tooltip label="Como usar a mesa">
-        <Button
-          className="max-[1500px]:px-[9px] max-md:hidden"
-          aria-label="Como usar"
-          onClick={onGuide}
-        >
-          <IconHelp aria-hidden="true" />
-          <span className="max-[1500px]:sr-only">Como usar</span>
-        </Button>
-      </Tooltip>
-      <TableMenu {...menu} onSettings={onSettings} onGuide={onGuide} backLink={backLink} />
+      {mode}
+      <div className="flex flex-1 items-center justify-end gap-2 max-md:flex-none">
+        {air}
+        <Tooltip label="Configurações da mesa">
+          <Button
+            className="max-[1500px]:hidden"
+            aria-label="Configurações da mesa"
+            onClick={onSettings}
+          >
+            <IconSettings aria-hidden="true" />
+            Configurações
+          </Button>
+        </Tooltip>
+        <Tooltip label="Como usar a mesa">
+          <Button className="max-[1500px]:hidden" aria-label="Como usar" onClick={onGuide}>
+            <IconHelp aria-hidden="true" />
+            Como usar
+          </Button>
+        </Tooltip>
+        <TableMenu {...menu} onSettings={onSettings} onGuide={onGuide} backLink={backLink} />
+      </div>
     </header>
   );
 }

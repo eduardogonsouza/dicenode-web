@@ -199,6 +199,182 @@ test("a Visão geral do mestre mostra cenas, grupo e o que os jogadores já têm
   await expect(page.getByRole("tab", { name: /Porão/ })).toHaveAttribute("aria-selected", "true");
 });
 
+const nextFriday = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + ((5 - date.getDay() + 7) % 7 || 7));
+  date.setHours(20, 0, 0, 0);
+  return date;
+};
+
+const typedDate = (date: Date) => {
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T20:00`;
+};
+
+function sessionRoutes(start: { at: string | null; answers: object[] }, opened: object) {
+  let session = start;
+  const reply = () => ({ status: 200, body: session });
+  return {
+    "GET /campaigns": () => ({
+      status: 200,
+      body: { campaigns: [{ ...opened, nextSessionAt: session.at }] },
+    }),
+    "GET /campaigns/c1/session": reply,
+    "PUT /campaigns/c1/session": ({ body }) => {
+      session = { at: (body as { at: string | null }).at, answers: [] };
+      return reply();
+    },
+    "PUT /campaigns/c1/session/answer": ({ body }) => {
+      session = { ...session, answers: [{ userId: profile.id, ...(body as object) }] };
+      return reply();
+    },
+    "GET /campaigns/c1/tasks": ok({ tasks: [] }),
+  } satisfies Record<string, MockHandler>;
+}
+
+test("o mestre marca o dia, vê quem confirmou e copia o lembrete", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const friday = nextFriday();
+  const label = friday.getTime() - Date.now() > 6 * 86_400_000 ? /, 20h$/ : /^(Sexta|Amanhã), 20h$/;
+  const routes = sessionRoutes({ at: null, answers: [] }, campaign);
+  const calls = await openCampaign(page, "/campanhas/c1", { routes });
+  const panel = page.getByRole("region", { name: "Próxima sessão" });
+  await panel.getByRole("button", { name: "Marcar o dia" }).click();
+  await panel.getByLabel("Dia e hora").fill("2020-01-01T20:00");
+  await panel.getByRole("button", { name: "Salvar" }).click();
+  await expect(panel.getByRole("alert")).toContainText("ainda não passou");
+  await panel.getByLabel("Dia e hora").fill(typedDate(friday));
+  await panel.getByRole("button", { name: "Salvar" }).click();
+  await expect(panel.getByRole("time")).toHaveText(label);
+  await expect(panel).toContainText("Ninguém respondeu ainda.");
+  expect(calls.filter(({ path }) => path === "PUT /campaigns/c1/session")).toMatchObject([
+    { body: { at: friday.toISOString() } },
+  ]);
+
+  await panel.getByRole("button", { name: "Copiar lembrete" }).click();
+  await expect(page.getByText("Lembrete copiado.")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(
+    /^Sangue nas Trilhas\s+Próxima sessão: sexta-feira, .+, 20h\s+http.+\/campanhas\/c1$/,
+  );
+
+  await page.goto("/campanhas");
+  await expect(page.getByRole("region", { name: campaign.name })).toContainText(
+    /Próxima sessão: .+, 20h/,
+  );
+});
+
+test("o jogador responde se vai e não pede as tarefas do mestre", async ({ page }) => {
+  const opened = { ...campaign, role: "player" };
+  const start = { at: nextFriday().toISOString(), answers: [{ userId: "u2", going: true }] };
+  const calls = await openCampaign(page, "/campanhas/c1", {
+    opened,
+    routes: {
+      ...sessionRoutes(start, opened),
+      "GET /campaigns/c1/members": ok({
+        members: [
+          member("m1", "master", "Joana", true),
+          member("u2", "player", "Ana"),
+          member(profile.id, "player", "Luíza"),
+        ],
+      }),
+    },
+  });
+  const panel = page.getByRole("region", { name: "Próxima sessão" });
+  await expect(panel).toContainText("1 confirmou. Falta Luíza.");
+  await panel.getByRole("button", { name: "Não vou" }).click();
+  await expect(panel.getByRole("button", { name: "Não vou" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(panel).toContainText("Luíza não vai. Falta Ana.");
+  await expect(panel.getByRole("button", { name: /lembrete|dia/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Antes da sessão" })).toHaveCount(0);
+  expect(calls.filter(({ path }) => path.includes("/tasks"))).toEqual([]);
+});
+
+test("data passada some, e com a API antiga a parte não existe", async ({ page }) => {
+  let opened: object = { ...campaign, role: "player", nextSessionAt: "2026-01-01T20:00:00Z" };
+  const missing = () => ({
+    status: 404,
+    body: { error: { code: "not_found", message: "rota nao encontrada" } },
+  });
+  const calls = await openCampaign(page, "/campanhas/c1", {
+    routes: {
+      "GET /campaigns": () => ({ status: 200, body: { campaigns: [opened] } }),
+      "GET /campaigns/c1/session": missing,
+      "GET /campaigns/c1/tasks": missing,
+    },
+  });
+  const group = page.getByRole("region", { name: "Grupo", exact: true });
+  await expect(group).toContainText("Iara Monteiro");
+  await expect(page.getByRole("region", { name: "Próxima sessão" })).toHaveCount(0);
+
+  opened = campaign;
+  await page.reload();
+  await expect(group).toContainText("Iara Monteiro");
+  await expect(page.getByRole("region", { name: /sessão/ })).toHaveCount(0);
+  expect(calls.filter(({ path }) => /session|tasks/.test(path))).toEqual([]);
+});
+
+test("as tarefas do mestre acrescentam, marcam, apagam com desfazer e voltam na falha", async ({
+  page,
+}) => {
+  const task = (id: string, body: string, done: boolean) => ({ id, body, done });
+  let failing = false;
+  let tasks = [
+    task("k1", "Esconder a porta", true),
+    task("k2", "Preparar a carta", true),
+    task("k3", "Ajustar o Vigia", false),
+  ];
+  let created = 0;
+  const finish = (done: string) => {
+    tasks = tasks.map((item) => (item.id === done ? { ...item, done: true } : item));
+    return { status: 200, body: tasks.find(({ id }) => id === done) };
+  };
+  const broken = { status: 500, body: { error: { code: "internal_error", message: "falhou" } } };
+  const opened = { ...campaign, nextSessionAt: null };
+  await openCampaign(page, "/campanhas/c1", {
+    opened,
+    routes: {
+      "GET /campaigns/c1/tasks": () => ({ status: 200, body: { tasks } }),
+      "POST /campaigns/c1/tasks": ({ body }) => {
+        created += 1;
+        const added = task(`n${created}`, (body as { body: string }).body, false);
+        tasks = [...tasks, added];
+        return { status: 201, body: added };
+      },
+      "PATCH /campaigns/c1/tasks/k3": () => (failing ? broken : finish("k3")),
+      "PATCH /campaigns/c1/tasks/n2": () => finish("n2"),
+      "DELETE /campaigns/c1/tasks/k1": () => {
+        tasks = tasks.filter(({ id }) => id !== "k1");
+        return { status: 204 };
+      },
+    },
+  });
+  const panel = page.getByRole("region", { name: "Antes da sessão" });
+  await expect(panel).toContainText("2/3");
+  const field = panel.getByLabel("Nova tarefa");
+  await field.fill("Escolher a trilha");
+  await field.press("Enter");
+  await expect(panel).toContainText("2/4");
+  await expect(field).toHaveValue("");
+
+  failing = true;
+  await panel.getByRole("checkbox", { name: "Ajustar o Vigia" }).click();
+  await expect(page.getByText(/O servidor não conseguiu responder/)).toBeVisible();
+  await expect(panel.getByRole("checkbox", { name: "Ajustar o Vigia" })).not.toBeChecked();
+  failing = false;
+  await panel.getByRole("checkbox", { name: "Ajustar o Vigia" }).click();
+  await expect(panel).toContainText("3/4");
+
+  await panel.getByRole("button", { name: "Apagar Esconder a porta" }).click();
+  await expect(panel).toContainText("2/3");
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(panel).toContainText("3/4");
+  await expect(panel.getByRole("checkbox", { name: "Esconder a porta" })).toBeChecked();
+});
+
 test("cena desconhecida no endereço abre a de sempre", async ({ page }) => {
   await openCampaign(page, "/mesa/t1?cena=nada");
   await expect(page.getByRole("tab", { name: /Recepção/ })).toHaveAttribute(

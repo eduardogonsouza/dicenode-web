@@ -183,6 +183,13 @@ export function humanize(key: string) {
   return key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ");
 }
 
+export function searchableText(value: unknown): string {
+  if (typeof value === "string") return value;
+  return value && typeof value === "object"
+    ? Object.values(value).map(searchableText).join(" ")
+    : "";
+}
+
 export function readDetails(entry: CatalogEntry): EntryDetails {
   return entryDetails.parse(entry.data);
 }

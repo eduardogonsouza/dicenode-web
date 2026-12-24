@@ -7,8 +7,10 @@ import {
   updateForgeDocument,
   uploadForgeDocument,
 } from "@/api/forge";
-import type { ForgeDesign } from "@/types/forge";
+import type { ForgeDesign, ForgeDocument, ForgeList } from "@/types/forge";
 import { profileKeys } from "@/hooks/profile/queries";
+
+type DocumentPatch = Partial<Pick<ForgeDocument, "title" | "shared">>;
 
 const LIST_REFRESH_MS = 120_000;
 
@@ -57,6 +59,15 @@ export function useForgeActions(path: string, onChanged?: () => void) {
     void client.invalidateQueries({ queryKey: profileKeys.storage });
     onChanged?.();
   };
+  const patchListed = (id: string, patch: DocumentPatch) =>
+    client.setQueryData<ForgeList>(
+      forgeKeys.list(path),
+      (list) =>
+        list && {
+          ...list,
+          documents: list.documents.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+        },
+    );
   return {
     upload: useMutation({
       mutationFn: ({ file, shared }: { file: File; shared: boolean }) =>
@@ -64,8 +75,19 @@ export function useForgeActions(path: string, onChanged?: () => void) {
       onSuccess: settle,
     }),
     update: useMutation({
-      mutationFn: ({ id, patch }: { id: string; patch: { title?: string; shared?: boolean } }) =>
+      mutationFn: ({ id, patch }: { id: string; patch: DocumentPatch }) =>
         updateForgeDocument(path, id, patch),
+      onMutate: async ({ id, patch }) => {
+        await client.cancelQueries({ queryKey: forgeKeys.list(path) });
+        const before = client
+          .getQueryData<ForgeList>(forgeKeys.list(path))
+          ?.documents.find((item) => item.id === id);
+        patchListed(id, patch);
+        return before && { title: before.title, shared: before.shared };
+      },
+      onError: (_error, { id }, before) => {
+        if (before) patchListed(id, before);
+      },
       onSuccess: settle,
     }),
     remove: useMutation({

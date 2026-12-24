@@ -1,0 +1,219 @@
+import { Menu } from "@base-ui/react/menu";
+import { IconChevronDown, IconDice5, IconIdBadge2, IconX } from "@tabler/icons-react";
+import { useState, type ReactNode } from "react";
+import { describeError } from "@/api/describeError";
+import { Avatar } from "@/components/Avatar";
+import { Button, buttonClass } from "@/components/Button";
+import { IconButton } from "@/components/IconButton";
+import { MenuItem, MenuPopup } from "@/components/Menu";
+import { PanelNote } from "@/components/PanelText";
+import { VitalBars } from "@/components/VitalBars";
+import { useThumbnailUrls } from "@/hooks/archive/queries";
+import { useCampaignResource } from "@/hooks/campaigns/queries";
+import { useSheetRoll } from "@/hooks/characters/rolls";
+import { useSheetSource } from "@/hooks/characters/useCharacterSheet";
+import { RollReadout } from "@/screens/Archive/components/RollReadout";
+import { withCampaignResource } from "@/utils/campaigns/resource";
+import { normalizeCharacter } from "@/utils/characters/normalize";
+import { maxVitals, skillBonus, skillTest } from "@/utils/characters/sheet";
+import { formatModifier } from "@/utils/dice/dice";
+import { readLastSkill, rememberSkill } from "@/utils/live/lastSkill";
+import { skills } from "@/utils/ordem/skills";
+import type { CharacterData, CharacterRecord } from "@/types/character";
+import type { OrdemCatalog, SkillSpec } from "@/types/ordem";
+import { CluesButton } from "./CluesButton";
+import { RollDelivery } from "./HandSheet";
+
+interface PlayerBarProps {
+  tabletopId: string;
+  characterId: string | undefined;
+  searching: boolean;
+  onSheet: () => void;
+}
+
+export function PlayerBar({ tabletopId, characterId, searching, onSheet }: PlayerBarProps) {
+  const actions = (
+    <>
+      <Button onClick={onSheet}>
+        <IconIdBadge2 aria-hidden="true" />
+        Ficha
+      </Button>
+      <CluesButton tabletopId={tabletopId} />
+    </>
+  );
+  return (
+    <section
+      className="relative z-2 col-start-1 row-start-2 grid gap-2.5 min-w-0 py-2.5 pr-[max(12px,env(safe-area-inset-right))] pb-[max(10px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] bg-bg border-t border-line-strong [&_[data-text-button]]:min-h-11 max-xs:[&_[data-text-button]]:px-2.5"
+      aria-label="Meu agente"
+    >
+      {characterId ? (
+        <OwnAgent key={characterId} characterId={characterId} actions={actions} />
+      ) : (
+        <BarRow
+          about={
+            <PanelNote>
+              {searching ? "Procurando a sua ficha…" : "Você ainda não tem ficha nesta campanha."}
+            </PanelNote>
+          }
+          actions={actions}
+        />
+      )}
+    </section>
+  );
+}
+
+function BarRow({ about, actions }: { about: ReactNode; actions: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
+      <div className="flex flex-1 items-center gap-3 min-w-[min(260px,100%)] [@media(max-height:500px)]:[&_[data-profile-avatar]]:hidden">
+        {about}
+      </div>
+      <div className="flex gap-2 [@media(max-width:760px)_and_(min-height:501px)]:w-full max-md:[&>*]:flex-auto">
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+function OwnAgent({ characterId, actions }: { characterId: string; actions: ReactNode }) {
+  const { character, catalog, rulesPending } = useSheetSource(characterId);
+  if (character.isError) {
+    return (
+      <BarRow about={<PanelNote>{describeError(character.error)}</PanelNote>} actions={actions} />
+    );
+  }
+  if (character.isPending || rulesPending) {
+    return <BarRow about={<PanelNote>Abrindo a ficha…</PanelNote>} actions={actions} />;
+  }
+  return <AgentRow record={character.data} catalog={catalog} actions={actions} />;
+}
+
+interface AgentRowProps {
+  record: CharacterRecord;
+  catalog: OrdemCatalog;
+  actions: ReactNode;
+}
+
+function AgentRow({ record, catalog, actions }: AgentRowProps) {
+  const { resource } = useCampaignResource(record.campaignId);
+  const images = useThumbnailUrls([record.imageAssetId]);
+  const rolling = useSheetRoll(record.id, true);
+  const { data: stored, readOnly } = normalizeCharacter(record.data);
+  const data = withCampaignResource(stored, resource);
+  return (
+    <>
+      {rolling.roll && (
+        <div className="flex items-start gap-2 min-w-0">
+          <div className="grid flex-1 gap-1.5 min-w-0">
+            <RollReadout roll={rolling.roll} className="py-2 px-3 rounded-md" />
+            <RollDelivery rolling={rolling} />
+          </div>
+          <IconButton label="Fechar o resultado" onClick={rolling.clear}>
+            <IconX aria-hidden="true" />
+          </IconButton>
+        </div>
+      )}
+      <BarRow
+        about={
+          <>
+            <Avatar
+              name={record.name}
+              url={record.imageAssetId ? images.get(record.imageAssetId) : undefined}
+              size="md"
+            />
+            <div className="grid flex-1 gap-1 min-w-0 max-w-[560px]">
+              <strong className="truncate [font:800_var(--text-lg)/1.2_var(--font-sans)]">
+                {record.name}
+              </strong>
+              <VitalBars data={data} max={maxVitals(data, catalog)} />
+            </div>
+          </>
+        }
+        actions={
+          <>
+            {actions}
+            {!readOnly && (
+              <SkillRoll
+                characterId={record.id}
+                data={data}
+                busy={rolling.pending}
+                onRoll={(skill) => rolling.toss(skillTest(data, skill))}
+              />
+            )}
+          </>
+        }
+      />
+    </>
+  );
+}
+
+interface SkillRollProps {
+  characterId: string;
+  data: CharacterData;
+  busy: boolean;
+  onRoll: (skill: SkillSpec) => void;
+}
+
+function SkillRoll({ characterId, data, busy, onRoll }: SkillRollProps) {
+  const [lastKey, setLastKey] = useState(() => readLastSkill(characterId));
+  const last = skills.find((skill) => skill.key === lastKey);
+  const trained = (skill: SkillSpec) => (data.skills[skill.key]?.trained ?? 0) > 0;
+  const rollable = skills
+    .filter((skill) => trained(skill) || !skill.trainedOnly)
+    .sort((a, b) => Number(trained(b)) - Number(trained(a)));
+  const roll = (skill: SkillSpec) => {
+    rememberSkill(characterId, skill.key);
+    setLastKey(skill.key);
+    onRoll(skill);
+  };
+  return (
+    <span className="inline-flex min-w-0">
+      {last && (
+        <Button
+          tone="primary"
+          className="flex-1 min-w-0 rounded-r-none"
+          disabled={busy}
+          onClick={() => roll(last)}
+        >
+          <IconDice5 aria-hidden="true" />
+          <span className="min-w-0 truncate">Rolar {last.label}</span>
+        </Button>
+      )}
+      <Menu.Root>
+        <Menu.Trigger
+          className={buttonClass(
+            "primary",
+            last
+              ? "flex-none w-11 min-h-11 px-0 rounded-l-none border-l-on-brand/40"
+              : "flex-1 min-h-11",
+          )}
+          aria-label={last ? "Escolher outra perícia" : undefined}
+          disabled={busy}
+        >
+          {!last && (
+            <>
+              <IconDice5 aria-hidden="true" />
+              Rolar
+            </>
+          )}
+          <IconChevronDown aria-hidden="true" />
+        </Menu.Trigger>
+        <MenuPopup side="top" className="max-h-[min(420px,var(--available-height))]">
+          {rollable.map((skill) => (
+            <MenuItem key={skill.key} onClick={() => roll(skill)}>
+              <span
+                className="flex-1 min-w-0 data-trained:font-bold"
+                data-trained={trained(skill) || undefined}
+              >
+                {skill.label}
+              </span>
+              <span className="[font-family:var(--font-stencil)] text-[length:var(--text-lg)] tabular-nums">
+                {formatModifier(skillBonus(data, skill))}
+              </span>
+            </MenuItem>
+          ))}
+        </MenuPopup>
+      </Menu.Root>
+    </span>
+  );
+}

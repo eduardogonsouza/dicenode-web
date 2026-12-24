@@ -11,8 +11,11 @@ import {
   invitePreviewSchema,
   memberListSchema,
   memberSchema,
+  sessionSchema,
   tabletopListSchema,
   tabletopSchema,
+  taskListSchema,
+  taskSchema,
 } from "@/utils/campaigns/schema";
 
 const nothing = z.unknown();
@@ -41,6 +44,44 @@ export async function deleteCampaign(id: string, permanent = false) {
   await apiFetch(`/campaigns/${id}${permanent ? "?permanent=true" : ""}`, nothing, {
     method: "DELETE",
   });
+}
+
+export function getSession(campaignId: string) {
+  return apiFetch(`/campaigns/${campaignId}/session`, sessionSchema);
+}
+
+export function scheduleSession(campaignId: string, at: string | null) {
+  return apiFetch(`/campaigns/${campaignId}/session`, sessionSchema, {
+    method: "PUT",
+    body: { at },
+  });
+}
+
+export function answerSession(campaignId: string, going: boolean) {
+  return apiFetch(`/campaigns/${campaignId}/session/answer`, sessionSchema, {
+    method: "PUT",
+    body: { going },
+  });
+}
+
+export async function listTasks(campaignId: string) {
+  const { tasks } = await apiFetch(`/campaigns/${campaignId}/tasks`, taskListSchema);
+  return tasks;
+}
+
+export function createTask(campaignId: string, body: string) {
+  return apiFetch(`/campaigns/${campaignId}/tasks`, taskSchema, { method: "POST", body: { body } });
+}
+
+export function checkTask(campaignId: string, taskId: string, done: boolean) {
+  return apiFetch(`/campaigns/${campaignId}/tasks/${taskId}`, taskSchema, {
+    method: "PATCH",
+    body: { done },
+  });
+}
+
+export async function deleteTask(campaignId: string, taskId: string) {
+  await apiFetch(`/campaigns/${campaignId}/tasks/${taskId}`, nothing, { method: "DELETE" });
 }
 
 export function getTabletop(id: string) {

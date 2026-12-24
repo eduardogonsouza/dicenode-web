@@ -8,7 +8,9 @@ import {
   IconUpload,
 } from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Range } from "@/components/PaperControls";
+import { MAX_THREAT, THREAT_STEPS, withinThreat } from "@/utils/archive/threat";
 import { Button } from "@/components/Button";
 import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseTools } from "@/components/BrowseTools";
@@ -26,7 +28,7 @@ import {
   OBJECT_IMAGE_SIZE,
   TOKEN_IMAGE_SIZE,
 } from "@/utils/tabletop/editor/imageFiles";
-import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
+import { useCampaigns, useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useBrowseView } from "@/hooks/useBrowseView";
@@ -56,6 +58,7 @@ interface ArchivePageProps {
   view: "creatures" | "objects";
 }
 const OBJECT_BASE = 100;
+const THREAT_PARAM = "ate";
 async function uploadAll(files: FileList, maxSize: number) {
   const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
   const errors: string[] = [];
@@ -109,9 +112,23 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const entries = scope
     ? buildEntries(campaignBestiary.data?.tokens ?? [], campaignBestiary.data?.creatures ?? [])
     : ownEntries;
+  const [params, setParams] = useSearchParams();
+  const threatStep = THREAT_STEPS.findIndex((step) => String(step) === params.get(THREAT_PARAM));
+  const threat = THREAT_STEPS[threatStep] ?? MAX_THREAT;
+  const threatLabel = threat === MAX_THREAT ? "Qualquer VD" : `Até VD ${threat}`;
+  const chooseThreat = (step: number) => {
+    const next = new URLSearchParams(params);
+    const top = THREAT_STEPS[step] ?? MAX_THREAT;
+    if (top === MAX_THREAT) next.delete(THREAT_PARAM);
+    else next.set(THREAT_PARAM, String(top));
+    setParams(next, { replace: true });
+  };
+  const tables = (useCampaigns().data ?? []).filter(
+    ({ role, tabletopId }) => role === "master" && tabletopId,
+  );
   const filters = useBrowseFilters({
     all: entries,
-    found: searchEntries(entries, query),
+    found: searchEntries(entries, query).filter(({ vd }) => withinThreat(vd, threat)),
     facets: creatureFacets,
     orders: CREATURE_ORDERS,
     defaultOrder: "vd",
@@ -198,7 +215,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
             token: null,
           },
           {
-            onSuccess: ({ token }) => void navigate(entryPath(token.id)),
+            onSuccess: ({ token }) =>
+              void navigate(entryPath(token.id), { state: { justCreated: true } }),
           },
         )
       }
@@ -274,6 +292,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
       key={shownEntry.key}
       entry={shownEntry}
       halves={sameNameHalves(ownEntries, shownEntry)}
+      tables={tables}
       imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
     />
   ) : shownObject ? (
@@ -374,6 +393,20 @@ export function ArchivePage({ view }: ArchivePageProps) {
                   />
                 </FilterPopover>
               )}
+            </div>
+          )}
+          {view === "creatures" && (
+            <div className="flex items-center gap-3 min-w-0 pr-3 max-md:basis-full [font:600_var(--text-sm)/1.3_var(--font-sans)] text-muted">
+              <span className="flex-none min-w-24 tabular-nums">{threatLabel}</span>
+              <Range
+                label="VD máximo"
+                value={threatStep < 0 ? THREAT_STEPS.length - 1 : threatStep}
+                min={0}
+                max={THREAT_STEPS.length - 1}
+                step={1}
+                valueText={threatLabel}
+                onChange={chooseThreat}
+              />
             </div>
           )}
         </BrowseTools>

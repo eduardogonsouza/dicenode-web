@@ -196,6 +196,7 @@ export function useLiveReceiver(
   const [musicFile, setMusicFile] = useState<{ id: string; url: string } | null>(null);
   const [status, setStatus] = useState<LiveStatus>("local");
   const [holds, setHolds] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [roster, setRoster] = useState<readonly string[] | null>(null);
   const [outdated, setOutdated] = useState(false);
   const channelRef = useRef<LiveChannel | null>(null);
   const latest = useRef(0);
@@ -450,6 +451,10 @@ export function useLiveReceiver(
       return;
     }
     const message = parsed.data;
+    if (message.type === "roster") {
+      setRoster(message.users);
+      return;
+    }
     if (message.type === "music-position") {
       if (message.id === latestSnapshot.current?.soundtrack?.id) {
         setMusicStart(performance.now() - message.position * 1000);
@@ -625,6 +630,7 @@ export function useLiveReceiver(
     musicStart,
     status,
     holds,
+    roster: status === "online" ? roster : null,
     outdated,
     point,
     drag,

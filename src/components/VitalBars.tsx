@@ -9,7 +9,7 @@ interface VitalBarsProps {
 export function VitalBars({ data, max }: VitalBarsProps) {
   const shown = shownVitals(data);
   return (
-    <span className="grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-2.5">
+    <span className="grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-2.5 in-data-[view=grid]:grid-flow-row in-data-[view=grid]:gap-1.5">
       {VITALS.filter(({ key }) => shown.includes(key)).map(({ key, label, name }) => {
         const current = data.vitals[key];
         const limit = max?.[key] ?? null;

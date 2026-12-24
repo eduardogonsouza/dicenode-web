@@ -23,34 +23,27 @@ import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
-  linkedId: string | null;
-  chosenId: string | null;
+  characterId: string | undefined;
   onChoose: (id: string) => void;
 }
 
-export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandSheetProps) {
-  const known = (id: string | null) => characters?.some((character) => character.id === id);
-  const id = [chosenId, linkedId].find(known) ?? characters?.[0]?.id;
-
+export function HandSheet({ characters, characterId, onChoose }: HandSheetProps) {
   return (
-    <section className="grid gap-2 mt-3.5" aria-label="Sua ficha">
-      <h3 className="m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line">
-        Sua ficha
-      </h3>
+    <section className="grid gap-2" aria-label="Sua ficha">
       {!characters ? (
         <PanelNote>Procurando a sua ficha…</PanelNote>
-      ) : !id ? (
+      ) : !characterId ? (
         <PanelNote>Você ainda não tem ficha nesta campanha.</PanelNote>
       ) : (
         <LoadedSheet
-          key={id}
-          characterId={id}
+          key={characterId}
+          characterId={characterId}
           switcher={
             characters.length > 1 && (
               <Select
                 compact
                 aria-label="Trocar de ficha"
-                value={id}
+                value={characterId}
                 options={characters.map((character) => ({
                   value: character.id,
                   label: character.name,
@@ -191,7 +184,7 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
   );
 }
 
-function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetRoll> }) {
+export function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetRoll> }) {
   const { roll, pending } = rolling;
   return (
     <p

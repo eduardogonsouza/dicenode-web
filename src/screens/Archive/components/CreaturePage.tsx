@@ -1,8 +1,11 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CreatureTags } from "@/screens/Archive/components/CreatureTags";
-import { IconCopy, IconCopyPlus } from "@tabler/icons-react";
+import { CreatureReading } from "@/screens/Archive/components/CreatureReading";
+import { PlaceOnTable } from "@/screens/Archive/components/PlaceOnTable";
+import { IconCheck, IconCopy, IconCopyPlus, IconPencil } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import type { Campaign } from "@/types/campaigns";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { JoinToken } from "./JoinToken";
@@ -51,6 +54,7 @@ interface CreaturePageProps {
   halves?: readonly ArchiveEntry[];
   onCampaignRemoved?: () => void;
   masterCampaignId?: string;
+  tables: readonly Campaign[];
 }
 
 interface CreatureDraftState {
@@ -196,11 +200,16 @@ function CreatureEditor({
   creature,
   token,
   imageUrl,
+  tables,
+  startEditing,
 }: {
   creature: Creature;
   token: TokenItem | null;
   imageUrl: string | undefined;
+  tables: readonly Campaign[];
+  startEditing: boolean;
 }) {
+  const [editing, setEditing] = useState(startEditing);
   const saveCreature = useSaveCreature();
   const saveToken = useSaveToken();
   const client = useQueryClient();
@@ -271,6 +280,47 @@ function CreatureEditor({
     </details>
   );
 
+  const actions = (
+    <div className="flex flex-wrap gap-2 my-3.5 max-md:*:flex-auto">
+      {token && !editing && <PlaceOnTable tokenId={token.id} tables={tables} />}
+      <Button tone={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
+        {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
+        {editing ? "Pronto" : "Editar"}
+      </Button>
+    </div>
+  );
+  const copies = (
+    <CreatureCopies
+      creature={creature}
+      token={token}
+      name={draft.name.trim() || creature.name}
+      data={draft.data}
+      notes={draft.notes || null}
+    />
+  );
+
+  if (!editing) {
+    return (
+      <>
+        <h2 className="m-0 mt-3.5 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] wrap-anywhere">
+          {draft.name.trim() || creature.name}
+        </h2>
+        {(saveCreature.isError || draft !== saved || saveCreature.isPending) && (
+          <ArchiveMeta>
+            <span role="status">{status}</span>
+          </ArchiveMeta>
+        )}
+        {actions}
+        <CreatureReading
+          data={draft.data}
+          notes={draft.notes}
+          size={token ? cellsOf(token) : undefined}
+        />
+        {copies}
+      </>
+    );
+  }
+
   return (
     <>
       <NameLine
@@ -279,6 +329,7 @@ function CreatureEditor({
         status={status}
         onChange={(name) => setDraft((current) => ({ ...current, name }))}
       />
+      {actions}
       <CreatureSheet
         data={draft.data}
         notes={draft.notes}
@@ -303,13 +354,7 @@ function CreatureEditor({
           {variants}
         </section>
       )}
-      <CreatureCopies
-        creature={creature}
-        token={token}
-        name={draft.name.trim() || creature.name}
-        data={draft.data}
-        notes={draft.notes || null}
-      />
+      {copies}
     </>
   );
 }
@@ -358,11 +403,12 @@ function CreatureCopies({
   );
 }
 
+const cellsOf = (token: TokenItem) =>
+  plural(Math.round((token.defaultSize / CELL) * 2) / 2, "quadro", "quadros");
+
 function metaFor(data: Record<string, unknown>, token: TokenItem | null) {
   const element = elementLabel(data.elemento);
-  const size = token
-    ? plural(Math.round((token.defaultSize / CELL) * 2) / 2, "quadro", "quadros")
-    : "sem token";
+  const size = token ? cellsOf(token) : "sem token";
   const vd = readNumber(data, "vd");
   return [element ?? "sem elemento", vd !== null ? `VD ${vd}` : null, size]
     .filter(Boolean)
@@ -453,8 +499,11 @@ export function CreaturePage({
   halves = [],
   onCampaignRemoved,
   masterCampaignId,
+  tables,
 }: CreaturePageProps) {
   const navigate = useNavigate();
+  const { state } = useLocation() as { state: { justCreated?: boolean } | null };
+  const justCreated = state?.justCreated === true;
   const createSheet = useCreateCreature();
   const createToken = useCreateTokenFor();
   const remove = useDeleteEntry();
@@ -475,6 +524,8 @@ export function CreaturePage({
           creature={entry.creature}
           token={entry.token}
           imageUrl={imageUrl}
+          tables={tables}
+          startEditing={justCreated || createSheet.isSuccess}
         />
       ) : entry.token ? (
         <>

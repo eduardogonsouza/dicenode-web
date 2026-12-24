@@ -1,11 +1,14 @@
-import { IconPencil } from "@tabler/icons-react";
-import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
 import type { UserProfile } from "@/types/profile";
 import { CoverEdit } from "./CoverEdit";
+import { EditLink } from "./EditLink";
 
-export function ProfileHeader({ profile }: { profile: UserProfile }) {
+interface ProfileHeaderProps {
+  profile: UserProfile;
+  editing?: boolean;
+}
+
+export function ProfileHeader({ profile, editing = false }: ProfileHeaderProps) {
   const { relation, coverUrl, avatarUrl, pronouns, discord } = profile;
   const covered = relation !== "stranger";
   const name = profile.displayName ?? "Sem nome";
@@ -15,7 +18,7 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
       {covered && (
         <div className="relative w-full [aspect-ratio:5/1] min-h-[110px] overflow-hidden bg-surface [&_img]:w-full [&_img]:h-full [&_img]:object-cover">
           {coverUrl && <img src={coverUrl} alt="" />}
-          {relation === "self" && <CoverEdit profile={profile} />}
+          {relation === "self" && !editing && <CoverEdit profile={profile} />}
         </div>
       )}
       <div
@@ -27,11 +30,8 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
           <h1>{name}</h1>
           {line && <p>{line}</p>}
         </div>
-        {relation === "self" && (
-          <Link to="/perfil/editar" className={buttonClass("primary")}>
-            <IconPencil aria-hidden="true" />
-            Editar perfil
-          </Link>
+        {relation === "self" && !editing && (
+          <EditLink section="identidade" label="Editar foto e nome" tone="primary" />
         )}
       </div>
     </header>

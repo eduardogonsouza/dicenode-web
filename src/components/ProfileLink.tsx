@@ -1,6 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
 import { Avatar } from "@/components/Avatar";
-import { ProfileCard, type ProfileContext } from "@/screens/ProfileEdit/components/ProfileCard";
+import { ProfileCard, type ProfileContext } from "@/components/ProfileCard";
 
 interface ProfileLinkProps {
   userId: string;

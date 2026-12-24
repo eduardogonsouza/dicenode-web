@@ -71,8 +71,8 @@ export function TableGuide({
     {
       title: "Mostre a cena",
       text: waiting
-        ? "Os jogadores veem só um aviso de espera até você apertar Mostrar aos jogadores."
-        : "Os jogadores veem a cena que está no ar; para trocar, abra outra cena e use Pôr esta cena no ar.",
+        ? "Os jogadores veem só um aviso de espera até você apertar Mostrar, no alto da tela."
+        : "Os jogadores veem a cena que está no ar; para trocar, abra outra cena e aperte Mostrar.",
       action: waiting
         ? {
             label: "Mostrar aos jogadores",

@@ -7,6 +7,7 @@ export const campaignSchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   resource: z.enum(["pe-san", "pd"]).nullable().catch(null),
+  nextSessionAt: z.string().nullable().optional().catch(null),
   deletedAt: z.string().nullable(),
   tabletopId: z.string().nullable(),
   tabletopUpdatedAt: z.string().nullable(),
@@ -17,6 +18,15 @@ export const campaignSchema = z.object({
 });
 
 export const campaignListSchema = z.object({ campaigns: z.array(campaignSchema) });
+
+export const sessionSchema = z.object({
+  at: z.string().nullable(),
+  answers: z.array(z.object({ userId: z.string(), going: z.boolean() })),
+});
+
+export const taskSchema = z.object({ id: z.string(), body: z.string(), done: z.boolean() });
+
+export const taskListSchema = z.object({ tasks: z.array(taskSchema) });
 
 export const tabletopSchema = z.object({
   id: z.string(),
@@ -61,6 +71,10 @@ export const createdInviteSchema = inviteSchema.extend({
 export const invitePreviewSchema = z.object({
   status: inviteStatusSchema,
   campaignName: z.string().optional(),
+  campaignDescription: z.string().optional(),
+  coverUrl: z.string().optional(),
+  players: z.number().optional(),
+  nextSessionAt: z.string().optional(),
   invitedBy: z.string().nullable().optional(),
   invitedByAvatarUrl: z.string().optional(),
   expiresAt: z.string().optional(),

@@ -490,15 +490,6 @@ export function isGeneralPower(power: PowerDef): boolean {
   return power.kind !== "origem" && (power.classId === null || power.classId === "todas");
 }
 
-export function powerChoices(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {
-  const owned = new Set(data.powers.map((power) => power.id));
-  return catalog.powers.filter(
-    (power) =>
-      (power.repeatable || !owned.has(power.id)) &&
-      (isGeneralPower(power) || (power.kind !== "origem" && power.classId === data.klass?.id)),
-  );
-}
-
 export function originPowers(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {
   return (
     catalog

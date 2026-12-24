@@ -167,6 +167,8 @@ const rulerMessageSchema = z.object({
   ruler: rulerSchema.nullable(),
 });
 
+export const WAITING_PAUSE = "O mestre está preparando a mesa.";
+
 export const pauseSchema = z.string().max(120).nullable();
 
 const pauseMessageSchema = z.object({ type: z.literal("pause"), pause: pauseSchema });
@@ -178,7 +180,13 @@ const highlightMessageSchema = z.object({
   highlight: clientId.nullable(),
 });
 
+const rosterMessageSchema = z.object({
+  type: z.literal("roster"),
+  users: z.array(z.string().max(80)).max(1_000),
+});
+
 export const downMessageSchema = z.discriminatedUnion("type", [
+  rosterMessageSchema,
   snapshotMessageSchema,
   audioMessageSchema,
   z.object({

@@ -9,6 +9,8 @@ import { SearchPick } from "@/components/SearchPick";
 import { SplitView } from "@/components/SplitView";
 import { textButtonClass } from "@/components/TextButton";
 import { CreaturePage } from "./CreaturePage";
+import { CreatureReading } from "./CreatureReading";
+import { PlaceOnTable } from "./PlaceOnTable";
 import { CreatureWall } from "./CreatureWall";
 import { entryPath } from "@/utils/archive/entries";
 import { buildEntries } from "@/utils/archive/entries";
@@ -49,6 +51,8 @@ interface LinkedEntryProps {
   pending: boolean;
   onDetach: () => void;
   onUnlink: () => void;
+  place?: ReactNode;
+  children?: ReactNode;
 }
 
 function LinkedEntry({
@@ -59,6 +63,8 @@ function LinkedEntry({
   pending,
   onDetach,
   onUnlink,
+  place,
+  children,
 }: LinkedEntryProps) {
   return (
     <article
@@ -72,8 +78,9 @@ function LinkedEntry({
       <PanelNote>
         {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
       </PanelNote>
-      <div className="flex flex-wrap items-center gap-[8px_18px]">
-        <Button tone="primary" disabled={pending} onClick={onDetach}>
+      <div className="flex flex-wrap items-center gap-[8px_18px] my-2">
+        {place}
+        <Button tone={place ? "secondary" : "primary"} disabled={pending} onClick={onDetach}>
           Editar só nesta campanha
         </Button>
         <Button tone="secondary" disabled={pending} onClick={onUnlink}>
@@ -83,6 +90,7 @@ function LinkedEntry({
           Abrir no seu bestiário
         </Link>
       </div>
+      {children}
     </article>
   );
 }
@@ -187,7 +195,8 @@ export function CampaignBestiary({
   const wallPath = scoped(kind === "objects" ? "/arquivo/objetos" : "/arquivo");
   const openCopy = (copy: CampaignEntryCopy) => {
     if (copy.object) void navigate(objectHere(copy.object.id));
-    else if (copy.token) void navigate(creaturePath(copy.token.id));
+    else if (copy.token)
+      void navigate(creaturePath(copy.token.id), { state: { justCreated: true } });
   };
   const removed = () => void navigate(wallPath);
   const detach = (id: string) => actions.detach.mutate({ kind, id }, { onSuccess: openCopy });
@@ -199,6 +208,7 @@ export function CampaignBestiary({
       { onSuccess: openCopy },
     );
   const pending = actions.detach.isPending || actions.unlink.isPending;
+  const tables = campaign.tabletopId ? [campaign] : [];
 
   const detail = shownEntry ? (
     shownEntry.creature && linked.has(shownEntry.creature.id) ? (
@@ -213,12 +223,18 @@ export function CampaignBestiary({
             size="page"
           />
         }
-        meta={shownEntry.vd !== null ? `VD ${shownEntry.vd}` : "VD —"}
+        meta="Criatura"
+        place={
+          shownEntry.token &&
+          tables.length > 0 && <PlaceOnTable tokenId={shownEntry.token.id} tables={tables} />
+        }
         collectionPath={entryPath(shownEntry.key)}
         pending={pending}
         onDetach={() => shownEntry.creature && detach(shownEntry.creature.id)}
         onUnlink={() => shownEntry.creature && unlink(shownEntry.creature.id)}
-      />
+      >
+        <CreatureReading data={shownEntry.creature.data} notes={shownEntry.creature.notes ?? ""} />
+      </LinkedEntry>
     ) : (
       <CreaturePage
         key={shownEntry.key}
@@ -226,6 +242,7 @@ export function CampaignBestiary({
         imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
         onCampaignRemoved={removed}
         masterCampaignId={campaign.id}
+        tables={tables}
       />
     )
   ) : shownObject ? (

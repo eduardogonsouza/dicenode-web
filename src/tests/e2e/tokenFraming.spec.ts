@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { board, clickAt, openBlankTable } from "./table";
+import { board, openBlankTable, placeToken, tokenCard } from "./table";
 
 test("encaixa um PNG assimétrico e permite reduzir e restaurar o zoom", async ({ page }) => {
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
+  await placeToken(page, 660, 340);
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Mais opções" }).click();
   const panel = page.getByRole("region", { name: "Token", exact: true });
   await panel.getByRole("button", { name: "Ajustes", exact: true }).click();
   const png = await page.evaluate(() => {

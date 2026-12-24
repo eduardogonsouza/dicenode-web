@@ -135,7 +135,7 @@ function DrawerShell({ className, children }: { className?: string; children: Re
     <aside
       ref={panelRef}
       className={[
-        "absolute z-4 top-[calc(var(--bar)+44px)] bottom-(--edge) left-(--rail-space) flex flex-col w-[min(350px,calc(100vw-var(--rail-space)-var(--edge)))] min-[1025px]:not-in-data-compact:bottom-auto min-[1025px]:max-h-[min(78dvh,760px,calc(100%-var(--bar)-44px-var(--edge)))] min-[1025px]:h-fit md:max-[1025px]:data-capped:top-auto max-[1025px]:data-capped:h-[min(var(--panel-cap),calc(100%-var(--bar)-44px-var(--edge)))] [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:min-h-0 [&>section]:overflow-y-auto [&>section]:overscroll-contain [&>section>:not([data-token-list])]:shrink-0",
+        "absolute z-4 top-[calc(var(--bar)+64px)] bottom-(--edge) left-(--rail-space) flex flex-col w-[min(350px,calc(100vw-var(--rail-space)-var(--edge)))] min-[1025px]:not-in-data-compact:bottom-auto min-[1025px]:max-h-[min(78dvh,760px,calc(100%-var(--bar)-64px-var(--edge)))] min-[1025px]:h-fit md:max-[1025px]:data-capped:top-auto max-[1025px]:data-capped:h-[min(var(--panel-cap),calc(100%-var(--bar)-64px-var(--edge)))] [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:min-h-0 [&>section]:overflow-y-auto [&>section]:overscroll-contain [&>section>:not([data-token-list])]:shrink-0",
         className,
         "in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:top-auto max-md:right-(--edge) max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(var(--panel-cap,100dvh),60dvh,520px)]",
       ]

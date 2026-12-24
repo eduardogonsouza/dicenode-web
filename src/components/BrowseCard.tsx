@@ -27,6 +27,7 @@ interface BrowseCardProps {
   seal?: string;
   stats?: readonly BrowseStat[];
   note?: ReactNode;
+  vitals?: ReactNode;
   imageUrl?: string;
   tint?: string | null;
   badge?: string;
@@ -112,6 +113,7 @@ function ListBody({
   facts,
   stats = [],
   note,
+  vitals,
   badge,
   actions,
   description,
@@ -156,6 +158,7 @@ function ListBody({
           />
         ))}
       </span>
+      {vitals && <span className="grid max-w-[420px]">{vitals}</span>}
       {(stats.length > 0 || note) && (
         <span className="flex flex-wrap items-end justify-between gap-y-2.5 gap-x-5 pt-2.5 [border-top:1px_solid_var(--line)]">
           <span className="flex flex-wrap gap-y-2.5 gap-x-[22px]">
@@ -175,7 +178,7 @@ function ListBody({
   );
 }
 
-function GridBody({ name, nameTo, gridFacts, seal, badge, description }: BrowseCardProps) {
+function GridBody({ name, nameTo, gridFacts, seal, badge, description, vitals }: BrowseCardProps) {
   return (
     <>
       {seal && (
@@ -205,6 +208,7 @@ function GridBody({ name, nameTo, gridFacts, seal, badge, description }: BrowseC
         {gridFacts.map((fact) => (
           <Fact key={fact.label} fact={fact} className="grid min-w-0" />
         ))}
+        {vitals}
       </span>
     </>
   );
