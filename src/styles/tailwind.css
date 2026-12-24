@@ -7,7 +7,6 @@
 @theme static {
   --text-empty: 44px;
   --text-empty-title: clamp(24px, 6vw, var(--text-2xl));
-  --text-hero: clamp(38px, 4.4vw, 64px);
   --text-landing-heading: clamp(28px, 3vw, 40px);
   --animate-empty-state-roll: empty-state-roll 2.2s linear both;
   --animate-empty-state-shadow: empty-state-shadow 2.2s linear both;

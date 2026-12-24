@@ -30,7 +30,7 @@ export const articles = [
       ],
       [
         "Troque a cena para todos",
-        "Abra o porão no controle de cenas. Confira o nome da cena no ar e use Pôr no ar quando os jogadores descerem. Se precisar voltar ao térreo só para consultar o mapa, abra a cena sem transmiti-la.",
+        "Abra o porão no controle de cenas. Confira o nome da cena no ar e use “Mostrar porão” quando os jogadores descerem. Se precisar voltar ao térreo só para consultar o mapa, abra a cena sem transmiti-la.",
       ],
     ],
     tip: "O grupo ainda vê o térreo? Confira qual cena está no ar. Se o porão já estiver no ar, verifique se a névoa cobre a área de chegada.",

@@ -1,5 +1,4 @@
 import { useActionState } from "react";
-import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { signIn } from "@/api/auth";
@@ -8,7 +7,7 @@ import type { AuthFormState } from "@/types/auth";
 import { FormMessage } from "@/components/FormMessage";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { ResendVerification } from "@/components/ResendVerification";
-import { textButtonClass } from "@/components/TextButton";
+import { TextButton } from "@/components/TextButton";
 import { AuthDivider } from "@/components/AuthParts";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
@@ -26,7 +25,13 @@ async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> 
   }
 }
 
-export function SignInForm({ returnTo }: { returnTo: string }) {
+interface SignInFormProps {
+  returnTo: string;
+  onCreate: () => void;
+  onForgot: () => void;
+}
+
+export function SignInForm({ returnTo, onCreate, onForgot }: SignInFormProps) {
   const [state, action, pending] = useActionState(submit, { status: "idle" });
 
   return (
@@ -56,17 +61,12 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
         <Button type="submit" tone="primary" disabled={pending}>
           {pending ? "Entrando…" : "Entrar"}
         </Button>
-        <Link to="/auth/esqueci" className={textButtonClass()}>
-          Esqueci a senha
-        </Link>
+        <TextButton onClick={onForgot}>Esqueci a senha</TextButton>
       </form>
       <AuthDivider>ou entre com</AuthDivider>
       <OAuthButtons returnTo={returnTo} />
       <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
-        Ainda não tem conta?{" "}
-        <Link to="/auth/cadastro" className={textButtonClass()}>
-          Criar conta
-        </Link>
+        Ainda não tem conta? <TextButton onClick={onCreate}>Criar conta</TextButton>
       </p>
     </div>
   );

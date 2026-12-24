@@ -1,8 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { ForgotPasswordPage } from "@/screens/ForgotPassword";
 import { OAuthCallbackPage } from "@/screens/OAuthCallback";
-import { SignUpPage } from "@/screens/SignUp";
 import { UpdatePasswordPage } from "@/screens/UpdatePassword";
 import { VerifyEmailPage } from "@/screens/VerifyEmail";
 import { ArchivePage } from "@/screens/Archive";
@@ -10,8 +8,7 @@ import { CampaignPage } from "@/screens/Campaign";
 import { CampaignsPage } from "@/screens/Campaigns";
 import { MembersPage } from "@/screens/Members";
 import { ForgePage } from "@/screens/Forge";
-import { ProfilePage } from "@/screens/Profile";
-import { ProfileEditPage } from "@/screens/ProfileEdit";
+import { ProfileEditRedirect, ProfilePage } from "@/screens/Profile";
 import { CatalogPage } from "@/screens/Catalog";
 import { HomebrewPage } from "@/screens/Homebrew";
 import { CharacterSheetPage } from "@/screens/CharacterSheet";
@@ -76,11 +73,11 @@ export const router = createBrowserRouter([
             path: "/auth/cadastro",
             element: (
               <RedirectIfSignedIn>
-                <SignUpPage />
+                <LandingPage initialForm="create" />
               </RedirectIfSignedIn>
             ),
           },
-          { path: "/auth/esqueci", element: <ForgotPasswordPage /> },
+          { path: "/auth/esqueci", element: <LandingPage initialForm="forgot" /> },
           { path: "/auth/update-password", element: <UpdatePasswordPage /> },
           { path: "/auth/verify", element: <VerifyEmailPage /> },
           { path: "/auth/callback", element: <OAuthCallbackPage /> },
@@ -167,7 +164,7 @@ export const router = createBrowserRouter([
               { path: "/homebrew/:kindPath/:slug", element: <HomebrewPage />, handle: WIDE },
               { path: "/lixeira", element: <TrashPage /> },
               { path: "/perfil", element: <ProfilePage />, handle: BLEED },
-              { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },
+              { path: "/perfil/editar", element: <ProfileEditRedirect /> },
               { path: "/perfil/:userId", element: <ProfilePage />, handle: BLEED },
               { path: "/configuracoes", element: <SettingsPage /> },
               { path: "/configuracoes/:secao", element: <SettingsPage /> },
