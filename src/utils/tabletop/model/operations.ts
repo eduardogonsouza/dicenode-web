@@ -125,17 +125,7 @@ export function addFogStroke(
   sceneId: string,
   stroke: FogStroke,
 ): ReversibleDocumentCommand | null {
-  const remembers = stroke.mode === "reveal" && findScene(document, sceneId)?.fog.exploration;
-  if (!remembers) {
-    return createAppendFogStrokeCommand(document, sceneId, stroke);
-  }
-  return patchScene(document, sceneId, (scene) => ({
-    fog: {
-      ...scene.fog,
-      strokes: [...scene.fog.strokes, stroke],
-      explored: [...scene.fog.explored, stroke],
-    },
-  }));
+  return createAppendFogStrokeCommand(document, sceneId, stroke);
 }
 
 export function coverFog(document: TabletopDocument, sceneId: string, hidden: boolean) {
@@ -311,7 +301,6 @@ export function toggleDoor(
     const open = !door.open;
     const strokeId = doorFogStrokeId(doorId);
     const strokes = scene.fog.strokes.filter((stroke) => stroke.id !== strokeId);
-    const reveal = revealStroke(doorId, door.points);
     return {
       doors: scene.doors.map((candidate) =>
         candidate.id === doorId
@@ -320,11 +309,7 @@ export function toggleDoor(
       ),
       fog: {
         ...scene.fog,
-        strokes: open ? [...strokes, reveal] : strokes,
-        explored:
-          open && scene.fog.exploration
-            ? [...scene.fog.explored.filter((stroke) => stroke.id !== strokeId), reveal]
-            : scene.fog.explored,
+        strokes: open ? [...strokes, revealStroke(doorId, door.points)] : strokes,
       },
     };
   });

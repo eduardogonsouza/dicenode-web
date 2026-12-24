@@ -9,7 +9,6 @@ interface FogLayerProps {
   fog: SceneFog;
   audience: Audience;
   maskId: string;
-  exploredMaskId: string;
   grainId: string;
 }
 
@@ -97,39 +96,16 @@ function fogMaskKey(baseHidden: boolean, strokes: readonly FogStroke[]) {
   return `${baseHidden ? 1 : 0}|${strokes.map(fogStrokeKey).join(";")}`;
 }
 
-export const FogLayer = memo(function FogLayer({
-  fog,
-  audience,
-  maskId,
-  exploredMaskId,
-  grainId,
-}: FogLayerProps) {
+export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
   if (!fog.baseHidden && fog.strokes.length === 0) {
     return null;
   }
   const forPlayers = audience === "players";
   const world = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
-  const remembers = fog.exploration && fog.explored.length > 0;
   const activeKey = fogMaskKey(fog.baseHidden, fog.strokes);
-  const exploredKey = remembers ? fogMaskKey(false, fog.explored) : "none";
 
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {remembers && (
-        <mask
-          key={exploredKey}
-          id={exploredMaskId}
-          maskUnits="userSpaceOnUse"
-          x={0}
-          y={0}
-          {...world}
-        >
-          <rect {...world} fill="white" />
-          {fog.explored.map((stroke) => (
-            <FogShape key={stroke.id} stroke={stroke} color={canvasTheme.exploredVeil} />
-          ))}
-        </mask>
-      )}
       <mask key={activeKey} id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
         <rect {...world} fill={fog.baseHidden ? "white" : "black"} />
         {fog.strokes.map((stroke) => (
@@ -140,15 +116,13 @@ export const FogLayer = memo(function FogLayer({
           />
         ))}
       </mask>
-      <g key={exploredKey} mask={remembers ? `url(#${exploredMaskId})` : undefined}>
-        <g key={activeKey} mask={`url(#${maskId})`}>
-          <rect
-            {...world}
-            fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
-            opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
-          />
-          <rect {...world} fill={`url(#${grainId})`} />
-        </g>
+      <g key={`${activeKey}-veil`} mask={`url(#${maskId})`}>
+        <rect
+          {...world}
+          fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
+          opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
+        />
+        <rect {...world} fill={`url(#${grainId})`} />
       </g>
       {!forPlayers && <HiddenAreaEdges strokes={fog.strokes} />}
     </g>
