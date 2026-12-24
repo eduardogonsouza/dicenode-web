@@ -56,6 +56,31 @@ export function panelButton(page: Page, label: string) {
   });
 }
 
+export function setMode(page: Page, mode: "Preparar" | "Conduzir") {
+  return page
+    .getByRole("group", { name: "Modo da mesa" })
+    .getByRole("button", { name: mode })
+    .click();
+}
+
+export async function openOtherPanel(page: Page, label: string) {
+  await panelButton(page, "Outros painéis").click();
+  await page.getByRole("menuitem", { name: label, exact: true }).click();
+}
+
+export function tokenCard(page: Page, name: string) {
+  return page.getByRole("region", { name: `Cartão de ${name}` });
+}
+
+export function airControl(page: Page) {
+  return page.getByRole("group", { name: "No ar" });
+}
+
+export async function placeToken(page: Page, x: number, y: number) {
+  await page.keyboard.press("t");
+  await clickAt(page, x, y);
+}
+
 export async function pngOf(page: Page, svg: string, width: number, height: number) {
   const canvas = await page.context().newPage();
   await canvas.setViewportSize({ width, height });

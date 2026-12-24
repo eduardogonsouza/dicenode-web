@@ -57,17 +57,6 @@ export function TrayRule({ toggle }: { toggle?: boolean }) {
   );
 }
 
-export function TrayGroup({ children }: { children: ReactNode }) {
-  return (
-    <span
-      className="hidden px-1.5 pt-0.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted in-data-named:block"
-      aria-hidden="true"
-    >
-      {children}
-    </span>
-  );
-}
-
 interface TrayBoxProps extends ComponentProps<"button"> {
   as?: ElementType;
 }
@@ -76,7 +65,7 @@ export function TrayBox({ as: Box = "button", className, ...props }: TrayBoxProp
   return (
     <Box
       className={[
-        "relative grid flex-none place-items-center size-11 p-0 cursor-pointer text-muted bg-raised border border-line-strong rounded-sm transition-colors duration-(--duration-state) ease-(--ease-out) [&_svg]:size-5 [&_svg]:flex-none not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:text-text not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:bg-hover-raised not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:border-muted data-popup-open:not-aria-expanded:text-text aria-pressed:text-brand-ink aria-pressed:not-hover:bg-brand-soft aria-pressed:border-brand aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] aria-pressed:hover:bg-[#b026ff40] aria-expanded:text-brand-ink aria-expanded:not-hover:bg-brand-soft aria-expanded:border-brand aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)] aria-expanded:hover:bg-[#b026ff40] data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-lg in-data-named:flex in-data-named:justify-start in-data-named:gap-2.5 in-data-named:min-w-0 in-data-named:w-[var(--dnd-width,auto)] in-data-named:pl-3 in-data-named:pr-3.5 in-data-bottom:flex-[1_1_0] in-data-bottom:content-center in-data-bottom:gap-0.5 in-data-bottom:w-auto in-data-bottom:min-w-0 in-data-bottom:h-14 in-data-bottom:px-1 in-data-bottom:rounded-md in-data-bottom:not-aria-pressed:not-data-popup-open:bg-transparent in-data-bottom:not-aria-pressed:not-data-popup-open:border-transparent pointer-coarse:after:absolute pointer-coarse:after:inset-[-2px] pointer-coarse:after:content-['']",
+        "relative grid flex-none place-items-center size-11 p-0 cursor-pointer text-muted bg-raised border border-line-strong rounded-sm transition-colors duration-(--duration-state) ease-(--ease-out) [&_svg]:size-5 [&_svg]:flex-none not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:text-text not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:bg-hover-raised not-in-data-bottom:hover:not-aria-pressed:not-aria-expanded:border-muted data-popup-open:not-aria-expanded:text-text aria-pressed:text-brand-ink aria-pressed:not-hover:bg-brand-soft aria-pressed:border-brand aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] aria-pressed:hover:bg-[#b026ff40] aria-expanded:text-brand-ink aria-expanded:not-hover:bg-brand-soft aria-expanded:border-brand aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)] aria-expanded:hover:bg-[#b026ff40] data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-lg in-data-named:flex in-data-named:justify-start in-data-named:gap-2.5 in-data-named:min-w-0 in-data-named:w-[var(--dnd-width,auto)] in-data-named:pl-3 in-data-named:pr-3.5 in-data-bottom:flex-[1_1_0] in-data-bottom:content-center in-data-bottom:gap-0.5 in-data-bottom:w-auto in-data-bottom:min-w-0 in-data-bottom:h-14 in-data-bottom:px-0.5in-data-bottom:rounded-md in-data-bottom:not-aria-pressed:not-data-popup-open:bg-transparent in-data-bottom:not-aria-pressed:not-data-popup-open:border-transparent pointer-coarse:after:absolute pointer-coarse:after:inset-[-2px] pointer-coarse:after:content-['']",
         className,
       ]
         .filter(Boolean)

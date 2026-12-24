@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { STAGE_TOP, useCompactLayout } from "@/utils/tabletop/editor/layout";
+import { cardPlace } from "@/utils/tabletop/stage/cardPlace";
 import type { Box } from "@/utils/tabletop/stage/transform";
 
 interface SelectionBarProps {
@@ -55,6 +57,47 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
     available < 140;
   bar.toggleAttribute("data-visible", !hidden);
   bar.style.transform = `translate(${x - area.left}px, ${y - area.top}px)`;
+}
+
+function placeCard(canvas: SVGSVGElement, card: HTMLElement, box: Box) {
+  const matrix = canvas.getScreenCTM();
+  const surface = card.offsetParent;
+  if (!matrix || !(surface instanceof HTMLElement)) {
+    return;
+  }
+  const area = surface.getBoundingClientRect();
+  const start = new DOMPoint(box.x - box.width / 2, box.y - box.height / 2).matrixTransform(matrix);
+  const end = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(matrix);
+  const target = { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
+  const size = { width: card.offsetWidth, height: card.offsetHeight };
+  const height = { top: area.top + STAGE_TOP, bottom: area.bottom - MARGIN };
+  const { top } = cardPlace(target, size, { left: area.left, right: area.right, ...height });
+  const { left } = cardPlace(target, size, { ...freeSpan(area, top, size.height), ...height });
+  card.style.transform = `translate(${left - area.left}px, ${top - area.top}px)`;
+}
+
+export function SelectionCard({ canvas, box, children }: Omit<SelectionBarProps, "lift">) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const compact = useCompactLayout();
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card && compact) {
+      card.style.transform = "";
+    } else if (card && canvas.current) {
+      placeCard(canvas.current, card, box);
+    }
+  });
+
+  return (
+    <div
+      ref={cardRef}
+      className="absolute z-4 top-0 left-0 w-[294px] md:pointer-coarse:w-[330px] in-data-compact:top-auto in-data-compact:left-auto in-data-compact:right-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:w-auto max-md:in-data-compact:left-(--edge) [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0"
+      data-board-chrome
+    >
+      {children}
+    </div>
+  );
 }
 
 export function SelectionBar({ canvas, box, lift, children }: SelectionBarProps) {

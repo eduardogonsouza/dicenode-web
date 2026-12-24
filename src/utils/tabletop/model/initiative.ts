@@ -80,9 +80,8 @@ export function setScore(
   };
 }
 
-export function sortByScore(state: InitiativeState): InitiativeState {
+function reordered(state: InitiativeState, combatants: Combatant[]): InitiativeState {
   const current = state.combatants[state.currentTurnIndex];
-  const combatants = state.combatants.toSorted((left, right) => right.score - left.score);
   return {
     ...state,
     combatants,
@@ -91,6 +90,27 @@ export function sortByScore(state: InitiativeState): InitiativeState {
       combatants.findIndex((entry) => entry === current),
     ),
   };
+}
+
+export function sortByScore(state: InitiativeState): InitiativeState {
+  return reordered(
+    state,
+    state.combatants.toSorted((left, right) => right.score - left.score),
+  );
+}
+
+export function moveCombatant(
+  state: InitiativeState,
+  combatantId: string,
+  to: number,
+): InitiativeState {
+  const from = state.combatants.findIndex((entry) => entry.id === combatantId);
+  const moving = state.combatants[from];
+  const target = clamp(to, 0, state.combatants.length - 1);
+  if (!moving || target === from) {
+    return state;
+  }
+  return reordered(state, state.combatants.toSpliced(from, 1).toSpliced(target, 0, moving));
 }
 
 export function rollScores(

@@ -19,6 +19,7 @@ import {
 } from "@/utils/tabletop/model/limits";
 import { plural } from "@/utils/format";
 import { NO_SHEETS, poolOf, poolsFor } from "@/utils/tabletop/model/linkedVitals";
+import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { Creature } from "@/types/archive";
@@ -117,11 +118,6 @@ function OwnPools({
   );
 }
 
-function withoutKey(rounds: TokenEntity["conditionRounds"], key: string) {
-  const rest = Object.fromEntries(Object.entries(rounds ?? {}).filter(([name]) => name !== key));
-  return Object.keys(rest).length > 0 ? rest : undefined;
-}
-
 function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "patch">) {
   const conditions = token.conditions ?? [];
   const rounds = token.conditionRounds;
@@ -155,11 +151,7 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
             return {
               label,
               content: <ConditionName name={condition}>{label}</ConditionName>,
-              onRemove: () =>
-                patch({
-                  conditions: conditions.filter((entry) => entry !== condition),
-                  conditionRounds: withoutKey(rounds, condition),
-                }),
+              onRemove: () => patch(withoutCondition(token, condition)),
             };
           })}
         />

@@ -39,10 +39,8 @@ import {
   PRESENCE_TIMEOUT_MS,
   visibleWorld,
 } from "@/utils/live/projection";
-import { LIVE_PROTOCOL, upMessageSchema } from "@/utils/live/protocol";
+import { LIVE_PROTOCOL, upMessageSchema, WAITING_PAUSE } from "@/utils/live/protocol";
 import type { DragArbiter, DragOutcome } from "@/hooks/live/usePlayerMovePreviews";
-
-const WAITING_PAUSE = "O mestre está preparando a mesa.";
 
 const settingsSchema = z.object({
   followMaster: z.boolean(),

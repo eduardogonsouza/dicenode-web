@@ -76,11 +76,13 @@ export function useDock() {
   };
 }
 
+export const STAGE_TOP = 118;
+
 export function chromeInsets(compact: boolean, labels: boolean, dockLabels: boolean): Insets {
   return compact
-    ? { top: 104, right: 12, bottom: 88, left: 12 }
+    ? { top: STAGE_TOP, right: 12, bottom: 88, left: 12 }
     : {
-        top: 108,
+        top: STAGE_TOP,
         right: dockLabels ? 256 : 86,
         bottom: 24,
         left: labels ? 214 : 96,

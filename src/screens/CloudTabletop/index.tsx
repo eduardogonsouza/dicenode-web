@@ -1,4 +1,3 @@
-import type { EditorStore } from "@/types/editor";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ChangeOrigin } from "@/types/editor";
@@ -27,6 +26,7 @@ import {
   putSnapshot,
 } from "@/api/cloud";
 import { RestoreBlockedError } from "@/utils/cloud/versions";
+import { ConflictBanner } from "./components/ConflictBanner";
 import { VersionsSheet } from "./components/VersionsSheet";
 import { bindAssetLinks, linkedAssetId, onAssetForgotten } from "@/utils/cloud/assetLinks";
 import {
@@ -53,163 +53,7 @@ import { createCloudSync } from "@/utils/cloud/sync";
 import { publishCover } from "@/utils/cloud/publishCover";
 import { SAVED_ON_ACCOUNT } from "@/utils/saveLabels";
 import { textButtonClass } from "@/components/TextButton";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/Button";
-import { FormMessage } from "@/components/FormMessage";
 
-function changedTokens(local: TabletopDocument, cloud: TabletopDocument) {
-  const tokens = (doc: TabletopDocument) =>
-    new Map(
-      doc.scenes.flatMap((scene) =>
-        scene.tokens.map((token) => [scene.id + ":" + token.id, token] as const),
-      ),
-    );
-  const left = tokens(local);
-  const right = tokens(cloud);
-  return Array.from(new Set([...left.keys(), ...right.keys()])).flatMap((key) => {
-    const a = left.get(key),
-      b = right.get(key);
-    if (
-      a &&
-      b &&
-      a.name === b.name &&
-      a.x === b.x &&
-      a.y === b.y &&
-      a.visible === b.visible &&
-      a.hp?.current === b.hp?.current
-    )
-      return [];
-    return [a?.name || b?.name || "Sem nome"];
-  });
-}
-type Choice = "cloud" | "mine";
-interface ConflictBannerProps {
-  tabletopId: string;
-  store: EditorStore;
-  onTakeCloud: (revision: number) => Promise<void>;
-  onKeepMine: (revision: number) => Promise<void>;
-}
-function ConflictBanner({ tabletopId, store, onTakeCloud, onKeepMine }: ConflictBannerProps) {
-  const { document: local } = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const [selected, pick] = useState<Choice | null>(null);
-  const remote = useQuery({
-    queryKey: ["conflict", tabletopId],
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const version = await getSnapshot(tabletopId);
-      return {
-        revision: version.revision,
-        updatedAt: version.snapshotUpdatedAt ?? version.updatedAt,
-        document:
-          version.snapshot == null
-            ? blankTabletop(version.name)
-            : await resolveSnapshot(version.snapshot, tabletopId),
-      };
-    },
-  });
-  const choice = useMutation({
-    mutationFn: async (picked: Choice) => {
-      if (!remote.data) return;
-      await (picked === "cloud" ? onTakeCloud : onKeepMine)(remote.data.revision);
-    },
-    onError: () => {
-      pick(null);
-      void remote.refetch();
-    },
-  });
-  const busy = choice.isPending || choice.isSuccess || remote.isFetching;
-  const cloud = remote.data?.document;
-  const cloudTime = remote.data?.updatedAt;
-  const changed = cloud ? changedTokens(local, cloud) : [];
-  const count = (doc: TabletopDocument) =>
-    doc.scenes.reduce((sum, scene) => sum + scene.tokens.length, 0);
-  return (
-    <section
-      className="absolute z-6 [--banner-room:calc(100%-var(--rail-space)-var(--tray-space)-var(--dock-card-width)-2*var(--edge))] top-[calc(var(--bar)+var(--edge))] left-[calc(var(--rail-space)+var(--banner-room)/2)] flex flex-wrap items-center gap-y-3 gap-x-5 box-border w-[min(600px,var(--banner-room))] py-3.5 px-[18px] -translate-x-1/2 text-text bg-surface bg-none shadow-md max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none"
-      style={{ maxHeight: "70dvh", overflow: "auto" }}
-      aria-label="Conflito na mesa"
-    >
-      <div className="grid flex-[1_1_320px] gap-1 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.5_var(--font-sans)]">
-        <h2>Qual versão da mesa você quer manter?</h2>
-        {remote.isFetching && <p role="status">Conferindo a nuvem…</p>}
-        {remote.isError ? (
-          <Button tone="secondary" onClick={() => void remote.refetch()}>
-            Tentar carregar a nuvem novamente
-          </Button>
-        ) : (
-          cloud && (
-            <>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(["mine", "cloud"] as const).map((side) => {
-                  const doc = side === "mine" ? local : cloud;
-                  return (
-                    <button
-                      key={side}
-                      disabled={busy}
-                      aria-pressed={selected === side}
-                      className="grid min-w-0 wrap-anywhere gap-1 rounded-md border border-line p-3 text-left cursor-pointer aria-pressed:border-brand aria-pressed:bg-brand-soft"
-                      onClick={() => pick(side)}
-                    >
-                      <b>{side === "mine" ? "Neste aparelho" : "Na nuvem"}</b>
-                      <span className={local.updatedAt !== cloudTime ? "font-bold" : ""}>
-                        {new Date(
-                          side === "cloud" && cloudTime ? cloudTime : doc.updatedAt,
-                        ).toLocaleString("pt-BR")}
-                      </span>
-                      <span
-                        className={
-                          activeScene(local).name !== activeScene(cloud).name ? "font-bold" : ""
-                        }
-                      >
-                        Cena · {activeScene(doc).name}
-                      </span>
-                      <span className={changed.length > 0 ? "font-bold" : ""}>
-                        {count(doc)} tokens na mesa
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {changed.length > 0 && (
-                <p>
-                  Tokens diferentes · {changed.slice(0, 4).join(", ")}
-                  {changed.length > 4 ? " e mais " + (changed.length - 4) : ""}
-                </p>
-              )}
-              <p role="status">
-                {selected === "cloud"
-                  ? "A versão da nuvem substituirá as alterações deste aparelho."
-                  : selected === "mine"
-                    ? "A cópia deste aparelho substituirá a versão da nuvem."
-                    : "Selecione uma versão para continuar."}
-              </p>
-              <Button
-                tone="primary"
-                disabled={busy || !selected}
-                onClick={() => selected && choice.mutate(selected)}
-              >
-                {choice.isPending
-                  ? "Aplicando…"
-                  : selected === "mine"
-                    ? "Manter a minha"
-                    : selected === "cloud"
-                      ? "Abrir a da nuvem"
-                      : "Continuar"}
-              </Button>
-            </>
-          )
-        )}
-        {choice.isError && (
-          <FormMessage tone="error">
-            Não foi possível aplicar a escolha. Confira as versões atualizadas.
-          </FormMessage>
-        )}
-      </div>
-    </section>
-  );
-}
 export { loadCloudTabletop };
 
 function sceneHasImageKey(

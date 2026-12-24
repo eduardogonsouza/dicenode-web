@@ -87,7 +87,7 @@ export function PlayerMonitor({
               <strong>{waiting ? "Você ainda não mostrou nada" : "Tela pausada"}</strong>
               <span>
                 {waiting
-                  ? "Os jogadores veem o aviso “O mestre está preparando a mesa” até você clicar em Mostrar aos jogadores."
+                  ? "Os jogadores veem o aviso “O mestre está preparando a mesa” até você clicar em Mostrar, no alto da tela."
                   : pause}
               </span>
             </div>

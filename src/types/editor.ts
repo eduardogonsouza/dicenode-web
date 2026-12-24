@@ -104,6 +104,7 @@ export interface AccountLibraryEntry {
 
 export interface AccountLibrary {
   entries: AccountLibraryEntry[];
+  ready: boolean;
   campaignId: string | null;
   creatures: ReadonlyMap<string, Creature>;
   sourceVariants?: (source: {

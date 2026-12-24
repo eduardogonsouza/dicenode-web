@@ -16,7 +16,7 @@ import {
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Menu } from "@base-ui/react/menu";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PointerSortableArea } from "@/components/SortableArea";
 import { Tooltip } from "@/components/Tooltip";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
@@ -51,6 +51,7 @@ interface ToolRailProps {
   named: boolean;
   onToolChange: (tool: ToolId) => void;
   onCustomize: () => void;
+  children?: ReactNode;
 }
 
 export const TOOLS = [
@@ -89,6 +90,7 @@ const RAIL_ENTRIES = TOOLS.map(({ id }) => id).filter((id) => entryOf(id) === id
 const DRAWER_KEY = "drawer";
 
 export const railArrangement = localArrangement<ToolId>("dicenode-rail", RAIL_ENTRIES, [
+  "token",
   "door",
   "template",
   "stamp",
@@ -125,6 +127,7 @@ const TABLET_COMPACT_LIMIT = 6;
 const COMPACT_LABELS: Partial<Record<ToolId, string>> = {
   select: "Seleção",
   pan: "Mover",
+  draw: "Desenho",
   token: "Token",
   template: "Área",
 };
@@ -139,7 +142,7 @@ export const RAIL_ITEMS = RAIL_ENTRIES.map((entry) => ({
   icon: toolById(entry).icon,
 }));
 
-export function ToolRail({ tool, named, onToolChange, onCustomize }: ToolRailProps) {
+export function ToolRail({ tool, named, onToolChange, onCustomize, children }: ToolRailProps) {
   const arrangement = railArrangement.useArrangement();
   const compact = useCompactLayout();
   const phone = useMediaQuery("(max-width: 560px)");
@@ -224,6 +227,7 @@ export function ToolRail({ tool, named, onToolChange, onCustomize }: ToolRailPro
           </MenuItem>
         </MenuPopup>
       </Menu.Root>
+      {children}
     </SideTray>
   );
 }

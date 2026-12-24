@@ -35,7 +35,7 @@ import {
 import { objectTransform } from "@/components/ObjectMark";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import { tokenTransform, type SelectEntity } from "@/components/TokenMark";
-import { SelectionBar } from "@/components/SelectionBar";
+import { SelectionBar, SelectionCard } from "@/components/SelectionBar";
 import { TransformHandles } from "@/components/TransformHandles";
 import {
   boundsOf,
@@ -69,6 +69,7 @@ interface BoardProps {
   options?: ReactNode;
   marks?: ReactNode;
   selectionActions?: ReactNode;
+  selectionCard?: ReactNode;
   onPing?: (point: Point) => void;
   onSketch?: GestureContext["sketch"];
   onHover?: (point: Point) => void;
@@ -192,6 +193,7 @@ export function Board({
   options,
   marks,
   selectionActions,
+  selectionCard,
   onPing,
   onSketch,
   onHover,
@@ -444,7 +446,9 @@ export function Board({
   };
 
   const startGesture = (event: PointerEvent<HTMLDivElement>) => {
-    if (startPinch(event)) {
+    const fromOpenMenu =
+      event.target instanceof Node && !event.currentTarget.contains(event.target);
+    if (fromOpenMenu || startPinch(event)) {
       return;
     }
     const pan = event.button === 1 || event.button === 2 || space.held.current;
@@ -645,7 +649,7 @@ export function Board({
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>
                 <IconBroadcast aria-hidden="true" />
-                Pôr esta cena no ar
+                Mostrar esta cena aos jogadores
               </Button>
             )}
           </div>
@@ -658,6 +662,11 @@ export function Board({
           >
             {selectionActions}
           </SelectionBar>
+        )}
+        {selectionCard && selectedBoxes.length > 0 && !panning && (
+          <SelectionCard canvas={svgRef} box={boundsOf(selectedBoxes)}>
+            {selectionCard}
+          </SelectionCard>
         )}
         {options}
       </div>

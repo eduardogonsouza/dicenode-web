@@ -33,6 +33,7 @@ interface RangeProps {
   step: number;
   onChange: (value: number) => void;
   onCommit?: (value: number) => void;
+  valueText?: string;
 }
 
 interface RowProps {
@@ -164,7 +165,7 @@ export function Swatch({ color }: { color: string }) {
   );
 }
 
-export function Range({ label, value, min, max, step, onChange, onCommit }: RangeProps) {
+export function Range({ label, value, min, max, step, onChange, onCommit, valueText }: RangeProps) {
   return (
     <Slider.Root
       className="flex-[1_1_110px] min-w-[90px]"
@@ -181,6 +182,7 @@ export function Range({ label, value, min, max, step, onChange, onCommit }: Rang
           <Slider.Thumb
             className="size-3.5 bg-bg border-2 border-line-strong rounded-full has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2 pointer-coarse:size-[22px]"
             aria-label={label}
+            getAriaValueText={valueText ? () => valueText : undefined}
           />
         </Slider.Track>
       </Slider.Control>

@@ -45,16 +45,16 @@ export function TableMenu({
           </MenuItem>
         )}
         {onSettings && (
-          <MenuItem className="md:hidden" onClick={onSettings}>
+          <MenuItem className="min-[1500px]:hidden" onClick={onSettings}>
             Configurações da mesa
           </MenuItem>
         )}
         {onGuide && (
-          <MenuItem className="md:hidden" onClick={onGuide}>
+          <MenuItem className="min-[1500px]:hidden" onClick={onGuide}>
             Como usar a mesa
           </MenuItem>
         )}
-        {(backLink || onSettings || onGuide) && <MenuSeparator className="md:hidden" />}
+        {(backLink || onSettings || onGuide) && <MenuSeparator className="min-[1500px]:hidden" />}
         <MenuItem onClick={onPalette}>
           Buscar ações <kbd>{keyLabel("Ctrl+K")}</kbd>
         </MenuItem>

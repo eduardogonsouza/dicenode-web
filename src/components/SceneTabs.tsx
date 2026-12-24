@@ -6,6 +6,7 @@ import { Button } from "@/components/Button";
 import { Cabinet, CabinetDrawer, CabinetTrigger } from "@/components/Cabinet";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { SceneFolderDialog } from "@/components/SceneFolderDialog";
+import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
 import { useMediaQuery } from "@/hooks/browser";
 import { isConfirmingEnter } from "@/utils/keys";
 import { readStored, writeStored } from "@/utils/storage";
@@ -17,6 +18,7 @@ const collapsedSchema = z.array(z.string());
 
 interface SceneTabsProps {
   scenes: TabletopScene[];
+  library: SceneLibrary;
   onMoveToFolder: (sceneId: string, folder: string) => void;
   activeSceneId: string;
   liveSceneId: string | null;
@@ -51,7 +53,7 @@ function SceneNameField({ name, onCommit, onClose }: SceneNameFieldProps) {
   return (
     <input
       ref={(node) => node?.select()}
-      className={`supports-[anchor-name:--scene-tab]:absolute supports-[anchor-name:--scene-tab]:[position-anchor:--scene-tab] supports-[anchor-name:--scene-tab]:[position-visibility:anchors-visible] supports-[anchor-name:--scene-tab]:m-0 supports-[anchor-name:--scene-tab]:bottom-[calc(anchor(bottom)+5px)] flex-none min-w-0 mt-2 py-0.5 px-1 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-bg border-x-0 border-t-0 rounded-sm [border-bottom:1px_solid_var(--line)] outline-offset-1 focus-visible:[outline:2px_solid_var(--brand)] supports-[anchor-name:--scene-tab]:left-[calc(anchor(left)+40px)] supports-[anchor-name:--scene-tab]:right-[calc(anchor(right)+8px)]`}
+      className="flex-none self-center min-w-0 mr-2 py-1 px-1.5 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-text bg-bg border border-line-strong rounded-sm outline-offset-1 focus-visible:[outline:2px_solid_var(--brand)]"
       aria-label="Nome da cena"
       defaultValue={name}
       size={Math.max(name.length, 6)}
@@ -156,6 +158,7 @@ function ScenePicker({
 
 export function SceneTabs({
   scenes,
+  library,
   activeSceneId,
   liveSceneId,
   onSelect,
@@ -199,7 +202,7 @@ export function SceneTabs({
   if (narrow && active) {
     return (
       <Tabs.Root className="absolute inset-0" value={activeSceneId}>
-        <TabsStrip data-narrow data-renaming={renaming || undefined}>
+        <TabsStrip data-narrow>
           {renaming ? (
             <SceneNameField
               name={active.name}
@@ -229,27 +232,61 @@ export function SceneTabs({
 
   const tab = (scene: TabletopScene) => {
     const live = scene.id === liveSceneId;
+    const current = scene.id === activeSceneId;
     return (
-      <Tabs.Tab
+      <div
         key={scene.id}
-        value={scene.id}
-        className="relative flex-none flex items-baseline gap-[7px] overflow-hidden px-[15px] pt-[9px] pb-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] whitespace-nowrap text-text bg-surface border border-line border-t-0 rounded-b-md shadow-md [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out),padding_var(--duration-state)_var(--ease-out)] not-data-active:hover:bg-hover not-data-active:hover:border-muted data-active:pt-[13px] data-active:not-hover:bg-brand-soft data-active:border-brand data-active:shadow-[inset_0_0_0_1px_var(--brand)] data-active:hover:bg-[#b026ff40] focus-visible:outline-offset-[-4px] data-active:focus-visible:[outline:2px_solid_var(--brand)] in-data-renaming:data-active:[&>:not(:first-child)]:invisible supports-[anchor-name:--scene-tab]:data-active:[anchor-name:--scene-tab] supports-[anchor-name:--scene-tab]:data-active:pr-[calc(var(--control-height,24px)+12px)] data-live:after:absolute data-live:after:-inset-x-px data-live:after:-bottom-px data-live:after:h-[3px] data-live:after:bg-live data-live:after:origin-left data-live:after:animate-scene-live"
+        role="presentation"
+        className="relative flex-none flex items-stretch overflow-hidden text-text bg-surface border border-line-strong rounded-md shadow-md [transition:background-color_var(--duration-state)_var(--ease-out)] not-data-current:hover:bg-hover not-data-current:hover:border-muted data-current:bg-[color-mix(in_srgb,var(--brand)_18%,var(--bg))] data-current:border-brand data-current:shadow-[inset_0_0_0_1px_var(--brand)] data-live:after:absolute data-live:after:inset-x-0 data-live:after:bottom-0 data-live:after:h-[3px] data-live:after:bg-live data-live:after:origin-left data-live:after:animate-scene-live"
+        data-current={current || undefined}
         data-live={live || undefined}
-        onDoubleClick={() => startRenaming(scene.id)}
-        onKeyDown={(event) => {
-          if (event.key === "F2") {
-            startRenaming(scene.id);
-          }
-        }}
       >
-        <span className="[font:400_var(--text-md)/1_var(--font-stencil)] tracking-normal">
-          {sceneNumber(scenes, scene.id)}
-        </span>
-        <span className="max-w-[22ch] truncate" title={scene.name}>
-          {scene.name}
-        </span>
-        {live && <LiveMark />}
-      </Tabs.Tab>
+        <Tabs.Tab
+          value={scene.id}
+          className="flex items-center gap-2 min-h-11 py-1 pl-1 pr-3 [font:600_var(--text-sm)/1.2_var(--font-sans)] whitespace-nowrap text-text bg-transparent border-0 cursor-pointer data-active:pr-1.5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+          onDoubleClick={() => startRenaming(scene.id)}
+          onKeyDown={(event) => {
+            if (event.key === "F2") {
+              startRenaming(scene.id);
+            }
+          }}
+        >
+          <ScenePreview
+            scene={scene}
+            library={library}
+            className="flex-none w-16 h-9 border border-line rounded-sm"
+          />
+          <span className="[font:400_var(--text-md)/1_var(--font-stencil)] tracking-normal">
+            {sceneNumber(scenes, scene.id)}
+          </span>
+          {!(current && renaming) && (
+            <span className="max-w-[18ch] truncate" title={scene.name}>
+              {scene.name}
+            </span>
+          )}
+          {live && <LiveMark />}
+        </Tabs.Tab>
+        {current && renaming && (
+          <SceneNameField
+            name={scene.name}
+            onCommit={(name) => onRename(scene.id, name)}
+            onClose={() => setRenaming(false)}
+          />
+        )}
+        {current && !renaming && (
+          <OptionsMenu
+            label={`Opções de ${scene.name}`}
+            triggerClassName="grid flex-none place-items-center w-8 pointer-coarse:w-11 p-0 text-text bg-transparent border-0 cursor-pointer hover:bg-current/16 focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4"
+            options={[
+              { label: "Renomear", onSelect: () => setRenaming(true) },
+              { label: "Mover para pasta…", onSelect: () => setMoving(true) },
+              ...(scenes.length > 1
+                ? [{ label: "Apagar cena", onSelect: () => onDelete(scene.id), danger: true }]
+                : []),
+            ]}
+          />
+        )}
+      </div>
     );
   };
 
@@ -266,7 +303,7 @@ export function SceneTabs({
       >
         <button
           type="button"
-          className="flex-none inline-flex items-center gap-1.5 py-[9px] px-3 [font:600_var(--text-xs)/1.2_var(--font-sans)] whitespace-nowrap text-text bg-bg border border-line-strong border-t-0 rounded-b-md [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover hover:border-muted focus-visible:outline-offset-[-4px] [&_svg]:size-3.5"
+          className="flex-none inline-flex items-center gap-1.5 min-h-[46px] px-3 [font:600_var(--text-sm)/1.2_var(--font-sans)] whitespace-nowrap text-text bg-bg border border-line-strong rounded-md [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover hover:border-muted focus-visible:outline-offset-[-4px] [&_svg]:size-3.5"
           aria-expanded={!closed}
           onClick={() => toggleFolder(folder)}
         >
@@ -286,7 +323,7 @@ export function SceneTabs({
       value={activeSceneId}
       onValueChange={(value) => onSelect(String(value))}
     >
-      <TabsStrip data-renaming={renaming || undefined}>
+      <TabsStrip>
         <Tabs.List
           className="flex items-start gap-1 min-w-0 overflow-x-auto [scrollbar-width:none]"
           aria-label="Cenas"
@@ -295,37 +332,13 @@ export function SceneTabs({
             group.folder ? folderGroup(group.folder, group.scenes) : group.scenes.map(tab),
           )}
         </Tabs.List>
-        {active && renaming && (
-          <SceneNameField
-            name={active.name}
-            onCommit={(name) => onRename(active.id, name)}
-            onClose={() => setRenaming(false)}
-          />
-        )}
-        {active && !renaming && (
-          <span
-            className={`supports-[anchor-name:--scene-tab]:absolute supports-[anchor-name:--scene-tab]:[position-anchor:--scene-tab] supports-[anchor-name:--scene-tab]:[position-visibility:anchors-visible] supports-[anchor-name:--scene-tab]:m-0 supports-[anchor-name:--scene-tab]:bottom-[calc(anchor(bottom)+5px)] flex-none flex gap-0.5 mt-1 text-brand-ink supports-[anchor-name:--scene-tab]:right-[calc(anchor(right)+6px)] supports-[anchor-name:--scene-tab]:text-text`}
-          >
-            <OptionsMenu
-              label={`Opções de ${active.name}`}
-              triggerClassName="grid place-items-center size-[var(--control-height,24px)] p-0 bg-transparent border-none [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-current/16 focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-3.5"
-              options={[
-                { label: "Renomear", onSelect: () => setRenaming(true) },
-                { label: "Mover para pasta…", onSelect: () => setMoving(true) },
-                ...(scenes.length > 1
-                  ? [{ label: "Apagar cena", onSelect: () => onDelete(active.id), danger: true }]
-                  : []),
-              ]}
-            />
-          </span>
-        )}
         <button
           type="button"
-          className="flex-none inline-flex items-center gap-1.5 py-2 px-3 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-dashed border-line-strong border-t-0 rounded-b-md bg-bg/85 [transition:color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-bg hover:border-muted [&_svg]:size-3.5 max-md:px-2.5 max-md:gap-0 max-md:[&_svg]:size-4"
+          className="flex-none inline-flex items-center gap-1.5 min-h-[46px] px-3 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-muted border border-dashed border-line-strong rounded-md bg-bg/85 [transition:color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-bg hover:border-muted [&_svg]:size-4"
           onClick={onAdd}
         >
           <IconPlus aria-hidden="true" stroke={1.8} />
-          <span className="max-md:sr-only">Nova cena</span>
+          Nova cena
         </button>
       </TabsStrip>
       <Tabs.Panel value={activeSceneId} className="absolute inset-0 outline-none">
@@ -339,7 +352,7 @@ export function SceneTabs({
 function TabsStrip({ children, ...props }: ComponentProps<"div">) {
   return (
     <div
-      className="absolute z-2 top-(--bar) left-(--rail-space) right-(--tray-space) flex items-start gap-1 pointer-events-none *:pointer-events-auto data-narrow:top-[calc(var(--bar)+8px)] data-narrow:items-center"
+      className="absolute z-2 top-[calc(var(--bar)+8px)] left-(--rail-space) right-(--tray-space) flex items-start gap-1.5 pointer-events-none *:pointer-events-auto data-narrow:items-center"
       {...props}
     >
       {children}
