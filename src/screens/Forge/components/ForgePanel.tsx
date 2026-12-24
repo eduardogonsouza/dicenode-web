@@ -3,7 +3,6 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
-import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { TextButton } from "@/components/TextButton";
@@ -19,16 +18,9 @@ import { ForgeCreateButton } from "@/components/ForgeCreateButton";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
-import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
 import { PanelError } from "@/components/PanelText";
 import { PaperInput } from "@/components/PaperControls";
-
-const FORGE_MANAGER = "grid gap-3";
-
-const FORGE_PANEL = "grid gap-3.5 mt-2.5";
-
-const FORGE_ON_SCREEN =
-  "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-2.5 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-text bg-brand-soft border border-brand rounded-md wrap-anywhere [&>svg]:size-5 [&>svg]:text-brand-ink [&>button]:col-span-2";
+import { ForgeStatus, ForgeEmpty } from "@/components/ForgeParts";
 
 function RenameDialog({
   document,
@@ -145,14 +137,14 @@ export function ForgeManagerSection({
   const { list, documents, actions, reading, removing, renaming } = manager;
 
   if (list.isPending) {
-    return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
+    return <ForgeStatus>Abrindo a forja…</ForgeStatus>;
   }
   if (list.isError) {
     return <PanelError role="alert">{describeError(list.error)}</PanelError>;
   }
 
   return (
-    <section data-forge-manager="" className={FORGE_MANAGER} aria-label="Documentos da forja">
+    <section data-forge-manager="" className="grid gap-3" aria-label="Documentos da forja">
       {children}
       {manager.error && <PanelError role="alert">{manager.error}</PanelError>}
       {reading !== false && (
@@ -219,23 +211,25 @@ function ForgeContents({
   const drop = (files: File[]) => void upload.send(files);
   if (documents.length === 0) {
     return (
-      <EmptyState
+      <ForgeEmpty
         bare
         icon={IconFileUpload}
         title="A forja está vazia"
-        className={FORGE_EMPTY}
         actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
         jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
         abaixo.
-      </EmptyState>
+      </ForgeEmpty>
     );
   }
   return (
     <>
       {shown && (
-        <div className={FORGE_ON_SCREEN} role="status">
+        <div
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-2.5 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-text bg-brand-soft border border-brand rounded-md wrap-anywhere [&>svg]:size-5 [&>svg]:text-brand-ink [&>button]:col-span-2"
+          role="status"
+        >
           <IconDeviceTv aria-hidden="true" />
           <span>
             Na tela agora: <b>{shown.title}</b>
@@ -284,7 +278,7 @@ export function ForgePanel({
   const count = manager.documents.length;
   return (
     <Card label="Forja" meta={count > 0 ? plural(count, "documento", "documentos") : undefined}>
-      <div className={FORGE_PANEL}>
+      <div className="grid gap-3.5 mt-2.5">
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManagerSection manager={manager}>
           <ForgeContents manager={manager} highlight={highlight} onHighlight={onHighlight} />

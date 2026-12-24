@@ -16,24 +16,7 @@ import { describeError } from "@/api/describeError";
 import { formatDate } from "@/utils/format";
 import { useSession } from "@/utils/session/store";
 import type { InvitePreview } from "@/types/campaigns";
-import { AUTH_DIVIDER, AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
-
-const DETAILS = "grid gap-1.5 m-0";
-
-const DETAIL = "grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3";
-
-const TERM = "[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted";
-
-const VALUE = "m-0 [font:400_var(--text-md)/26px_var(--font-sans)]";
-
-const CAMPAIGN = "m-0 [font:800_var(--text-touch)/26px_var(--font-sans)]";
-
-const INVITER = `${VALUE} flex items-center gap-2.5`;
-
-const SWITCH = [
-  "justify-self-start p-0 [font:700_var(--text-sm)/1.4_var(--font-sans)] text-text [background:none] border-0",
-  "underline underline-offset-[3px] focus-visible:outline-brand",
-].join(" ");
+import { AuthDivider } from "@/components/AuthParts";
 
 const CLOSED_MESSAGES: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "Este convite já foi usado. Cada link serve para uma pessoa só.",
@@ -55,30 +38,40 @@ const LOOKUP_MESSAGES = {
 
 function InviteDetails({ preview }: { preview: InvitePreview }) {
   return (
-    <dl className={DETAILS}>
-      <div className={DETAIL}>
-        <dt className={TERM}>Campanha</dt>
-        <dd className={CAMPAIGN}>{preview.campaignName}</dd>
+    <dl className="grid gap-1.5 m-0">
+      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
+        <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">Campanha</dt>
+        <dd className="m-0 [font:800_var(--text-touch)/26px_var(--font-sans)]">
+          {preview.campaignName}
+        </dd>
       </div>
       {preview.invitedBy && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Quem convidou</dt>
-          <dd className={INVITER}>
+        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
+          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">
+            Quem convidou
+          </dt>
+          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)] flex items-center gap-2.5">
             <Avatar name={preview.invitedBy} url={preview.invitedByAvatarUrl} size="md" />
             {preview.invitedBy}
           </dd>
         </div>
       )}
       {preview.expiresAt && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Vale até</dt>
-          <dd className={VALUE}>{formatDate(preview.expiresAt)}</dd>
+        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
+          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">Vale até</dt>
+          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)]">
+            {formatDate(preview.expiresAt)}
+          </dd>
         </div>
       )}
       {preview.emailHint && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Enviado para</dt>
-          <dd className={VALUE}>{preview.emailHint}</dd>
+        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
+          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">
+            Enviado para
+          </dt>
+          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)]">
+            {preview.emailHint}
+          </dd>
         </div>
       )}
     </dl>
@@ -88,14 +81,14 @@ function InviteDetails({ preview }: { preview: InvitePreview }) {
 function SignedOutActions({ token }: { token: string }) {
   const path = invitePath(token);
   return (
-    <div className={AUTH_FORM}>
+    <div className="grid gap-4">
       <Link to="/" state={{ from: path }} className={buttonClass("primary")}>
         Entrar para aceitar
       </Link>
       <Link to="/auth/cadastro" className={buttonClass("secondary")}>
         Criar conta
       </Link>
-      <p className={AUTH_DIVIDER}>ou entre com</p>
+      <AuthDivider>ou entre com</AuthDivider>
       <OAuthButtons returnTo={path} />
     </div>
   );
@@ -120,8 +113,10 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
   });
 
   return (
-    <div className={AUTH_FORM}>
-      <p className={AUTH_TEXT}>Você está entrando como {email}.</p>
+    <div className="grid gap-4">
+      <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
+        Você está entrando como {email}.
+      </p>
       {emailHint && !matchesEmailHint(email, emailHint) && (
         <FormMessage tone="info">
           <p>
@@ -138,7 +133,11 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
         <IconCheck aria-hidden="true" />
         {accept.isPending ? "Aceitando…" : "Aceitar convite"}
       </Button>
-      <button type="button" className={SWITCH} onClick={() => void signOut()}>
+      <button
+        type="button"
+        className="justify-self-start p-0 [font:700_var(--text-sm)/1.4_var(--font-sans)] text-text [background:none] border-0 underline underline-offset-[3px] focus-visible:outline-brand"
+        onClick={() => void signOut()}
+      >
         Usar outra conta
       </button>
     </div>
@@ -178,12 +177,12 @@ export function InvitePage() {
   return (
     <AuthSheet title="Convite para campanha">
       {preview.isPending && (
-        <p className={AUTH_TEXT} role="status">
+        <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]" role="status">
           Abrindo o convite…
         </p>
       )}
       {preview.isError && (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
@@ -200,7 +199,7 @@ export function InvitePage() {
         </div>
       )}
       {preview.data && (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <InviteDetails preview={preview.data} />
           {preview.data.status === "pending" ? (
             session ? (

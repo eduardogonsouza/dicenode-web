@@ -4,8 +4,6 @@ import { OBJECT_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import type { SectionProps } from "@/utils/profile/sections";
 import { SectionCard } from "./SectionCard";
 
-const PROFILE_EDIT_IMAGES = "flex flex-wrap gap-[16px_32px]";
-
 export function IdentitySection({ value, onChange, onSaved }: SectionProps<"identity">) {
   return (
     <SectionCard
@@ -15,7 +13,7 @@ export function IdentitySection({ value, onChange, onSaved }: SectionProps<"iden
       body={value}
       onSaved={onSaved}
     >
-      <div className={PROFILE_EDIT_IMAGES}>
+      <div className="flex flex-wrap gap-[16px_32px]">
         <ImageField
           label="Foto"
           assetId={value.avatarAssetId ?? ""}

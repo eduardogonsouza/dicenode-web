@@ -4,15 +4,7 @@ import { DAYS, EXPERIENCE, TURNS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
 import { SectionCard } from "./SectionCard";
 import { VisibilityPick } from "@/components/VisibilityPick";
-import { PROFILE_LABEL } from "@/components/profileClasses";
-
-const PROFILE_EDIT_WEEK = [
-  "w-full [table-layout:fixed] [border-collapse:separate] [border-spacing:3px] [font:400_var(--text-xs)/1.3_var(--font-sans)]",
-  "text-muted [&_th]:font-semibold [&_th[scope=row]]:text-left [&_[data-week-slot]]:block [&_[data-week-slot]]:w-full",
-  "[&_[data-week-slot]]:min-w-0 [&_[data-week-slot]]:h-8.5 [&_[data-week-slot]]:cursor-pointer [&_[data-week-slot]]:bg-surface",
-  "[&_[data-week-slot]]:[border:1.5px_solid_var(--line)] [&_[data-week-slot][aria-pressed=true]]:bg-brand-soft",
-  "[&_[data-week-slot][aria-pressed=true]]:border-brand pointer-coarse:[&_[data-week-slot]]:h-11",
-].join(" ");
+import { ProfileLabel } from "@/components/ProfileParts";
 
 interface WeekProps {
   slots: string[];
@@ -21,7 +13,7 @@ interface WeekProps {
 
 function Week({ slots, onToggle }: WeekProps) {
   return (
-    <table className={PROFILE_EDIT_WEEK}>
+    <table className="w-full [table-layout:fixed] [border-collapse:separate] [border-spacing:3px] [font:400_var(--text-xs)/1.3_var(--font-sans)] text-muted [&_th]:font-semibold [&_th[scope=row]]:text-left [&_[data-week-slot]]:block [&_[data-week-slot]]:w-full [&_[data-week-slot]]:min-w-0 [&_[data-week-slot]]:h-8.5 [&_[data-week-slot]]:cursor-pointer [&_[data-week-slot]]:bg-surface [&_[data-week-slot]]:[border:1.5px_solid_var(--line)] [&_[data-week-slot][aria-pressed=true]]:bg-brand-soft [&_[data-week-slot][aria-pressed=true]]:border-brand pointer-coarse:[&_[data-week-slot]]:h-11">
       <thead>
         <tr>
           <td />
@@ -103,7 +95,7 @@ export function PlaySection({ profile, value, onChange, onSaved }: SectionProps<
         onSet={set}
       />
       <div>
-        <span className={PROFILE_LABEL}>Costumo jogar</span>
+        <ProfileLabel>Costumo jogar</ProfileLabel>
         <Week slots={value.availability} onToggle={toggle} />
       </div>
     </SectionCard>

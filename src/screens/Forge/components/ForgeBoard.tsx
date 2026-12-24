@@ -1,7 +1,6 @@
 import { IconBook2, IconEye, IconEyeOff, IconFileUpload } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { EmptyState } from "@/components/EmptyState";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeThumb } from "@/components/ForgeGrid";
 import { OptionsMenu } from "@/components/OptionsMenu";
@@ -11,64 +10,7 @@ import { formatBytes, kindLabel } from "@/utils/forge/files";
 import { formatRelative } from "@/utils/format";
 import type { ForgeDocument } from "@/types/forge";
 import type { ForgeManagerState } from "./ForgePanel";
-import { FORGE_EMPTY } from "@/components/forgeClasses";
-
-const FORGE_CARD =
-  "flex flex-col min-w-0 bg-raised border border-solid border-line rounded-md [transition:border-color_var(--duration-state)_var(--ease-out)] hover:border-line-strong";
-
-const FORGE_CARD_OPEN = [
-  "block w-full p-0 text-text text-left [background:none] border-0 [border-radius:var(--radius-md)_var(--radius-md)_0_0]",
-  "cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px]",
-  "hover:[&_[data-forge-card-thumb]>:not([data-forge-card-kind])]:[filter:brightness(0.82)]",
-].join(" ");
-
-const FORGE_CARD_THUMB = [
-  "relative block [aspect-ratio:4/3] overflow-hidden bg-bg [border-bottom:1px_solid_var(--line)]",
-  "[border-radius:calc(var(--radius-md)_-_1px)_calc(var(--radius-md)_-_1px)_0_0] [&>:not([data-forge-card-kind])]:w-full",
-  "[&>:not([data-forge-card-kind])]:h-full",
-  "[&>:not([data-forge-card-kind])]:[transition:filter_var(--duration-state)_var(--ease-out)]",
-].join(" ");
-
-const FORGE_CARD_KIND =
-  "absolute top-[var(--space-2)] left-[var(--space-2)] [box-shadow:var(--shadow-sm)]";
-
-const FORGE_CARD_NAME = [
-  "grid gap-0.5 p-[var(--space-2)_var(--space-3)_0] [&_b]:overflow-hidden [&_b]:[font:600_var(--text-md)/1.3_var(--font-sans)]",
-  "[&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_small]:overflow-hidden",
-  "[&_small]:[font:500_var(--text-xs)/1.3_var(--font-sans)] [&_small]:text-muted [&_small]:text-ellipsis",
-  "[&_small]:whitespace-nowrap max-md:[&>b]:line-clamp-2 max-md:[&>b]:whitespace-normal",
-].join(" ");
-
-const FORGE_CARD_ACTIONS = "flex items-center gap-[var(--space-1)] mt-auto p-[var(--space-2)]";
-
-const FORGE_SIDE =
-  "grid content-start gap-[var(--space-4)] min-w-0 p-[var(--space-4)] bg-surface border border-solid border-line rounded-lg max-md:not-data-active:hidden data-[side=hidden]:bg-bg data-[side=hidden]:[border:1px_dashed_var(--line-strong)]";
-
-const FORGE_SIDE_HEAD =
-  "flex items-start gap-[var(--space-3)] pb-[var(--space-3)] [border-bottom:1px_solid_var(--line)] max-md:flex-wrap";
-
-const FORGE_SIDE_SEAL =
-  "grid flex-none place-items-center w-10 h-10 text-text bg-raised border border-solid border-line-strong rounded-md [&_svg]:w-5 [&_svg]:h-5";
-
-const FORGE_SIDE_TITLES = [
-  "flex-1 min-w-0 [&_h2]:flex [&_h2]:items-baseline [&_h2]:gap-[var(--space-2)] [&_h2]:m-0",
-  "[&_h2]:[font:700_var(--text-xl)/1.25_var(--font-sans)] [&_p]:m-[2px_0_0]",
-  "[&_p]:[font:500_var(--text-sm)/1.35_var(--font-sans)] [&_p]:text-muted",
-].join(" ");
-
-const FORGE_SIDE_COUNT = "[font:400_var(--text-vital)/1_var(--font-stencil)] text-muted";
-
-const FORGE_CARDS =
-  "grid [grid-template-columns:repeat(auto-fill,minmax(168px,1fr))] gap-[var(--space-3)] m-0 p-0 list-none max-md:grid-cols-2 max-[360px]:grid-cols-1";
-
-const FORGE_SIDE_NONE =
-  "m-0 py-[var(--space-6)] px-[var(--space-3)] [font:500_var(--text-sm)/1.45_var(--font-sans)] text-muted text-center";
-
-const FORGE_BOARD = "grid grid-cols-2 items-start gap-[var(--space-4)] max-lg:grid-cols-1";
-
-const DOCUMENT_NAME = "min-w-0 flex-1 px-2.5";
-const CLOSE_READER = "max-md:basis-full";
-const MOBILE_READER = "md:hidden";
+import { ForgeEmpty } from "@/components/ForgeParts";
 
 type Side = "shared" | "hidden";
 
@@ -96,20 +38,30 @@ function BoardCard({ document, manager }: { document: ForgeDocument; manager: Fo
   const action = document.shared ? "Esconder" : "Mostrar";
   const ActionIcon = document.shared ? IconEyeOff : IconEye;
   return (
-    <li className={FORGE_CARD}>
+    <li className="flex flex-col min-w-0 bg-raised border border-solid border-line rounded-md [transition:border-color_var(--duration-state)_var(--ease-out)] hover:border-line-strong">
       <button
         type="button"
-        className={FORGE_CARD_OPEN}
+        className="block w-full p-0 text-text text-left [background:none] border-0 [border-radius:var(--radius-md)_var(--radius-md)_0_0] cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px] hover:[&_[data-forge-card-thumb]>:not([data-forge-card-kind])]:[filter:brightness(0.82)]"
         aria-label={`Abrir ${document.title}, ${kind}`}
         onClick={() => manager.setReading(document.id)}
       >
-        <span data-forge-card-thumb="" className={FORGE_CARD_THUMB} aria-hidden="true">
+        <span
+          data-forge-card-thumb=""
+          className="relative block [aspect-ratio:4/3] overflow-hidden bg-bg [border-bottom:1px_solid_var(--line)] [border-radius:calc(var(--radius-md)_-_1px)_calc(var(--radius-md)_-_1px)_0_0] [&>:not([data-forge-card-kind])]:w-full [&>:not([data-forge-card-kind])]:h-full [&>:not([data-forge-card-kind])]:[transition:filter_var(--duration-state)_var(--ease-out)]"
+          aria-hidden="true"
+        >
           <ForgeThumb document={document} />
-          <span data-forge-card-kind="" className={FORGE_CARD_KIND}>
+          <span
+            data-forge-card-kind=""
+            className="absolute top-[var(--space-2)] left-[var(--space-2)] [box-shadow:var(--shadow-sm)]"
+          >
             <Tag tone="neutral">{kind}</Tag>
           </span>
         </span>
-        <span className={FORGE_CARD_NAME} aria-hidden="true">
+        <span
+          className="grid gap-0.5 p-[var(--space-2)_var(--space-3)_0] [&_b]:overflow-hidden [&_b]:[font:600_var(--text-md)/1.3_var(--font-sans)] [&_b]:text-ellipsis [&_b]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:[font:500_var(--text-xs)/1.3_var(--font-sans)] [&_small]:text-muted [&_small]:text-ellipsis [&_small]:whitespace-nowrap max-md:[&>b]:line-clamp-2 max-md:[&>b]:whitespace-normal"
+          aria-hidden="true"
+        >
           <b>{document.title}</b>
           <small>
             {document.editable ? "Feito no editor" : formatBytes(document.sizeBytes)} ·{" "}
@@ -117,10 +69,10 @@ function BoardCard({ document, manager }: { document: ForgeDocument; manager: Fo
           </small>
         </span>
       </button>
-      <div className={FORGE_CARD_ACTIONS}>
+      <div className="flex items-center gap-[var(--space-1)] mt-auto p-[var(--space-2)]">
         <Button
           tone={document.shared ? "ghost" : "secondary"}
-          className={DOCUMENT_NAME}
+          className="min-w-0 flex-1 px-2.5"
           aria-label={`${action} “${document.title}” ${document.shared ? "dos" : "aos"} jogadores`}
           disabled={manager.updatingId === document.id}
           onClick={() => manager.toggleShared(document)}
@@ -157,36 +109,44 @@ function BoardSide({
   const headingId = `forja-${side}`;
   return (
     <section
-      className={FORGE_SIDE}
+      className="grid content-start gap-[var(--space-4)] min-w-0 p-[var(--space-4)] bg-surface border border-solid border-line rounded-lg max-md:not-data-active:hidden data-[side=hidden]:bg-bg data-[side=hidden]:[border:1px_dashed_var(--line-strong)]"
       data-active={active || undefined}
       data-side={side}
       aria-labelledby={headingId}
     >
-      <header className={FORGE_SIDE_HEAD}>
-        <span className={FORGE_SIDE_SEAL} aria-hidden="true">
+      <header className="flex items-start gap-[var(--space-3)] pb-[var(--space-3)] [border-bottom:1px_solid_var(--line)] max-md:flex-wrap">
+        <span
+          className="grid flex-none place-items-center w-10 h-10 text-text bg-raised border border-solid border-line-strong rounded-md [&_svg]:w-5 [&_svg]:h-5"
+          aria-hidden="true"
+        >
           <SideIcon />
         </span>
-        <div className={FORGE_SIDE_TITLES}>
+        <div className="flex-1 min-w-0 [&_h2]:flex [&_h2]:items-baseline [&_h2]:gap-[var(--space-2)] [&_h2]:m-0 [&_h2]:[font:700_var(--text-xl)/1.25_var(--font-sans)] [&_p]:m-[2px_0_0] [&_p]:[font:500_var(--text-sm)/1.35_var(--font-sans)] [&_p]:text-muted">
           <h2 id={headingId}>
-            {title} <span className={FORGE_SIDE_COUNT}>{total}</span>
+            {title}{" "}
+            <span className="[font:400_var(--text-vital)/1_var(--font-stencil)] text-muted">
+              {total}
+            </span>
           </h2>
           <p>{lead}</p>
         </div>
         {side === "shared" && total > 0 && (
-          <Button className={CLOSE_READER} onClick={() => manager.setReading(null)}>
+          <Button className="max-md:basis-full" onClick={() => manager.setReading(null)}>
             <IconBook2 aria-hidden="true" />
             Ver como eles
           </Button>
         )}
       </header>
       {documents.length > 0 ? (
-        <ul className={FORGE_CARDS}>
+        <ul className="grid [grid-template-columns:repeat(auto-fill,minmax(168px,1fr))] gap-[var(--space-3)] m-0 p-0 list-none max-md:grid-cols-2 max-[360px]:grid-cols-1">
           {documents.map((document) => (
             <BoardCard key={document.id} document={document} manager={manager} />
           ))}
         </ul>
       ) : (
-        <p className={FORGE_SIDE_NONE}>{filtered ? "Nada com esse nome deste lado." : none}</p>
+        <p className="m-0 py-[var(--space-6)] px-[var(--space-3)] [font:500_var(--text-sm)/1.45_var(--font-sans)] text-muted text-center">
+          {filtered ? "Nada com esse nome deste lado." : none}
+        </p>
       )}
       <ForgeDropZone
         shape="line"
@@ -211,10 +171,9 @@ export function ForgeBoard({
 
   if (documents.length === 0) {
     return (
-      <EmptyState
+      <ForgeEmpty
         icon={IconFileUpload}
         title="A forja está vazia"
-        className={FORGE_EMPTY}
         actions={
           <ForgeDropZone
             shape="full"
@@ -225,7 +184,7 @@ export function ForgeBoard({
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. O que você
         manda começa escondido; você decide o que os jogadores veem e quando.
-      </EmptyState>
+      </ForgeEmpty>
     );
   }
 
@@ -242,7 +201,7 @@ export function ForgeBoard({
 
   return (
     <>
-      <div className={MOBILE_READER}>
+      <div className="md:hidden">
         <Choice
           label="Lado da forja"
           value={side}
@@ -253,7 +212,7 @@ export function ForgeBoard({
           ]}
         />
       </div>
-      <div className={FORGE_BOARD}>
+      <div className="grid grid-cols-2 items-start gap-[var(--space-4)] max-lg:grid-cols-1">
         <BoardSide {...sideProps("shared")} />
         <BoardSide {...sideProps("hidden")} />
       </div>

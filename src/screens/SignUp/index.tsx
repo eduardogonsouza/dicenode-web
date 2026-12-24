@@ -15,7 +15,7 @@ import { hasPendingInvite, returnPathAfterSignIn } from "@/utils/auth/returnPath
 import { Notice } from "@/components/Notice";
 import { usePasswordCheck } from "@/hooks/auth/usePasswordCheck";
 import type { AuthFormState } from "@/types/auth";
-import { AUTH_FORM, AUTH_DIVIDER, AUTH_TEXT } from "@/components/authClasses";
+import { AuthDivider } from "@/components/AuthParts";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -35,7 +35,7 @@ async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> 
 
 function CheckEmail({ email }: { email: string }) {
   return (
-    <div className={AUTH_FORM}>
+    <div className="grid gap-4">
       <FormMessage tone="info">
         <p>Mandamos um link de confirmação para {email}. Ele vale por 24 horas.</p>
       </FormMessage>
@@ -62,13 +62,13 @@ export function SignUpPage() {
 
   return (
     <AuthSheet title="Criar conta">
-      <div className={AUTH_FORM}>
+      <div className="grid gap-4">
         {hasPendingInvite() && (
           <Notice tone="status">
             Você recebeu um convite para uma campanha. Crie a conta para aceitar.
           </Notice>
         )}
-        <form action={action} onSubmit={check} className={AUTH_FORM}>
+        <form action={action} onSubmit={check} className="grid gap-4">
           <TextField
             label="Como quer ser chamado"
             name="displayName"
@@ -94,9 +94,9 @@ export function SignUpPage() {
             {pending ? "Criando…" : "Criar conta"}
           </Button>
         </form>
-        <p className={AUTH_DIVIDER}>ou crie com</p>
+        <AuthDivider>ou crie com</AuthDivider>
         <OAuthButtons returnTo={returnPathAfterSignIn(undefined)} />
-        <p className={AUTH_TEXT}>
+        <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
           Já tem conta?{" "}
           <Link to="/" className={textButtonClass()}>
             Entrar

@@ -252,7 +252,7 @@ Sem sombra dura deslocada (`4px 4px 0`) e sem barra numa lateral só de caixa ar
 
 ## Components
 
-Todos em `src/components/`. **Todo componente usa Tailwind no próprio TSX** (migração concluída, decisão do dono em 2026-12-15), com as classes direto no `className` (decisão do dono em 2026-12-23); o que se repete vira um componente pequeno. As constantes e os `*Classes.ts` que restam são do jeito antigo. Os tokens de `base.css` chegam ao Tailwind pelo tema de `src/styles/tailwind.css`.
+Todos em `src/components/`. **Todo componente usa Tailwind no próprio TSX** (migração concluída, decisão do dono em 2026-12-15), com as classes direto no `className` (decisão do dono em 2026-12-23); o que se repete vira um componente pequeno. Não há mais constante de estilo nem `*Classes.ts`; as peças pequenas de uma área ficam em `*Parts.tsx`. Os tokens de `base.css` chegam ao Tailwind pelo tema de `src/styles/tailwind.css`.
 
 ### Regras de estado (valem para todo componente)
 
@@ -277,7 +277,7 @@ Tons `primary`, `secondary` (padrão), `ghost`, `live`, `danger`. 40px (ou `--co
 
 ### Campos (`TextField`, `FormControls`, `NumberField`, `SearchField`, `Stepper`, `select`)
 
-Material único `FIELD_BASE` (`src/components/formClasses.ts`), composto por todo campo: fundo `--bg`, borda `--line-strong`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; borda `--line-strong`, hover `--muted` e fundo `#000000`; foco com anel roxo e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens em `RichEditor.tsx` e o CSS do BlockNote importado na camada `vendor` em `src/styles/richEditor.css`.
+Material único de todo campo (`FieldInput` e `FieldTextarea`, em `src/components/FieldInput.tsx`): fundo `--bg`, borda `--line-strong`, raio `md`, Libre Franklin 500 15px, cursor `--brand`; borda `--line-strong`, hover `--muted` e fundo `#000000`; foco com anel roxo e borda transparente; desativado com os tokens de desativado. `SearchField` tem o × num quadradinho com hover. `Stepper` e o − / + do `NumberField stepLabel` são botões de ícone. A lista do `select` (`::picker(select)`) é superfície com raio `md`, sombra `lg` e opção em hover `--hover`. O editor rico (BlockNote/Mantine) roda no tema escuro com as variáveis `--bn-*` apontando para os tokens em `RichEditor.tsx` e o CSS do BlockNote importado na camada `vendor` em `src/styles/richEditor.css`.
 
 ### Card (`Card.tsx`, antigo `PaperCard`)
 

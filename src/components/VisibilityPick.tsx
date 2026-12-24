@@ -6,9 +6,6 @@ import { VISIBILITY_LABELS } from "@/utils/profile/options";
 import type { VisibilityField } from "@/utils/profile/sections";
 import { PanelError } from "@/components/PanelText";
 
-const PROFILE_EDIT_WHO =
-  "inline-flex flex-wrap gap-2 items-center [font:600_var(--text-sm)/1.3_var(--font-sans)] normal-case";
-
 const OPTIONS = Object.entries(VISIBILITY_LABELS).map(([value, label]) => ({ value, label }));
 
 export function VisibilityPick({
@@ -27,7 +24,7 @@ export function VisibilityPick({
   }
   const shown = save.isPending ? (save.variables as ProfileVisibility) : visibility;
   return (
-    <span className={PROFILE_EDIT_WHO}>
+    <span className="inline-flex flex-wrap gap-2 items-center [font:600_var(--text-sm)/1.3_var(--font-sans)] normal-case">
       {!name && "Quem vê"}
       <Select
         compact

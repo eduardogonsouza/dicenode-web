@@ -25,9 +25,6 @@ import { PlaySection } from "./components/PlaySection";
 import { ProfilePreview } from "./components/ProfilePreview";
 import { ShowcaseSection } from "./components/ShowcaseSection";
 
-const PROFILE_EDIT =
-  "grid lg:[grid-template-columns:200px_minmax(0,1fr)_290px] md:max-lg:[grid-template-columns:200px_minmax(0,1fr)] max-md:grid-cols-1 gap-4.5 items-start";
-
 function Editor({ profile }: { profile: UserProfile }) {
   const { hash } = useLocation();
   const current = EDIT_SECTIONS.find(({ key }) => `#${key}` === hash)?.key ?? "identidade";
@@ -51,7 +48,7 @@ function Editor({ profile }: { profile: UserProfile }) {
           </Link>
         }
       />
-      <div className={PROFILE_EDIT}>
+      <div className="grid lg:[grid-template-columns:200px_minmax(0,1fr)_290px] md:max-lg:[grid-template-columns:200px_minmax(0,1fr)] max-md:grid-cols-1 gap-4.5 items-start">
         <EditNav current={current} />
         <div>
           {current === "identidade" && <IdentitySection {...sectionProps("identity")} />}

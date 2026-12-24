@@ -6,8 +6,8 @@ import type { SectionProps } from "@/utils/profile/sections";
 import { useSession } from "@/utils/session/store";
 import { SectionCard } from "./SectionCard";
 import { VisibilityPick } from "@/components/VisibilityPick";
-import { PROFILE_LABEL } from "@/components/profileClasses";
 import { PanelNote } from "@/components/PanelText";
+import { ProfileLabel } from "@/components/ProfileParts";
 
 const MAX_SHOWCASE = 3;
 
@@ -26,9 +26,9 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
       onSaved={onSaved}
     >
       <div>
-        <span className={PROFILE_LABEL}>
+        <ProfileLabel>
           Na vitrine · {characterIds.length} de {MAX_SHOWCASE}
-        </span>
+        </ProfileLabel>
         <Tags
           label="Agentes na vitrine"
           items={chosen.map((agent) => ({

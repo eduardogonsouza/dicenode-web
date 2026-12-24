@@ -19,15 +19,7 @@ import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
 import { ProviderMark } from "./ProviderMark";
-import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
 import { PanelNote, PanelError } from "@/components/PanelText";
-
-const SETTINGS_PROVIDER_LOGO = "w-4 h-4 object-contain";
-
-const SETTINGS_BADGE =
-  "py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text border border-solid border-line-strong rounded-sm";
-
-const SETTINGS_GROUP = "m-[8px_0_0] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",
@@ -187,7 +179,7 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     <>
       <SettingRow
         name={label}
-        icon={<ProviderMark provider={provider} className={SETTINGS_PROVIDER_LOGO} />}
+        icon={<ProviderMark provider={provider} className="w-4 h-4 object-contain" />}
         value={
           <>
             {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
@@ -226,13 +218,15 @@ export function AccountSection() {
   return (
     <>
       <LinkResult />
-      <ul className={SETTINGS_ROWS}>
+      <ul className="grid m-0 p-0 list-none">
         <SettingRow
           name="E-mail"
           value={
             <>
               {profile?.email}
-              <span className={SETTINGS_BADGE}>Confirmado</span>
+              <span className="py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text border border-solid border-line-strong rounded-sm">
+                Confirmado
+              </span>
             </>
           }
         />
@@ -245,8 +239,10 @@ export function AccountSection() {
         </SettingRow>
       </ul>
       <StorageMeter variant="panel" />
-      <h3 className={SETTINGS_GROUP}>Entrar com</h3>
-      <ul className={SETTINGS_ROWS}>
+      <h3 className="m-[8px_0_0] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">
+        Entrar com
+      </h3>
+      <ul className="grid m-0 p-0 list-none">
         {PROVIDERS.map(({ provider, label }) => (
           <ProviderRow
             key={provider}
