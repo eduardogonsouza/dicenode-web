@@ -17,9 +17,6 @@ interface CampaignFormProps {
 }
 
 const RESOURCE_TITLE = "Pontos dos agentes";
-const RESOURCE_FIELD = "grid gap-[5px]";
-const RESOURCE_LABEL = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
-const RESOURCE_HINT = "m-0 [font:400_var(--text-xs)/1.45_var(--font-sans)] text-muted";
 
 const MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
 
@@ -64,8 +61,10 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         hint="Opcional. Aparece na página da campanha."
       />
       {campaign && (
-        <div className={RESOURCE_FIELD}>
-          <span className={RESOURCE_LABEL}>{RESOURCE_TITLE}</span>
+        <div className="grid gap-[5px]">
+          <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+            {RESOURCE_TITLE}
+          </span>
           <Choice
             wide
             label={RESOURCE_TITLE}
@@ -74,7 +73,9 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
             onChange={(next) => setResource(next || null)}
           />
           {!resource && (
-            <p className={RESOURCE_HINT}>Enquanto você não escolher, cada ficha segue como está.</p>
+            <p className="m-0 [font:400_var(--text-xs)/1.45_var(--font-sans)] text-muted">
+              Enquanto você não escolher, cada ficha segue como está.
+            </p>
           )}
         </div>
       )}

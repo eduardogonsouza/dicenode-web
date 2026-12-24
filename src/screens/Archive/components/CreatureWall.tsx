@@ -5,13 +5,7 @@ import { readNumber } from "@/utils/archive/entries";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, ArchiveGroup } from "@/types/archive";
 import type { BrowseView } from "@/types/browse";
-import {
-  ARCHIVE_WALL,
-  ARCHIVE_GROUP,
-  ARCHIVE_GROUP_TITLE,
-  ARCHIVE_COUNT,
-} from "@/components/archiveClasses";
-const ARCHIVE_DOT = "w-[9px] h-[9px] rounded-full";
+import { ArchiveGroupTitle } from "@/components/ArchiveParts";
 interface CreatureWallProps {
   groups: ArchiveGroup[];
   selectedKey: string | null;
@@ -97,12 +91,11 @@ export function CreatureWall({
   badgeOf,
 }: CreatureWallProps) {
   return (
-    <div className={ARCHIVE_WALL}>
+    <div className="grid gap-7.5">
       {groups.map((group) => (
-        <section key={group.key} className={ARCHIVE_GROUP} aria-labelledby={`grupo-${group.key}`}>
-          <h2
+        <section key={group.key} className="min-w-0" aria-labelledby={`grupo-${group.key}`}>
+          <ArchiveGroupTitle
             id={`grupo-${group.key}`}
-            className={ARCHIVE_GROUP_TITLE}
             data-element={group.color ? "" : undefined}
             style={
               group.color
@@ -114,15 +107,17 @@ export function CreatureWall({
           >
             {group.color && (
               <span
-                className={ARCHIVE_DOT}
+                className="w-[9px] h-[9px] rounded-full"
                 style={{
                   background: group.color,
                 }}
               />
             )}
             {group.label}
-            <span className={ARCHIVE_COUNT}>{group.entries.length}</span>
-          </h2>
+            <span className="[font:400_var(--text-sm)/1_var(--font-stencil)] [letter-spacing:0] text-muted">
+              {group.entries.length}
+            </span>
+          </ArchiveGroupTitle>
           <BrowseCards view={view}>
             {group.entries.map((entry) => (
               <li key={entry.key}>

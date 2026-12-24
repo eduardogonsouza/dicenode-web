@@ -4,16 +4,13 @@ import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
-import { ARCHIVE_SECTION, ARCHIVE_SECTION_TITLE } from "@/components/archiveClasses";
 import { useAdoptToken, useDeleteEntry } from "@/hooks/archive/mutations";
 import { useThumbnailUrls } from "@/hooks/archive/queries";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
 import { entryPath } from "@/utils/archive/entries";
 import { Portrait } from "./Portrait";
 import { PanelNote } from "@/components/PanelText";
-
-const LIST = "grid gap-2 m-0 p-0 list-none";
-const ROW = "flex flex-wrap items-center gap-3";
+import { ArchiveSectionTitle } from "@/components/ArchiveParts";
 
 interface Pair {
   creature: Creature;
@@ -63,18 +60,21 @@ export function JoinToken({
   };
 
   return (
-    <section className={ARCHIVE_SECTION}>
-      <h3 className={ARCHIVE_SECTION_TITLE}>Outro cartão com este nome</h3>
+    <section className="grid gap-1.5 mt-4">
+      <ArchiveSectionTitle>Outro cartão com este nome</ArchiveSectionTitle>
       <PanelNote>
         {entry.creature
           ? "Há um token sem ficha com o mesmo nome. Junte os dois num cartão só."
           : "Há uma criatura com ficha e o mesmo nome. Junte os dois num cartão só."}
       </PanelNote>
-      <ul className={LIST}>
+      <ul className="grid gap-2 m-0 p-0 list-none">
         {pairs.map((pair, index) => {
           const half = halves[index];
           return (
-            <li key={`${pair.creature.id}-${pair.token.id}`} className={ROW}>
+            <li
+              key={`${pair.creature.id}-${pair.token.id}`}
+              className="flex flex-wrap items-center gap-3"
+            >
               {half && (
                 <Portrait
                   name={half.name}

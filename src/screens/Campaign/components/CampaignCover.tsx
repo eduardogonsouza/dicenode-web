@@ -14,38 +14,6 @@ import { formatRelative } from "@/utils/format";
 import type { Campaign } from "@/types/campaigns";
 import { PanelError } from "@/components/PanelText";
 
-const COVER = [
-  "relative isolate grid grid-cols-[minmax(0,1fr)] not-data-empty:min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md",
-  "data-empty:bg-surface after:absolute after:inset-0 after:-z-1 data-empty:after:content-none",
-  "after:[background:linear-gradient(to_bottom,transparent_30%,color-mix(in_srgb,var(--bg)_88%,transparent)_78%,var(--bg))]",
-  "max-sm:not-data-empty:min-h-0 max-sm:mb-4 max-sm:after:content-none",
-].join(" ");
-
-const COVER_IMAGE =
-  "absolute inset-0 -z-2 size-full object-cover max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video";
-
-const COVER_EMPTY =
-  "absolute inset-0 -z-2 [background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px]";
-
-const COVER_HINT = "m-0 [font:500_var(--text-md)/1.45_var(--font-sans)] text-muted";
-
-const COVER_BODY =
-  "flex flex-wrap items-end self-end justify-between gap-x-6 gap-y-4 pt-6 px-7 pb-[26px] max-sm:px-4 max-sm:pt-[18px] max-sm:pb-[18px]";
-
-const COVER_TEXT = "grid gap-1.5 min-w-0 max-w-[62ch]";
-
-const COVER_META =
-  "m-0 [font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted [&_svg]:inline-block [&_svg]:size-[15px] [&_svg]:mr-1.5 [&_svg]:align-[-3px]";
-
-const COVER_NAME =
-  "m-0 [font:800_var(--text-cover-name)/1.05_var(--font-sans)] tracking-[-0.02em] text-text text-balance wrap-anywhere max-sm:text-[length:var(--text-time)]";
-
-const COVER_DESCRIPTION =
-  "m-0 [font:400_var(--text-control)/1.5_var(--font-sans)] text-text wrap-anywhere";
-
-const COVER_ACTIONS =
-  "flex flex-wrap items-center gap-2 max-sm:basis-full max-sm:*:flex-[1_1_100%] max-sm:*:justify-center";
-
 interface CampaignCoverProps {
   campaign: Campaign;
   readiness: { ready: number; total: number } | null;
@@ -202,30 +170,48 @@ export function CampaignCover({
   const openTone = primaryAction && (master || tableReady) ? "primary" : "secondary";
   return (
     <section
-      className={COVER}
+      className="relative isolate grid grid-cols-[minmax(0,1fr)] not-data-empty:min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md data-empty:bg-surface after:absolute after:inset-0 after:-z-1 data-empty:after:content-none after:[background:linear-gradient(to_bottom,transparent_30%,color-mix(in_srgb,var(--bg)_88%,transparent)_78%,var(--bg))] max-sm:not-data-empty:min-h-0 max-sm:mb-4 max-sm:after:content-none"
       aria-labelledby="campanha-nome"
       data-empty={!campaign.coverUrl || undefined}
     >
       <PageTitle title={campaign.name} />
       {campaign.coverUrl ? (
-        <img className={COVER_IMAGE} src={campaign.coverUrl} alt="" />
+        <img
+          className="absolute inset-0 -z-2 size-full object-cover max-sm:static max-sm:z-auto max-sm:h-auto max-sm:aspect-video"
+          src={campaign.coverUrl}
+          alt=""
+        />
       ) : (
-        <div className={COVER_EMPTY} aria-hidden="true" />
+        <div
+          className="absolute inset-0 -z-2 [background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px]"
+          aria-hidden="true"
+        />
       )}
-      <div className={COVER_BODY}>
-        <div className={COVER_TEXT}>
-          <p className={COVER_META}>
+      <div className="flex flex-wrap items-end self-end justify-between gap-x-6 gap-y-4 pt-6 px-7 pb-[26px] max-sm:px-4 max-sm:pt-[18px] max-sm:pb-[18px]">
+        <div className="grid gap-1.5 min-w-0 max-w-[62ch]">
+          <p className="m-0 [font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted [&_svg]:inline-block [&_svg]:size-[15px] [&_svg]:mr-1.5 [&_svg]:align-[-3px]">
             <RoleIcon aria-hidden="true" />
             {ROLE_LABEL[campaign.role]} · {tableLine(campaign)}
             {readiness && ` · ${readiness.ready} de ${readiness.total} jogadores com agente`}
           </p>
-          <h1 id="campanha-nome" className={COVER_NAME}>
+          <h1
+            id="campanha-nome"
+            className="m-0 [font:800_var(--text-cover-name)/1.05_var(--font-sans)] tracking-[-0.02em] text-text text-balance wrap-anywhere max-sm:text-[length:var(--text-time)]"
+          >
             {campaign.name}
           </h1>
-          {campaign.description && <p className={COVER_DESCRIPTION}>{campaign.description}</p>}
-          {!campaign.coverUrl && <p className={COVER_HINT}>{emptyCoverText(campaign)}</p>}
+          {campaign.description && (
+            <p className="m-0 [font:400_var(--text-control)/1.5_var(--font-sans)] text-text wrap-anywhere">
+              {campaign.description}
+            </p>
+          )}
+          {!campaign.coverUrl && (
+            <p className="m-0 [font:500_var(--text-md)/1.45_var(--font-sans)] text-muted">
+              {emptyCoverText(campaign)}
+            </p>
+          )}
         </div>
-        <div className={COVER_ACTIONS}>
+        <div className="flex flex-wrap items-center gap-2 max-sm:basis-full max-sm:*:flex-[1_1_100%] max-sm:*:justify-center">
           {tabletopId ? (
             <Link
               to={master ? `/mesa/${tabletopId}` : `/mesa/${tabletopId}/jogadores`}

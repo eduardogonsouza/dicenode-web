@@ -19,7 +19,7 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
-import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
+import { BrowseActions } from "@/components/BrowseParts";
 
 function DeliveryDialog({
   record,
@@ -171,19 +171,14 @@ export function AgentCardActions({
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={BROWSE_SURFACE}
+        className="absolute inset-0"
         data-browse-surface=""
         tabIndex={-1}
         aria-hidden="true"
       />
-      <span
-        className={BROWSE_ACTIONS}
-        data-view={view}
-        role="group"
-        aria-label={`Ações de ${record.name}`}
-      >
+      <BrowseActions data-view={view} role="group" aria-label={`Ações de ${record.name}`}>
         <OptionsMenu label="Mais" options={menuOptions} />
-      </span>
+      </BrowseActions>
       {action === "deliver" && (
         <DeliveryDialog record={record} campaigns={campaigns} onClose={() => setAction(null)} />
       )}

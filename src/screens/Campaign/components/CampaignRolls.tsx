@@ -2,11 +2,6 @@ import { useState } from "react";
 import { AgentFilter, RollList } from "@/components/RollHistory";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls } from "@/hooks/characters/rolls";
-import { HOME_CARD, HOME_CARD_TITLE } from "@/screens/Campaign/campaignClasses";
-
-const ROLLS_CARD = `${HOME_CARD} col-span-full`;
-
-const ROLLS = "max-h-[420px] overflow-auto border-t border-solid border-line";
 
 export function CampaignRolls({ campaignId }: { campaignId: string }) {
   const rolls = useCampaignRolls(campaignId, true);
@@ -22,12 +17,15 @@ export function CampaignRolls({ campaignId }: { campaignId: string }) {
     });
 
   return (
-    <section className={ROLLS_CARD} aria-labelledby="rolagens">
-      <h2 id="rolagens" className={HOME_CARD_TITLE}>
+    <section
+      className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-4 col-span-full"
+      aria-labelledby="rolagens"
+    >
+      <h2 id="rolagens" className="m-0 [font:800_var(--text-xl)/1.2_var(--font-sans)]">
         Rolagens
       </h2>
       <AgentFilter rolls={all} hidden={hidden} onToggle={toggleAgent} />
-      <div className={ROLLS}>
+      <div className="max-h-[420px] overflow-auto border-t border-solid border-line">
         <RollList
           rolls={all.filter((roll) => !hidden.has(roll.characterId))}
           loading={rolls.isPending}

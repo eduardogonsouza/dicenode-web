@@ -20,13 +20,9 @@ import { searchBy } from "@/utils/search";
 import { CAMPAIGN_ORDERS, campaignFacets, sortCampaigns } from "@/utils/campaigns/campaignBrowse";
 import { CampaignCard } from "./components/CampaignCard";
 import { NewCampaignCard } from "./components/NewCampaignCard";
-import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
+import { BrowseHeader } from "@/components/BrowseParts";
 
 const PLACEHOLDERS = [0, 1, 2];
-
-const PAGE = "grid gap-5";
-
-const PLACEHOLDER = "aspect-video rounded-lg bg-raised";
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();
@@ -49,7 +45,7 @@ export function CampaignsPage() {
   return (
     <>
       <PageHeader title="Campanhas">
-        <div className={BROWSE_HEADER}>
+        <BrowseHeader>
           {!empty && (
             <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
               <IconPlus aria-hidden="true" />
@@ -58,7 +54,7 @@ export function CampaignsPage() {
           )}
           {all.length > 0 && (
             <BrowseTools>
-              <div className={BROWSE_SEARCH} data-browse-search="">
+              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nas campanhas"
@@ -85,9 +81,9 @@ export function CampaignsPage() {
               </div>
             </BrowseTools>
           )}
-        </div>
+        </BrowseHeader>
       </PageHeader>
-      <div className={PAGE}>
+      <div className="grid gap-5">
         {campaigns.isError && (
           <Notice tone="alert" onRetry={() => void campaigns.refetch()}>
             {describeError(campaigns.error)}
@@ -135,7 +131,7 @@ export function CampaignsPage() {
           {creating && <NewCampaignCard onDone={() => setCreating(false)} />}
           {campaigns.isPending &&
             PLACEHOLDERS.map((slot) => (
-              <li key={slot} className={PLACEHOLDER} aria-hidden="true" />
+              <li key={slot} className="aspect-video rounded-lg bg-raised" aria-hidden="true" />
             ))}
           {shown.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} view={view} />

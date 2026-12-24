@@ -51,10 +51,7 @@ import {
   useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
-import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
-import { ARCHIVE } from "@/components/archiveClasses";
-const HEADER_ACTIONS =
-  "flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center";
+import { BrowseHeader } from "@/components/BrowseParts";
 interface ArchivePageProps {
   view: "creatures" | "objects";
 }
@@ -301,8 +298,8 @@ export function ArchivePage({ view }: ArchivePageProps) {
       title="Bestiário"
       hint="Suas criaturas e objetos, prontos para pôr em qualquer mesa."
     >
-      <div className={BROWSE_HEADER}>
-        <div className={HEADER_ACTIONS}>
+      <BrowseHeader>
+        <div className="flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center">
           {scope ? (
             scopeActions
           ) : (
@@ -344,7 +341,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             ]}
           />
           {(!scope || view === "creatures") && (
-            <div className={BROWSE_SEARCH} data-browse-search="">
+            <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
               <SearchField
                 tone="desk"
                 label="Procurar no bestiário"
@@ -380,7 +377,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
             </div>
           )}
         </BrowseTools>
-      </div>
+      </BrowseHeader>
     </PageHeader>
   );
   return (
@@ -399,7 +396,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
           />
         </AssetScope>
       ) : (
-        <div className={ARCHIVE}>
+        <div className="flex flex-col gap-4.5">
           {errors.map((error) => (
             <Notice key={error} tone="alert">
               {error}

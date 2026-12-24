@@ -10,27 +10,7 @@ import { ProfileLink } from "@/components/ProfileLink";
 import type { ProfileContext } from "@/screens/ProfileEdit/components/ProfileCard";
 import type { MemberAgent } from "@/utils/campaigns/members";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
-import {
-  MEMBER_CARD,
-  MEMBER_FIELD,
-  MEMBER_HEAD,
-  MEMBER_HINT,
-  MEMBER_LABEL,
-  MEMBER_NAME,
-  MEMBER_WHO,
-} from "@/components/memberClasses";
 import { PanelError } from "@/components/PanelText";
-
-const MANAGE = [
-  "inline-flex items-center gap-1.5 min-h-10 px-3 pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full",
-  "[font:700_var(--text-md)/1_var(--font-sans)] border border-solid border-line-strong rounded-md [&_svg]:size-4",
-  "hover:not-aria-expanded:bg-hover aria-expanded:text-text aria-expanded:bg-brand-soft aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)]",
-].join(" ");
-
-const PANEL =
-  "grid justify-items-start gap-3 mt-3 pt-3 border-t border-solid border-line [&[hidden]]:hidden";
-
-const REMOVE = "text-danger border-danger hover:border-muted";
 
 interface MemberCardProps {
   campaignId: string;
@@ -79,8 +59,8 @@ interface MemberHeadProps {
 
 function MemberHead({ member, name, agent, details }: MemberHeadProps): ReactNode {
   return (
-    <span className={MEMBER_WHO}>
-      <span className={MEMBER_NAME}>
+    <span className="grid flex-[1_1_180px] gap-0.5 min-w-0">
+      <span className="[font:800_var(--text-control)/1.25_var(--font-sans)] wrap-anywhere">
         <ProfileLink
           userId={member.userId}
           name={name}
@@ -88,7 +68,11 @@ function MemberHead({ member, name, agent, details }: MemberHeadProps): ReactNod
           context={profileContext(member, agent)}
         />
       </span>
-      {details && <span className={MEMBER_HINT}>{details}</span>}
+      {details && (
+        <span className="[font:400_var(--text-md)/1.35_var(--font-sans)] text-muted">
+          {details}
+        </span>
+      )}
     </span>
   );
 }
@@ -116,19 +100,19 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
 
   if (!editable) {
     return (
-      <div className={MEMBER_CARD}>
-        <div className={MEMBER_HEAD}>{head}</div>
-      </div>
+      <MemberPlate>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">{head}</div>
+      </MemberPlate>
     );
   }
 
   return (
-    <div className={MEMBER_CARD}>
-      <div className={MEMBER_HEAD}>
+    <MemberPlate>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
         {head}
         <button
           type="button"
-          className={MANAGE}
+          className="inline-flex items-center gap-1.5 min-h-10 px-3 pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full [font:700_var(--text-md)/1_var(--font-sans)] border border-solid border-line-strong rounded-md [&_svg]:size-4 hover:not-aria-expanded:bg-hover aria-expanded:text-text aria-expanded:bg-brand-soft aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)]"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -136,9 +120,14 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
           Gerenciar
         </button>
       </div>
-      <div className={PANEL} hidden={!open}>
-        <div className={MEMBER_FIELD}>
-          <span className={MEMBER_LABEL}>Papel</span>
+      <div
+        className="grid justify-items-start gap-3 mt-3 pt-3 border-t border-solid border-line [&[hidden]]:hidden"
+        hidden={!open}
+      >
+        <div className="grid gap-1.5 min-w-0">
+          <span className="p-0 [font:700_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+            Papel
+          </span>
           <Choice
             label={`Papel de ${name}`}
             value={member.role}
@@ -149,7 +138,11 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         {changeRole.isError && (
           <PanelError role="alert">{describeError(changeRole.error, MESSAGES)}</PanelError>
         )}
-        <Button tone="secondary" className={REMOVE} onClick={() => setConfirming(true)}>
+        <Button
+          tone="secondary"
+          className="text-danger border-danger hover:border-muted"
+          onClick={() => setConfirming(true)}
+        >
           <IconUserMinus aria-hidden="true" />
           Remover da campanha
         </Button>
@@ -165,6 +158,14 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         error={remove.isError ? describeError(remove.error, MESSAGES) : null}
         onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}
       />
+    </MemberPlate>
+  );
+}
+
+export function MemberPlate({ children }: { children: ReactNode }) {
+  return (
+    <div className="p-3 border border-line rounded-md in-data-campaign-group:px-0 in-data-campaign-group:border-0 bg-bg in-data-campaign-group:bg-transparent">
+      {children}
     </div>
   );
 }

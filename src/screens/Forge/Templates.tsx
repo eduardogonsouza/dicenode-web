@@ -29,7 +29,6 @@ import type { ForgeTemplate } from "@/types/forge";
 import { searchBy } from "@/utils/search";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
-import { BROWSE_SEARCH } from "@/components/browseClasses";
 import { FORGE_PAGE } from "@/components/forgeClasses";
 
 const FORGE_TEMPLATE_JUMP = "flex flex-wrap gap-[var(--space-2)] mb-[var(--space-4)]";
@@ -52,7 +51,7 @@ const FORGE_TEMPLATE_SECTION =
 const FORGE_TEMPLATES_START =
   "flex flex-wrap items-center justify-between gap-3 m-[4px_0_16px] [&_p]:max-w-[62ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)] [&_p]:text-muted";
 
-const SEARCH_END = `${BROWSE_SEARCH} ml-auto`;
+const SEARCH_END = `flex gap-2 min-w-0 [&>:first-child]:flex-1 ml-auto`;
 
 const SECTION_PREVIEW = 8;
 const PHONE_SECTION_PREVIEW = 4;

@@ -1,6 +1,6 @@
 import { IconFilterOff } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { PickMany } from "@/components/FormControls";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
@@ -9,23 +9,6 @@ import { elementColor } from "@/utils/ordem/skills";
 import type { Selection } from "@/utils/catalog/facets";
 import type { CatalogFacet } from "@/utils/catalog/kinds";
 import { COST_LIMITS, type CostChoice } from "@/utils/catalog/powerCost";
-
-const CATALOG_COUNT = "inline-flex overflow-hidden align-bottom";
-
-const CATALOG_COUNT_DIGIT = "inline-block";
-
-const CATALOG_FILTER_GROUP = [
-  "min-w-0 m-0 p-0 border-0 [&_legend]:[float:left] [&_legend]:w-full [&_legend]:mb-2 [&_legend]:pt-2.5",
-  "[&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_legend]:text-muted",
-  "[&_legend]:[border-top:1px_solid_var(--line-strong)] [&>div]:[clear:both]",
-].join(" ");
-
-const CATALOG_COST_LIMIT =
-  "flex items-center gap-2.5 mt-2.5 [font:500_var(--text-md)/1.2_var(--font-sans)] text-muted";
-
-const CATALOG_FILTERS = "grid gap-4.5 text-text";
-
-const CATALOG_CLEAR = "justify-self-start";
 
 interface FilterOption {
   value: string;
@@ -57,11 +40,11 @@ const COST_KINDS = [
 
 function Count({ value }: { value: number }) {
   return (
-    <span className={CATALOG_COUNT}>
+    <span className="inline-flex overflow-hidden align-bottom">
       <AnimatePresence initial={false} mode="popLayout">
         <motion.span
           key={value}
-          className={CATALOG_COUNT_DIGIT}
+          className="inline-block"
           initial={{ y: "-70%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "70%", opacity: 0 }}
@@ -120,7 +103,7 @@ function CostFilter({
 }) {
   const max = cost.kind === "max" ? cost.max : COST_LIMITS.start;
   return (
-    <fieldset className={CATALOG_FILTER_GROUP}>
+    <CatalogFilterGroup>
       <legend>Custo em {unit}</legend>
       <Choice
         label={`Custo em ${unit}`}
@@ -129,7 +112,7 @@ function CostFilter({
         onChange={(kind) => onCost(kind === "max" ? { kind, max } : { kind })}
       />
       {cost.kind === "max" && (
-        <div className={CATALOG_COST_LIMIT}>
+        <div className="flex items-center gap-2.5 mt-2.5 [font:500_var(--text-md)/1.2_var(--font-sans)] text-muted">
           <NumberField
             aria-label="Custo máximo"
             live
@@ -142,7 +125,7 @@ function CostFilter({
           <span>ou menos</span>
         </div>
       )}
-    </fieldset>
+    </CatalogFilterGroup>
   );
 }
 
@@ -157,26 +140,34 @@ export function CatalogFilters({
   onClear,
 }: CatalogFiltersProps) {
   return (
-    <section className={CATALOG_FILTERS} aria-label="Filtros">
+    <section className="grid gap-4.5 text-text" aria-label="Filtros">
       {groups.map((group, index) => {
         const chosen = selection[group.facet.key] ?? [];
         const toggle = (value: string) => onToggle(group.facet.key, value);
         return (
           <Fragment key={group.facet.key}>
-            <fieldset className={CATALOG_FILTER_GROUP}>
+            <CatalogFilterGroup>
               <legend>{group.facet.label}</legend>
               <FilterPicks group={group} chosen={chosen} onToggle={toggle} />
-            </fieldset>
+            </CatalogFilterGroup>
             {index === 0 && cost && <CostFilter cost={cost} unit={unit} onCost={onCost} />}
           </Fragment>
         );
       })}
       {active && (
-        <TextButton className={CATALOG_CLEAR} onClick={onClear}>
+        <TextButton className="justify-self-start" onClick={onClear}>
           <IconFilterOff aria-hidden="true" />
           Limpar filtros
         </TextButton>
       )}
     </section>
+  );
+}
+
+function CatalogFilterGroup({ children }: { children: ReactNode }) {
+  return (
+    <fieldset className="min-w-0 m-0 p-0 border-0 [&_legend]:[float:left] [&_legend]:w-full [&_legend]:mb-2 [&_legend]:pt-2.5 [&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_legend]:text-muted [&_legend]:[border-top:1px_solid_var(--line-strong)] [&>div]:[clear:both]">
+      {children}
+    </fieldset>
   );
 }

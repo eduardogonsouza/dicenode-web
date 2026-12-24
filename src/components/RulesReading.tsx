@@ -3,12 +3,7 @@ import { elementLabel } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import { humanize } from "@/utils/catalog/details";
 import { ElementName } from "./EntryLine";
-import {
-  CATALOG_PROSE,
-  CATALOG_SECTION,
-  CATALOG_SECTION_TITLE,
-  CATALOG_FOLD,
-} from "@/components/readingClasses";
+import { CatalogSectionTitle, CatalogProse, CatalogFold } from "@/components/ReadingParts";
 
 const HIDDEN_KEYS = new Set([
   "extra",
@@ -112,7 +107,7 @@ function Records({ records, depth }: { records: Fields[]; depth: number }) {
 
 function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
   if (isScalar(value)) {
-    return <p className={CATALOG_PROSE}>{scalarText(value)}</p>;
+    return <CatalogProse>{scalarText(value)}</CatalogProse>;
   }
   if (depth >= MAX_DEPTH) {
     return null;
@@ -135,20 +130,20 @@ function Value({ value, depth }: { value: unknown; depth: number }): ReactNode {
 function RuleSection({ name, value }: { name: string; value: unknown }) {
   const long = Array.isArray(value) && value.length > COLLAPSE_FROM;
   return (
-    <section className={CATALOG_SECTION} aria-label={humanize(name)}>
-      <h3 className={CATALOG_SECTION_TITLE}>
+    <section className="grid gap-3" aria-label={humanize(name)}>
+      <CatalogSectionTitle>
         {humanize(name)}
         {Array.isArray(value) && (
           <span className="[font:500_var(--text-md)/1_var(--font-sans)] [letter-spacing:0] normal-case text-muted">
             {plural(value.length, "item", "itens")}
           </span>
         )}
-      </h3>
+      </CatalogSectionTitle>
       {long ? (
-        <details className={CATALOG_FOLD}>
+        <CatalogFold>
           <summary>Abrir a lista</summary>
           <Value value={value} depth={0} />
-        </details>
+        </CatalogFold>
       ) : (
         <Value value={value} depth={0} />
       )}

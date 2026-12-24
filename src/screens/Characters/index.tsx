@@ -26,7 +26,7 @@ import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
-import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
+import { BrowseHeader } from "@/components/BrowseParts";
 
 interface AgentListProps {
   records: CharacterRecord[];
@@ -127,7 +127,7 @@ export function CharactersPage() {
   return (
     <>
       <PageHeader title="Agentes">
-        <div className={BROWSE_HEADER}>
+        <BrowseHeader>
           {!emptyOffersCreate && (
             <CreateAgentButton
               campaignId={scope?.id ?? null}
@@ -137,7 +137,7 @@ export function CharactersPage() {
           )}
           {agents.length > 0 && (
             <BrowseTools>
-              <div className={BROWSE_SEARCH} data-browse-search="">
+              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nos agentes"
@@ -164,7 +164,7 @@ export function CharactersPage() {
               </div>
             </BrowseTools>
           )}
-        </div>
+        </BrowseHeader>
       </PageHeader>
       <div className="grid content-start gap-5">
         {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}
