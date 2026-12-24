@@ -1,11 +1,13 @@
+import { IconFolder } from "@tabler/icons-react";
 import { useState } from "react";
 import { z } from "zod";
 import { forgePath } from "@/api/forge";
+import { Button } from "@/components/Button";
 import { useForge } from "@/hooks/forge/queries";
 import { unseenCount } from "@/utils/forge/files";
+import { plural } from "@/utils/format";
 import { readStored, writeStored } from "@/utils/storage";
 import { ForgeShelf } from "./ForgeShelf";
-import { IconForge } from "./IconForge";
 
 const seenSchema = z.string();
 
@@ -13,7 +15,7 @@ function seenKey(tabletopId: string) {
   return `dicenode-forja-visto:${tabletopId}`;
 }
 
-export function ForgeCube({ tabletopId }: { tabletopId: string }) {
+export function CluesButton({ tabletopId }: { tabletopId: string }) {
   const forge = useForge(forgePath({ tabletopId }), { poll: true });
   const [open, setOpen] = useState(false);
   const [seenAt, setSeenAt] = useState(() => readStored(seenKey(tabletopId), seenSchema));
@@ -38,29 +40,29 @@ export function ForgeCube({ tabletopId }: { tabletopId: string }) {
     void forge.refetch();
   };
 
-  const label =
-    fresh > 0
-      ? `Abrir a forja, ${fresh} ${fresh === 1 ? "documento novo" : "documentos novos"}`
-      : "Abrir a forja";
-
   return (
     <>
-      <button
-        type="button"
-        className="fixed z-2 top-2.5 right-[54px] grid place-items-center size-11 p-0 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer motion-safe:not-in-data-reduce-motion:[transition:translate_var(--duration-state)_var(--ease-out)] [&_svg]:size-6 hover:not-active:-translate-y-px active:translate-y-px focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]"
-        aria-label={label}
+      <Button
+        className="relative"
+        aria-label={
+          fresh > 0
+            ? `Pistas: ${documents.length}, ${plural(fresh, "nova", "novas")}`
+            : `Pistas: ${documents.length}`
+        }
         onClick={show}
       >
-        <IconForge aria-hidden="true" stroke={1.7} />
+        <IconFolder aria-hidden="true" />
+        Pistas
+        <span className="[font-family:var(--font-stencil)] text-[length:var(--text-lg)] font-normal leading-none tabular-nums">
+          {documents.length}
+        </span>
         {fresh > 0 && (
           <span
-            className="absolute -top-1.5 -right-1.5 min-w-5 h-5 py-0 px-[5px] [font:700_var(--text-xs)/20px_var(--font-sans)] text-bg text-center bg-text rounded-full shadow-md"
+            className="absolute -top-1 -right-1 size-3 bg-brand border-2 border-bg rounded-full"
             aria-hidden="true"
-          >
-            {fresh > 9 ? "9+" : fresh}
-          </span>
+          />
         )}
-      </button>
+      </Button>
       {open && (
         <ForgeShelf
           documents={documents}

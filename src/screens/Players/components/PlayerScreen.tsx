@@ -16,12 +16,14 @@ import {
 import { toast } from "sonner";
 import { createId } from "@/utils/id";
 import { HOLD_TIMEOUT_MS, isOwnEcho } from "@/hooks/live/usePlayerMovePreviews";
-import { Card } from "@/components/Card";
-import { parseScene } from "@/utils/tabletop/model/schema";
+import { PlayerBar } from "@/screens/Players/components/PlayerBar";
+import { WaitingPeople, WaitingRoom, WaitingText } from "@/screens/Players/components/WaitingRoom";
+import { WAITING_PAUSE } from "@/utils/live/protocol";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import { PingMarks } from "@/components/PingMarks";
 import { SketchMarks } from "@/components/SketchMarks";
 import { Measure } from "@/components/DraftLayer";
+import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import { ClockFace } from "@/components/ClockFace";
 import { polylinePoints } from "@/utils/tabletop/stage/shapes";
@@ -63,7 +65,6 @@ import { useAudioBlockedNotice } from "@/hooks/tabletop/useAudioNotices";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
-import { ForgeCube } from "@/screens/Players/components/ForgeCube";
 import { ForgeHighlight } from "@/screens/Players/components/ForgeHighlight";
 import { useRefreshForge } from "@/hooks/forge/queries";
 import { PanelNote } from "@/components/PanelText";
@@ -72,13 +73,15 @@ interface PlayerScreenProps {
   userId: string | null;
   name: string;
   characters?: CharacterRecord[];
+  campaign?: Pick<Campaign, "id" | "name" | "coverUrl">;
   exitTo?: string;
 }
 const LOCAL_WAITING =
   "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, abra o painel Jogadores veem e clique em Abrir a tela dos jogadores.";
+const SESSION_WAITING = "A sessão começa quando o mestre abrir a cena.";
 interface SheetChoice {
   characters: CharacterRecord[] | undefined;
-  chosenId: string | null;
+  characterId: string | undefined;
   onChoose: (id: string) => void;
 }
 interface Held {
@@ -97,10 +100,6 @@ function deniedText(message: DragDeniedMessage) {
     ? "O mestre pegou este token"
     : "O mestre travou este token";
 }
-const EMPTY_SCENE = parseScene({
-  id: "aguardando",
-  name: "",
-});
 const PLAYER_PEN_COLOR = waxColors[4].value;
 const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   connecting: "Conectando à mesa…",
@@ -143,37 +142,13 @@ function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
     ),
   };
 }
-function useCurrentTurn(initiative: LiveView["initiative"]) {
-  const index = initiative?.combatants.findIndex((entry) => entry.id === initiative.currentId);
-  const current = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    const row = current.current;
-    if (!row) return;
-    const reveal = () =>
-      row.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(row.parentElement ?? row);
-    return () => observer.disconnect();
-  }, [index, initiative?.currentId, initiative?.combatants.length]);
-  return current;
-}
-function situationOf(view: LiveView, userId: string | null) {
-  const { initiative, scene } = view;
+function ownsTurn({ initiative, scene }: LiveView, userId: string | null) {
   const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
-  const currentOwner = scene.tokens.find((token) => token.id === current?.tokenId)?.ownerId;
-  return !initiative
-    ? "Fora de combate"
-    : current && userId !== null && currentOwner === userId
-      ? "Sua vez"
-      : current
-        ? `Vez de ${current.name}`
-        : initiative.announceHiddenTurn
-          ? "Turno oculto"
-          : "Ordem de ação";
+  const owner = scene.tokens.find((token) => token.id === current?.tokenId)?.ownerId;
+  return userId !== null && owner === userId;
+}
+function ownTokens(view: LiveView | null, userId: string | null) {
+  return view?.scene.tokens.filter((token) => userId !== null && token.ownerId === userId) ?? [];
 }
 function HandCard({
   view,
@@ -182,75 +157,53 @@ function HandCard({
   sheets,
   onOpenToken,
 }: {
-  view: LiveView;
-  userId: string | null;
+  view: LiveView | null;
+  userId: string;
   status: LiveStatus;
   sheets: SheetChoice;
   onOpenToken: (tokenId: string) => void;
 }) {
-  const { initiative, scene } = view;
-  const current = useCurrentTurn(initiative);
-  const mine = scene.tokens.filter((token) => userId !== null && token.ownerId === userId);
+  const mine = ownTokens(view, userId);
   return (
     <aside className="grid" aria-label="Minha ficha">
-      <Card label="Minha ficha" title={initiative ? "Ordem de ação" : "Minha ficha"}>
-        {initiative ? (
-          <ol className="grid max-h-[min(30dvh,210px)] overflow-y-auto wrap-anywhere [scrollbar-width:thin] m-0 py-0 pr-0 pl-[22px] [font:400_var(--text-md)/26px_var(--font-sans)] [&_li[aria-current]]:font-bold [&_li[aria-current]]:underline [&_li[aria-current]]:decoration-2 [&_li[aria-current]]:underline-offset-4">
-            {initiative.combatants.map((entry) => (
-              <li
-                key={entry.id}
-                ref={entry.id === initiative.currentId ? current : undefined}
-                aria-current={entry.id === initiative.currentId ? "step" : undefined}
-              >
-                {entry.name}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <PanelNote>A ordem de ação aparece aqui quando o combate começar.</PanelNote>
-        )}
-        {userId !== null && (
-          <section className="grid gap-1 mt-1.5" aria-label="Seu token">
-            <h3 className="m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line">
-              Seu token
-            </h3>
-            {mine.length === 0 ? (
-              <PanelNote>O mestre ainda não te deu um token nesta cena.</PanelNote>
-            ) : (
-              <ul className="grid m-0 p-0 list-none [&_li]:grid [&_li]:py-1 [&_li]:border-b [&_li]:border-line [&_b]:[font:800_var(--text-md)/1.4_var(--font-sans)] [&_span]:m-0 [&_span]:[font:400_var(--text-sm)/1.5_var(--font-sans)] [&_span]:text-muted">
-                {mine.map((token) => (
-                  <li key={token.id}>
-                    <button
-                      type="button"
-                      className="justify-self-start min-h-11 wrap-anywhere p-0 [font:800_var(--text-lg)/1.4_var(--font-sans)] text-text text-left underline decoration-1 underline-offset-[3px] bg-transparent border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
-                      onClick={() => onOpenToken(token.id)}
-                    >
-                      {token.name}
-                    </button>
-                    <span>
-                      {!view.ownTokensMovable
-                        ? "O mestre travou os tokens dos jogadores agora."
-                        : token.locked
-                          ? "Travado pelo mestre: toque no nome para ver e mudar a vida."
-                          : "Arraste no mapa para mover, ou toque no nome para ver e mudar a vida."}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-        {userId !== null && (
-          <HandSheet
-            {...sheets}
-            linkedId={mine.find((token) => token.characterId)?.characterId ?? null}
-          />
-        )}
+      <HandSheet {...sheets} />
+      {view && (
+        <section className="grid gap-1 mt-3.5" aria-label="Seu token">
+          <h3 className="m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line">
+            Seu token
+          </h3>
+          {mine.length === 0 ? (
+            <PanelNote>O mestre ainda não te deu um token nesta cena.</PanelNote>
+          ) : (
+            <ul className="grid m-0 p-0 list-none [&_li]:grid [&_li]:py-1 [&_li]:border-b [&_li]:border-line [&_b]:[font:800_var(--text-md)/1.4_var(--font-sans)] [&_span]:m-0 [&_span]:[font:400_var(--text-sm)/1.5_var(--font-sans)] [&_span]:text-muted">
+              {mine.map((token) => (
+                <li key={token.id}>
+                  <button
+                    type="button"
+                    className="justify-self-start min-h-11 wrap-anywhere p-0 [font:800_var(--text-lg)/1.4_var(--font-sans)] text-text text-left underline decoration-1 underline-offset-[3px] bg-transparent border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+                    onClick={() => onOpenToken(token.id)}
+                  >
+                    {token.name}
+                  </button>
+                  <span>
+                    {!view.ownTokensMovable
+                      ? "O mestre travou os tokens dos jogadores agora."
+                      : token.locked
+                        ? "Travado pelo mestre: toque no nome para ver e mudar a vida."
+                        : "Arraste no mapa para mover, ou toque no nome para ver e mudar a vida."}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {view && (
         <p className="mt-3.5 mx-0 mb-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted">
-          {view.title} · {view.sceneNumber} {scene.name}
+          {view.title} · {view.sceneNumber} {view.scene.name}
         </p>
-        {STATUS_TEXT[status] && <PanelNote>{STATUS_TEXT[status]}</PanelNote>}
-      </Card>
+      )}
+      {STATUS_TEXT[status] && <PanelNote>{STATUS_TEXT[status]}</PanelNote>}
     </aside>
   );
 }
@@ -371,7 +324,14 @@ function ScreenTool({ as: Box = "button", className, ...props }: ScreenToolProps
   );
 }
 
-export function PlayerScreen({ target, userId, name, characters, exitTo }: PlayerScreenProps) {
+export function PlayerScreen({
+  target,
+  userId,
+  name,
+  characters,
+  campaign,
+  exitTo,
+}: PlayerScreenProps) {
   const exit = exitTo && (
     <ScreenTool as={Link} to={exitTo} title="Sair da mesa">
       <IconArrowLeft aria-hidden="true" />
@@ -405,6 +365,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
     pings,
     sketches,
     retryImages,
+    roster,
   } = useLiveReceiver(target, identity, {
     onForge: () => void refreshForge(),
     onEffect: (url, volume) => audio.playEffect(url, volume),
@@ -438,7 +399,6 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
   );
   const { soundOn } = audio;
   useAudioBlockedNotice(audio.blocked);
-  const cube = target.tabletopId !== null && <ForgeCube tabletopId={target.tabletopId} />;
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
   useWakeLock(status === "online" || status === "local");
@@ -614,56 +574,127 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
       );
     }
   }
-  if (!view || !scene) {
-    return (
-      <>
-        <ScreenBox data-waiting>
-          <PageTitle title="Tela dos jogadores" />
-          <SceneCanvas
-            className="absolute inset-0 size-full"
-            scene={EMPTY_SCENE}
-            audience="players"
-            label="Mesa vazia"
-            cover
+  const waiting = !view || view.pause === WAITING_PAUSE;
+  const linkedId = ownTokens(view, userId).find((token) => token.characterId)?.characterId;
+  const characterId =
+    [chosenId, linkedId].find((id) => characters?.some((character) => character.id === id)) ??
+    characters?.[0]?.id;
+  const closeSheet = useCallback(() => setExpanded(false), []);
+  const ownArea = userId !== null && target.tabletopId !== null && (
+    <>
+      <PlayerBar
+        tabletopId={target.tabletopId}
+        characterId={characterId}
+        searching={!characters}
+        onSheet={() => setExpanded(true)}
+      />
+      {expanded && (
+        <HandDrawer onClose={closeSheet}>
+          <HandCard
+            view={waiting ? null : view}
+            userId={userId}
+            status={status}
+            sheets={{ characters, characterId, onChoose: setChosenId }}
+            onOpenToken={(tokenId) => {
+              setExpanded(false);
+              openToken(tokenId);
+            }}
           />
-          <WaitingText role="status">
-            <h1>Aguardando a mesa</h1>
-            <p className="text-balance">
-              {(outdated ? OUTDATED : STATUS_TEXT[status]) ??
-                (target.tabletopId === null
-                  ? LOCAL_WAITING
-                  : "Quando o mestre abrir a mesa, a cena aparece aqui.")}
-            </p>
-            {target.tabletopId === null && (
-              <Link to="/guest" className={buttonClass("secondary")}>
-                Ir para a mesa rápida
-              </Link>
-            )}
-            {exit}
-            {status === "unauthorized" && (
-              <Link
-                to="/"
-                state={{
-                  from: location.pathname,
-                }}
-                className={buttonClass("secondary")}
-              >
-                Entrar de novo
-              </Link>
-            )}
-          </WaitingText>
-          <FullscreenButton />
-        </ScreenBox>
-        {cube}
-      </>
+        </HandDrawer>
+      )}
+    </>
+  );
+  const soundControls = (
+    <div className="pointer-events-auto flex flex-none">
+      <ScreenTool
+        type="button"
+        className="rounded-r-none"
+        title={soundOn ? "Desligar o som" : "Ligar o som"}
+        aria-label={soundOn ? "Desligar o som" : "Ligar o som"}
+        aria-pressed={soundOn}
+        onClick={audio.toggle}
+      >
+        {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
+      </ScreenTool>
+      <Popover.Root>
+        <ScreenTool
+          as={Popover.Trigger}
+          className="justify-center rounded-l-none border-l-0 hover:bg-hover data-popup-open:bg-brand-soft"
+          title="Ajustar volumes"
+          aria-label="Ajustar volumes"
+        >
+          <IconAdjustmentsHorizontal aria-hidden="true" />
+          <span>Volumes</span>
+        </ScreenTool>
+        <Popover.Portal>
+          <Popover.Positioner className="z-30" sideOffset={8} align="end">
+            <Popover.Popup
+              className="grid w-56 gap-2 rounded-lg border border-line bg-surface p-4 text-text shadow-lg"
+              aria-label="Meu volume"
+            >
+              {[musicVolume, effectsVolume].map((control) => (
+                <div key={control.label} className="grid gap-1">
+                  <div className="flex justify-between text-sm font-semibold">
+                    {control.label}
+                    <span className="tabular-nums">{control.value}%</span>
+                  </div>
+                  <Range {...control} min={0} max={100} step={1} />
+                </div>
+              ))}
+              <span className="text-xs text-muted">Só você ouve esses ajustes.</span>
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+    </div>
+  );
+  if (waiting || !scene) {
+    const waitingText = target.tabletopId === null && !view ? LOCAL_WAITING : SESSION_WAITING;
+    return (
+      <ScreenBox>
+        <PageTitle title="Tela dos jogadores" />
+        <WaitingRoom
+          title={campaign?.name ?? "Aguardando a mesa"}
+          message={(outdated ? OUTDATED : STATUS_TEXT[status]) ?? waitingText}
+          coverUrl={campaign?.coverUrl}
+        >
+          {campaign && roster && <WaitingPeople campaignId={campaign.id} present={roster} />}
+          {target.tabletopId === null && !view && (
+            <Link to="/guest" className={buttonClass("secondary")}>
+              Ir para a mesa rápida
+            </Link>
+          )}
+          {status === "unauthorized" && (
+            <Link
+              to="/"
+              state={{
+                from: location.pathname,
+              }}
+              className={buttonClass("secondary")}
+            >
+              Entrar de novo
+            </Link>
+          )}
+        </WaitingRoom>
+        <div className="absolute z-3 top-2.5 right-[60px] flex items-center gap-1.5">
+          {exit}
+          {view && soundControls}
+        </div>
+        <FullscreenButton />
+        {ownArea}
+      </ScreenBox>
     );
   }
   return (
     <>
-      <ScreenBox data-expanded={expanded || undefined}>
+      <ScreenBox>
         <PageTitle title="Tela dos jogadores" />
         <h1 className="sr-only">Tela dos jogadores</h1>
-        <div ref={stageRef} className="relative col-start-1 row-start-1 min-w-0 min-h-0 bg-bg">
+        <div
+          ref={stageRef}
+          className="[--under-turns:62px] data-turns:[--under-turns:126px] relative col-start-1 row-start-1 min-w-0 min-h-0 bg-bg"
+          data-turns={Boolean(view.initiative && !view.pause) || undefined}
+        >
           <SceneCanvas
             ref={svgRef}
             className="block size-full touch-none cursor-crosshair"
@@ -705,7 +736,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             {...gestures}
           />
           {!view.pause && (view.clocks.length > 0 || view.resources.length > 0) && (
-            <div className="absolute z-1 top-[62px] left-2.5 max-w-[min(320px,calc(100%-20px))] max-h-[calc(100%-78px)] overflow-auto overscroll-contain wrap-anywhere rounded-md grid justify-items-start gap-2 [scrollbar-width:thin] in-[:has(>[data-offline])]:top-28 in-[:has(>[data-offline])]:max-h-[calc(100%-128px)]">
+            <div className="absolute z-1 top-(--under-turns) left-2.5 max-w-[min(320px,calc(100%-20px))] max-h-[calc(100%-var(--under-turns)-16px)] overflow-auto overscroll-contain wrap-anywhere rounded-md grid justify-items-start gap-2 [scrollbar-width:thin] in-[:has(>[data-offline])]:top-[calc(var(--under-turns)+50px)] in-[:has(>[data-offline])]:max-h-[calc(100%-var(--under-turns)-66px)]">
               {view.clocks.length > 0 && (
                 <ul
                   className="grid gap-1.5 m-0 py-2 px-2.5 list-none text-text bg-surface shadow-md [&_svg]:flex-none [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]"
@@ -739,10 +770,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />
             </div>
           )}
-          <div
-            className="absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none data-forge:right-[106px] max-[400px]:data-forge:has-[>:nth-child(5)]:[&>[data-scene-tag]]:hidden"
-            data-forge={target.tabletopId !== null || undefined}
-          >
+          <div className="absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none max-[400px]:has-[>:nth-child(5)]:[&>[data-scene-tag]]:hidden">
             {!view.pause && (
               <p
                 data-scene-tag
@@ -772,48 +800,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
               </ScreenTool>
             )}
             {exit}
-            <div className="pointer-events-auto flex flex-none">
-              <ScreenTool
-                type="button"
-                className="rounded-r-none"
-                title={soundOn ? "Desligar o som" : "Ligar o som"}
-                aria-label={soundOn ? "Desligar o som" : "Ligar o som"}
-                aria-pressed={soundOn}
-                onClick={audio.toggle}
-              >
-                {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
-              </ScreenTool>
-              <Popover.Root>
-                <ScreenTool
-                  as={Popover.Trigger}
-                  className="justify-center rounded-l-none border-l-0 hover:bg-hover data-popup-open:bg-brand-soft"
-                  title="Ajustar volumes"
-                  aria-label="Ajustar volumes"
-                >
-                  <IconAdjustmentsHorizontal aria-hidden="true" />
-                  <span>Volumes</span>
-                </ScreenTool>
-                <Popover.Portal>
-                  <Popover.Positioner className="z-30" sideOffset={8} align="end">
-                    <Popover.Popup
-                      className="grid w-56 gap-2 rounded-lg border border-line bg-surface p-4 text-text shadow-lg"
-                      aria-label="Meu volume"
-                    >
-                      {[musicVolume, effectsVolume].map((control) => (
-                        <div key={control.label} className="grid gap-1">
-                          <div className="flex justify-between text-sm font-semibold">
-                            {control.label}
-                            <span className="tabular-nums">{control.value}%</span>
-                          </div>
-                          <Range {...control} min={0} max={100} step={1} />
-                        </div>
-                      ))}
-                      <span className="text-xs text-muted">Só você ouve esses ajustes.</span>
-                    </Popover.Popup>
-                  </Popover.Positioner>
-                </Popover.Portal>
-              </Popover.Root>
-            </div>
+            {soundControls}
             {!view.pause && canDraw && (
               <ScreenTool
                 type="button"
@@ -838,6 +825,9 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             </div>
           )}
           <FullscreenButton />
+          {view.initiative && !view.pause && (
+            <PlayerTurns initiative={view.initiative} mine={ownsTurn(view, userId)} />
+          )}
           {!view.pause && selected && (
             <TokenCard
               key={selected.id}
@@ -897,41 +887,8 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
             </ConnectionNote>
           )}
         </div>
-        {view.initiative && !expanded && <PlayerTurns initiative={view.initiative} />}
-        {(userId !== null || (characters?.length ?? 0) > 0) && (
-          <HandDrawer
-            open={expanded}
-            onOpenChange={setExpanded}
-            situation={situationOf(view, userId)}
-            detail={
-              view.initiative && (
-                <>
-                  Rodada{" "}
-                  <span className="[font:400_var(--text-lg)/1_var(--font-stencil)] tracking-normal">
-                    {view.initiative.round}
-                  </span>
-                </>
-              )
-            }
-          >
-            <HandCard
-              view={view}
-              userId={userId}
-              status={status}
-              sheets={{
-                characters,
-                chosenId,
-                onChoose: setChosenId,
-              }}
-              onOpenToken={(tokenId) => {
-                setExpanded(false);
-                openToken(tokenId);
-              }}
-            />
-          </HandDrawer>
-        )}
+        {ownArea}
       </ScreenBox>
-      {cube}
       {target.tabletopId !== null && view.highlight && (
         <ForgeHighlight
           key={view.highlight}
@@ -946,7 +903,7 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
 function ScreenBox({ children, ...props }: ComponentProps<"main">) {
   return (
     <main
-      className="fixed inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_auto] overflow-hidden text-text bg-bg data-waiting:place-items-center data-waiting:grid-cols-[1fr] data-waiting:grid-rows-[1fr]"
+      className="fixed inset-0 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden text-text bg-bg"
       {...props}
     >
       {children}
@@ -954,21 +911,10 @@ function ScreenBox({ children, ...props }: ComponentProps<"main">) {
   );
 }
 
-function WaitingText({ children, ...props }: ComponentProps<"div">) {
-  return (
-    <div
-      className="relative grid justify-items-center gap-2.5 max-w-[44ch] p-6 text-center [&_h1]:m-0 [&_h1]:[font:800_clamp(var(--text-2xl),3vw,var(--text-roll))/1.1_var(--font-sans)] [&_h1]:tracking-[-0.015em] [&_h1]:text-balance [&_p]:m-0 [&_p:not(.text-balance)]:text-pretty [&_p]:[font:400_var(--text-md)/1.6_var(--font-sans)] [&_p]:text-muted"
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
-
 function ConnectionNote({ children, ...props }: ComponentProps<"p">) {
   return (
     <p
-      className="absolute z-4 top-[62px] w-max max-w-[calc(100%-24px)] rounded-md left-1/2 m-0 py-1.5 px-3 -translate-x-1/2 [font:700_var(--text-xs)/1.4_var(--font-sans)] text-text bg-surface shadow-md"
+      className="absolute z-4 top-(--under-turns) w-max max-w-[calc(100%-24px)] rounded-md left-1/2 m-0 py-1.5 px-3 -translate-x-1/2 [font:700_var(--text-xs)/1.4_var(--font-sans)] text-text bg-surface shadow-md"
       {...props}
     >
       {children}
