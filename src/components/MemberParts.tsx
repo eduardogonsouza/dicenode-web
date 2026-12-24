@@ -2,15 +2,35 @@ import type { ReactNode } from "react";
 
 export function MemberList({ children }: { children: ReactNode }) {
   return (
-    <ul className="grid gap-2.5 m-0 p-0 list-none in-data-campaign-group:gap-0 in-data-campaign-group:[&>li:not(:last-child)]:border-b in-data-campaign-group:[&>li:not(:last-child)]:border-solid in-data-campaign-group:[&>li:not(:last-child)]:border-line">
+    <ul className="grid m-0 p-0 list-none [&>li+li]:border-t [&>li+li]:border-line [&_[data-profile-avatar]]:[--size:46px]">
       {children}
     </ul>
   );
 }
 
-export function MemberWaiting({ children }: { children: ReactNode }) {
+interface MemberRowProps {
+  face: ReactNode;
+  name: string;
+  detail: string;
+  waiting?: boolean;
+  children: ReactNode;
+}
+
+export function MemberRow({ face, name, detail, waiting, children }: MemberRowProps) {
   return (
-    <li className="p-3 border border-line rounded-md in-data-campaign-group:px-0 in-data-campaign-group:border-0 bg-transparent border-dashed">
+    <li
+      className="group flex flex-wrap items-center gap-2.5 md:gap-3.5 min-h-[68px] py-3"
+      data-waiting={waiting || undefined}
+    >
+      {face}
+      <span className="grid flex-[1_1_calc(100%-250px)] md:flex-[1_1_0] min-w-0">
+        <span className="[font:700_var(--text-lg)/1.35_var(--font-sans)] group-data-waiting:text-muted wrap-anywhere">
+          {name}
+        </span>
+        <span className="[font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted max-md:truncate md:wrap-anywhere">
+          {detail}
+        </span>
+      </span>
       {children}
     </li>
   );
