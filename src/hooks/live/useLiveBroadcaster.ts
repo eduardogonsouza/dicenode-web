@@ -9,6 +9,7 @@ import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
 import { withCampaignPools } from "@/utils/campaigns/resource";
+import { useLiveMark } from "@/utils/shell/liveTable";
 import { readStored, writeStored } from "@/utils/storage";
 import type { SheetLinks, Viewport } from "@/types/editor";
 import type {
@@ -125,6 +126,7 @@ export function useLiveBroadcaster({
   const [greetings, setGreetings] = useState(0);
   const [pause, setPause] = useState<string | null>(null);
   const shownPause = pause ?? (document.shownToPlayers ? null : WAITING_PAUSE);
+  useLiveMark(leading && document.shownToPlayers ? target.tabletopId : null);
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
   const [highlight, setHighlight] = useState<string | null>(null);

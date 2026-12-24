@@ -1,9 +1,9 @@
-import { IconCopy, IconLink, IconPlus, IconShare } from "@tabler/icons-react";
+import { IconCopy, IconLink, IconMail, IconShare } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { INVITE_PARAM } from "@/utils/campaigns/scope";
-import { Button, buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { invitePath } from "@/utils/auth/returnPath";
@@ -13,28 +13,13 @@ import type { CreatedInvite } from "@/types/campaigns";
 import { createInvite, revokeInvite } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
 import { PanelNote, PanelError } from "@/components/PanelText";
-import { MemberList, MemberWaiting } from "@/components/MemberParts";
+import { MemberRow } from "@/components/MemberParts";
 
 interface PendingInvite {
   id: string;
   email: string | null;
   expiresAt: string;
 }
-
-const WAYS = [
-  {
-    value: "any",
-    title: "Link para qualquer pessoa",
-    detail: "Quem receber o link entra. Bom para mandar no grupo da mesa.",
-  },
-  {
-    value: "email",
-    title: "Link só para um e-mail",
-    detail: "Mandamos o convite para esse e-mail, e só quem entrar com ele consegue usar o link.",
-  },
-] as const;
-
-type Way = (typeof WAYS)[number]["value"];
 
 function inviteLink(token: string) {
   return `${window.location.origin}${invitePath(token)}`;
@@ -97,12 +82,17 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
         {copy === "done" && "Link copiado."}
         {copy === "failed" && "Não deu para copiar. Segure o link para copiar."}
       </p>
-      <figure className="grid justify-items-start gap-1.5 m-0 [&_svg]:border [&_svg]:border-solid [&_svg]:border-line">
-        <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
-        <figcaption className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted">
-          Quem estiver do seu lado pode apontar a câmera do celular aqui.
-        </figcaption>
-      </figure>
+      <details>
+        <summary className="w-fit cursor-pointer [font:600_var(--text-md)/1.4_var(--font-sans)] pointer-coarse:py-3">
+          Mostrar QR code
+        </summary>
+        <figure className="grid mt-3 justify-items-start gap-1.5 m-0 [&_svg]:border [&_svg]:border-solid [&_svg]:border-line">
+          <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
+          <figcaption className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted">
+            Quem estiver do seu lado pode apontar a câmera do celular aqui.
+          </figcaption>
+        </figure>
+      </details>
       {invite.emailed && invite.email && (
         <PanelNote>
           Mandamos o convite para <b>{invite.email}</b>. Se não chegar, confira a caixa de spam ou
@@ -118,87 +108,86 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
   );
 }
 
-export function InviteCard({
-  campaignId,
-  pendingIds,
-}: {
+interface InviteCardProps {
   campaignId: string;
   pendingIds: ReadonlySet<string>;
-}) {
-  const [way, setWay] = useState<Way>("any");
+}
+
+export function InviteCard({ campaignId, pendingIds }: InviteCardProps) {
+  const [byEmail, setByEmail] = useState(false);
   const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const generate = useRef<HTMLButtonElement>(null);
   const inviting = useSearchParams()[0].get(INVITE_PARAM) === "1";
   const create = useAction(
     (email: string | null) => createInvite(campaignId, email),
     [queryKeys.invites(campaignId)],
   );
+  const shown = created && pendingIds.has(created.id) ? created : null;
+
+  useEffect(() => {
+    if (inviting) generate.current?.focus();
+  }, [inviting]);
+
+  const invite = (email: string | null) =>
+    create.mutate(email, {
+      onSuccess: (next) => {
+        setCreated(next);
+        setByEmail(false);
+      },
+    });
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    const email = String(new FormData(form).get("email") ?? "").trim();
-    create.mutate(way === "email" && email ? email : null, {
-      onSuccess: (invite) => {
-        setCreated(invite);
-        form.reset();
-      },
-    });
+    invite(String(new FormData(event.currentTarget).get("email") ?? "").trim());
   };
 
   return (
-    <details
-      className="p-3.5 border border-dashed border-line rounded-lg"
-      open={inviting || undefined}
+    <section
+      className="p-4 md:p-5 text-text bg-surface border border-line rounded-lg"
+      aria-labelledby="convite"
     >
-      <summary
-        className={buttonClass("primary", "w-fit list-none [&::-webkit-details-marker]:hidden")}
-      >
-        <IconPlus aria-hidden="true" />
-        Convidar jogador
-      </summary>
-      <form className="grid gap-3 mt-3.5" onSubmit={submit}>
-        <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2 min-w-0 m-0 p-0 border-0 [&_legend]:mb-2">
-          <legend className="p-0 [font:700_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-            Como o link vai funcionar
-          </legend>
-          {WAYS.map((option) => (
-            <label
-              key={option.value}
-              className="relative grid gap-1 py-3 pr-3 pl-10 bg-surface border border-solid border-line-strong rounded-md cursor-pointer hover:not-has-checked:bg-hover has-checked:border-brand has-checked:[background:linear-gradient(var(--brand-soft),var(--brand-soft)),var(--surface)] has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2"
-            >
-              <input
-                className="absolute top-[13px] left-3 size-[18px] m-0 appearance-none bg-surface border-2 border-solid border-line-strong rounded-full cursor-pointer checked:bg-brand checked:shadow-[inset_0_0_0_3px_var(--line)]"
-                type="radio"
-                name="way"
-                value={option.value}
-                checked={way === option.value}
-                onChange={() => setWay(option.value)}
-              />
-              <span className="[font:800_var(--text-lg)/1.25_var(--font-sans)]">
-                {option.title}
-              </span>
-              <span className="[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">
-                {option.detail}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {way === "email" && (
+      <div className="flex flex-wrap lg:flex-nowrap items-center gap-4 md:gap-6">
+        <div className="flex-auto">
+          <h2 id="convite" className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)]">
+            Chame alguém para a mesa
+          </h2>
+          <p className="m-0 mt-1 [font:500_var(--text-md)/1.4_var(--font-sans)] text-muted">
+            Quem receber o link entra na campanha como jogador.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 max-md:w-full lg:flex-nowrap max-md:*:w-full">
+          <Button
+            tone="ghost"
+            className="min-h-11"
+            aria-expanded={byEmail}
+            onClick={() => setByEmail(!byEmail)}
+          >
+            Convidar por e-mail
+          </Button>
+          <Button
+            ref={generate}
+            tone={shown ? "secondary" : "primary"}
+            className="min-h-11 px-5 text-[length:var(--text-lg)]"
+            disabled={create.isPending}
+            onClick={() => invite(null)}
+          >
+            <IconLink aria-hidden="true" />
+            {create.isPending ? "Gerando…" : shown ? "Outro link" : "Gerar link de convite"}
+          </Button>
+        </div>
+      </div>
+      {byEmail && (
+        <form className="grid justify-items-start gap-3 mt-4" onSubmit={submit}>
           <TextField label="E-mail do jogador" name="email" type="email" required />
-        )}
-        <Button
-          type="submit"
-          tone="primary"
-          className="justify-self-start"
-          disabled={create.isPending}
-        >
-          <IconLink aria-hidden="true" />
-          {create.isPending ? "Gerando…" : "Gerar link de convite"}
-        </Button>
-        {create.isError && <PanelError role="alert">{describeError(create.error)}</PanelError>}
-      </form>
-      {created && pendingIds.has(created.id) && <CreatedLink invite={created} />}
-    </details>
+          <PanelNote>Mandamos o convite, e só quem entrar com esse e-mail usa o link.</PanelNote>
+          <Button type="submit" className="min-h-11" disabled={create.isPending}>
+            Enviar convite
+          </Button>
+        </form>
+      )}
+      {create.isError && <PanelError role="alert">{describeError(create.error)}</PanelError>}
+      {shown && <CreatedLink key={shown.id} invite={shown} />}
+    </section>
   );
 }
 
@@ -214,32 +203,33 @@ export function PendingInvites({
 
   return (
     <>
-      <MemberList>
-        {invites.map((invite) => (
-          <MemberWaiting key={invite.id}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-              <span className="grid flex-[1_1_180px] gap-0.5 min-w-0">
-                <span className="[font:800_var(--text-control)/1.25_var(--font-sans)] wrap-anywhere">
-                  {invite.email ?? "Qualquer pessoa com o link"}
-                </span>
-                <span className="[font:400_var(--text-md)/1.35_var(--font-sans)] text-muted">
-                  Convite · vale até {formatDate(invite.expiresAt)}
-                </span>
-              </span>
-              <Button
-                tone="secondary"
-                disabled={revoke.isPending}
-                onClick={() => {
-                  revoke.reset();
-                  setCanceling(invite);
-                }}
-              >
-                Cancelar convite
-              </Button>
-            </div>
-          </MemberWaiting>
-        ))}
-      </MemberList>
+      {invites.map((invite) => (
+        <MemberRow
+          key={invite.id}
+          waiting
+          face={
+            <span
+              className="grid flex-none place-items-center size-[46px] text-muted bg-raised border-2 border-line rounded-full [&_svg]:size-5"
+              aria-hidden="true"
+            >
+              {invite.email ? <IconMail /> : <IconLink />}
+            </span>
+          }
+          name={invite.email ?? "Qualquer pessoa com o link"}
+          detail={`Convite sem resposta · vale até ${formatDate(invite.expiresAt)}`}
+        >
+          <Button
+            className="pointer-coarse:min-h-11"
+            disabled={revoke.isPending}
+            onClick={() => {
+              revoke.reset();
+              setCanceling(invite);
+            }}
+          >
+            Cancelar convite
+          </Button>
+        </MemberRow>
+      ))}
       <ConfirmDialog
         open={canceling !== null}
         onOpenChange={(open) => {

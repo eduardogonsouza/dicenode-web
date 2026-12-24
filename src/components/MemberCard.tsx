@@ -1,16 +1,20 @@
-import { IconSettings, IconUserMinus } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
-import { Button } from "@/components/Button";
-import { ConfirmDialog } from "@/components/Dialog";
-import { Choice } from "@/components/PaperControls";
-import { describeError } from "@/api/describeError";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { removeMember, updateMemberRole } from "@/api/campaigns";
-import { queryKeys, useAction } from "@/hooks/campaigns/queries";
+import { describeError } from "@/api/describeError";
+import { ConfirmDialog } from "@/components/Dialog";
+import { Select } from "@/components/FormControls";
+import { MemberRow } from "@/components/MemberParts";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
+import { PanelError } from "@/components/PanelText";
 import { ProfileLink } from "@/components/ProfileLink";
+import { Tag } from "@/components/Tags";
+import { queryKeys, useAction } from "@/hooks/campaigns/queries";
 import type { ProfileContext } from "@/screens/ProfileEdit/components/ProfileCard";
+import { ROLE_LABEL } from "@/utils/campaigns/campaignBrowse";
 import type { MemberAgent } from "@/utils/campaigns/members";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
-import { PanelError } from "@/components/PanelText";
 
 interface MemberCardProps {
   campaignId: string;
@@ -26,18 +30,15 @@ const MESSAGES = {
 };
 
 const ROLE_OPTIONS = [
-  { value: "player", label: "Jogador" },
-  { value: "master", label: "Mestre" },
-] as const;
+  { value: "player", label: ROLE_LABEL.player },
+  { value: "master", label: ROLE_LABEL.master },
+];
 
 function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, isMe: boolean) {
-  const agentLine =
-    member.role === "player"
-      ? agent
-        ? `Agente: ${agent.name} · NEX ${agent.nex}%`
-        : "Ainda não criou o agente desta campanha"
-      : null;
-  return [isMe && "você", member.creator && "criou a campanha", agentLine]
+  const agentLine = agent
+    ? `${agent.name} · ${agent.data.klass?.label ?? "Sem classe"} · NEX ${agent.nex}%`
+    : member.role === "player" && "Ainda não criou o agente";
+  return [isMe && "Você", member.creator && "Criou a campanha", agentLine]
     .filter(Boolean)
     .join(" · ");
 }
@@ -50,36 +51,9 @@ function profileContext(member: CampaignMember, agent: MemberAgent | undefined):
   };
 }
 
-interface MemberHeadProps {
-  member: CampaignMember;
-  name: string;
-  agent: MemberAgent | undefined;
-  details: string;
-}
-
-function MemberHead({ member, name, agent, details }: MemberHeadProps): ReactNode {
-  return (
-    <span className="grid flex-[1_1_180px] gap-0.5 min-w-0">
-      <span className="[font:800_var(--text-control)/1.25_var(--font-sans)] wrap-anywhere">
-        <ProfileLink
-          userId={member.userId}
-          name={name}
-          avatarUrl={member.avatarUrl}
-          context={profileContext(member, agent)}
-        />
-      </span>
-      {details && (
-        <span className="[font:400_var(--text-md)/1.35_var(--font-sans)] text-muted">
-          {details}
-        </span>
-      )}
-    </span>
-  );
-}
-
 export function MemberCard({ campaignId, member, agent, isMe, editable }: MemberCardProps) {
+  const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
-  const [open, setOpen] = useState(false);
   const changeRole = useAction(
     (role: MemberRole) => updateMemberRole(campaignId, member.userId, role),
     [queryKeys.members(campaignId)],
@@ -89,64 +63,55 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
     [queryKeys.members(campaignId)],
   );
   const name = member.displayName ?? "Sem nome";
-  const head = (
-    <MemberHead
-      member={member}
-      name={name}
-      agent={agent}
-      details={memberDetails(member, agent, isMe)}
-    />
-  );
-
-  if (!editable) {
-    return (
-      <MemberPlate>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">{head}</div>
-      </MemberPlate>
-    );
-  }
+  const options: MenuOption[] = [
+    ...(agent
+      ? [{ label: "Abrir a ficha", onSelect: () => void navigate(`/fichas/${agent.id}`) }]
+      : []),
+    { label: "Ver perfil", onSelect: () => void navigate(`/perfil/${member.userId}`) },
+    ...(editable
+      ? [{ label: "Remover da campanha", onSelect: () => setConfirming(true), danger: true }]
+      : []),
+  ];
 
   return (
-    <MemberPlate>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-        {head}
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 min-h-10 px-3 pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full [font:700_var(--text-md)/1_var(--font-sans)] border border-solid border-line-strong rounded-md [&_svg]:size-4 hover:not-aria-expanded:bg-hover aria-expanded:text-text aria-expanded:bg-brand-soft aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)]"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          <IconSettings aria-hidden="true" />
-          Gerenciar
-        </button>
-      </div>
-      <div
-        className="grid justify-items-start gap-3 mt-3 pt-3 border-t border-solid border-line [&[hidden]]:hidden"
-        hidden={!open}
-      >
-        <div className="grid gap-1.5 min-w-0">
-          <span className="p-0 [font:700_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-            Papel
-          </span>
-          <Choice
-            label={`Papel de ${name}`}
-            value={member.role}
-            options={ROLE_OPTIONS}
-            onChange={(role) => changeRole.mutate(role)}
-          />
-        </div>
-        {changeRole.isError && (
-          <PanelError role="alert">{describeError(changeRole.error, MESSAGES)}</PanelError>
-        )}
-        <Button
-          tone="secondary"
-          className="text-danger border-danger hover:border-muted"
-          onClick={() => setConfirming(true)}
-        >
-          <IconUserMinus aria-hidden="true" />
-          Remover da campanha
-        </Button>
-      </div>
+    <MemberRow
+      face={
+        <ProfileLink
+          userId={member.userId}
+          name={name}
+          avatarUrl={member.avatarUrl}
+          context={profileContext(member, agent)}
+          showName={false}
+        />
+      }
+      name={name}
+      detail={memberDetails(member, agent, isMe)}
+    >
+      {editable ? (
+        <Select
+          className="w-28 md:w-[130px] pointer-coarse:h-11 border-line-strong"
+          aria-label={`Papel de ${name}`}
+          options={ROLE_OPTIONS}
+          value={changeRole.isPending ? changeRole.variables : member.role}
+          disabled={changeRole.isPending}
+          onChange={(event) =>
+            changeRole.mutate(event.target.value as MemberRole, {
+              onSuccess: ({ role }) =>
+                toast(
+                  role === "master"
+                    ? `${name} agora conduz a mesa com você.`
+                    : `${name} voltou a jogar.`,
+                ),
+            })
+          }
+        />
+      ) : (
+        <Tag tone="neutral">{ROLE_LABEL[member.role]}</Tag>
+      )}
+      <OptionsMenu label={`Opções de ${name}`} options={options} square />
+      {changeRole.isError && (
+        <PanelError role="alert">{describeError(changeRole.error, MESSAGES)}</PanelError>
+      )}
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -158,14 +123,6 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         error={remove.isError ? describeError(remove.error, MESSAGES) : null}
         onConfirm={() => remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}
       />
-    </MemberPlate>
-  );
-}
-
-export function MemberPlate({ children }: { children: ReactNode }) {
-  return (
-    <div className="p-3 border border-line rounded-md in-data-campaign-group:px-0 in-data-campaign-group:border-0 bg-bg in-data-campaign-group:bg-transparent">
-      {children}
-    </div>
+    </MemberRow>
   );
 }

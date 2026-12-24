@@ -1,5 +1,9 @@
-import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
+  IconSearch,
+} from "@tabler/icons-react";
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from "react";
 import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { z } from "zod";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -29,9 +33,17 @@ import { OPEN_CAMPAIGN_KEY, resolveOpenCampaign } from "@/utils/shell/openCampai
 import { recentNotes } from "@/utils/shell/recentPlaces";
 import { useSession } from "@/utils/session/store";
 import { ShellMenuContext } from "@/hooks/shellMenu";
-import { fixedNotes } from "@/utils/shell/mobileNav";
+import { mobileNotes } from "@/utils/shell/mobileNav";
 import { MobileBar } from "./components/MobileBar";
 import { MoreSheet } from "./components/MoreSheet";
+import { ShellNoteLabel } from "./components/ShellNoteLabel";
+import { TableLink } from "@/components/TableLink";
+import { useLiveTable } from "@/utils/shell/liveTable";
+import { keyLabel } from "@/utils/keys";
+
+const ShellPalette = lazy(() =>
+  import("./components/ShellPalette").then((module) => ({ default: module.ShellPalette })),
+);
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 const SHEET_ROUTE = /^\/fichas\/(?!nova(?:\/|$))([^/]+)\/?$/;
@@ -47,6 +59,21 @@ function useCollapsedBoard() {
     setCollapsed(!collapsed);
   };
   return [collapsed, toggle] as const;
+}
+
+function useSearchShortcut(onOpen: () => void) {
+  const open = useEffectEvent(onOpen);
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (!mod || event.shiftKey || event.altKey || event.key.toLowerCase() !== "k") return;
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      open();
+    };
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, []);
 }
 
 function NoteLink({ note, current }: { note: NavNote; current: boolean }) {
@@ -104,6 +131,10 @@ export function AppShell() {
   const audiences = useAudiences();
   const { pathname } = useLocation();
   const { campaign, inUrl, close } = useOpenCampaign();
+  const liveTable = useLiveTable();
+  const onAir = useCampaigns().data?.find(
+    ({ tabletopId, role }) => role === "master" && tabletopId !== null && tabletopId === liveTable,
+  );
   const parts = campaign ? campaignNotes(campaign) : [];
   const general = generalNotes(campaign).filter(
     ({ audience }) => !audience || audiences.has(audience),
@@ -120,7 +151,14 @@ export function AppShell() {
   const narrow = useMediaQuery("(max-width: 760px)");
   const folded = collapsed && !narrow;
   const [moreOpen, setMoreOpen] = useState(false);
-  const fixed = fixedNotes(notes);
+  const [searching, setSearching] = useState(false);
+  const search = () => {
+    setMoreOpen(false);
+    setSearching(true);
+  };
+  useSearchShortcut(search);
+  const campaignOnAir = campaign !== null && onAir?.id === campaign.id;
+  const fixed = mobileNotes(notes, campaign, campaignOnAir);
   const onSheet = SHEET_ROUTE.test(pathname);
   const loading = useLoadingGate(pathname);
   const ToggleIcon = folded ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
@@ -152,15 +190,42 @@ export function AppShell() {
               <Logo className="md:in-data-collapsed:hidden" />
               <LogoMark className="hidden size-9 text-text md:in-data-collapsed:block" />
             </Link>
+            <button
+              type="button"
+              className="flex flex-none items-center gap-2 min-h-10 pointer-coarse:min-h-11 pl-3 pr-2.5 [font:500_var(--text-md)/1.35_var(--font-sans)] text-muted text-left bg-bg border border-line-strong rounded-md cursor-pointer [&_svg]:flex-none [&_svg]:size-4.5 hover:border-muted [transition:border-color_var(--duration-state)_var(--ease-out)] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2 md:in-data-collapsed:justify-center md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0"
+              aria-label="Buscar em tudo"
+              onClick={search}
+            >
+              <IconSearch aria-hidden="true" />
+              <ShellNoteLabel>Buscar em tudo</ShellNoteLabel>
+              <kbd className="ml-auto [font:400_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap md:in-data-collapsed:hidden">
+                {keyLabel("Ctrl+K")}
+              </kbd>
+            </button>
             <nav
-              className="flex flex-1 flex-col gap-0.5 min-h-0 overflow-y-auto [scrollbar-width:thin] md:in-data-collapsed:items-center md:in-data-collapsed:w-full md:in-data-collapsed:overflow-visible"
+              className="flex flex-1 flex-col gap-0.5 min-h-0 -mx-2.5 px-2.5 overflow-x-hidden overflow-y-auto [scrollbar-width:thin] md:in-data-collapsed:items-center md:in-data-collapsed:w-(--menu-width) md:in-data-collapsed:px-0"
               aria-label="Principal"
             >
-              {campaign && <CampaignSwitcher campaign={campaign} onClose={close} />}
-              {parts.map((note) => (
-                <NoteLink key={note.key} note={note} current={current === note.key} />
-              ))}
-              {campaign && <Cut />}
+              {campaign && (
+                <>
+                  <section
+                    className="flex flex-none flex-col gap-2 md:in-data-collapsed:items-center"
+                    aria-label="Campanha aberta"
+                  >
+                    <CampaignSwitcher campaign={campaign} onClose={close} />
+                    <div className="grid gap-0.5">
+                      {parts.map((note) => (
+                        <NoteLink key={note.key} note={note} current={current === note.key} />
+                      ))}
+                    </div>
+                    <TableLink
+                      campaign={campaign}
+                      className="md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0"
+                    />
+                  </section>
+                  <Cut />
+                </>
+              )}
               {general.map((note) => (
                 <NoteLink key={note.key} note={note} current={current === note.key} />
               ))}
@@ -177,6 +242,12 @@ export function AppShell() {
               ))}
             </nav>
             <div className="grid gap-1.5 mt-auto pt-2.5 pb-3.5 border-t border-line md:in-data-collapsed:justify-items-center md:in-data-collapsed:w-full">
+              {onAir && onAir.id !== campaign?.id && (
+                <TableLink
+                  campaign={onAir}
+                  className="md:in-data-collapsed:w-11 md:in-data-collapsed:min-h-11 md:in-data-collapsed:p-0"
+                />
+              )}
               <StorageMeter variant={folded ? "rail" : "foot"} />
               <AccountMenu folded={folded} narrow={false} />
               <button
@@ -198,12 +269,11 @@ export function AppShell() {
             data-wide={wide || undefined}
             data-bleed={bleed || undefined}
           >
-            {navBar && (
+            {navBar && navBar.page.key !== OVERVIEW_KEY && (
               <NavBar
                 campaign={navBar.campaign}
                 page={navBar.page.label}
                 hint={navBar.page.hint}
-                overview={navBar.page.key === OVERVIEW_KEY}
                 onClose={close}
               />
             )}
@@ -214,12 +284,18 @@ export function AppShell() {
           {loading && <LoadingScreen contained />}
         </div>
         {narrow && !onSheet && (
-          <MobileBar notes={fixed} current={current} onMore={() => setMoreOpen(true)} />
+          <MobileBar
+            notes={fixed}
+            current={current}
+            onAir={campaignOnAir}
+            onMore={() => setMoreOpen(true)}
+          />
         )}
         {narrow && (
           <MoreSheet
             open={moreOpen}
             onOpenChange={setMoreOpen}
+            onSearch={search}
             campaign={campaign}
             onCloseCampaign={close}
             notes={notes}
@@ -227,17 +303,19 @@ export function AppShell() {
             current={current}
           />
         )}
+        {searching && (
+          <Suspense>
+            <ShellPalette
+              open
+              onOpenChange={setSearching}
+              notes={notes}
+              campaignId={campaign?.id ?? null}
+            />
+          </Suspense>
+        )}
         <PlayStyleDialog />
       </div>
     </ShellMenuContext.Provider>
-  );
-}
-
-export function ShellNoteLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="md:in-data-collapsed:absolute md:in-data-collapsed:top-1/2 md:in-data-collapsed:left-[calc(100%+12px)] md:in-data-collapsed:z-1 md:in-data-collapsed:px-[11px] md:in-data-collapsed:py-[7px] md:in-data-collapsed:[font:700_var(--text-md)/1_var(--font-sans)] md:in-data-collapsed:whitespace-nowrap md:in-data-collapsed:text-text md:in-data-collapsed:bg-surface md:in-data-collapsed:border md:in-data-collapsed:border-line-strong md:in-data-collapsed:rounded-sm md:in-data-collapsed:shadow-md md:in-data-collapsed:opacity-0 md:in-data-collapsed:pointer-events-none md:in-data-collapsed:[translate:-4px_-50%] md:in-data-collapsed:[:is(:hover,:focus-visible)>&]:opacity-100 md:in-data-collapsed:[:is(:hover,:focus-visible)>&]:[translate:0_-50%] md:in-data-collapsed:motion-safe:[transition:opacity_160ms_var(--ease-out),translate_200ms_var(--ease-out)]">
-      {children}
-    </span>
   );
 }
 

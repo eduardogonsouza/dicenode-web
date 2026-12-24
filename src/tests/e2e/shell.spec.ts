@@ -16,7 +16,11 @@ const campaign = (id: string, name: string, role: string) => ({
   updatedAt: stamp,
 });
 
-const first = campaign("c1", "A Longa Noite das Lanternas Apagadas em Santo Berço", "master");
+const first = campaign(
+  "c1",
+  "A Longa Noite das Lanternas Apagadas na Serra de Santo Berço",
+  "master",
+);
 const second = campaign("c2", "Sangue nas Trilhas", "player");
 
 async function openShell(page: Page, path: string, playStyle: string | null = "both") {
@@ -141,15 +145,44 @@ test("o menu da conta abre dentro da tela e fecha com Esc e com clique fora", as
   await expect(menu).toBeHidden();
 });
 
+test("o menu mostra a capa, a seta e o botão da mesa da campanha aberta", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openShell(page, "/campanhas/c1");
+  const block = page.getByRole("region", { name: "Campanha aberta" });
+  const link = block.getByRole("link", { name: "Abrir a mesa" });
+  await expect(link).toHaveAttribute("href", "/mesa/t-c1");
+  await expect(block.getByRole("link", { name: "Lixeira" })).toHaveCount(0);
+  await block.getByRole("button", { name: /campanha aberta/ }).click();
+  await expect(page.getByRole("menuitemradio", { name: first.name })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(page.getByRole("menuitemradio", { name: second.name })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "dicenode-live-table",
+      JSON.stringify({ tabletopId: "t-c1", at: Date.now() }),
+    ),
+  );
+  await expect(block.getByRole("link", { name: "Voltar à mesa no ar" })).toBeVisible({
+    timeout: 8_000,
+  });
+});
+
 test("o seletor troca de campanha e fecha a campanha aberta", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await openShell(page, "/campanhas/c1");
   const nav = page.getByRole("navigation", { name: "Principal" });
   const switcher = nav.getByRole("button", { name: /campanha aberta/ });
-  await expect(switcher).toHaveCSS("min-height", "48px");
+  await expect(switcher).toHaveCSS("min-height", "56px");
   await expect(switcher).toHaveCSS("background-color", "rgb(27, 27, 27)");
   await switcher.click();
-  await page.getByRole("menuitem", { name: `Trocar para ${second.name}` }).click();
+  await page.getByRole("menuitemradio", { name: second.name }).click();
   await expect(page).toHaveURL(/\/campanhas\/c2$/);
   await expect(page.getByText(second.name).first()).toBeVisible();
 
@@ -157,6 +190,16 @@ test("o seletor troca de campanha e fecha a campanha aberta", async ({ page }) =
   await page.getByRole("menuitem", { name: "Fechar campanha" }).click();
   await expect(page).toHaveURL(/\/campanhas$/);
   await expect(nav.getByRole("button", { name: /campanha aberta/ })).toHaveCount(0);
+});
+
+test("Ctrl K busca em tudo e leva para a página", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await openShell(page, "/campanhas");
+  await expect(page.getByRole("button", { name: "Buscar em tudo" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Buscar em tudo" }).fill("catal");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/catalogo$/);
 });
 
 test("no celular a barra do pé não cobre o conteúdo e o Mais lista todas as páginas", async ({
@@ -190,6 +233,36 @@ test("no celular a barra do pé não cobre o conteúdo e o Mais lista todas as p
   await expect(sheet.getByRole("button", { name: "Sair da conta" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+});
+
+test("no celular a campanha aberta põe a mesa no meio da barra e o nome longo não cria rolagem", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openShell(page, "/campanhas/c1/membros");
+  const bar = page.getByRole("navigation", { name: "Principal" });
+  await expect(bar.locator("a, button")).toHaveText([
+    "Geral",
+    "Agentes",
+    "Mesa",
+    "Bestiário",
+    "Mais",
+  ]);
+  await expect(bar.getByRole("link", { name: "Mesa" })).toHaveAttribute("href", "/mesa/t-c1");
+  expect(first.name.length).toBeGreaterThanOrEqual(60);
+  await expect(
+    page.getByRole("button", { name: `${first.name}, trocar de campanha` }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await bar.getByRole("button", { name: "Mais" }).click();
+  const sheet = page.getByRole("dialog", { name: "Menu" });
+  await expect(sheet.getByRole("link", { name: "Abrir a mesa" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Membros" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("a pergunta de jogar ou mestrar marca a escolha em tom suave", async ({ page }) => {
