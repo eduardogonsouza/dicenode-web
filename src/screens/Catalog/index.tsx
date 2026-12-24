@@ -50,30 +50,6 @@ import { Comparison } from "./components/Comparison";
 import { scopeSuffix } from "@/utils/catalog/source";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
-import { CATALOG_RESULT_LINE } from "@/components/readingClasses";
-const CATALOG_SNIPPET = [
-  "[font:400_var(--text-md)/1.45_var(--font-sans)] text-text [&_mark]:py-0 [&_mark]:px-[1px] [&_mark]:text-inherit",
-  "[&_mark]:[background:color-mix(in_oklab,var(--brand)_75%,transparent)] [[aria-current=page]_&]:text-text",
-  "[[aria-current=page]_&_mark]:[background:color-mix(in_oklab,var(--brand)_40%,transparent)]",
-].join(" ");
-const CATALOG_RESULTS =
-  "rounded-lg flex flex-col h-full min-h-0 text-text bg-surface [box-shadow:var(--shadow-md)]";
-const CATALOG_RESULTS_HEAD = "grid gap-2 p-[14px_14px_10px] [border-bottom:1px_solid_var(--line)]";
-const CATALOG_SEARCH_ROW = "flex gap-2";
-const CATALOG_SEARCH = "flex-1 min-w-0";
-const CATALOG_FILTERS_BUTTON = "hidden flex-none @max-[1125px]/catalog:inline-flex";
-const CATALOG_CREATE = "justify-self-start";
-const CATALOG_RESULT_COUNT = "m-0 [font:500_var(--text-md)/1.3_var(--font-sans)] text-muted";
-const CATALOG_NOTHING =
-  "grid [justify-items:start] gap-2 py-4.5 px-3.5 [&_p]:m-0 [&_p]:[font:600_var(--text-control)/1.3_var(--font-sans)]";
-const CATALOG_FRAME = "[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0";
-const CATALOG_BROWSE =
-  "grid [flex:1_0_auto] grid-cols-1 gap-6 @min-[1125px]/catalog:data-filters:[grid-template-columns:minmax(210px,240px)_minmax(0,1fr)]";
-const CATALOG_FILTER_COLUMN = [
-  "rounded-lg sticky top-[calc(var(--shell-bar)_+_16px)] self-start max-h-[calc(100dvh_-_var(--shell-bar)_-_40px)]",
-  "p-[4px_16px_18px] overflow-y-auto bg-surface [box-shadow:var(--shadow-md)] [scrollbar-gutter:stable] [scrollbar-width:thin]",
-  "[scrollbar-color:var(--line-strong)_transparent] @max-[1125px]/catalog:hidden",
-].join(" ");
 const SEARCH = "q";
 const COST = "custo";
 function sortEntries(entries: CatalogEntry[], kind: KindSpec, catalog: OrdemCatalog) {
@@ -104,7 +80,7 @@ function chosenLabels(facets: readonly CatalogFacet[], selection: Selection) {
 }
 function Snippet({ pieces }: { pieces: Piece[] }) {
   return (
-    <span className={CATALOG_SNIPPET}>
+    <span className="[font:400_var(--text-md)/1.45_var(--font-sans)] text-text [&_mark]:py-0 [&_mark]:px-[1px] [&_mark]:text-inherit [&_mark]:[background:color-mix(in_oklab,var(--brand)_75%,transparent)] [[aria-current=page]_&]:text-text [[aria-current=page]_&_mark]:[background:color-mix(in_oklab,var(--brand)_40%,transparent)]">
       {pieces.map((piece, index) =>
         piece.hit ? <mark key={index}>{piece.text}</mark> : piece.text,
       )}
@@ -249,11 +225,11 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
     />
   );
   const results = (
-    <div className={CATALOG_RESULTS}>
-      <div className={CATALOG_RESULTS_HEAD}>
-        <div className={CATALOG_SEARCH_ROW} role={"search"}>
+    <div className="rounded-lg flex flex-col h-full min-h-0 text-text bg-surface [box-shadow:var(--shadow-md)]">
+      <div className="grid gap-2 p-[14px_14px_10px] [border-bottom:1px_solid_var(--line)]">
+        <div className="flex gap-2" role={"search"}>
           <SearchField
-            className={CATALOG_SEARCH}
+            className="flex-1 min-w-0"
             label={"Pesquisar em todo o catálogo"}
             placeholder={"Buscar em todo o catálogo…"}
             value={browse.query}
@@ -262,7 +238,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           {hasFilters && (
             <Button
               tone="secondary"
-              className={CATALOG_FILTERS_BUTTON}
+              className="hidden flex-none @max-[1125px]/catalog:inline-flex"
               onClick={() => setFiltersOpen(true)}
             >
               <IconAdjustmentsHorizontal aria-hidden="true" />
@@ -273,7 +249,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         {homebrew.listKind && (
           <Button
             tone="secondary"
-            className={CATALOG_CREATE}
+            className="justify-self-start"
             disabled={homebrew.creating}
             onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
           >
@@ -281,7 +257,10 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
             Criar homebrew
           </Button>
         )}
-        <p className={CATALOG_RESULT_COUNT} aria-live="polite">
+        <p
+          className="m-0 [font:500_var(--text-md)/1.3_var(--font-sans)] text-muted"
+          aria-live="polite"
+        >
           {searching ? matches.length + " em todo o catálogo" : countLine}
         </p>
       </div>
@@ -311,7 +290,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
                       parts: [],
                     }
                   }
-                  className={CATALOG_RESULT_LINE}
+                  className="[font:500_var(--text-md)/1.35_var(--font-sans)]"
                 />
                 {snippet && <Snippet pieces={snippet} />}
               </>
@@ -321,7 +300,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           selectedKey={selected?.slug ?? null}
         />
       ) : (
-        <div className={CATALOG_NOTHING}>
+        <div className="grid [justify-items:start] gap-2 py-4.5 px-3.5 [&_p]:m-0 [&_p]:[font:600_var(--text-control)/1.3_var(--font-sans)]">
           {browse.activeFilters > 0 ? (
             <>
               <p>Nada com esses filtros.</p>
@@ -368,7 +347,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
   );
   if (first && second) {
     return (
-      <div className={CATALOG_FRAME}>
+      <div className="[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0">
         <Comparison
           entries={[first, second]}
           kind={kind}
@@ -384,10 +363,17 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
     );
   }
   return (
-    <div className={CATALOG_FRAME}>
+    <div className="[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0">
       {picker}
-      <div className={CATALOG_BROWSE} data-filters={hasFilters || undefined}>
-        {hasFilters && <div className={CATALOG_FILTER_COLUMN}>{filters}</div>}
+      <div
+        className="grid [flex:1_0_auto] grid-cols-1 gap-6 @min-[1125px]/catalog:data-filters:[grid-template-columns:minmax(210px,240px)_minmax(0,1fr)]"
+        data-filters={hasFilters || undefined}
+      >
+        {hasFilters && (
+          <div className="rounded-lg sticky top-[calc(var(--shell-bar)_+_16px)] self-start max-h-[calc(100dvh_-_var(--shell-bar)_-_40px)] p-[4px_16px_18px] overflow-y-auto bg-surface [box-shadow:var(--shadow-md)] [scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent] @max-[1125px]/catalog:hidden">
+            {filters}
+          </div>
+        )}
         <SplitView
           open={Boolean(slug)}
           back={{

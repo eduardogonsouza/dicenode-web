@@ -15,24 +15,8 @@ import { InviteCard, PendingInvites } from "./components/Invites";
 import { MemberCard } from "@/components/MemberCard";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { MembersGuide } from "./components/MembersGuide";
-import { MEMBER_LIST } from "@/components/memberClasses";
 import { PanelNote, PanelError } from "@/components/PanelText";
-const LAYOUT =
-  "grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]";
-const SHEET = `grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-5`;
-const HEAD_ROW = "flex flex-wrap items-center justify-between gap-3";
-const TITLE = "m-0 [font:800_var(--text-time)/1.2_var(--font-sans)]";
-const SUMMARY = [
-  "grid grid-cols-[repeat(4,max-content)] max-sm:grid-cols-2 gap-1.5 m-0 px-0 pt-0 pb-3 list-none border-b border-solid border-line",
-  "[&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:py-1.5 [&_li]:px-2.5 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
-  "[&_li]:text-muted [&_li]:bg-raised [&_li]:rounded-sm",
-].join(" ");
-const COUNT =
-  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none tabular-nums text-text";
-const PART = "grid gap-2.5";
-const PART_TITLE =
-  "flex items-baseline gap-2 m-0 [font:800_var(--text-control)/1.2_var(--font-sans)]";
-const PART_COUNT = "[font:400_var(--text-lg)/1_var(--font-stencil)] text-muted";
+import { MemberList } from "@/components/MemberParts";
 interface SummaryItem {
   count: number;
   one: string;
@@ -40,7 +24,10 @@ interface SummaryItem {
 }
 function GroupSummary({ items }: { items: readonly SummaryItem[] }) {
   return (
-    <ul className={SUMMARY} aria-label="Resumo do grupo">
+    <ul
+      className="grid grid-cols-[repeat(4,max-content)] max-sm:grid-cols-2 gap-1.5 m-0 px-0 pt-0 pb-3 list-none border-b border-solid border-line [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:py-1.5 [&_li]:px-2.5 [&_li]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_li]:text-muted [&_li]:bg-raised [&_li]:rounded-sm"
+      aria-label="Resumo do grupo"
+    >
       {items.map((item) => (
         <li key={item.many}>
           {item.many === "Esperando" && item.count > 0 ? (
@@ -49,7 +36,9 @@ function GroupSummary({ items }: { items: readonly SummaryItem[] }) {
             </a>
           ) : (
             <>
-              <span className={COUNT}>{item.count}</span>
+              <span className="[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none tabular-nums text-text">
+                {item.count}
+              </span>
               {item.count === 1 ? item.one : item.many}
             </>
           )}
@@ -66,10 +55,13 @@ interface GroupPartProps {
 }
 function GroupPart({ id, title, count, children }: GroupPartProps) {
   return (
-    <section className={PART} aria-labelledby={id}>
-      <h3 id={id} className={PART_TITLE}>
+    <section className="grid gap-2.5" aria-labelledby={id}>
+      <h3
+        id={id}
+        className="flex items-baseline gap-2 m-0 [font:800_var(--text-control)/1.2_var(--font-sans)]"
+      >
         {title}
-        <span className={PART_COUNT}>{count}</span>
+        <span className="[font:400_var(--text-lg)/1_var(--font-stencil)] text-muted">{count}</span>
       </h3>
       {children}
     </section>
@@ -116,10 +108,16 @@ export function MembersPage() {
   return (
     <>
       <PageHeader title="Membros" />
-      <div className={LAYOUT} data-guide-hidden={!guideVisible || undefined}>
-        <section className={SHEET} aria-labelledby="grupo">
-          <div className={HEAD_ROW}>
-            <h2 id="grupo" className={TITLE}>
+      <div
+        className="grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]"
+        data-guide-hidden={!guideVisible || undefined}
+      >
+        <section
+          className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-5"
+          aria-labelledby="grupo"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="grupo" className="m-0 [font:800_var(--text-time)/1.2_var(--font-sans)]">
               Grupo da campanha
             </h2>
             {!guideVisible && (
@@ -172,13 +170,13 @@ export function MembersPage() {
                 ]}
               />
               <GroupPart id="mestres" title="Mestres" count={masters.length}>
-                <ul className={MEMBER_LIST}>{masters.map(card)}</ul>
+                <MemberList>{masters.map(card)}</MemberList>
               </GroupPart>
               <GroupPart id="jogadores" title="Jogadores" count={players.length}>
                 {players.length === 0 ? (
                   <PanelNote>Nenhum jogador ainda.</PanelNote>
                 ) : (
-                  <ul className={MEMBER_LIST}>{players.map(card)}</ul>
+                  <MemberList>{players.map(card)}</MemberList>
                 )}
               </GroupPart>
             </>

@@ -15,8 +15,8 @@ import { ForgeCreateMenu } from "./components/ForgeCreateMenu";
 import { ForgeManagerSection, useForgeManager } from "./components/ForgePanel";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
-import { BROWSE_HEADER, BROWSE_SEARCH } from "@/components/browseClasses";
 import { FORGE_PAGE } from "@/components/forgeClasses";
+import { BrowseHeader } from "@/components/BrowseParts";
 
 function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
   const found = searchBy(all, query, ["title", (document) => kindLabel(document.kind)]);
@@ -38,7 +38,7 @@ function MasterForge({ campaignId }: { campaignId: string }) {
   return (
     <>
       <PageHeader title="Forja">
-        <div className={BROWSE_HEADER}>
+        <BrowseHeader>
           <ForgeCreateMenu
             campaignId={campaignId}
             onFiles={(files) => void manager.upload.send(files, { shared: false })}
@@ -46,7 +46,7 @@ function MasterForge({ campaignId }: { campaignId: string }) {
           <BrowseTools>
             <ForgeTabs campaignId={campaignId} current="documentos" />
             {manager.documents.length > 0 && (
-              <div className={BROWSE_SEARCH} data-browse-search="">
+              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
                 <SearchField
                   tone="desk"
                   label="Procurar nos documentos"
@@ -68,7 +68,7 @@ function MasterForge({ campaignId }: { campaignId: string }) {
               </div>
             )}
           </BrowseTools>
-        </div>
+        </BrowseHeader>
       </PageHeader>
       <div data-forge-page="" className={FORGE_PAGE}>
         <ForgeManagerSection manager={manager}>

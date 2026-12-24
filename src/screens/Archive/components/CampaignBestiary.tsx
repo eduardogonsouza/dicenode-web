@@ -28,16 +28,8 @@ import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/api/campaignBestiary";
 import { useCampaignBestiary, useCampaignEntryActions } from "@/hooks/campaigns/bestiary/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
-import {
-  ARCHIVE_PAGE,
-  ARCHIVE_PORTRAIT_PLATE,
-  ARCHIVE_OBJECT_ART,
-  ARCHIVE,
-} from "@/components/archiveClasses";
 import { PanelNote, PanelError } from "@/components/PanelText";
-
-const CAMPAIGNS_LINKED_NAME =
-  "m-[13px_0_0] [font:800_var(--text-pool)/1.2_var(--font-sans)] text-text";
+import { ArchivePortraitPlate } from "@/components/ArchiveParts";
 
 interface CampaignBestiaryProps {
   campaign: Campaign;
@@ -69,9 +61,14 @@ function LinkedEntry({
   onUnlink,
 }: LinkedEntryProps) {
   return (
-    <article className={ARCHIVE_PAGE} aria-label={`Página de ${name}`}>
-      <div className={ARCHIVE_PORTRAIT_PLATE}>{art}</div>
-      <h3 className={CAMPAIGNS_LINKED_NAME}>{name}</h3>
+    <article
+      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)]"
+      aria-label={`Página de ${name}`}
+    >
+      <ArchivePortraitPlate>{art}</ArchivePortraitPlate>
+      <h3 className="m-[13px_0_0] [font:800_var(--text-pool)/1.2_var(--font-sans)] text-text">
+        {name}
+      </h3>
       <PanelNote>
         {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
       </PanelNote>
@@ -237,7 +234,7 @@ export function CampaignBestiary({
         key={shownObject.id}
         name={shownObject.name}
         art={
-          <span className={ARCHIVE_OBJECT_ART}>
+          <span className="grid place-items-center h-24 bg-bg [&_img]:max-w-[90%] [&_img]:max-h-21.5 [&_img]:object-contain">
             {shownObject.imageAssetId && urls.get(shownObject.imageAssetId) && (
               <img src={urls.get(shownObject.imageAssetId)} alt="" />
             )}
@@ -275,7 +272,7 @@ export function CampaignBestiary({
           </Button>
         </>,
       )}
-      <section className={ARCHIVE} aria-label="Bestiário da campanha">
+      <section className="flex flex-col gap-4.5" aria-label="Bestiário da campanha">
         {bestiary.isPending && <Notice tone="status">Abrindo o bestiário da campanha…</Notice>}
         {bestiary.isError && (
           <Notice tone="alert" onRetry={() => void bestiary.refetch()}>

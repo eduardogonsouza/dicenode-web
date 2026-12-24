@@ -36,50 +36,14 @@ import { characterKeys } from "@/hooks/characters/queries";
 import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
 import { textButtonClass } from "@/components/TextButton";
-import {
-  ARCHIVE_SECTION,
-  ARCHIVE_SECTION_TITLE,
-  ARCHIVE_NAME_LINE,
-  ARCHIVE_NAME_INPUT,
-  ARCHIVE_META,
-  ARCHIVE_STATUS,
-  ARCHIVE_PAGE,
-  ARCHIVE_PORTRAIT_PLATE,
-  ARCHIVE_INK_BUTTON,
-  ARCHIVE_PAGE_FOOT,
-} from "@/components/archiveClasses";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { PanelNote, PanelError } from "@/components/PanelText";
-
-const ARCHIVE_APPEARANCE =
-  "grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1";
-
-const ARCHIVE_PLATE = [
-  "grid place-items-center h-[150px] rounded-md bg-bg",
-  "[background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px)]",
-  "[background-size:30px_30px] [background-position:center]",
-].join(" ");
-
-const ARCHIVE_PLATE_TOKEN = [
-  "grid overflow-hidden w-[calc(var(--cells)_*_30px)] h-[calc(var(--cells)_*_30px)] max-w-[140px] max-h-[140px] bg-raised",
-  "[border:3px_solid] rounded-full data-[frame=square]:[border-radius:0] data-[frame=none]:[border-color:transparent]",
-  "data-[frame=none]:[background:none] [&_img]:w-full [&_img]:h-full [&_img]:object-cover",
-].join(" ");
-
-const ARCHIVE_APPEARANCE_CONTROLS = "grid content-start gap-2";
-
-const ARCHIVE_CELLS =
-  "flex items-center gap-1 [font:400_var(--text-sm)/1_var(--font-sans)] text-muted";
-
-const ARCHIVE_ACTIONS_ROW = "flex flex-wrap gap-[2px_16px]";
-
-const ARCHIVE_COPIES = "flex flex-wrap gap-2 max-md:[&>button]:flex-auto";
-
-const ARCHIVE_TOKEN_VARIANTS =
-  "mt-3 [&_summary]:w-fit [&_summary]:min-h-[var(--control-height,32px)] [&_summary]:py-[5px] [&_summary]:px-0 [&_summary]:cursor-pointer [&_summary]:font-bold [&>div]:max-w-[360px]";
-
-const NAME_INPUT = `${ARCHIVE_NAME_INPUT} pointer-coarse:text-[length:var(--text-nav-title)]!`;
-const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
+import {
+  ArchivePortraitPlate,
+  ArchiveSectionTitle,
+  ArchiveMeta,
+  ArchiveInkButton,
+} from "@/components/ArchiveParts";
 
 interface CreaturePageProps {
   entry: ArchiveEntry;
@@ -147,19 +111,22 @@ function TokenAppearance({
   };
 
   return (
-    <section className={ARCHIVE_SECTION} aria-label="Token">
-      <h3 className={ARCHIVE_SECTION_TITLE}>Token</h3>
-      <div className={ARCHIVE_APPEARANCE}>
-        <div className={ARCHIVE_PLATE} style={{ "--cells": cells } as CSSProperties}>
+    <section className="grid gap-1.5 mt-4" aria-label="Token">
+      <ArchiveSectionTitle>Token</ArchiveSectionTitle>
+      <div className="grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
+        <div
+          className="grid place-items-center h-[150px] rounded-md bg-bg [background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px)] [background-size:30px_30px] [background-position:center]"
+          style={{ "--cells": cells } as CSSProperties}
+        >
           <span
-            className={ARCHIVE_PLATE_TOKEN}
+            className="grid overflow-hidden w-[calc(var(--cells)_*_30px)] h-[calc(var(--cells)_*_30px)] max-w-[140px] max-h-[140px] bg-raised [border:3px_solid] rounded-full data-[frame=square]:[border-radius:0] data-[frame=none]:[border-color:transparent] data-[frame=none]:[background:none] [&_img]:w-full [&_img]:h-full [&_img]:object-cover"
             data-frame={token.frame}
             style={token.frame === "none" ? undefined : { borderColor: token.color }}
           >
             {(previewUrl ?? imageUrl) && <img src={previewUrl ?? imageUrl} alt="" />}
           </span>
         </div>
-        <div className={ARCHIVE_APPEARANCE_CONTROLS}>
+        <div className="grid content-start gap-2">
           <Choice
             label="Cor do token"
             value={token.color}
@@ -173,7 +140,7 @@ function TokenAppearance({
             options={FRAMES}
             onChange={(frame) => save.mutate({ id: token.id, draft: { frame } })}
           />
-          <div className={ARCHIVE_CELLS}>
+          <div className="flex items-center gap-1 [font:400_var(--text-sm)/1_var(--font-sans)] text-muted">
             <span>Tamanho em quadros</span>
             <Choice
               label="Tamanho em quadros"
@@ -184,7 +151,7 @@ function TokenAppearance({
               }
             />
           </div>
-          <div className={ARCHIVE_ACTIONS_ROW}>
+          <div className="flex flex-wrap gap-[2px_16px]">
             <button
               type="button"
               className={textButtonClass()}
@@ -292,7 +259,7 @@ function CreatureEditor({
         ? SAVED_ON_ACCOUNT
         : EDITING;
   const variants = (
-    <details className={ARCHIVE_TOKEN_VARIANTS}>
+    <details className="mt-3 [&_summary]:w-fit [&_summary]:min-h-[var(--control-height,32px)] [&_summary]:py-[5px] [&_summary]:px-0 [&_summary]:cursor-pointer [&_summary]:font-bold [&>div]:max-w-[360px]">
       <summary>Variantes</summary>
       <ArchiveVariants
         data={draft.data}
@@ -331,8 +298,8 @@ function CreatureEditor({
           {variants}
         </TokenAppearance>
       ) : (
-        <section className={ARCHIVE_SECTION} aria-label="Token">
-          <h3 className={ARCHIVE_SECTION_TITLE}>Token</h3>
+        <section className="grid gap-1.5 mt-4" aria-label="Token">
+          <ArchiveSectionTitle>Token</ArchiveSectionTitle>
           {variants}
         </section>
       )}
@@ -375,8 +342,8 @@ function CreatureCopies({
         () => undefined,
       );
   return (
-    <section className={ARCHIVE_SECTION} aria-label="Copiar">
-      <div className={ARCHIVE_COPIES}>
+    <section className="grid gap-1.5 mt-4" aria-label="Copiar">
+      <div className="flex flex-wrap gap-2 max-md:[&>button]:flex-auto">
         <Button onClick={() => void copyText()}>
           <IconCopy aria-hidden="true" />
           Copiar estatísticas
@@ -414,20 +381,20 @@ function NameLine({
   onChange: (name: string) => void;
 }) {
   return (
-    <div className={ARCHIVE_NAME_LINE}>
+    <div className="grid gap-0.5 mt-3.5">
       <input
-        className={NAME_INPUT}
+        className="w-full min-w-0 p-0 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] text-text [background:none] border-0 [border-bottom:2px_solid_transparent] hover:not-focus-visible:[border-bottom-color:var(--line)] focus-visible:[outline:none] focus-visible:[border-bottom-color:var(--line-strong)] pointer-coarse:text-[length:var(--text-nav-title)]!"
         aria-label="Nome"
         value={name}
         maxLength={160}
         onChange={(event) => onChange(event.currentTarget.value)}
       />
-      <p className={ARCHIVE_META}>
+      <ArchiveMeta>
         {meta}
-        <span className={ARCHIVE_STATUS} role="status">
+        <span className="ml-auto font-bold" role="status">
           {status}
         </span>
-      </p>
+      </ArchiveMeta>
     </div>
   );
 }
@@ -494,10 +461,13 @@ export function CreaturePage({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <article className={PAGE_LAYOUT} aria-label={`Página de ${entry.name}`}>
-      <div className={ARCHIVE_PORTRAIT_PLATE}>
+    <article
+      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)] max-sm:p-[18px_16px_22px]"
+      aria-label={`Página de ${entry.name}`}
+    >
+      <ArchivePortraitPlate>
         <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
-      </div>
+      </ArchivePortraitPlate>
 
       {entry.creature ? (
         <CreatureEditor
@@ -510,24 +480,23 @@ export function CreaturePage({
         <>
           <TokenOnlyEditor key={entry.token.id} token={entry.token} />
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
-          <section className={ARCHIVE_SECTION}>
-            <h3 className={ARCHIVE_SECTION_TITLE}>Ficha</h3>
+          <section className="grid gap-1.5 mt-4">
+            <ArchiveSectionTitle>Ficha</ArchiveSectionTitle>
             <PanelNote>Este token ainda não tem ficha de criatura.</PanelNote>
-            <button
+            <ArchiveInkButton
               type="button"
-              className={ARCHIVE_INK_BUTTON}
               disabled={createSheet.isPending}
               onClick={() => createSheet.mutate({ name: entry.name, token: entry.token })}
             >
               {createSheet.isPending ? "Criando…" : "Criar ficha de Ordem"}
-            </button>
+            </ArchiveInkButton>
           </section>
         </>
       ) : null}
 
       {halves.length > 0 && <JoinToken entry={entry} halves={halves} />}
 
-      <div className={ARCHIVE_PAGE_FOOT}>
+      <div className="flex flex-wrap gap-[4px_18px] mt-5.5 pt-2 [border-top:1px_solid_var(--line)]">
         {entry.creature && !entry.token && (
           <button
             type="button"

@@ -13,49 +13,9 @@ import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
 import { textButtonClass } from "@/components/TextButton";
-import {
-  ARCHIVE_WALL,
-  ARCHIVE_GROUP,
-  ARCHIVE_GROUP_TITLE,
-  ARCHIVE_COUNT,
-  ARCHIVE_OBJECT_ART,
-  ARCHIVE_PAGE,
-  ARCHIVE_NAME_LINE,
-  ARCHIVE_NAME_INPUT,
-  ARCHIVE_META,
-  ARCHIVE_STATUS,
-  ARCHIVE_SECTION,
-  ARCHIVE_SECTION_TITLE,
-  ARCHIVE_PAGE_FOOT,
-} from "@/components/archiveClasses";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { PanelError } from "@/components/PanelText";
-
-const ARCHIVE_PINS = "flex flex-wrap gap-3.5 m-0 p-0 list-none";
-
-const ARCHIVE_PIN = [
-  "relative grid gap-[3px] w-[116px] p-[7px_7px_6px] no-underline text-text bg-surface border border-solid border-line",
-  "rounded-md [box-shadow:var(--shadow-md)] [transform:rotate(var(--tilt,0deg))]",
-  "[transition:transform_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)]",
-  "hover:not-aria-[current=page]:[transform:rotate(0deg)_translateY(-3px)] hover:border-line-strong",
-  "hover:[box-shadow:var(--shadow-lg)] [&:focus-visible:not([aria-current=page])]:[outline:2px_solid_var(--brand)]",
-  "[&:focus-visible:not([aria-current=page])]:[outline-offset:4px] aria-[current=page]:[transform:rotate(0deg)]",
-  "aria-[current=page]:[outline:3px_solid_var(--brand)] aria-[current=page]:[outline-offset:3px] max-sm:w-[100px]",
-].join(" ");
-
-const ARCHIVE_PIN_NAME =
-  "[display:-webkit-box] overflow-hidden [font:800_var(--text-xs)/1.2_var(--font-sans)] wrap-anywhere [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
-
-const ARCHIVE_PIN_META = "[font:400_var(--text-xs)/1_var(--font-stencil)] text-muted";
-
-const ARCHIVE_OBJECT_PLATE = [
-  "grid place-items-center h-[200px] p-3 bg-bg",
-  "[background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px)]",
-  "[background-size:44px_44px] [&_img]:max-w-full [&_img]:max-h-[176px] [&_img]:object-contain",
-].join(" ");
-
-const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
-const NAME_INPUT = `${ARCHIVE_NAME_INPUT} pointer-coarse:text-[length:var(--text-nav-title)]!`;
+import { ArchiveSectionTitle, ArchiveMeta, ArchiveGroupTitle } from "@/components/ArchiveParts";
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -84,28 +44,32 @@ export function objectPath(id: string) {
 
 export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: ObjectWallProps) {
   return (
-    <div className={ARCHIVE_WALL}>
-      <section className={ARCHIVE_GROUP} aria-labelledby="grupo-objetos">
-        <h2 id="grupo-objetos" className={ARCHIVE_GROUP_TITLE}>
+    <div className="grid gap-7.5">
+      <section className="min-w-0" aria-labelledby="grupo-objetos">
+        <ArchiveGroupTitle id="grupo-objetos">
           Objetos
-          <span className={ARCHIVE_COUNT}>{items.length}</span>
-        </h2>
-        <ul className={ARCHIVE_PINS}>
+          <span className="[font:400_var(--text-sm)/1_var(--font-stencil)] [letter-spacing:0] text-muted">
+            {items.length}
+          </span>
+        </ArchiveGroupTitle>
+        <ul className="flex flex-wrap gap-3.5 m-0 p-0 list-none">
           {items.map((item, index) => {
             const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
             return (
               <li key={item.id}>
                 <Link
                   to={pathOf(item.id)}
-                  className={ARCHIVE_PIN}
+                  className="relative grid gap-[3px] w-[116px] p-[7px_7px_6px] no-underline text-text bg-surface border border-solid border-line rounded-md [box-shadow:var(--shadow-md)] [transform:rotate(var(--tilt,0deg))] [transition:transform_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)] hover:not-aria-[current=page]:[transform:rotate(0deg)_translateY(-3px)] hover:border-line-strong hover:[box-shadow:var(--shadow-lg)] [&:focus-visible:not([aria-current=page])]:[outline:2px_solid_var(--brand)] [&:focus-visible:not([aria-current=page])]:[outline-offset:4px] aria-[current=page]:[transform:rotate(0deg)] aria-[current=page]:[outline:3px_solid_var(--brand)] aria-[current=page]:[outline-offset:3px] max-sm:w-[100px]"
                   style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
                   aria-current={item.id === selectedId ? "page" : undefined}
                 >
-                  <span className={ARCHIVE_OBJECT_ART}>
+                  <span className="grid place-items-center h-24 bg-bg [&_img]:max-w-[90%] [&_img]:max-h-21.5 [&_img]:object-contain">
                     {url && <img src={url} alt="" loading="lazy" />}
                   </span>
-                  <span className={ARCHIVE_PIN_NAME}>{item.name}</span>
-                  <span className={ARCHIVE_PIN_META}>
+                  <span className="[display:-webkit-box] overflow-hidden [font:800_var(--text-xs)/1.2_var(--font-sans)] wrap-anywhere [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+                    {item.name}
+                  </span>
+                  <span className="[font:400_var(--text-xs)/1_var(--font-stencil)] text-muted">
                     {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
                   </span>
                 </Link>
@@ -165,26 +129,31 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   };
 
   return (
-    <article className={PAGE_LAYOUT} aria-label={`Página de ${item.name}`}>
-      <div className={ARCHIVE_OBJECT_PLATE}>{imageUrl && <img src={imageUrl} alt="" />}</div>
-      <div className={ARCHIVE_NAME_LINE}>
+    <article
+      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)] max-sm:p-[18px_16px_22px]"
+      aria-label={`Página de ${item.name}`}
+    >
+      <div className="grid place-items-center h-[200px] p-3 bg-bg [background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px)] [background-size:44px_44px] [&_img]:max-w-full [&_img]:max-h-[176px] [&_img]:object-contain">
+        {imageUrl && <img src={imageUrl} alt="" />}
+      </div>
+      <div className="grid gap-0.5 mt-3.5">
         <input
-          className={NAME_INPUT}
+          className="w-full min-w-0 p-0 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] text-text [background:none] border-0 [border-bottom:2px_solid_transparent] hover:not-focus-visible:[border-bottom-color:var(--line)] focus-visible:[outline:none] focus-visible:[border-bottom-color:var(--line-strong)] pointer-coarse:text-[length:var(--text-nav-title)]!"
           aria-label="Nome"
           value={name}
           maxLength={160}
           onChange={(event) => setName(event.currentTarget.value)}
         />
-        <p className={ARCHIVE_META}>
+        <ArchiveMeta>
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
-          <span className={ARCHIVE_STATUS} role="status">
+          <span className="ml-auto font-bold" role="status">
             {save.isPending ? SAVING : name === savedName ? SAVED_ON_ACCOUNT : EDITING}
           </span>
-        </p>
+        </ArchiveMeta>
       </div>
-      <section className={ARCHIVE_SECTION} aria-label="Na mesa">
-        <h3 className={ARCHIVE_SECTION_TITLE}>Na mesa</h3>
+      <section className="grid gap-1.5 mt-4" aria-label="Na mesa">
+        <ArchiveSectionTitle>Na mesa</ArchiveSectionTitle>
         <NumberInput
           label="Largura em quadros"
           value={Math.round((item.defaultWidth / CELL) * 10) / 10}
@@ -214,7 +183,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
       {(error || save.isError) && (
         <PanelError role="alert">{error ?? describeError(save.error)}</PanelError>
       )}
-      <div className={ARCHIVE_PAGE_FOOT}>
+      <div className="flex flex-wrap gap-[4px_18px] mt-5.5 pt-2 [border-top:1px_solid_var(--line)]">
         <button
           type="button"
           className={textButtonClass()}

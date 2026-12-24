@@ -20,21 +20,8 @@ import { MemberCard } from "@/components/MemberCard";
 import { CampaignCover, useTableOptions } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
 import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
-import { MEMBER_LIST, MEMBER_NAME, MEMBER_WAITING } from "@/components/memberClasses";
-import { HOME_CARD, HOME_CARD_TITLE } from "./campaignClasses";
 import { PanelNote } from "@/components/PanelText";
-
-const HOME = "grid content-start gap-5 items-start";
-
-const HOME_CARD_HEAD = "flex flex-wrap items-baseline justify-between gap-2";
-
-const HOME_LINK = [
-  "[font:700_var(--text-md)/1.2_var(--font-sans)] text-text underline-offset-[3px] hover:decoration-brand-ink",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px]",
-  "pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center",
-].join(" ");
-
-const HOME_INVITE = "justify-self-start max-sm:justify-self-stretch max-sm:justify-center";
+import { MemberList, MemberWaiting } from "@/components/MemberParts";
 
 type Leaving = "trash" | "leave";
 
@@ -123,17 +110,24 @@ function GroupCard({ campaign, members, loading, agents, myId }: GroupCardProps)
   const membersPath = `/campanhas/${campaign.id}/membros`;
 
   return (
-    <section className={HOME_CARD} aria-labelledby="grupo" data-campaign-group="">
-      <header className={HOME_CARD_HEAD}>
-        <h2 id="grupo" className={HOME_CARD_TITLE}>
+    <section
+      className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface gap-4"
+      aria-labelledby="grupo"
+      data-campaign-group=""
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="grupo" className="m-0 [font:800_var(--text-xl)/1.2_var(--font-sans)]">
           Grupo
         </h2>
-        <Link to={membersPath} className={HOME_LINK}>
+        <Link
+          to={membersPath}
+          className="[font:700_var(--text-md)/1.2_var(--font-sans)] text-text underline-offset-[3px] hover:decoration-brand-ink focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[3px] pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+        >
           Ver membros
         </Link>
       </header>
       {loading && <PanelNote role="status">Buscando os membros…</PanelNote>}
-      <ul className={MEMBER_LIST}>
+      <MemberList>
         {members.map((member) => (
           <li key={member.userId}>
             <MemberCard
@@ -146,17 +140,20 @@ function GroupCard({ campaign, members, loading, agents, myId }: GroupCardProps)
           </li>
         ))}
         {waiting > 0 && (
-          <li className={MEMBER_WAITING}>
-            <span className={MEMBER_NAME}>
+          <MemberWaiting>
+            <span className="[font:800_var(--text-control)/1.25_var(--font-sans)] wrap-anywhere">
               {plural(waiting, "convite esperando", "convites esperando")}
             </span>
-          </li>
+          </MemberWaiting>
         )}
-      </ul>
+      </MemberList>
       {isMaster && (
         <Link
           to={`${membersPath}?${INVITE_PARAM}=1`}
-          className={buttonClass("secondary", HOME_INVITE)}
+          className={buttonClass(
+            "secondary",
+            "justify-self-start max-sm:justify-self-stretch max-sm:justify-center",
+          )}
         >
           <IconUserPlus aria-hidden="true" />
           Convidar jogador
@@ -188,7 +185,7 @@ export function CampaignPage() {
           <CampaignOptions campaign={campaign} me={list.find(({ userId }) => userId === myId)} />
         }
       />
-      <div className={HOME}>
+      <div className="grid content-start gap-5 items-start">
         {needsAgent && <CampaignAgentEmpty campaign={campaign} />}
         <GroupCard
           campaign={campaign}

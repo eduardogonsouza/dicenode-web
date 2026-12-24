@@ -12,56 +12,8 @@ import { formatDate } from "@/utils/format";
 import type { CreatedInvite } from "@/types/campaigns";
 import { createInvite, revokeInvite } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
-import {
-  MEMBER_FIELD,
-  MEMBER_HEAD,
-  MEMBER_HINT,
-  MEMBER_LABEL,
-  MEMBER_LIST,
-  MEMBER_NAME,
-  MEMBER_WAITING,
-  MEMBER_WHO,
-} from "@/components/memberClasses";
 import { PanelNote, PanelError } from "@/components/PanelText";
-
-const INVITE = "p-3.5 border border-dashed border-line rounded-lg";
-
-const INVITE_TOGGLE = "w-fit list-none [&::-webkit-details-marker]:hidden";
-
-const INVITE_STEP = "grid gap-3 mt-3.5";
-
-const START = "justify-self-start";
-
-const LINK_ACTIONS = "flex flex-wrap gap-2";
-
-const LINK_INPUT = [
-  "min-h-10 px-2.5 [font:400_var(--text-sm)/1_var(--font-sans)] pointer-coarse:text-[length:var(--text-control)]",
-  "tracking-normal normal-case text-text bg-bg border border-solid border-line rounded-md focus-visible:outline-brand",
-].join(" ");
-
-const LIVE = "min-h-[1.2em] m-0 [font:600_var(--text-md)/1.3_var(--font-sans)]";
-
-const QR =
-  "grid justify-items-start gap-1.5 m-0 [&_svg]:border [&_svg]:border-solid [&_svg]:border-line";
-
-const WAY_LIST =
-  "grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2 min-w-0 m-0 p-0 border-0 [&_legend]:mb-2";
-
-const WAY = [
-  "relative grid gap-1 py-3 pr-3 pl-10 bg-surface border border-solid border-line-strong rounded-md cursor-pointer",
-  "hover:not-has-checked:bg-hover has-checked:border-brand",
-  "has-checked:[background:linear-gradient(var(--brand-soft),var(--brand-soft)),var(--surface)]",
-  "has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2",
-].join(" ");
-
-const WAY_RADIO = [
-  "absolute top-[13px] left-3 size-[18px] m-0 appearance-none bg-surface border-2 border-solid border-line-strong rounded-full cursor-pointer",
-  "checked:bg-brand checked:shadow-[inset_0_0_0_3px_var(--line)]",
-].join(" ");
-
-const WAY_TITLE = "[font:800_var(--text-lg)/1.25_var(--font-sans)]";
-
-const WAY_DETAIL = "[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted";
+import { MemberList, MemberWaiting } from "@/components/MemberParts";
 
 interface PendingInvite {
   id: string;
@@ -113,18 +65,20 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
   };
 
   return (
-    <div className={INVITE_STEP}>
-      <label className={MEMBER_FIELD}>
-        <span className={MEMBER_LABEL}>Link do convite</span>
+    <div className="grid gap-3 mt-3.5">
+      <label className="grid gap-1.5 min-w-0">
+        <span className="p-0 [font:700_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+          Link do convite
+        </span>
         <input
           ref={field}
-          className={LINK_INPUT}
+          className="min-h-10 px-2.5 [font:400_var(--text-sm)/1_var(--font-sans)] pointer-coarse:text-[length:var(--text-control)] tracking-normal normal-case text-text bg-bg border border-solid border-line rounded-md focus-visible:outline-brand"
           readOnly
           value={link}
           onFocus={(event) => event.target.select()}
         />
       </label>
-      <div className={LINK_ACTIONS}>
+      <div className="flex flex-wrap gap-2">
         <Button tone="primary" onClick={() => void copyLink()}>
           <IconCopy aria-hidden="true" />
           {copy === "done" ? "Copiado" : "Copiar link"}
@@ -136,11 +90,14 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
           </Button>
         )}
       </div>
-      <p className={LIVE} aria-live="polite">
+      <p
+        className="min-h-[1.2em] m-0 [font:600_var(--text-md)/1.3_var(--font-sans)]"
+        aria-live="polite"
+      >
         {copy === "done" && "Link copiado."}
         {copy === "failed" && "Não deu para copiar. Segure o link para copiar."}
       </p>
-      <figure className={QR}>
+      <figure className="grid justify-items-start gap-1.5 m-0 [&_svg]:border [&_svg]:border-solid [&_svg]:border-line">
         <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
         <figcaption className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted">
           Quem estiver do seu lado pode apontar a câmera do celular aqui.
@@ -189,33 +146,52 @@ export function InviteCard({
   };
 
   return (
-    <details className={INVITE} open={inviting || undefined}>
-      <summary className={buttonClass("primary", INVITE_TOGGLE)}>
+    <details
+      className="p-3.5 border border-dashed border-line rounded-lg"
+      open={inviting || undefined}
+    >
+      <summary
+        className={buttonClass("primary", "w-fit list-none [&::-webkit-details-marker]:hidden")}
+      >
         <IconPlus aria-hidden="true" />
         Convidar jogador
       </summary>
-      <form className={INVITE_STEP} onSubmit={submit}>
-        <fieldset className={WAY_LIST}>
-          <legend className={MEMBER_LABEL}>Como o link vai funcionar</legend>
+      <form className="grid gap-3 mt-3.5" onSubmit={submit}>
+        <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2 min-w-0 m-0 p-0 border-0 [&_legend]:mb-2">
+          <legend className="p-0 [font:700_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+            Como o link vai funcionar
+          </legend>
           {WAYS.map((option) => (
-            <label key={option.value} className={WAY}>
+            <label
+              key={option.value}
+              className="relative grid gap-1 py-3 pr-3 pl-10 bg-surface border border-solid border-line-strong rounded-md cursor-pointer hover:not-has-checked:bg-hover has-checked:border-brand has-checked:[background:linear-gradient(var(--brand-soft),var(--brand-soft)),var(--surface)] has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2"
+            >
               <input
-                className={WAY_RADIO}
+                className="absolute top-[13px] left-3 size-[18px] m-0 appearance-none bg-surface border-2 border-solid border-line-strong rounded-full cursor-pointer checked:bg-brand checked:shadow-[inset_0_0_0_3px_var(--line)]"
                 type="radio"
                 name="way"
                 value={option.value}
                 checked={way === option.value}
                 onChange={() => setWay(option.value)}
               />
-              <span className={WAY_TITLE}>{option.title}</span>
-              <span className={WAY_DETAIL}>{option.detail}</span>
+              <span className="[font:800_var(--text-lg)/1.25_var(--font-sans)]">
+                {option.title}
+              </span>
+              <span className="[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">
+                {option.detail}
+              </span>
             </label>
           ))}
         </fieldset>
         {way === "email" && (
           <TextField label="E-mail do jogador" name="email" type="email" required />
         )}
-        <Button type="submit" tone="primary" className={START} disabled={create.isPending}>
+        <Button
+          type="submit"
+          tone="primary"
+          className="justify-self-start"
+          disabled={create.isPending}
+        >
           <IconLink aria-hidden="true" />
           {create.isPending ? "Gerando…" : "Gerar link de convite"}
         </Button>
@@ -238,13 +214,15 @@ export function PendingInvites({
 
   return (
     <>
-      <ul className={MEMBER_LIST}>
+      <MemberList>
         {invites.map((invite) => (
-          <li key={invite.id} className={MEMBER_WAITING}>
-            <div className={MEMBER_HEAD}>
-              <span className={MEMBER_WHO}>
-                <span className={MEMBER_NAME}>{invite.email ?? "Qualquer pessoa com o link"}</span>
-                <span className={MEMBER_HINT}>
+          <MemberWaiting key={invite.id}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+              <span className="grid flex-[1_1_180px] gap-0.5 min-w-0">
+                <span className="[font:800_var(--text-control)/1.25_var(--font-sans)] wrap-anywhere">
+                  {invite.email ?? "Qualquer pessoa com o link"}
+                </span>
+                <span className="[font:400_var(--text-md)/1.35_var(--font-sans)] text-muted">
                   Convite · vale até {formatDate(invite.expiresAt)}
                 </span>
               </span>
@@ -259,9 +237,9 @@ export function PendingInvites({
                 Cancelar convite
               </Button>
             </div>
-          </li>
+          </MemberWaiting>
         ))}
-      </ul>
+      </MemberList>
       <ConfirmDialog
         open={canceling !== null}
         onOpenChange={(open) => {

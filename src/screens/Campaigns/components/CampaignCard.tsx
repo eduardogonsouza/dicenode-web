@@ -6,7 +6,7 @@ import { formatDate, formatRelative } from "@/utils/format";
 import { ROLE_LABEL, tableFact } from "@/utils/campaigns/campaignBrowse";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
-import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
+import { BrowseActions } from "@/components/BrowseParts";
 interface CampaignCardProps {
   campaign: Campaign;
   view: BrowseView;
@@ -68,17 +68,12 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
           <>
             <Link
               to={`/campanhas/${campaign.id}`}
-              className={BROWSE_SURFACE}
+              className="absolute inset-0"
               data-browse-surface=""
               tabIndex={-1}
               aria-hidden="true"
             />
-            <span
-              className={BROWSE_ACTIONS}
-              data-view={view}
-              role="group"
-              aria-label={`Ações de ${campaign.name}`}
-            >
+            <BrowseActions data-view={view} role="group" aria-label={`Ações de ${campaign.name}`}>
               <TableAction campaign={campaign} />
               <Link
                 data-members-link=""
@@ -90,7 +85,7 @@ export function CampaignCard({ campaign, view }: CampaignCardProps) {
               <Link to={`/campanhas/${campaign.id}`} className={buttonClass("ghost")}>
                 Ver campanha
               </Link>
-            </span>
+            </BrowseActions>
           </>
         }
       />

@@ -13,10 +13,6 @@ import { updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacters } from "@/hooks/characters/queries";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
-const PICK_LIST = "flex flex-wrap gap-2 m-0 p-0 list-none";
-
-const EMPTY = "wrap-anywhere";
-
 interface BringAgentDialogProps {
   campaign: Campaign;
   open: boolean;
@@ -42,7 +38,7 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
         {characters.isSuccess && free.length === 0 && (
           <PanelNote>Nenhum agente livre. Crie um novo para esta campanha.</PanelNote>
         )}
-        <ul className={PICK_LIST}>
+        <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
           {free.map((record) => (
             <li key={record.id}>
               <Button
@@ -70,7 +66,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
       <EmptyState
         icon={IconUserPlus}
         title="Você ainda não tem agente nesta campanha"
-        className={EMPTY}
+        className="wrap-anywhere"
         actions={
           <>
             <CreateAgentButton

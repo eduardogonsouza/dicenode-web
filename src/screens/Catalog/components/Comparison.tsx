@@ -6,15 +6,6 @@ import { compareFacts } from "@/utils/catalog/facts";
 import type { KindSpec } from "@/utils/catalog/kinds";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 
-const COMPARISON = "grid content-start gap-4 min-w-0";
-const COMPARISON_BAR = "flex flex-wrap gap-2 max-md:[&>button]:flex-auto";
-const COMPARISON_TABLE =
-  "w-full table-fixed [border-collapse:collapse] text-text bg-surface rounded-lg [font:500_var(--text-md)/1.4_var(--font-sans)] wrap-anywhere [&_th]:p-2.5 [&_td]:p-2.5 [&_th]:text-left [&_td]:text-left [&_th]:align-baseline [&_td]:align-baseline [&_tr]:[border-bottom:1px_solid_var(--line)] [&_tbody_tr:last-child]:[border-bottom:0] [&_thead_th]:font-extrabold [&_tbody_th]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_tbody_th]:text-muted [&_tr[data-differs]_td]:font-extrabold";
-const COMPARISON_DIFFERS =
-  "flex items-center gap-1 mt-1 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text [&_svg]:size-3.5 [&_svg]:flex-none";
-const COMPARISON_SIDES = "grid grid-cols-1 gap-4 md:grid-cols-2 [&>article]:min-w-0";
-const COMPARISON_WITHOUT_STATS = "[&_[data-catalog-reading]_dl]:hidden";
-
 export function Comparison({
   entries: [first, second],
   kind,
@@ -36,8 +27,8 @@ export function Comparison({
 }) {
   const rows = compareFacts(first, second, catalog);
   return (
-    <section className={COMPARISON} aria-label="Comparação">
-      <div className={COMPARISON_BAR}>
+    <section className="grid content-start gap-4 min-w-0" aria-label="Comparação">
+      <div className="flex flex-wrap gap-2 max-md:[&>button]:flex-auto">
         <Button tone="secondary" onClick={onLeave}>
           <IconArrowLeft aria-hidden="true" />
           Sair da comparação
@@ -48,7 +39,7 @@ export function Comparison({
         </Button>
       </div>
       {rows.length > 0 && (
-        <table className={COMPARISON_TABLE}>
+        <table className="w-full table-fixed [border-collapse:collapse] text-text bg-surface rounded-lg [font:500_var(--text-md)/1.4_var(--font-sans)] wrap-anywhere [&_th]:p-2.5 [&_td]:p-2.5 [&_th]:text-left [&_td]:text-left [&_th]:align-baseline [&_td]:align-baseline [&_tr]:[border-bottom:1px_solid_var(--line)] [&_tbody_tr:last-child]:[border-bottom:0] [&_thead_th]:font-extrabold [&_tbody_th]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_tbody_th]:text-muted [&_tr[data-differs]_td]:font-extrabold">
           <thead>
             <tr>
               <th scope="col">
@@ -64,7 +55,7 @@ export function Comparison({
                 <th scope="row">
                   {row.label}
                   {row.differs && (
-                    <span className={COMPARISON_DIFFERS}>
+                    <span className="flex items-center gap-1 mt-1 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text [&_svg]:size-3.5 [&_svg]:flex-none">
                       <IconEqualNot aria-hidden="true" />
                       Muda
                     </span>
@@ -79,7 +70,9 @@ export function Comparison({
       )}
       <div
         className={
-          rows.length > 0 ? `${COMPARISON_SIDES} ${COMPARISON_WITHOUT_STATS}` : COMPARISON_SIDES
+          rows.length > 0
+            ? `grid grid-cols-1 gap-4 md:grid-cols-2 [&>article]:min-w-0 [&_[data-catalog-reading]_dl]:hidden`
+            : "grid grid-cols-1 gap-4 md:grid-cols-2 [&>article]:min-w-0"
         }
       >
         {[first, second].map((entry, side) => (
