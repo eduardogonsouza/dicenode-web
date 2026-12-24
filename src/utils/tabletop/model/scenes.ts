@@ -1,7 +1,8 @@
 import { createId } from "@/utils/id";
 import { uniqueName } from "./geometry";
-import { updateDocument } from "./operations";
-import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
+import { MAX_FOLDER_NAME } from "./limits";
+import { patchScene, updateDocument } from "./operations";
+import type { ReversibleDocumentCommand, TabletopDocument, TabletopScene } from "@/types/tabletop";
 
 export function duplicateScene(
   document: TabletopDocument,
@@ -24,6 +25,38 @@ export function duplicateScene(
     const scenes = current.scenes.toSpliced(index + 1, 0, copy);
     return { ...current, scenes, activeSceneId: copy.id };
   });
+}
+
+export function setSceneFolder(
+  document: TabletopDocument,
+  sceneId: string,
+  folder: string,
+): ReversibleDocumentCommand | null {
+  const name = folder.trim().slice(0, MAX_FOLDER_NAME).trim() || undefined;
+  return patchScene(document, sceneId, () => ({ folder: name }));
+}
+
+export interface SceneGroup {
+  folder?: string;
+  scenes: TabletopScene[];
+}
+
+export function groupScenes(scenes: TabletopScene[]): SceneGroup[] {
+  const groups: SceneGroup[] = [];
+  const folders = new Map<string, SceneGroup>();
+  for (const scene of scenes) {
+    const known = scene.folder ? folders.get(scene.folder) : undefined;
+    if (known) {
+      known.scenes.push(scene);
+      continue;
+    }
+    const group = { folder: scene.folder, scenes: [scene] };
+    groups.push(group);
+    if (scene.folder) {
+      folders.set(scene.folder, group);
+    }
+  }
+  return groups;
 }
 
 function missingFrom<T extends { id: string }>(current: T[], incoming: T[]): T[] {
