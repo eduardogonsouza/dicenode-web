@@ -37,7 +37,7 @@ const ENTRY_CLIP = [
 ].join(" ");
 
 const ENTRY_PHOTO = [
-  "relative col-[2] row-[1/span_3] self-start mt-2 mr-1 mb-0 ml-0 @max-[441px]/entry:col-[1]",
+  "col-[2] row-[1/span_3] self-start mt-2 mr-1 @max-[441px]/entry:col-[1]",
   "@max-[441px]/entry:row-auto @max-[441px]/entry:-order-1 @max-[441px]/entry:justify-self-start",
   "@max-[441px]/entry:mt-2.5",
 ].join(" ");
@@ -208,10 +208,18 @@ function PaperClip() {
   );
 }
 
-function EntryPhoto({ url, name }: { url: string; name: string }) {
+export function EntryPhoto({
+  url,
+  name,
+  className,
+}: {
+  url: string;
+  name: string;
+  className: string;
+}) {
   const [viewing, setViewing] = useState(false);
   return (
-    <figure className={ENTRY_PHOTO}>
+    <figure className={`relative m-0 ${className}`}>
       <PaperClip />
       <button
         type="button"
@@ -257,6 +265,62 @@ function EntryFooter({
   );
 }
 
+interface EntryBodyProps extends Pick<
+  EntryCardProps,
+  "name" | "facts" | "children" | "actions" | "imageAssetId" | "onEdit" | "onRemove"
+> {
+  open: boolean;
+}
+
+const filledFacts = (facts: Facts) =>
+  facts.filter(([, value]) => value !== "" && value !== null && value !== undefined);
+
+export function EntryBody({
+  open,
+  name,
+  facts = [],
+  children,
+  actions,
+  imageAssetId,
+  onEdit,
+  onRemove,
+}: EntryBodyProps) {
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  const imageUrl = useAssetUrl(imageAssetId);
+  const shownFacts = filledFacts(facts);
+  const hasDetails = shownFacts.length > 0 || Boolean(children) || Boolean(imageUrl);
+  return (
+    <div className={ENTRY_REVEAL} inert={!open}>
+      <div className={ENTRY_CONTENT}>
+        {seen && (
+          <div className={ENTRY_BODY}>
+            {hasDetails && (
+              <div className={ENTRY_DETAILS} data-photo={imageUrl ? "" : undefined}>
+                {shownFacts.length > 0 && (
+                  <dl className={ENTRY_FACTS}>
+                    {shownFacts.map(([factLabel, value]) => (
+                      <div key={factLabel}>
+                        <dt>{factLabel}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {children && <div className={ENTRY_TEXT}>{children}</div>}
+                {imageUrl && <EntryPhoto url={imageUrl} name={name} className={ENTRY_PHOTO} />}
+              </div>
+            )}
+            {(actions || onEdit || onRemove) && (
+              <EntryFooter name={name} actions={actions} onEdit={onEdit} onRemove={onRemove} />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function EntryCard({
   kind,
   name,
@@ -273,19 +337,13 @@ export function EntryCard({
   onEdit,
   onRemove,
 }: EntryCardProps) {
-  const [disclosure, setDisclosure] = useState<"unopened" | "open" | "closed">(
-    defaultOpen ? "open" : "unopened",
-  );
-  const open = disclosure === "open";
+  const [open, setOpen] = useState(defaultOpen);
   const imageUrl = useAssetUrl(imageAssetId);
   const { label, icon } = KINDS[kind];
-  const shownFacts = facts.filter(
-    ([, value]) => value !== "" && value !== null && value !== undefined,
-  );
   const elementName = element ? elementLabel(element) : null;
-  const hasDetails = shownFacts.length > 0 || Boolean(children) || Boolean(imageUrl);
-  const hasFooter = Boolean(actions) || Boolean(onEdit) || Boolean(onRemove);
-  const hasBody = hasDetails || hasFooter;
+  const hasBody = Boolean(
+    filledFacts(facts).length > 0 || children || imageUrl || actions || onEdit || onRemove,
+  );
   const head = (
     <>
       <EntrySeal icon={icon} imageUrl={imageUrl} />
@@ -316,7 +374,7 @@ export function EntryCard({
             className={ENTRY_TOGGLE}
             data-entry-toggle
             aria-expanded={open}
-            onClick={() => setDisclosure(open ? "closed" : "open")}
+            onClick={() => setOpen(!open)}
           >
             {head}
             <IconChevronDown className={CHEVRON} aria-hidden="true" />
@@ -327,33 +385,17 @@ export function EntryCard({
         {quick && <div className={ENTRY_QUICK}>{quick}</div>}
       </div>
       {hasBody && (
-        <div className={ENTRY_REVEAL} inert={!open}>
-          <div className={ENTRY_CONTENT}>
-            {disclosure !== "unopened" && (
-              <div className={ENTRY_BODY}>
-                {hasDetails && (
-                  <div className={ENTRY_DETAILS} data-photo={imageUrl ? "" : undefined}>
-                    {shownFacts.length > 0 && (
-                      <dl className={ENTRY_FACTS}>
-                        {shownFacts.map(([factLabel, value]) => (
-                          <div key={factLabel}>
-                            <dt>{factLabel}</dt>
-                            <dd>{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                    {children && <div className={ENTRY_TEXT}>{children}</div>}
-                    {imageUrl && <EntryPhoto url={imageUrl} name={name} />}
-                  </div>
-                )}
-                {hasFooter && (
-                  <EntryFooter name={name} actions={actions} onEdit={onEdit} onRemove={onRemove} />
-                )}
-              </div>
-            )}
-          </div>
-        </div>
+        <EntryBody
+          open={open}
+          name={name}
+          facts={facts}
+          actions={actions}
+          imageAssetId={imageAssetId}
+          onEdit={onEdit}
+          onRemove={onRemove}
+        >
+          {children}
+        </EntryBody>
       )}
     </article>
   );

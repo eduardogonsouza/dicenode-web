@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 const BOTTOM_BAR =
-  "fixed inset-x-0 top-auto bottom-0 z-6 grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5 pt-1.5 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] bg-surface border-t border-line";
+  "fixed inset-x-0 top-auto bottom-0 z-6 grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5 pt-1.5 px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] bg-surface border-t border-line in-[:has([data-guide-steps])]:hidden";
 
 export const bottomBarItemClass = [
   "grid justify-items-center content-center gap-1 min-w-0 min-h-[54px] py-0 px-0.5 overflow-hidden",

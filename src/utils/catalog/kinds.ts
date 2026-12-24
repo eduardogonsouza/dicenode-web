@@ -12,6 +12,7 @@ import {
   IconTool,
   type Icon,
 } from "@tabler/icons-react";
+import { campaignUnit } from "@/utils/campaigns/resource";
 import { elementLabel, elements } from "@/utils/ordem/skills";
 import type { CatalogEntry, OrdemCatalog, OriginDef } from "@/types/ordem";
 import {
@@ -56,8 +57,8 @@ export interface KindSpec {
   singular: string;
   order?: EntryRead<number>;
   texts?: EntryRead<string[]>;
-  line?: EntryRead<ResultLine>;
-  facets?: (catalog: OrdemCatalog) => CatalogFacet[];
+  line?: (entry: CatalogEntry, catalog: OrdemCatalog, unit?: string) => ResultLine;
+  facets?: (catalog: OrdemCatalog, unit?: string) => CatalogFacet[];
   cost?: boolean;
 }
 
@@ -80,7 +81,11 @@ const grantedPowers = (origin: OriginDef, catalog: OrdemCatalog) =>
 
 export function costOf(entry: CatalogEntry, catalog: OrdemCatalog): PowerCost | null {
   const power = catalog.findPower(entry.slug);
-  return power ? powerCost([power.description, ...power.rules]) : null;
+  return power ? powerCost([power.description, ...power.rules], power.cost) : null;
+}
+
+export function costText(cost: PowerCost, unit = campaignUnit(null)): string {
+  return cost.written ?? costLabel(cost).replace(cost.unit, unit);
 }
 
 export const KINDS: readonly KindSpec[] = [
@@ -160,12 +165,12 @@ export const KINDS: readonly KindSpec[] = [
       const power = catalog.findPower(entry.slug);
       return power ? [power.description, power.prerequisites, ...power.rules] : [];
     },
-    line: (entry, catalog) => {
+    line: (entry, catalog, unit) => {
       const power = catalog.findPower(entry.slug);
       const cost = costOf(entry, catalog);
       return lineOf([
         power && powerClassLabel(powerClassOf(power, catalog), catalog),
-        cost && costLabel(cost),
+        cost && costText(cost, unit),
       ]);
     },
     facets: (catalog) => [
@@ -261,16 +266,16 @@ export const KINDS: readonly KindSpec[] = [
       const ritual = catalog.findRitual(entry.slug);
       return ritual ? [ritual.description, ...ritual.upgrades] : [];
     },
-    line: (entry, catalog) => {
+    line: (entry, catalog, unit = campaignUnit(null)) => {
       const ritual = catalog.findRitual(entry.slug);
       return ritual
         ? lineOf(
-            [circleLabel(ritual.circle), `${CIRCLE_COST[ritual.circle] ?? "?"} PE`],
+            [circleLabel(ritual.circle), `${CIRCLE_COST[ritual.circle] ?? "?"} ${unit}`],
             ritual.element || "varia",
           )
         : lineOf([]);
     },
-    facets: (catalog) => [
+    facets: (catalog, unit = campaignUnit(null)) => [
       {
         key: "elemento",
         label: "Elemento",
@@ -289,7 +294,7 @@ export const KINDS: readonly KindSpec[] = [
           const ritual = catalog.findRitual(entry.slug);
           return ritual ? String(ritual.circle) : null;
         },
-        labelOf: (value) => `${value}º · ${CIRCLE_COST[Number(value)] ?? "?"} PE`,
+        labelOf: (value) => `${value}º · ${CIRCLE_COST[Number(value)] ?? "?"} ${unit}`,
         order: ["1", "2", "3", "4"],
       },
       {

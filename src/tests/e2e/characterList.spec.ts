@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
-test("o cartão sem retrato mantém as iniciais na grade e o menu na lista móvel", async ({
-  page,
-}) => {
+test("o cartão sem retrato mantém a inicial na grade e o menu na lista móvel", async ({ page }) => {
   const name = "Helena de Albuquerque e Vasconcelos";
   const agent = {
     id: "11111111-1111-4111-8111-111111111111",
@@ -31,7 +29,7 @@ test("o cartão sem retrato mantém as iniciais na grade e o menu na lista móve
   const actions = page.getByRole("group", { name: `Ações de ${name}` });
   await page.getByRole("button", { name: "Grade" }).click();
   const card = page.getByRole("listitem").filter({ has: actions });
-  const photo = card.getByText("HV", { exact: true }).locator("..");
+  const photo = card.getByText("H", { exact: true }).locator("..");
   await expect(photo).toHaveCSS("background-image", "none");
   await expect(photo).toHaveCSS("aspect-ratio", "1 / 1");
   await page.setViewportSize({ width: 400, height: 900 });

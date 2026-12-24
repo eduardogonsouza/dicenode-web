@@ -60,7 +60,7 @@ export function Dialog({
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={BACKDROP} data-side={side || undefined} />
+        <BaseDialog.Backdrop forceRender className={BACKDROP} data-side={side || undefined} />
         <BaseDialog.Popup
           className={POPUP}
           data-side={side || undefined}

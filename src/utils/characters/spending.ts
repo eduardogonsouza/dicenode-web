@@ -46,6 +46,9 @@ export const effortKey = (data: CharacterData) => (data.resource === "pd" ? "pd"
 
 export const effortUnit = (data: CharacterData) => (data.resource === "pd" ? "PD" : "PE");
 
+export const inEffortUnit = (data: CharacterData, text: string) =>
+  data.resource === "pd" ? text.replace(/\b(?:PE|SAN)\b/g, "PD") : text;
+
 export function effortLeft(data: CharacterData): number {
   const key = effortKey(data);
   return data.vitals[key] + data.tempVitals[key];
@@ -115,10 +118,10 @@ export function castRitual(
   };
 }
 
-export function powerUse(name: string, description: string): ResourceUse | null {
+export function powerUse(name: string, description: string, written = ""): ResourceUse | null {
   const text = plainText(description);
   const tier = NAMED_TIER.exec(name);
-  const cost = tier ? Number(tier[1]) : powerCost([text])?.amount;
+  const cost = tier && !written.trim() ? Number(tier[1]) : powerCost([text], written)?.amount;
   if (!cost) {
     return null;
   }

@@ -68,7 +68,7 @@ function CampaignOptions({ campaign, me }: { campaign: Campaign; me: CampaignMem
     ...table.options,
     ...(campaign.role === "master"
       ? [
-          { label: "Editar nome e descrição da campanha", onSelect: () => setEditing(true) },
+          { label: "Editar campanha", onSelect: () => setEditing(true) },
           {
             label: "Mover a campanha para a lixeira",
             onSelect: () => setLeaving("trash"),

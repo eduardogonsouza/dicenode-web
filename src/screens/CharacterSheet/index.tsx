@@ -1,9 +1,9 @@
 import { AssetScope } from "@/hooks/archive/assetScope";
-import { IconArrowLeft } from "@tabler/icons-react";
+import { IconArrowLeft, IconDots } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { ConfirmDialog } from "@/components/Dialog";
 import { describeError } from "@/api/describeError";
@@ -72,7 +72,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
                   playerName: sheet.header.player,
                   system: record.system,
                   imageAssetId: record.imageAssetId,
-                  data: sheet.data,
+                  data: sheet.stored,
                 });
             },
           },
@@ -87,12 +87,29 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
         sheet={sheet}
         onReload={onReload}
         back={
-          <Link to={agentsPath} className={buttonClass("secondary")}>
+          <Link
+            to={agentsPath}
+            className={buttonClass(
+              "secondary",
+              "max-md:min-h-11 max-[361px]:px-2.5 max-md:[&_svg]:size-[1.3em]",
+            )}
+          >
             <IconArrowLeft aria-hidden="true" />
             <span>Agentes</span>
           </Link>
         }
-        actions={<OptionsMenu label="Mais ações" options={options} />}
+        actions={
+          <OptionsMenu
+            label="Mais ações"
+            options={options}
+            trigger={
+              <Button className="max-md:min-h-11 max-[361px]:px-2.5 max-md:[&_svg]:size-[1.3em]" />
+            }
+          >
+            <IconDots aria-hidden="true" />
+            <span className="max-md:sr-only">Mais ações</span>
+          </OptionsMenu>
+        }
       />
 
       <ConfirmDialog
@@ -112,9 +129,9 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
 
 export function CharacterSheetPage() {
   const { characterId = "" } = useParams();
-  const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
+  const { character, catalog, rulesPending, key, reload } = useSheetSource(characterId);
 
-  if (character.isPending || catalogPending) {
+  if (character.isPending || rulesPending) {
     return <Notice tone="status">Abrindo a ficha…</Notice>;
   }
   if (character.isError) {

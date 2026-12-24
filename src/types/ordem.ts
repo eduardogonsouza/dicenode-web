@@ -89,6 +89,7 @@ export interface PowerDef {
   description: string;
   rules: string[];
   prerequisites: string;
+  cost?: string;
   repeatable: boolean;
   referencePowerId: string | null;
   source: string;
@@ -197,6 +198,7 @@ export interface CatalogEntry {
   source: string;
   ownerId: string | null;
   campaignId: string | null;
+  draft?: boolean;
   data: Record<string, unknown>;
 }
 
@@ -231,5 +233,6 @@ export type HomebrewKind =
 export interface HomebrewDraft {
   kind: HomebrewKind;
   name: string;
+  draft?: boolean;
   data: Record<string, unknown>;
 }

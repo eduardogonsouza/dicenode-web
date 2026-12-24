@@ -1,4 +1,4 @@
-import { IconDice5, IconSword } from "@tabler/icons-react";
+import { IconBook, IconDice5, IconPlus, IconSword } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { attributes, skills } from "@/utils/ordem/skills";
@@ -6,7 +6,8 @@ import type { CharacterData, SheetAttack } from "@/types/character";
 import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog, WeaponDef } from "@/types/ordem";
 import { CreateForm } from "./CreateForm";
-import { EntryCard, EntryList } from "./EntryCard";
+import { EntryBody } from "./EntryCard";
+import { useAssetUrl } from "./ImageField";
 import { RichValue } from "@/components/RichValue";
 import {
   attackFromWeapon,
@@ -18,16 +19,11 @@ import {
 } from "@/utils/characters/sheet";
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "@/utils/characters/sheetForms";
 import { formatExpression } from "@/utils/dice/dice";
-import {
-  AddBar,
-  Empty,
-  removeWithUndo,
-  useAdding,
-  type EntryLens,
-  type SheetUpdate,
-} from "./SheetCards";
+import { Empty, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
+import { SheetEntries, SheetEntry } from "./SheetEntry";
 import { WeaponPicker } from "./SheetPickers";
-import { ROLL_CELL } from "@/components/sheetClasses";
+import { RollCell } from "@/components/RollCell";
+import { SmallButton } from "@/components/SmallButton";
 
 const ATTACKS: EntryLens<SheetAttack> = {
   read: (data) => data.attacks,
@@ -48,11 +44,6 @@ function rollText(request: RollRequest) {
   return `${formatExpression({ count: 1, modifier: 0, ...request }, "-")}${worst}`;
 }
 
-function attackNote(attack: SheetAttack) {
-  const skill = skills.find((entry) => entry.key === attack.skill)?.label;
-  return [skill, attack.damageType, attack.range].filter(Boolean).join(" · ");
-}
-
 function AttackButton({
   data,
   attack,
@@ -66,18 +57,13 @@ function AttackButton({
   const caption = `Atacar · crítico ${criticalText(attack)}`;
   const dice = [rollText(plan.test), plan.damage ? rollText(plan.damage) : "sem dano"].join(" · ");
   return (
-    <button
-      type="button"
-      className={ROLL_CELL}
-      aria-label={`${caption} ${dice} com ${attack.name}`}
+    <RollCell
+      icon={IconSword}
+      caption={caption}
+      value={dice}
+      label={`${caption} ${dice} com ${attack.name}`}
       onClick={() => onAttack(plan)}
-    >
-      <small>{caption}</small>{" "}
-      <span>
-        <IconSword aria-hidden="true" />
-        {dice}
-      </span>
-    </button>
+    />
   );
 }
 
@@ -96,22 +82,91 @@ export function RollButton({
 }) {
   const value = request ? rollText(request) : "sem dano";
   return (
-    <button
-      type="button"
-      className={ROLL_CELL}
-      aria-label={`${caption} ${value} de ${subject}`}
+    <RollCell
+      icon={IconDice5}
+      caption={caption}
+      value={value}
+      label={`${caption} ${value} de ${subject}`}
       disabled={!request || busy}
       onClick={() =>
         request &&
         onRoll({ ...request, label: [caption, request.label].filter(Boolean).join(" · ") })
       }
+    />
+  );
+}
+
+function AddAttack({ onAdd }: { onAdd: ReturnType<typeof useAdding>["start"] }) {
+  return (
+    <span className="flex items-center gap-2">
+      <SmallButton onClick={() => onAdd("create")}>
+        <IconPlus aria-hidden="true" />
+        Criar ataque
+      </SmallButton>
+      <SmallButton onClick={() => onAdd("catalog")}>
+        <IconBook aria-hidden="true" />
+        <span className="max-xs:sr-only">Arma do livro</span>
+      </SmallButton>
+    </span>
+  );
+}
+
+function AttackCard({
+  attack,
+  data,
+  onRoll,
+  onAttack,
+  onEdit,
+  onRemove,
+}: Pick<AttacksProps, "data" | "onRoll" | "onAttack"> & {
+  attack: SheetAttack;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const imageUrl = useAssetUrl(attack.imageAssetId);
+  const test = sheetAttackTest(data, attack);
+  const extra = extraDamageRoll(attack);
+  const skill = skills.find((entry) => entry.key === attack.skill)?.label;
+  const attribute = attributes.find((entry) => entry.key === attack.damageAttribute);
+  return (
+    <SheetEntry
+      icon={IconSword}
+      name={attack.name}
+      detail={[skill, attack.range].filter(Boolean).join(" · ")}
+      imageUrl={imageUrl}
+      open={open}
+      menu={[
+        { label: open ? "Esconder detalhes" : "Ver detalhes", onSelect: () => setOpen(!open) },
+        { label: "Editar", onSelect: onEdit },
+        { label: "Remover", danger: true, onSelect: onRemove },
+      ]}
+      rolls={
+        <>
+          <RollButton caption="Teste" subject={attack.name} request={test} onRoll={onRoll} />
+          <AttackButton data={data} attack={attack} onAttack={onAttack} />
+          {extra && (
+            <RollButton caption="Extra" subject={attack.name} request={extra} onRoll={onRoll} />
+          )}
+        </>
+      }
     >
-      <small>{caption}</small>{" "}
-      <span>
-        <IconDice5 aria-hidden="true" />
-        {value}
-      </span>
-    </button>
+      <EntryBody
+        open={open}
+        name={attack.name}
+        imageAssetId={attack.imageAssetId}
+        facts={[
+          ["Teste", `${skill ?? "sem perícia"} · ${rollText(test)}`],
+          ["Dano", `${attack.damage}${attribute ? ` + ${attribute.short}` : ""}`],
+          ["Crítico", criticalText(attack)],
+          ["Tipo", attack.damageType],
+          ["Alcance", attack.range],
+          ["Extra", attack.extraDamage],
+        ]}
+      >
+        {attack.notes && <RichValue value={attack.notes} />}
+      </EntryBody>
+    </SheetEntry>
   );
 }
 
@@ -158,63 +213,29 @@ export function AttacksCard({
     )
   );
   return (
-    <Card label="Ataques" meta={data.attacks.length || undefined} editor={editor}>
-      <AddBar catalogLabel="Arma do livro" createLabel="Criar ataque" onAdd={adding.start} />
+    <Card
+      label="Ataques"
+      meta={editor ? undefined : <AddAttack onAdd={adding.start} />}
+      editor={editor}
+    >
       {data.attacks.length > 0 && momentBonus}
       {data.attacks.length === 0 ? (
         <Empty>Nenhum ataque anotado. Uma arma do livro já vem com dano e crítico.</Empty>
       ) : (
-        <EntryList label="Ataques">
-          {data.attacks.map((attack, index) => {
-            const extra = extraDamageRoll(attack);
-            const skill = skills.find((entry) => entry.key === attack.skill)?.label;
-            const attribute = attributes.find((entry) => entry.key === attack.damageAttribute);
-            return (
-              <li key={attack.id}>
-                <EntryCard
-                  kind="ataque"
-                  name={attack.name}
-                  imageAssetId={attack.imageAssetId}
-                  summary={attackNote(attack)}
-                  quick={
-                    <>
-                      <RollButton
-                        caption="Teste"
-                        subject={attack.name}
-                        request={sheetAttackTest(data, attack)}
-                        onRoll={onRoll}
-                      />
-                      <AttackButton data={data} attack={attack} onAttack={onAttack} />
-                      {extra && (
-                        <RollButton
-                          caption="Extra"
-                          subject={attack.name}
-                          request={extra}
-                          onRoll={onRoll}
-                        />
-                      )}
-                    </>
-                  }
-                  facts={[
-                    [
-                      "Teste",
-                      `${skill ?? "sem perícia"} · ${rollText(sheetAttackTest(data, attack))}`,
-                    ],
-                    ["Dano", `${attack.damage}${attribute ? ` + ${attribute.short}` : ""}`],
-                    ["Crítico", criticalText(attack)],
-                    ["Tipo", attack.damageType],
-                    ["Alcance", attack.range],
-                    ["Extra", attack.extraDamage],
-                  ]}
-                  onEdit={() => setEditing(index)}
-                  onRemove={() => removeWithUndo(onChange, ATTACKS, index, attack.name)}
-                >
-                  {attack.notes && <RichValue value={attack.notes} />}
-                </EntryCard>
-              </li>
-            );
-          })}
-        </EntryList>
+        <SheetEntries label="Ataques">
+          {data.attacks.map((attack, index) => (
+            <li key={attack.id}>
+              <AttackCard
+                attack={attack}
+                data={data}
+                onRoll={onRoll}
+                onAttack={onAttack}
+                onEdit={() => setEditing(index)}
+                onRemove={() => removeWithUndo(onChange, ATTACKS, index, attack.name)}
+              />
+            </li>
+          ))}
+        </SheetEntries>
       )}
       <WeaponPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={take} />
     </Card>

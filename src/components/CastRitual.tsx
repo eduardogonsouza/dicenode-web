@@ -1,12 +1,13 @@
 import { InlineEditor } from "@/components/Card";
 import { SHEET_NOTE, ENTRIES } from "@/components/sheetClasses";
-import { effortLeft, effortUnit, type RitualVersion } from "@/utils/characters/spending";
+import {
+  effortLeft,
+  effortUnit,
+  inEffortUnit,
+  type RitualVersion,
+} from "@/utils/characters/spending";
 import type { CharacterData } from "@/types/character";
 import { UseCell } from "./UseCell";
-
-const VERSION =
-  "grid grid-cols-[minmax(0,1fr)_minmax(120px,auto)] items-center gap-3 p-3 bg-bg border border-line rounded-md";
-const VERSION_NAME = "m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]";
 
 interface CastRitualProps {
   data: CharacterData;
@@ -38,10 +39,13 @@ export function CastRitual({
       </p>
       <ul className={ENTRIES}>
         {versions.map((version) => (
-          <li key={version.label} className={VERSION}>
+          <li
+            key={version.label}
+            className="grid grid-cols-[minmax(0,1fr)_minmax(120px,auto)] items-center gap-3 p-3 bg-bg border border-line rounded-md"
+          >
             <div>
-              <p className={VERSION_NAME}>{version.label}</p>
-              {version.text && <p className={SHEET_NOTE}>{version.text}</p>}
+              <p className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)]">{version.label}</p>
+              {version.text && <p className={SHEET_NOTE}>{inEffortUnit(data, version.text)}</p>}
               {version.cost > limit && (
                 <p className={SHEET_NOTE}>
                   <b>Passa do seu limite por turno.</b>

@@ -49,8 +49,11 @@ import {
   isProficient,
   powerChoices,
   RITUAL_CIRCLE_NEX,
+  shownVitals,
+  vitalNames,
   weaponItem,
 } from "@/utils/characters/sheet";
+import { effortUnit, inEffortUnit } from "@/utils/characters/spending";
 import { PANEL_LIST } from "@/components/panelClasses";
 
 const LOCKED = [
@@ -189,10 +192,15 @@ export function ritualOf(ritual: RitualDef): RitualView {
   };
 }
 
-export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & EntrySlots) {
+export function RitualEntry({
+  ritual,
+  data,
+  ...slots
+}: { ritual: RitualView; data: CharacterData } & EntrySlots) {
   const circle = ritual.circle
-    ? `${ritual.circle}º círculo · ${CIRCLE_COST[ritual.circle] ?? "?"} PE`
+    ? `${ritual.circle}º círculo · ${CIRCLE_COST[ritual.circle] ?? "?"} ${effortUnit(data)}`
     : null;
+  const versions = (ritual.versions ?? []).map((line) => inEffortUnit(data, line));
   return (
     <EntryCard
       kind="ritual"
@@ -211,29 +219,36 @@ export function RitualEntry({ ritual, ...slots }: { ritual: RitualView } & Entry
       ]}
       {...slots}
     >
-      {(ritual.description || (ritual.versions?.length ?? 0) > 0) && (
+      {(ritual.description || versions.length > 0) && (
         <>
-          {ritual.description && <RichValue value={ritual.description} />}
-          {(ritual.versions?.length ?? 0) > 0 && <RitualVersions lines={ritual.versions ?? []} />}
+          {ritual.description && <RichValue value={inEffortUnit(data, ritual.description)} />}
+          {versions.length > 0 && <RitualVersions lines={versions} />}
         </>
       )}
     </EntryCard>
   );
 }
 
-function PowerEntry({ power, ...slots }: { power: PowerDef } & EntrySlots) {
-  const reading = powerReading(power.description, power.prerequisites);
+function PowerEntry({
+  power,
+  data,
+  ...slots
+}: { power: PowerDef; data: CharacterData } & EntrySlots) {
+  const reading = powerReading(power.description, power.prerequisites, power.cost);
   return (
     <EntryCard
       kind={power.kind === "origem" ? "origem" : "poder"}
-      name={power.name}
+      name={inEffortUnit(data, power.name)}
       tag={campaignTag(power, "Poder")}
       imageAssetId={imageProp(power)}
       summary={powerKindLabel(power.kind)}
-      facts={[...reading.facts, ["Repetível", power.repeatable ? "sim" : ""]]}
+      facts={[
+        ...reading.facts.map(([label, value]) => [label, inEffortUnit(data, value)] as const),
+        ["Repetível", power.repeatable ? "sim" : ""],
+      ]}
       {...slots}
     >
-      {reading.text && <RichValue value={reading.text} />}
+      {reading.text && <RichValue value={inEffortUnit(data, reading.text)} />}
     </EntryCard>
   );
 }
@@ -572,6 +587,7 @@ export function RitualPicker({
         return (
           <RitualEntry
             ritual={ritualOf(ritual)}
+            data={data}
             quick={
               <PickButton
                 verb="Aprender"
@@ -614,6 +630,7 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
       render={(power) => (
         <PowerEntry
           power={power}
+          data={data}
           quick={
             <PickButton
               verb="Escolher"
@@ -629,18 +646,13 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
   );
 }
 
-export function ClassPicker({
-  open,
-  onOpenChange,
-  catalog,
-  onPick,
-}: Omit<PickerProps<ClassDef>, "data">) {
+export function ClassPicker({ open, onOpenChange, data, catalog, onPick }: PickerProps<ClassDef>) {
   return (
     <CatalogDrawer
       open={open}
       onOpenChange={onOpenChange}
       title="Escolher classe"
-      hint="A classe calcula PV, PE e SAN. As perícias treinadas você marca depois, na tabela de Perícias."
+      hint={`A classe calcula ${vitalNames(shownVitals(data))}. As perícias treinadas você marca depois, na tabela de Perícias.`}
       items={catalog.classes}
       keys={[nameKey]}
       idOf={(klass) => klass.id}

@@ -8,6 +8,7 @@ import type { AudioLibraryItem } from "@/types/tabletop";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
+import { withCampaignPools } from "@/utils/campaigns/resource";
 import { readStored, writeStored } from "@/utils/storage";
 import type { SheetLinks, Viewport } from "@/types/editor";
 import type {
@@ -76,7 +77,7 @@ interface BroadcasterOptions {
   target: LiveTarget;
   document: TabletopDocument;
   viewport: Viewport;
-  links: Pick<SheetLinks, "sheets" | "catalog">;
+  links: Pick<SheetLinks, "sheets" | "catalog" | "resource">;
   assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
   leading?: boolean;
@@ -382,7 +383,7 @@ export function useLiveBroadcaster({
     const id = ++build.current;
     const raw = {
       scene: liveScene(
-        scene,
+        withCampaignPools(scene, links.resource),
         links.sheets,
         (id) => links.catalog.findCondition(id)?.name ?? id,
         document,
@@ -466,6 +467,7 @@ export function useLiveBroadcaster({
     leading,
     links.sheets,
     links.catalog,
+    links.resource,
   ]);
 
   useEffect(() => {

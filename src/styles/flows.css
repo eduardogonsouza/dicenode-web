@@ -775,17 +775,6 @@
   color: var(--text);
   font: 18px var(--font-stencil);
 }
-.vital-undo {
-  min-height: 44px;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-[data-vital] > span:has(.vital-undo) small {
-  display: none;
-}
 .restored {
   background: var(--surface);
   border-radius: 12px;
@@ -877,16 +866,6 @@
 .perspective p {
   font-size: 14px;
   min-height: 3em;
-}
-[data-vital] span:has(> input[type="range"]) {
-  height: 18px;
-  min-height: 18px;
-}
-[data-vital] span:has(> input[type="range"]):before {
-  background: var(--muted);
-}
-[data-low] span:has(> input[type="range"]):before {
-  background: var(--danger);
 }
 .permission {
   display: grid;

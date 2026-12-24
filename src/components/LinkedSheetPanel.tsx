@@ -7,7 +7,7 @@ import { Notice } from "@/components/Notice";
 import { Card } from "@/components/Card";
 import { textButtonClass } from "@/components/TextButton";
 import { defense } from "@/utils/characters/defenses";
-import { shownVitals } from "@/utils/characters/sheet";
+import { shownVitals, vitalNames } from "@/utils/characters/sheet";
 import { sheetById } from "@/utils/tabletop/model/linkedVitals";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LinkedSheet, SheetLinks } from "@/types/editor";
@@ -67,6 +67,8 @@ export function LinkedSheetView({
     return <Notice>Não foi possível abrir esta ficha.</Notice>;
   }
   const push = links.vitals.push.bind(null, characterId);
+  const vitals = shownVitals(sheet.data);
+  const pointsTitle = `Pontos (${vitalNames(vitals)})`;
   return (
     <>
       <PanelBand
@@ -76,9 +78,9 @@ export function LinkedSheetView({
         facts={sheetFacts(sheet, links)}
         note={SYNC_NOTE}
       />
-      <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
-        <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
-        {shownVitals(sheet.data).map((vital) => (
+      <section className={PANEL_SECTION} aria-label={pointsTitle}>
+        <h3 className={PANEL_SECTION_TITLE}>{pointsTitle}</h3>
+        {vitals.map((vital) => (
           <VitalMeter
             key={vital}
             vital={vital}

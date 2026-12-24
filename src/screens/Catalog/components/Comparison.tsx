@@ -1,6 +1,7 @@
 import { IconArrowLeft, IconArrowsExchange, IconEqualNot } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
 import { Reading } from "@/components/Reading";
+import type { CampaignResource } from "@/utils/campaigns/resource";
 import { compareFacts } from "@/utils/catalog/facts";
 import type { KindSpec } from "@/utils/catalog/kinds";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
@@ -20,6 +21,7 @@ export function Comparison({
   catalog,
   all,
   campaignName,
+  resource,
   onSwap,
   onLeave,
 }: {
@@ -28,6 +30,7 @@ export function Comparison({
   catalog: OrdemCatalog;
   all: CatalogEntry[];
   campaignName: string | undefined;
+  resource: CampaignResource;
   onSwap: () => void;
   onLeave: () => void;
 }) {
@@ -87,6 +90,7 @@ export function Comparison({
             catalog={catalog}
             entries={all}
             campaignName={campaignName}
+            resource={resource}
           />
         ))}
       </div>

@@ -99,3 +99,7 @@ export function initials(name: string): string {
   const letters = last ? `${first[0] ?? ""}${last[0] ?? ""}` : first.slice(0, 2);
   return letters.toUpperCase();
 }
+
+export function firstLetter(name: string): string {
+  return (/[\p{L}\p{N}]/u.exec(name)?.[0] ?? "").toUpperCase();
+}

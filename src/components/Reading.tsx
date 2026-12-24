@@ -40,9 +40,11 @@ import {
   type EntryDetails,
 } from "@/utils/catalog/details";
 import { ElementName, EntryLine } from "./EntryLine";
-import { costOf, type KindSpec } from "@/utils/catalog/kinds";
+import { readText } from "@/utils/archive/entries";
+import { campaignUnit, campaignVitals, type CampaignResource } from "@/utils/campaigns/resource";
+import { costOf, costText, type KindSpec } from "@/utils/catalog/kinds";
 import { itemFacts, ritualFacts, weaponFacts } from "@/utils/catalog/facts";
-import { costLabel } from "@/utils/catalog/powerCost";
+import { VITALS } from "@/utils/characters/sheet";
 import { RulesReading } from "./RulesReading";
 import {
   CATALOG_SECTION,
@@ -234,6 +236,7 @@ interface ReadingProps {
   catalog: OrdemCatalog;
   entries: readonly CatalogEntry[];
   campaignName?: string;
+  resource?: CampaignResource;
   actions?: ReactNode;
 }
 
@@ -527,10 +530,12 @@ function ClassReading({
   klass,
   details,
   catalog,
+  resource,
 }: {
   klass: ClassDef;
   details: EntryDetails;
   catalog: OrdemCatalog;
+  resource: CampaignResource;
 }) {
   const gain = GAIN_LABELS[klass.progression];
   const trails = catalog.trailsForClass(klass.id);
@@ -538,10 +543,12 @@ function ClassReading({
   return (
     <>
       <dl className={CATALOG_VITALS}>
-        <Vital label="PV" vital={klass.pv} gain={gain} />
-        <Vital label="PE" vital={klass.pe} gain={gain} />
-        <Vital label="SAN" vital={klass.san} gain={gain} />
-        {klass.pd && <Vital label="PD" vital={klass.pd} gain={gain} />}
+        {VITALS.filter(({ key }) => campaignVitals(resource).includes(key)).map(
+          ({ key, label }) => {
+            const vital = klass[key];
+            return vital && <Vital key={key} label={label} vital={vital} gain={gain} />;
+          },
+        )}
       </dl>
       <Stats
         items={[
@@ -579,7 +586,7 @@ function ClassReading({
                 <tr>
                   <th scope="col">NEX</th>
                   <th scope="col">Habilidades</th>
-                  <th scope="col">Limite de PE</th>
+                  <th scope="col">Limite de {campaignUnit(resource)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -656,11 +663,13 @@ function PowerReading({
   power,
   details,
   catalog,
+  unit,
 }: {
   entry: CatalogEntry;
   power: PowerDef;
   details: EntryDetails;
   catalog: OrdemCatalog;
+  unit: string;
 }) {
   const klass = catalog.findClass(power.classId);
   const origin = grantingOrigin(catalog, power.id);
@@ -672,7 +681,7 @@ function PowerReading({
           ["Tipo", powerKindLabel(power.kind)],
           ["Classe", klass && <Link to={`/catalogo/classes/${klass.id}`}>{klass.name}</Link>],
           ["Origem", origin && <Link to={`/catalogo/origens/${origin.id}`}>{origin.name}</Link>],
-          ["Custo", cost ? costLabel(cost) : "Sem custo"],
+          ["Custo", cost ? costText(cost, unit) : "Sem custo"],
           ["Pré-requisito", power.prerequisites],
           ["Duração", details.extra.duracao],
           ["Frequência", details.extra.frequencia],
@@ -766,7 +775,7 @@ function ItemReading({ item }: { item: ItemDef }) {
   );
 }
 
-function RitualVersions({ versions }: { versions: readonly string[] }) {
+function RitualVersions({ versions, unit }: { versions: readonly string[]; unit: string }) {
   return (
     <Section title="Versões">
       <div className={CATALOG_VERSIONS}>
@@ -779,7 +788,7 @@ function RitualVersions({ versions }: { versions: readonly string[] }) {
             <div key={text} data-catalog-version="" className={CATALOG_VERSION}>
               <h4>
                 {version.name}
-                <span className={CATALOG_VERSION_COST}>{version.cost}</span>
+                <span className={CATALOG_VERSION_COST}>{version.cost.replace("PE", unit)}</span>
               </h4>
               <Prose>{sentence(version.effect)}</Prose>
               {version.requirement && <p className={CATALOG_VERSION_NEED}>{version.requirement}</p>}
@@ -791,12 +800,12 @@ function RitualVersions({ versions }: { versions: readonly string[] }) {
   );
 }
 
-function RitualReading({ ritual }: { ritual: RitualDef }) {
+function RitualReading({ ritual, unit }: { ritual: RitualDef; unit: string }) {
   return (
     <>
       <Stats items={ritualFacts(ritual)} />
       <Prose>{ritual.description}</Prose>
-      {ritual.upgrades.length > 0 && <RitualVersions versions={ritual.upgrades} />}
+      {ritual.upgrades.length > 0 && <RitualVersions versions={ritual.upgrades} unit={unit} />}
     </>
   );
 }
@@ -818,11 +827,16 @@ function UpgradeReading({ upgrade }: { upgrade: UpgradeDef }) {
   );
 }
 
-function ConditionReading({ condition }: { condition: ConditionDef }) {
+function ConditionReading({ condition, duration }: { condition: ConditionDef; duration: string }) {
   const group = conditionGroupLabel(condition.group);
   return (
     <>
-      <Stats items={[["Tipo", group && `Condição de ${group.toLowerCase()}`]]} />
+      <Stats
+        items={[
+          ["Tipo", group && `Condição de ${group.toLowerCase()}`],
+          ["Duração", duration],
+        ]}
+      />
       <Prose>{condition.description}</Prose>
     </>
   );
@@ -833,8 +847,13 @@ function ReadingBody({
   details,
   catalog,
   entries,
-}: Omit<ReadingProps, "kind" | "campaignName" | "actions"> & { details: EntryDetails }) {
+  resource,
+}: Omit<ReadingProps, "kind" | "campaignName" | "actions" | "resource"> & {
+  details: EntryDetails;
+  resource: CampaignResource;
+}) {
   const slug = entry.slug;
+  const unit = campaignUnit(resource);
   switch (entry.kind) {
     case "origin": {
       const origin = catalog.findOrigin(slug);
@@ -842,7 +861,11 @@ function ReadingBody({
     }
     case "class": {
       const klass = catalog.findClass(slug);
-      return klass && <ClassReading klass={klass} details={details} catalog={catalog} />;
+      return (
+        klass && (
+          <ClassReading klass={klass} details={details} catalog={catalog} resource={resource} />
+        )
+      );
     }
     case "trail": {
       const trail = catalog.findTrail(slug);
@@ -851,7 +874,15 @@ function ReadingBody({
     case "power": {
       const power = catalog.findPower(slug);
       return (
-        power && <PowerReading entry={entry} power={power} details={details} catalog={catalog} />
+        power && (
+          <PowerReading
+            entry={entry}
+            power={power}
+            details={details}
+            catalog={catalog}
+            unit={unit}
+          />
+        )
       );
     }
     case "patente": {
@@ -868,7 +899,7 @@ function ReadingBody({
     }
     case "ritual": {
       const ritual = catalog.findRitual(slug);
-      return ritual && <RitualReading ritual={ritual} />;
+      return ritual && <RitualReading ritual={ritual} unit={unit} />;
     }
     case "item": {
       const item = catalog.items.find((candidate) => candidate.id === slug);
@@ -880,16 +911,28 @@ function ReadingBody({
     }
     case "condition": {
       const condition = catalog.findCondition(slug);
-      return condition && <ConditionReading condition={condition} />;
+      return (
+        condition && (
+          <ConditionReading condition={condition} duration={readText(entry.data, "duration")} />
+        )
+      );
     }
     default:
       return <RulesReading data={entry.data} />;
   }
 }
 
-export function Reading({ entry, kind, catalog, entries, campaignName, actions }: ReadingProps) {
+export function Reading({
+  entry,
+  kind,
+  catalog,
+  entries,
+  campaignName,
+  resource = null,
+  actions,
+}: ReadingProps) {
   const scale = useSheetScale();
-  const line = kind.line?.(entry, catalog);
+  const line = kind.line?.(entry, catalog, campaignUnit(resource));
   const details = readDetails(entry);
   const source = sourceLine(entry, details);
   const imageId = (entry.data as { imageAssetId?: unknown } | null)?.imageAssetId;
@@ -913,7 +956,13 @@ export function Reading({ entry, kind, catalog, entries, campaignName, actions }
         </p>
         {entry.campaignId && <HomebrewMark campaignName={campaignName} />}
       </header>
-      <ReadingBody entry={entry} details={details} catalog={catalog} entries={entries} />
+      <ReadingBody
+        entry={entry}
+        details={details}
+        catalog={catalog}
+        entries={entries}
+        resource={resource}
+      />
       {actions && <div className={CATALOG_READING_ACTIONS}>{actions}</div>}
       {source && (
         <p data-catalog-source="" className={CATALOG_SOURCE}>

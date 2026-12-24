@@ -1,10 +1,12 @@
 import { useMemo } from "react";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
-import { useMembers } from "@/hooks/campaigns/queries";
+import { useCampaignResource, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters, useOrdemCatalog } from "@/hooks/characters/queries";
 import { linkedTokenId } from "@/utils/archive/entries";
+import { withCampaignResource, type CampaignResource } from "@/utils/campaigns/resource";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
+import { effortKey, effortUnit } from "@/utils/characters/spending";
 import { accountId } from "@/utils/cloud/accountLibrary";
 import type { CampaignMember } from "@/types/campaigns";
 import type { AccountLibrary } from "@/types/editor";
@@ -20,9 +22,11 @@ function sheetEntryOf(
   catalog: OrdemCatalog,
   members: readonly CampaignMember[],
   images: ReadonlyMap<string, string | null>,
+  resource: CampaignResource,
 ): SheetEntry {
-  const { data } = normalizeCharacter(record.data);
+  const data = withCampaignResource(normalizeCharacter(record.data).data, resource);
   const max = maxVitals(data, catalog);
+  const effort = effortKey(data);
   const owner = members.find(({ userId }) => userId === record.ownerId);
   const master = owner?.role === "master";
   const id = accountId(record.id);
@@ -34,7 +38,8 @@ function sheetEntryOf(
     player: master ? MASTER_NAME : record.playerName || owner?.displayName || NO_PLAYER,
     master,
     pv: { current: data.vitals.pv, max: max?.pv ?? null },
-    pe: { current: data.vitals.pe, max: max?.pe ?? null },
+    effort: { current: data.vitals[effort], max: max?.[effort] ?? null },
+    effortUnit: effortUnit(data),
   };
 }
 
@@ -43,6 +48,7 @@ export function useDrawerSource(campaignId: string | null, account: AccountLibra
   const bestiary = useCampaignBestiary(campaignId);
   const members = useMembers(campaignId ?? "");
   const { catalog } = useOrdemCatalog(campaignId);
+  const { resource } = useCampaignResource(campaignId);
 
   return useMemo(() => {
     const images = new Map(
@@ -50,7 +56,7 @@ export function useDrawerSource(campaignId: string | null, account: AccountLibra
     );
     return {
       sheets: (characters.data ?? []).map((record) =>
-        sheetEntryOf(record, catalog, members.data ?? [], images),
+        sheetEntryOf(record, catalog, members.data ?? [], images, resource),
       ),
       creatures: (bestiary.data?.creatures ?? []).flatMap((creature) => {
         const tokenId = linkedTokenId(creature);
@@ -60,5 +66,5 @@ export function useDrawerSource(campaignId: string | null, account: AccountLibra
           : [];
       }),
     };
-  }, [account.entries, characters.data, bestiary.data, members.data, catalog]);
+  }, [account.entries, characters.data, bestiary.data, members.data, catalog, resource]);
 }

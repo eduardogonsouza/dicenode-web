@@ -1,14 +1,14 @@
-import { IconBook } from "@tabler/icons-react";
+import { IconAlertTriangle, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { Card } from "@/components/Card";
-import { Button } from "@/components/Button";
+import { SmallButton } from "@/components/SmallButton";
 import type { CharacterData, CharacterVitals } from "@/types/character";
-import type { ConditionDef, OrdemCatalog } from "@/types/ordem";
-import { EntryCard, EntryList } from "./EntryCard";
+import type { OrdemCatalog } from "@/types/ordem";
 import { Empty } from "./SheetCards";
-import { ConditionEntry, ConditionPicker } from "./SheetPickers";
+import { ConditionPicker } from "./SheetPickers";
+import { SheetEntries, SheetEntry } from "./SheetEntry";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
-import { CARD_FOOT_ACTIONS } from "@/components/sheetClasses";
+import { conditionGroupLabel } from "@/utils/catalog/details";
 
 interface ConditionsProps {
   data: CharacterData;
@@ -41,15 +41,17 @@ function Condition({
   note?: string;
   onRemove?: () => void;
 }) {
-  const known: ConditionDef | null = catalog.findCondition(id);
-  return known ? (
-    <ConditionEntry
-      condition={known}
-      actions={onRemove ? undefined : <small>{note}</small>}
-      onRemove={onRemove}
+  const known = catalog.findCondition(id);
+  const group = known && conditionGroupLabel(known.group);
+  return (
+    <SheetEntry
+      icon={IconAlertTriangle}
+      name={known?.name ?? id}
+      detail={[[group, known?.description].filter(Boolean).join(" · "), note]
+        .filter(Boolean)
+        .join("\n")}
+      menu={onRemove && [{ label: "Remover", danger: true, onSelect: onRemove }]}
     />
-  ) : (
-    <EntryCard kind="condicao" name={id} summary={note} onRemove={onRemove} />
   );
 }
 
@@ -58,37 +60,15 @@ function conditionGroups(data: CharacterData, max: CharacterVitals | null) {
   return { derived, chosen: data.conditions.filter((id) => !derived.includes(id)) };
 }
 
-export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsProps) {
+function AddCondition({ data, catalog, max, onVitals }: ConditionsProps) {
   const [picking, setPicking] = useState(false);
-  const { derived, chosen } = conditionGroups(data, max);
+  const { derived } = conditionGroups(data, max);
   return (
     <>
-      {derived.length + chosen.length === 0 ? (
-        <Empty>Nenhuma condição.</Empty>
-      ) : (
-        <EntryList label="Condições em efeito">
-          {derived.map((id) => (
-            <li key={id}>
-              <Condition id={id} catalog={catalog} note="Automática: vem dos PV." />
-            </li>
-          ))}
-          {chosen.map((id) => (
-            <li key={id}>
-              <Condition
-                id={id}
-                catalog={catalog}
-                onRemove={() => onVitals({ removeConditions: [id] })}
-              />
-            </li>
-          ))}
-        </EntryList>
-      )}
-      <div className={CARD_FOOT_ACTIONS}>
-        <Button tone="secondary" onClick={() => setPicking(true)}>
-          <IconBook aria-hidden="true" />
-          Condição do livro
-        </Button>
-      </div>
+      <SmallButton onClick={() => setPicking(true)}>
+        <IconPlus aria-hidden="true" />
+        Pôr condição
+      </SmallButton>
       <ConditionPicker
         open={picking}
         onOpenChange={setPicking}
@@ -103,11 +83,44 @@ export function ConditionsEditor({ data, catalog, max, onVitals }: ConditionsPro
   );
 }
 
-export function ConditionsCard(props: ConditionsProps) {
-  const { derived, chosen } = conditionGroups(props.data, props.max);
+function ConditionList({ data, catalog, max, onVitals }: ConditionsProps) {
+  const { derived, chosen } = conditionGroups(data, max);
+  if (derived.length + chosen.length === 0) return <Empty>Nenhuma condição.</Empty>;
   return (
-    <Card label="Condições" meta={derived.length + chosen.length || undefined}>
-      <ConditionsEditor {...props} />
+    <SheetEntries label="Condições em efeito">
+      {derived.map((id) => (
+        <li key={id}>
+          <Condition id={id} catalog={catalog} note="Automática: vem dos PV." />
+        </li>
+      ))}
+      {chosen.map((id) => (
+        <li key={id}>
+          <Condition
+            id={id}
+            catalog={catalog}
+            onRemove={() => onVitals({ removeConditions: [id] })}
+          />
+        </li>
+      ))}
+    </SheetEntries>
+  );
+}
+
+export function ConditionsEditor(props: ConditionsProps) {
+  return (
+    <>
+      <ConditionList {...props} />
+      <div>
+        <AddCondition {...props} />
+      </div>
+    </>
+  );
+}
+
+export function ConditionsCard(props: ConditionsProps) {
+  return (
+    <Card label="Condições" meta={<AddCondition {...props} />}>
+      <ConditionList {...props} />
     </Card>
   );
 }

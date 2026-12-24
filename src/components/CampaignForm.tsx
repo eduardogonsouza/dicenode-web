@@ -1,6 +1,7 @@
-import type { FormEvent, Ref } from "react";
+import { useState, type FormEvent, type Ref } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
+import { Choice } from "@/components/PaperControls";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { describeError } from "@/api/describeError";
@@ -8,12 +9,18 @@ import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
+import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
 
 interface CampaignFormProps {
   campaign?: Campaign;
   formRef?: Ref<HTMLFormElement>;
   onDone: () => void;
 }
+
+const RESOURCE_TITLE = "Pontos dos agentes";
+const RESOURCE_FIELD = "grid gap-[5px]";
+const RESOURCE_LABEL = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
+const RESOURCE_HINT = "m-0 [font:400_var(--text-xs)/1.45_var(--font-sans)] text-muted";
 
 const MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
 
@@ -25,6 +32,7 @@ function readDraft(form: HTMLFormElement): CampaignDraft {
 
 export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
   const navigate = useNavigate();
+  const [resource, setResource] = useState(campaign?.resource ?? null);
   const save = useAction(
     (draft: CampaignDraft) =>
       campaign ? updateCampaign(campaign.id, draft) : createCampaign(draft),
@@ -33,14 +41,17 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    save.mutate(readDraft(event.currentTarget), {
-      onSuccess: (saved) => {
-        onDone();
-        if (!campaign) {
-          void navigate(`/campanhas/${saved.id}`);
-        }
+    save.mutate(
+      { ...readDraft(event.currentTarget), ...(resource && { resource }) },
+      {
+        onSuccess: (saved) => {
+          onDone();
+          if (!campaign) {
+            void navigate(`/campanhas/${saved.id}`);
+          }
+        },
       },
-    });
+    );
   };
 
   return (
@@ -53,6 +64,21 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         defaultValue={campaign?.description ?? ""}
         hint="Opcional. Aparece na página da campanha."
       />
+      {campaign && (
+        <div className={RESOURCE_FIELD}>
+          <span className={RESOURCE_LABEL}>{RESOURCE_TITLE}</span>
+          <Choice
+            wide
+            label={RESOURCE_TITLE}
+            value={resource ?? ""}
+            options={RESOURCE_OPTIONS}
+            onChange={(next) => setResource(next || null)}
+          />
+          {!resource && (
+            <p className={RESOURCE_HINT}>Enquanto você não escolher, cada ficha segue como está.</p>
+          )}
+        </div>
+      )}
       {save.isError && (
         <FormMessage tone="error">
           <p>{describeError(save.error, MESSAGES)}</p>

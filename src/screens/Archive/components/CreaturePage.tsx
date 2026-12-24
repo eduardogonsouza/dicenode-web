@@ -472,7 +472,7 @@ function TurnIntoSheet({ creature, campaignId }: { creature: Creature; campaignI
         open={open}
         onOpenChange={setOpen}
         title={`Transformar ${creature.name} em ficha?`}
-        description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome e imagem; PV, PE, SAN e PD. A criatura continua no bestiário."
+        description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome, imagem e pontos. A criatura continua no bestiário."
         confirmLabel="Criar ficha"
         pending={create.isPending}
         error={create.isError ? describeError(create.error) : null}

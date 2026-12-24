@@ -48,7 +48,7 @@ function AttributeInput({ label, value, accepts, onSet }: AttributeInputProps) {
   );
 }
 
-export function WizardAttributes({ draft, onChange }: Omit<StepProps, "catalog">) {
+export function WizardAttributes({ draft, onChange }: Pick<StepProps, "draft" | "onChange">) {
   const [pendingIntellect, setPendingIntellect] = useState<number | null>(null);
   const left = attributePointsLeft(draft.attributes);
   const accepts = (key: AttributeKey) => (value: number) =>

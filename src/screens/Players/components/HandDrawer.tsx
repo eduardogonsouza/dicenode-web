@@ -34,7 +34,9 @@ export function HandDrawer({ open, onOpenChange, situation, detail, children }: 
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange(false);
+      const inOverlay =
+        event.target instanceof Element && event.target.closest("[role=dialog], [role=menu]");
+      if (event.key === "Escape" && !inOverlay) onOpenChange(false);
     };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);

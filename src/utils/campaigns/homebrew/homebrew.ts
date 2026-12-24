@@ -1,8 +1,9 @@
 import type { CreatedValues } from "@/types/character";
-import { VARIANT_KEY } from "./homebrewDefaults";
+import { newEntryName, VARIANT_KEY } from "./homebrewDefaults";
 import { readCritical } from "@/utils/characters/sheet";
 import type { CatalogEntry, HomebrewDraft, HomebrewKind } from "@/types/ordem";
-import { isRuleVariant, ruleDraft, ruleValues } from "./homebrewCharacter";
+import { isRuleVariant, ruleData, ruleValues } from "./homebrewCharacter";
+import { readObject } from "./homebrewLists";
 
 const ITEM_KINDS = ["geral", "protecao", "municao", "amaldicoado"] as const;
 const WEAPON_TEXT = ["proficiency", "grip", "purpose", "damage", "range", "damageType"] as const;
@@ -15,14 +16,12 @@ const RITUAL_TEXT = [
   "resistance",
   "description",
 ] as const;
+const OPTIONAL_KEYS = ["step", "imageAssetId", "cost"];
 
 const count = (value: string | undefined, fallback = 0) => {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
-
-const image = (values: CreatedValues) =>
-  values.imageAssetId ? { imageAssetId: values.imageAssetId } : {};
 
 const copy = (values: CreatedValues, keys: readonly string[]) =>
   Object.fromEntries(keys.map((key) => [key, values[key] ?? ""]));
@@ -46,53 +45,46 @@ export function homebrewKindOf(catalogKind: string): HomebrewKind | null {
 const isItemKind = (value: string): value is (typeof ITEM_KINDS)[number] =>
   (ITEM_KINDS as readonly string[]).includes(value);
 
-export function homebrewData(values: CreatedValues): HomebrewDraft {
+function kindData(values: CreatedValues): Pick<HomebrewDraft, "kind" | "data"> {
   const variant = values[VARIANT_KEY] ?? "geral";
-  const name = (values.name ?? "").trim();
   if (isRuleVariant(variant)) {
-    return ruleDraft(variant, values);
+    return { kind: variant, data: ruleData(variant, values) };
   }
   if (variant === "weapon") {
     return {
       kind: "weapon",
-      name,
       data: {
         ...copy(values, WEAPON_TEXT),
         critical: `${count(values.critical, 20)}/x${count(values.multiplier, 2)}`,
         category: count(values.category),
         slots: count(values.slots, 1),
         note: values.notes ?? "",
-        ...image(values),
       },
     };
   }
   if (variant === "power") {
     return {
       kind: "power",
-      name,
       data: {
         classId: values.classId || "todas",
         kind: "poder",
         description: values.description ?? "",
-        ...image(values),
+        ...(values.cost ? { cost: values.cost } : {}),
       },
     };
   }
   if (variant === "ritual") {
     return {
       kind: "ritual",
-      name,
       data: {
         ...copy(values, RITUAL_TEXT),
         circle: count(values.circle, 1),
-        upgrades: [],
-        ...image(values),
+        upgrades: readObject(values.base).upgrades ?? [],
       },
     };
   }
   return {
     kind: "item",
-    name,
     data: {
       itemKind: isItemKind(variant) ? variant : "geral",
       category: count(values.category),
@@ -100,7 +92,24 @@ export function homebrewData(values: CreatedValues): HomebrewDraft {
       defense: count(values.defense),
       element: values.element ?? "",
       description: values.notes ?? "",
-      ...image(values),
+    },
+  };
+}
+
+const without = (data: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(Object.entries(data).filter(([key]) => !keys.includes(key)));
+
+export function homebrewData(values: CreatedValues): HomebrewDraft {
+  const { kind, data } = kindData(values);
+  return {
+    kind,
+    name: values.name?.trim() || newEntryName(kind),
+    draft: Boolean(values.step),
+    data: {
+      ...without(readObject(values.base), OPTIONAL_KEYS),
+      ...without(data, ["step"]),
+      ...(values.imageAssetId ? { imageAssetId: values.imageAssetId } : {}),
+      ...(values.step ? { step: count(values.step) } : {}),
     },
   };
 }
@@ -110,9 +119,22 @@ function text(data: unknown, key: string) {
   return typeof value === "number" ? String(value) : typeof value === "string" ? value : "";
 }
 
+export const isDraft = ({ draft = false, data }: CatalogEntry) =>
+  draft || typeof data.step === "number";
+
+export function ownName({ kind, name }: Pick<CatalogEntry, "kind" | "name">) {
+  const homebrewKind = homebrewKindOf(kind);
+  return homebrewKind && name === newEntryName(homebrewKind) ? "" : name;
+}
+
 export function homebrewValues(entry: CatalogEntry): CreatedValues {
   const read = (key: string) => text(entry.data, key);
-  const shared = { name: entry.name, imageAssetId: read("imageAssetId") };
+  const shared = {
+    base: JSON.stringify(entry.data),
+    step: isDraft(entry) ? read("step") || "0" : "",
+    name: ownName(entry),
+    imageAssetId: read("imageAssetId"),
+  };
   if (isRuleVariant(entry.kind)) {
     return { ...shared, [VARIANT_KEY]: entry.kind, ...ruleValues(entry.kind, entry.data) };
   }
@@ -135,6 +157,7 @@ export function homebrewValues(entry: CatalogEntry): CreatedValues {
       [VARIANT_KEY]: "power",
       description: read("description"),
       classId: read("classId") || "todas",
+      cost: read("cost"),
     };
   }
   if (entry.kind === "ritual") {

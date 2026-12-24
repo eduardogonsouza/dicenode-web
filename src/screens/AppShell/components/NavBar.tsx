@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import type { Campaign } from "@/types/campaigns";
 
 const NAV_BAR =
-  "flex flex-wrap items-start justify-between gap-y-2.5 gap-x-5 mb-6 max-md:flex-nowrap max-md:gap-3 max-md:mb-4 print:hidden";
+  "flex flex-wrap items-start justify-between gap-y-2.5 gap-x-5 mb-6 max-md:flex-nowrap max-md:gap-3 max-md:mb-4 max-md:in-[:has([data-guide-page])]:hidden print:hidden";
 
 const HEADING = "flex items-start gap-3.5 min-w-0 max-md:flex-1 max-md:gap-2.5";
 

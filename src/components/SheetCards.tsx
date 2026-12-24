@@ -1,4 +1,3 @@
-import { ATTRIBUTE_INPUT, LABELLED } from "@/components/sheetClasses";
 import {
   IconBook,
   IconCheck,
@@ -7,11 +6,13 @@ import {
   IconDice5,
   IconPencil,
   IconPlus,
+  type Icon,
 } from "@tabler/icons-react";
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Card } from "@/components/Card";
 import { Select } from "@/components/FormControls";
 import { Button } from "@/components/Button";
+import { SmallButton } from "@/components/SmallButton";
 import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
 import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/characters/normalize";
@@ -36,121 +37,9 @@ import {
   TRAINING_LEVELS,
 } from "@/utils/characters/sheet";
 import { AttributeStar } from "@/screens/Wizard/components/AttributeStar";
-import { PANEL_LIST, PANEL_MUTED } from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
 import { setRollTipSeen, useRollTipSeen } from "@/utils/characters/rollTip";
 import { RichField } from "@/components/RichField";
-
-const EDIT_TOGGLE = [
-  "h-[26px] px-[9px] py-0 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-transparent border",
-  "border-line-strong not-aria-pressed:hover:bg-hover aria-pressed:not-hover:bg-brand-soft",
-  "aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] aria-pressed:hover:bg-[#b026ff40]",
-  "inline-flex items-center gap-[5px] rounded-md [&_svg]:size-3.5",
-].join(" ");
-
-const ADD_BAR = "flex flex-wrap gap-2 pb-1";
-
-const ATTRIBUTE_ROLL = [
-  "grid place-items-center w-auto min-w-[11cqi] min-h-11 mb-[0.6cqi] px-[1cqi] py-0 text-text bg-transparent",
-  "border-0 shadow-none cursor-pointer rounded-sm enabled:hover:bg-hover focus-visible:outline-solid",
-  "focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 disabled:cursor-default",
-  "pointer-coarse:min-w-11",
-].join(" ");
-
-const SKILL_MARK = "inline-flex text-muted [&_svg]:flex-none [&_svg]:size-4";
-
-const SKILL_LIST = `${PANEL_LIST} grid`;
-
-const SKILL_ITEM = "border-line not-first:border-t";
-
-const SKILL_ROLL = [
-  "grid grid-cols-[18px_minmax(0,1fr)_auto_34px_40px] items-center gap-2.5 w-full min-h-11 px-1.5 py-1",
-  "text-left text-text bg-transparent border-0 rounded-sm enabled:hover:bg-hover",
-  "[&>svg]:size-[18px] [&>svg]:text-muted focus-visible:outline-solid focus-visible:outline-2",
-  "focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-
-const SKILL_ROLL_NAME = [
-  "min-w-0 wrap-anywhere text-[length:var(--text-md)] leading-[1.25] font-medium in-data-trained:font-bold",
-  "[&_small]:block [&_small]:text-[length:var(--text-xs)] [&_small]:font-normal [&_small]:text-muted",
-].join(" ");
-
-const SKILL_ROLL_FACT = "[font:600_var(--text-xs)/1_var(--font-sans)] text-muted";
-
-const SKILL_ROLL_TOTAL = [
-  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none text-right",
-  "whitespace-nowrap data-boosted:text-brand-ink not-data-boosted:not-in-data-trained:text-muted",
-].join(" ");
-
-const LEGEND = [
-  "grid gap-1 m-0 [font:400_var(--text-xs)/1_var(--font-sans)] text-muted [&_span]:flex [&_span]:items-center",
-  "[&_span]:gap-[5px] [&_svg]:flex-none [&_svg]:size-4",
-].join(" ");
-
-const TABLE = [
-  "w-full table-fixed border-collapse [font-family:var(--font-sans)] text-[length:var(--text-sm)] font-normal leading-[1.3] tabular-nums",
-  "[&_:is(th,td):not(:first-child)]:pl-1 [&_:is(th,td):not(:last-child)]:pr-1 [&_:is(th,td)]:align-middle [&_:is(th,td)]:border-b [&_tbody_:is(th,td)]:border-line",
-  "[&_:is(th,td):first-child]:pl-0 [&_:is(th,td):last-child]:pr-0 [&_:is(th,td):not(:last-child)]:text-left",
-  "[&_:is(th,td):last-child]:text-right [&_thead_th]:pt-[3px] [&_thead_th]:pb-[5px]",
-  "[&_thead_th]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_thead_th]:whitespace-nowrap",
-  "[&_thead_th]:text-muted [&_thead_th]:border-line-strong [&_tbody_th]:font-bold [&_tbody_:is(th,td)]:py-1.5",
-].join(" ");
-
-const SKILL_COLUMNS =
-  "@container/skills [&>div]:grid [&>div]:items-start [&>div]:gap-x-8 @min-[640px]/skills:[&>div]:grid-cols-2";
-
-const SECOND_HEAD = "@max-[640px]/skills:hidden";
-
-const TIP =
-  "flex items-center justify-between gap-3 m-0 px-3 py-2 [font:500_var(--text-md)/1.4_var(--font-sans)] text-text bg-raised border border-line-strong rounded-md";
-
-const TRAINING_HEADING = "w-[62px] pointer-coarse:w-[68px]";
-
-const BONUS_HEADING = "w-[50px] pointer-coarse:w-[54px]";
-
-const TOTAL_HEADING = "w-[42px]";
-
-const SKILL_CELL = "flex min-w-0 flex-wrap md:pointer-coarse:grid max-md:grid max-md:gap-1";
-
-const SKILL_NAME = [
-  "flex items-center gap-1.5 min-w-0 max-w-full p-0 [font:400_var(--text-md)/1.2_var(--font-sans)]",
-  "in-data-trained:font-bold text-left text-text bg-transparent border-0 [&_svg]:flex-none [&_svg]:size-5",
-  "[&_svg]:text-muted hover:[&_svg]:text-text focus-visible:outline-solid focus-visible:outline-2",
-  "focus-visible:outline-brand focus-visible:outline-offset-2",
-].join(" ");
-
-const SKILL_FACTS = [
-  "flex items-center gap-1.5 pl-[15px] [font:400_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap",
-  "text-muted",
-].join(" ");
-
-const SKILL_ATTRIBUTE = [
-  "flex-none h-[22px] py-0 px-1 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted",
-  "bg-transparent bg-none border border-line rounded-sm cursor-pointer not-data-borrowed:hover:text-text",
-  "not-data-borrowed:hover:border-line-strong data-borrowed:text-text data-borrowed:bg-raised",
-  "data-borrowed:border-line-strong focus-visible:outline-solid focus-visible:outline-2",
-  "focus-visible:outline-brand focus-visible:outline-offset-1 pointer-coarse:h-8 pointer-coarse:min-h-8",
-  "pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:text-[length:var(--text-xs)]!",
-].join(" ");
-
-const TRAINING = [
-  "w-full h-[30px] min-w-0 text-[length:var(--text-md)] [--field-height:30px] py-0 pr-4 pl-1 text-center",
-  "[text-align-last:center] [background-position:right_9px_center,right_4px_center]",
-].join(" ");
-
-const BONUS = [
-  "w-full h-[30px] min-w-0 text-[length:var(--text-md)] text-center [appearance:textfield]",
-  "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0",
-  "[&::-webkit-outer-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0",
-].join(" ");
-
-const SKILL_TOTAL = [
-  "[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none whitespace-nowrap not-in-data-trained:text-muted",
-  "[&_span]:[font:700_var(--text-sm)/1_var(--font-sans)]",
-].join(" ");
-
-const IDENTITY =
-  "grid grid-cols-2 gap-y-[22px] gap-x-[18px] *:data-wide:col-span-full @max-[721px]/sheet:grid-cols-1";
 
 export type SheetUpdate = Dispatch<SetStateAction<CharacterData>>;
 
@@ -202,7 +91,11 @@ const TRAINING_OPTIONS = TRAINING_LEVELS.map((level) => ({
 }));
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className={PANEL_MUTED}>{children}</p>;
+  return (
+    <p className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted">
+      {children}
+    </p>
+  );
 }
 
 type AddingWay = "catalog" | "create";
@@ -230,7 +123,7 @@ export function AddBar({
   onAdd: (way: AddingWay) => void;
 }) {
   return (
-    <div className={ADD_BAR}>
+    <div className="flex flex-wrap gap-2 pb-1">
       <Button tone="primary" onClick={() => onAdd("create")}>
         <IconPlus aria-hidden="true" />
         {createLabel}
@@ -245,10 +138,10 @@ export function AddBar({
 
 function EditToggle({ editing, onToggle }: { editing: boolean; onToggle: () => void }) {
   return (
-    <button type="button" className={EDIT_TOGGLE} aria-pressed={editing} onClick={onToggle}>
+    <SmallButton aria-pressed={editing} onClick={onToggle}>
       {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
       {editing ? "Pronto" : "Editar"}
-    </button>
+    </SmallButton>
   );
 }
 
@@ -267,7 +160,7 @@ export function AttributesCard({
       meta={<EditToggle editing={editing} onToggle={() => setEditing((value) => !value)} />}
     >
       {tip && !tipSeen && (
-        <p className={TIP}>
+        <p className="flex items-center justify-between gap-3 m-0 px-3 py-2 [font:500_var(--text-md)/1.4_var(--font-sans)] text-text bg-raised border border-line-strong rounded-md">
           Toque num atributo para rolar.
           <TextButton onClick={() => setRollTipSeen(true)}>Entendi</TextButton>
         </p>
@@ -278,7 +171,7 @@ export function AttributesCard({
           editing ? (
             <NumberField
               aria-label={label}
-              className={ATTRIBUTE_INPUT}
+              className="block w-[10cqi] h-[12.5cqi] min-h-0 mb-[0.6cqi] p-0 [font:400_var(--text-attribute)/12.5cqi_var(--font-stencil)] pointer-coarse:text-[length:var(--text-attribute)]! text-center text-text bg-transparent border-0 border-b-[1.5px] border-dashed border-line shadow-none cursor-text focus:bg-bg focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 focus-visible:border-b-transparent"
               live
               value={data.attributes[key]}
               min={MIN_ATTRIBUTE}
@@ -289,7 +182,7 @@ export function AttributesCard({
           ) : (
             <button
               type="button"
-              className={ATTRIBUTE_ROLL}
+              className="grid place-items-center w-auto min-w-[11cqi] pointer-coarse:min-w-11 min-h-11 mb-[0.6cqi] px-[1cqi] py-0 text-text bg-transparent border-0 shadow-none cursor-pointer rounded-sm enabled:hover:bg-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 disabled:cursor-default"
               onClick={() => onRoll(attributeTest(data, key))}
             >
               <span className="sr-only">Rolar {label}</span>
@@ -307,20 +200,27 @@ export function diceText(data: CharacterData, attribute: AttributeKey) {
   return `${dice > 0 ? dice : 2}d20`;
 }
 
+function SkillMark({ icon: Glyph, title, text }: { icon: Icon; title: string; text: string }) {
+  return (
+    <span className="inline-flex text-muted" title={title}>
+      <Glyph className="flex-none size-4" aria-hidden="true" />
+      <span className="sr-only">{text}</span>
+    </span>
+  );
+}
+
 function SkillMarks({ skill }: { skill: SkillSpec }) {
   return (
     <>
       {skill.trainedOnly && (
-        <span className={SKILL_MARK} title="Só pode ser usada com treino">
-          <IconLock aria-hidden="true" />
-          <span className="sr-only">só com treino</span>
-        </span>
+        <SkillMark icon={IconLock} title="Só pode ser usada com treino" text="só com treino" />
       )}
       {skill.loadPenalty && (
-        <span className={SKILL_MARK} title="Sofre penalidade de carga">
-          <IconBarbell aria-hidden="true" />
-          <span className="sr-only">penalidade de carga</span>
-        </span>
+        <SkillMark
+          icon={IconBarbell}
+          title="Sofre penalidade de carga"
+          text="penalidade de carga"
+        />
       )}
     </>
   );
@@ -351,35 +251,41 @@ export function SkillsCard({ data, onChange, onRoll, bonus, momentBonus }: Skill
       label="Perícias"
       meta={<EditToggle editing={editing} onToggle={() => setEditing((value) => !value)} />}
     >
-      <SearchField
-        label="Procurar perícia"
-        placeholder="Procurar perícia…"
-        value={query}
-        onChange={setQuery}
-      />
-      {editing ? (
-        <span className={LEGEND}>
-          <span>
-            <IconLock aria-hidden="true" /> só com treino
-          </span>
-          <span>
-            <IconBarbell aria-hidden="true" /> penalidade de carga
-          </span>
-        </span>
-      ) : (
-        <>
-          <Choice
-            label="Mostrar perícias"
-            value={scope}
-            options={SKILL_SCOPES}
-            onChange={setScope}
+      <div className="grid grid-cols-1 gap-2 -mb-0.5">
+        <div className="flex flex-wrap items-center gap-2 [&_[role=group]]:flex-none [&_[role=group]>button]:min-h-8 pointer-coarse:[&_[role=group]>button]:min-h-11 [&_[role=group]>button]:text-[length:var(--text-md)] [&_[role=group]>button]:leading-[1.35]">
+          <SearchField
+            className="flex-[1_1_150px]"
+            icon
+            label="Procurar perícia"
+            placeholder="Procurar perícia"
+            value={query}
+            onChange={setQuery}
           />
-          {momentBonus}
-        </>
-      )}
+          {!editing && (
+            <Choice
+              label="Mostrar perícias"
+              value={scope}
+              options={SKILL_SCOPES}
+              onChange={setScope}
+            />
+          )}
+        </div>
+        {editing ? (
+          <span className="grid gap-1 m-0 [font:400_var(--text-xs)/1_var(--font-sans)] text-muted">
+            <span className="flex items-center gap-[5px]">
+              <IconLock className="flex-none size-4" aria-hidden="true" /> só com treino
+            </span>
+            <span className="flex items-center gap-[5px]">
+              <IconBarbell className="flex-none size-4" aria-hidden="true" /> penalidade de carga
+            </span>
+          </span>
+        ) : (
+          momentBonus
+        )}
+      </div>
       {editing ? (
-        <div className={SKILL_COLUMNS} data-skills>
-          <div>
+        <div className="@container/skills" data-skills>
+          <div className="grid items-start gap-x-8 @min-[640px]/skills:grid-cols-2">
             <SkillTable
               skills={shown.slice(0, half)}
               data={data}
@@ -421,29 +327,38 @@ function SkillList({
   onRoll: (request: RollRequest) => void;
 }) {
   return (
-    <ul className={SKILL_LIST} aria-label="Perícias">
+    <ul className="m-0 p-0 list-none grid" aria-label="Perícias">
       {shown.map((skill) => {
         const isTrained = (data.skills[skill.key]?.trained ?? 0) > 0;
         const attribute = skillAttribute(data, skill);
         return (
-          <li key={skill.key} className={SKILL_ITEM}>
+          <li key={skill.key} className="border-line not-first:border-t">
             <button
               type="button"
-              className={SKILL_ROLL}
+              className="flex items-center gap-2.5 w-full min-h-[46px] py-0 px-1.5 text-left text-text bg-transparent border-0 [font-family:var(--font-sans)] text-[length:var(--text-md)] leading-[1.35] font-medium rounded-sm enabled:hover:bg-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:-outline-offset-2"
               title={`Rolar ${skill.label}`}
               data-trained={isTrained || undefined}
               onClick={() => onRoll(skillTest(data, skill))}
             >
-              <IconDice5 aria-hidden="true" />
-              <span className={SKILL_ROLL_NAME}>
+              <IconDice5 className="flex-none size-[18px] text-muted" aria-hidden="true" />
+              <span className="flex-1 min-w-0 wrap-anywhere text-[length:var(--text-lg)] not-in-data-trained:font-medium in-data-trained:font-bold">
                 {skill.label}
-                {skill.trainedOnly && !isTrained && <small>só com treino</small>}
+                {skill.trainedOnly && !isTrained && (
+                  <small className="block text-[length:var(--text-xs)] font-normal text-muted">
+                    só com treino
+                  </small>
+                )}
               </span>{" "}
-              <span className={SKILL_ROLL_FACT}>
+              <span className="flex-none min-w-9 py-[3px] text-center text-[length:var(--text-xs)] font-semibold text-muted border border-line rounded-[var(--radius-xs)]">
                 {attributes.find((entry) => entry.key === attribute)?.short}
               </span>{" "}
-              <span className={SKILL_ROLL_FACT}>{diceText(data, attribute)}</span>{" "}
-              <b className={SKILL_ROLL_TOTAL} data-boosted={bonus !== 0 || undefined}>
+              <span className="flex-none min-w-[34px] text-[length:var(--text-sm)] text-muted">
+                {diceText(data, attribute)}
+              </span>{" "}
+              <b
+                className="flex-none min-w-9 [font-family:var(--font-stencil)] text-[19px] font-normal leading-none text-right whitespace-nowrap data-boosted:text-brand-ink not-data-boosted:not-in-data-trained:text-muted"
+                data-boosted={bonus !== 0 || undefined}
+              >
                 {formatModifier(skillBonus(data, skill) + bonus)}
               </b>
             </button>
@@ -462,14 +377,17 @@ function SkillTable({
   onRoll,
 }: RollingProps & { skills: readonly SkillSpec[]; continued?: boolean }) {
   return (
-    <table className={TABLE}>
+    <table className="w-full table-fixed border-collapse [font-family:var(--font-sans)] text-[length:var(--text-sm)] font-normal leading-[1.3] tabular-nums [&_:is(th,td):not(:first-child)]:pl-1 [&_:is(th,td):not(:last-child)]:pr-1 [&_:is(th,td)]:align-middle [&_:is(th,td)]:border-b [&_tbody_:is(th,td)]:border-line [&_:is(th,td):first-child]:pl-0 [&_:is(th,td):last-child]:pr-0 [&_:is(th,td):not(:last-child)]:text-left [&_:is(th,td):last-child]:text-right [&_thead_th]:pt-[3px] [&_thead_th]:pb-[5px] [&_thead_th]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_thead_th]:whitespace-nowrap [&_thead_th]:text-muted [&_thead_th]:border-line-strong [&_tbody_th]:font-bold [&_tbody_:is(th,td)]:py-1.5">
       <colgroup>
         <col />
-        <col className={TRAINING_HEADING} />
-        <col className={BONUS_HEADING} />
-        <col className={TOTAL_HEADING} />
+        <col className="w-[62px] pointer-coarse:w-[68px]" />
+        <col className="w-[50px] pointer-coarse:w-[54px]" />
+        <col className="w-[42px]" />
       </colgroup>
-      <thead className={continued ? SECOND_HEAD : undefined}>
+      <thead
+        className="data-continued:@max-[640px]/skills:hidden"
+        data-continued={continued || undefined}
+      >
         <tr>
           <th scope="col">Perícia</th>
           <th scope="col">Treino</th>
@@ -494,19 +412,19 @@ function SkillRow({ skill, data, onChange, onRoll }: RollingProps & { skill: Ski
   return (
     <tr data-trained={entry.trained > 0 || undefined}>
       <th scope="row">
-        <span className={SKILL_CELL}>
+        <span className="flex min-w-0 flex-wrap md:pointer-coarse:grid max-md:grid max-md:gap-1">
           <button
             type="button"
-            className={SKILL_NAME}
+            className="flex items-center gap-1.5 min-w-0 max-w-full p-0 [font:400_var(--text-md)/1.2_var(--font-sans)] in-data-trained:font-bold text-left text-text bg-transparent border-0 [&_svg]:flex-none [&_svg]:size-5 not-hover:[&_svg]:text-muted hover:[&_svg]:text-text focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2"
             title={`Rolar ${skill.label}`}
             onClick={() => onRoll(skillTest(data, skill))}
           >
             <IconDice5 aria-hidden="true" />
             {skill.label}
           </button>
-          <span className={SKILL_FACTS}>
+          <span className="flex items-center gap-1.5 pl-[15px] [font:400_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap text-muted">
             <select
-              className={SKILL_ATTRIBUTE}
+              className="flex-none h-[22px] py-0 px-1 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted bg-transparent bg-none border border-line rounded-sm cursor-pointer not-data-borrowed:hover:text-text not-data-borrowed:hover:border-line-strong data-borrowed:text-text data-borrowed:bg-raised data-borrowed:border-line-strong focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-1 pointer-coarse:h-8 pointer-coarse:min-h-8 pointer-coarse:min-w-11 pointer-coarse:text-center pointer-coarse:text-[length:var(--text-xs)]!"
               aria-label={`Atributo de ${skill.label}`}
               title={
                 borrowed
@@ -532,7 +450,7 @@ function SkillRow({ skill, data, onChange, onRoll }: RollingProps & { skill: Ski
       </th>
       <td>
         <Select
-          className={TRAINING}
+          className="w-full h-[30px] min-w-0 text-[length:var(--text-md)] [--field-height:30px] py-0 pr-4 pl-1 text-center [text-align-last:center] [background-position:right_9px_center,right_4px_center]"
           aria-label={`Treino em ${skill.label}`}
           value={entry.trained}
           options={TRAINING_OPTIONS}
@@ -543,15 +461,17 @@ function SkillRow({ skill, data, onChange, onRoll }: RollingProps & { skill: Ski
       </td>
       <td>
         <NumberField
-          className={BONUS}
+          className="w-full h-[30px] min-w-0 text-[length:var(--text-md)] text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-outer-spin-button]:m-0"
           live
           aria-label={`Outros bônus em ${skill.label}`}
           value={entry.other}
           onCommit={(bonus) => onChange(setSkillBonus(data, skill.key, bonus))}
         />
       </td>
-      <td className={SKILL_TOTAL}>
-        <span>{total < 0 ? "−" : "+"}</span>
+      <td className="[font-family:var(--font-stencil)] text-[length:var(--text-touch)] font-normal leading-none whitespace-nowrap not-in-data-trained:text-muted">
+        <span className="[font:700_var(--text-sm)/1_var(--font-sans)]">
+          {total < 0 ? "−" : "+"}
+        </span>
         {Math.abs(total)}
       </td>
     </tr>
@@ -568,10 +488,16 @@ export function IdentityCard({ data, onChange }: CardProps) {
   ] as const;
   return (
     <Card label="Descrição">
-      <div className={IDENTITY}>
+      <div className="grid grid-cols-2 gap-y-[22px] gap-x-[18px] @max-[721px]/sheet:grid-cols-1">
         {fields.map(([key, label]) => (
-          <div key={key} className={LABELLED} data-wide={key === "notes" || undefined}>
-            <span>{label}</span>
+          <div
+            key={key}
+            className="grid content-start gap-1.5 data-wide:col-span-full"
+            data-wide={key === "notes" || undefined}
+          >
+            <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+              {label}
+            </span>
             <RichField
               label={label}
               value={data.identity[key]}

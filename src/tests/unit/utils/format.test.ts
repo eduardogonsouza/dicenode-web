@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { initials } from "@/utils/format";
+import { firstLetter, initials } from "@/utils/format";
+
+describe("firstLetter", () => {
+  it("mostra uma letra só, com acento, e nada para nome vazio", () => {
+    expect(firstLetter("Érica Nunes")).toBe("É");
+    expect(firstLetter(" “bob” ")).toBe("B");
+    expect(firstLetter("  ")).toBe("");
+  });
+});
 
 describe("initials", () => {
   it("pula artigos e preposições", () => {

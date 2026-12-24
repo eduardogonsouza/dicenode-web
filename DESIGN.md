@@ -252,7 +252,7 @@ Sem sombra dura deslocada (`4px 4px 0`) e sem barra numa lateral só de caixa ar
 
 ## Components
 
-Todos em `src/components/`. **Todo componente usa Tailwind no próprio TSX** (migração concluída, decisão do dono em 2026-12-15), com constantes nomeadas no topo do arquivo e padrões compartilhados em `*Classes.ts`. Os tokens de `base.css` chegam ao Tailwind pelo tema de `src/styles/tailwind.css`.
+Todos em `src/components/`. **Todo componente usa Tailwind no próprio TSX** (migração concluída, decisão do dono em 2026-12-15), com as classes direto no `className` (decisão do dono em 2026-12-23); o que se repete vira um componente pequeno. As constantes e os `*Classes.ts` que restam são do jeito antigo. Os tokens de `base.css` chegam ao Tailwind pelo tema de `src/styles/tailwind.css`.
 
 ### Regras de estado (valem para todo componente)
 

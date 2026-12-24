@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
 import { MomentBonus } from "./MomentBonus";
-import { RollHistory, RollHistoryPanel } from "./RollHistory";
+import { RollHistory } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
@@ -47,8 +47,6 @@ const SHEET_PAGE = [
   "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
 ].join(" ");
 const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
-const TOOLS = "flex items-start gap-2 max-md:*:min-h-11 empty:hidden";
-const TOOLS_END = "flex items-start gap-2 not-first:ml-auto";
 const CHOOSE_CLASS =
   "in-data-sections:min-h-11 max-md:my-1 md:max-[900px]:px-2.5 md:max-[900px]:leading-[1.2] md:max-[900px]:whitespace-normal md:max-[900px]:[&_svg]:hidden";
 const AGENT_NAME = [
@@ -96,6 +94,7 @@ const SAVE_STATE = [
 const BOARD = [
   "grid grid-cols-1 @min-[721px]/sheet:grid-cols-[300px_minmax(0,1fr)]",
   "items-start gap-[18px] min-w-0 m-0 p-0 border-0",
+  "[&_section>header]:items-center [&_section>header]:min-h-[38px] [&_section>header]:pb-3",
   "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
 ].join(" ");
 const COLUMN = "grid gap-[18px] min-w-0";
@@ -105,7 +104,6 @@ const PLAY = [
   "contents @min-[721px]/sheet:grid grid-cols-1 items-start gap-[18px] min-w-0 [&>:first-child]:col-span-full",
   "@min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @max-[720px]/sheet:[&>:not(:first-child)]:order-2",
 ].join(" ");
-const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
 export const SAVE_LABELS: Record<SaveState, string> = {
   saved: SAVED_ON_ACCOUNT,
   saving: SAVING,
@@ -189,6 +187,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
       max={max}
       onChange={setData}
       onVitals={changeVitals}
+      picksResource={!sheet.resource}
     />
   );
   const conditions = (
@@ -237,15 +236,16 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
           zoom: scale,
         }}
       >
-        <div className={TOOLS} data-tools-start={!back || undefined}>
+        <div className="flex items-start gap-2 empty:hidden" data-tools-start={!back || undefined}>
           {back}
-          {((recorded && !narrow) || actions) && (
-            <div className={TOOLS_END}>
-              {recorded && !narrow && (
+          {(recorded || actions) && (
+            <div className="flex items-start gap-2 not-first:ml-auto">
+              {recorded && (
                 <RollHistory
                   characterId={record.id}
                   campaignId={record.campaignId}
                   master={campaign?.role === "master"}
+                  onRepeat={toss}
                 />
               )}
               {actions}
@@ -298,6 +298,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
             <ClassPicker
               open={choosingClass}
               onOpenChange={setChoosingClass}
+              data={data}
               catalog={catalog}
               onPick={(klass) => {
                 setData((current) => setClass(current, klass, catalog));
@@ -366,21 +367,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
                 </div>
               )}
               {section === "pericias" && skills}
-              {section === "mais" && (
-                <SheetMore
-                  {...partProps}
-                  rolls={
-                    recorded && (
-                      <RollHistoryPanel
-                        className={ROLL_HISTORY_INLINE}
-                        characterId={record.id}
-                        campaignId={record.campaignId}
-                        master={campaign?.role === "master"}
-                      />
-                    )
-                  }
-                />
-              )}
+              {section === "mais" && <SheetMore {...partProps} />}
               {section === part && tabs}
             </>
           ) : (

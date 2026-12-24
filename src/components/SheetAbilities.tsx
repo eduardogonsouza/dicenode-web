@@ -1,5 +1,5 @@
 import { IconCheck, IconRoute, IconStairsUp } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { TextButton } from "@/components/TextButton";
@@ -8,7 +8,6 @@ import type { CharacterData, ContentRef } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import type { CreatedValues } from "@/types/character";
 import { CreateForm, type CreateVariant } from "./CreateForm";
-import { EntryCard } from "./EntryCard";
 import { RichValue } from "@/components/RichValue";
 import { progression, trailNex, type Gain } from "@/utils/characters/progression";
 import { powerReading } from "@/utils/characters/richText";
@@ -16,29 +15,25 @@ import { pickedRef } from "@/utils/characters/sheet";
 import { AddBar, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { IMAGE_FIELD, imageOf } from "@/utils/characters/sheetForms";
 import { levelPlan } from "@/utils/characters/levelUp";
-import { powerUse, type ResourceUse } from "@/utils/characters/spending";
+import {
+  effortLeft,
+  effortUnit,
+  inEffortUnit,
+  powerUse,
+  type ResourceUse,
+} from "@/utils/characters/spending";
+import { costLabel, powerCost } from "@/utils/catalog/powerCost";
 import { LevelUp } from "./LevelUp";
-import { UseCell } from "./UseCell";
+import { EffortLeft, MagicCard, MagicList, SpendFoot } from "./MagicCard";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
-import { PANEL_LIST } from "@/components/panelClasses";
-import { ENTRIES, SHEET_NOTE } from "@/components/sheetClasses";
+import { SHEET_NOTE } from "@/components/sheetClasses";
 
-const TRAIL_LINE = [
-  "flex flex-wrap items-baseline gap-y-1 gap-x-2.5 m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)]",
-  "[&_b]:[font:800_var(--text-lg)/1.3_var(--font-sans)]",
-].join(" ");
-
-const TIMELINE = `${PANEL_LIST} grid`;
-
-const STEP = [
-  "grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 py-2.5 not-first:border-t not-first:border-dashed",
-  "not-first:border-line",
-].join(" ");
-
-const STEP_LABEL = [
-  "pt-2.5 [font:400_var(--text-display-md)/1_var(--font-stencil)] text-right data-word:pt-[13px]",
-  "data-word:[font:600_var(--text-xs)/1.2_var(--font-sans)] data-word:text-muted",
-].join(" ");
+const GAIN_FROM: Record<Gain["kind"], string> = {
+  origem: "Vem da origem",
+  classe: "Vem da classe",
+  trilha: "Vem da trilha",
+  poder: "Vem de um poder",
+};
 
 interface AbilitiesProps {
   data: CharacterData;
@@ -82,79 +77,83 @@ function fromPower(power: ContentRef, bookText: string): CreatedValues {
   };
 }
 
-function stepLabel(gain: Gain) {
-  if (gain.nex === null) {
-    return gain.kind === "origem" ? "Origem" : "Extras";
-  }
-  return gain.nex === 0 ? "Início" : `${gain.nex}%`;
+function abilityOf(gain: Gain, data: CharacterData) {
+  const name = inEffortUnit(data, gain.name);
+  const detail = inEffortUnit(data, gain.detail);
+  const written = powerCost([detail], gain.cost);
+  return {
+    gain,
+    name,
+    detail,
+    use: powerUse(name, detail, gain.cost),
+    variable: written?.amount === null ? inEffortUnit(data, costLabel(written)) : null,
+  };
 }
 
-function byStep(gains: Gain[]) {
-  return gains.reduce<Array<{ label: string; gains: Gain[] }>>((steps, gain) => {
-    const label = stepLabel(gain);
-    const last = steps.at(-1);
-    if (last?.label === label) {
-      last.gains.push(gain);
-      return steps;
-    }
-    return [...steps, { label, gains: [gain] }];
-  }, []);
+type Ability = ReturnType<typeof abilityOf>;
+
+function AbilityGroup({
+  title,
+  abilities,
+  children,
+}: {
+  title: string;
+  abilities: Ability[];
+  children: (ability: Ability) => ReactNode;
+}) {
+  if (abilities.length === 0) return null;
+  return (
+    <section className="grid grid-cols-1 gap-2.5 mt-1.5" aria-label={title}>
+      <h3 className="m-0 [font:700_var(--text-md)/1.3_var(--font-sans)] text-muted">{title}</h3>
+      <MagicList label={title}>{abilities.map(children)}</MagicList>
+    </section>
+  );
 }
 
-function GainRow({
-  gain,
+function AbilityCard({
+  ability: { gain, name, detail, use, variable },
   data,
   onUse,
-  onChoose,
   onEdit,
   onRemove,
 }: {
-  gain: Gain;
+  ability: Ability;
   data: CharacterData;
   onUse: (use: ResourceUse) => void;
-  onChoose: (what: "trilha" | "poder") => void;
   onEdit: (index: number) => void;
   onRemove: (index: number) => void;
 }) {
-  const { choose, powerIndex } = gain;
-  const reading = powerReading(gain.detail);
-  const use = choose ? null : powerUse(gain.name, gain.detail);
+  const { powerIndex } = gain;
+  const reading = powerReading(detail);
+  const cost = use?.cost ?? variable;
   return (
     <li>
-      <EntryCard
-        kind={gain.kind}
-        name={gain.name}
-        imageAssetId={gain.imageAssetId}
-        pending={Boolean(choose)}
-        facts={choose ? undefined : reading.facts}
-        quick={
-          choose ? (
-            <Button
-              tone="primary"
-              aria-label={`Escolher ${choose} do NEX ${gain.nex}%`}
-              onClick={() => onChoose(choose)}
-            >
-              <IconCheck aria-hidden="true" />
-              Escolher {choose}
-            </Button>
-          ) : (
-            use && (
-              <UseCell
-                data={data}
-                verb="Usar"
-                subject={gain.name}
-                cost={use.cost}
-                value={use.bonus > 0 ? `+${use.bonus}` : "usar"}
-                onUse={() => onUse(use)}
-              />
-            )
+      <MagicCard
+        name={name}
+        detail={GAIN_FROM[gain.kind]}
+        text={reading.text ? <RichValue value={reading.text} /> : "Sem descrição."}
+        facts={reading.facts.filter(([label]) => label !== "Custo")}
+        image={gain.imageAssetId}
+        menu={
+          powerIndex === undefined
+            ? []
+            : [
+                { label: "Editar", onSelect: () => onEdit(powerIndex) },
+                { label: "Remover", danger: true, onSelect: () => onRemove(powerIndex) },
+              ]
+        }
+        foot={
+          cost !== null && (
+            <SpendFoot
+              cost={cost}
+              unit={effortUnit(data)}
+              available={effortLeft(data)}
+              verb="Usar"
+              onSpend={() => use && onUse(use)}
+            />
           )
         }
-        onEdit={powerIndex === undefined ? undefined : () => onEdit(powerIndex)}
-        onRemove={powerIndex === undefined ? undefined : () => onRemove(powerIndex)}
-      >
-        {choose ? null : reading.text ? <RichValue value={reading.text} /> : "Sem descrição."}
-      </EntryCard>
+      />
     </li>
   );
 }
@@ -171,7 +170,9 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
   const trail = catalog.findTrail(data.trail?.id);
   const opensTrail = trailNex(catalog, klass?.id);
   const { gains, next } = progression(data, catalog);
-  const owned = gains.filter((gain) => !gain.choose).length;
+  const pending = gains.filter((gain) => gain.choose);
+  const abilities = gains.filter((gain) => !gain.choose).map((gain) => abilityOf(gain, data));
+  const isUsable = ({ use, variable }: Ability) => use !== null || variable !== null;
   const addPower = (power: ContentRef) => {
     onChange({ ...data, powers: [...data.powers, power] });
     adding.stop();
@@ -212,17 +213,40 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
         />
       )
     );
+  const abilityCard = (ability: Ability) => (
+    <AbilityCard
+      key={ability.gain.key}
+      ability={ability}
+      data={data}
+      onUse={onUse}
+      onEdit={setEditing}
+      onRemove={(index) => removeWithUndo(onChange, POWERS, index, ability.name)}
+    />
+  );
   return (
-    <Card label="Habilidades" meta={`${owned} em uso`} editor={editor}>
+    <Card label="Habilidades" meta={<EffortLeft data={data} />} editor={editor}>
       <AddBar catalogLabel="Poder do livro" createLabel="Criar poder" onAdd={adding.start} />
-      {plan && (
-        <Button className="justify-self-start" onClick={() => setRising(true)}>
-          <IconStairsUp aria-hidden="true" />
-          Subir para NEX {plan.nex}%
-        </Button>
+      {(plan || pending.length > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {plan && (
+            <Button onClick={() => setRising(true)}>
+              <IconStairsUp aria-hidden="true" />
+              Subir para NEX {plan.nex}%
+            </Button>
+          )}
+          {pending.map(
+            ({ key, nex, choose: what }) =>
+              what && (
+                <Button key={key} onClick={() => choose(what)}>
+                  <IconCheck aria-hidden="true" />
+                  Escolher {what} do NEX {nex}%
+                </Button>
+              ),
+          )}
+        </div>
       )}
       {klass ? (
-        <p className={TRAIL_LINE}>
+        <p className="flex flex-wrap items-baseline gap-y-1 gap-x-2.5 m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] [&_b]:[font:800_var(--text-lg)/1.3_var(--font-sans)]">
           {trail ? (
             <>
               Trilha <b>{trail.name}</b>
@@ -240,30 +264,15 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
       ) : (
         <p className={SHEET_NOTE}>Escolha uma classe para ver as habilidades.</p>
       )}
-      {gains.length > 0 && (
-        <ol className={TIMELINE} aria-label="Habilidades por NEX">
-          {byStep(gains).map((step) => (
-            <li key={step.label} className={STEP}>
-              <span className={STEP_LABEL} data-word={!step.label.endsWith("%") || undefined}>
-                {step.label}
-              </span>
-              <ul className={ENTRIES}>
-                {step.gains.map((gain) => (
-                  <GainRow
-                    key={gain.key}
-                    gain={gain}
-                    data={data}
-                    onUse={onUse}
-                    onChoose={choose}
-                    onEdit={setEditing}
-                    onRemove={(index) => removeWithUndo(onChange, POWERS, index, gain.name)}
-                  />
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      )}
+      <AbilityGroup title="Para usar" abilities={abilities.filter(isUsable)}>
+        {abilityCard}
+      </AbilityGroup>
+      <AbilityGroup
+        title="Sempre valendo"
+        abilities={abilities.filter((ability) => !isUsable(ability))}
+      >
+        {abilityCard}
+      </AbilityGroup>
       {next && (
         <p className={SHEET_NOTE}>
           Próximo, no NEX {next.nex}%: {next.names.join(", ")}.

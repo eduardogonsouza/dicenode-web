@@ -35,6 +35,7 @@ export const catalogEntrySchema = z.object({
   source: z.string(),
   ownerId: z.string().nullable(),
   campaignId: z.string().nullable(),
+  draft: z.boolean().default(false),
   data: z
     .record(z.string(), z.unknown())
     .nullable()

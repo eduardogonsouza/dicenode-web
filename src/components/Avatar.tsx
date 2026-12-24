@@ -1,4 +1,4 @@
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 
 const PROFILE_AVATAR = [
   "[--size:40px] grid flex-none place-items-center w-[var(--size)] h-[var(--size)] overflow-hidden",
@@ -18,7 +18,7 @@ interface AvatarProps {
 export function Avatar({ name, url, size }: AvatarProps) {
   return (
     <span data-profile-avatar="" className={PROFILE_AVATAR} data-size={size} aria-hidden="true">
-      {url ? <img src={url} alt="" /> : initials(name)}
+      {url ? <img src={url} alt="" /> : firstLetter(name)}
     </span>
   );
 }

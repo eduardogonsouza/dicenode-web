@@ -1,5 +1,6 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Select } from "@/components/FormControls";
 import { CharacterSheet, SAVE_LABELS } from "@/components/CharacterSheet";
 import { VitalMeters } from "./SheetVitals";
@@ -33,10 +34,6 @@ const HAND_SHEET_ATTACKS =
   "grid gap-1.5 [&_h4]:m-0 [&_ul]:grid [&_ul]:gap-1.5 [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-none [&_li]:grid [&_li]:grid-cols-2 [&_li]:gap-y-1 [&_li]:gap-x-1.5 [&_li>b]:col-span-full [&_li>b]:wrap-break-word [&_li>b]:[font:700_var(--text-md)/1.25_var(--font-sans)] [&_p]:m-0";
 const HAND_SHEET_ROLL = "py-2.5 px-3";
 const ROLL_DELIVERY = `${PANEL_MUTED} data-failed:max-w-none`;
-const HAND_SHEET_FULL =
-  "size-full max-w-none max-h-none m-0 pt-16 px-[max(16px,calc((100vw-1392px)/2))] pb-6 overflow-y-auto text-text bg-bg border-none backdrop:bg-bg";
-const HAND_SHEET_CLOSE =
-  "fixed top-3 right-4 z-3 grid place-items-center size-10 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer [&_svg]:size-5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
 
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
@@ -86,8 +83,8 @@ interface LoadedSheetProps {
 }
 
 export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
-  const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
-  if (character.isPending || catalogPending) {
+  const { character, catalog, rulesPending, key, reload } = useSheetSource(characterId);
+  if (character.isPending || rulesPending) {
     return <p className={PANEL_MUTED}>Abrindo a ficha…</p>;
   }
   if (character.isError) {
@@ -221,28 +218,22 @@ interface FullSheetProps {
 }
 
 function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
-  const open = useCallback((dialog: HTMLDialogElement | null) => {
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-  }, []);
-
   return (
-    <dialog
-      ref={open}
-      className={HAND_SHEET_FULL}
-      aria-label={`Ficha de ${sheet.header.name}`}
-      onClose={onClose}
-    >
-      <button
-        type="button"
-        className={HAND_SHEET_CLOSE}
-        aria-label="Fechar a ficha e voltar à mesa"
-        onClick={onClose}
-      >
-        <IconX aria-hidden="true" />
-      </button>
-      <CharacterSheet sheet={sheet} onReload={onReload} />
-    </dialog>
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Popup
+          className="fixed inset-0 z-20 pt-16 px-[max(16px,calc((100vw-1392px)/2))] pb-6 overflow-y-auto text-text bg-bg [outline:none]"
+          aria-label={`Ficha de ${sheet.header.name}`}
+        >
+          <Dialog.Close
+            className="fixed top-3 right-4 z-3 grid place-items-center size-10 pointer-coarse:size-11 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+            aria-label="Fechar a ficha e voltar à mesa"
+          >
+            <IconX className="size-5" aria-hidden="true" />
+          </Dialog.Close>
+          <CharacterSheet sheet={sheet} onReload={onReload} />
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
-import { initials } from "@/utils/format";
+import { firstLetter, initials } from "@/utils/format";
 import type { BrowseView } from "@/types/browse";
 
 const CARDS =
@@ -88,13 +88,13 @@ interface BrowseCardProps {
   description?: string | null;
 }
 
-function Photo({ name, imageUrl }: { name: string; imageUrl: string | undefined }) {
+function Photo({ name, imageUrl, wide }: Pick<BrowseCardProps, "name" | "imageUrl" | "wide">) {
   return (
     <span className={PHOTO}>
       {imageUrl ? (
         <img className={IMAGE} src={imageUrl} alt="" loading="lazy" draggable={false} />
       ) : (
-        <span className={INITIALS}>{initials(name)}</span>
+        <span className={INITIALS}>{wide ? initials(name) : firstLetter(name)}</span>
       )}
     </span>
   );
@@ -221,7 +221,7 @@ export function BrowseCard(props: BrowseCardProps) {
   };
   const body = (
     <>
-      <Photo name={name} imageUrl={imageUrl} />
+      <Photo name={name} imageUrl={imageUrl} wide={wide} />
       {view === "list" ? (
         <ListBody {...props} />
       ) : (

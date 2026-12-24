@@ -7,8 +7,10 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { CharacterData, CharacterRecord, SaveState } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { saveCharacterData, updateCharacter } from "@/api/characters";
+import { useCampaignResource } from "@/hooks/campaigns/queries";
 import { characterKeys, useCharacter, useOrdemCatalog } from "@/hooks/characters/queries";
 import { useVitalsPatch } from "@/hooks/characters/useVitalsPatch";
+import { withCampaignResource } from "@/utils/campaigns/resource";
 import { maxVitals } from "@/utils/characters/sheet";
 import {
   isEmptyVitalsDiff,
@@ -40,7 +42,9 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
   const revision = useRef(record.revision);
   const locked = state === "readonly" || state === "conflict";
   const vitals = useVitalsPatch(record.id);
-  const data = useMemo(() => withVitalsFrom(local, live.data), [local, live.data]);
+  const { resource } = useCampaignResource(record.campaignId);
+  const stored = useMemo(() => withVitalsFrom(local, live.data), [local, live.data]);
+  const data = useMemo(() => withCampaignResource(stored, resource), [stored, resource]);
   const max = maxVitals(data, catalog);
 
   const saveData = useMutation({
@@ -119,13 +123,15 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     if (!locked && !isEmptyVitalsDiff(change)) {
       vitals.push(change, maxVitals(action, catalog));
     }
-    setLocal(action);
+    setLocal(resource ? { ...action, resource: local.resource } : action);
   };
 
   return {
     record,
     catalog,
     data,
+    stored,
+    resource,
     setData,
     changeVitals,
     header,
@@ -146,11 +152,12 @@ export function useSheetSource(characterId: string) {
     character.data?.campaignId ?? null,
     character.isSuccess,
   );
+  const campaign = useCampaignResource(character.data?.campaignId ?? null);
   const [generation, setGeneration] = useState(0);
   return {
     character,
     catalog,
-    catalogPending,
+    rulesPending: catalogPending || campaign.isLoading,
     key: `${characterId}-${generation}`,
     reload: () => void character.refetch().then(() => setGeneration((value) => value + 1)),
   };
