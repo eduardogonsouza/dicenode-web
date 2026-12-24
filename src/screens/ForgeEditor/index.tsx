@@ -6,6 +6,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -13,6 +14,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import {
+  IconAdjustments,
+  IconAdjustmentsOff,
   IconArrowBackUp,
   IconArrowForwardUp,
   IconArrowLeft,
@@ -21,6 +24,7 @@ import {
   IconHelp,
   IconLayoutSidebarRight,
   IconPhotoOff,
+  IconStack2,
   IconZoomIn,
   IconZoomOut,
 } from "@tabler/icons-react";
@@ -56,7 +60,9 @@ import { useCanvasGestures } from "./components/useCanvasGestures";
 import { useEditorKeys, type UiCommand } from "./components/useEditorKeys";
 import type { Campaign } from "@/types/campaigns";
 import type { EditorCommand, ForgeTemplate, InkKey, PropKey } from "@/types/forge";
-import { ForgeEditorIcon } from "@/components/ForgeEditorParts";
+import { ForgeEditorDark, ForgeEditorIcon } from "@/components/ForgeEditorParts";
+import { setForgeFull, useForgeFull } from "@/utils/forge/editor/mode";
+import { SimpleTools } from "./components/SimpleTools";
 
 const PROJECT_TOO_BIG =
   "Este projeto passa de 50 MB. Abra o original, reduza as imagens e baixe o projeto de novo.";
@@ -82,12 +88,25 @@ type Phase =
 const COMMIT_DELAY = 400;
 const TOOL_LABELS_KEY = "dicenode-forge-tool-labels";
 
-function fitInsets(width: number, panels: boolean, toolLabels: boolean) {
+interface Layout {
+  full: boolean;
+  panels: boolean;
+  toolLabels: boolean;
+  layers: boolean;
+}
+
+function fitInsets(width: number, { full, panels, toolLabels, layers }: Layout) {
+  if (!full) {
+    return width <= 760
+      ? { top: 70, right: 16, bottom: 196, left: 16 }
+      : { top: 78, right: layers ? 336 : 40, bottom: 156, left: 40 };
+  }
   if (width <= 760) return { top: 120, right: 16, bottom: 84, left: 16 };
   const left = toolLabels && width >= 1101 ? 196 : 96;
   return { top: 136, right: panels ? 336 : 32, bottom: 56, left };
 }
 const SMALL = "(max-width: 760px)";
+const SIMPLE_FOOT = 190;
 
 interface ImageInputProps {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -205,11 +224,17 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   const [confirmReload, setConfirmReload] = useState(false);
   const [resolving, setResolving] = useState(false);
   const panelsOpen = panelsPref ?? !small;
-  const panelsRef = useRef(panelsOpen);
+  const full = useForgeFull();
+  const [layersOpen, setLayersOpen] = useState(false);
   const [toolLabels, setToolLabels] = useState(
     () => readStored(TOOL_LABELS_KEY, z.boolean()) ?? true,
   );
-  const toolLabelsRef = useRef(toolLabels);
+  const layoutRef = useRef<Layout>({
+    full,
+    panels: panelsOpen,
+    toolLabels,
+    layers: layersOpen,
+  });
 
   const list = useForge(path);
   const actions = useForgeActions(path);
@@ -238,7 +263,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     const created = createEditorEngine(canvas, {
       campaignId: campaign.id,
       accent,
-      fitInsets: () => fitInsets(stage.clientWidth, panelsRef.current, toolLabelsRef.current),
+      fitInsets: () => fitInsets(stage.clientWidth, layoutRef.current),
     });
     created.resize(stage.clientWidth, stage.clientHeight);
     const observer = new ResizeObserver(([entry]) => {
@@ -353,10 +378,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
   useCanvasGestures(stageRef, engine);
 
   useEffect(() => {
-    panelsRef.current = panelsOpen;
-    toolLabelsRef.current = toolLabels;
+    layoutRef.current = { full, panels: panelsOpen, toolLabels, layers: layersOpen };
+    engine?.setWriteOnClick(!full);
     engine?.fit();
-  }, [engine, panelsOpen, toolLabels]);
+  }, [engine, full, panelsOpen, toolLabels, layersOpen]);
 
   const toggleToolLabels = () => {
     setToolLabels((current) => {
@@ -490,9 +515,12 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     (command: UiCommand) => {
       if (command === "importImage") importRef.current?.click();
       if (command === "save") void saveNow();
-      if (command === "togglePanels") setPanelsPref(!panelsOpen);
+      if (command === "togglePanels") {
+        if (full) setPanelsPref(!panelsOpen);
+        else setLayersOpen((open) => !open);
+      }
     },
-    [saveNow, panelsOpen],
+    [saveNow, full, panelsOpen],
   );
 
   useEditorKeys(engine, phase.kind === "ready" && !downloading, onUi);
@@ -532,7 +560,45 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       ]
     : [];
 
-  const menus: MenuDef[] = [
+  const fileEntries: MenuDef["entries"] = [
+    item("Baixar…", () => setDownloading(true)),
+    {
+      label: save.status === "saving" ? "Abrir projeto… (salvando)" : "Abrir projeto…",
+      disabled: save.status === "saving",
+      onSelect: () => projectInput.current?.click(),
+    },
+    "separator",
+    item(`Voltar aos ${backLabel.toLowerCase()}`, () => void navigate(backTo)),
+  ];
+  const guideEntry = item("Como usar o editor", () => setGuideOpen(true));
+
+  const simpleMenus: MenuDef[] = [
+    {
+      label: "Documento",
+      entries: [
+        { label: "Salvar", shortcut: "Ctrl S", onSelect: () => void saveNow() },
+        ...shareEntries,
+        "separator",
+        ...fileEntries,
+      ],
+    },
+    {
+      label: "Exibir",
+      entries: [
+        cmd("Refazer", "redo", "Ctrl Shift Z", !canRedo),
+        cmd("Ajustar à tela", "fit", "Ctrl 0"),
+        {
+          label: layersOpen ? "Fechar camadas" : "Camadas",
+          shortcut: "Tab",
+          onSelect: () => onUi("togglePanels"),
+        },
+        guideEntry,
+        item("Mais ferramentas", () => setForgeFull(true)),
+      ],
+    },
+  ];
+
+  const fullMenus: MenuDef[] = [
     {
       label: "Arquivo",
       entries: [
@@ -544,14 +610,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           onSelect: () => onUi("importImage"),
         },
         "separator",
-        item("Baixar…", () => setDownloading(true)),
-        {
-          label: save.status === "saving" ? "Abrir projeto… (salvando)" : "Abrir projeto…",
-          disabled: save.status === "saving",
-          onSelect: () => projectInput.current?.click(),
-        },
-        "separator",
-        item(`Voltar aos ${backLabel.toLowerCase()}`, () => void navigate(backTo)),
+        ...fileEntries,
       ],
     },
     {
@@ -612,17 +671,28 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           shortcut: "Tab",
           onSelect: () => onUi("togglePanels"),
         },
-        item("Como usar o editor", () => setGuideOpen(true)),
+        guideEntry,
+        item("Voltar à tela simples", () => setForgeFull(false)),
       ],
     },
   ];
 
   const ready = phase.kind === "ready" && !!engine;
+  const layerActions: ComponentProps<typeof LayersPanel> = {
+    layers: state.layers,
+    hasSelection: !noSelection,
+    onSelect: (uid) => engine?.selectLayer(uid),
+    onToggle: (uid, flag) => engine?.toggleLayer(uid, flag),
+    onRename: (uid, name) => engine?.renameLayer(uid, name),
+    onCommand: run,
+    onImage: () => onUi("importImage"),
+  };
 
   return (
     <div
       className="[--bar:54px] [--edge:12px] [--rail:70px] [--panel:300px] relative isolate h-dvh overflow-hidden text-text bg-bg lg:data-tool-labels:[--rail:172px] max-md:[--panel:min(300px,calc(100vw-24px))]"
       data-tool-labels={toolLabels ? "" : undefined}
+      data-simple={full ? undefined : ""}
     >
       <div
         ref={stageRef}
@@ -668,7 +738,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           className="flex-none self-center w-[1px] h-5.5 bg-line max-md:hidden"
           aria-hidden="true"
         />
-        <MenuBar menus={menus} />
+        <MenuBar menus={full ? fullMenus : simpleMenus} compact={!full} />
         <span className="flex-1 max-md:hidden" />
         <ForgeEditorIcon
           className={`max-[360px]:hidden`}
@@ -686,7 +756,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         >
           <IconArrowForwardUp aria-hidden="true" />
         </ForgeEditorIcon>
-        <div className="flex flex-none items-center max-md:hidden">
+        <div className="flex flex-none items-center max-md:hidden in-data-simple:hidden">
           <ForgeEditorIcon
             className={`max-md:hidden`}
             label="Afastar"
@@ -711,16 +781,50 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             <IconArrowsMaximize aria-hidden="true" />
           </ForgeEditorIcon>
         </div>
-        <ForgeEditorIcon
-          className={`max-md:hidden`}
-          label={
-            panelsOpen ? "Esconder camadas e propriedades (Tab)" : "Camadas e propriedades (Tab)"
-          }
-          aria-pressed={panelsOpen}
-          onClick={() => onUi("togglePanels")}
-        >
-          <IconLayoutSidebarRight aria-hidden="true" />
-        </ForgeEditorIcon>
+        {full ? (
+          <>
+            <ForgeEditorIcon
+              className={`max-md:hidden`}
+              label={
+                panelsOpen
+                  ? "Esconder camadas e propriedades (Tab)"
+                  : "Camadas e propriedades (Tab)"
+              }
+              aria-pressed={panelsOpen}
+              onClick={() => onUi("togglePanels")}
+            >
+              <IconLayoutSidebarRight aria-hidden="true" />
+            </ForgeEditorIcon>
+            <ForgeEditorIcon
+              className={`max-md:hidden`}
+              label="Voltar à tela simples"
+              onClick={() => setForgeFull(false)}
+            >
+              <IconAdjustmentsOff aria-hidden="true" />
+            </ForgeEditorIcon>
+          </>
+        ) : (
+          <>
+            <Button
+              tone={layersOpen ? "secondary" : "ghost"}
+              className="flex-none px-3 max-lg:hidden"
+              aria-pressed={layersOpen}
+              onClick={() => onUi("togglePanels")}
+            >
+              <IconStack2 aria-hidden="true" />
+              Camadas
+            </Button>
+            <Button
+              tone="ghost"
+              className="flex-none px-3 max-lg:hidden"
+              title="Menus, paleta de ferramentas e painéis completos"
+              onClick={() => setForgeFull(true)}
+            >
+              <IconAdjustments aria-hidden="true" />
+              Mais ferramentas
+            </Button>
+          </>
+        )}
         <ForgeEditorIcon
           label="Baixar documento"
           className={`max-md:hidden`}
@@ -764,7 +868,27 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             }
             onInk={ink}
             onCommand={run}
+            bottomLimit={full ? undefined : SIMPLE_FOOT}
           />
+        </>
+      )}
+
+      {ready && engine && !full && (
+        <>
+          {layersOpen && (
+            <ForgeEditorDark
+              className="absolute z-6 top-[calc(var(--bar)+var(--edge))] right-(--edge) w-(--panel) max-h-[min(560px,calc(100%-var(--bar)-200px))] p-3 overflow-y-auto"
+              aria-label="Camadas"
+            >
+              <LayersPanel {...layerActions} />
+            </ForgeEditorDark>
+          )}
+          <SimpleTools engine={engine} state={state} onImage={() => onUi("importImage")} />
+        </>
+      )}
+
+      {ready && engine && full && (
+        <>
           <ToolPalette
             tool={state.tool}
             ink={state.ink}
@@ -777,17 +901,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
           {panelsOpen && (
             <EditorPanels
               panels={{
-                layers: (
-                  <LayersPanel
-                    layers={state.layers}
-                    hasSelection={!noSelection}
-                    onSelect={(uid) => engine.selectLayer(uid)}
-                    onToggle={(uid, flag) => engine.toggleLayer(uid, flag)}
-                    onRename={(uid, name) => engine.renameLayer(uid, name)}
-                    onCommand={run}
-                    onImage={() => onUi("importImage")}
-                  />
-                ),
+                layers: <LayersPanel {...layerActions} />,
                 props: (
                   <PropsPanel
                     selection={state.selection}
@@ -920,11 +1034,14 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       <ForgeGuide
         open={guideOpen}
         onOpenChange={setGuideOpen}
-        panelsOpen={panelsOpen}
+        panelsOpen={full && panelsOpen}
         onSelectTool={() => engine?.setTool("select")}
         onImportImage={() => onUi("importImage")}
         onTextTool={() => engine?.setTool("text")}
-        onShowPanels={() => setPanelsPref(true)}
+        onShowPanels={() => {
+          setForgeFull(true);
+          setPanelsPref(true);
+        }}
       />
       <ConfirmDialog
         open={pendingProject !== null}

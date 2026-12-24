@@ -51,7 +51,7 @@ function TextBody({ document }: { document: ForgeDocument }) {
   );
 }
 
-function Body({ document }: { document: ForgeDocument }) {
+export function ForgeBody({ document }: { document: ForgeDocument }) {
   if (!document.url) {
     return (
       <ForgeStatus role="alert">O arquivo deste documento não está disponível agora.</ForgeStatus>
@@ -107,7 +107,7 @@ export function ForgeReader({ document }: { document: ForgeDocument }) {
           )}
         </p>
       </header>
-      <Body document={document} />
+      <ForgeBody document={document} />
     </article>
   );
 }

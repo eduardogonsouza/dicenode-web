@@ -13,8 +13,10 @@ import type { ForgeDocument } from "@/types/forge";
 import { ForgeBoard } from "./components/ForgeBoard";
 import { ForgeCreateMenu } from "./components/ForgeCreateMenu";
 import { ForgeManagerSection, useForgeManager } from "./components/ForgePanel";
-import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
+import { PlayerForge } from "./components/PlayerForge";
+import { TableLink } from "@/components/TableLink";
+import type { Campaign } from "@/types/campaigns";
 import { BrowseHeader } from "@/components/BrowseParts";
 
 function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
@@ -29,10 +31,15 @@ function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
   return { filters, shown: sortDocuments(filters.visible, filters.order) };
 }
 
-function MasterForge({ campaignId }: { campaignId: string }) {
+function MasterForge({ campaign }: { campaign: Campaign }) {
+  const campaignId = campaign.id;
   const manager = useForgeManager(forgePath({ campaignId }));
   const [query, setQuery] = useState("");
   const { filters, shown } = useDocumentBrowse(manager.documents, query);
+  const clearSearch = () => {
+    setQuery("");
+    filters.clear();
+  };
 
   return (
     <>
@@ -70,8 +77,18 @@ function MasterForge({ campaignId }: { campaignId: string }) {
         </BrowseHeader>
       </PageHeader>
       <div data-forge-page="" className="grid gap-3">
-        <ForgeManagerSection manager={manager}>
-          <ForgeBoard manager={manager} visible={shown} />
+        <ForgeManagerSection
+          manager={manager}
+          screenAction={() => (
+            <div className="grid gap-2">
+              <p className="m-0 [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted">
+                Abra a mesa para mostrar na tela
+              </p>
+              <TableLink campaign={campaign} tone="primary" />
+            </div>
+          )}
+        >
+          <ForgeBoard manager={manager} visible={shown} onClear={clearSearch} />
         </ForgeManagerSection>
       </div>
     </>
@@ -81,6 +98,6 @@ function MasterForge({ campaignId }: { campaignId: string }) {
 export function ForgePage() {
   const { campaign, fallback } = useCampaignRoute();
   if (!campaign) return fallback;
-  if (campaign.role !== "master") return <ForgePlayerNotice campaign={campaign} />;
-  return <MasterForge campaignId={campaign.id} />;
+  if (campaign.role !== "master") return <PlayerForge campaign={campaign} />;
+  return <MasterForge campaign={campaign} />;
 }

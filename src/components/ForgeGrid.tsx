@@ -74,7 +74,7 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
               type="button"
               className="absolute inset-0 block p-0 overflow-hidden text-text text-left bg-surface border-0 cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:3px]"
               title={document.title}
-              aria-label={`${document.title}, ${kindLabel(document.kind)}${fresh ? ", novo" : ""}${document.shared ? "" : ", rascunho: só você vê"}`}
+              aria-label={`${document.title}, ${kindLabel(document.kind)}${fresh ? ", novo" : ""}${document.shared ? "" : ", guardado: só você vê"}`}
               onClick={() => onOpen(document)}
             >
               <span
@@ -94,7 +94,7 @@ export function ForgeGrid({ documents, onOpen, optionsOf, isNew }: ForgeGridProp
                   className="absolute top-8.5 left-2 right-2 flex [&>span]:py-[3px] [&>span]:px-1.5 [&>span]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&>span]:text-text [&>span]:bg-bg [&>span]:border-line-strong"
                   aria-hidden="true"
                 >
-                  <Tag>Rascunho</Tag>
+                  <Tag>Guardado</Tag>
                 </span>
               )}
               {fresh && (
