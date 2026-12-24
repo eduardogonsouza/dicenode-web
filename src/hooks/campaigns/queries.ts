@@ -24,6 +24,8 @@ export const queryKeys = {
   scenes: (tabletopId: string | null) => ["tabletop", tabletopId, "scenes"],
   members: (campaignId: string) => ["members", campaignId],
   invites: (campaignId: string) => ["invites", campaignId],
+  session: (campaignId: string) => ["campaign-session", campaignId],
+  tasks: (campaignId: string) => ["campaign-tasks", campaignId],
 } as const;
 
 const COVER_LINK_REFRESH_MS = 50 * 60 * 1000;

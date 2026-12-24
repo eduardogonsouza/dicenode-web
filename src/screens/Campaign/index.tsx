@@ -4,11 +4,14 @@ import { AssetScope } from "@/hooks/archive/assetScope";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRoute } from "@/hooks/campaigns/useCampaignRoute";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
+import { knowsSessions } from "@/utils/campaigns/session";
 import { useSession } from "@/utils/session/store";
 import { CampaignCover } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
 import { CluesPanel } from "./components/CluesPanel";
 import { GroupPanel } from "./components/GroupPanel";
+import { NextSession } from "./components/NextSession";
+import { PrepTasks } from "./components/PrepTasks";
 
 const ScenesPanel = lazy(() => import("./components/ScenesPanel"));
 
@@ -45,7 +48,15 @@ export function CampaignPage() {
           )}
           <GroupPanel campaign={campaign} />
         </div>
-        <CluesPanel campaign={campaign} />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          {knowsSessions(campaign) && (
+            <>
+              <NextSession campaign={campaign} />
+              {isMaster && <PrepTasks campaignId={campaign.id} />}
+            </>
+          )}
+          <CluesPanel campaign={campaign} />
+        </div>
         {isMaster && <CampaignRolls campaignId={campaign.id} />}
       </div>
     </AssetScope>

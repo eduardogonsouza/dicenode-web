@@ -1,7 +1,8 @@
 import { IconCheck } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
 import { Button, buttonClass } from "@/components/Button";
 import { signOut } from "@/api/auth";
 import { Avatar } from "@/components/Avatar";
@@ -13,10 +14,15 @@ import { acceptInvite, previewInvite } from "@/api/campaigns";
 import { queryKeys } from "@/hooks/campaigns/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
-import { formatDate } from "@/utils/format";
+import { sessionLabel, upcomingSession } from "@/utils/campaigns/session";
+import { formatDate, plural } from "@/utils/format";
 import { useSession } from "@/utils/session/store";
 import type { InvitePreview } from "@/types/campaigns";
+import type { CharacterRecord } from "@/types/character";
 import { AuthDivider } from "@/components/AuthParts";
+import { updateCharacter } from "@/api/characters";
+import { refreshCharacters, useCharacters } from "@/hooks/characters/queries";
+import { AgentChoice, type InviteChoice } from "./components/AgentChoice";
 
 const CLOSED_MESSAGES: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "Este convite já foi usado. Cada link serve para uma pessoa só.",
@@ -36,45 +42,52 @@ const LOOKUP_MESSAGES = {
   validation_error: "Este convite não existe. Confira se o link chegou inteiro.",
 };
 
-function InviteDetails({ preview }: { preview: InvitePreview }) {
+function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <dl className="grid gap-1.5 m-0">
-      <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
-        <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">Campanha</dt>
-        <dd className="m-0 [font:800_var(--text-touch)/26px_var(--font-sans)]">
-          {preview.campaignName}
-        </dd>
-      </div>
-      {preview.invitedBy && (
-        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
-          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">
-            Quem convidou
-          </dt>
-          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)] flex items-center gap-2.5">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
+      <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">{label}</dt>
+      <dd className="flex items-center gap-2.5 m-0 [font:400_var(--text-md)/26px_var(--font-sans)] wrap-anywhere [&_strong]:[font:800_var(--text-touch)/26px_var(--font-sans)]">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function InviteDetails({ preview }: { preview: InvitePreview }) {
+  const sessionAt = upcomingSession(preview.nextSessionAt);
+  return (
+    <>
+      {preview.coverUrl && (
+        <img
+          className="w-full aspect-[16/7] object-cover rounded-md"
+          src={preview.coverUrl}
+          alt=""
+          draggable={false}
+        />
+      )}
+      <dl className="grid gap-1.5 m-0">
+        <Detail label="Campanha">
+          <strong>{preview.campaignName}</strong>
+        </Detail>
+        {preview.invitedBy && (
+          <Detail label="Quem convidou">
             <Avatar name={preview.invitedBy} url={preview.invitedByAvatarUrl} size="md" />
             {preview.invitedBy}
-          </dd>
-        </div>
+          </Detail>
+        )}
+        {preview.players ? (
+          <Detail label="Grupo">{plural(preview.players, "pessoa joga", "pessoas jogam")}</Detail>
+        ) : null}
+        {sessionAt && <Detail label="Próxima sessão">{sessionLabel(sessionAt)}</Detail>}
+        {preview.expiresAt && <Detail label="Vale até">{formatDate(preview.expiresAt)}</Detail>}
+        {preview.emailHint && <Detail label="Enviado para">{preview.emailHint}</Detail>}
+      </dl>
+      {preview.campaignDescription && (
+        <p className="m-0 max-h-[9lh] overflow-y-auto [font:400_var(--text-md)/1.55_var(--font-sans)] text-pretty whitespace-pre-line wrap-anywhere">
+          {preview.campaignDescription}
+        </p>
       )}
-      {preview.expiresAt && (
-        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
-          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">Vale até</dt>
-          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)]">
-            {formatDate(preview.expiresAt)}
-          </dd>
-        </div>
-      )}
-      {preview.emailHint && (
-        <div className="grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3">
-          <dt className="[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted">
-            Enviado para
-          </dt>
-          <dd className="m-0 [font:400_var(--text-md)/26px_var(--font-sans)]">
-            {preview.emailHint}
-          </dd>
-        </div>
-      )}
-    </dl>
+    </>
   );
 }
 
@@ -100,17 +113,49 @@ interface SignedInActionsProps {
   emailHint: string | null;
 }
 
+function bringAgent(client: QueryClient, agent: CharacterRecord, campaignId: string) {
+  void updateCharacter(agent.id, { campaignId }).then(
+    () => {
+      refreshCharacters(client);
+      toast(`${agent.name} entrou na campanha.`);
+    },
+    (error: unknown) =>
+      toast.error("Você entrou, mas o agente não foi junto.", {
+        description: describeError(error),
+        duration: Infinity,
+        action: {
+          label: "Tentar de novo",
+          onClick: () => bringAgent(client, agent, campaignId),
+        },
+      }),
+  );
+}
+
 function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
+  const myId = useSession()?.profile.id;
+  const loose = (useCharacters().data ?? []).filter(
+    (agent) => agent.ownerId === myId && agent.campaignId === null,
+  );
+  const [choice, setChoice] = useState<InviteChoice>({ kind: "new" });
   const accept = useMutation({
     mutationFn: () => acceptInvite(token),
     onSuccess: ({ campaignId }) => {
       forgetPendingInvite();
       client.removeQueries({ queryKey: queryKeys.campaigns });
-      void navigate(withCampaign("/fichas", campaignId));
+      const agent = choice.kind === "agent" && loose.find(({ id }) => id === choice.characterId);
+      if (agent) {
+        bringAgent(client, agent, campaignId);
+      }
+      void navigate(
+        choice.kind === "new"
+          ? withCampaign("/fichas/nova", campaignId)
+          : `/campanhas/${campaignId}`,
+      );
     },
   });
+  const action = choice.kind === "new" ? "Entrar e criar agente" : "Entrar na campanha";
 
   return (
     <div className="grid gap-4">
@@ -124,6 +169,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
           </p>
         </FormMessage>
       )}
+      <AgentChoice agents={loose} value={choice} disabled={accept.isPending} onChange={setChoice} />
       {accept.isError && (
         <FormMessage tone="error">
           <p>{describeError(accept.error, ACCEPT_MESSAGES)}</p>
@@ -131,7 +177,7 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
       )}
       <Button tone="primary" disabled={accept.isPending} onClick={() => accept.mutate()}>
         <IconCheck aria-hidden="true" />
-        {accept.isPending ? "Aceitando…" : "Aceitar convite"}
+        {accept.isPending ? "Entrando…" : action}
       </Button>
       <button
         type="button"
