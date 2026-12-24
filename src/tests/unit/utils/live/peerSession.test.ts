@@ -52,6 +52,14 @@ it("avisa depois de três mudanças seguidas que não entraram", async () => {
   peers.stop();
 });
 
+it("mensagem de jogador na mesma conexão não conta como falha", async () => {
+  const { peers, receive } = startedSession();
+  const fromPlayer = { from: "jogador", message: { type: "ping" } };
+  await receive(fromPlayer, fromPlayer, fromPlayer);
+  expect(peers.isFailing()).toBe(false);
+  peers.stop();
+});
+
 it("a presença da outra tela não apaga as falhas, e uma mudança que entra apaga", async () => {
   const { peers, receive } = startedSession();
   await receive(unreadable, unreadable, presence, unreadable);
