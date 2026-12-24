@@ -1,5 +1,5 @@
 import { elements } from "@/utils/ordem/skills";
-import { searchBy } from "@/utils/search";
+import { sameText, searchBy } from "@/utils/search";
 import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/archive";
 import type { CreatureOrder } from "@/types/browse";
 
@@ -70,6 +70,18 @@ export function buildEntries(tokens: TokenItem[], creatures: Creature[]): Archiv
     ...tokens.map((token) => entryOf(token, sheetByToken.get(token.id) ?? null)),
     ...orphans.map((creature) => entryOf(null, creature)),
   ];
+}
+
+export function sameNameHalves(
+  entries: readonly ArchiveEntry[],
+  entry: ArchiveEntry,
+): ArchiveEntry[] {
+  return entries.filter(
+    (other) =>
+      other.key !== entry.key &&
+      sameText(other.name, entry.name) &&
+      (entry.creature ? other.token && !other.creature : other.creature),
+  );
 }
 
 function byName(left: ArchiveEntry, right: ArchiveEntry) {

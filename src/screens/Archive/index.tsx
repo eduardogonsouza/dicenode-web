@@ -16,7 +16,6 @@ import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { PageTabs } from "@/components/PageTabs";
@@ -42,7 +41,7 @@ import { CampaignBestiary } from "./components/CampaignBestiary";
 import { CreaturePage } from "./components/CreaturePage";
 import { CreatureWall } from "./components/CreatureWall";
 import { entryPath } from "@/utils/archive/entries";
-import { buildEntries, groupEntries, searchEntries } from "@/utils/archive/entries";
+import { buildEntries, groupEntries, sameNameHalves, searchEntries } from "@/utils/archive/entries";
 import { useCreateCreature, useCreateObjects, useCreateTokens } from "@/hooks/archive/mutations";
 import { ObjectPage, ObjectWall } from "./components/ObjectsView";
 import {
@@ -224,7 +223,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
   );
   const wall = (
     <>
-      {loading && <LoadingBlocks shape="cards" label="Abrindo o bestiário…" />}
+      {loading && <Notice tone="status">Abrindo o bestiário…</Notice>}
       {failure && (
         <Notice tone="alert" onRetry={retry}>
           {describeError(failure)}
@@ -278,6 +277,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
     <CreaturePage
       key={shownEntry.key}
       entry={shownEntry}
+      halves={sameNameHalves(ownEntries, shownEntry)}
       imageUrl={shownEntry.imageAssetId ? urls.get(shownEntry.imageAssetId) : undefined}
     />
   ) : shownObject ? (
@@ -296,7 +296,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
     </EmptyState>
   );
-  if (scopePending) return <LoadingBlocks shape="cards" label="Abrindo a campanha…" />;
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   const header = (scopeActions?: ReactNode) => (
     <PageHeader
       title="Bestiário"

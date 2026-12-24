@@ -1,7 +1,13 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CreatureTags } from "@/screens/Archive/components/CreatureTags";
+import { IconCopy, IconCopyPlus } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
+import { Button } from "@/components/Button";
+import { JoinToken } from "./JoinToken";
+import { creatureText } from "@/utils/archive/creatureText";
+import { withCampaign } from "@/utils/campaigns/scope";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
 import { ImageFileError, TOKEN_IMAGE_SIZE, IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
@@ -12,16 +18,17 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import { elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
 import { CreatureSheet } from "@/screens/Archive/components/CreatureSheet";
-import { readNumber, entryPath } from "@/utils/archive/entries";
+import { LIBRARY_LINK_KEY, readNumber, entryPath } from "@/utils/archive/entries";
 import {
   useCreateCreature,
   useCreateTokenFor,
   useDeleteEntry,
+  useDuplicateCreature,
   useSaveCreature,
   useSaveToken,
 } from "@/hooks/archive/mutations";
 import { Portrait } from "@/screens/Archive/components/Portrait";
-import { uploadImage, useAssetUrls } from "@/hooks/archive/queries";
+import { archiveKeys, uploadImage, useAssetUrls } from "@/hooks/archive/queries";
 import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { ArchiveVariants } from "@/components/TokenVariants";
 import { createCharacter } from "@/api/characters";
@@ -66,6 +73,8 @@ const ARCHIVE_CELLS =
 
 const ARCHIVE_ACTIONS_ROW = "flex flex-wrap gap-[2px_16px]";
 
+const ARCHIVE_COPIES = "flex flex-wrap gap-2 max-md:[&>button]:flex-auto";
+
 const ARCHIVE_TOKEN_VARIANTS =
   "mt-3 [&_summary]:w-fit [&_summary]:min-h-[var(--control-height,32px)] [&_summary]:py-[5px] [&_summary]:px-0 [&_summary]:cursor-pointer [&_summary]:font-bold [&>div]:max-w-[360px]";
 
@@ -75,6 +84,7 @@ const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
 interface CreaturePageProps {
   entry: ArchiveEntry;
   imageUrl: string | undefined;
+  halves?: readonly ArchiveEntry[];
   onCampaignRemoved?: () => void;
   masterCampaignId?: string;
 }
@@ -255,8 +265,14 @@ function CreatureEditor({
     const variantsChanged =
       JSON.stringify(readArchiveVariants(value.data)) !==
       JSON.stringify(readArchiveVariants(creature.data));
+    const current =
+      client
+        .getQueryData<Creature[]>(archiveKeys.creatures)
+        ?.find((other) => other.id === creature.id) ?? creature;
+    const link = current.data[LIBRARY_LINK_KEY];
+    const data = link ? { ...value.data, [LIBRARY_LINK_KEY]: link } : value.data;
     saveCreature.mutate(
-      { id: creature.id, draft: { name, data: value.data, notes: value.notes || null } },
+      { id: creature.id, draft: { name, data, notes: value.notes || null } },
       {
         onSuccess: (next) => {
           if (variantsChanged && !next.campaignId) {
@@ -322,7 +338,62 @@ function CreatureEditor({
           {variants}
         </section>
       )}
+      <CreatureCopies
+        creature={creature}
+        token={token}
+        name={draft.name.trim() || creature.name}
+        data={draft.data}
+        notes={draft.notes || null}
+      />
     </>
+  );
+}
+
+function CreatureCopies({
+  creature,
+  token,
+  name,
+  data,
+  notes,
+}: {
+  creature: Creature;
+  token: TokenItem | null;
+  name: string;
+  data: Record<string, unknown>;
+  notes: string | null;
+}) {
+  const navigate = useNavigate();
+  const duplicate = useDuplicateCreature();
+  const copyText = () =>
+    navigator.clipboard.writeText(creatureText(name, data)).then(
+      () => toast("Estatísticas copiadas."),
+      () => toast.error("Não deu para copiar. O navegador não deixou."),
+    );
+  const makeCopy = () =>
+    duplicate
+      .mutateAsync({ creature, token, name: `${name.slice(0, 152)} (cópia)`, data, notes })
+      .then(
+        (made) => navigate(withCampaign(entryPath(made.token.id), creature.campaignId)),
+        () => undefined,
+      );
+  return (
+    <section className={ARCHIVE_SECTION} aria-label="Copiar">
+      <div className={ARCHIVE_COPIES}>
+        <Button onClick={() => void copyText()}>
+          <IconCopy aria-hidden="true" />
+          Copiar estatísticas
+        </Button>
+        <Button disabled={duplicate.isPending} onClick={() => void makeCopy()}>
+          <IconCopyPlus aria-hidden="true" />
+          {duplicate.isPending ? "Duplicando…" : "Duplicar criatura"}
+        </Button>
+      </div>
+      {duplicate.isError && (
+        <p className={PANEL_ERROR} role="alert">
+          {describeError(duplicate.error)}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -418,6 +489,7 @@ function TurnIntoSheet({ creature, campaignId }: { creature: Creature; campaignI
 export function CreaturePage({
   entry,
   imageUrl,
+  halves = [],
   onCampaignRemoved,
   masterCampaignId,
 }: CreaturePageProps) {
@@ -458,6 +530,8 @@ export function CreaturePage({
           </section>
         </>
       ) : null}
+
+      {halves.length > 0 && <JoinToken entry={entry} halves={halves} />}
 
       <div className={ARCHIVE_PAGE_FOOT}>
         {entry.creature && !entry.token && (
