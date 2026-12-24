@@ -20,23 +20,6 @@ import { MissingAssetsError } from "@/utils/cloud/assets";
 import { RestoreBlockedError, versionDays } from "@/utils/cloud/versions";
 import { formatTime, plural } from "@/utils/format";
 
-const CLOUD_VERSIONS =
-  "grid flex-1 content-start gap-(--space-6) min-h-0 overflow-y-auto pt-(--space-4) px-[22px] pb-(--space-8) max-md:px-4";
-const CLOUD_VERSIONS_DAY =
-  "grid gap-(--space-2) [&_h3]:m-0 [&_h3]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_h3]:text-muted";
-const CLOUD_VERSIONS_LIST = "m-0 p-0 list-none border border-line rounded-md";
-const CLOUD_VERSIONS_ROW =
-  "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-y-(--space-1) gap-x-(--space-4) py-(--space-3) px-(--space-4) not-first:border-t border-line max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:px-3.5";
-const CLOUD_VERSIONS_REASON =
-  "grid place-items-center size-10 text-muted bg-raised rounded-sm [&_svg]:size-5 max-md:hidden";
-const CLOUD_VERSIONS_MAIN = "grid gap-0.5 min-w-0";
-const CLOUD_VERSIONS_WHEN =
-  "flex flex-wrap items-baseline gap-y-0.5 gap-x-2.5 [&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-time)] [&_b]:font-normal [&_b]:leading-[1.1] [&_b]:tabular-nums [&_b]:text-text [&_span]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_span]:text-muted";
-const CLOUD_VERSIONS_SCENES =
-  "line-clamp-2 [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted wrap-anywhere";
-const CLOUD_VERSIONS_NOTE =
-  "max-w-[60ch] m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted";
-
 const REASONS: Record<TabletopVersion["reason"], { label: string; icon: Icon }> = {
   auto: { label: "Guardada automaticamente", icon: IconClockHour4 },
   overwritten: { label: "Guardada antes de ser substituída", icon: IconReplace },
@@ -79,16 +62,21 @@ function VersionRow({
   const reason = REASONS[version.reason];
   const ReasonIcon = reason.icon;
   return (
-    <li className={CLOUD_VERSIONS_ROW}>
-      <span className={CLOUD_VERSIONS_REASON} aria-hidden="true">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-y-(--space-1) gap-x-(--space-4) py-(--space-3) px-(--space-4) not-first:border-t border-line max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-3 max-md:px-3.5">
+      <span
+        className="grid place-items-center size-10 text-muted bg-raised rounded-sm [&_svg]:size-5 max-md:hidden"
+        aria-hidden="true"
+      >
         <ReasonIcon />
       </span>
-      <span className={CLOUD_VERSIONS_MAIN}>
-        <span className={CLOUD_VERSIONS_WHEN}>
+      <span className="grid gap-0.5 min-w-0">
+        <span className="flex flex-wrap items-baseline gap-y-0.5 gap-x-2.5 [&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-time)] [&_b]:font-normal [&_b]:leading-[1.1] [&_b]:tabular-nums [&_b]:text-text [&_span]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_span]:text-muted">
           <b>{formatTime(version.savedAt)}</b>
           <span>{reason.label}</span>
         </span>
-        <span className={CLOUD_VERSIONS_SCENES}>{scenesOf(version)}</span>
+        <span className="line-clamp-2 [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted wrap-anywhere">
+          {scenesOf(version)}
+        </span>
       </span>
       <Button tone="secondary" aria-label={`Restaurar a mesa de ${when}`} onClick={onChoose}>
         <IconRestore aria-hidden="true" />
@@ -115,9 +103,13 @@ function VersionList({
   return (
     <>
       {versionDays(versions).map(({ heading, versions: day }) => (
-        <section key={heading} className={CLOUD_VERSIONS_DAY} aria-label={heading}>
+        <section
+          key={heading}
+          className="grid gap-(--space-2) [&_h3]:m-0 [&_h3]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_h3]:text-muted"
+          aria-label={heading}
+        >
           <h3>{heading}</h3>
-          <ol className={CLOUD_VERSIONS_LIST}>
+          <ol className="m-0 p-0 list-none border border-line rounded-md">
             {day.map((version) => {
               const when = `${heading.toLowerCase()} às ${formatTime(version.savedAt)}`;
               return (
@@ -132,7 +124,7 @@ function VersionList({
           </ol>
         </section>
       ))}
-      <p className={CLOUD_VERSIONS_NOTE}>
+      <p className="max-w-[60ch] m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted">
         A nuvem guarda uma versão a cada 15 minutos de edição e sempre que uma versão substitui
         outra. Ficam as últimas 60.
       </p>
@@ -161,7 +153,7 @@ export function VersionsSheet({ tabletopId, open, onOpenChange, onRestore }: Ver
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange} title="Versões anteriores" side>
-        <div className={CLOUD_VERSIONS}>
+        <div className="grid flex-1 content-start gap-(--space-6) min-h-0 overflow-y-auto pt-(--space-4) px-[22px] pb-(--space-8) max-md:px-4">
           {versions.isPending && <Notice tone="status">Buscando as versões guardadas…</Notice>}
           {versions.isError && (
             <Notice tone="alert" onRetry={() => void versions.refetch()}>

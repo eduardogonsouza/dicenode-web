@@ -52,49 +52,6 @@ const KINDS = [
   { value: "object", label: "Objetos" },
 ] as const;
 
-const TILE_WRAP_CLASS =
-  "group relative min-h-0 min-w-0 pointer-coarse:flex pointer-coarse:items-center pointer-coarse:gap-1.5";
-
-const TILE_CLASS = [
-  "grid size-full min-w-0 gap-1 p-1 text-left text-text bg-bg border border-line rounded-md cursor-grab",
-  "not-pointer-coarse:grid-rows-[minmax(0,1fr)_auto]",
-  "pointer-coarse:grid-cols-[56px_minmax(0,1fr)] pointer-coarse:grid-rows-[auto]",
-  "pointer-coarse:items-center pointer-coarse:content-center pointer-coarse:gap-x-2.5",
-  "hover:border-line-strong",
-  "focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-solid",
-  "focus-visible:outline-brand focus-visible:outline-offset-1",
-].join(" ");
-
-const TILE_ART_CLASS = [
-  "grid place-items-center min-h-0 w-full overflow-hidden bg-bg",
-  "[&_img]:size-full [&_img]:min-h-0 [&_img]:object-contain",
-  "pointer-coarse:row-[1/span_2] pointer-coarse:h-14",
-].join(" ");
-
-const TILE_INITIALS_CLASS = "[font:700_var(--text-touch)/1_var(--font-sans)] text-text";
-
-const TILE_SOURCE_CLASS =
-  "justify-self-start px-1 [font:600_var(--text-xs)/14px_var(--font-sans)] text-muted border border-line rounded-sm pointer-coarse:col-2";
-
-const TILE_NAME_CLASS = [
-  "overflow-hidden [font:700_var(--text-micro)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap",
-  "pointer-coarse:text-[length:var(--text-sm)] pointer-coarse:last:row-[1/span_2]",
-].join(" ");
-
-const TILE_ACTION_CLASS = [
-  "absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm",
-  "text-on-brand bg-brand border-0 [&_svg]:size-[13px]",
-  "transition-opacity duration-(--duration-state) ease-(--ease-out)",
-  "[@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0",
-  "[@media(hover:hover)]:group-hover:opacity-100",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2",
-  "pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted",
-  "pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px]",
-].join(" ");
-
-const TILE_RENAME_CLASS = `${TILE_ACTION_CLASS} left-1.5`;
-const TILE_REMOVE_CLASS = `${TILE_ACTION_CLASS} right-1.5`;
-
 interface RenamingItem {
   kind: EntityKind;
   id: string;
@@ -317,10 +274,10 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
             itemKey={(entry) => entry.id}
           >
             {(entry) => (
-              <div className={TILE_WRAP_CLASS}>
+              <div className="group relative min-h-0 min-w-0 pointer-coarse:flex pointer-coarse:items-center pointer-coarse:gap-1.5">
                 <button
                   type="button"
-                  className={TILE_CLASS}
+                  className="grid size-full min-w-0 gap-1 p-1 text-left text-text bg-bg border border-line rounded-md cursor-grab not-pointer-coarse:grid-rows-[minmax(0,1fr)_auto] pointer-coarse:grid-cols-[56px_minmax(0,1fr)] pointer-coarse:grid-rows-[auto] pointer-coarse:items-center pointer-coarse:content-center pointer-coarse:gap-x-2.5 hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1"
                   title={entry.name}
                   draggable
                   aria-label={
@@ -337,21 +294,29 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                     );
                   }}
                 >
-                  <span className={TILE_ART_CLASS}>
+                  <span className="grid place-items-center min-h-0 w-full overflow-hidden bg-bg [&_img]:size-full [&_img]:min-h-0 [&_img]:object-contain pointer-coarse:row-[1/span_2] pointer-coarse:h-14">
                     {entry.image ? (
                       <img src={entry.image} alt="" draggable={false} />
                     ) : (
-                      <span className={TILE_INITIALS_CLASS}>{firstLetter(entry.name)}</span>
+                      <span className="[font:700_var(--text-touch)/1_var(--font-sans)] text-text">
+                        {firstLetter(entry.name)}
+                      </span>
                     )}
                   </span>
-                  <span className={TILE_NAME_CLASS}>{entry.name}</span>
-                  {entry.source && <span className={TILE_SOURCE_CLASS}>{entry.source}</span>}
+                  <span className="overflow-hidden [font:700_var(--text-micro)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap pointer-coarse:text-[length:var(--text-sm)] pointer-coarse:last:row-[1/span_2]">
+                    {entry.name}
+                  </span>
+                  {entry.source && (
+                    <span className="justify-self-start px-1 [font:600_var(--text-xs)/14px_var(--font-sans)] text-muted border border-line rounded-sm pointer-coarse:col-2">
+                      {entry.source}
+                    </span>
+                  )}
                 </button>
                 {!entry.source && (
                   <>
                     <button
                       type="button"
-                      className={TILE_RENAME_CLASS}
+                      className="absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm text-on-brand bg-brand border-0 [&_svg]:size-[13px] transition-opacity duration-(--duration-state) ease-(--ease-out) [@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2 pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px] left-1.5"
                       aria-label={`Renomear ${entry.name}`}
                       onClick={() => setRenaming({ kind, id: entry.id, name: entry.name })}
                     >
@@ -359,7 +324,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                     </button>
                     <button
                       type="button"
-                      className={TILE_REMOVE_CLASS}
+                      className="absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm text-on-brand bg-brand border-0 [&_svg]:size-[13px] transition-opacity duration-(--duration-state) ease-(--ease-out) [@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2 pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px] right-1.5"
                       aria-label={`Tirar ${entry.name} da biblioteca`}
                       onClick={() =>
                         edit(

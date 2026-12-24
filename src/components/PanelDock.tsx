@@ -25,20 +25,6 @@ import type { DockPanelId } from "@/types/editor";
 
 type PanelGroup = "prep" | "session";
 
-const COLUMN = [
-  "absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--tray-space) bottom-(--edge) flex flex-col gap-2.5",
-  "w-(--dock-card-width) overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:none] pointer-events-none",
-  "in-data-compact:top-[calc(var(--bar)+var(--control-height,40px)+16px)] in-data-compact:right-(--edge)",
-  "in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:in-data-blocked:hidden",
-].join(" ");
-
-const PANEL = [
-  "relative flex-none min-w-0 max-w-full [overflow-wrap:anywhere] pointer-events-auto *:min-w-0",
-  "[&_p]:text-[length:var(--text-md)] in-data-compact:[&>section>header]:pr-12",
-  "[&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal",
-  "[&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2",
-].join(" ");
-
 export const PANELS = {
   library: { label: "Biblioteca", icon: IconBox, group: "prep" },
   scene: { label: "Cena", icon: IconMap, group: "prep" },
@@ -196,11 +182,16 @@ export function PanelDock({
           </PointerSortableArea>
         )}
       </SideTray>
-      <div className={COLUMN}>
+      <div className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--tray-space) bottom-(--edge) flex flex-col gap-2.5 w-(--dock-card-width) overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:none] pointer-events-none in-data-compact:top-[calc(var(--bar)+var(--control-height,40px)+16px)] in-data-compact:right-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:in-data-blocked:hidden">
         {ordered
           .filter(({ id }) => isOpen(id))
           .map(({ id, label, content }) => (
-            <div key={id} id={panelId(id)} className={PANEL} data-stage-cover>
+            <div
+              key={id}
+              id={panelId(id)}
+              className="relative flex-none min-w-0 max-w-full [overflow-wrap:anywhere] pointer-events-auto *:min-w-0 [&_p]:text-[length:var(--text-md)] in-data-compact:[&>section>header]:pr-12 [&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal [&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2"
+              data-stage-cover
+            >
               {compact && (
                 <IconButton
                   label={`Fechar ${label}`}

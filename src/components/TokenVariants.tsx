@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type ComponentProps,
 } from "react";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { Choice, Range } from "@/components/PaperControls";
@@ -41,60 +42,9 @@ import type { AccountLibrary } from "@/types/editor";
 import type { Framing, TabletopDocument, TokenEntity } from "@/types/tabletop";
 import { PanelError } from "@/components/PanelText";
 
-const ICON_BUTTON_ICON =
-  "grid flex-none place-items-center size-[var(--control-height,32px)] p-0 text-text bg-raised border border-line-strong rounded-sm cursor-pointer transition-colors duration-(--duration-state) ease-out hover:enabled:bg-hover-raised hover:enabled:border-muted disabled:cursor-not-allowed disabled:text-(--disabled-text) disabled:bg-(--disabled-bg) disabled:border-transparent focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4";
-
 const SHORTCUT_TILES = 4;
 const KEY_STEP = 0.02;
 const ZOOM_STEP = 0.1;
-
-const VARIANTS = "grid gap-2";
-const EDITOR = "grid gap-3";
-const HEAD = "flex items-center gap-2";
-const TITLE = "[font:600_var(--text-sm)/1.2_var(--font-sans)] text-text";
-const COUNT =
-  "[font-family:var(--font-stencil)] text-[length:var(--text-md)] font-normal leading-none text-muted tabular-nums";
-const HEAD_COUNT = [COUNT, "ms-auto"].join(" ");
-const ZOOM_COUNT = [COUNT, "m-0"].join(" ");
-const STRIP = "grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1";
-const TILE = [
-  "relative grid place-items-center aspect-square min-w-0 p-0 overflow-hidden",
-  "border border-line-strong rounded-sm bg-bg text-text cursor-pointer touch-none",
-  "focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2",
-  "aria-pressed:border-brand aria-pressed:shadow-[inset_0_0_0_2px_var(--brand)]",
-  "data-add:border-dashed data-add:text-muted data-add:touch-auto",
-  "data-dragging:opacity-50",
-  "disabled:cursor-not-allowed disabled:opacity-50",
-  "hover:not-disabled:not-aria-pressed:bg-hover hover:not-disabled:not-aria-pressed:border-muted",
-].join(" ");
-const TILE_IMAGE = "size-full object-contain pointer-events-none";
-const TILE_KEY = [
-  "absolute z-1 top-[2px] start-[2px] px-1 rounded-(--radius-xs) bg-surface",
-  "[font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted pointer-coarse:hidden",
-].join(" ");
-const NOTE = "m-0 text-[length:var(--text-sm)] text-muted";
-const ADJUST = "border-y border-line text-[length:var(--text-sm)] open:pb-3";
-const ADJUST_SUMMARY = "cursor-pointer py-[10px] font-semibold";
-const ADJUST_HINT = "mt-0 mb-3 text-muted";
-const FRAMING = "grid gap-3";
-const FRAMING_STAGE = [
-  "relative justify-self-center w-[168px] aspect-square overflow-hidden",
-  "border border-line-strong bg-bg cursor-grab touch-none",
-  "data-[frame=circle]:rounded-[50%] data-dragging:cursor-grabbing",
-  "focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-3",
-].join(" ");
-const FRAMING_IMAGE = [
-  "absolute max-w-none max-h-none object-contain pointer-events-none select-none",
-  "left-[calc((1_-_var(--zoom))_*_50%_+_var(--x)_*_100%)]",
-  "top-[calc((1_-_var(--zoom))_*_50%_+_var(--y)_*_100%)]",
-  "w-[calc(var(--zoom)_*_100%)] h-[calc(var(--zoom)_*_100%)]",
-].join(" ");
-const ZOOM = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3";
-const LINKED = [
-  "flex items-center justify-between gap-2 m-0 py-1 pe-1 ps-3",
-  "border border-line-strong rounded-md text-[length:var(--text-sm)] text-muted",
-].join(" ");
-const LINKED_NAME = "font-semibold text-text";
 
 const FRAMES = [
   { value: "circle", label: "Círculo" },
@@ -132,26 +82,29 @@ function Tile({ tile, index, active, sortable, onChoose }: TileProps) {
   const auto = useTokenFit(tile.image, false);
   const { ref, isDragging } = useSortable({ id: tile.id, index, disabled: !sortable });
   return (
-    <button
+    <TileButton
       ref={ref}
       type="button"
-      className={TILE}
       aria-label={`Variante ${index + 1}`}
       aria-pressed={active}
       data-dragging={isDragging || undefined}
       onClick={() => onChoose(tile.id)}
     >
-      {index < SHORTCUT_TILES && <kbd className={TILE_KEY}>{index + 1}</kbd>}
+      {index < SHORTCUT_TILES && (
+        <kbd className="absolute z-1 top-[2px] start-[2px] px-1 rounded-(--radius-xs) bg-surface [font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted pointer-coarse:hidden">
+          {index + 1}
+        </kbd>
+      )}
       {tile.image && (
         <img
           src={tile.image}
           alt=""
-          className={TILE_IMAGE}
+          className="size-full object-contain pointer-events-none"
           draggable={false}
           style={{ transform: `translate(${auto.x * 100}%, ${auto.y * 100}%) scale(${auto.zoom})` }}
         />
       )}
-    </button>
+    </TileButton>
   );
 }
 
@@ -207,20 +160,20 @@ export function VariantStrip({
         ];
 
   return (
-    <div className={VARIANTS} aria-busy={pending}>
-      <div className={HEAD}>
-        <span className={TITLE}>Variantes</span>
-        <span className={HEAD_COUNT}>
+    <div className="grid gap-2" aria-busy={pending}>
+      <div className="flex items-center gap-2">
+        <span className="[font:600_var(--text-sm)/1.2_var(--font-sans)] text-text">Variantes</span>
+        <span className="[font-family:var(--font-stencil)] text-[length:var(--text-md)] font-normal leading-none text-muted tabular-nums ms-auto">
           {variants.length} de {max}
         </span>
         <OptionsMenu
           label="Ações da variante"
           options={options}
-          triggerClassName={ICON_BUTTON_ICON}
+          triggerClassName="grid flex-none place-items-center size-[var(--control-height,32px)] p-0 text-text bg-raised border border-line-strong rounded-sm cursor-pointer transition-colors duration-(--duration-state) ease-out hover:enabled:bg-hover-raised hover:enabled:border-muted disabled:cursor-not-allowed disabled:text-(--disabled-text) disabled:bg-(--disabled-bg) disabled:border-transparent focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4"
         />
       </div>
       <PointerSortableArea onMove={move}>
-        <div className={STRIP}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1">
           {variants.map((tile, position) => (
             <Tile
               key={tile.id}
@@ -232,20 +185,21 @@ export function VariantStrip({
             />
           ))}
           {onAdd && (
-            <button
+            <TileButton
               type="button"
-              className={TILE}
               data-add=""
               aria-label={full ? "Limite de 24 variantes" : "Adicionar variante"}
               disabled={full || pending}
               onClick={() => pick(input.current, onAdd)}
             >
               <IconPlus aria-hidden="true" />
-            </button>
+            </TileButton>
           )}
         </div>
       </PointerSortableArea>
-      {onAdd && full && <p className={NOTE}>Limite de 24 variantes</p>}
+      {onAdd && full && (
+        <p className="m-0 text-[length:var(--text-sm)] text-muted">Limite de 24 variantes</p>
+      )}
       <input ref={input} type="file" accept={IMAGE_ACCEPT} hidden />
     </div>
   );
@@ -335,9 +289,9 @@ export function FramingEditor({ image, frame, aspect = 1, value, onChange }: Fra
   } as CSSProperties;
 
   return (
-    <div className={FRAMING}>
+    <div className="grid gap-3">
       <div
-        className={FRAMING_STAGE}
+        className="relative justify-self-center w-[168px] aspect-square overflow-hidden border border-line-strong bg-bg cursor-grab touch-none data-[frame=circle]:rounded-[50%] data-dragging:cursor-grabbing focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-3"
         data-frame={frame}
         style={{ aspectRatio: aspect, width: 168 * Math.min(1, aspect) }}
         data-dragging={drag ? "" : undefined}
@@ -356,9 +310,15 @@ export function FramingEditor({ image, frame, aspect = 1, value, onChange }: Fra
         onLostPointerCapture={cancel}
         onKeyDown={nudge}
       >
-        <img src={image} alt="" className={FRAMING_IMAGE} draggable={false} style={placed} />
+        <img
+          src={image}
+          alt=""
+          className="absolute max-w-none max-h-none object-contain pointer-events-none select-none left-[calc((1_-_var(--zoom))_*_50%_+_var(--x)_*_100%)] top-[calc((1_-_var(--zoom))_*_50%_+_var(--y)_*_100%)] w-[calc(var(--zoom)_*_100%)] h-[calc(var(--zoom)_*_100%)]"
+          draggable={false}
+          style={placed}
+        />
       </div>
-      <div className={ZOOM}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <Range
           label="Zoom da imagem"
           value={draft.zoom}
@@ -368,7 +328,9 @@ export function FramingEditor({ image, frame, aspect = 1, value, onChange }: Fra
           onChange={(zoom) => setDraft(fit({ ...draft, zoom }))}
           onCommit={(zoom) => commit({ ...draft, zoom })}
         />
-        <output className={ZOOM_COUNT}>{draft.zoom.toFixed(1)}×</output>
+        <output className="[font-family:var(--font-stencil)] text-[length:var(--text-md)] font-normal leading-none text-muted tabular-nums m-0">
+          {draft.zoom.toFixed(1)}×
+        </output>
       </div>
       {!isDefault(draft) && (
         <TextButton className="justify-self-start" onClick={() => commit({ ...DEFAULT_FRAMING })}>
@@ -399,13 +361,15 @@ function ImageEditor({
   ...strip
 }: ImageEditorProps) {
   return (
-    <div className={EDITOR}>
+    <div className="grid gap-3">
       <VariantStrip {...strip} activeId={active?.id ?? null} />
       {frameChoice}
       {active?.image && onFrame && (
-        <details className={ADJUST}>
-          <summary className={ADJUST_SUMMARY}>Ajustar a posição da imagem</summary>
-          <p className={ADJUST_HINT}>
+        <details className="border-y border-line text-[length:var(--text-sm)] open:pb-3">
+          <summary className="cursor-pointer py-[10px] font-semibold">
+            Ajustar a posição da imagem
+          </summary>
+          <p className="mt-0 mb-3 text-muted">
             Arraste a imagem para mudar o que aparece ou use o zoom para aproximar.
           </p>
           <div inert={strip.pending} aria-busy={strip.pending}>
@@ -568,9 +532,9 @@ export function TokenVariantsSection({
       onFrame={active ? (framing) => controls.frame(active.id, framing) : undefined}
       linked={
         controls.linked && (
-          <p className={LINKED}>
+          <p className="flex items-center justify-between gap-2 m-0 py-1 pe-1 ps-3 border border-line-strong rounded-md text-[length:var(--text-sm)] text-muted">
             <span>
-              Imagens de <strong className={LINKED_NAME}>{item.name}</strong>
+              Imagens de <strong className="font-semibold text-text">{item.name}</strong>
             </span>
             <TextButton
               onClick={() => edit((current) => detachFromSource(current, sceneId, token.id))}
@@ -604,5 +568,16 @@ export function TokenVariantsSection({
       onReorder={controls.reorder}
       onClear={() => edit((current) => clearTokenImage(current, sceneId, token.id))}
     />
+  );
+}
+
+function TileButton({ children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className="relative grid place-items-center aspect-square min-w-0 p-0 overflow-hidden border border-line-strong rounded-sm bg-bg text-text cursor-pointer touch-none focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 aria-pressed:border-brand aria-pressed:shadow-[inset_0_0_0_2px_var(--brand)] data-add:border-dashed data-add:text-muted data-add:touch-auto data-dragging:opacity-50 disabled:cursor-not-allowed disabled:opacity-50 hover:not-disabled:not-aria-pressed:bg-hover hover:not-disabled:not-aria-pressed:border-muted"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

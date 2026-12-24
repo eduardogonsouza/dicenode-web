@@ -14,7 +14,7 @@ import {
 } from "@/utils/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
 import { Choice, PaperInput } from "@/components/PaperControls";
-import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface DicePanelProps {
@@ -23,32 +23,6 @@ interface DicePanelProps {
   onRoll: (request: RollRequest) => void;
   onApply: (roll: RollResult) => void;
 }
-
-const DICE_GRID = "grid grid-cols-4 gap-1";
-
-const DIE = [
-  "h-[34px] pointer-coarse:h-11 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong rounded-sm",
-  "hover:bg-[#000] hover:border-muted",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2",
-].join(" ");
-
-const ROLL_BUTTON = [
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
-].join(" ");
-
-const ROLL_TOTAL = "flex items-baseline gap-2.5 py-1.5";
-
-const ROLL_TOTAL_VALUE = "[font:400_var(--text-roll)/1_var(--font-stencil)]";
-
-const ROLL_TOTAL_TEXT = "[font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted";
-
-const HISTORY = "m-0 p-0 list-none [font:400_var(--text-xs)/24px_var(--font-sans)]";
-
-const HISTORY_ROW = "flex justify-between gap-2 border-b border-line";
-
-const HISTORY_TOTAL = "[font:400_var(--text-md)/24px_var(--font-stencil)]";
 
 const MODES = [
   { value: "sum", label: "Somar tudo" },
@@ -86,12 +60,12 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
   return (
     <Card label="Dados">
       <div className="grid gap-1">
-        <div className={DICE_GRID}>
+        <div className="grid grid-cols-4 gap-1">
           {DICE_TYPES.map((die) => (
             <button
               key={die}
               type="button"
-              className={DIE}
+              className="h-[34px] pointer-coarse:h-11 [font:400_var(--text-md)/1_var(--font-stencil)] text-text bg-bg border border-line-strong rounded-sm hover:bg-[#000] hover:border-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2"
               onClick={() => roll({ sides: DIE_SIDES[die], mode, label: `1${die}` })}
             >
               {die}
@@ -107,9 +81,7 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
             placeholder="2d6+3"
             autoComplete="off"
           />
-          <button type="submit" className={ROLL_BUTTON}>
-            Rolar
-          </button>
+          <PanelButton type="submit">Rolar</PanelButton>
         </form>
         {error && <PanelError role="alert">{error}</PanelError>}
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
@@ -119,9 +91,13 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
             : "Somar tudo: os dados são somados, como no dano."}
         </PanelNote>
         {latest && (
-          <div className={ROLL_TOTAL} aria-live="polite">
-            <strong className={ROLL_TOTAL_VALUE}>{latest.total}</strong>
-            <span className={ROLL_TOTAL_TEXT}>{describe(latest)}</span>
+          <div className="flex items-baseline gap-2.5 py-1.5" aria-live="polite">
+            <strong className="[font:400_var(--text-roll)/1_var(--font-stencil)]">
+              {latest.total}
+            </strong>
+            <span className="[font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted">
+              {describe(latest)}
+            </span>
           </div>
         )}
         {latest && latest.sides !== DIE_SIDES.d20 && latest.total > 0 && (
@@ -131,11 +107,14 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
           </Button>
         )}
         {rolls.length > 1 && (
-          <ol className={HISTORY} aria-label="Rolagens anteriores">
+          <ol
+            className="m-0 p-0 list-none [font:400_var(--text-xs)/24px_var(--font-sans)]"
+            aria-label="Rolagens anteriores"
+          >
             {rolls.slice(1).map((roll) => (
-              <li key={roll.id} className={HISTORY_ROW}>
+              <li key={roll.id} className="flex justify-between gap-2 border-b border-line">
                 <span>{describe(roll)}</span>
-                <b className={HISTORY_TOTAL}>{roll.total}</b>
+                <b className="[font:400_var(--text-md)/24px_var(--font-stencil)]">{roll.total}</b>
               </li>
             ))}
           </ol>

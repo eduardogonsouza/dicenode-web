@@ -29,26 +29,6 @@ interface LayersPanelProps {
 const ROW_HEIGHT = 36;
 const TOUCH_ROW_HEIGHT = 44;
 
-const SCROLLER_CLASS = `grid gap-1 max-h-[340px] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]`;
-
-const LIST_CLASS = "relative w-full m-0 p-0 list-none";
-
-const ROW_CLASS = [
-  "absolute top-0 left-0 w-full box-border grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-1.5",
-  "h-9 pointer-coarse:h-11 pl-1 pr-0.5 border-b border-line",
-  "aria-[current=true]:bg-brand-soft aria-[current=true]:shadow-[inset_0_0_0_1px_var(--brand)]",
-  "[&>svg]:size-[15px] [&>svg]:text-muted",
-].join(" ");
-
-const NAME_CLASS = [
-  "overflow-hidden h-full p-0 [font:400_var(--text-sm)/1.2_var(--font-sans)]",
-  "text-left text-ellipsis whitespace-nowrap text-text bg-transparent border-0",
-  "data-hidden:text-muted",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-
-const ICON_BUTTONS_CLASS = "flex";
-
 export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const entries = getTabletopStackEntries(scene).toReversed();
@@ -69,9 +49,12 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
           primeiro.
         </PanelNote>
       ) : (
-        <div ref={scrollRef} className={SCROLLER_CLASS}>
+        <div
+          ref={scrollRef}
+          className="grid gap-1 max-h-[340px] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+        >
           <ol
-            className={LIST_CLASS}
+            className="relative w-full m-0 p-0 list-none"
             style={{ height: virtualizer.getTotalSize() }}
             aria-label="Do que fica por cima ao que fica por baixo"
           >
@@ -85,7 +68,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
               return (
                 <li
                   key={`${entry.kind}:${entry.entity.id}`}
-                  className={ROW_CLASS}
+                  className="absolute top-0 left-0 w-full box-border grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-1.5 h-9 pointer-coarse:h-11 pl-1 pr-0.5 border-b border-line aria-[current=true]:bg-brand-soft aria-[current=true]:shadow-[inset_0_0_0_1px_var(--brand)] [&>svg]:size-[15px] [&>svg]:text-muted"
                   style={{ transform: `translateY(${row.start}px)` }}
                   aria-current={selected.has(`${ref.kind}:${ref.id}`) || undefined}
                 >
@@ -96,7 +79,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   )}
                   <button
                     type="button"
-                    className={NAME_CLASS}
+                    className="overflow-hidden h-full p-0 [font:400_var(--text-sm)/1.2_var(--font-sans)] text-left text-ellipsis whitespace-nowrap text-text bg-transparent border-0 data-hidden:text-muted focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
                     data-hidden={!visible || undefined}
                     onClick={(event) =>
                       onSelect(
@@ -108,7 +91,7 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
                   >
                     {name}
                   </button>
-                  <span className={ICON_BUTTONS_CLASS}>
+                  <span className="flex">
                     <IconButton
                       label={
                         visible ? `Esconder ${name} dos jogadores` : `Mostrar ${name} aos jogadores`

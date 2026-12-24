@@ -57,13 +57,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/components/FormMessage";
 
-const CLOUD_BANNER =
-  "absolute z-6 [--banner-room:calc(100%-var(--rail-space)-var(--tray-space)-var(--dock-card-width)-2*var(--edge))] top-[calc(var(--bar)+var(--edge))] left-[calc(var(--rail-space)+var(--banner-room)/2)] flex flex-wrap items-center gap-y-3 gap-x-5 box-border w-[min(600px,var(--banner-room))] py-3.5 px-[18px] -translate-x-1/2 text-text bg-surface bg-none shadow-md max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none";
-const CLOUD_BANNER_TEXT =
-  "grid flex-[1_1_320px] gap-1 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.5_var(--font-sans)]";
-const FORMS_FORM = "grid gap-4";
-const FORMS_TEXT = "m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]";
-
 function changedTokens(local: TabletopDocument, cloud: TabletopDocument) {
   const tokens = (doc: TabletopDocument) =>
     new Map(
@@ -134,11 +127,11 @@ function ConflictBanner({ tabletopId, store, onTakeCloud, onKeepMine }: Conflict
     doc.scenes.reduce((sum, scene) => sum + scene.tokens.length, 0);
   return (
     <section
-      className={CLOUD_BANNER}
+      className="absolute z-6 [--banner-room:calc(100%-var(--rail-space)-var(--tray-space)-var(--dock-card-width)-2*var(--edge))] top-[calc(var(--bar)+var(--edge))] left-[calc(var(--rail-space)+var(--banner-room)/2)] flex flex-wrap items-center gap-y-3 gap-x-5 box-border w-[min(600px,var(--banner-room))] py-3.5 px-[18px] -translate-x-1/2 text-text bg-surface bg-none shadow-md max-md:inset-x-(--edge) max-md:w-auto max-md:translate-none"
       style={{ maxHeight: "70dvh", overflow: "auto" }}
       aria-label="Conflito na mesa"
     >
-      <div className={CLOUD_BANNER_TEXT}>
+      <div className="grid flex-[1_1_320px] gap-1 [&_h2]:m-0 [&_h2]:[font:800_var(--text-touch)/1.25_var(--font-sans)] [&_p]:m-0 [&_p]:[font:400_var(--text-sm)/1.5_var(--font-sans)]">
         <h2>Qual versão da mesa você quer manter?</h2>
         {remote.isFetching && <p role="status">Conferindo a nuvem…</p>}
         {remote.isError ? (
@@ -557,8 +550,8 @@ export function CloudTabletopError() {
   const error = useCrashReport();
   return (
     <AuthSheet title="A mesa não abriu">
-      <div className={FORMS_FORM}>
-        <p className={FORMS_TEXT}>{errorText(error)}</p>
+      <div className="grid gap-4">
+        <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">{errorText(error)}</p>
         <Link to="/campanhas" className={textButtonClass()}>
           Voltar às campanhas
         </Link>

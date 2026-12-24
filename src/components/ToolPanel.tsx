@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type ReactNode,
   type RefObject,
@@ -15,62 +16,6 @@ import { readStored, writeStored } from "@/utils/storage";
 import { useCompactLayout } from "@/utils/tabletop/editor/layout";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { WAX_OPTIONS } from "./waxOptions";
-
-const ROW = [
-  "@container grid gap-[7px] min-w-0",
-  "@max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-flow-row",
-  "@max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-cols-2",
-  "@max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:flex-col",
-  "@max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:gap-1",
-  "@max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:px-0.5",
-].join(" ");
-const LABEL =
-  "flex items-baseline justify-between gap-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
-const LABEL_VALUE = "not-italic text-text text-right";
-const SIZE = "flex items-center gap-3";
-const PREVIEW = "grid flex-none place-items-center size-11 bg-bg border border-line rounded-sm";
-const PREVIEW_DOT = "block size-(--dot) bg-text rounded-full";
-const SIZE_VALUE =
-  "min-w-[3ch] [font-family:var(--font-stencil)] text-[length:var(--text-display-sm)] font-normal leading-none tabular-nums text-right";
-const HINT =
-  "flex items-start gap-2 m-0 [font:500_var(--text-sm)/1.4_var(--font-sans)] text-muted [&_svg]:flex-none [&_svg]:size-4 [&_svg]:mt-px";
-const ACTIONS = "flex flex-wrap gap-2 pt-3 border-t border-line *:flex-[1_1_150px]";
-const GRIP_BASE = [
-  "flex-none min-w-0 min-h-0 h-4 p-0 bg-transparent border-0 rounded-t-lg cursor-ns-resize touch-none",
-  "before:absolute before:top-1.5 before:left-1/2 before:w-10 before:h-1 before:-translate-x-1/2",
-  "before:rounded-full before:bg-line-strong before:content-[''] hover:before:bg-muted",
-  "after:absolute after:content-['']",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-const GRIP_INLINE = "relative -mx-4 after:inset-[-18px_0_-10px]";
-const GRIP_FLOATING =
-  "absolute z-2 inset-x-0 top-0 m-0 after:inset-x-0 after:bottom-0 after:-top-7";
-const PANEL = [
-  "absolute z-3 flex flex-col text-text bg-surface border border-line rounded-lg shadow-lg",
-  "left-[calc(var(--rail-space,18px)+4px)] bottom-(--edge)",
-  "w-[min(400px,calc(100%-var(--rail-space,18px)-var(--edge,18px)-4px))]",
-  "max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge,18px)*2))]",
-  "not-in-data-compact:top-[calc(var(--bar)+44px)] not-in-data-compact:bottom-auto",
-  "not-in-data-compact:left-(--rail-space) not-in-data-compact:max-h-[calc(100%-var(--bar)-44px-var(--edge))]",
-  "in-data-compact:inset-x-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:w-auto",
-  "in-data-compact:max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge)*2-76px-56px))]",
-].join(" ");
-const HEAD = "relative z-1 flex items-center gap-3";
-const TITLE = "flex-1 min-w-0 m-0 [font:700_var(--text-lg)/1.2_var(--font-sans)]";
-const BADGE =
-  "grid flex-none place-items-center size-9 text-brand-ink bg-brand-soft rounded-sm [&_svg]:size-5";
-const BODY = [
-  "grid flex-[1_1_auto] gap-4 min-h-0 mt-3 -mx-1 p-1 overflow-y-auto overscroll-contain",
-  "[scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]",
-].join(" ");
-const PILL = [
-  "flex items-center gap-3 w-full min-h-13 py-1.5 pl-1.5 pr-3 text-left text-text bg-transparent",
-  "border-0 rounded-md cursor-pointer hover:bg-hover [&>svg]:flex-none [&>svg]:size-[18px] [&>svg]:text-muted",
-].join(" ");
-const SUMMARY = "grid flex-1 gap-0.5 min-w-0";
-const SUMMARY_TITLE = "[font:700_var(--text-md)/1.2_var(--font-sans)]";
-const SUMMARY_TEXT =
-  "overflow-hidden whitespace-nowrap text-ellipsis [font:500_var(--text-sm)/1.3_var(--font-sans)] text-muted";
 
 export interface ToolOption<T extends string> {
   value: T;
@@ -103,10 +48,10 @@ interface OptionRowProps {
 
 export function OptionRow({ label, value, children }: OptionRowProps) {
   return (
-    <div className={ROW}>
-      <span className={LABEL}>
+    <div className="@container grid gap-[7px] min-w-0 @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-flow-row @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-cols-2 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:flex-col @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:gap-1 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:px-0.5">
+      <span className="flex items-baseline justify-between gap-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
         {label}
-        {value !== undefined && <em className={LABEL_VALUE}>{value}</em>}
+        {value !== undefined && <em className="not-italic text-text text-right">{value}</em>}
       </span>
       {children}
     </div>
@@ -132,9 +77,15 @@ export function SizeRow({ label, value, min, max, onChange }: SizeRowProps) {
   const dot = previewSize(draft, min, max);
   return (
     <OptionRow label={label}>
-      <span className={SIZE}>
-        <span className={PREVIEW} aria-hidden="true">
-          <i className={PREVIEW_DOT} style={{ "--dot": `${dot}px` } as CSSProperties} />
+      <span className="flex items-center gap-3">
+        <span
+          className="grid flex-none place-items-center size-11 bg-bg border border-line rounded-sm"
+          aria-hidden="true"
+        >
+          <i
+            className="block size-(--dot) bg-text rounded-full"
+            style={{ "--dot": `${dot}px` } as CSSProperties}
+          />
         </span>
         <Range
           label={label}
@@ -145,7 +96,9 @@ export function SizeRow({ label, value, min, max, onChange }: SizeRowProps) {
           onChange={setDraft}
           onCommit={onChange}
         />
-        <output className={SIZE_VALUE}>{draft}</output>
+        <output className="min-w-[3ch] [font-family:var(--font-stencil)] text-[length:var(--text-display-sm)] font-normal leading-none tabular-nums text-right">
+          {draft}
+        </output>
       </span>
     </OptionRow>
   );
@@ -171,7 +124,7 @@ export function ColorPick({ label, value, onChange }: ColorPickProps) {
 
 export function PanelHint({ children }: { children: ReactNode }) {
   return (
-    <p className={HINT}>
+    <p className="flex items-start gap-2 m-0 [font:500_var(--text-sm)/1.4_var(--font-sans)] text-muted [&_svg]:flex-none [&_svg]:size-4 [&_svg]:mt-px">
       <IconInfoCircle aria-hidden="true" />
       <span>{children}</span>
     </p>
@@ -179,7 +132,11 @@ export function PanelHint({ children }: { children: ReactNode }) {
 }
 
 export function PanelActions({ children }: { children: ReactNode }) {
-  return <div className={ACTIONS}>{children}</div>;
+  return (
+    <div className="flex flex-wrap gap-2 pt-3 border-t border-line *:flex-[1_1_150px]">
+      {children}
+    </div>
+  );
 }
 
 const HEIGHT_KEY = "dicenode-tool-panel-height";
@@ -257,7 +214,7 @@ export function PanelGrip({
     <button
       type="button"
       aria-label={`Mudar a altura ${label} (arraste ou use as setas)`}
-      className={`${GRIP_BASE} ${floating ? GRIP_FLOATING : GRIP_INLINE}`}
+      className={`flex-none min-w-0 min-h-0 h-4 p-0 bg-transparent border-0 rounded-t-lg cursor-ns-resize touch-none before:absolute before:top-1.5 before:left-1/2 before:w-10 before:h-1 before:-translate-x-1/2 before:rounded-full before:bg-line-strong before:content-[''] hover:before:bg-muted after:absolute after:content-[''] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2 ${floating ? "absolute z-2 inset-x-0 top-0 m-0 after:inset-x-0 after:bottom-0 after:-top-7" : "relative -mx-4 after:inset-[-18px_0_-10px]"}`}
       onLostPointerCapture={() => {
         drag.current = null;
       }}
@@ -304,51 +261,71 @@ export function ToolPanel({ title, icon: ToolIcon, summary, children }: ToolPane
   const [open, setOpen] = useState(true);
   const { panelRef, style, grip } = usePanelCap(HEIGHT_KEY);
   const badge = (
-    <span className={BADGE} aria-hidden="true">
+    <span
+      className="grid flex-none place-items-center size-9 text-brand-ink bg-brand-soft rounded-sm [&_svg]:size-5"
+      aria-hidden="true"
+    >
       <ToolIcon />
     </span>
   );
 
   if (!open) {
     return (
-      <section
-        className={`${PANEL} p-1`}
-        aria-label={`Opções de ${title}`}
-        data-board-chrome
-        data-stage-cover
-      >
-        <button type="button" className={PILL} aria-expanded="false" onClick={() => setOpen(true)}>
+      <PanelBox className="p-1" title={title}>
+        <button
+          type="button"
+          className="flex items-center gap-3 w-full min-h-13 py-1.5 pl-1.5 pr-3 text-left text-text bg-transparent border-0 rounded-md cursor-pointer hover:bg-hover [&>svg]:flex-none [&>svg]:size-[18px] [&>svg]:text-muted"
+          aria-expanded="false"
+          onClick={() => setOpen(true)}
+        >
           {badge}
-          <span className={SUMMARY}>
-            <b className={SUMMARY_TITLE}>{title}</b>
-            <span className={SUMMARY_TEXT}>{summary}</span>
+          <span className="grid flex-1 gap-0.5 min-w-0">
+            <b className="[font:700_var(--text-md)/1.2_var(--font-sans)]">{title}</b>
+            <span className="overflow-hidden whitespace-nowrap text-ellipsis [font:500_var(--text-sm)/1.3_var(--font-sans)] text-muted">
+              {summary}
+            </span>
           </span>
           <IconChevronUp aria-hidden="true" />
         </button>
-      </section>
+      </PanelBox>
     );
   }
 
   return (
-    <section
+    <PanelBox
       ref={panelRef}
-      className={`${PANEL} ${grip.enabled ? "px-4 pb-4" : "p-4"}`}
+      className={grip.enabled ? "px-4 pb-4" : "p-4"}
       style={style}
-      aria-label={`Opções de ${title}`}
-      data-board-chrome
-      data-stage-cover
+      title={title}
     >
       <PanelGrip {...grip} label="das opções" />
-      <div className={HEAD}>
+      <div className="relative z-1 flex items-center gap-3">
         {badge}
-        <h2 className={TITLE}>{title}</h2>
+        <h2 className="flex-1 min-w-0 m-0 [font:700_var(--text-lg)/1.2_var(--font-sans)]">
+          {title}
+        </h2>
         <IconButton label="Recolher opções" aria-expanded="true" onClick={() => setOpen(false)}>
           <IconChevronDown aria-hidden="true" />
         </IconButton>
       </div>
-      <div className={BODY} data-shrink>
+      <div
+        className="grid flex-[1_1_auto] gap-4 min-h-0 mt-3 -mx-1 p-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+        data-shrink
+      >
         {children}
       </div>
-    </section>
+    </PanelBox>
+  );
+}
+
+function PanelBox({ title, className, ...props }: ComponentProps<"section">) {
+  return (
+    <section
+      className={`absolute z-3 flex flex-col text-text bg-surface border border-line rounded-lg shadow-lg left-[calc(var(--rail-space,18px)+4px)] bottom-(--edge) w-[min(400px,calc(100%-var(--rail-space,18px)-var(--edge,18px)-4px))] max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge,18px)*2))] not-in-data-compact:top-[calc(var(--bar)+44px)] not-in-data-compact:bottom-auto not-in-data-compact:left-(--rail-space) not-in-data-compact:max-h-[calc(100%-var(--bar)-44px-var(--edge))] in-data-compact:inset-x-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:w-auto in-data-compact:max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge)*2-76px-56px))] ${className}`}
+      aria-label={`Opções de ${title}`}
+      data-board-chrome
+      data-stage-cover
+      {...props}
+    />
   );
 }

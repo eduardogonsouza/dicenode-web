@@ -6,9 +6,6 @@ import { TextField } from "@/components/TextField";
 import { MAX_FOLDER_NAME } from "@/utils/tabletop/model/limits";
 import type { TabletopScene } from "@/types/tabletop";
 
-const FOLDERS = "grid gap-2";
-const NEW_FOLDER = "grid gap-2 max-md:[--control-height:44px]";
-
 interface SceneFolderDialogProps {
   scene: TabletopScene;
   folders: string[];
@@ -33,7 +30,7 @@ export function SceneFolderDialog({ scene, folders, onMove, onClose }: SceneFold
   return (
     <Dialog open onOpenChange={onClose} title={`Mover ${scene.name} para pasta`}>
       {others.length > 0 && (
-        <div className={FOLDERS}>
+        <div className="grid gap-2">
           {others.map((folder) => (
             <Button key={folder} onClick={() => move(folder)}>
               <IconFolder aria-hidden="true" />
@@ -42,7 +39,7 @@ export function SceneFolderDialog({ scene, folders, onMove, onClose }: SceneFold
           ))}
         </div>
       )}
-      <form className={NEW_FOLDER} onSubmit={submit}>
+      <form className="grid gap-2 max-md:[--control-height:44px]" onSubmit={submit}>
         <TextField
           label="Nova pasta"
           name="folder"

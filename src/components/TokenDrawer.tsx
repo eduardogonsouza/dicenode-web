@@ -6,7 +6,7 @@ import {
   IconUserPlus,
   IconX,
 } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, type ComponentProps } from "react";
 import { Button } from "@/components/Button";
 import { QuickNpcForm, type QuickNpc } from "@/components/QuickNpcForm";
 import { Card } from "@/components/Card";
@@ -21,29 +21,6 @@ import { firstLetter } from "@/utils/format";
 import type { DrawerEntry, DrawerKind } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LibraryDrop } from "@/types/editor";
 import { PanelNote } from "@/components/PanelText";
-
-const TOKEN_ROW =
-  "flex items-center gap-(--space-3) h-[72px] py-(--space-2) pr-(--space-2) pl-2.5 bg-raised border border-line rounded-md cursor-grab";
-const TOKEN_ROW_ART =
-  "grid flex-none place-items-center size-[46px] overflow-hidden [font:400_var(--text-display-sm)/1_var(--font-stencil)] text-text bg-surface rounded-md shadow-[inset_0_0_0_1px_var(--line-strong)] [&_img]:size-full [&_img]:object-cover";
-const TOKEN_ROW_INFO = "grid flex-1 gap-[3px] min-w-0";
-const TOKEN_ROW_NAME =
-  "flex items-center gap-1.5 min-w-0 [font:700_var(--text-lg)/1.2_var(--font-sans)] [&>span:first-child]:min-w-0 [&>span:first-child]:truncate";
-const TOKEN_ROW_BADGE =
-  "flex-none py-0.5 px-1.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text border border-line-strong rounded-[6px]";
-const TOKEN_ROW_FACTS = "truncate [font:500_var(--text-sm)/1.3_var(--font-sans)] text-muted";
-const TOKEN_DRAWER =
-  "absolute z-4 top-[calc(var(--bar)+44px)] bottom-(--edge) left-(--rail-space) flex flex-col w-[min(350px,calc(100vw-var(--rail-space)-var(--edge)))] min-[1025px]:not-in-data-compact:bottom-auto min-[1025px]:max-h-[min(78dvh,760px,calc(100%-var(--bar)-44px-var(--edge)))] min-[1025px]:h-fit md:max-[1025px]:data-capped:top-auto max-[1025px]:data-capped:h-[min(var(--panel-cap),calc(100%-var(--bar)-44px-var(--edge)))] [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:min-h-0 [&>section]:overflow-y-auto [&>section]:overscroll-contain [&>section>:not([data-token-list])]:shrink-0";
-const FOCUS_DRAWER = "overflow-hidden border border-line rounded-lg bg-surface shadow-md";
-const FOCUS_DRAWER_BAR =
-  "flex flex-none items-center justify-between py-1.5 pr-2.5 pl-3 text-text border-b border-line";
-const PANEL_CLOSE =
-  "grid place-items-center size-8 p-0 text-text bg-transparent border-none [&_svg]:size-5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']";
-const FOCUS_DRAWER_SCROLL =
-  "flex-auto min-h-0 overflow-y-auto overscroll-contain [&>section]:border-0 [&>section]:rounded-none [&>section]:pt-(--space-3) [&>section]:shadow-none";
-const TOKEN_DRAWER_LIST = "flex flex-auto flex-col min-h-min has-[[data-scroller]]:min-h-20";
-const TOKEN_DRAWER_FOOT =
-  "grid flex-none gap-(--space-2) pt-(--space-3) border-t border-line [@media(max-height:580px)]:hidden";
 
 interface TokenDrawerProps {
   open: boolean;
@@ -98,26 +75,35 @@ function DrawerRow({ entry, onPlace, onOpenSheet }: DrawerRowProps) {
   const { characterId } = entry;
   return (
     <div
-      className={TOKEN_ROW}
+      className="flex items-center gap-(--space-3) h-[72px] py-(--space-2) pr-(--space-2) pl-2.5 bg-raised border border-line rounded-md cursor-grab"
       draggable
       onDragStart={(event) => {
         event.dataTransfer.effectAllowed = "copy";
         event.dataTransfer.setData(LIBRARY_MIME, JSON.stringify(drop));
       }}
     >
-      <span className={TOKEN_ROW_ART} aria-hidden="true">
+      <span
+        className="grid flex-none place-items-center size-[46px] overflow-hidden [font:400_var(--text-display-sm)/1_var(--font-stencil)] text-text bg-surface rounded-md shadow-[inset_0_0_0_1px_var(--line-strong)] [&_img]:size-full [&_img]:object-cover"
+        aria-hidden="true"
+      >
         {entry.image ? (
           <img src={entry.image} alt="" draggable={false} />
         ) : (
           <span>{firstLetter(entry.name)}</span>
         )}
       </span>
-      <span className={TOKEN_ROW_INFO}>
-        <span className={TOKEN_ROW_NAME}>
+      <span className="grid flex-1 gap-[3px] min-w-0">
+        <span className="flex items-center gap-1.5 min-w-0 [font:700_var(--text-lg)/1.2_var(--font-sans)] [&>span:first-child]:min-w-0 [&>span:first-child]:truncate">
           <span>{entry.name}</span>
-          {entry.badge && <span className={TOKEN_ROW_BADGE}>{entry.badge}</span>}
+          {entry.badge && (
+            <span className="flex-none py-0.5 px-1.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text border border-line-strong rounded-[6px]">
+              {entry.badge}
+            </span>
+          )}
         </span>
-        <span className={TOKEN_ROW_FACTS}>{factsLine(entry)}</span>
+        <span className="truncate [font:500_var(--text-sm)/1.3_var(--font-sans)] text-muted">
+          {factsLine(entry)}
+        </span>
       </span>
       {characterId && (
         <IconButton
@@ -143,15 +129,18 @@ interface FocusDrawerProps {
 
 const DRAWER_HEIGHT_KEY = "dicenode-token-drawer-height";
 
-const DRAWER_PLACEMENT =
-  "in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:top-auto max-md:right-(--edge) max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(var(--panel-cap,100dvh),60dvh,520px)]";
-
 function DrawerShell({ className, children }: { className?: string; children: ReactNode }) {
   const { panelRef, style, grip } = usePanelCap(DRAWER_HEIGHT_KEY);
   return (
     <aside
       ref={panelRef}
-      className={[TOKEN_DRAWER, className, DRAWER_PLACEMENT].filter(Boolean).join(" ")}
+      className={[
+        "absolute z-4 top-[calc(var(--bar)+44px)] bottom-(--edge) left-(--rail-space) flex flex-col w-[min(350px,calc(100vw-var(--rail-space)-var(--edge)))] min-[1025px]:not-in-data-compact:bottom-auto min-[1025px]:max-h-[min(78dvh,760px,calc(100%-var(--bar)-44px-var(--edge)))] min-[1025px]:h-fit md:max-[1025px]:data-capped:top-auto max-[1025px]:data-capped:h-[min(var(--panel-cap),calc(100%-var(--bar)-44px-var(--edge)))] [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:min-h-0 [&>section]:overflow-y-auto [&>section]:overscroll-contain [&>section>:not([data-token-list])]:shrink-0",
+        className,
+        "in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:top-auto max-md:right-(--edge) max-md:left-(--edge) max-md:w-auto max-md:max-h-[min(var(--panel-cap,100dvh),60dvh,520px)]",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       style={style}
       data-capped={style ? "" : undefined}
       data-stage-cover
@@ -164,17 +153,20 @@ function DrawerShell({ className, children }: { className?: string; children: Re
 
 export function FocusDrawer({ onBack, onClose, children }: FocusDrawerProps) {
   return (
-    <DrawerShell className={FOCUS_DRAWER}>
-      <div className={FOCUS_DRAWER_BAR}>
+    <DrawerShell className="overflow-hidden border border-line rounded-lg bg-surface shadow-md">
+      <div className="flex flex-none items-center justify-between py-1.5 pr-2.5 pl-3 text-text border-b border-line">
         <button type="button" className={textButtonClass()} onClick={onBack}>
           <IconChevronLeft aria-hidden="true" />
           Voltar à lista
         </button>
-        <button type="button" className={PANEL_CLOSE} aria-label="Fechar" onClick={onClose}>
+        <PanelClose type="button" aria-label="Fechar" onClick={onClose}>
           <IconX aria-hidden="true" />
-        </button>
+        </PanelClose>
       </div>
-      <div className={FOCUS_DRAWER_SCROLL} data-shrink>
+      <div
+        className="flex-auto min-h-0 overflow-y-auto overscroll-contain [&>section]:border-0 [&>section]:rounded-none [&>section]:pt-(--space-3) [&>section]:shadow-none"
+        data-shrink
+      >
         {children}
       </div>
     </DrawerShell>
@@ -209,9 +201,9 @@ export function TokenDrawer({
       <Card
         label="Pôr token"
         meta={
-          <button type="button" className={PANEL_CLOSE} aria-label="Fechar" onClick={onClose}>
+          <PanelClose type="button" aria-label="Fechar" onClick={onClose}>
             <IconX aria-hidden="true" />
-          </button>
+          </PanelClose>
         }
       >
         {quickNpc && writingNpc ? (
@@ -250,7 +242,11 @@ export function TokenDrawer({
                 }
               }}
             />
-            <div data-token-list className={TOKEN_DRAWER_LIST} data-shrink>
+            <div
+              data-token-list
+              className="flex flex-auto flex-col min-h-min has-[[data-scroller]]:min-h-20"
+              data-shrink
+            >
               {entries.length === 0 ? (
                 <PanelNote>{emptyText(kind, guest, query.trim() !== "")}</PanelNote>
               ) : (
@@ -267,7 +263,7 @@ export function TokenDrawer({
               )}
             </div>
             {entries.length > 0 && (
-              <div className={TOKEN_DRAWER_FOOT}>
+              <div className="grid flex-none gap-(--space-2) pt-(--space-3) border-t border-line [@media(max-height:580px)]:hidden">
                 <PanelHint>{PLACE_TEXT}</PanelHint>
               </div>
             )}
@@ -275,5 +271,16 @@ export function TokenDrawer({
         )}
       </Card>
     </DrawerShell>
+  );
+}
+
+function PanelClose({ children, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className="grid place-items-center size-8 p-0 text-text bg-transparent border-none [&_svg]:size-5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']"
+      {...props}
+    >
+      {children}
+    </button>
   );
 }

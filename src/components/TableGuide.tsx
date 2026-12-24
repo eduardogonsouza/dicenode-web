@@ -10,10 +10,6 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { TextButton } from "@/components/TextButton";
 
-const GUIDE_STEPS = "grid gap-(--space-5) m-0 mb-(--space-5) p-0 list-none [counter-reset:guide]";
-const GUIDE_STEP =
-  "grid grid-cols-[32px_minmax(0,1fr)] gap-y-(--space-1) gap-x-(--space-3) [counter-increment:guide] before:content-[counter(guide)] before:grid before:row-[1/span_3] before:place-items-center before:size-8 before:[font:400_var(--text-md)/1_var(--font-stencil)] before:text-text before:bg-raised before:border before:border-line-strong before:rounded-full [&_h3]:col-start-2 [&_h3]:m-0 [&_h3]:[font:700_var(--text-lg)/1.3_var(--font-sans)] [&_h3]:text-text [&_p]:col-start-2 [&_p]:m-0 [&_p]:[font:400_var(--text-md)/1.45_var(--font-sans)] [&_p]:text-muted [&_[data-text-button]]:col-start-2 [&_[data-text-button]]:justify-self-start [&_[data-text-button]]:mt-(--space-2)";
-
 interface TableGuideProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -93,9 +89,12 @@ export function TableGuide({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Como usar a mesa">
-      <ol className={GUIDE_STEPS}>
+      <ol className="grid gap-(--space-5) m-0 mb-(--space-5) p-0 list-none [counter-reset:guide]">
         {steps.map(({ title, text, action }) => (
-          <li key={title} className={GUIDE_STEP}>
+          <li
+            key={title}
+            className="grid grid-cols-[32px_minmax(0,1fr)] gap-y-(--space-1) gap-x-(--space-3) [counter-increment:guide] before:content-[counter(guide)] before:grid before:row-[1/span_3] before:place-items-center before:size-8 before:[font:400_var(--text-md)/1_var(--font-stencil)] before:text-text before:bg-raised before:border before:border-line-strong before:rounded-full [&_h3]:col-start-2 [&_h3]:m-0 [&_h3]:[font:700_var(--text-lg)/1.3_var(--font-sans)] [&_h3]:text-text [&_p]:col-start-2 [&_p]:m-0 [&_p]:[font:400_var(--text-md)/1.45_var(--font-sans)] [&_p]:text-muted [&_[data-text-button]]:col-start-2 [&_[data-text-button]]:justify-self-start [&_[data-text-button]]:mt-(--space-2)"
+          >
             <h3>{title}</h3>
             <p>{text}</p>
             {action && (

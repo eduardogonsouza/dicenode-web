@@ -46,14 +46,6 @@ import {
 } from "@/utils/tabletop/stage/transform";
 import { panBy, viewBoxOf, zoomAt } from "@/utils/tabletop/stage/viewport";
 
-const STAGE_FOLDER = "h-full";
-const STAGE_BOARD =
-  "relative h-full touch-none @container bg-bg data-[tool=pan]:cursor-grab [&:is([data-tool=token],[data-tool=fog],[data-tool=draw],[data-tool=erase],[data-tool=measure],[data-tool=door],[data-tool=template],[data-tool=stamp],[data-tool=text],[data-tool=shape])]:cursor-crosshair data-dropping:[outline:3px_dashed_var(--brand)] data-dropping:outline-offset-[-12px]";
-const STAGE_CANVAS = "block size-full select-none";
-const STAGE_EMPTY =
-  "absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-6 pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none in-data-compact:pt-[calc(var(--bar)+56px)] in-data-compact:pb-[88px] md:in-data-compact:pl-[calc(var(--edge)+16px)] md:in-[[data-compact]:not([data-dock-open])]:pr-[calc(var(--edge)+16px)] md:in-[[data-compact][data-dock-open]]:pr-[calc(var(--edge)+var(--dock-card-width)+20px)] [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 max-md:in-data-dock-open:hidden";
-const STAGE_EMPTY_ACTIONS = "flex flex-wrap justify-center gap-x-(--space-2)";
-
 const DRAG_THRESHOLD = 4;
 const HANDLE_LIFT = 44;
 export const LIBRARY_MIME = "application/x-dicenode-library";
@@ -571,10 +563,10 @@ export function Board({
   };
 
   return (
-    <div className={STAGE_FOLDER}>
+    <div className="h-full">
       <div
         ref={surfaceRef}
-        className={STAGE_BOARD}
+        className="relative h-full touch-none @container bg-bg data-[tool=pan]:cursor-grab [&:is([data-tool=token],[data-tool=fog],[data-tool=draw],[data-tool=erase],[data-tool=measure],[data-tool=door],[data-tool=template],[data-tool=stamp],[data-tool=text],[data-tool=shape])]:cursor-crosshair data-dropping:[outline:3px_dashed_var(--brand)] data-dropping:outline-offset-[-12px]"
         data-tool={tool}
         data-space={space.active || undefined}
         data-panning={panning || undefined}
@@ -612,7 +604,7 @@ export function Board({
       >
         <SceneCanvas
           ref={svgRef}
-          className={STAGE_CANVAS}
+          className="block size-full select-none"
           scene={displayScene}
           audience={audience}
           display={display}
@@ -636,10 +628,10 @@ export function Board({
           }
         />
         {isEmpty(scene) && (
-          <div className={STAGE_EMPTY}>
+          <div className="absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-6 pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none in-data-compact:pt-[calc(var(--bar)+56px)] in-data-compact:pb-[88px] md:in-data-compact:pl-[calc(var(--edge)+16px)] md:in-[[data-compact]:not([data-dock-open])]:pr-[calc(var(--edge)+16px)] md:in-[[data-compact][data-dock-open]]:pr-[calc(var(--edge)+var(--dock-card-width)+20px)] [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 max-md:in-data-dock-open:hidden">
             <h2>Cena em branco</h2>
             <p>Comece escolhendo a imagem do mapa ou pondo um token.</p>
-            <div className={STAGE_EMPTY_ACTIONS}>
+            <div className="flex flex-wrap justify-center gap-x-(--space-2)">
               <Button tone="primary" data-board-chrome onClick={onChooseMap}>
                 <IconPhoto aria-hidden="true" />
                 Escolher imagem do mapa

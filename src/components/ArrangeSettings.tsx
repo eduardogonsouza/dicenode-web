@@ -9,17 +9,6 @@ import { RAIL_ITEMS, railArrangement } from "@/components/ToolRail";
 import { moveWithin, toggleHidden, type Arrangement } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 
-const ARRANGE_ROW =
-  "flex items-center gap-2.5 py-1.5 bg-surface border-b border-line last:border-b-0 data-dragging:relative data-dragging:z-1 data-dragging:border-b-transparent data-dragging:shadow-md";
-const ARRANGE_HANDLE =
-  "grid place-items-center flex-none w-8 h-9 -ml-2 p-0 text-muted bg-transparent border-0 rounded-sm cursor-grab touch-none [&_svg]:size-[18px] not-in-data-dragging:hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 in-data-dragging:cursor-grabbing in-data-dragging:text-text";
-const ARRANGE_ICON = "flex-none size-5 text-text";
-const ARRANGE_NAME =
-  "flex-1 min-w-0 [font:600_var(--text-control)/1.35_var(--font-sans)] text-text cursor-pointer data-hidden:text-muted data-hidden:font-normal";
-const ARRANGE_BLOCK = "grid pt-3.5";
-const ARRANGE_TITLE = "m-0 pb-0.5 [font:600_var(--text-md)/1.4_var(--font-sans)] text-muted";
-const ARRANGE_RESET = "justify-self-start mt-4";
-
 interface ArrangeItem<T extends string> {
   id: T;
   label: string;
@@ -44,17 +33,25 @@ function ArrangeRow({ item: { id, label, icon: Icon }, index, shown, onToggle }:
   const switchId = useId();
   const { ref, handleRef, isDragging } = useSortable({ id, index });
   return (
-    <li ref={ref} className={ARRANGE_ROW} data-dragging={isDragging || undefined}>
+    <li
+      ref={ref}
+      className="flex items-center gap-2.5 py-1.5 bg-surface border-b border-line last:border-b-0 data-dragging:relative data-dragging:z-1 data-dragging:border-b-transparent data-dragging:shadow-md"
+      data-dragging={isDragging || undefined}
+    >
       <button
         ref={handleRef}
         type="button"
-        className={ARRANGE_HANDLE}
+        className="grid place-items-center flex-none w-8 h-9 -ml-2 p-0 text-muted bg-transparent border-0 rounded-sm cursor-grab touch-none [&_svg]:size-[18px] not-in-data-dragging:hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 in-data-dragging:cursor-grabbing in-data-dragging:text-text"
         aria-label={`Mover ${label}`}
       >
         <IconGripVertical aria-hidden="true" stroke={1.6} />
       </button>
-      <Icon className={ARRANGE_ICON} aria-hidden="true" stroke={1.6} />
-      <label htmlFor={switchId} className={ARRANGE_NAME} data-hidden={!shown || undefined}>
+      <Icon className="flex-none size-5 text-text" aria-hidden="true" stroke={1.6} />
+      <label
+        htmlFor={switchId}
+        className="flex-1 min-w-0 [font:600_var(--text-control)/1.35_var(--font-sans)] text-text cursor-pointer data-hidden:text-muted data-hidden:font-normal"
+        data-hidden={!shown || undefined}
+      >
         {label}
       </label>
       <PaperSwitch id={switchId} checked={shown} onCheckedChange={onToggle} />
@@ -71,8 +68,10 @@ function ArrangeList<T extends string>({
   const ordered = arrangement.order.flatMap((id) => items.filter((item) => item.id === id));
   const ids = ordered.map(({ id }) => id);
   return (
-    <div className={ARRANGE_BLOCK}>
-      <h4 className={ARRANGE_TITLE}>{title}</h4>
+    <div className="grid pt-3.5">
+      <h4 className="m-0 pb-0.5 [font:600_var(--text-md)/1.4_var(--font-sans)] text-muted">
+        {title}
+      </h4>
       <SortableArea
         onMove={(from, to) =>
           onChange({ ...arrangement, order: moveWithin(arrangement.order, ids, from, to) })
@@ -122,7 +121,7 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
         onChange={dockArrangement.setArrangement}
       />
       <TextButton
-        className={ARRANGE_RESET}
+        className="justify-self-start mt-4"
         onClick={() => {
           railArrangement.resetArrangement();
           dockArrangement.resetArrangement();

@@ -48,18 +48,6 @@ interface PlayerSectionProps {
   onSheetImage: (sheet: TokenSheet | undefined) => void;
 }
 
-const SETTINGS_CLASS = [
-  "grid gap-2 pt-2",
-  "[&_summary]:cursor-pointer [&_summary]:py-2.5 [&_summary]:border-y [&_summary]:border-line",
-  "[&_summary]:font-semibold [&_summary]:text-[length:var(--text-sm)]",
-].join(" ");
-
-const SECTION_CLASS = "grid gap-2 mt-1";
-
-const ACTIONS_SECTION_CLASS = "flex flex-wrap items-center gap-2 mt-1";
-
-const COLORS_CLASS = "flex flex-wrap justify-between items-center gap-2";
-
 const COLOR_OPTIONS = waxColors.map(({ name, value }) => ({
   value: value as string,
   name,
@@ -79,7 +67,7 @@ function PlayerSection({ token, owners, patch, onSheetImage }: PlayerSectionProp
   const linkedOwner = token.characterId ? sheetOwner(owners, token.characterId) : undefined;
   const mover = linkedOwner ?? owners.find((owner) => owner.id === token.ownerId);
   return (
-    <section className={SECTION_CLASS} aria-label="Quem move o token">
+    <section className="grid gap-2 mt-1" aria-label="Quem move o token">
       <PanelTitle>Quem move o token</PanelTitle>
       {token.characterId ? (
         <PanelNote>
@@ -182,9 +170,9 @@ export function TokenSettingsTab({
   };
 
   return (
-    <div className={SETTINGS_CLASS}>
+    <div className="grid gap-2 pt-2 [&_summary]:cursor-pointer [&_summary]:py-2.5 [&_summary]:border-y [&_summary]:border-line [&_summary]:font-semibold [&_summary]:text-[length:var(--text-sm)]">
       <TextInput label="Nome" value={token.name} onCommit={(name) => patch({ name })} />
-      <section className={SECTION_CLASS} aria-label="Imagem">
+      <section className="grid gap-2 mt-1" aria-label="Imagem">
         {variants}
         {token.libraryId === null && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
@@ -234,7 +222,7 @@ export function TokenSettingsTab({
         />
       )}
 
-      <div className={COLORS_CLASS}>
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <Choice
           label="Cor do token"
           value={token.color}
@@ -245,7 +233,7 @@ export function TokenSettingsTab({
         <ColorRow label="Outra cor" value={token.color} onCommit={(color) => patch({ color })} />
       </div>
 
-      <section className={SECTION_CLASS} aria-label="No mapa">
+      <section className="grid gap-2 mt-1" aria-label="No mapa">
         <PanelTitle>No mapa</PanelTitle>
         <SwitchRow
           label="Jogadores veem"
@@ -271,7 +259,7 @@ export function TokenSettingsTab({
 
       <details>
         <summary>Aura e luz</summary>
-        <section className={SECTION_CLASS} aria-label="Aura">
+        <section className="grid gap-2 mt-1" aria-label="Aura">
           <PanelTitle>Aura</PanelTitle>
           <SwitchRow
             label="Círculo em volta do token"
@@ -302,7 +290,7 @@ export function TokenSettingsTab({
           )}
         </section>
 
-        <section className={SECTION_CLASS} aria-label="Luz">
+        <section className="grid gap-2 mt-1" aria-label="Luz">
           <PanelTitle>Luz</PanelTitle>
           <SwitchRow
             label="O token carrega uma luz"
@@ -337,7 +325,7 @@ export function TokenSettingsTab({
         />
       )}
 
-      <div className={ACTIONS_SECTION_CLASS}>
+      <div className="flex flex-wrap items-center gap-2 mt-1">
         <TextButton
           onClick={() =>
             edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))

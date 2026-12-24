@@ -22,15 +22,6 @@ import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { PanelNote } from "@/components/PanelText";
 import { PaperNumber } from "@/components/PaperControls";
 
-const FIELDS =
-  "grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1 [--control-height:40px] pointer-coarse:[--control-height:44px] pointer-coarse:[--field-height:44px]";
-const TARGETS = `m-0 p-0 list-none grid gap-1.5 max-h-[42dvh] overflow-y-auto`;
-const TARGET =
-  "grid gap-2 px-3 py-1 bg-bg border border-line rounded-md has-[[data-target]:checked]:border-brand has-[[data-target]:checked]:bg-brand-soft";
-const TARGET_NAME =
-  "flex items-center gap-2.5 min-h-11 cursor-pointer [font:600_var(--text-md)/1.3_var(--font-sans)] [&>input]:size-5 [&>input]:flex-none [&>input]:accent-brand [&>span]:min-w-0 [&>span]:wrap-anywhere [&>small]:ml-auto [&>small]:flex-none [&>small]:[font:500_var(--text-sm)/1.3_var(--font-sans)] [&>small]:text-muted";
-const TARGET_DETAIL =
-  "flex flex-wrap items-center gap-2 pb-2 [&_select]:w-40 max-md:[&_:is(select,input)]:min-h-11 pointer-coarse:[&_:is(select,input)]:min-h-11 [font:500_var(--text-sm)/1.3_var(--font-sans)] [&>label]:inline-flex [&>label]:items-center [&>label]:gap-1.5 [&>b]:ml-auto [&>b]:[font:400_var(--text-touch)/1_var(--font-stencil)]";
 const MAX_AMOUNT = 999;
 
 const PORTIONS: readonly { value: DamagePortion; label: string }[] = [
@@ -144,7 +135,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
           { value: "cura", label: "Cura" },
         ]}
       />
-      <div className={FIELDS}>
+      <div className="grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1 [--control-height:40px] pointer-coarse:[--control-height:44px] pointer-coarse:[--field-height:44px]">
         <Count {...bound} label="Quantos pontos" field="amount" min={0} max={MAX_AMOUNT} />
         {!healing && (
           <Drop
@@ -164,12 +155,18 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       {targets.length === 0 ? (
         <PanelNote>Nenhum token desta cena tem PV anotado.</PanelNote>
       ) : (
-        <ul className={TARGETS} aria-label="Alvos">
+        <ul
+          className="m-0 p-0 list-none grid gap-1.5 max-h-[42dvh] overflow-y-auto"
+          aria-label="Alvos"
+        >
           {targets.map(({ token, against, portion, resistance, taken, hp }) => {
             const picked = chosen.includes(token.id);
             return (
-              <li key={token.id} className={TARGET}>
-                <label className={TARGET_NAME}>
+              <li
+                key={token.id}
+                className="grid gap-2 px-3 py-1 bg-bg border border-line rounded-md has-[[data-target]:checked]:border-brand has-[[data-target]:checked]:bg-brand-soft"
+              >
+                <label className="flex items-center gap-2.5 min-h-11 cursor-pointer [font:600_var(--text-md)/1.3_var(--font-sans)] [&>input]:size-5 [&>input]:flex-none [&>input]:accent-brand [&>span]:min-w-0 [&>span]:wrap-anywhere [&>small]:ml-auto [&>small]:flex-none [&>small]:[font:500_var(--text-sm)/1.3_var(--font-sans)] [&>small]:text-muted">
                   <input
                     type="checkbox"
                     data-target
@@ -184,7 +181,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
                   <small>{hp && `${hp.current}/${hp.max} PV`}</small>
                 </label>
                 {picked && !healing && (
-                  <div className={TARGET_DETAIL}>
+                  <div className="flex flex-wrap items-center gap-2 pb-2 [&_select]:w-40 max-md:[&_:is(select,input)]:min-h-11 pointer-coarse:[&_:is(select,input)]:min-h-11 [font:500_var(--text-sm)/1.3_var(--font-sans)] [&>label]:inline-flex [&>label]:items-center [&>label]:gap-1.5 [&>b]:ml-auto [&>b]:[font:400_var(--text-touch)/1_var(--font-stencil)]">
                     <Select
                       compact
                       aria-label={`Quanto ${token.name} sofre`}

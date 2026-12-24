@@ -11,7 +11,7 @@ import { MAX_CLOCKS, MAX_RESOURCES } from "@/utils/tabletop/model/limits";
 import { createId } from "@/utils/id";
 import type { PartyResource, ProgressClock } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
 import { PanelTitle, PanelNote } from "@/components/PanelText";
 
 interface ClocksPanelProps {
@@ -20,20 +20,6 @@ interface ClocksPanelProps {
   worldHour: number;
   edit: EditDocument;
 }
-
-const CLOCKS_LIST = `m-0 p-0 list-none grid gap-3.5`;
-
-const CLOCK_ITEM = "flex items-start gap-3";
-
-const CLOCKS_BODY = "grid flex-1 gap-1.5 min-w-0";
-
-const CLOCKS_COUNT = "[font:700_var(--text-md)/1_var(--font-stencil)]";
-
-const SUBMIT = [
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
-].join(" ");
 
 const SEGMENTS = [
   { value: "4", label: "4" },
@@ -47,9 +33,9 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
   const patch = (values: Partial<ProgressClock>) =>
     edit((current) => patchClock(current, clock.id, values));
   return (
-    <li className={CLOCK_ITEM}>
+    <li className="flex items-start gap-3">
       <ClockFace segments={clock.segments} filled={clock.filled} />
-      <div className={CLOCKS_BODY}>
+      <div className="grid flex-1 gap-1.5 min-w-0">
         <TextInput label="Nome" value={clock.name} onCommit={(name) => patch({ name })} />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <IconButton
@@ -59,7 +45,7 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
           >
             <IconMinus aria-hidden="true" />
           </IconButton>
-          <span className={CLOCKS_COUNT}>
+          <span className="[font:700_var(--text-md)/1_var(--font-stencil)]">
             {clock.filled}/{clock.segments}
           </span>
           <IconButton
@@ -92,7 +78,7 @@ function ResourceRow({ resource, edit }: { resource: PartyResource; edit: EditDo
   const patch = (values: Partial<PartyResource>) =>
     edit((current) => patchResource(current, resource.id, values));
   return (
-    <li className={CLOCKS_BODY}>
+    <li className="grid flex-1 gap-1.5 min-w-0">
       <TextInput label="Nome" value={resource.name} onCommit={(name) => patch({ name })} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <IconButton
@@ -152,9 +138,9 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
           placeholder="Balas, bateria, dinheiro…"
           maxLength={80}
         />
-        <button type="submit" className={SUBMIT} disabled={resources.length >= MAX_RESOURCES}>
+        <PanelButton type="submit" disabled={resources.length >= MAX_RESOURCES}>
           Criar
-        </button>
+        </PanelButton>
       </form>
       {resources.length >= MAX_RESOURCES && (
         <PanelNote role="status">
@@ -166,7 +152,7 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
           Anote o que o grupo gasta, como “Balas 4”, e os jogadores veem num canto da tela deles.
         </PanelNote>
       ) : (
-        <ul className={CLOCKS_LIST}>
+        <ul className="m-0 p-0 list-none grid gap-3.5">
           {resources.map((resource) => (
             <ResourceRow key={resource.id} resource={resource} edit={edit} />
           ))}
@@ -188,7 +174,7 @@ function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
         >
           <IconMinus aria-hidden="true" />
         </IconButton>
-        <span className={CLOCKS_COUNT} aria-live="polite">
+        <span className="[font:700_var(--text-md)/1_var(--font-stencil)]" aria-live="polite">
           {label}
         </span>
         <IconButton
@@ -234,9 +220,9 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
               placeholder="Nome do relógio"
               maxLength={80}
             />
-            <button type="submit" className={SUBMIT} disabled={clocks.length >= MAX_CLOCKS}>
+            <PanelButton type="submit" disabled={clocks.length >= MAX_CLOCKS}>
               Criar
-            </button>
+            </PanelButton>
           </form>
           {clocks.length >= MAX_CLOCKS && (
             <PanelNote role="status">
@@ -255,7 +241,7 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
               fatia por vez.
             </PanelNote>
           ) : (
-            <ul className={CLOCKS_LIST}>
+            <ul className="m-0 p-0 list-none grid gap-3.5">
               {clocks.map((clock) => (
                 <ClockRow key={clock.id} clock={clock} edit={edit} />
               ))}

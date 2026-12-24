@@ -15,12 +15,6 @@ import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { ImageField } from "./ImageField";
 import { UpgradeList } from "./UpgradeList";
 
-const FIELD_GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-[18px]";
-const FIELD_SLOT = "data-wide:col-span-full";
-const MORE = "border-t border-line";
-const MORE_LABEL = "py-3 cursor-pointer [font:600_var(--text-xs)/1.2_var(--font-sans)]";
-const MORE_BODY = "grid gap-[18px] pb-2";
-
 interface FieldOption {
   value: string;
   label: string;
@@ -157,9 +151,13 @@ function FieldGrid(props: {
 }) {
   const { fields, ...rest } = props;
   return (
-    <div className={FIELD_GRID}>
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-[18px]">
       {fields.map((entry) => (
-        <div key={entry.name} className={FIELD_SLOT} data-wide={isWide(entry) || undefined}>
+        <div
+          key={entry.name}
+          className="data-wide:col-span-full"
+          data-wide={isWide(entry) || undefined}
+        >
           <FieldControl entry={entry} {...rest} />
         </div>
       ))}
@@ -210,9 +208,11 @@ export function CreateForm({ title, variants, values, catalog, onSave, onClose }
       )}
       <FieldGrid fields={essentials} {...grid} />
       {more.length > 0 && (
-        <details className={MORE}>
-          <summary className={MORE_LABEL}>Mais detalhes</summary>
-          <div className={MORE_BODY}>
+        <details className="border-t border-line">
+          <summary className="py-3 cursor-pointer [font:600_var(--text-xs)/1.2_var(--font-sans)]">
+            Mais detalhes
+          </summary>
+          <div className="grid gap-[18px] pb-2">
             <FieldGrid fields={more} {...grid} />
           </div>
         </details>
