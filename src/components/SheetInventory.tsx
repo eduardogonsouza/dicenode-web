@@ -2,7 +2,6 @@ import { IconCheck, IconMilitaryRank, IconMinus, IconPlus, IconTool } from "@tab
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { InlineEditor, Card } from "@/components/Card";
 import { Button } from "@/components/Button";
-import { ICON_BUTTON_ICON } from "@/components/controlClasses";
 import { IconButton } from "@/components/IconButton";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { elementLabel } from "@/utils/ordem/skills";
@@ -39,7 +38,7 @@ import {
   type SheetUpdate,
 } from "./SheetCards";
 import { InventoryPicker, UpgradePicker } from "./SheetPickers";
-import { PANEL_MUTED, PANEL_LIST } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const ITEMS: EntryLens<InventoryItem> = {
   read: (data) => data.inventory.items,
@@ -151,7 +150,7 @@ function ItemRow({
         <ItemSide item={item} onChange={onChange} />
         <OptionsMenu
           label={`Mais ações de ${item.name}`}
-          triggerClassName={ICON_BUTTON_ICON}
+          square
           options={[
             { label: "Editar", onSelect: onEdit },
             { label: "Remover", danger: true, onSelect: onRemove },
@@ -182,7 +181,7 @@ function ItemRow({
           {((item.upgrades?.length ?? 0) > 0 || item.notes) && (
             <>
               {(item.upgrades?.length ?? 0) > 0 && (
-                <ul className={`${PANEL_LIST} grid gap-1 [&_b]:text-text`}>
+                <ul className={`m-0 p-0 list-none grid gap-1 [&_b]:text-text`}>
                   {item.upgrades?.map((upgrade) => (
                     <li key={upgrade.id ?? upgrade.name}>
                       <b>{upgrade.name}</b>
@@ -259,10 +258,10 @@ function RankEditor({
     onChange({ ...data, inventory: { ...inventory, ...patch } });
   return (
     <InlineEditor title="Patente e limites" onCancel={onClose}>
-      <p className={PANEL_MUTED}>
+      <PanelNote>
         A patente decide quanto crédito você pede e quantos itens de cada categoria pode levar numa
         missão. Ela sai do prestígio, mas o mestre pode dar outra.
-      </p>
+      </PanelNote>
       <div className="grid grid-cols-2 gap-y-3 gap-x-[18px]">
         <RankField label="Prestígio">
           <NumberField
@@ -401,7 +400,7 @@ export function InventoryCard({ data, catalog, onChange }: InventoryProps) {
         {inventory.items.length === 0 ? (
           <Empty>Mochila vazia.</Empty>
         ) : (
-          <ul className={PANEL_LIST} aria-label="Itens">
+          <ul className="m-0 p-0 list-none" aria-label="Itens">
             {inventory.items.map((item, index) => (
               <ItemRow
                 key={item.uid}

@@ -8,8 +8,7 @@ import { ConfirmDialog } from "@/components/Dialog";
 import { TextField } from "@/components/TextField";
 import { useSession } from "@/utils/session/store";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
-import { DIALOG_FORM } from "@/components/formClasses";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const DELETE_MESSAGES = {
   bad_request: "O e-mail digitado não confere com o da conta.",
@@ -33,11 +32,11 @@ export function DeleteSection() {
   };
 
   return (
-    <div className={DIALOG_FORM}>
-      <p className={PANEL_MUTED}>
+    <div className="grid gap-[13px]">
+      <PanelNote>
         Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
         volta.
-      </p>
+      </PanelNote>
       <Button tone="danger" onClick={() => setOpen(true)}>
         <IconUserX aria-hidden="true" />
         Excluir minha conta…

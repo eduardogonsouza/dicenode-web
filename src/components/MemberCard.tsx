@@ -10,7 +10,6 @@ import { ProfileLink } from "@/components/ProfileLink";
 import type { ProfileContext } from "@/screens/ProfileEdit/components/ProfileCard";
 import type { MemberAgent } from "@/utils/campaigns/members";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import {
   MEMBER_CARD,
   MEMBER_FIELD,
@@ -20,6 +19,7 @@ import {
   MEMBER_NAME,
   MEMBER_WHO,
 } from "@/components/memberClasses";
+import { PanelError } from "@/components/PanelText";
 
 const MANAGE = [
   "inline-flex items-center gap-1.5 min-h-10 px-3 pointer-coarse:min-h-11 max-sm:justify-center max-sm:w-full",
@@ -147,9 +147,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
           />
         </div>
         {changeRole.isError && (
-          <p className={PANEL_ERROR} role="alert">
-            {describeError(changeRole.error, MESSAGES)}
-          </p>
+          <PanelError role="alert">{describeError(changeRole.error, MESSAGES)}</PanelError>
         )}
         <Button tone="secondary" className={REMOVE} onClick={() => setConfirming(true)}>
           <IconUserMinus aria-hidden="true" />

@@ -12,7 +12,6 @@ import { formatRelative } from "@/utils/format";
 import type { ForgeDocument } from "@/types/forge";
 import type { ForgeManagerState } from "./ForgePanel";
 import { FORGE_EMPTY } from "@/components/forgeClasses";
-import { ICON_BUTTON_ICON } from "@/components/controlClasses";
 
 const FORGE_CARD =
   "flex flex-col min-w-0 bg-raised border border-solid border-line rounded-md [transition:border-color_var(--duration-state)_var(--ease-out)] hover:border-line-strong";
@@ -132,7 +131,7 @@ function BoardCard({ document, manager }: { document: ForgeDocument; manager: Fo
         <OptionsMenu
           label={`Opções de ${document.title}`}
           options={manager.menuOf(document)}
-          triggerClassName={ICON_BUTTON_ICON}
+          square
         />
       </div>
     </li>

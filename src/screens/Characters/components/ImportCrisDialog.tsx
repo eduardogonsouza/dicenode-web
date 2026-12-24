@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Button, buttonClass } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { Notice } from "@/components/Notice";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { TextField } from "@/components/TextField";
 import { useCrisImport, type CrisFailure, type SavedAgent } from "@/hooks/characters/useCrisImport";
 import { crisLinks, MAX_CRIS_LINKS } from "@/utils/characters/crisLinks";
@@ -19,6 +18,7 @@ import {
   LoadingCard,
 } from "./ImportCrisGallery";
 import { AgentRow } from "./ImportCrisRow";
+import { PanelError } from "@/components/PanelText";
 
 const BODY =
   "grid flex-1 content-start gap-3.5 min-h-0 overflow-y-auto pt-0.5 px-6 pb-5 max-sm:px-4 wrap-anywhere";
@@ -224,9 +224,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
                 hint={LINK_HINT}
               />
               {(tooMany || cris.catalogFailed) && (
-                <p className={PANEL_ERROR} role="alert">
-                  {tooMany ? TOO_MANY : CATALOG_FAILED}
-                </p>
+                <PanelError role="alert">{tooMany ? TOO_MANY : CATALOG_FAILED}</PanelError>
               )}
               {!adding &&
                 failures.map((failure) => (

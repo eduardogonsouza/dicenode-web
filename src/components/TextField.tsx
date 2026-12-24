@@ -1,17 +1,8 @@
 import { Field } from "@base-ui/react/field";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
-import { useState, type HTMLInputAutoCompleteAttribute } from "react";
-import { FIELD_BASE } from "./formClasses";
-import { PANEL_ERROR } from "./panelClasses";
-
-const FIELD = "grid gap-[5px]";
-const LABEL = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
-const OPTIONAL = "font-normal tracking-[0.04em] normal-case";
-const CONTROL = "relative flex";
-const INPUT = `${FIELD_BASE} w-full min-h-[max(42px,var(--control-height,0px))] py-0 px-3 data-secret:pr-11 [textarea&]:min-h-auto [textarea&]:py-2 [textarea&]:resize-y`;
-const REVEAL =
-  "absolute top-0 right-0 grid place-items-center w-10 h-full p-0 text-muted bg-transparent border-0 hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-4px] [&_svg]:size-[18px]";
-const HINT = "m-0 [font:400_var(--text-xs)/1.45_var(--font-sans)] text-muted";
+import { useState, type HTMLInputAutoCompleteAttribute, type ComponentProps } from "react";
+import { FieldInput, FieldTextarea } from "./FieldInput";
+import { PanelError } from "./PanelText";
 
 interface TextFieldProps {
   label: string;
@@ -42,17 +33,17 @@ export function TextField({
   const secret = type === "password";
 
   return (
-    <Field.Root className={FIELD}>
-      <Field.Label className={LABEL}>
+    <Field.Root className="grid gap-[5px]">
+      <Field.Label className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
         {label}
-        {optional && <span className={OPTIONAL}> (opcional)</span>}
+        {optional && <span className="font-normal tracking-[0.04em] normal-case"> (opcional)</span>}
       </Field.Label>
       {rows ? (
-        <Field.Control className={INPUT} render={<textarea rows={rows} />} {...input} />
+        <TextControl render={<FieldTextarea rows={rows} />} {...input} />
       ) : (
-        <div className={CONTROL}>
-          <Field.Control
-            className={INPUT}
+        <div className="relative flex">
+          <TextControl
+            render={<FieldInput />}
             type={secret && revealed ? "text" : type}
             data-secret={secret || undefined}
             {...input}
@@ -60,7 +51,7 @@ export function TextField({
           {secret && (
             <button
               type="button"
-              className={REVEAL}
+              className="absolute top-0 right-0 grid place-items-center w-10 h-full p-0 text-muted bg-transparent border-0 hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-4px] [&_svg]:size-[18px]"
               aria-label={revealed ? "Ocultar senha" : "Mostrar senha"}
               aria-pressed={revealed}
               onClick={() => setRevealed(!revealed)}
@@ -70,8 +61,21 @@ export function TextField({
           )}
         </div>
       )}
-      {hint && <Field.Description className={HINT}>{hint}</Field.Description>}
-      <Field.Error className={PANEL_ERROR} />
+      {hint && (
+        <Field.Description className="m-0 [font:400_var(--text-xs)/1.45_var(--font-sans)] text-muted">
+          {hint}
+        </Field.Description>
+      )}
+      <Field.Error render={<PanelError as="div" />} />
     </Field.Root>
+  );
+}
+
+function TextControl(props: ComponentProps<typeof Field.Control>) {
+  return (
+    <Field.Control
+      className="w-full min-h-[max(42px,var(--control-height,0px))] py-0 px-3 data-secret:pr-11 [textarea&]:min-h-auto [textarea&]:py-2 [textarea&]:resize-y"
+      {...props}
+    />
   );
 }

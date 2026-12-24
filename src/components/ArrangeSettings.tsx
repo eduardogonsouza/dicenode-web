@@ -1,22 +1,13 @@
 import { useSortable } from "@dnd-kit/react/sortable";
-import { Switch } from "@base-ui/react/switch";
 import { IconGripVertical, type TablerIcon } from "@tabler/icons-react";
 import { useId } from "react";
 import { dockArrangement, PANELS } from "@/components/PanelDock";
+import { PaperSwitch } from "@/components/PaperControls";
 import { SortableArea } from "@/components/SortableArea";
 import { TextButton } from "@/components/TextButton";
 import { RAIL_ITEMS, railArrangement } from "@/components/ToolRail";
 import { moveWithin, toggleHidden, type Arrangement } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
-import {
-  PAPER_CONTROLS_SWITCH,
-  PAPER_CONTROLS_SWITCH_THUMB,
-  TABLE_SETTINGS_LIST,
-  TABLE_SETTINGS_GROUP,
-  TABLE_SETTINGS_HEAD,
-  TABLE_SETTINGS_TITLE,
-  TABLE_SETTINGS_NOTE,
-} from "./settingsClasses";
 
 const ARRANGE_ROW =
   "flex items-center gap-2.5 py-1.5 bg-surface border-b border-line last:border-b-0 data-dragging:relative data-dragging:z-1 data-dragging:border-b-transparent data-dragging:shadow-md";
@@ -66,14 +57,7 @@ function ArrangeRow({ item: { id, label, icon: Icon }, index, shown, onToggle }:
       <label htmlFor={switchId} className={ARRANGE_NAME} data-hidden={!shown || undefined}>
         {label}
       </label>
-      <Switch.Root
-        id={switchId}
-        className={PAPER_CONTROLS_SWITCH}
-        checked={shown}
-        onCheckedChange={onToggle}
-      >
-        <Switch.Thumb className={PAPER_CONTROLS_SWITCH_THUMB} />
-      </Switch.Root>
+      <PaperSwitch id={switchId} checked={shown} onCheckedChange={onToggle} />
     </li>
   );
 }
@@ -94,7 +78,7 @@ function ArrangeList<T extends string>({
           onChange({ ...arrangement, order: moveWithin(arrangement.order, ids, from, to) })
         }
       >
-        <ul className={TABLE_SETTINGS_LIST}>
+        <ul className="grid m-0 p-0 list-none">
           {ordered.map((item, index) => (
             <ArrangeRow
               key={item.id}
@@ -115,10 +99,12 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
   const dock = dockArrangement.useArrangement();
   const panelItems = panels.map((id) => ({ id, ...PANELS[id] }));
   return (
-    <section className={TABLE_SETTINGS_GROUP} aria-label="Botões das barras">
-      <header className={TABLE_SETTINGS_HEAD}>
-        <h3 className={TABLE_SETTINGS_TITLE}>Botões das barras</h3>
-        <p className={TABLE_SETTINGS_NOTE}>
+    <section className="grid gap-1" aria-label="Botões das barras">
+      <header className="grid gap-1 pb-2 border-b border-line-strong">
+        <h3 className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)] text-text">
+          Botões das barras
+        </h3>
+        <p className="m-0 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">
           Arraste para mudar a ordem, aqui ou nas barras. Ferramenta desligada vai para Mais
           ferramentas, e painel desligado abre pelo Ctrl+K.
         </p>

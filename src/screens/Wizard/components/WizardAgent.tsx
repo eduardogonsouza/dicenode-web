@@ -8,13 +8,13 @@ import type { WizardDraft } from "@/types/character";
 import { AttributeStar } from "./AttributeStar";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
 import type { StepProps } from "@/screens/Wizard";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { RichField } from "@/components/RichField";
-import { FIELD_BASE } from "@/components/formClasses";
+import { FieldInput } from "@/components/FieldInput";
+import { PanelError } from "@/components/PanelText";
 
 const AGENT = "grid grid-cols-1 gap-3.5";
 const FIELDS = "grid grid-cols-1 gap-2.5 p-3.5 text-text bg-surface shadow-md";
-const INPUT = `${FIELD_BASE} w-full min-w-0 h-10 py-0 px-2.5`;
+const INPUT = "w-full min-w-0 h-10 py-0 px-2.5";
 const PREVIEW = "grid grid-cols-1 gap-2.5";
 const PREVIEW_HEAD = "m-0 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted";
 const PREVIEW_BAND =
@@ -73,11 +73,7 @@ function Preview({ draft, catalog, resource, onPortrait }: Omit<AgentProps, "onC
         <span className={PREVIEW_NEX}>{FIRST_NEX}%</span>
         {input}
       </div>
-      {error && (
-        <p className={PANEL_ERROR} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <PanelError role="alert">{error}</PanelError>}
       <div data-agent-preview className={FIELDS}>
         <ul className={PREVIEW_VITALS}>
           {VITALS.filter(({ key }) => shownVitals({ resource }).includes(key)).map(
@@ -104,7 +100,7 @@ export function WizardAgent({ draft, catalog, resource, onChange, onPortrait }: 
       <div className={FIELDS}>
         <label className={LABELLED}>
           <span>Nome do agente</span>
-          <input
+          <FieldInput
             className={INPUT}
             value={draft.name}
             maxLength={160}
@@ -114,7 +110,7 @@ export function WizardAgent({ draft, catalog, resource, onChange, onPortrait }: 
         </label>
         <label className={LABELLED}>
           <span>Jogador</span>
-          <input
+          <FieldInput
             className={INPUT}
             value={draft.identity.player}
             maxLength={120}

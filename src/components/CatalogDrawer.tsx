@@ -6,7 +6,7 @@ import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { searchBy } from "@/utils/search";
 import { EntryList } from "./EntryCard";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const DRAWER_TOOLS = "grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line";
 
@@ -66,7 +66,7 @@ function DrawerBody<T>({
   return (
     <>
       <div className={DRAWER_TOOLS}>
-        <p className={PANEL_MUTED}>{hint}</p>
+        <PanelNote>{hint}</PanelNote>
         <SearchField label="Procurar no catálogo" value={query} onChange={setQuery} />
         {filter && (
           <Choice

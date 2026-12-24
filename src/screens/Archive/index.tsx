@@ -1,5 +1,4 @@
 import { useSession } from "@/utils/session/store";
-import { PANEL_FILE_INPUT } from "@/components/panelClasses";
 import {
   IconBox,
   IconPlus,
@@ -315,7 +314,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
                 type="file"
                 multiple
                 accept={IMAGE_ACCEPT}
-                className={PANEL_FILE_INPUT}
+                className="sr-only"
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={(event) => {

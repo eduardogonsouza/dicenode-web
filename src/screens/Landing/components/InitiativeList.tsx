@@ -1,7 +1,7 @@
 import { IconChevronLeft } from "@tabler/icons-react";
 import { Card } from "@/components/Card";
 import type { InitiativeState } from "@/types/tabletop";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const SIDE_PANEL_INITIATIVE = [
   "m-0 p-0 list-none [font:400_var(--text-md)/26px_var(--font-sans)] [&_li]:grid [&_li]:[grid-template-columns:30px_1fr_auto]",
@@ -26,7 +26,7 @@ export function InitiativeList({ initiative }: InitiativeListProps) {
   return (
     <Card ruled label="Ordem de ação" meta={`Rodada ${round}`}>
       {combatants.length === 0 ? (
-        <p className={PANEL_MUTED}>Ninguém na ordem de ação ainda.</p>
+        <PanelNote>Ninguém na ordem de ação ainda.</PanelNote>
       ) : (
         <ol data-side-panel-initiative="" className={SIDE_PANEL_INITIATIVE}>
           {combatants.map((combatant, index) => {

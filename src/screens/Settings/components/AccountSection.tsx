@@ -19,9 +19,8 @@ import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
 import { SettingRow } from "./SettingRow";
 import { ProviderMark } from "./ProviderMark";
-import { DIALOG_FORM } from "@/components/formClasses";
-import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
 import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const SETTINGS_PROVIDER_LOGO = "w-4 h-4 object-contain";
 
@@ -74,11 +73,11 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   };
 
   return (
-    <form key={formKey} className={DIALOG_FORM} onSubmit={submit}>
+    <form key={formKey} className="grid gap-[13px]" onSubmit={submit}>
       {!hasPassword && (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           Você entra com Google ou Discord. Defina uma senha para entrar também com o e-mail.
-        </p>
+        </PanelNote>
       )}
       {hasPassword && (
         <TextField
@@ -97,9 +96,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         </FormMessage>
       )}
       {save.isSuccess && (
-        <p className={PANEL_MUTED} role="status">
-          Senha salva. As outras sessões foram encerradas.
-        </p>
+        <PanelNote role="status">Senha salva. As outras sessões foram encerradas.</PanelNote>
       )}
       <Button type="submit" tone="primary" disabled={save.isPending}>
         {save.isPending ? "Salvando…" : hasPassword ? "Alterar senha" : "Definir senha"}
@@ -141,17 +138,11 @@ function LinkResult() {
   const failed = params.get("erro");
   const done = finishing ? "Concluindo o vínculo…" : linked && `${linked.label} vinculado.`;
   if (done) {
-    return (
-      <p className={PANEL_MUTED} role="status">
-        {done}
-      </p>
-    );
+    return <PanelNote role="status">{done}</PanelNote>;
   }
   return (
     failed && (
-      <p className={PANEL_ERROR} role="alert">
-        {LINK_MESSAGES[failed] ?? describeOAuthError(failed)}
-      </p>
+      <PanelError role="alert">{LINK_MESSAGES[failed] ?? describeOAuthError(failed)}</PanelError>
     )
   );
 }
@@ -201,9 +192,9 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
           <>
             {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
             {link.isError && (
-              <span className={PANEL_ERROR} role="alert">
+              <PanelError as="span" role="alert">
                 {describeError(link.error, LINK_MESSAGES)}
-              </span>
+              </PanelError>
             )}
           </>
         }

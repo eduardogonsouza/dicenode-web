@@ -1,8 +1,3 @@
-const LOGO =
-  "inline-flex items-center gap-[0.45em] [font:800_var(--logo-size,var(--text-lg))/1_var(--font-sans)] tracking-[0.02em] text-text";
-
-const LOGO_MARK = "flex-none size-[1.75em]";
-
 interface LogoMarkProps {
   className?: string;
   compact?: boolean;
@@ -53,8 +48,16 @@ export function LogoMark({ className, compact = false }: LogoMarkProps) {
 
 export function Logo({ tone = "desk", className }: LogoProps) {
   return (
-    <span className={[LOGO, className].filter(Boolean).join(" ")} data-tone={tone}>
-      <LogoMark className={LOGO_MARK} />
+    <span
+      className={[
+        "inline-flex items-center gap-[0.45em] [font:800_var(--logo-size,var(--text-lg))/1_var(--font-sans)] tracking-[0.02em] text-text",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      data-tone={tone}
+    >
+      <LogoMark className="flex-none size-[1.75em]" />
       <span>
         Dice<span>Node</span>
       </span>

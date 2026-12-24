@@ -1,11 +1,11 @@
 import { IconCheckbox, IconX } from "@tabler/icons-react";
 import { useState } from "react";
-import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { MAX_POLL_OPTIONS } from "@/utils/live/protocol";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
 import type { LivePoll } from "@/types/live";
+import { PaperInput, PaperTextarea } from "@/components/PaperControls";
 
 export const LIVE_STATUS =
   "m-0 [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted";
@@ -78,8 +78,7 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
   }
   return (
     <>
-      <input
-        className={inputClass}
+      <PaperInput
         aria-label="Pergunta da votação"
         placeholder="Para onde vocês vão?"
         maxLength={120}
@@ -87,9 +86,8 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         onChange={(event) => setQuestion(event.currentTarget.value)}
       />
       <p className={LIVE_STATUS}>Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.</p>
-      <textarea
+      <PaperTextarea
         aria-invalid={error ? true : undefined}
-        className={inputClass}
         aria-label="Opções da votação, uma por linha"
         placeholder={"Porão\nSótão"}
         rows={3}

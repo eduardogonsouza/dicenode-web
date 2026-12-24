@@ -13,15 +13,9 @@ import {
   parseTypedDice,
 } from "@/utils/dice/dice";
 import type { RollMode, RollRequest, RollResult } from "@/types/dice";
-import { Choice, inputClass } from "@/components/PaperControls";
-import {
-  PANEL_BODY,
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  PANEL_INLINE,
-  PANEL_MUTED,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
+import { Choice, PaperInput } from "@/components/PaperControls";
+import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface DicePanelProps {
   rolls: RollResult[];
@@ -91,7 +85,7 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
 
   return (
     <Card label="Dados">
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <div className={DICE_GRID}>
           {DICE_TYPES.map((die) => (
             <button
@@ -104,10 +98,9 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
             </button>
           ))}
         </div>
-        <form className={PANEL_INLINE} onSubmit={rollExpression}>
-          <input
+        <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={rollExpression}>
+          <PaperInput
             name="expression"
-            className={inputClass}
             aria-label="Quais dados rolar"
             aria-invalid={error ? true : undefined}
             onChange={() => setError(null)}
@@ -118,17 +111,13 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
             Rolar
           </button>
         </form>
-        {error && (
-          <p className={PANEL_ERROR} role="alert">
-            {error}
-          </p>
-        )}
+        {error && <PanelError role="alert">{error}</PanelError>}
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           {mode === "keep-highest"
             ? "Só o maior: vale o dado mais alto, como nos testes de Ordem Paranormal."
             : "Somar tudo: os dados são somados, como no dano."}
-        </p>
+        </PanelNote>
         {latest && (
           <div className={ROLL_TOTAL} aria-live="polite">
             <strong className={ROLL_TOTAL_VALUE}>{latest.total}</strong>
@@ -152,9 +141,9 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
           </ol>
         )}
         {rolls.length >= MAX_ROLLS && (
-          <p className={PANEL_MUTED}>
+          <PanelNote>
             Mostrando as últimas {MAX_ROLLS} rolagens. As mais antigas saíram desta lista.
-          </p>
+          </PanelNote>
         )}
         {campaignId && rolls.length > 1 && (
           <Link

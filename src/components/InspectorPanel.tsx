@@ -39,14 +39,8 @@ import { WAX_OPTIONS } from "@/components/waxOptions";
 import { AmountForm } from "./AmountForm";
 import { TokenInspector, type TokenTab } from "./TokenInspector";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_MUTED,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
+import { PanelTitle, PanelNote } from "@/components/PanelText";
 
 interface InspectorPanelProps {
   scene: TabletopScene;
@@ -79,7 +73,7 @@ interface GroupInspectorProps {
   links?: SheetLinks;
 }
 
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
+const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
 
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo" },
@@ -127,7 +121,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
 
   return (
     <Card label="Ficha" title={object.name} meta={objectKind(object)}>
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         {object.text && (
           <TextInput
@@ -211,8 +205,8 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             />
           </>
         )}
-        <section className={PANEL_SECTION} aria-label="No mapa">
-          <h3 className={PANEL_SECTION_TITLE}>No mapa</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="No mapa">
+          <PanelTitle>No mapa</PanelTitle>
           <Choice
             label="Fica acima ou abaixo dos tokens"
             value={object.layer}
@@ -272,8 +266,8 @@ function GroupInspector({
 
   return (
     <Card label="Ficha" title={`${selection.length} itens selecionados`}>
-      <div className={PANEL_BODY}>
-        <div className={PANEL_ACTIONS}>
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <TextButton onClick={() => flags({ visible: true })}>
             <IconEye aria-hidden="true" />
             Mostrar aos jogadores
@@ -291,9 +285,9 @@ function GroupInspector({
             Destravar
           </TextButton>
         </div>
-        <section className={PANEL_SECTION} aria-label="Grupo">
-          <h3 className={PANEL_SECTION_TITLE}>Grupo</h3>
-          <div className={PANEL_ACTIONS}>
+        <section className="grid gap-1 mt-2.5" aria-label="Grupo">
+          <PanelTitle>Grupo</PanelTitle>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
             {!oneGroup && (
               <TextButton onClick={() => regroup(createId("group"))}>
                 <IconLink aria-hidden="true" />
@@ -307,12 +301,10 @@ function GroupInspector({
               </TextButton>
             )}
           </div>
-          {oneGroup && (
-            <p className={PANEL_MUTED}>Para mexer em um só, escolha pelo painel “Camadas”.</p>
-          )}
+          {oneGroup && <PanelNote>Para mexer em um só, escolha pelo painel “Camadas”.</PanelNote>}
         </section>
-        <section className={PANEL_SECTION} aria-label="Alinhar">
-          <h3 className={PANEL_SECTION_TITLE}>Alinhar e espaçar</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="Alinhar">
+          <PanelTitle>Alinhar e espaçar</PanelTitle>
           <OptionsMenu
             label="Alinhar"
             tone="secondary"
@@ -333,8 +325,8 @@ function GroupInspector({
           />
         </section>
         {tokens.some((token) => poolOf(token, links?.sheets ?? NO_SHEETS, "hp")) && (
-          <section className={PANEL_SECTION} aria-label="Dano ou cura em todos">
-            <h3 className={PANEL_SECTION_TITLE}>Dano ou cura em todos</h3>
+          <section className="grid gap-1 mt-2.5" aria-label="Dano ou cura em todos">
+            <PanelTitle>Dano ou cura em todos</PanelTitle>
             <AmountForm sceneId={scene.id} tokens={tokens} edit={edit} links={links} />
             <TextButton onClick={() => onDamage(tokens)}>
               <IconShieldHalf aria-hidden="true" />

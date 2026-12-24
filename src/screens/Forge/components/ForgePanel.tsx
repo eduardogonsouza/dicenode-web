@@ -6,7 +6,6 @@ import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import type { MenuOption } from "@/components/OptionsMenu";
-import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { toastUndo } from "@/components/Toaster";
 import { describeError } from "@/api/describeError";
@@ -21,7 +20,8 @@ import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
 import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
+import { PaperInput } from "@/components/PaperControls";
 
 const FORGE_MANAGER = "grid gap-3";
 
@@ -56,9 +56,8 @@ function RenameDialog({
       title="Renomear documento"
     >
       <form onSubmit={save}>
-        <input
+        <PaperInput
           name="title"
-          className={inputClass}
           aria-label="Novo nome"
           key={document?.id}
           defaultValue={document?.title}
@@ -149,21 +148,13 @@ export function ForgeManagerSection({
     return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
   }
   if (list.isError) {
-    return (
-      <p className={PANEL_ERROR} role="alert">
-        {describeError(list.error)}
-      </p>
-    );
+    return <PanelError role="alert">{describeError(list.error)}</PanelError>;
   }
 
   return (
     <section data-forge-manager="" className={FORGE_MANAGER} aria-label="Documentos da forja">
       {children}
-      {manager.error && (
-        <p className={PANEL_ERROR} role="alert">
-          {manager.error}
-        </p>
-      )}
+      {manager.error && <PanelError role="alert">{manager.error}</PanelError>}
       {reading !== false && (
         <ForgeShelf
           documents={reading === null ? documents.filter((document) => document.shared) : documents}

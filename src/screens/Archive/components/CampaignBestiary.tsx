@@ -28,15 +28,13 @@ import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/api/campaignBestiary";
 import { useCampaignBestiary, useCampaignEntryActions } from "@/hooks/campaigns/bestiary/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
-import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
-import { SHEET_INLINE_ACTIONS } from "@/components/controlClasses";
-import { DIALOG_FORM } from "@/components/formClasses";
 import {
   ARCHIVE_PAGE,
   ARCHIVE_PORTRAIT_PLATE,
   ARCHIVE_OBJECT_ART,
   ARCHIVE,
 } from "@/components/archiveClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const CAMPAIGNS_LINKED_NAME =
   "m-[13px_0_0] [font:800_var(--text-pool)/1.2_var(--font-sans)] text-text";
@@ -74,10 +72,10 @@ function LinkedEntry({
     <article className={ARCHIVE_PAGE} aria-label={`Página de ${name}`}>
       <div className={ARCHIVE_PORTRAIT_PLATE}>{art}</div>
       <h3 className={CAMPAIGNS_LINKED_NAME}>{name}</h3>
-      <p className={PANEL_MUTED}>
+      <PanelNote>
         {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
-      </p>
-      <div className={SHEET_INLINE_ACTIONS}>
+      </PanelNote>
+      <div className="flex flex-wrap items-center gap-[8px_18px]">
         <Button tone="primary" disabled={pending} onClick={onDetach}>
           Editar só nesta campanha
         </Button>
@@ -124,12 +122,12 @@ function BringDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Trazer do seu bestiário">
-      <div className={DIALOG_FORM}>
-        <p className={PANEL_MUTED}>
+      <div className="grid gap-[13px]">
+        <PanelNote>
           {kind === "creatures"
             ? "Só criaturas com ficha entram na campanha. Enquanto ninguém editar aqui, ela segue o seu bestiário."
             : "Enquanto ninguém editar aqui, o objeto segue o seu bestiário."}
-        </p>
+        </PanelNote>
         <SearchPick
           label="Procurar no seu bestiário"
           items={free}
@@ -143,11 +141,7 @@ function BringDialog({
             </Button>
           )}
         />
-        {error !== null && (
-          <p className={PANEL_ERROR} role="alert">
-            {describeError(error)}
-          </p>
-        )}
+        {error !== null && <PanelError role="alert">{describeError(error)}</PanelError>}
       </div>
     </Dialog>
   );

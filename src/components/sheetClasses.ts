@@ -1,5 +1,3 @@
-import { PANEL_LIST } from "@/components/panelClasses";
-
 export const ATTRIBUTE_INPUT = [
   "block w-[10cqi] h-[12.5cqi] min-h-0 mb-[0.6cqi] p-0",
   "[font:400_var(--text-attribute)/12.5cqi_var(--font-stencil)]",
@@ -12,7 +10,7 @@ export const ATTRIBUTE_INPUT = [
 export const LABELLED =
   "grid content-start gap-1.5 [&>span]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&>span]:text-muted";
 
-export const ENTRIES = `${PANEL_LIST} grid gap-1.5`;
+export const ENTRIES = `m-0 p-0 list-none grid gap-1.5`;
 
 export const SHEET_NOTE = "m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted";
 

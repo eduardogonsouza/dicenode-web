@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/Button";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import type { TrashEntry, TrashKind } from "@/utils/trash/entries";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 
 const TRASH_TODAY =
   "justify-self-end py-[5px] px-2 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-raised border border-solid border-line-strong rounded-sm";
@@ -131,9 +131,9 @@ export function TrashRow(props: TrashRowProps) {
       </span>
       <BlockNote {...props} />
       {error && (
-        <p className={`${PANEL_ERROR} ${TRASH_ERROR}`} role="alert">
+        <PanelError className={TRASH_ERROR} role="alert">
           {error}
-        </p>
+        </PanelError>
       )}
     </li>
   );

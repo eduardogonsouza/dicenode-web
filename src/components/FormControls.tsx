@@ -1,22 +1,8 @@
 import type { CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
 import { NumberField } from "./NumberField";
 import { Choice } from "./PaperControls";
-import { FIELD_BASE } from "./formClasses";
+import { FieldInput, FieldTextarea } from "./FieldInput";
 import { RichField } from "@/components/RichField";
-
-const DOT = "size-[9px] flex-none rounded-full bg-[var(--dot)]";
-const FIELD = "grid content-start gap-1.5 min-w-0";
-const LABEL = "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
-const COLORED = "inline-flex items-center gap-1.5";
-const INPUT = `${FIELD_BASE} w-full py-2 px-3 resize-y`;
-const HELPERS = "flex flex-wrap gap-1.5";
-const HELPER =
-  "py-[3px] px-2 border border-solid border-line bg-transparent text-muted cursor-pointer [font:600_var(--text-xs)/1.2_var(--font-sans)] aria-pressed:border-line-strong aria-pressed:not-hover:bg-brand aria-pressed:text-on-brand not-aria-pressed:hover:bg-hover not-aria-pressed:hover:border-muted aria-pressed:hover:bg-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
-const PICKS = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,112px),1fr))] gap-1.5";
-const PICK =
-  "grid content-center gap-0.5 justify-items-center min-h-11 py-[9px] px-1.5 border border-solid border-line-strong rounded-md bg-raised text-text text-center cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_b]:inline-flex [&_b]:items-center [&_b]:gap-1.5 [&_b]:[font:600_var(--text-md)/1.2_var(--font-sans)] [&_small]:[font:500_var(--text-xs)/1.2_var(--font-sans)] [&_small]:text-muted [&_svg]:text-brand-ink enabled:data-muted:not-aria-pressed:text-muted enabled:data-muted:not-aria-pressed:not-hover:border-line enabled:aria-pressed:not-hover:bg-brand-soft enabled:aria-pressed:border-transparent aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] disabled:cursor-default disabled:text-muted disabled:bg-transparent disabled:border-dashed disabled:border-line enabled:not-aria-pressed:hover:bg-hover-raised enabled:not-aria-pressed:hover:border-muted enabled:aria-pressed:hover:bg-[#b026ff40] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2";
-const SELECT =
-  "max-w-full min-w-0 [:where(&)]:h-[var(--field-height,40px)] [:where(&)]:pl-[var(--field-pad,12px)] scheme-dark cursor-pointer data-compact:[--field-height:30px] data-compact:[--field-pad:6px]";
 
 export type FormValues = Record<string, string>;
 export type SetValue = (key: string, value: string) => void;
@@ -29,13 +15,19 @@ interface BoundProps {
 }
 
 function Dot({ color }: { color: string }) {
-  return <span className={DOT} style={{ "--dot": color } as CSSProperties} aria-hidden="true" />;
+  return (
+    <span
+      className="size-[9px] flex-none rounded-full bg-[var(--dot)]"
+      style={{ "--dot": color } as CSSProperties}
+      aria-hidden="true"
+    />
+  );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={FIELD}>
-      <span className={LABEL}>{label}</span>
+    <div className="grid content-start gap-1.5 min-w-0">
+      <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">{label}</span>
       {children}
     </div>
   );
@@ -54,7 +46,7 @@ export function Pick({ label, field, values, options, onSet }: PickProps) {
         options={options.map((option) => ({
           value: option.value,
           label: option.color ? (
-            <span className={COLORED}>
+            <span className="inline-flex items-center gap-1.5">
               <Dot color={option.color} />
               {option.label}
             </span>
@@ -124,19 +116,19 @@ export function Typed({
 }: TypedProps) {
   return (
     <Field label={label}>
-      <input
+      <FieldInput
         aria-label={label}
-        className={INPUT}
+        className="w-full py-2 px-3 resize-y"
         value={values[field] ?? ""}
         placeholder={placeholder}
         onChange={(event) => onSet(field, event.target.value)}
       />
-      <div className={HELPERS}>
+      <div className="flex flex-wrap gap-1.5">
         {helpers.map((helper) => (
           <button
             key={helper}
             type="button"
-            className={HELPER}
+            className="py-[3px] px-2 border border-solid border-line bg-transparent text-muted cursor-pointer [font:600_var(--text-xs)/1.2_var(--font-sans)] aria-pressed:border-line-strong aria-pressed:not-hover:bg-brand aria-pressed:text-on-brand not-aria-pressed:hover:bg-hover not-aria-pressed:hover:border-muted aria-pressed:hover:bg-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
             aria-label={`Usar ${helperLabel(helper)}`}
             aria-pressed={values[field] === helper}
             onClick={() => onSet(field, helper)}
@@ -166,7 +158,7 @@ export function Write({
 }: WriteProps) {
   const shared = {
     "aria-label": label,
-    className: INPUT,
+    className: "w-full py-2 px-3 resize-y",
     value: values[field] ?? "",
     required,
     placeholder,
@@ -174,7 +166,11 @@ export function Write({
   return (
     <Field label={label}>
       {long === "plain" ? (
-        <textarea {...shared} rows={4} onChange={(event) => onSet(field, event.target.value)} />
+        <FieldTextarea
+          {...shared}
+          rows={4}
+          onChange={(event) => onSet(field, event.target.value)}
+        />
       ) : long ? (
         <RichField
           label={label}
@@ -207,12 +203,16 @@ interface PickManyProps {
 
 export function PickMany({ label, options, chosen, onToggle }: PickManyProps) {
   return (
-    <div className={PICKS} role="group" aria-label={label}>
+    <div
+      className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,112px),1fr))] gap-1.5"
+      role="group"
+      aria-label={label}
+    >
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          className={PICK}
+          className="grid content-center gap-0.5 justify-items-center min-h-11 py-[9px] px-1.5 border border-solid border-line-strong rounded-md bg-raised text-text text-center cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_b]:inline-flex [&_b]:items-center [&_b]:gap-1.5 [&_b]:[font:600_var(--text-md)/1.2_var(--font-sans)] [&_small]:[font:500_var(--text-xs)/1.2_var(--font-sans)] [&_small]:text-muted [&_svg]:text-brand-ink enabled:data-muted:not-aria-pressed:text-muted enabled:data-muted:not-aria-pressed:not-hover:border-line enabled:aria-pressed:not-hover:bg-brand-soft enabled:aria-pressed:border-transparent aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] disabled:cursor-default disabled:text-muted disabled:bg-transparent disabled:border-dashed disabled:border-line enabled:not-aria-pressed:hover:bg-hover-raised enabled:not-aria-pressed:hover:border-muted enabled:aria-pressed:hover:bg-[#b026ff40] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
           aria-pressed={chosen.includes(option.value)}
           disabled={option.disabled}
           data-muted={option.muted || undefined}
@@ -252,7 +252,13 @@ export function Select({ options, compact = false, className, ...props }: Select
   return (
     <select
       data-compact={compact || undefined}
-      className={[FIELD_BASE, SELECT, className].filter(Boolean).join(" ")}
+      className={[
+        "[:where(&)]:[font:500_var(--text-lg)/1.5_var(--font-sans)] [:where(&)]:text-text [:where(&)]:bg-bg [:where(&)]:border [:where(&)]:border-solid [:where(&)]:border-line [:where(&)]:rounded-md caret-brand [transition:border-color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)] placeholder:text-muted [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:bg-[#000] [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:border-muted [:where(&)]:focus-visible:border-transparent focus-visible:[outline:2px_solid_var(--brand)] [:where(&)]:focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-[color:var(--disabled-text)] disabled:bg-[var(--disabled-bg)] disabled:border-transparent",
+        "max-w-full min-w-0 [:where(&)]:h-[var(--field-height,40px)] [:where(&)]:pl-[var(--field-pad,12px)] scheme-dark cursor-pointer data-compact:[--field-height:30px] data-compact:[--field-pad:6px]",
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       {...props}
     >
       {unknown !== null && <option value={unknown}>{unknown}</option>}

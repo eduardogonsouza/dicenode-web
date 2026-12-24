@@ -54,10 +54,10 @@ import { useAudioBlockedNotice } from "@/hooks/tabletop/useAudioNotices";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
-import { PANEL_MUTED } from "@/components/panelClasses";
 import { ForgeCube } from "@/screens/Players/components/ForgeCube";
 import { ForgeHighlight } from "@/screens/Players/components/ForgeHighlight";
 import { useRefreshForge } from "@/hooks/forge/queries";
+import { PanelNote } from "@/components/PanelText";
 const PLAYER_SCREEN_HAND = "grid";
 const PLAYER_SCREEN_ORDER =
   "grid max-h-[min(30dvh,210px)] overflow-y-auto wrap-anywhere [scrollbar-width:thin] m-0 py-0 pr-0 pl-[22px] [font:400_var(--text-md)/26px_var(--font-sans)] [&_li[aria-current]]:font-bold [&_li[aria-current]]:underline [&_li[aria-current]]:decoration-2 [&_li[aria-current]]:underline-offset-4";
@@ -246,13 +246,13 @@ function HandCard({
             ))}
           </ol>
         ) : (
-          <p className={PANEL_MUTED}>A ordem de ação aparece aqui quando o combate começar.</p>
+          <PanelNote>A ordem de ação aparece aqui quando o combate começar.</PanelNote>
         )}
         {userId !== null && (
           <section className={PLAYER_SCREEN_SECTION} aria-label="Seu token">
             <h3 className={PLAYER_SCREEN_SECTION_TITLE}>Seu token</h3>
             {mine.length === 0 ? (
-              <p className={PANEL_MUTED}>O mestre ainda não te deu um token nesta cena.</p>
+              <PanelNote>O mestre ainda não te deu um token nesta cena.</PanelNote>
             ) : (
               <ul className={PLAYER_SCREEN_MINE}>
                 {mine.map((token) => (
@@ -286,7 +286,7 @@ function HandCard({
         <p className={PLAYER_SCREEN_WHERE}>
           {view.title} · {view.sceneNumber} {scene.name}
         </p>
-        {STATUS_TEXT[status] && <p className={PANEL_MUTED}>{STATUS_TEXT[status]}</p>}
+        {STATUS_TEXT[status] && <PanelNote>{STATUS_TEXT[status]}</PanelNote>}
       </Card>
     </aside>
   );

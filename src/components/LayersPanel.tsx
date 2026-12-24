@@ -15,9 +15,9 @@ import { restack, setEntityFlags } from "@/utils/tabletop/model/entities";
 import { getTabletopStackEntries } from "@/utils/tabletop/model/stack";
 import type { EntityRef, TabletopScene } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { PANEL_BODY, PANEL_MUTED } from "@/components/panelClasses";
 import { IconButton } from "@/components/IconButton";
 import { useMediaQuery } from "@/hooks/browser";
+import { PanelNote } from "@/components/PanelText";
 
 interface LayersPanelProps {
   scene: TabletopScene;
@@ -29,7 +29,7 @@ interface LayersPanelProps {
 const ROW_HEIGHT = 36;
 const TOUCH_ROW_HEIGHT = 44;
 
-const SCROLLER_CLASS = `${PANEL_BODY} max-h-[340px] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]`;
+const SCROLLER_CLASS = `grid gap-1 max-h-[340px] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]`;
 
 const LIST_CLASS = "relative w-full m-0 p-0 list-none";
 
@@ -64,10 +64,10 @@ export function LayersPanel({ scene, selection, edit, onSelect }: LayersPanelPro
   return (
     <Card label="Camadas" meta={`${entries.length}`}>
       {entries.length === 0 ? (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           O mapa ainda está vazio. Tokens e objetos vão aparecer aqui, com o que fica por cima
           primeiro.
-        </p>
+        </PanelNote>
       ) : (
         <div ref={scrollRef} className={SCROLLER_CLASS}>
           <ol

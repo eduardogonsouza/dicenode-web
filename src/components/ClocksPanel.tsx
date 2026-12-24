@@ -3,8 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Card } from "@/components/Card";
 import { ClockFace } from "@/components/ClockFace";
 import { IconButton } from "@/components/IconButton";
-import { Choice, SwitchRow, TextInput, inputClass } from "@/components/PaperControls";
-import { NumberField } from "@/components/NumberField";
+import { Choice, SwitchRow, TextInput, PaperInput, PaperNumber } from "@/components/PaperControls";
 import { addClock, patchClock, removeClock } from "@/utils/tabletop/model/clocks";
 import { addResource, patchResource, removeResource } from "@/utils/tabletop/model/resources";
 import { setWorldHour } from "@/utils/tabletop/model/worldHour";
@@ -12,17 +11,8 @@ import { MAX_CLOCKS, MAX_RESOURCES } from "@/utils/tabletop/model/limits";
 import { createId } from "@/utils/id";
 import type { PartyResource, ProgressClock } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  PANEL_INLINE,
-  PANEL_LIST,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-  PANEL_MUTED,
-} from "@/components/panelClasses";
+import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelTitle, PanelNote } from "@/components/PanelText";
 
 interface ClocksPanelProps {
   clocks: ProgressClock[];
@@ -31,7 +21,7 @@ interface ClocksPanelProps {
   edit: EditDocument;
 }
 
-const CLOCKS_LIST = `${PANEL_LIST} grid gap-3.5`;
+const CLOCKS_LIST = `m-0 p-0 list-none grid gap-3.5`;
 
 const CLOCK_ITEM = "flex items-start gap-3";
 
@@ -61,7 +51,7 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
       <ClockFace segments={clock.segments} filled={clock.filled} />
       <div className={CLOCKS_BODY}>
         <TextInput label="Nome" value={clock.name} onCommit={(name) => patch({ name })} />
-        <div className={PANEL_ACTIONS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <IconButton
             label={`Esvaziar uma fatia de ${clock.name}`}
             disabled={clock.filled === 0}
@@ -104,17 +94,16 @@ function ResourceRow({ resource, edit }: { resource: PartyResource; edit: EditDo
   return (
     <li className={CLOCKS_BODY}>
       <TextInput label="Nome" value={resource.name} onCommit={(name) => patch({ name })} />
-      <div className={PANEL_ACTIONS}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <IconButton
           label={`Tirar 1 de ${resource.name}`}
           onClick={() => patch({ value: resource.value - 1 })}
         >
           <IconMinus aria-hidden="true" />
         </IconButton>
-        <NumberField
+        <PaperNumber
           aria-label={`Quantidade de ${resource.name}`}
           data-number
-          className={inputClass}
           value={resource.value}
           onCommit={(value) => patch({ value })}
         />
@@ -154,14 +143,13 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
     edit((current) => addResource(current, { id: createId("resource"), name }));
   };
   return (
-    <section className={PANEL_SECTION} aria-label="Recursos do grupo">
-      <h3 className={PANEL_SECTION_TITLE}>Recursos do grupo</h3>
-      <form className={PANEL_INLINE} onSubmit={create}>
-        <input
+    <section className="grid gap-1 mt-2.5" aria-label="Recursos do grupo">
+      <PanelTitle>Recursos do grupo</PanelTitle>
+      <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={create}>
+        <PaperInput
           name="resource"
           aria-label="Nome do recurso"
           placeholder="Balas, bateria, dinheiro…"
-          className={inputClass}
           maxLength={80}
         />
         <button type="submit" className={SUBMIT} disabled={resources.length >= MAX_RESOURCES}>
@@ -169,14 +157,14 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
         </button>
       </form>
       {resources.length >= MAX_RESOURCES && (
-        <p className={PANEL_MUTED} role="status">
+        <PanelNote role="status">
           Limite de {MAX_RESOURCES} recursos. Apague um para criar outro.
-        </p>
+        </PanelNote>
       )}
       {resources.length === 0 ? (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           Anote o que o grupo gasta, como “Balas 4”, e os jogadores veem num canto da tela deles.
-        </p>
+        </PanelNote>
       ) : (
         <ul className={CLOCKS_LIST}>
           {resources.map((resource) => (
@@ -191,9 +179,9 @@ function PartyResources({ resources, edit }: { resources: PartyResource[]; edit:
 function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
   const label = `${String(hour).padStart(2, "0")}:00`;
   return (
-    <section className={PANEL_SECTION} aria-label="Hora na história">
-      <h3 className={PANEL_SECTION_TITLE}>Hora na história</h3>
-      <div className={PANEL_ACTIONS}>
+    <section className="grid gap-1 mt-2.5" aria-label="Hora na história">
+      <PanelTitle>Hora na história</PanelTitle>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <IconButton
           label="Voltar uma hora"
           onClick={() => edit((current) => setWorldHour(current, hour - 1))}
@@ -210,10 +198,10 @@ function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
           <IconPlus aria-hidden="true" />
         </IconButton>
       </div>
-      <p className={PANEL_MUTED}>
+      <PanelNote>
         À noite, escurecem sozinhas as cenas com “Escurecer conforme a hora da história” ligado no
         painel Cena.
-      </p>
+      </PanelNote>
     </section>
   );
 }
@@ -234,17 +222,16 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
   };
   return (
     <Card label="Relógios e recursos">
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <WorldHour hour={worldHour} edit={edit} />
         <PartyResources resources={resources} edit={edit} />
-        <section className={PANEL_SECTION} aria-label="Relógios">
-          <h3 className={PANEL_SECTION_TITLE}>Relógios</h3>
-          <form className={PANEL_INLINE} onSubmit={create}>
-            <input
+        <section className="grid gap-1 mt-2.5" aria-label="Relógios">
+          <PanelTitle>Relógios</PanelTitle>
+          <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={create}>
+            <PaperInput
               name="clock"
               aria-label="Nome do relógio"
               placeholder="Nome do relógio"
-              className={inputClass}
               maxLength={80}
             />
             <button type="submit" className={SUBMIT} disabled={clocks.length >= MAX_CLOCKS}>
@@ -252,9 +239,9 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
             </button>
           </form>
           {clocks.length >= MAX_CLOCKS && (
-            <p className={PANEL_MUTED} role="status">
+            <PanelNote role="status">
               Limite de {MAX_CLOCKS} relógios. Apague um para criar outro.
-            </p>
+            </PanelNote>
           )}
           <Choice
             label="Quantas fatias"
@@ -263,10 +250,10 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
             onChange={setSegments}
           />
           {clocks.length === 0 ? (
-            <p className={PANEL_MUTED}>
+            <PanelNote>
               Use um relógio para contar até algo acontecer, como a polícia chegar, enchendo uma
               fatia por vez.
-            </p>
+            </PanelNote>
           ) : (
             <ul className={CLOCKS_LIST}>
               {clocks.map((clock) => (
