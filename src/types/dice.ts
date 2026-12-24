@@ -21,6 +21,7 @@ export interface RollResult {
   total: number;
   timestamp: string;
   label?: string;
+  damageText?: string;
 }
 
 export interface RollRequest {

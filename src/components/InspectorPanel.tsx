@@ -2,10 +2,13 @@ import { useState, type ReactNode } from "react";
 import {
   IconEye,
   IconEyeOff,
+  IconLink,
   IconListNumbers,
+  IconShieldHalf,
   IconLock,
   IconLockOpen,
   IconTrash,
+  IconUnlink,
 } from "@tabler/icons-react";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { Card } from "@/components/Card";
@@ -17,6 +20,8 @@ import {
   setEntityFlags,
   type Alignment,
 } from "@/utils/tabletop/model/entities";
+import { groupIdsOf, setGroup } from "@/utils/tabletop/model/groups";
+import { createId } from "@/utils/id";
 import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
 import { MAX_MAP_TEXT } from "@/utils/tabletop/model/schema";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
@@ -37,6 +42,7 @@ import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import {
   PANEL_ACTIONS,
   PANEL_BODY,
+  PANEL_MUTED,
   PANEL_SECTION,
   PANEL_SECTION_TITLE,
 } from "@/components/panelClasses";
@@ -48,6 +54,7 @@ interface InspectorPanelProps {
   edit: EditDocument;
   onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  onDamage: (tokens: TokenEntity[]) => void;
   owners?: TokenOwner[];
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
@@ -68,6 +75,7 @@ interface GroupInspectorProps {
   edit: EditDocument;
   onDeselect: () => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  onDamage: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
 }
 
@@ -248,6 +256,7 @@ function GroupInspector({
   edit,
   onDeselect,
   onAddToInitiative,
+  onDamage,
   links,
 }: GroupInspectorProps) {
   const tokens = scene.tokens.filter((token) =>
@@ -255,6 +264,11 @@ function GroupInspector({
   );
   const flags = (values: { visible?: boolean; locked?: boolean }) =>
     edit((document) => setEntityFlags(document, scene.id, selection, values));
+  const groupIds = groupIdsOf(scene, selection);
+  const grouped = groupIds.some((id) => id !== null);
+  const oneGroup = grouped && groupIds.length === 1;
+  const regroup = (groupId: string | undefined) =>
+    edit((document) => setGroup(document, scene.id, selection, groupId));
 
   return (
     <Card label="Ficha" title={`${selection.length} itens selecionados`}>
@@ -277,6 +291,26 @@ function GroupInspector({
             Destravar
           </TextButton>
         </div>
+        <section className={PANEL_SECTION} aria-label="Grupo">
+          <h3 className={PANEL_SECTION_TITLE}>Grupo</h3>
+          <div className={PANEL_ACTIONS}>
+            {!oneGroup && (
+              <TextButton onClick={() => regroup(createId("group"))}>
+                <IconLink aria-hidden="true" />
+                Agrupar
+              </TextButton>
+            )}
+            {grouped && (
+              <TextButton onClick={() => regroup(undefined)}>
+                <IconUnlink aria-hidden="true" />
+                Separar
+              </TextButton>
+            )}
+          </div>
+          {oneGroup && (
+            <p className={PANEL_MUTED}>Para mexer em um só, escolha pelo painel “Camadas”.</p>
+          )}
+        </section>
         <section className={PANEL_SECTION} aria-label="Alinhar">
           <h3 className={PANEL_SECTION_TITLE}>Alinhar e espaçar</h3>
           <OptionsMenu
@@ -302,6 +336,10 @@ function GroupInspector({
           <section className={PANEL_SECTION} aria-label="Dano ou cura em todos">
             <h3 className={PANEL_SECTION_TITLE}>Dano ou cura em todos</h3>
             <AmountForm sceneId={scene.id} tokens={tokens} edit={edit} links={links} />
+            <TextButton onClick={() => onDamage(tokens)}>
+              <IconShieldHalf aria-hidden="true" />
+              Com metade e resistência
+            </TextButton>
           </section>
         )}
         <div className={ACTIONS_SECTION_CLASS}>
@@ -335,6 +373,7 @@ export function InspectorPanel({
   edit,
   onSelect,
   onAddToInitiative,
+  onDamage,
   owners,
   links,
   creatureLinks,
@@ -354,6 +393,7 @@ export function InspectorPanel({
         edit={edit}
         onDeselect={deselect}
         onAddToInitiative={onAddToInitiative}
+        onDamage={onDamage}
         links={links}
       />
     );

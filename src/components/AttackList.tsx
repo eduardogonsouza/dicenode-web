@@ -26,7 +26,7 @@ const DOSSIER_ATTACK_NAME =
 
 interface AttackListProps {
   attacks: CreatureAttack[];
-  onRoll: (request: RollRequest) => void;
+  onRoll: (request: RollRequest, damageText?: string) => void;
 }
 
 export function AttackList({ attacks, onRoll }: AttackListProps) {
@@ -57,7 +57,7 @@ export function AttackList({ attacks, onRoll }: AttackListProps) {
                 className={PANEL_INK}
                 data-tone="secondary"
                 disabled={!damage}
-                onClick={() => damage && onRoll(damage)}
+                onClick={() => damage && onRoll(damage, attack.damage)}
               >
                 Dano
               </button>
