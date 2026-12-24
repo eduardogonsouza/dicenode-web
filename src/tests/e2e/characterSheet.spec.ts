@@ -91,7 +91,15 @@ const tabData = {
   },
 };
 
-async function openSheet(page: Page, populated = false, dice: number[][] = []) {
+async function openSheet(
+  page: Page,
+  populated = false,
+  dice: number[][] = [],
+  skills: Record<string, { trained: number; other: number }> = {
+    acrobacia: { trained: 5, other: 2 },
+    adestramento: { trained: 0, other: 3 },
+  },
+) {
   const id = "11111111-1111-4111-8111-111111111111";
   const now = "2026-12-15T10:00:00Z";
   const record = {
@@ -105,7 +113,7 @@ async function openSheet(page: Page, populated = false, dice: number[][] = []) {
     revision: 1,
     data: {
       attributes: { agi: 3, for: 2, int: 1, pre: 2, vig: 1 },
-      skills: { acrobacia: { trained: 5, other: 2 }, adestramento: { trained: 0, other: 3 } },
+      skills,
       tokenAssetId: "token",
       ...(populated ? tabData : {}),
       ...(dice.length
@@ -247,14 +255,18 @@ test("cabeçalho, atributos e perícias da ficha se adaptam à largura", async (
     if (width === 400) await page.getByRole("button", { name: "Perícias", exact: true }).click();
     const skills = page.getByRole("region", { name: "Perícias", exact: true });
     await expect(skills).toBeVisible();
-    await expect(skills.getByRole("button", { name: "Acrobacia", exact: true })).toHaveCSS(
-      "font-weight",
-      "700",
-    );
-    await expect(skills.getByRole("button", { name: "Adestramento", exact: true })).toHaveCSS(
-      "font-weight",
-      "400",
-    );
+    await expect(skills.getByRole("listitem")).toHaveCount(1);
+    await expect(skills.getByRole("button", { name: /^Acrobacia/ })).toContainText("+7");
+    await expect(skills.getByRole("combobox")).toHaveCount(0);
+    const search = skills.getByLabel("Procurar perícia");
+    await search.fill("adestramento");
+    await expect(skills.getByRole("button", { name: /^Adestramento/ })).toBeVisible();
+    await search.fill("");
+    await skills.getByRole("button", { name: "Todas", exact: true }).click();
+    await expect(skills.getByRole("listitem")).toHaveCount(28);
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
+    await skills.getByRole("button", { name: "Editar" }).click();
+    await expect(skills.locator("tbody tr")).toHaveCount(28);
     expect(
       await skills
         .locator("tbody tr")
@@ -267,13 +279,70 @@ test("cabeçalho, atributos e perícias da ficha se adaptam à largura", async (
         ),
     ).toBe(true);
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
-    const trained = skills.getByRole("button", { name: "Só as treinadas" });
-    await trained.click();
-    await expect(trained).toHaveAttribute("aria-pressed", "true");
-    await expect(skills.locator("tbody tr")).toHaveCount(1);
-    await expect(skills.locator("tbody tr")).toContainText("Acrobacia");
-    await trained.click();
+    await skills.getByRole("button", { name: "Pronto" }).click();
+    await skills.getByRole("button", { name: "Treinadas", exact: true }).click();
+    await expect(skills.getByRole("listitem")).toHaveCount(1);
     await page.evaluate(() => window.scrollTo(0, 0));
+  }
+});
+
+test("ficha sem perícia treinada abre com todas", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, false, [], {});
+  const skills = page.getByRole("region", { name: "Perícias", exact: true });
+  await expect(skills.getByRole("listitem")).toHaveCount(28);
+});
+
+test("o bônus do mestre abre nas perícias, vale no combate e some depois de usado", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true);
+  const skills = page.getByRole("region", { name: "Perícias", exact: true });
+  const attacks = page.getByRole("region", { name: "Ataques", exact: true });
+  const steps = page.getByRole("button", { name: /no próximo teste/ });
+  const add = skills.getByRole("button", { name: "Somar 5 no próximo teste" });
+  await expect(steps).toHaveCount(0);
+  await skills.getByRole("button", { name: "O mestre deu um bônus?" }).click();
+  await add.click();
+  await skills.getByRole("button", { name: "Tirar 5 no próximo teste" }).click();
+  await add.click();
+  await expect(skills.getByRole("button", { name: /^Acrobacia/ })).toContainText("+12");
+  await expect(attacks.getByText("+5 no próximo teste")).toBeVisible();
+  await page.getByRole("button", { name: /^Atacar ·/ }).click();
+  await expect(page.locator("[data-attack-dock]")).toContainText("momento +5");
+  await expect(page.getByRole("button", { name: "O mestre deu um bônus?" })).toHaveCount(2);
+  await expect(steps).toHaveCount(0);
+});
+
+test("pontos ficam embaixo dos atributos e defesas no alto", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openSheet(page, true);
+  const boxOf = async (name: string) => {
+    const box = await page.getByRole("region", { name, exact: true }).boundingBox();
+    if (!box) throw new Error(`${name} não apareceu`);
+    return { ...box, right: box.x + box.width, bottom: box.y + box.height };
+  };
+  const attributes = await boxOf("Atributos");
+  const vitals = await boxOf("Vitais");
+  const defenses = await boxOf("Defesas");
+  const skills = await boxOf("Perícias");
+  const attacks = await boxOf("Ataques");
+  expect(vitals.y).toBeGreaterThanOrEqual(attributes.bottom);
+  expect(vitals.x).toBe(attributes.x);
+  expect((await boxOf("Condições")).y).toBeGreaterThanOrEqual(vitals.bottom);
+  expect(defenses.x).toBeGreaterThanOrEqual(attributes.right);
+  expect(Math.abs(defenses.y - attributes.y)).toBeLessThanOrEqual(2);
+  expect(skills.y).toBeGreaterThanOrEqual(defenses.bottom);
+  expect(attacks.y).toBeGreaterThanOrEqual(defenses.bottom);
+  expect(attacks.x).toBeGreaterThanOrEqual(skills.right);
+  await page.setViewportSize({ width: 400, height: 900 });
+  await expect(page.getByRole("region", { name: "Perícias", exact: true })).toHaveCount(0);
+  let previousBottom = 0;
+  for (const name of ["Atributos", "Vitais", "Defesas", "Condições"]) {
+    const box = await boxOf(name);
+    expect(box.y).toBeGreaterThanOrEqual(previousBottom);
+    previousBottom = box.bottom;
   }
 });
 
@@ -424,7 +493,7 @@ test("habilidades preservam a foto, as ações e o estado recolhido", async ({ p
   await expect(dialog.getByRole("img")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await page.setViewportSize({ width: 1600, height: 900 });
+  await page.setViewportSize({ width: 1060, height: 900 });
   await expect(image.locator("img")).toHaveCSS("width", "120px");
   await toggle.click();
   await expect(entry.locator("figure")).toBeHidden();
