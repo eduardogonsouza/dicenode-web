@@ -88,23 +88,34 @@ export function pasteEntities(
   };
   const shifted = (entity: Point) =>
     clampToWorld({ x: entity.x - center.x + at.x, y: entity.y - center.y + at.y });
+  const oldGroups = copied.map((item) => item.entity.groupId);
+  const newGroup = (groupId: string | undefined) => {
+    const first = oldGroups.indexOf(groupId);
+    const shared = groupId !== undefined && oldGroups.lastIndexOf(groupId) !== first;
+    return shared ? `group-${newIds[first] ?? ""}` : undefined;
+  };
   return patchScene(document, sceneId, (scene) => {
     const tokens = [...scene.tokens];
     const objects = [...scene.objects];
     copied.forEach((item, index) => {
-      const id = newIds[index] ?? "";
+      const placed = {
+        id: newIds[index] ?? "",
+        groupId: newGroup(item.entity.groupId),
+        stackOrder: undefined,
+        ...shifted(item.entity),
+      };
       if (item.kind === "token") {
         const name = uniqueName(
           item.entity.name,
           tokens.map((entity) => entity.name),
         );
-        tokens.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+        tokens.push({ ...item.entity, ...placed, name });
       } else {
         const name = uniqueName(
           item.entity.name,
           objects.map((entity) => entity.name),
         );
-        objects.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+        objects.push({ ...item.entity, ...placed, name });
       }
     });
     return { tokens, objects };
@@ -263,16 +274,21 @@ export function applyDamage(
   tokenIds: string[],
   amount: number,
 ): ReversibleDocumentCommand | null {
-  const targets = new Set(tokenIds);
+  return applyDamages(document, sceneId, new Map(tokenIds.map((id) => [id, amount])));
+}
+
+export function applyDamages(
+  document: TabletopDocument,
+  sceneId: string,
+  amounts: ReadonlyMap<string, number>,
+): ReversibleDocumentCommand | null {
   return patchScene(document, sceneId, (scene) => ({
-    tokens: scene.tokens.map((entity) =>
-      targets.has(entity.id) && entity.hp && !entity.characterId
-        ? {
-            ...entity,
-            ...damaged(entity, entity.hp, amount, document.options.autoDying),
-          }
-        : entity,
-    ),
+    tokens: scene.tokens.map((entity) => {
+      const amount = amounts.get(entity.id);
+      return amount !== undefined && entity.hp && !entity.characterId
+        ? { ...entity, ...damaged(entity, entity.hp, amount, document.options.autoDying) }
+        : entity;
+    }),
   }));
 }
 
@@ -295,6 +311,7 @@ export function duplicateToken(
         scene.tokens.map((entity) => entity.name),
       ),
       stackOrder: undefined,
+      groupId: undefined,
       ...clampToWorld({ x: source.x + scene.grid.size, y: source.y }),
     };
     return { tokens: [...scene.tokens, copy] };
