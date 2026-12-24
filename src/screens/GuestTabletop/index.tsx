@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { usePeerSession } from "@/hooks/live/usePeerSession";
 import { createPeerSession } from "@/utils/live/peerSession";
 import { useLoaderData, useNavigate } from "react-router";
@@ -67,7 +68,7 @@ export function GuestTabletopPage() {
       ? [{ label: "Criar conta e levar para uma campanha…", run: signUpToSave }]
       : [];
   return (
-    <>
+    <ConditionEffects campaignId={null}>
       <TabletopEditor
         store={store}
         saveStatus={saveStatus}
@@ -84,6 +85,6 @@ export function GuestTabletopPage() {
           document={() => store.getSnapshot().document}
         />
       )}
-    </>
+    </ConditionEffects>
   );
 }

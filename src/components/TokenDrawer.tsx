@@ -1,7 +1,15 @@
 import { PANEL_MUTED } from "@/components/panelClasses";
-import { IconChevronLeft, IconId, IconPlus, IconSkull, IconX } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import {
+  IconChevronLeft,
+  IconId,
+  IconPlus,
+  IconSkull,
+  IconUserPlus,
+  IconX,
+} from "@tabler/icons-react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { QuickNpcForm, type QuickNpc } from "@/components/QuickNpcForm";
 import { Card } from "@/components/Card";
 import { IconButton } from "@/components/IconButton";
 import { Choice } from "@/components/PaperControls";
@@ -49,6 +57,7 @@ interface TokenDrawerProps {
   onOpenSheet: (characterId: string) => void;
   onClose: () => void;
   guest: boolean;
+  quickNpc: { keepsSheet: boolean; onCreate: (npc: QuickNpc) => void } | null;
 }
 
 const ROW_HEIGHT = 80;
@@ -184,7 +193,9 @@ export function TokenDrawer({
   onOpenSheet,
   onClose,
   guest,
+  quickNpc,
 }: TokenDrawerProps) {
+  const [writingNpc, setWritingNpc] = useState(false);
   if (!open) {
     return null;
   }
@@ -203,43 +214,64 @@ export function TokenDrawer({
           </button>
         }
       >
-        {!guest && (
-          <Choice
-            label="Trazer da campanha"
-            value={kind}
-            options={kinds}
-            onChange={onKindChange}
-            wide
+        {quickNpc && writingNpc ? (
+          <QuickNpcForm
+            keepsSheet={quickNpc.keepsSheet}
+            onCreate={(npc) => {
+              setWritingNpc(false);
+              quickNpc.onCreate(npc);
+            }}
+            onCancel={() => setWritingNpc(false)}
           />
-        )}
-        <SearchField
-          label={guest ? "Procurar token" : SEARCH_LABEL[kind]}
-          value={query}
-          onChange={onQueryChange}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              onClose();
-            }
-          }}
-        />
-        <div data-token-list className={TOKEN_DRAWER_LIST} data-shrink>
-          {entries.length === 0 ? (
-            <p className={PANEL_MUTED}>{emptyText(kind, guest, query.trim() !== "")}</p>
-          ) : (
-            <VirtualTiles
-              items={entries}
-              columns={1}
-              rowHeight={ROW_HEIGHT}
-              itemKey={(entry) => entry.id}
-            >
-              {(entry) => <DrawerRow entry={entry} onPlace={onPlace} onOpenSheet={onOpenSheet} />}
-            </VirtualTiles>
-          )}
-        </div>
-        {entries.length > 0 && (
-          <div className={TOKEN_DRAWER_FOOT}>
-            <PanelHint>{PLACE_TEXT}</PanelHint>
-          </div>
+        ) : (
+          <>
+            {quickNpc && (
+              <Button onClick={() => setWritingNpc(true)}>
+                <IconUserPlus aria-hidden="true" />
+                NPC rápido
+              </Button>
+            )}
+            {!guest && (
+              <Choice
+                label="Trazer da campanha"
+                value={kind}
+                options={kinds}
+                onChange={onKindChange}
+                wide
+              />
+            )}
+            <SearchField
+              label={guest ? "Procurar token" : SEARCH_LABEL[kind]}
+              value={query}
+              onChange={onQueryChange}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  onClose();
+                }
+              }}
+            />
+            <div data-token-list className={TOKEN_DRAWER_LIST} data-shrink>
+              {entries.length === 0 ? (
+                <p className={PANEL_MUTED}>{emptyText(kind, guest, query.trim() !== "")}</p>
+              ) : (
+                <VirtualTiles
+                  items={entries}
+                  columns={1}
+                  rowHeight={ROW_HEIGHT}
+                  itemKey={(entry) => entry.id}
+                >
+                  {(entry) => (
+                    <DrawerRow entry={entry} onPlace={onPlace} onOpenSheet={onOpenSheet} />
+                  )}
+                </VirtualTiles>
+              )}
+            </div>
+            {entries.length > 0 && (
+              <div className={TOKEN_DRAWER_FOOT}>
+                <PanelHint>{PLACE_TEXT}</PanelHint>
+              </div>
+            )}
+          </>
         )}
       </Card>
     </DrawerShell>

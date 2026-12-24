@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
 import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
 import { activeScene, playerScene } from "@/utils/tabletop/model/document";
+import { withGroups } from "@/utils/tabletop/model/groups";
 import {
   moveEntities,
   removeEntities,
@@ -39,9 +40,10 @@ import {
   coverFog,
   patchScene,
   patchTemplate,
+  placeToken,
   setTableOptions,
 } from "@/utils/tabletop/model/operations";
-import { deleteScene } from "@/utils/tabletop/model/scenes";
+import { deleteScene, setSceneFolder } from "@/utils/tabletop/model/scenes";
 import { recolorDrawing, removePlayerDrawings } from "@/utils/tabletop/model/drawings";
 import { ClocksPanel } from "@/components/ClocksPanel";
 import { SelectionActions } from "@/components/SelectionActions";
@@ -51,7 +53,9 @@ import { CommandPalette, type PaletteCommand } from "@/components/CommandPalette
 import { PANELS, PanelDock, type DockEntry } from "@/components/PanelDock";
 import { ZoomControls } from "@/components/ZoomControls";
 import { AudioPanel } from "@/components/AudioPanel";
+import { DamageDialog, type DamageStart } from "@/components/DamageDialog";
 import { DicePanel } from "@/components/DicePanel";
+import { damageTypeIn } from "@/utils/tabletop/model/targetDamage";
 import { InitiativePanel } from "@/components/InitiativePanel";
 import { InspectorPanel } from "@/components/InspectorPanel";
 import { SheetPeekPanel } from "@/components/LinkedSheetPanel";
@@ -73,6 +77,9 @@ import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/PlayerMonitor";
 import { SceneTabs, sceneNumber } from "@/components/SceneTabs";
+import type { QuickNpc } from "@/components/QuickNpcForm";
+import { createId } from "@/utils/id";
+import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { DEFAULT_TOOL_SETTINGS, ToolOptions, type SceneActions } from "@/components/ToolOptions";
 import { TOOLS, ToolRail } from "@/components/ToolRail";
@@ -374,16 +381,16 @@ export function TabletopEditor({
   const selectEntity = useCallback(
     (ref: EntityRef, additive: boolean) => {
       selectMark(null);
+      const picked = withGroups(activeScene(store.getSnapshot().document), [ref]);
       setSelection((current) => {
         if (!additive) {
-          return [ref];
+          return picked;
         }
-        return current.some((other) => sameRef(other, ref))
-          ? current.filter((other) => !sameRef(other, ref))
-          : [...current, ref];
+        const others = current.filter((other) => !picked.some((one) => sameRef(other, one)));
+        return current.some((other) => sameRef(other, ref)) ? others : [...others, ...picked];
       });
     },
-    [selectMark],
+    [selectMark, store],
   );
 
   const placeFromLibrary = useLibraryPlacement({ store, account, onPlaced: setSelection });
@@ -406,6 +413,7 @@ export function TabletopEditor({
     revealPanel("initiative");
   };
 
+  const [damage, setDamage] = useState<DamageStart | null>(null);
   const { rolls, roll } = useTableRolls(account?.campaignId ?? null, () => revealPanel("dice"));
 
   const closeFocus = () => {
@@ -602,6 +610,21 @@ export function TabletopEditor({
 
   const removeScene = (sceneId: string) =>
     edit((current) => deleteScene(current, sceneId), "Cena apagada.");
+
+  const createQuickNpc = ({ name, hp, data }: QuickNpc) => {
+    const tokenId = createId("token");
+    edit((current) =>
+      placeToken(current, scene.id, viewport, canvasTheme.chalk, tokenId, {
+        name,
+        hp: { current: hp, max: hp },
+      }),
+    );
+    newCreature?.onTokenPlaced(tokenId, data);
+    if (!compact) {
+      setSelection([{ kind: "token", id: tokenId }]);
+    }
+    setDrawerHidden(compact);
+  };
 
   const requestSceneRemoval = (sceneId: string) =>
     sceneId === liveScene.id ? setRemovingSceneId(sceneId) : removeScene(sceneId);
@@ -813,7 +836,21 @@ export function TabletopEditor({
     {
       id: "dice",
       ...PANELS.dice,
-      content: <DicePanel rolls={rolls} campaignId={account?.campaignId ?? null} onRoll={roll} />,
+      content: (
+        <DicePanel
+          rolls={rolls}
+          campaignId={account?.campaignId ?? null}
+          onRoll={roll}
+          onApply={({ total, damageText = "" }) => {
+            const tokens = selection.filter((ref) => ref.kind === "token");
+            setDamage({
+              amount: total,
+              type: damageTypeIn(damageText),
+              tokenIds: tokens.length > 1 ? tokens.map((ref) => ref.id) : [],
+            });
+          }}
+        />
+      ),
     },
     {
       id: "audio",
@@ -888,6 +925,8 @@ export function TabletopEditor({
                 tabletopId={forgeTabletopId}
                 campaignId={account?.campaignId ?? null}
                 onChanged={broadcast.announceForge}
+                highlight={broadcast.highlight}
+                onHighlight={broadcast.setHighlight}
               />
             ),
           },
@@ -940,6 +979,9 @@ export function TabletopEditor({
               edit={edit}
               onSelect={setSelection}
               onAddToInitiative={addToInitiative}
+              onDamage={(tokens) =>
+                setDamage({ amount: 0, type: "", tokenIds: tokens.map((token) => token.id) })
+              }
               owners={live.owners}
               links={links}
               creatureLinks={creatureLinks}
@@ -976,6 +1018,7 @@ export function TabletopEditor({
           onOpenSheet={openSheet}
           onClose={() => setTool("select")}
           guest={!drawerSource}
+          quickNpc={newCreature && { keepsSheet: newCreature.keepsSheet, onCreate: createQuickNpc }}
         />
       )}
       <ZoomControls zoom={viewport.zoom} onAction={runAction} />
@@ -988,6 +1031,9 @@ export function TabletopEditor({
           onSelect={selectScene}
           onAdd={createScene}
           onRename={renameScene}
+          onMoveToFolder={(sceneId, folder) =>
+            edit((current) => setSceneFolder(current, sceneId, folder))
+          }
           onDelete={requestSceneRemoval}
         >
           <Board
@@ -1152,6 +1198,16 @@ export function TabletopEditor({
           event.currentTarget.value = "";
         }}
       />
+      {damage && (
+        <DamageDialog
+          start={damage}
+          scene={scene}
+          edit={edit}
+          links={links}
+          creatures={account?.creatures}
+          onClose={() => setDamage(null)}
+        />
+      )}
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
       <TableGuide
         open={guideOpen}

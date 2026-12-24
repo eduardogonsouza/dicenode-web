@@ -87,6 +87,7 @@ export interface LiveView {
   clocks: LiveClock[];
   resources: LiveResource[];
   poll: LivePoll | null;
+  highlight: string | null;
   playersDraw: boolean;
   soundtrack: LiveSoundtrack | null;
   display: TokenDisplay;

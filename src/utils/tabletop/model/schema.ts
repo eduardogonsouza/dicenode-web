@@ -185,6 +185,7 @@ export const tabletopObject = z.object({
   text: z.string().trim().min(1).max(MAX_MAP_TEXT).nullable().catch(null),
   shape: z.enum(SHAPE_KINDS).nullable().catch(null),
   fill: flag(false),
+  groupId: optionalId,
 });
 
 export const fogStroke = z
@@ -252,10 +253,6 @@ const grid = z.object({
 export const fog = z.object({
   baseHidden: flag(false),
   strokes: entities(fogStroke, limits.MAX_FOG_STROKES),
-  exploration: flag(false),
-  explored: entities(fogStroke, limits.MAX_FOG_STROKES).transform((strokes) =>
-    strokes.filter((stroke) => stroke.mode === "reveal"),
-  ),
 });
 
 const lighting = z.object({
@@ -289,6 +286,11 @@ export const scene = z.object({
   lighting: withDefaults(lighting),
   audio: withDefaults(sceneAudio),
   notes: freeText(limits.MAX_SCENE_NOTES),
+  folder: z
+    .string()
+    .transform((value) => value.trim().slice(0, limits.MAX_FOLDER_NAME).trim() || undefined)
+    .optional()
+    .catch(undefined),
 });
 
 export const tokenLibraryItem = z

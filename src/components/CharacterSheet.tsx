@@ -2,7 +2,8 @@ import { AnimatePresence } from "motion/react";
 import { IconCloudDownload, IconSchool, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useSheetRoll } from "@/hooks/characters/rolls";
+import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
+import { MomentBonus } from "./MomentBonus";
 import { RollHistory, RollHistoryPanel } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
@@ -12,6 +13,10 @@ import { useCampaigns } from "@/hooks/campaigns/queries";
 import { AttackReadout } from "./AttackReadout";
 import type { SaveState } from "@/types/character";
 import { patente, setClass, setNex } from "@/utils/characters/sheet";
+import { effortKey, effortUnit, type ResourceUse } from "@/utils/characters/spending";
+import { applyVitalsDiff } from "@/utils/characters/vitalsDiff";
+import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
+import { toastUndo } from "@/components/Toaster";
 import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { Button } from "@/components/Button";
 import { ClassPicker } from "./SheetPickers";
@@ -116,7 +121,9 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
-  const { roll, attack, toss, strike, clear } = useSheetRoll(record.id, recorded);
+  const rolling = useSheetRoll(record.id, recorded);
+  const { roll, attack, clear } = rolling;
+  const { bonus, setBonus, toss, strike } = useMomentBonus(rolling);
   const shown =
     attack ??
     (roll && {
@@ -154,6 +161,18 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
     if (isPart(next)) setPart(next);
     window.scrollTo({
       top: 0,
+    });
+  };
+  const spend = ({ title, cost, bonus: gained, roll: request, note }: ResourceUse) => {
+    const diff = { [effortKey(data)]: -cost };
+    const undo = undoDiff(data, applyVitalsDiff(data, diff));
+    changeVitals(diff);
+    if (request) toss(request);
+    if (gained > 0) setBonus((current) => current + gained);
+    const summary = [`−${cost} ${effortUnit(data)}`, note].filter(Boolean).join(". ");
+    toastUndo(`${title}: ${summary}.`, () => {
+      changeVitals(undo);
+      setBonus((current) => (current >= gained ? current - gained : current));
     });
   };
   const attributes = (
@@ -297,12 +316,20 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
 
         <SheetNotice state={state} onReload={onReload} />
 
+        {!locked && <MomentBonus value={bonus} onChange={setBonus} />}
+
         <fieldset className={BOARD} disabled={locked}>
           <legend className="sr-only">Ficha de {header.name}</legend>
           {shows("status") && (
             <div className={STATUS}>
               {!narrow && attributes}
-              <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
+              <VitalsCard
+                data={data}
+                catalog={catalog}
+                max={max}
+                onChange={setData}
+                onVitals={changeVitals}
+              />
               {narrow && attributes}
               <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
               <DefensesCard data={data} onChange={setData} />
@@ -320,6 +347,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
               onChange={setData}
               onRoll={toss}
               onAttack={strike}
+              onUse={spend}
               rolls={
                 recorded && (
                   <RollHistoryPanel
@@ -340,6 +368,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
                 onChange={setData}
                 onRoll={toss}
                 onAttack={strike}
+                onUse={spend}
                 part={part}
                 onPartChange={setPart}
               />

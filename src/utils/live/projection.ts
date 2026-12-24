@@ -98,6 +98,7 @@ export function playerView(scene: TabletopScene): TabletopScene {
     doors: scene.doors.filter((door) => !door.secret),
     grid: { ...scene.grid, visible: scene.grid.playersVisible ?? scene.grid.visible },
     notes: "",
+    folder: undefined,
   };
 }
 

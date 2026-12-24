@@ -122,7 +122,7 @@ export interface AccountLibrary {
 export interface CreatureLinks {
   creatures: ReadonlyMap<string, Creature>;
   campaignId: string | null;
-  onRoll: (request: RollRequest) => void;
+  onRoll: (request: RollRequest, damageText?: string) => void;
 }
 
 export interface CloudControls {

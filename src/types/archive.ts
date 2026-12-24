@@ -10,7 +10,16 @@ export type CampaignEntryCopy = z.output<typeof schema.campaignEntryCopySchema>;
 export type TokenItemDraft = Partial<
   Pick<
     TokenItem,
-    "name" | "color" | "frame" | "defaultSize" | "rotation" | "mirrorX" | "mirrorY" | "showLabel"
+    | "name"
+    | "color"
+    | "frame"
+    | "opacity"
+    | "defaultSize"
+    | "rotation"
+    | "mirrorX"
+    | "mirrorY"
+    | "showLabel"
+    | "variantAssetIds"
   >
 > & { imageAssetId?: string | null };
 

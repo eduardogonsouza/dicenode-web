@@ -7,6 +7,7 @@ import {
   shapeObject,
   type EntityMove,
 } from "@/utils/tabletop/model/entities";
+import { withGroups } from "@/utils/tabletop/model/groups";
 import { MAX_POINTS_PER_STROKE } from "@/utils/tabletop/model/limits";
 import { snapCellCenter, snapToGrid } from "@/utils/tabletop/model/geometry";
 import { moveDrawing } from "@/utils/tabletop/model/drawings";
@@ -346,7 +347,8 @@ export function panView(context: GestureContext, start: PointerSample): Gesture 
 
 function dragEntities(context: GestureContext, start: PointerSample, anchor: EntityRef): Gesture {
   const inSelection = context.selection.some((ref) => sameRef(ref, anchor));
-  const moving = (inSelection ? context.selection : [anchor]).flatMap((ref) => {
+  const held = inSelection ? context.selection : withGroups(context.scene, [anchor]);
+  const moving = held.flatMap((ref) => {
     const entity = findEntity(context.scene, ref);
     return entity && !entity.locked ? [{ ref, entity }] : [];
   });
@@ -448,12 +450,15 @@ function marquee(context: GestureContext, start: GestureStart): Gesture {
         return;
       }
       const box = boundsOf(start.world, to);
-      const caught: EntityRef[] = [
-        ...context.scene.tokens.map((entity) => ({ kind: "token" as const, entity })),
-        ...context.scene.objects.map((entity) => ({ kind: "object" as const, entity })),
-      ]
-        .filter(({ entity }) => insideBox(box, entity))
-        .map(({ kind, entity }) => ({ kind, id: entity.id }));
+      const caught = withGroups(
+        context.scene,
+        [
+          ...context.scene.tokens.map((entity) => ({ kind: "token" as const, entity })),
+          ...context.scene.objects.map((entity) => ({ kind: "object" as const, entity })),
+        ]
+          .filter(({ entity }) => insideBox(box, entity))
+          .map(({ kind, entity }) => ({ kind, id: entity.id })),
+      );
       const kept = start.shiftKey
         ? context.selection.filter((ref) => !caught.some((other) => sameRef(ref, other)))
         : [];

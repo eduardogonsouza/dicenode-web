@@ -16,7 +16,7 @@ import {
   type PeerPresence,
   type Stamp,
 } from "./peers";
-import { peerMessageSchema } from "./protocol";
+import { anyPeerMessage, peerMessageSchema } from "./protocol";
 
 const FLUSH_MS = 80;
 const PRESENCE_MS = 4_000;
@@ -261,6 +261,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   }
 
   function receive(data: unknown) {
+    if (!anyPeerMessage.safeParse(data).success) return;
     incoming = incoming.then(() => handle(data)).catch(reportFailure);
   }
 

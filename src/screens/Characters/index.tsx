@@ -9,7 +9,6 @@ import { BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -122,7 +121,7 @@ export function CharactersPage() {
   const campaignNameOf = (record: CharacterRecord) =>
     record.campaignId ? campaignName.get(record.campaignId) : undefined;
 
-  if (scopePending) return <LoadingBlocks shape="cards" label="Abrindo a campanha…" />;
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const emptyOffersCreate =
     characters.isSuccess && agents.length === 0 && (!scope || scope.role === "player");
@@ -170,7 +169,7 @@ export function CharactersPage() {
         </div>
       </PageHeader>
       <div className={LIST_PAGE}>
-        {characters.isPending && <LoadingBlocks shape="cards" label="Abrindo os agentes…" />}
+        {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}
         {characters.isError && (
           <Notice tone="alert" onRetry={() => void characters.refetch()}>
             {describeError(characters.error)}

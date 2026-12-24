@@ -5,7 +5,7 @@ export const PANEL_SECTION = "grid gap-1 mt-2.5";
 export const PANEL_SECTION_TITLE =
   "mt-0 mx-0 mb-0.5 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line-strong";
 
-export const PANEL_ACTIONS = "flex flex-wrap items-center gap-x-3 gap-y-0.5";
+export const PANEL_ACTIONS = "flex flex-wrap items-center gap-x-4 gap-y-0.5";
 
 export const PANEL_INLINE = "flex items-center gap-2 [&>input]:flex-1";
 
@@ -28,4 +28,4 @@ export const PANEL_INK_SECONDARY = `${INK_BASE} text-text bg-raised border-line-
 export const PANEL_MUTED =
   "m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted";
 export const PANEL_ERROR =
-  "flex basis-full items-baseline gap-2 m-0 [font:700_var(--text-lg)/1.45_var(--font-sans)] text-text before:[content:'!'_/_''] before:flex-none before:grid before:place-items-center before:size-[18px] before:[font:800_var(--text-xs)/1_var(--font-sans)] before:text-bg before:bg-text before:translate-y-0.5";
+  "flex basis-full items-baseline gap-2 m-0 [font:700_var(--text-lg)/1.45_var(--font-sans)] text-text before:content-['!'_/_''] before:flex-none before:grid before:place-items-center before:size-[18px] before:[font:800_var(--text-xs)/1_var(--font-sans)] before:text-bg before:bg-text";

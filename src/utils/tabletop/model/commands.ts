@@ -273,7 +273,6 @@ function sceneStructuralCost(scene: TabletopScene | null): number {
     scene.tokens.length +
     scene.objects.length +
     scene.fog.strokes.length +
-    scene.fog.explored.length +
     scene.templates.length +
     scene.doors.length +
     fogPoints

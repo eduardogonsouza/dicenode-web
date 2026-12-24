@@ -19,7 +19,6 @@ import {
 import { toastUndo } from "@/components/Toaster";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
 import { textButtonClass } from "@/components/TextButton";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { useLeaveWarning } from "@/hooks/browser";
@@ -116,7 +115,7 @@ export function CharacterSheetPage() {
   const { character, catalog, catalogPending, key, reload } = useSheetSource(characterId);
 
   if (character.isPending || catalogPending) {
-    return <LoadingBlocks shape="cards" label="Abrindo a ficha…" />;
+    return <Notice tone="status">Abrindo a ficha…</Notice>;
   }
   if (character.isError) {
     return (

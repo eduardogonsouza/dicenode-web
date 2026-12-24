@@ -1,10 +1,12 @@
-import { IconEraser, IconPlus } from "@tabler/icons-react";
+import { IconEraser, IconMoon, IconPlus } from "@tabler/icons-react";
 import { useId, useState, type CSSProperties, type FocusEvent } from "react";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NumberField } from "@/components/NumberField";
 import { Choice } from "@/components/PaperControls";
+import { RestForm } from "@/components/RestForm";
 import type { CharacterData, CharacterVitals } from "@/types/character";
+import type { OrdemCatalog } from "@/types/ordem";
 import {
   clampVital,
   hasTempVitals,
@@ -44,6 +46,7 @@ const CHARACTERS_CARD_FOOT =
   "flex flex-wrap items-center justify-between gap-2 pt-2 [font:400_var(--text-sm)/1_var(--font-sans)] border-t border-line [&_[role=group]]:gap-1 [&_[role=group]]:p-0 [&_[role=group]]:bg-transparent [&_[role=group]]:border-none [&_[role=group]>[aria-pressed=false]]:border [&_[role=group]>[aria-pressed=false]]:border-line-strong";
 interface VitalProps {
   data: CharacterData;
+  catalog: OrdemCatalog;
   max: CharacterVitals | null;
   onChange: (data: CharacterData) => void;
   onVitals: (diff: VitalsDiff) => void;
@@ -287,13 +290,14 @@ function clearedTemps(data: CharacterData): VitalsDiff {
     VITALS.filter(({ key }) => data.tempVitals[key] > 0).map(({ key }) => [TEMP_OF[key], 0]),
   );
 }
-export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
-  const [editingTemps, setEditingTemps] = useState(false);
-  const onEditTemps = () => setEditingTemps(true);
+export function VitalMeters({ data, catalog, max, onChange, onVitals }: VitalProps) {
+  const [form, setForm] = useState<"temps" | "rest" | null>(null);
+  const onEditTemps = () => setForm("temps");
+  const closeForm = () => setForm(null);
   const sceneEndHint = useId();
   return (
     <>
-      <div className={CHARACTERS_VITALS} hidden={editingTemps || undefined}>
+      <div className={CHARACTERS_VITALS} hidden={form !== null || undefined}>
         {shownVitals(data).map((key) => (
           <VitalMeter
             key={key}
@@ -310,6 +314,12 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
             <IconPlus aria-hidden="true" />
             Temporários
           </Button>
+          {max && (
+            <Button tone="secondary" onClick={() => setForm("rest")}>
+              <IconMoon aria-hidden="true" />
+              Descanso
+            </Button>
+          )}
           {hasTempVitals(data) && (
             <>
               <Button
@@ -328,16 +338,18 @@ export function VitalMeters({ data, max, onChange, onVitals }: VitalProps) {
           )}
         </div>
       </div>
-      {editingTemps && (
-        <TemporaryForm data={data} onVitals={onVitals} onClose={() => setEditingTemps(false)} />
+      {form === "temps" && <TemporaryForm data={data} onVitals={onVitals} onClose={closeForm} />}
+      {form === "rest" && max && (
+        <RestForm data={data} catalog={catalog} max={max} onVitals={onVitals} onClose={closeForm} />
       )}
     </>
   );
 }
-export function VitalsCard({ data, max, onChange, onVitals }: VitalProps) {
+export function VitalsCard(props: VitalProps) {
+  const { data, onChange } = props;
   return (
     <Card label="Vitais">
-      <VitalMeters data={data} max={max} onChange={onChange} onVitals={onVitals} />
+      <VitalMeters {...props} />
       <div className={CHARACTERS_CARD_FOOT}>
         <span>Recursos</span>
         <Choice

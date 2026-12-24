@@ -8,6 +8,7 @@ import { Link, isRouteErrorResponse, useLoaderData } from "react-router";
 import { useCrashReport } from "@/hooks/useCrashReport";
 import { AuthSheet } from "@/components/AuthSheet";
 import { useCampaigns, useMembers } from "@/hooks/campaigns/queries";
+import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { tokenAssetOf } from "@/utils/characters/schema";
 import { useTabletopSession } from "@/utils/tabletop/editor/session";
@@ -497,7 +498,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
   };
 
   return (
-    <>
+    <ConditionEffects campaignId={data.campaignId}>
       <TabletopEditor
         store={store}
         saveStatus={saveStatus}
@@ -525,7 +526,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         onOpenChange={setVersionsOpen}
         onRestore={restoreVersion}
       />
-    </>
+    </ConditionEffects>
   );
 }
 

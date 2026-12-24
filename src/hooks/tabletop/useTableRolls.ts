@@ -25,8 +25,8 @@ export function useTableRolls(campaignId: string | null, onRolled: () => void) {
   const keepRoll = (result: RollResult) =>
     setRolls((current) => [result, ...current].slice(0, MAX_ROLLS));
 
-  const roll = (request: RollRequest) => {
-    keepRoll(rollDice(request));
+  const roll = (request: RollRequest, damageText?: string) => {
+    keepRoll({ ...rollDice(request), damageText });
     onRolled();
   };
 

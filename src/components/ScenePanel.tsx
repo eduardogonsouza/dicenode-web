@@ -5,7 +5,6 @@ import {
   IconMoon,
   IconPhoto,
   IconPhotoOff,
-  IconRestore,
   type Icon,
 } from "@tabler/icons-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -306,17 +305,6 @@ function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number 
         checked={scene.fog.baseHidden}
         onChange={(baseHidden) => section("fog", { baseHidden })}
       />
-      <SwitchRow
-        label="Lembrar o que os jogadores já viram"
-        checked={scene.fog.exploration}
-        onChange={(exploration) => section("fog", { exploration })}
-      />
-      {scene.fog.explored.length > 0 && (
-        <TextButton onClick={() => section("fog", { explored: [] })}>
-          <IconRestore aria-hidden="true" />
-          Esquecer o que os jogadores já viram
-        </TextButton>
-      )}
       <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
       <OptionRow label="Luz da cena">
         <Choice<Light | "">

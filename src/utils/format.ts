@@ -90,7 +90,8 @@ const MINOR_WORDS = new Set([
 ]);
 
 export function initials(name: string): string {
-  const all = name.trim().split(/\s+/).filter(Boolean);
+  const bare = name.replace(/\([^)]*\)/g, " ").trim() || name.trim();
+  const all = bare.split(/\s+/).filter(Boolean);
   const meaningful = all.filter((word) => !MINOR_WORDS.has(word.toLowerCase()));
   const words = meaningful.length > 0 ? meaningful : all;
   const first = words[0] ?? "";

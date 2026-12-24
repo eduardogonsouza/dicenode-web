@@ -1,11 +1,15 @@
 import { searchableText, SearchResults } from "@/screens/Catalog/components/SearchResults";
-import { IconAdjustmentsHorizontal, IconPlus, IconX } from "@tabler/icons-react";
+import {
+  IconAdjustmentsHorizontal,
+  IconArrowsExchange,
+  IconPlus,
+  IconX,
+} from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { IndexList } from "@/components/IndexList";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -40,6 +44,8 @@ import {
   type CostChoice,
 } from "@/utils/catalog/powerCost";
 import { HomebrewMark, Reading } from "@/components/Reading";
+import { SearchPick } from "@/components/SearchPick";
+import { Comparison } from "./components/Comparison";
 import { scopeSuffix } from "@/utils/catalog/source";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
@@ -189,6 +195,18 @@ interface CatalogBrowserProps {
 function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: CatalogBrowserProps) {
   const browse = useCatalogBrowse(kind, entries, catalog);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [compare, setCompare] = useState<{ first: string; second: string | null } | null>(null);
+  const [picking, setPicking] = useState(false);
+  const entryOf = (slugOf: string | null | undefined) =>
+    browse.ofKind.find((entry) => entry.slug === slugOf);
+  const first = entryOf(compare?.first);
+  const second = entryOf(compare?.second);
+  const stopPicking = () => {
+    setPicking(false);
+    if (!second) {
+      setCompare(null);
+    }
+  };
   const searching = !!browse.query.trim();
   const categories = kindsFor(Boolean(campaign));
   const typeOf = (e: CatalogEntry) => categories.find((k) => k.kind === e.kind)!;
@@ -310,8 +328,54 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
       )}
     </div>
   );
+  const picker = first && (
+    <Dialog
+      open={picking}
+      onOpenChange={(open) => !open && stopPicking()}
+      title={`Comparar ${first.name} com`}
+    >
+      <SearchPick
+        label={`Buscar em ${kind.label}`}
+        items={browse.ofKind.filter((entry) => entry.slug !== first.slug)}
+        keys={[(entry) => entry.name]}
+        idOf={(entry) => entry.slug}
+        nameOf={(entry) => entry.name}
+        detailOf={(entry) => (
+          <EntryLine line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }} />
+        )}
+        reading={(entry) => (
+          <Button
+            tone="primary"
+            onClick={() => {
+              setCompare({ first: first.slug, second: entry.slug });
+              setPicking(false);
+            }}
+          >
+            Comparar com {entry.name}
+          </Button>
+        )}
+      />
+    </Dialog>
+  );
+  if (first && second) {
+    return (
+      <div className={CATALOG_FRAME}>
+        <Comparison
+          entries={[first, second]}
+          kind={kind}
+          catalog={catalog}
+          all={entries}
+          campaignName={campaign?.name}
+          onSwap={() => setPicking(true)}
+          onLeave={() => setCompare(null)}
+        />
+        {picker}
+      </div>
+    );
+  }
   return (
     <div className={CATALOG_FRAME}>
+      {picker}
       <div className={CATALOG_BROWSE} data-filters={hasFilters || undefined}>
         {hasFilters && <div className={CATALOG_FILTER_COLUMN}>{filters}</div>}
         <SplitView
@@ -331,7 +395,23 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
                 entries={entries}
                 campaignName={campaign?.name}
                 actions={
-                  selected.kind === kind.kind ? homebrew.readingActions(selected) : undefined
+                  selected.kind === kind.kind ? (
+                    <>
+                      {browse.ofKind.length > 1 && (
+                        <Button
+                          tone="secondary"
+                          onClick={() => {
+                            setCompare({ first: selected.slug, second: null });
+                            setPicking(true);
+                          }}
+                        >
+                          <IconArrowsExchange aria-hidden="true" />
+                          Comparar
+                        </Button>
+                      )}
+                      {homebrew.readingActions(selected)}
+                    </>
+                  ) : undefined
                 }
               />
             ) : (
@@ -362,7 +442,7 @@ export function CatalogPage() {
   const { catalog } = useOrdemCatalog(scope?.id ?? null);
   const kind = kindOf(kindPath, Boolean(scope));
   const homebrew = useCatalogHomebrew(scope, kind);
-  if (scopePending) return <LoadingBlocks label="Abrindo a campanha…" />;
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   return (
     <>
       <PageHeader title="Catálogo" hint={undefined}>
@@ -376,7 +456,7 @@ export function CatalogPage() {
           />
         }
       </PageHeader>
-      {entries.isPending && <LoadingBlocks label="Abrindo o catálogo…" />}
+      {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
           {describeError(entries.error)}

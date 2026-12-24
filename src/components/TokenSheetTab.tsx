@@ -2,6 +2,7 @@ import { IconBook, IconListNumbers } from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { AttackList } from "@/components/AttackList";
+import { ConditionName } from "@/components/ConditionName";
 import { NumberField } from "@/components/NumberField";
 import { inputClass } from "@/components/PaperControls";
 import { Tags } from "@/components/Tags";
@@ -170,8 +171,10 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           label="Condições do token"
           items={conditions.map((condition) => {
             const left = rounds?.[condition];
+            const label = left ? `${condition} · ${plural(left, "rodada", "rodadas")}` : condition;
             return {
-              label: left ? `${condition} · ${plural(left, "rodada", "rodadas")}` : condition,
+              label,
+              content: <ConditionName name={condition}>{label}</ConditionName>,
               onRemove: () =>
                 patch({
                   conditions: conditions.filter((entry) => entry !== condition),

@@ -3,6 +3,7 @@ export const WORLD_HEIGHT = 1000 as const;
 
 export const MAX_SCENES = 200;
 export const MAX_SCENE_NOTES = 20_000;
+export const MAX_FOLDER_NAME = 40;
 export const MAX_TOKENS = 1_000;
 export const MAX_OBJECTS = 2_000;
 export const MAX_LIBRARY_ITEMS = 1_000;

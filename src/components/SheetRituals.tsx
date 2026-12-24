@@ -10,6 +10,16 @@ import { CreateForm } from "./CreateForm";
 import { EntryList } from "./EntryCard";
 import { pickedRef, ritualElement } from "@/utils/characters/sheet";
 import {
+  castRitual,
+  effortLimit,
+  ritualDifficulty,
+  ritualVersions,
+  type ResourceUse,
+  type RitualVersion,
+} from "@/utils/characters/spending";
+import { CastRitual } from "./CastRitual";
+import { UseCell } from "./UseCell";
+import {
   CATALOG_RITUAL_VARIANTS,
   fromRitual,
   RITUAL_VARIANTS,
@@ -31,6 +41,7 @@ interface RitualsProps {
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
+  onUse: (use: ResourceUse) => void;
 }
 
 const VERSIONS = [
@@ -134,9 +145,17 @@ function DiceButtons({
   });
 }
 
-export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
+export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsProps) {
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
+  const [castingId, setCastingId] = useState<string | null>(null);
+  const casting = data.rituals.find((ritual) => ritual.id === castingId);
+  const difficulty = ritualDifficulty(data, catalog);
+  const resistanceOf = (ritual: RitualRef) => viewOf(ritual, catalog).resistance;
+  const cast = (ritual: RitualRef, version: RitualVersion) => {
+    onUse(castRitual(ritual.label, resistanceOf(ritual), version, difficulty));
+    setCastingId(null);
+  };
   const edited = editing === null ? undefined : data.rituals[editing];
   const editedKnown = catalog.findRitual(edited?.id);
   const editedBase = edited && editedKnown ? catalogRef(editedKnown, edited.id) : undefined;
@@ -149,7 +168,35 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
     setRituals([...data.rituals, pickedRef(ritual)]);
     adding.stop();
   };
-  const editor = adding.creating ? (
+  const castCell = (ritual: RitualRef) => {
+    const versions = ritualVersions(ritual, catalog);
+    const [normal] = versions;
+    return (
+      normal && (
+        <UseCell
+          data={data}
+          verb="Conjurar"
+          subject={ritual.label}
+          cost={normal.cost}
+          hasMore={versions.length > 1}
+          value={`DT ${difficulty}`}
+          onUse={() => (versions.length > 1 ? setCastingId(ritual.id) : cast(ritual, normal))}
+        />
+      )
+    );
+  };
+  const editor = casting ? (
+    <CastRitual
+      data={data}
+      name={casting.label}
+      resistance={resistanceOf(casting)}
+      versions={ritualVersions(casting, catalog)}
+      difficulty={difficulty}
+      limit={effortLimit(data, catalog)}
+      onCast={(version) => cast(casting, version)}
+      onClose={() => setCastingId(null)}
+    />
+  ) : adding.creating ? (
     <CreateForm
       title="Criar ritual"
       variants={RITUAL_VARIANTS}
@@ -182,7 +229,12 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
             <li key={ritual.id}>
               <RitualEntry
                 ritual={viewOf(ritual, catalog)}
-                quick={<DiceButtons ritual={ritual} onRoll={onRoll} />}
+                quick={
+                  <>
+                    {castCell(ritual)}
+                    <DiceButtons ritual={ritual} onRoll={onRoll} />
+                  </>
+                }
                 onEdit={() => setEditing(index)}
                 onRemove={() => removeWithUndo(onChange, RITUALS, index, ritual.label)}
               />

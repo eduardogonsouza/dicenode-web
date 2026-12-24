@@ -15,7 +15,9 @@ import { Button } from "@/components/Button";
 import { toastUndo } from "@/components/Toaster";
 import { NumberField } from "@/components/NumberField";
 import { MAX_ATTRIBUTE, MIN_ATTRIBUTE } from "@/utils/characters/normalize";
+import { SearchField } from "@/components/SearchField";
 import { plural } from "@/utils/format";
+import { searchBy } from "@/utils/search";
 import { attributes, skills } from "@/utils/ordem/skills";
 import type { CharacterData } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -308,13 +310,21 @@ function SkillMarks({ skill }: { skill: SkillSpec }) {
 
 export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
   const [onlyTrained, setOnlyTrained] = useState(false);
-  const shown = onlyTrained
+  const [query, setQuery] = useState("");
+  const listed = onlyTrained
     ? skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0)
     : skills;
+  const shown = searchBy(listed, query, ["label"]);
   const half = Math.ceil(shown.length / 2);
   const trainedCount = skills.filter((skill) => (data.skills[skill.key]?.trained ?? 0) > 0).length;
   return (
     <Card label="Perícias" meta={plural(trainedCount, "treinada", "treinadas")}>
+      <SearchField
+        label="Procurar perícia"
+        placeholder="Procurar perícia…"
+        value={query}
+        onChange={setQuery}
+      />
       <div className={TABLE_BAR}>
         <button
           type="button"
@@ -352,7 +362,15 @@ export function SkillsCard({ data, onChange, onRoll }: RollingProps) {
           )}
         </div>
       </div>
-      {shown.length === 0 && <Empty>Nenhuma perícia treinada ainda.</Empty>}
+      {shown.length === 0 && (
+        <Empty>
+          {query.trim()
+            ? onlyTrained
+              ? "Nenhuma perícia treinada tem esse nome."
+              : "Nenhuma perícia tem esse nome."
+            : "Nenhuma perícia treinada ainda."}
+        </Empty>
+      )}
     </Card>
   );
 }

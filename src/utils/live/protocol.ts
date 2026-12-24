@@ -101,6 +101,7 @@ export const snapshotMessageSchema = z.object({
   clocks: z.array(liveClockSchema).max(20).catch([]),
   resources: z.array(liveResourceSchema).max(20).catch([]),
   poll: pollSchema.nullable().catch(null),
+  highlight: clientId.nullable().catch(null),
   playersDraw: z.boolean().catch(false),
   soundtrack: soundtrackSchema.nullable().catch(null),
   musicPosition: finite.nonnegative().optional(),
@@ -172,6 +173,11 @@ const pauseMessageSchema = z.object({ type: z.literal("pause"), pause: pauseSche
 
 const pollMessageSchema = z.object({ type: z.literal("poll"), poll: pollSchema.nullable() });
 
+const highlightMessageSchema = z.object({
+  type: z.literal("highlight"),
+  highlight: clientId.nullable(),
+});
+
 export const downMessageSchema = z.discriminatedUnion("type", [
   snapshotMessageSchema,
   audioMessageSchema,
@@ -188,6 +194,7 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   rulerMessageSchema,
   pauseMessageSchema,
   pollMessageSchema,
+  highlightMessageSchema,
   holdMessageSchema,
   dragDeniedMessageSchema,
 ]);
@@ -278,6 +285,8 @@ const peerHeader = {
   active: peerClock,
   joining: z.boolean(),
 };
+
+export const anyPeerMessage = z.object({ type: peerHeader.type });
 
 export const peerMessageSchema = z.discriminatedUnion("kind", [
   z.object({ ...peerHeader, kind: z.literal("hello") }),

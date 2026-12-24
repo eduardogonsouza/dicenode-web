@@ -1,5 +1,7 @@
+import { IconTargetArrow } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { textButtonClass } from "@/components/TextButton";
 import {
@@ -25,6 +27,7 @@ interface DicePanelProps {
   rolls: RollResult[];
   campaignId: string | null;
   onRoll: (request: RollRequest) => void;
+  onApply: (roll: RollResult) => void;
 }
 
 const DICE_GRID = "grid grid-cols-4 gap-1";
@@ -63,7 +66,7 @@ function describe(roll: RollResult) {
   return `${roll.label ?? formatExpression(roll)}: ${roll.rolls.join(", ")}${modifier}`;
 }
 
-export function DicePanel({ rolls, campaignId, onRoll }: DicePanelProps) {
+export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps) {
   const [mode, setMode] = useState<RollMode>("sum");
   const [error, setError] = useState<string | null>(null);
   const [latest] = rolls;
@@ -131,6 +134,12 @@ export function DicePanel({ rolls, campaignId, onRoll }: DicePanelProps) {
             <strong className={ROLL_TOTAL_VALUE}>{latest.total}</strong>
             <span className={ROLL_TOTAL_TEXT}>{describe(latest)}</span>
           </div>
+        )}
+        {latest && latest.sides !== DIE_SIDES.d20 && latest.total > 0 && (
+          <Button onClick={() => onApply(latest)}>
+            <IconTargetArrow aria-hidden="true" />
+            Aplicar {latest.total} em alguém
+          </Button>
         )}
         {rolls.length > 1 && (
           <ol className={HISTORY} aria-label="Rolagens anteriores">
