@@ -11,7 +11,8 @@ import {
 } from "@/hooks/characters/useCharacterSheet";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
-import { useSheetRoll } from "@/hooks/characters/rolls";
+import { MomentBonus } from "@/components/MomentBonus";
+import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
 import { damageRoll, sheetAttackTest } from "@/utils/characters/sheet";
 import { RollButton } from "@/components/SheetAttacks";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
@@ -132,6 +133,7 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         </legend>
         <VitalMeters
           data={data}
+          catalog={catalog}
           max={sheet.max}
           onChange={sheet.setData}
           onVitals={sheet.changeVitals}
@@ -153,10 +155,12 @@ interface QuickAttacksProps {
 
 function QuickAttacks({ data, characterId }: QuickAttacksProps) {
   const rolling = useSheetRoll(characterId, true);
+  const { bonus, setBonus, toss } = useMomentBonus(rolling);
   return (
     data.attacks.length > 0 && (
       <section data-hand-attacks className={HAND_SHEET_ATTACKS} aria-label="Ataques">
         <h4 className={HAND_SHEET_FACTS}>Ataques</h4>
+        <MomentBonus value={bonus} onChange={setBonus} />
         <ul>
           {data.attacks.map((attack) => (
             <li key={attack.id}>
@@ -166,14 +170,14 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
                 subject={attack.name}
                 request={sheetAttackTest(data, attack)}
                 busy={rolling.pending}
-                onRoll={rolling.toss}
+                onRoll={toss}
               />
               <RollButton
                 caption="Dano"
                 subject={attack.name}
                 request={damageRoll(attack, data.attributes)}
                 busy={rolling.pending}
-                onRoll={rolling.toss}
+                onRoll={toss}
               />
             </li>
           ))}
