@@ -3,6 +3,7 @@ import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { normalizeCharacter } from "@/utils/characters/normalize";
+import { EditLink } from "./EditLink";
 
 type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
 
@@ -53,6 +54,11 @@ export function AgentsTab({ profile }: { profile: UserProfile }) {
   }
   return (
     <>
+      {relation === "self" && (
+        <div className="flex justify-end">
+          <EditLink section="vitrine" label="Escolher a vitrine" />
+        </div>
+      )}
       <AgentGroup
         title="Vitrine"
         agents={agents.filter(({ showcased }) => showcased)}

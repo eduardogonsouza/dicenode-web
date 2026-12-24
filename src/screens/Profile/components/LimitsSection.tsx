@@ -4,7 +4,7 @@ import { Tags } from "@/components/Tags";
 import { isConfirmingEnter } from "@/utils/keys";
 import { LIMIT_SUGGESTIONS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
-import { SectionCard } from "./SectionCard";
+import { SectionForm } from "./SectionForm";
 import { PanelNote } from "@/components/PanelText";
 import { PaperInput } from "@/components/PaperControls";
 import { ProfileLabel } from "@/components/ProfileParts";
@@ -55,16 +55,17 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
   );
 }
 
-export function LimitsSection({ value, onChange, onSaved }: SectionProps<"limits">) {
+export function LimitsSection({ value, onChange, onSaved, onCancel }: SectionProps<"limits">) {
   const taken = [...value.lines, ...value.veils];
   const suggestions = LIMIT_SUGGESTIONS.filter((suggestion) => !taken.includes(suggestion));
   return (
-    <SectionCard
+    <SectionForm
       section="limits"
       title="Antes de jogar comigo"
       meta="Quem vê: só os mestres das suas campanhas"
       body={value}
       onSaved={onSaved}
+      onCancel={onCancel}
     >
       <LimitList
         label="Fora da mesa"
@@ -94,6 +95,6 @@ export function LimitsSection({ value, onChange, onSaved }: SectionProps<"limits
           </div>
         </div>
       )}
-    </SectionCard>
+    </SectionForm>
   );
 }

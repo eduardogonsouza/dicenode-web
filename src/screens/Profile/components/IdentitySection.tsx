@@ -2,16 +2,17 @@ import { ImageField } from "@/components/ImageField";
 import { TextField } from "@/components/TextField";
 import { OBJECT_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import type { SectionProps } from "@/utils/profile/sections";
-import { SectionCard } from "./SectionCard";
+import { SectionForm } from "./SectionForm";
 
-export function IdentitySection({ value, onChange, onSaved }: SectionProps<"identity">) {
+export function IdentitySection({ value, onChange, onSaved, onCancel }: SectionProps<"identity">) {
   return (
-    <SectionCard
+    <SectionForm
       section="identity"
       title="Foto e nome"
       meta="Quem vê: quem joga com você"
       body={value}
       onSaved={onSaved}
+      onCancel={onCancel}
     >
       <div className="flex flex-wrap gap-[16px_32px]">
         <ImageField
@@ -49,6 +50,6 @@ export function IdentitySection({ value, onChange, onSaved }: SectionProps<"iden
         value={value.discord}
         onValueChange={(discord) => onChange({ ...value, discord })}
       />
-    </SectionCard>
+    </SectionForm>
   );
 }

@@ -1,7 +1,5 @@
 import { IconBan, IconEyeOff, IconLock } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
-import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Tags } from "@/components/Tags";
 import type { UserProfile } from "@/types/profile";
@@ -10,6 +8,7 @@ import { elementColor, elementLabel } from "@/utils/ordem/skills";
 import { availabilityRows } from "@/utils/profile/display";
 import { DAYS, EXPERIENCE, LIKES, VISIBILITY_LABELS } from "@/utils/profile/options";
 import { ProfileLabel } from "@/components/ProfileParts";
+import { EditLink } from "./EditLink";
 
 interface AboutCardProps {
   profile: UserProfile;
@@ -34,17 +33,20 @@ function SectionCard({ anchor, label, filled, own, note, invite, children }: Sec
       <Card label={label}>
         <div className="flex flex-wrap gap-3 items-center justify-between [&_p]:[font:400_var(--text-lg)/1.4_var(--font-sans)] [&_p]:text-muted">
           <p>{invite}</p>
-          <Link to={`/perfil/editar#${anchor}`} className={buttonClass("secondary")}>
-            Preencher
-          </Link>
+          <EditLink section={anchor} label="Preencher" />
         </div>
       </Card>
     ) : null;
   }
-  const meta = own && note && (
-    <span className="inline-flex gap-1 items-center [font:400_var(--text-xs)/1.3_var(--font-sans)] [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:flex-none">
-      <IconLock aria-hidden="true" />
-      {note}
+  const meta = own && (
+    <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+      {note && (
+        <span className="inline-flex gap-1 items-center [font:400_var(--text-xs)/1.3_var(--font-sans)] [&_svg]:w-3.5 [&_svg]:h-3.5 [&_svg]:flex-none">
+          <IconLock aria-hidden="true" />
+          {note}
+        </span>
+      )}
+      <EditLink section={anchor} />
     </span>
   );
   return (

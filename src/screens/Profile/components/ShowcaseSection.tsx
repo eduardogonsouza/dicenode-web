@@ -4,26 +4,33 @@ import { Tags } from "@/components/Tags";
 import { useCharacters } from "@/hooks/characters/queries";
 import type { SectionProps } from "@/utils/profile/sections";
 import { useSession } from "@/utils/session/store";
-import { SectionCard } from "./SectionCard";
+import { SectionForm } from "./SectionForm";
 import { VisibilityPick } from "@/components/VisibilityPick";
 import { PanelNote } from "@/components/PanelText";
 import { ProfileLabel } from "@/components/ProfileParts";
 
 const MAX_SHOWCASE = 3;
 
-export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionProps<"showcase">) {
+export function ShowcaseSection({
+  profile,
+  value,
+  onChange,
+  onSaved,
+  onCancel,
+}: SectionProps<"showcase">) {
   const myId = useSession()?.profile.id;
   const mine = (useCharacters().data ?? []).filter((agent) => agent.ownerId === myId);
   const { characterIds } = value;
   const full = characterIds.length >= MAX_SHOWCASE;
   const chosen = mine.filter((agent) => characterIds.includes(agent.id));
   return (
-    <SectionCard
+    <SectionForm
       section="showcase"
       title="Vitrine de agentes"
       meta={<VisibilityPick field="showcase" profile={profile} />}
       body={value}
       onSaved={onSaved}
+      onCancel={onCancel}
     >
       <div>
         <ProfileLabel>
@@ -59,6 +66,6 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
           </>
         )}
       />
-    </SectionCard>
+    </SectionForm>
   );
 }

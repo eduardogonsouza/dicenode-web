@@ -66,6 +66,12 @@ export function PreferencesSection() {
             <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
               Vale para as fichas, o Catálogo, o Homebrew e as páginas de termos, só neste aparelho.
             </p>
+            <p
+              className="m-0 py-3 px-3.5 [font:400_var(--text-control)/1.55_var(--font-sans)] text-text border border-solid border-line rounded-md"
+              style={{ zoom: sheetScale }}
+            >
+              A porta do porão só abre por dentro.
+            </p>
           </div>
         }
       />

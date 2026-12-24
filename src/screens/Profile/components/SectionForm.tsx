@@ -14,23 +14,25 @@ const SAVE_MESSAGES = {
   invalid_availability: "Algum horário não é válido.",
 };
 
-interface SectionCardProps<S extends DraftSection> {
+interface SectionFormProps<S extends DraftSection> {
   section: S;
   title: string;
   meta: ReactNode;
   body: SectionBodies[S];
   onSaved: () => void;
+  onCancel: () => void;
   children: ReactNode;
 }
 
-export function SectionCard<S extends DraftSection>({
+export function SectionForm<S extends DraftSection>({
   section,
   title,
   meta,
   body,
   onSaved,
+  onCancel,
   children,
-}: SectionCardProps<S>) {
+}: SectionFormProps<S>) {
   const save = useSaveProfileSection(section);
   const submit = () =>
     save.mutate(body, {
@@ -42,7 +44,7 @@ export function SectionCard<S extends DraftSection>({
   return (
     <Card label={title} meta={meta}>
       <form
-        className="grid grid-cols-1 gap-4 [justify-items:start] [&>:not([data-text-button])]:justify-self-stretch [&>[data-text-button]]:justify-self-end"
+        className="grid grid-cols-1 gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -52,9 +54,14 @@ export function SectionCard<S extends DraftSection>({
         {save.isError && (
           <PanelError role="alert">{describeError(save.error, SAVE_MESSAGES)}</PanelError>
         )}
-        <Button tone="primary" type="submit" disabled={save.isPending}>
-          Salvar
-        </Button>
+        <div className="flex flex-wrap gap-2 pt-3 border-t border-line">
+          <Button tone="primary" type="submit" disabled={save.isPending}>
+            {save.isPending ? "Salvando…" : "Salvar"}
+          </Button>
+          <Button disabled={save.isPending} onClick={onCancel}>
+            Cancelar
+          </Button>
+        </div>
       </form>
     </Card>
   );

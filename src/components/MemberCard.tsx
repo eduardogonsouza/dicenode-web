@@ -11,7 +11,7 @@ import { PanelError } from "@/components/PanelText";
 import { ProfileLink } from "@/components/ProfileLink";
 import { Tag } from "@/components/Tags";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
-import type { ProfileContext } from "@/screens/ProfileEdit/components/ProfileCard";
+import type { ProfileContext } from "@/components/ProfileCard";
 import { ROLE_LABEL } from "@/utils/campaigns/campaignBrowse";
 import type { MemberAgent } from "@/utils/campaigns/members";
 import type { CampaignMember, MemberRole } from "@/types/campaigns";

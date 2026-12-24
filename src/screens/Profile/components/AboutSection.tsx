@@ -2,13 +2,19 @@ import { PickMany } from "@/components/FormControls";
 import { TextField } from "@/components/TextField";
 import { LIKES } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
-import { SectionCard } from "./SectionCard";
+import { SectionForm } from "./SectionForm";
 import { VisibilityPick } from "@/components/VisibilityPick";
 import { ProfileLabel } from "@/components/ProfileParts";
 
 const BIO_LIMIT = 500;
 
-export function AboutSection({ profile, value, onChange, onSaved }: SectionProps<"about">) {
+export function AboutSection({
+  profile,
+  value,
+  onChange,
+  onSaved,
+  onCancel,
+}: SectionProps<"about">) {
   const toggle = (like: string) =>
     onChange({
       ...value,
@@ -17,12 +23,13 @@ export function AboutSection({ profile, value, onChange, onSaved }: SectionProps
         : [...value.likes, like],
     });
   return (
-    <SectionCard
+    <SectionForm
       section="about"
       title="Sobre mim"
       meta={<VisibilityPick field="about" profile={profile} />}
       body={value}
       onSaved={onSaved}
+      onCancel={onCancel}
     >
       <TextField
         label="Bio"
@@ -37,6 +44,6 @@ export function AboutSection({ profile, value, onChange, onSaved }: SectionProps
         <ProfileLabel>Gosto de</ProfileLabel>
         <PickMany label="Gosto de" options={LIKES} chosen={value.likes} onToggle={toggle} />
       </div>
-    </SectionCard>
+    </SectionForm>
   );
 }

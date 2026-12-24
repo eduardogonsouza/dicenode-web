@@ -2,7 +2,7 @@ import { Count, Pick, type SetValue } from "@/components/FormControls";
 import { elements } from "@/utils/ordem/skills";
 import { DAYS, EXPERIENCE, TURNS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
-import { SectionCard } from "./SectionCard";
+import { SectionForm } from "./SectionForm";
 import { VisibilityPick } from "@/components/VisibilityPick";
 import { ProfileLabel } from "@/components/ProfileParts";
 
@@ -49,7 +49,7 @@ function Week({ slots, onToggle }: WeekProps) {
   );
 }
 
-export function PlaySection({ profile, value, onChange, onSaved }: SectionProps<"play">) {
+export function PlaySection({ profile, value, onChange, onSaved, onCancel }: SectionProps<"play">) {
   const values = {
     experience: value.experience ?? "",
     experienceYears: String(value.experienceYears ?? 0),
@@ -65,12 +65,13 @@ export function PlaySection({ profile, value, onChange, onSaved }: SectionProps<
         : [...value.availability, slot],
     });
   return (
-    <SectionCard
+    <SectionForm
       section="play"
       title="Como eu jogo"
       meta={<VisibilityPick field="play" profile={profile} />}
       body={value}
       onSaved={onSaved}
+      onCancel={onCancel}
     >
       <Pick
         label="Tempo de jogo"
@@ -98,6 +99,6 @@ export function PlaySection({ profile, value, onChange, onSaved }: SectionProps<
         <ProfileLabel>Costumo jogar</ProfileLabel>
         <Week slots={value.availability} onToggle={toggle} />
       </div>
-    </SectionCard>
+    </SectionForm>
   );
 }

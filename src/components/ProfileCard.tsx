@@ -37,13 +37,7 @@ export function ProfileCard({ userId, context }: { userId: string; context?: Pro
   return <ProfileCardView profile={data} context={context} />;
 }
 
-export function ProfileCardView({
-  profile,
-  context,
-}: {
-  profile: UserProfile;
-  context?: ProfileContext;
-}) {
+function ProfileCardView({ profile, context }: { profile: UserProfile; context?: ProfileContext }) {
   const name = profile.displayName ?? "Sem nome";
   const { agent } = context ?? {};
   const { limits, discord } = profile;
