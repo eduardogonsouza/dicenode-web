@@ -22,14 +22,11 @@ import type {
   WeaponDef,
 } from "@/types/ordem";
 import {
-  categoryLabel,
   conditionGroupLabel,
   creditLabel,
   creditNote,
   grantingOrigin,
   gripLabel,
-  humanize,
-  itemKindLabel,
   parseRitualVersion,
   powerKindLabel,
   proficiencyLabel,
@@ -44,6 +41,7 @@ import {
 } from "@/utils/catalog/details";
 import { ElementName, EntryLine } from "./EntryLine";
 import { costOf, type KindSpec } from "@/utils/catalog/kinds";
+import { itemFacts, ritualFacts, weaponFacts } from "@/utils/catalog/facts";
 import { costLabel } from "@/utils/catalog/powerCost";
 import { RulesReading } from "./RulesReading";
 import {
@@ -746,18 +744,7 @@ function PatenteReading({
 function WeaponReading({ weapon }: { weapon: WeaponDef }) {
   return (
     <>
-      <Stats
-        items={[
-          ["Dano", `${weapon.damage} ${humanize(weapon.damageType)}`],
-          ["Crítico", weapon.critical],
-          ["Alcance", weapon.range && sentence(humanize(weapon.range))],
-          ["Proficiência", proficiencyLabel(weapon.proficiency)],
-          ["Empunhadura", gripLabel(weapon.grip)],
-          ["Uso", purposeLabel(weapon.purpose)],
-          ["Categoria", categoryLabel(weapon.category)],
-          ["Espaços", weapon.slots],
-        ]}
-      />
+      <Stats items={weaponFacts(weapon)} />
       <Prose>
         {weapon.note ||
           `${purposeLabel(weapon.purpose)} de ${gripLabel(weapon.grip).toLowerCase()}, ${proficiencyLabel(weapon.proficiency).toLowerCase()}.`}
@@ -773,15 +760,7 @@ export function HomebrewMark({ campaignName }: { campaignName: string | undefine
 function ItemReading({ item }: { item: ItemDef }) {
   return (
     <>
-      <Stats
-        items={[
-          ["Tipo", itemKindLabel(item.itemKind)],
-          ["Categoria", categoryLabel(item.category)],
-          ["Espaços", item.slots],
-          ["Defesa", item.defense ? `+${item.defense}` : ""],
-          ["Elemento", item.element ? humanize(item.element) : ""],
-        ]}
-      />
+      <Stats items={itemFacts(item)} />
       {item.description && <Prose>{item.description}</Prose>}
     </>
   );
@@ -815,15 +794,7 @@ function RitualVersions({ versions }: { versions: readonly string[] }) {
 function RitualReading({ ritual }: { ritual: RitualDef }) {
   return (
     <>
-      <Stats
-        items={[
-          ["Execução", sentence(ritual.execution)],
-          ["Alcance", sentence(ritual.range)],
-          ["Alvo", sentence(ritual.target)],
-          ["Duração", sentence(ritual.duration)],
-          ["Resistência", sentence(ritual.resistance)],
-        ]}
-      />
+      <Stats items={ritualFacts(ritual)} />
       <Prose>{ritual.description}</Prose>
       {ritual.upgrades.length > 0 && <RitualVersions versions={ritual.upgrades} />}
     </>
