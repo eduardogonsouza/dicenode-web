@@ -6,13 +6,6 @@ import { FieldInput } from "@/components/FieldInput";
 import { plural } from "@/utils/format";
 import { cleanImageName, MAX_IMAGE_NAME } from "@/utils/tabletop/editor/imageNames";
 
-const LIST = "grid gap-2 m-0 p-0 list-none";
-const ROW = "grid grid-cols-[56px_minmax(0,1fr)_44px] items-center gap-2";
-const THUMBNAIL = "size-14 object-contain bg-bg border border-line rounded-sm";
-const NAME = "w-full min-w-0 min-h-11 px-3";
-const REMOVE =
-  "grid place-items-center size-11 p-0 text-muted bg-raised border border-line-strong rounded-md cursor-pointer hover:bg-hover hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]";
-
 export interface NamedImage {
   file: File;
   name: string;
@@ -33,7 +26,13 @@ function Thumbnail({ file }: { file: File }) {
     }
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  return <img ref={image} className={THUMBNAIL} alt="" />;
+  return (
+    <img
+      ref={image}
+      className="size-14 object-contain bg-bg border border-line rounded-sm"
+      alt=""
+    />
+  );
 }
 
 export function ImportReview({ files, onImport, onClose }: ImportReviewProps) {
@@ -49,12 +48,15 @@ export function ImportReview({ files, onImport, onClose }: ImportReviewProps) {
   return (
     <Dialog open onOpenChange={onClose} title="Conferir as imagens">
       <form onSubmit={submit}>
-        <ul className={LIST}>
+        <ul className="grid gap-2 m-0 p-0 list-none">
           {images.map((image) => (
-            <li key={image.key} className={ROW}>
+            <li
+              key={image.key}
+              className="grid grid-cols-[56px_minmax(0,1fr)_44px] items-center gap-2"
+            >
               <Thumbnail file={image.file} />
               <FieldInput
-                className={NAME}
+                className="w-full min-w-0 min-h-11 px-3"
                 aria-label={`Nome de ${image.file.name}`}
                 maxLength={MAX_IMAGE_NAME}
                 value={image.name}
@@ -67,7 +69,7 @@ export function ImportReview({ files, onImport, onClose }: ImportReviewProps) {
               />
               <button
                 type="button"
-                className={REMOVE}
+                className="grid place-items-center size-11 p-0 text-muted bg-raised border border-line-strong rounded-md cursor-pointer hover:bg-hover hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]"
                 aria-label={`Não importar ${image.name}`}
                 onClick={() =>
                   setImages((current) => current.filter((entry) => entry.key !== image.key))

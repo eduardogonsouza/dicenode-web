@@ -49,33 +49,6 @@ interface TabProps {
   section: Section;
 }
 
-const META = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap";
-
-const MENU_TRIGGER = [
-  "grid place-items-center size-9 p-0 text-text bg-transparent border-none rounded-sm cursor-pointer",
-  "[&_svg]:size-5 hover:bg-hover",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1",
-].join(" ");
-
-const TAB_LIST = "grid grid-cols-3 gap-0.5 mt-0 mx-0 mb-3 border-b border-line";
-
-const TAB = [
-  "grid justify-items-center gap-1 min-w-0 min-h-[52px] px-0.5 py-1.5 [font:600_var(--text-xs)/1.1_var(--font-sans)] text-center",
-  "text-muted bg-transparent border-b-2 border-b-transparent cursor-pointer [&_svg]:size-[18px]",
-  "hover:not-aria-selected:text-text hover:not-aria-selected:bg-hover",
-  "aria-selected:text-text aria-selected:border-b-brand aria-selected:[&_svg]:text-brand-ink",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-
-const TAB_BODY = "grid gap-3";
-
-const MAP_THUMB = "w-full aspect-[16/10] object-cover bg-bg border border-line-strong rounded-sm";
-
-const LIGHT_PREVIEW = [
-  "block w-full h-[34px] rounded-sm shadow-[inset_0_0_0_1px_var(--line)]",
-  "[background:linear-gradient(rgb(0_0_0/var(--darkness))_0_0),var(--color-carbon)]",
-].join(" ");
-
 const TABS: readonly { value: SceneTab; label: string; icon: Icon }[] = [
   { value: "mapa", label: "Mapa", icon: IconMap },
   { value: "grade", label: "Grade", icon: IconGrid4x4 },
@@ -109,7 +82,7 @@ const LIGHT_OPTIONS = LIGHTS.map(({ value, label, darkness }) => ({
   label: (
     <>
       <i
-        className={LIGHT_PREVIEW}
+        className="block w-full h-[34px] rounded-sm shadow-[inset_0_0_0_1px_var(--line)] [background:linear-gradient(rgb(0_0_0/var(--darkness))_0_0),var(--color-carbon)]"
         style={{ "--darkness": darkness } as CSSProperties}
         aria-hidden="true"
       />
@@ -182,7 +155,11 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
         onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
       />
       {scene.background.imageDataUrl && (
-        <img className={MAP_THUMB} src={scene.background.imageDataUrl} alt="" />
+        <img
+          className="w-full aspect-[16/10] object-cover bg-bg border border-line-strong rounded-sm"
+          src={scene.background.imageDataUrl}
+          alt=""
+        />
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
@@ -390,26 +367,33 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
       label="Cena"
       title={scene.name}
       meta={
-        <span className={META}>
+        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
           {index + 1} de {document.scenes.length}
           <OptionsMenu
             label={`Ações de ${scene.name}`}
-            triggerClassName={MENU_TRIGGER}
+            triggerClassName="grid place-items-center size-9 p-0 text-text bg-transparent border-none rounded-sm cursor-pointer [&_svg]:size-5 hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1"
             options={sceneMenu(document, scene, edit, onDelete)}
           />
         </span>
       }
     >
       <Tabs.Root value={tab} onValueChange={(value) => setTab(value as SceneTab)}>
-        <Tabs.List className={TAB_LIST} aria-label="Partes da cena">
+        <Tabs.List
+          className="grid grid-cols-3 gap-0.5 mt-0 mx-0 mb-3 border-b border-line"
+          aria-label="Partes da cena"
+        >
           {TABS.map(({ value, label, icon: TabIcon }) => (
-            <Tabs.Tab key={value} value={value} className={TAB}>
+            <Tabs.Tab
+              key={value}
+              value={value}
+              className="grid justify-items-center gap-1 min-w-0 min-h-[52px] px-0.5 py-1.5 [font:600_var(--text-xs)/1.1_var(--font-sans)] text-center text-muted bg-transparent border-b-2 border-b-transparent cursor-pointer [&_svg]:size-[18px] hover:not-aria-selected:text-text hover:not-aria-selected:bg-hover aria-selected:text-text aria-selected:border-b-brand aria-selected:[&_svg]:text-brand-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
+            >
               <TabIcon aria-hidden="true" />
               {label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Panel value={tab} className={TAB_BODY}>
+        <Tabs.Panel value={tab} className="grid gap-3">
           {panels[tab]}
         </Tabs.Panel>
       </Tabs.Root>

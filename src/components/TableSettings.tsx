@@ -15,16 +15,6 @@ import {
 import type { DockPanelId } from "@/types/editor";
 import type { TableOptions } from "@/types/tabletop";
 
-const TABLE_SETTINGS_OPTION =
-  "flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0";
-const TABLE_SETTINGS_TEXT = "grid gap-0.5 min-w-0";
-const TABLE_SETTINGS_NAME =
-  "[font:600_var(--text-lg)/1.35_var(--font-sans)] text-text cursor-pointer";
-const TABLE_SETTINGS_HINT =
-  "[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted max-w-[52ch]";
-const TABLE_SETTINGS_BODY =
-  "grid content-start gap-7 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(28px+env(safe-area-inset-bottom))] border-t-2 border-line-strong mt-4";
-
 interface TableSettingsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,12 +40,18 @@ interface SettingsGroupProps {
 function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
   const id = useId();
   return (
-    <li className={TABLE_SETTINGS_OPTION}>
-      <span className={TABLE_SETTINGS_TEXT}>
-        <label htmlFor={id} className={TABLE_SETTINGS_NAME}>
+    <li className="flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0">
+      <span className="grid gap-0.5 min-w-0">
+        <label
+          htmlFor={id}
+          className="[font:600_var(--text-lg)/1.35_var(--font-sans)] text-text cursor-pointer"
+        >
           {name}
         </label>
-        <span id={`${id}-hint`} className={TABLE_SETTINGS_HINT}>
+        <span
+          id={`${id}-hint`}
+          className="[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted max-w-[52ch]"
+        >
           {hint}
         </span>
       </span>
@@ -95,7 +91,7 @@ export function TableSettings({
   const playerRollAlerts = usePlayerRollAlerts();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Configurações da mesa" side>
-      <div className={TABLE_SETTINGS_BODY}>
+      <div className="grid content-start gap-7 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(28px+env(safe-area-inset-bottom))] border-t-2 border-line-strong mt-4">
         <SettingsGroup title="Regras da mesa" note="Ficam salvas com esta mesa.">
           <ToggleOption
             name="Marcar Morrendo quando o PV zerar"

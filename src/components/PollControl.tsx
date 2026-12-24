@@ -1,21 +1,11 @@
 import { IconCheckbox, IconX } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { TextButton } from "@/components/TextButton";
 import { MAX_POLL_OPTIONS } from "@/utils/live/protocol";
 import { createId } from "@/utils/id";
 import { plural } from "@/utils/format";
 import type { LivePoll } from "@/types/live";
 import { PaperInput, PaperTextarea } from "@/components/PaperControls";
-
-export const LIVE_STATUS =
-  "m-0 [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted";
-
-const POLL_RESULTS = [
-  "grid gap-1 m-0 p-0 list-none [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)]",
-  "[&>li]:flex [&>li]:justify-between [&>li]:gap-3 [&>li>span:last-child]:flex-none",
-].join(" ");
-
-const POLL_ACTIONS = "flex flex-wrap gap-2";
 
 interface PollControlProps {
   poll: LivePoll | null;
@@ -28,7 +18,10 @@ function Results({ poll, votes }: { poll: LivePoll; votes: PollControlProps["vot
     (_, index) => [...votes.values()].filter((choice) => choice === index).length,
   );
   return (
-    <ul className={POLL_RESULTS} aria-label={`Votos: ${poll.question}`}>
+    <ul
+      className="grid gap-1 m-0 p-0 list-none [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)] [&>li]:flex [&>li]:justify-between [&>li]:gap-3 [&>li>span:last-child]:flex-none"
+      aria-label={`Votos: ${poll.question}`}
+    >
       {poll.options.map((option, index) => (
         <li key={option}>
           <span>{option}</span>
@@ -59,7 +52,7 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
   if (poll) {
     return (
       <>
-        <p className={LIVE_STATUS}>{poll.question || "Votação"}</p>
+        <LiveNote>{poll.question || "Votação"}</LiveNote>
         <Results poll={poll} votes={votes} />
         <TextButton onClick={() => onPoll(null)}>
           <IconX aria-hidden="true" />
@@ -85,7 +78,7 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={question}
         onChange={(event) => setQuestion(event.currentTarget.value)}
       />
-      <p className={LIVE_STATUS}>Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.</p>
+      <LiveNote>Digite de 2 a {MAX_POLL_OPTIONS} opções, uma por linha.</LiveNote>
       <PaperTextarea
         aria-invalid={error ? true : undefined}
         aria-label="Opções da votação, uma por linha"
@@ -94,12 +87,8 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         value={choices}
         onChange={(event) => setChoices(event.currentTarget.value)}
       />
-      {error && (
-        <p className={LIVE_STATUS} role="alert">
-          {error}
-        </p>
-      )}
-      <div className={POLL_ACTIONS}>
+      {error && <LiveNote role="alert">{error}</LiveNote>}
+      <div className="flex flex-wrap gap-2">
         <TextButton
           disabled={options.length < 2 || Boolean(error)}
           onClick={() => {
@@ -113,5 +102,16 @@ export function PollControl({ poll, votes, onPoll }: PollControlProps) {
         <TextButton onClick={() => setComposing(false)}>Cancelar</TextButton>
       </div>
     </>
+  );
+}
+
+export function LiveNote({ children, ...props }: ComponentProps<"p">) {
+  return (
+    <p
+      className="m-0 [overflow-wrap:anywhere] [font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted"
+      {...props}
+    >
+      {children}
+    </p>
   );
 }

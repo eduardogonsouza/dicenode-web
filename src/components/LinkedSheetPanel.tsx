@@ -22,8 +22,6 @@ interface LinkedSheetViewProps {
   damage?: ReactNode;
 }
 
-const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
-
 const SYNC_NOTE = "O que você mudar aqui também muda na ficha.";
 
 function sheetFacts(sheet: LinkedSheet, links: SheetLinks): DrawerFact[] {
@@ -108,7 +106,7 @@ export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
           links={links}
           shownName={sheetById(links.sheets, characterId)?.name}
         />
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           <OpenSheetLink characterId={characterId} />
         </div>
       </div>

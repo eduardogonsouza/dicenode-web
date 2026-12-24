@@ -73,8 +73,6 @@ interface GroupInspectorProps {
   links?: SheetLinks;
 }
 
-const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
-
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo" },
   { value: "above-tokens", label: "Acima" },
@@ -224,7 +222,7 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             onChange={(locked) => patch({ locked })}
           />
         </section>
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           <TextButton
             onClick={() => {
               edit(
@@ -334,7 +332,7 @@ function GroupInspector({
             </TextButton>
           </section>
         )}
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           {tokens.length > 0 && (
             <TextButton onClick={() => onAddToInitiative(tokens)}>
               <IconListNumbers aria-hidden="true" />

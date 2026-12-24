@@ -159,13 +159,6 @@ import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
 import { linkedCharacterIds } from "@/utils/tabletop/model/linkedVitals";
 
-const SHELL =
-  "[--bar:54px] [--edge:12px] [--rail-space:82px] [--dock-card-width:300px] [--tray-space:76px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:270px] md:data-compact:[--dock-card-width:min(340px,calc(100vw-24px))] max-md:data-compact:[--dock-card-width:calc(100vw-24px)] data-compact:[--rail-space:var(--edge)] data-compact:[--tray-space:136px] max-md:[--bar:52px] not-data-compact:data-labels:[--rail-space:212px] not-data-compact:data-dock-labels:[--tray-width:224px] not-data-compact:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]";
-const SHELL_STAGE = "absolute inset-0";
-const STAGE_DRAWING_SELECTION =
-  "fill-none stroke-text [stroke-opacity:0.5] [stroke-dasharray:7_9] pointer-events-none";
-const SHELL_HIDDEN_INPUT = "absolute size-px overflow-hidden [clip-path:inset(50%)]";
-
 interface TabletopEditorProps {
   store: EditorStore;
   saveStatus: SaveStatus;
@@ -936,7 +929,7 @@ export function TabletopEditor({
 
   return (
     <div
-      className={SHELL}
+      className="[--bar:54px] [--edge:12px] [--rail-space:82px] [--dock-card-width:300px] [--tray-space:76px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:270px] md:data-compact:[--dock-card-width:min(340px,calc(100vw-24px))] max-md:data-compact:[--dock-card-width:calc(100vw-24px)] data-compact:[--rail-space:var(--edge)] data-compact:[--tray-space:136px] max-md:[--bar:52px] not-data-compact:data-labels:[--rail-space:212px] not-data-compact:data-dock-labels:[--tray-width:224px] not-data-compact:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]"
       data-blocked={banner ? "" : undefined}
       data-compact={compact ? "" : undefined}
       data-dock-open={dock.anyOpen ? "" : undefined}
@@ -1022,7 +1015,7 @@ export function TabletopEditor({
         />
       )}
       <ZoomControls zoom={viewport.zoom} onAction={runAction} />
-      <main className={SHELL_STAGE}>
+      <main className="absolute inset-0">
         {banner}
         <SceneTabs
           scenes={document.scenes}
@@ -1090,7 +1083,7 @@ export function TabletopEditor({
               <>
                 {selectedDrawing && (
                   <polyline
-                    className={STAGE_DRAWING_SELECTION}
+                    className="fill-none stroke-text [stroke-opacity:0.5] [stroke-dasharray:7_9] pointer-events-none"
                     points={polylinePoints(selectedDrawing.points)}
                     strokeWidth={selectedDrawing.size + 14}
                     strokeLinecap="round"
@@ -1172,7 +1165,7 @@ export function TabletopEditor({
         ref={importRef}
         type="file"
         accept="application/json,.json,.dicenode"
-        className={SHELL_HIDDEN_INPUT}
+        className="absolute size-px overflow-hidden [clip-path:inset(50%)]"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -1190,7 +1183,7 @@ export function TabletopEditor({
         ref={mapRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={SHELL_HIDDEN_INPUT}
+        className="absolute size-px overflow-hidden [clip-path:inset(50%)]"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {

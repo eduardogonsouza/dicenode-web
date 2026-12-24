@@ -3,10 +3,6 @@ import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import { rowLabel } from "@/utils/tabletop/stage/shapes";
 import { OFF_WORLD_REACH, RULER_SIZE } from "@/utils/tabletop/stage/viewport";
 
-const STAGE_RULER_LABELS =
-  "text-[length:clamp(var(--text-display-sm),calc(var(--text-xs)/var(--stage-zoom,1)),var(--text-display-lg))]";
-const STAGE_MINOR_LABEL = "@max-[820px]:data-minor:hidden";
-
 interface RulersProps {
   cellSize: number;
 }
@@ -42,7 +38,7 @@ export function Rulers({ cellSize }: RulersProps) {
         strokeWidth={2}
       />
       <g
-        className={STAGE_RULER_LABELS}
+        className="text-[length:clamp(var(--text-display-sm),calc(var(--text-xs)/var(--stage-zoom,1)),var(--text-display-lg))]"
         fill={canvasTheme.rulerInk}
         textAnchor="middle"
         dominantBaseline="central"
@@ -50,7 +46,7 @@ export function Rulers({ cellSize }: RulersProps) {
         {Array.from({ length: columns }, (_, index) => (
           <text
             key={index}
-            className={STAGE_MINOR_LABEL}
+            className="@max-[820px]:data-minor:hidden"
             data-minor={isMinorLabel(index) || undefined}
             x={index * cellSize + half}
             y={-20}
@@ -61,7 +57,7 @@ export function Rulers({ cellSize }: RulersProps) {
         {Array.from({ length: rows }, (_, index) => (
           <text
             key={index}
-            className={STAGE_MINOR_LABEL}
+            className="@max-[820px]:data-minor:hidden"
             data-minor={isMinorLabel(index) || undefined}
             x={-20}
             y={index * cellSize + half}

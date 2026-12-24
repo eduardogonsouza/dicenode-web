@@ -27,7 +27,7 @@ import type { ToolId } from "@/types/editor";
 import {
   SideTray,
   SortableTrayButton,
-  TRAY_BUTTON_CLASS,
+  TrayBox,
   TrayButton,
   TrayName,
   TrayRule,
@@ -200,10 +200,10 @@ export function ToolRail({ tool, named, onToolChange, onCustomize }: ToolRailPro
       {promoted && <TrayButton {...buttonProps(promoted)} />}
       <Menu.Root>
         <Tooltip side="right" label="Mais ferramentas">
-          <Menu.Trigger className={TRAY_BUTTON_CLASS} aria-label="Mais ferramentas">
+          <TrayBox as={Menu.Trigger} aria-label="Mais ferramentas">
             <IconDots aria-hidden="true" stroke={1.6} />
             <TrayName>Mais</TrayName>
-          </Menu.Trigger>
+          </TrayBox>
         </Tooltip>
         <MenuPopup side={compact ? "top" : "right"} sideOffset={10}>
           {drawer.map((entry) => {

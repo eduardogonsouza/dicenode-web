@@ -16,7 +16,7 @@ import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
 import { Choice, RangeRow, SwitchRow, PaperInput } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
 import { PanelTitle, PanelNote, PanelError } from "@/components/PanelText";
@@ -32,24 +32,6 @@ interface AudioPanelProps {
 }
 
 type AudioKind = AudioLibraryItem["kind"];
-
-const ADD_BUTTON = [
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']",
-].join(" ");
-
-const TRACK = [
-  "grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line",
-  "data-current:bg-brand-soft data-current:shadow-[inset_0_0_0_1px_var(--brand)]",
-].join(" ");
-
-const TRACK_VOLUME = "col-span-full px-2 pb-2";
-
-const TRACK_NAME = [
-  "overflow-hidden [font:400_var(--text-sm)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap",
-  "[&_small]:block [&_small]:truncate [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted",
-].join(" ");
 
 const KINDS = [
   { value: "music", label: "Música" },
@@ -168,7 +150,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               {tracks.map((item) => (
                 <li
                   key={item.id}
-                  className={TRACK}
+                  className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line data-current:bg-brand-soft data-current:shadow-[inset_0_0_0_1px_var(--brand)]"
                   data-current={item.id === scene.audio.trackId || undefined}
                 >
                   <IconButton
@@ -179,7 +161,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
                   >
                     <IconPlayerPlay aria-hidden="true" />
                   </IconButton>
-                  <span className={TRACK_NAME}>
+                  <span className="overflow-hidden [font:400_var(--text-sm)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap [&_small]:block [&_small]:truncate [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted">
                     {item.name}
                     <small>{item.url ? "link" : "arquivo guardado neste navegador"}</small>
                   </span>
@@ -202,7 +184,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
                     <IconTrash aria-hidden="true" />
                   </IconButton>
                   {tuningId === item.id && (
-                    <div className={TRACK_VOLUME}>
+                    <div className="col-span-full px-2 pb-2">
                       <RangeRow
                         label={
                           item.kind === "music" ? "Volume desta música" : "Volume deste efeito"
@@ -230,9 +212,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               onChange={() => setError(null)}
               placeholder="Cole o link aqui"
             />
-            <button type="submit" className={ADD_BUTTON}>
-              Adicionar
-            </button>
+            <PanelButton type="submit">Adicionar</PanelButton>
           </form>
           <TextButton onClick={() => fileRef.current?.click()}>
             <IconUpload aria-hidden="true" />

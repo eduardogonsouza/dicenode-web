@@ -27,7 +27,7 @@ import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
 import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
-import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
 import { PanelTitle } from "@/components/PanelText";
 import { PaperInput, PaperNumber } from "@/components/PaperControls";
 
@@ -48,15 +48,6 @@ interface PoolRowProps {
   onCommit: (pool: TokenEntity["hp"]) => void;
 }
 
-const POOL_ROW_CLASS = [
-  "grid grid-cols-[38px_1fr_auto_1fr] items-center gap-1.5 [font:700_var(--text-sm)/1_var(--font-sans)]",
-  "[&_span]:text-muted [&_span]:text-center",
-].join(" ");
-
-const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
-
-const ADD_CONDITION_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`;
-
 const POOL_LABEL: Record<ResourcePool, string> = { hp: "PV", pe: "PE", san: "SAN", pd: "PD" };
 
 const CREATURE_VITALS: readonly VitalKey[] = ["pv"];
@@ -76,7 +67,7 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
         : { current: bounded(current), max: Math.max(0, bounded(max)) },
     );
   return (
-    <div className={POOL_ROW_CLASS}>
+    <div className="grid grid-cols-[38px_1fr_auto_1fr] items-center gap-1.5 [font:700_var(--text-sm)/1_var(--font-sans)] [&_span]:text-muted [&_span]:text-center">
       {label}
       <PaperNumber
         aria-label={`${label} atual`}
@@ -189,9 +180,7 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           aria-label="Rodadas que a condição dura, ou vazio para não acabar sozinha"
           placeholder="Rodadas"
         />
-        <button type="submit" className={ADD_CONDITION_CLASS}>
-          Pôr
-        </button>
+        <PanelButton type="submit">Pôr</PanelButton>
       </form>
     </section>
   );
@@ -267,7 +256,7 @@ export function TokenSheetTab({
           <OwnConditions token={token} patch={patch} />
         </>
       )}
-      <div className={ACTIONS_SECTION_CLASS}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
         {token.characterId && <OpenSheetLink characterId={token.characterId} />}
         {creature && creatureLinks && (
           <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />

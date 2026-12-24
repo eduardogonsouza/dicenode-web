@@ -6,6 +6,7 @@ import {
   IconSettings,
   type TablerIcon,
 } from "@tabler/icons-react";
+import type { ComponentProps, ElementType } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { plural } from "@/utils/format";
@@ -20,30 +21,6 @@ import { TableMenu, type TableMenuActions } from "./TableMenu";
 import { keyLabel } from "@/utils/keys";
 import { useOnline } from "@/hooks/browser";
 import { PageTitle } from "@/components/PageHeader";
-
-const LIVE_ACTION = "xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap";
-const LIVE_SHORT = "whitespace-nowrap md:hidden";
-const TOP_SPACER = "hidden max-md:block max-md:flex-1";
-const TOP_ACTION = "max-[1500px]:px-[9px] max-md:hidden";
-const SHELL_STATUS =
-  "flex-none whitespace-nowrap py-0.5 px-1.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-transparent rounded-sm bg-transparent [&:not([data-status=ok],[data-error],[data-sync]:hover)]:text-brand-ink [&:not([data-status=ok],[data-sync]:hover)]:border-line-strong data-error:text-on-brand [&[data-error]:not([data-sync]:hover)]:bg-brand data-sync:cursor-pointer data-sync:not-data-error:hover:text-text data-sync:not-data-error:hover:bg-hover data-sync:not-data-error:hover:border-muted data-sync:data-error:hover:bg-brand-dark data-sync:data-error:hover:border-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-[390px]:not-data-[status=ok]:max-w-[76px] max-[390px]:not-data-[status=ok]:px-0.5 max-[390px]:not-data-[status=ok]:wrap-anywhere max-md:data-[status=ok]:sr-only max-md:whitespace-normal min-[390px]:max-md:max-w-[94px]";
-const SAVE_DOT =
-  "md:hidden grid flex-none place-items-center size-11 -ml-2 p-0 bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] before:size-2 before:rounded-full before:bg-muted";
-const SHELL_STATUS_SHORT = "hidden max-[1200px]:inline";
-const SHELL_STATUS_SLOT = "contents";
-const HISTORY_BUTTON =
-  "max-[1200px]:px-[9px] bg-transparent border-0 rounded-none not-first:[border-left:1px_solid_var(--line)] not-aria-disabled:hover:bg-hover-raised aria-disabled:text-(--disabled-text) focus-visible:outline-offset-[-2px]";
-const SHELL_LIVE =
-  "inline-flex flex-none items-center gap-2 min-h-10 px-3.5 [font:700_var(--text-md)/1_var(--font-sans)] whitespace-nowrap text-(--on-live) bg-live rounded-md before:size-2 before:rounded-full before:bg-current max-md:px-3";
-const SHELL_TOP =
-  "absolute inset-x-0 top-0 z-4 flex items-center gap-4 h-(--bar) min-w-0 pr-3.5 pl-[22px] bg-bg/90 border-b border-line md:max-[1500px]:gap-2 md:max-[1500px]:px-3 min-[390px]:max-md:gap-1.5 min-[390px]:max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-[390px]:has-[[data-status]:not([data-status=ok])]:[&>[data-brand]]:hidden";
-const SHELL_BRAND =
-  "group/brand flex flex-none items-center justify-center focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
-const SHELL_BRAND_MARK = "size-[26px] text-brand-ink group-hover/brand:text-brand-dark";
-const SHELL_CRUMBS =
-  "flex-1 min-w-[140px] overflow-hidden [&_ol]:flex-nowrap [&_ol]:items-center [&_ol]:min-w-0 [&_ol]:text-[length:var(--text-md)] [&_li]:flex [&_li]:items-center [&_li]:min-w-0 [&_li]:overflow-hidden [&_a]:min-w-0 [&_a]:truncate [&_[aria-current=page]]:min-w-0 [&_[aria-current=page]]:truncate max-md:hidden max-[1200px]:min-w-0 pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center";
-const SHELL_HISTORY_GROUP =
-  "flex flex-none overflow-hidden bg-raised border border-line-strong rounded-sm";
 
 interface TopBarProps {
   title: string;
@@ -115,7 +92,24 @@ const OFFLINE_LABEL = "sem internet · salva quando voltar";
 
 function SaveDot({ label }: { label: string }) {
   return (
-    <button type="button" className={SAVE_DOT} aria-label={label} onClick={() => toast(label)} />
+    <button
+      type="button"
+      className="md:hidden grid flex-none place-items-center size-11 -ml-2 p-0 bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] before:size-2 before:rounded-full before:bg-muted"
+      aria-label={label}
+      onClick={() => toast(label)}
+    />
+  );
+}
+
+function StatusText({
+  as: Box = "span",
+  ...props
+}: ComponentProps<"button"> & { as?: ElementType }) {
+  return (
+    <Box
+      className="flex-none whitespace-nowrap py-0.5 px-1.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-transparent rounded-sm bg-transparent [&:not([data-status=ok],[data-error],[data-sync]:hover)]:text-brand-ink [&:not([data-status=ok],[data-sync]:hover)]:border-line-strong data-error:text-on-brand [&[data-error]:not([data-sync]:hover)]:bg-brand data-sync:cursor-pointer data-sync:not-data-error:hover:text-text data-sync:not-data-error:hover:bg-hover data-sync:not-data-error:hover:border-muted data-sync:data-error:hover:bg-brand-dark data-sync:data-error:hover:border-brand-dark focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-[390px]:not-data-[status=ok]:max-w-[76px] max-[390px]:not-data-[status=ok]:px-0.5 max-[390px]:not-data-[status=ok]:wrap-anywhere max-md:data-[status=ok]:sr-only max-md:whitespace-normal min-[390px]:max-md:max-w-[94px]"
+      {...props}
+    />
   );
 }
 
@@ -125,15 +119,14 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
     return (
       <>
         {saveStatus === "ok" && <SaveDot label={SAVE_LABELS.ok} />}
-        <span
-          className={SHELL_STATUS}
+        <StatusText
           data-error={saveStatus === "failed" || undefined}
           data-status={saveStatus}
           role="status"
         >
           <span className="max-[1200px]:hidden">{SAVE_LABELS[saveStatus]}</span>
           <span className="min-[1200px]:hidden">{SAVE_SHORT_LABELS[saveStatus]}</span>
-        </span>
+        </StatusText>
       </>
     );
   }
@@ -160,31 +153,30 @@ function SaveState({ saveStatus, cloud }: { saveStatus: SaveStatus; cloud?: Clou
   const label = (
     <>
       <span className="max-[1200px]:hidden">{longText}</span>
-      <span className={SHELL_STATUS_SHORT}>{shortText}</span>
+      <span className="hidden max-[1200px]:inline">{shortText}</span>
     </>
   );
   return (
-    <span className={SHELL_STATUS_SLOT} aria-live="polite">
+    <span className="contents" aria-live="polite">
       {state === "ok" && <SaveDot label={longText} />}
       {waiting && !offline && !uploadingImages ? (
-        <button
+        <StatusText
+          as="button"
           type="button"
-          className={SHELL_STATUS}
           data-error={["failed", "conflict", "unavailable"].includes(state) || undefined}
           data-status={state}
           data-sync
           onClick={cloud.onSyncNow}
         >
           {label}
-        </button>
+        </StatusText>
       ) : (
-        <span
-          className={SHELL_STATUS}
+        <StatusText
           data-error={["failed", "conflict", "unavailable"].includes(state) || undefined}
           data-status={state}
         >
           {label}
-        </span>
+        </StatusText>
       )}
     </span>
   );
@@ -208,7 +200,7 @@ function HistoryButton({
       }
     >
       <Button
-        className={HISTORY_BUTTON}
+        className="max-[1200px]:px-[9px] bg-transparent border-0 rounded-none not-first:[border-left:1px_solid_var(--line)] not-aria-disabled:hover:bg-hover-raised aria-disabled:text-(--disabled-text) focus-visible:outline-offset-[-2px]"
         aria-label={label}
         aria-disabled={!enabled || undefined}
         aria-keyshortcuts={shortcut.replace("Ctrl", "Control")}
@@ -232,17 +224,24 @@ function LiveState({
   if (waiting) {
     return (
       <Tooltip label="Os jogadores veem só um aviso de espera até você apertar este botão.">
-        <Button tone="live" className={LIVE_ACTION} onClick={onGoLive}>
+        <Button
+          tone="live"
+          className="xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
+          onClick={onGoLive}
+        >
           <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
           <span className="max-md:hidden">Mostrar aos jogadores</span>
-          <span className={LIVE_SHORT}>Pôr no ar</span>
+          <span className="whitespace-nowrap md:hidden">Pôr no ar</span>
         </Button>
       </Tooltip>
     );
   }
   if (activeIsLive) {
     return (
-      <span className={SHELL_LIVE} role="status">
+      <span
+        className="inline-flex flex-none items-center gap-2 min-h-10 px-3.5 [font:700_var(--text-md)/1_var(--font-sans)] whitespace-nowrap text-(--on-live) bg-live rounded-md before:size-2 before:rounded-full before:bg-current max-md:px-3"
+        role="status"
+      >
         <span>
           No ar<span className="max-md:hidden"> · {plural(screens, "tela", "telas")}</span>
         </span>
@@ -263,7 +262,11 @@ function LiveState({
         <br />
         {liveName}
       </button>
-      <Button tone="live" className={LIVE_ACTION} onClick={onGoLive}>
+      <Button
+        tone="live"
+        className="xs:max-md:px-3 max-[481px]:px-2 whitespace-nowrap"
+        onClick={onGoLive}
+      >
         <IconBroadcast className="max-[481px]:hidden" aria-hidden="true" />
         <span className="whitespace-nowrap">
           Pôr <span className="max-md:hidden">esta cena </span>no ar
@@ -299,15 +302,28 @@ export function TopBar({
       : undefined;
 
   return (
-    <header className={SHELL_TOP}>
+    <header className="absolute inset-x-0 top-0 z-4 flex items-center gap-4 h-(--bar) min-w-0 pr-3.5 pl-[22px] bg-bg/90 border-b border-line md:max-[1500px]:gap-2 md:max-[1500px]:px-3 min-[390px]:max-md:gap-1.5 min-[390px]:max-md:px-2.5 max-[390px]:gap-1 max-[390px]:px-1 max-[390px]:has-[[data-status]:not([data-status=ok])]:[&>[data-brand]]:hidden">
       <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
-      <Link to="/" data-brand className={SHELL_BRAND} aria-label="DiceNode, página inicial">
-        <LogoMark className={SHELL_BRAND_MARK} />
+      <Link
+        to="/"
+        data-brand
+        className="group/brand flex flex-none items-center justify-center focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+        aria-label="DiceNode, página inicial"
+      >
+        <LogoMark className="size-[26px] text-brand-ink group-hover/brand:text-brand-dark" />
       </Link>
-      <Crumbs items={trail} className={SHELL_CRUMBS} currentAs="h1" />
+      <Crumbs
+        items={trail}
+        className="flex-1 min-w-[140px] overflow-hidden [&_ol]:flex-nowrap [&_ol]:items-center [&_ol]:min-w-0 [&_ol]:text-[length:var(--text-md)] [&_li]:flex [&_li]:items-center [&_li]:min-w-0 [&_li]:overflow-hidden [&_a]:min-w-0 [&_a]:truncate [&_[aria-current=page]]:min-w-0 [&_[aria-current=page]]:truncate max-md:hidden max-[1200px]:min-w-0 pointer-coarse:[&_a]:inline-flex pointer-coarse:[&_a]:min-h-11 pointer-coarse:[&_a]:items-center"
+        currentAs="h1"
+      />
       <SaveState saveStatus={saveStatus} cloud={cloud} />
-      <span hidden={!!liveName && !activeIsLive} className={TOP_SPACER} aria-hidden="true" />
-      <div className={SHELL_HISTORY_GROUP}>
+      <span
+        hidden={!!liveName && !activeIsLive}
+        className="hidden max-md:block max-md:flex-1"
+        aria-hidden="true"
+      />
+      <div className="flex flex-none overflow-hidden bg-raised border border-line-strong rounded-sm">
         <HistoryButton
           label="Desfazer"
           shortcut="Ctrl+Z"
@@ -333,13 +349,21 @@ export function TopBar({
         onGoLive={onGoLive}
       />
       <Tooltip label="Configurações da mesa">
-        <Button className={TOP_ACTION} aria-label="Configurações da mesa" onClick={onSettings}>
+        <Button
+          className="max-[1500px]:px-[9px] max-md:hidden"
+          aria-label="Configurações da mesa"
+          onClick={onSettings}
+        >
           <IconSettings aria-hidden="true" />
           <span className="max-[1500px]:hidden">Configurações</span>
         </Button>
       </Tooltip>
       <Tooltip label="Como usar a mesa">
-        <Button className={TOP_ACTION} aria-label="Como usar" onClick={onGuide}>
+        <Button
+          className="max-[1500px]:px-[9px] max-md:hidden"
+          aria-label="Como usar"
+          onClick={onGuide}
+        >
           <IconHelp aria-hidden="true" />
           <span className="max-[1500px]:sr-only">Como usar</span>
         </Button>

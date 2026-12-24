@@ -23,7 +23,7 @@ import { plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { InitiativeState } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { PANEL_INK, PANEL_INK_SECONDARY } from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
@@ -33,36 +33,6 @@ interface InitiativePanelProps {
   initiative: InitiativeState;
   edit: EditDocument;
 }
-const BODY = [
-  "grid grid-cols-[minmax(0,1fr)] gap-2",
-  "pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input:not([type=checkbox])]:min-h-11",
-].join(" ");
-const INK_SIZE =
-  "inline-flex items-center justify-center gap-1.5 h-9 px-2 whitespace-nowrap [&_svg]:size-4";
-const INK = `${PANEL_INK} ${INK_SIZE}`;
-const INK_SECONDARY = `${PANEL_INK_SECONDARY} ${INK_SIZE}`;
-const TURN_CONTROLS =
-  "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 [&>button:first-child]:w-10 [&>button:first-child]:h-9";
-const FORM =
-  "grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9";
-const TOOLS = "flex flex-wrap items-center justify-between";
-const END = `${TOOLS} border-t border-line pt-1.5`;
-const LIST = [
-  "relative grid gap-1 m-0 p-0 list-none max-h-[min(32dvh,300px)] overflow-y-auto",
-  "[scrollbar-width:thin]",
-].join(" ");
-const COMBATANT = [
-  "grid grid-cols-[24px_52px_minmax(0,1fr)_32px] items-center gap-1.5 px-1 py-[5px] rounded-md bg-raised",
-  "aria-[current=step]:bg-brand-soft aria-[current=step]:shadow-[inset_0_0_0_1px_var(--brand)] aria-[current=step]:font-bold",
-  "pointer-coarse:grid-cols-[30px_50px_minmax(0,1fr)_40px] pointer-coarse:gap-1 pointer-coarse:[&>button]:w-10",
-  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:h-8 [&_input[type=text]]:px-0.5",
-  "[&_input[type=text]]:tabular-nums [&_input[type=text]]:text-center [&_input[type=text]]:bg-bg",
-  "[&_input[type=text]]:border [&_input[type=text]]:border-line-strong",
-].join(" ");
-const CHECKBOX = "justify-self-center size-5 m-0 accent-brand cursor-pointer";
-const COMBATANT_NAME =
-  "overflow-hidden font-sans text-[length:var(--text-sm)] text-ellipsis whitespace-nowrap";
-const ROUND = "[font:400_var(--text-lg)/1_var(--font-stencil)]";
 const DEFAULT_DICE = "1d20";
 export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -125,11 +95,14 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
       label="Ordem de ação"
       meta={
         <>
-          Rodada <span className={ROUND}>{round}</span>
+          Rodada <span className="[font:400_var(--text-lg)/1_var(--font-stencil)]">{round}</span>
         </>
       }
     >
-      <div className={BODY} data-play={manage || !active ? undefined : "true"}>
+      <div
+        className="grid grid-cols-[minmax(0,1fr)] gap-2 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input:not([type=checkbox])]:min-h-11"
+        data-play={manage || !active ? undefined : "true"}
+      >
         {
           <button className="compare-action battle-edit" onClick={() => setManage(!manage)}>
             {manage ? "Concluir edição" : "Editar participantes"}
@@ -155,7 +128,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </div>
         )}
         {active && !manage && (
-          <div className={TURN_CONTROLS} data-advance={true}>
+          <div
+            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 [&>button:first-child]:w-10 [&>button:first-child]:h-9"
+            data-advance={true}
+          >
             <IconButton
               label="Voltar turno"
               disabled={currentTurnIndex === 0 && round === 1}
@@ -163,14 +139,14 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             >
               <IconPlayerTrackPrev aria-hidden="true" />
             </IconButton>
-            <button
-              className={INK}
+            <PanelButton
+              tall
               type="button"
               onClick={() => edit((document) => advanceCombat(document, 1))}
             >
               {"Passar para " + combatants[(currentTurnIndex + 1) % combatants.length]?.name}
               <IconPlayerTrackNext aria-hidden="true" />
-            </button>
+            </PanelButton>
           </div>
         )}
         {combatants.length === 0 ? (
@@ -179,15 +155,19 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             ficha.
           </PanelNote>
         ) : (
-          <ol ref={list} className={LIST} aria-label="Participantes">
+          <ol
+            ref={list}
+            className="relative grid gap-1 m-0 p-0 list-none max-h-[min(32dvh,300px)] overflow-y-auto [scrollbar-width:thin]"
+            aria-label="Participantes"
+          >
             {combatants.map((combatant, index) => (
               <li
                 key={combatant.id}
-                className={COMBATANT}
+                className="grid grid-cols-[24px_52px_minmax(0,1fr)_32px] items-center gap-1.5 px-1 py-[5px] rounded-md bg-raised aria-[current=step]:bg-brand-soft aria-[current=step]:shadow-[inset_0_0_0_1px_var(--brand)] aria-[current=step]:font-bold pointer-coarse:grid-cols-[30px_50px_minmax(0,1fr)_40px] pointer-coarse:gap-1 pointer-coarse:[&>button]:w-10 [&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:h-8 [&_input[type=text]]:px-0.5 [&_input[type=text]]:tabular-nums [&_input[type=text]]:text-center [&_input[type=text]]:bg-bg [&_input[type=text]]:border [&_input[type=text]]:border-line-strong"
                 aria-current={index === currentTurnIndex ? "step" : undefined}
               >
                 <input
-                  className={CHECKBOX}
+                  className="justify-self-center size-5 m-0 accent-brand cursor-pointer"
                   type="checkbox"
                   aria-label={`Marcar ${combatant.name} para rolar`}
                   checked={marked.has(combatant.id)}
@@ -204,7 +184,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                     onCommit={(score) => change((state) => setScore(state, combatant.id, score))}
                   />
                 )}
-                <span title={combatant.name} className={COMBATANT_NAME}>
+                <span
+                  title={combatant.name}
+                  className="overflow-hidden font-sans text-[length:var(--text-sm)] text-ellipsis whitespace-nowrap"
+                >
                   {combatant.name}
                 </span>
                 <IconButton
@@ -219,7 +202,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
         )}
         {combatants.length > 0 && (
           <>
-            <div className={TOOLS}>
+            <div className="flex flex-wrap items-center justify-between">
               <TextButton
                 onClick={() =>
                   setMarked(
@@ -236,7 +219,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                 Ordenar do maior ao menor
               </TextButton>
             </div>
-            <div className={FORM}>
+            <div className="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9">
               <PaperInput
                 aria-label="Dado para rolar a iniciativa"
                 aria-invalid={expression ? undefined : true}
@@ -244,9 +227,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                 maxLength={12}
                 onChange={(event) => setDice(event.currentTarget.value)}
               />
-              <button
+              <PanelButton
+                secondary
+                tall
                 type="button"
-                className={INK_SECONDARY}
                 disabled={markedCount === 0 || !expression}
                 onClick={rollMarked}
               >
@@ -254,7 +238,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
                 {markedCount > 0
                   ? `Rolar para ${plural(markedCount, "marcado", "marcados")}`
                   : "Rolar"}
-              </button>
+              </PanelButton>
             </div>
             {!expression && (
               <PanelError role="alert">
@@ -263,7 +247,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             )}
           </>
         )}
-        <form className={FORM} onSubmit={add}>
+        <form
+          className="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9"
+          onSubmit={add}
+        >
           <PaperInput
             name="combatant"
             aria-label="Nome de quem entra na ordem"
@@ -271,9 +258,9 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
             placeholder="Nome"
             maxLength={60}
           />
-          <button type="submit" disabled={full} className={INK_SECONDARY}>
+          <PanelButton secondary tall type="submit" disabled={full}>
             Adicionar
-          </button>
+          </PanelButton>
         </form>
         {full && (
           <PanelNote role="status">
@@ -281,7 +268,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </PanelNote>
         )}
         {combatants.length > 0 && (
-          <div className={END} data-end="">
+          <div
+            className="flex flex-wrap items-center justify-between border-t border-line pt-1.5"
+            data-end=""
+          >
             <TextButton
               onClick={() => {
                 setManage(true);

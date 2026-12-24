@@ -6,11 +6,6 @@ interface ClockFaceProps {
 
 const RADIUS = 20;
 
-const FACE = "flex-none text-text";
-
-const WEDGE =
-  "fill-transparent stroke-current [stroke-width:1.5] data-filled:fill-current data-filled:[fill-opacity:0.75]";
-
 function wedge(index: number, segments: number) {
   const angle = (step: number) => ((step / segments) * 360 - 90) * (Math.PI / 180);
   const [start, end] = [angle(index), angle(index + 1)];
@@ -22,7 +17,7 @@ function wedge(index: number, segments: number) {
 export function ClockFace({ segments, filled, size = 48 }: ClockFaceProps) {
   return (
     <svg
-      className={FACE}
+      className="flex-none text-text"
       width={size}
       height={size}
       viewBox="-22 -22 44 44"
@@ -32,7 +27,7 @@ export function ClockFace({ segments, filled, size = 48 }: ClockFaceProps) {
       {Array.from({ length: segments }, (_, index) => (
         <path
           key={index}
-          className={WEDGE}
+          className="fill-transparent stroke-current [stroke-width:1.5] data-filled:fill-current data-filled:[fill-opacity:0.75]"
           d={wedge(index, segments)}
           data-filled={index < filled || undefined}
         />

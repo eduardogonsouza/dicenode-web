@@ -1,5 +1,5 @@
 import { IconEraser, IconLoader2 } from "@tabler/icons-react";
-import { LIVE_STATUS, PollControl } from "@/components/PollControl";
+import { PollControl, LiveNote } from "@/components/PollControl";
 import { useState } from "react";
 import { SwitchRow, PaperInput } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
@@ -21,19 +21,6 @@ interface LiveConsoleProps {
   onPoll: (poll: LivePoll | null) => void;
   onClearPlayerDrawings: () => void;
 }
-
-const PLAYERS = [
-  "grid mt-1.5 mb-1 mx-0 p-0 list-none",
-  "[&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0",
-  "[&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line",
-].join(" ");
-
-const LOADING = [
-  "inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap",
-  "[&_svg]:size-3.5 [&_svg]:text-muted",
-].join(" ");
-
-const SPINNER = "animate-spin motion-reduce:animate-none in-data-reduce-motion:animate-none";
 
 const DEFAULT_PAUSE = "Intervalo, voltamos em 10 minutos";
 
@@ -85,11 +72,12 @@ export function LiveConsole({
 }: LiveConsoleProps) {
   return (
     <>
-      <p className={LIVE_STATUS} role="status">
-        {STATUS_TEXT[status]}
-      </p>
+      <LiveNote role="status">{STATUS_TEXT[status]}</LiveNote>
       {players.length > 0 ? (
-        <ul className={PLAYERS} aria-label="Jogadores conectados">
+        <ul
+          className="grid mt-1.5 mb-1 mx-0 p-0 list-none [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0 [&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line"
+          aria-label="Jogadores conectados"
+        >
           {players.map((player) => (
             <li key={player.clientId}>
               <span>
@@ -104,8 +92,14 @@ export function LiveConsole({
                 )}
               </span>
               {(player.pendingImages ?? 0) > 0 && (
-                <span className={LOADING} role="status">
-                  <IconLoader2 className={SPINNER} aria-hidden="true" />
+                <span
+                  className="inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap [&_svg]:size-3.5 [&_svg]:text-muted"
+                  role="status"
+                >
+                  <IconLoader2
+                    className="animate-spin motion-reduce:animate-none in-data-reduce-motion:animate-none"
+                    aria-hidden="true"
+                  />
                   <span>carregando imagens</span>
                 </span>
               )}
@@ -113,7 +107,7 @@ export function LiveConsole({
           ))}
         </ul>
       ) : (
-        <p className={LIVE_STATUS}>Nenhum jogador conectado ainda.</p>
+        <LiveNote>Nenhum jogador conectado ainda.</LiveNote>
       )}
       <SwitchRow
         label="Mostrar só a parte do mapa que estou vendo"

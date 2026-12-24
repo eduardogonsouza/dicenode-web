@@ -6,8 +6,6 @@ import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import type { MenuExtra } from "@/types/editor";
 import { keyLabel } from "@/utils/keys";
 
-const TABLE_MENU_TRIGGER = "gap-2 [&_svg]:size-[18px] max-[1200px]:px-[9px]";
-
 export interface TableMenuActions {
   onPalette: () => void;
   onHelp: () => void;
@@ -34,7 +32,7 @@ export function TableMenu({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={buttonClass("secondary", TABLE_MENU_TRIGGER)}
+        className={buttonClass("secondary", "gap-2 [&_svg]:size-[18px] max-[1200px]:px-[9px]")}
         aria-label="Menu da mesa"
       >
         <IconMenu2 aria-hidden="true" />

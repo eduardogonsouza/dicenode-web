@@ -9,14 +9,6 @@ import { MAX_TOKEN_HP } from "@/utils/tabletop/model/limits";
 import type { CreatureAttack } from "@/types/archive";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
-const FORM = "grid flex-none gap-(--space-3) max-md:[--control-height:44px]";
-const PAIR = "grid grid-cols-2 gap-(--space-2)";
-const NUMBER_LABEL = "grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted";
-const NUMBER_INPUT = "w-full min-h-[max(42px,var(--control-height,0px))] px-3 text-left";
-const ATTACK = "grid gap-(--space-2) m-0 p-0 border-0 min-w-0";
-const LEGEND = "mb-(--space-2) p-0 [font:700_var(--text-sm)/1.2_var(--font-sans)] text-text";
-const ACTIONS = "grid gap-(--space-2)";
-
 const MAX_QUICK_ATTACKS = 2;
 const MAX_NAME = 80;
 const MAX_DEFENSE = 999;
@@ -62,7 +54,11 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
   };
 
   return (
-    <form className={FORM} onSubmit={submit} aria-label="NPC rápido">
+    <form
+      className="grid flex-none gap-(--space-3) max-md:[--control-height:44px]"
+      onSubmit={submit}
+      aria-label="NPC rápido"
+    >
       <TextField
         label="Nome"
         name="npc-name"
@@ -71,11 +67,11 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
         onValueChange={setName}
       />
       {checked && !name.trim() && <PanelError role="alert">Dê um nome ao NPC.</PanelError>}
-      <div className={PAIR}>
-        <label className={NUMBER_LABEL}>
+      <div className="grid grid-cols-2 gap-(--space-2)">
+        <label className="grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
           PV
           <NumberField
-            className={NUMBER_INPUT}
+            className="w-full min-h-[max(42px,var(--control-height,0px))] px-3 text-left"
             value={hp}
             min={1}
             max={MAX_TOKEN_HP}
@@ -84,10 +80,10 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
           />
         </label>
         {keepsSheet && (
-          <label className={NUMBER_LABEL}>
+          <label className="grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
             Defesa
             <NumberField
-              className={NUMBER_INPUT}
+              className="w-full min-h-[max(42px,var(--control-height,0px))] px-3 text-left"
               value={defense}
               min={0}
               max={MAX_DEFENSE}
@@ -100,8 +96,10 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
       </div>
       {keepsSheet &&
         attacks.map((attack, index) => (
-          <fieldset key={attack.id} className={ATTACK}>
-            <legend className={LEGEND}>Ataque {index + 1}</legend>
+          <fieldset key={attack.id} className="grid gap-(--space-2) m-0 p-0 border-0 min-w-0">
+            <legend className="mb-(--space-2) p-0 [font:700_var(--text-sm)/1.2_var(--font-sans)] text-text">
+              Ataque {index + 1}
+            </legend>
             <TextField
               label="Nome do ataque"
               name={`npc-attack-${index}`}
@@ -109,11 +107,11 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
               value={attack.name}
               onValueChange={(value) => patchAttack(attack.id, { name: value })}
             />
-            <div className={PAIR}>
-              <label className={NUMBER_LABEL}>
+            <div className="grid grid-cols-2 gap-(--space-2)">
+              <label className="grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
                 Teste (bônus)
                 <NumberField
-                  className={NUMBER_INPUT}
+                  className="w-full min-h-[max(42px,var(--control-height,0px))] px-3 text-left"
                   value={attack.bonus}
                   min={-99}
                   max={99}
@@ -142,7 +140,7 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
           Nesta mesa só o nome e os PV ficam guardados. Defesa e ataques precisam de uma campanha.
         </PanelNote>
       )}
-      <div className={ACTIONS}>
+      <div className="grid gap-(--space-2)">
         {keepsSheet && attacks.length < MAX_QUICK_ATTACKS && (
           <Button onClick={() => setAttacks((current) => [...current, newAttack()])}>
             <IconPlus aria-hidden="true" />

@@ -20,13 +20,6 @@ import { z } from "zod";
 import { STAMP_ICON_PATTERN } from "@/utils/tabletop/model/schema";
 import { readStored, writeStored } from "@/utils/storage";
 
-const SEARCH_ROW = "flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0";
-const RESULT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1";
-const RESULT = [
-  "grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-
 interface StampOptionsProps {
   settings: ToolSettings;
   onChange: (patch: Partial<ToolSettings>) => void;
@@ -83,7 +76,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
 
   return (
     <OptionRow label="Procurar outro ícone">
-      <div className={SEARCH_ROW}>
+      <div className="flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0">
         <SearchField
           ref={inputRef}
           label="Procurar ícone"
@@ -100,12 +93,12 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
         <PanelHint>Nenhum ícone com esse nome.</PanelHint>
       )}
       {results.length > 0 && (
-        <div className={RESULT_GRID}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1">
           {results.map((icon) => (
             <button
               key={icon}
               type="button"
-              className={RESULT}
+              className="grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
               aria-label={stampLabel(icon)}
               title={stampLabel(icon)}
               onClick={() => pick(icon)}
