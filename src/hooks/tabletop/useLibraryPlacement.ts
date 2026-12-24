@@ -1,7 +1,13 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 import type { AccountLibrary, EditorStore, LibraryDrop } from "@/types/editor";
-import type { EntityRef, ObjectLibraryItem, Point, TokenLibraryItem } from "@/types/tabletop";
+import type {
+  EntityRef,
+  ObjectLibraryItem,
+  Point,
+  TokenEntity,
+  TokenLibraryItem,
+} from "@/types/tabletop";
 import { createId } from "@/utils/id";
 import { activeScene } from "@/utils/tabletop/model/document";
 import {
@@ -41,7 +47,7 @@ export function useLibraryPlacement({ store, account, onPlaced }: LibraryPlaceme
   );
 
   return useCallback(
-    (drop: LibraryDrop, point: Point, count = 1, select = true) => {
+    (drop: LibraryDrop, point: Point, count = 1, select = true, init?: Partial<TokenEntity>) => {
       void libraryItem(drop)
         .then((item) => {
           if (!item) {
@@ -61,14 +67,10 @@ export function useLibraryPlacement({ store, account, onPlaced }: LibraryPlaceme
           const id = createId(drop.kind);
           store.execute(
             drop.kind === "token"
-              ? placeLibraryToken(
-                  current,
-                  target.id,
-                  item as TokenLibraryItem,
-                  point,
-                  id,
-                  account?.tokenInit(item as TokenLibraryItem),
-                )
+              ? placeLibraryToken(current, target.id, item as TokenLibraryItem, point, id, {
+                  ...account?.tokenInit(item as TokenLibraryItem),
+                  ...init,
+                })
               : placeObject(current, target.id, item as ObjectLibraryItem, point, id),
           );
           if (select) onPlaced([{ kind: drop.kind, id }]);

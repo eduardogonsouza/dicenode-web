@@ -1,14 +1,15 @@
-import { attackTest, damageRoll } from "@/utils/characters/sheet";
-import type { CreatureAttack } from "@/types/archive";
+import { attackTest, damageRoll, sheetAttackTest } from "@/utils/characters/sheet";
+import type { CharacterData, SheetAttack } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { ComponentProps } from "react";
 
 interface AttackListProps {
-  attacks: CreatureAttack[];
+  attacks: SheetAttack[];
+  data?: CharacterData;
   onRoll: (request: RollRequest, damageText?: string) => void;
 }
 
-export function AttackList({ attacks, onRoll }: AttackListProps) {
+export function AttackList({ attacks, data, onRoll }: AttackListProps) {
   return (
     attacks.length > 0 && (
       <section className="grid gap-1" aria-label="Ataques">
@@ -16,7 +17,8 @@ export function AttackList({ attacks, onRoll }: AttackListProps) {
           Ataques
         </h3>
         {attacks.map((attack) => {
-          const damage = damageRoll(attack);
+          const damage = damageRoll(attack, data?.attributes);
+          const test = data ? sheetAttackTest(data, attack) : attackTest(attack);
           return (
             <div
               key={attack.id}
@@ -29,7 +31,7 @@ export function AttackList({ attacks, onRoll }: AttackListProps) {
                   {attack.damage && ` · ${attack.damage}`}
                 </small>
               </span>
-              <AttackButton type="button" onClick={() => onRoll(attackTest(attack))}>
+              <AttackButton type="button" onClick={() => onRoll(test)}>
                 Teste
               </AttackButton>
               <AttackButton

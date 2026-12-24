@@ -110,6 +110,12 @@ export function useOrdemCatalog(campaignId: string | null = null, enabled = true
   return { ...query, catalog: query.data ?? EMPTY_CATALOG };
 }
 
+export function useCatalogLoader() {
+  const client = useQueryClient();
+  return async (campaignId: string | null) =>
+    buildOrdemCatalog(await client.fetchQuery(catalogQuery(campaignId)));
+}
+
 export function useCatalogEntries(campaignId: string | null = null) {
   return useQuery(catalogQuery(campaignId));
 }

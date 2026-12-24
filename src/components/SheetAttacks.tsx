@@ -10,13 +10,12 @@ import { EntryBody } from "./EntryCard";
 import { useAssetUrl } from "./ImageField";
 import { RichValue } from "@/components/RichValue";
 import {
-  attackFromWeapon,
   attackPlan,
   criticalText,
   extraDamageRoll,
   sheetAttackTest,
-  weaponItem,
 } from "@/utils/characters/sheet";
+import { withWeapon } from "@/utils/catalog/give";
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "@/utils/characters/sheetForms";
 import { formatExpression } from "@/utils/dice/dice";
 import { Empty, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
@@ -183,11 +182,7 @@ export function AttacksCard({
   const edited = editing === null ? undefined : data.attacks[editing];
   const setAttacks = (attacks: SheetAttack[]) => onChange({ ...data, attacks });
   const take = (weapon: WeaponDef) => {
-    onChange({
-      ...data,
-      attacks: [...data.attacks, attackFromWeapon(weapon)],
-      inventory: { ...data.inventory, items: [...data.inventory.items, weaponItem(weapon)] },
-    });
+    onChange(withWeapon(data, weapon));
     adding.stop();
   };
   const editor = adding.creating ? (

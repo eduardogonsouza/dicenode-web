@@ -398,8 +398,8 @@ const ITEM_KIND: KindSpec = {
 export const KIND_GROUPS: { label: string; kinds: string[] }[] = [
   { label: "Personagem", kinds: ["origin", "class", "trail", "power", "patente"] },
   { label: "Equipamento", kinds: ["weapon", "item", "upgrade"] },
-  { label: "Rituais", kinds: ["ritual"] },
-  { label: "Regras", kinds: ["condition", "rules"] },
+  { label: "Paranormal", kinds: ["ritual"] },
+  { label: "Consulta", kinds: ["condition", "rules"] },
 ];
 
 export function kindsFor(withCampaign: boolean): readonly KindSpec[] {

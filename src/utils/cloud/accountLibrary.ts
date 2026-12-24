@@ -62,6 +62,7 @@ export function useAccountLibrary(
   const ownCharacters = useCharacters(enabled);
   const campaignCharacters = useCampaignCharacters(enabled ? campaignId : null);
   const campaign = useCampaignBestiary(campaignId, enabled);
+  const ready = !tokens.isLoading && !creatures.isLoading && !campaign.isLoading;
   const { campaignTokens, campaignObjects } = useMemo(
     () => ({
       campaignTokens: onlyInCampaign(campaign.data?.tokens),
@@ -158,6 +159,7 @@ export function useAccountLibrary(
 
     return {
       entries,
+      ready,
       campaignId,
       creatures: creatureById,
       sourceVariants,
@@ -203,6 +205,7 @@ export function useAccountLibrary(
     };
   }, [
     campaignId,
+    ready,
     tokens.data,
     objects.data,
     creatures.data,

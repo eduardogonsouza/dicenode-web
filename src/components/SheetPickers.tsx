@@ -46,13 +46,11 @@ import { powerReading } from "@/utils/characters/richText";
 import {
   catalogItem,
   isGeneralPower,
-  isProficient,
-  powerChoices,
-  RITUAL_CIRCLE_NEX,
   shownVitals,
   vitalNames,
   weaponItem,
 } from "@/utils/characters/sheet";
+import { powerBlock, ritualBlock, weaponBlock } from "@/utils/catalog/give";
 import { effortUnit, inEffortUnit } from "@/utils/characters/spending";
 
 interface PickerProps<T> {
@@ -300,13 +298,6 @@ export function ConditionEntry({ condition, ...slots }: { condition: ConditionDe
   );
 }
 
-function powerOwner(power: PowerDef, catalog: OrdemCatalog) {
-  if (power.kind === "origem") {
-    return "Poder de origem";
-  }
-  return `Poder de ${catalog.findClass(power.classId)?.name ?? "outra classe"}`;
-}
-
 const GENERAL_GROUP = "geral";
 const ORIGIN_GROUP = "origem";
 
@@ -465,7 +456,7 @@ export function WeaponPicker({
               verb="Pegar"
               name={weapon.name}
               icon={IconBackpack}
-              blocked={isProficient(data, catalog, weapon) ? null : "Sem a proficiência"}
+              blocked={weaponBlock(data, weapon, catalog)}
               onPick={() => onPick(weapon)}
             />
           }
@@ -522,7 +513,7 @@ export function InventoryPicker({
                 verb="Pegar"
                 name={choice.name}
                 icon={IconBackpack}
-                blocked={isProficient(data, catalog, choice.weapon) ? null : "Sem a proficiência"}
+                blocked={weaponBlock(data, choice.weapon, catalog)}
                 onPick={() => onPick(weaponItem(choice.weapon))}
               />
             }
@@ -553,7 +544,6 @@ export function RitualPicker({
   onPick,
 }: PickerProps<RitualDef>) {
   const known = new Set(data.rituals.map((ritual) => ritual.id));
-  const nex = data.progression.nex;
   return (
     <CatalogDrawer
       open={open}
@@ -568,24 +558,21 @@ export function RitualPicker({
         of: (ritual) => String(ritual.circle),
         options: [1, 2, 3, 4].map((circle) => ({ value: String(circle), label: `${circle}º` })),
       }}
-      render={(ritual) => {
-        const opens = RITUAL_CIRCLE_NEX[ritual.circle] ?? 0;
-        return (
-          <RitualEntry
-            ritual={ritualOf(ritual)}
-            data={data}
-            quick={
-              <PickButton
-                verb="Aprender"
-                name={ritual.name}
-                icon={IconPentagram}
-                blocked={nex >= opens ? null : `Abre no NEX ${opens}%`}
-                onPick={() => onPick(ritual)}
-              />
-            }
-          />
-        );
-      }}
+      render={(ritual) => (
+        <RitualEntry
+          ritual={ritualOf(ritual)}
+          data={data}
+          quick={
+            <PickButton
+              verb="Aprender"
+              name={ritual.name}
+              icon={IconPentagram}
+              blocked={ritualBlock(data, ritual)}
+              onPick={() => onPick(ritual)}
+            />
+          }
+        />
+      )}
     />
   );
 }
@@ -594,7 +581,6 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
   const klass = catalog.findClass(data.klass?.id);
   const free = powerSlots(klass, data.progression.nex) - chosenPowers(data, catalog).length;
   const owned = new Set(data.powers.map((power) => power.id));
-  const allowed = new Set(powerChoices(data, catalog).map((power) => power.id));
   return (
     <CatalogDrawer
       open={open}
@@ -622,7 +608,7 @@ export function PowerPicker({ open, onOpenChange, data, catalog, onPick }: Picke
               verb="Escolher"
               name={power.name}
               icon={IconCheck}
-              blocked={allowed.has(power.id) ? null : powerOwner(power, catalog)}
+              blocked={powerBlock(data, power, catalog)}
               onPick={() => onPick(power)}
             />
           }

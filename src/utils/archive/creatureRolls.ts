@@ -18,16 +18,20 @@ function skillBonus(data: CreatureData, skill: SkillSpec) {
   );
 }
 
-export function creatureSkillTest(data: CreatureData, skill: SkillSpec): RollRequest {
-  const attribute = attributes.find((entry) => entry.short === skill.attribute);
-  const dice = attribute ? (readNumber(data, attribute.key) ?? 1) : 1;
+export function creatureAttributeTest(dice: number, label: string, modifier = 0): RollRequest {
   return {
     sides: 20,
     count: dice > 0 ? dice : 2,
     mode: dice > 0 ? "keep-highest" : "keep-lowest",
-    modifier: skillBonus(data, skill),
-    label: skill.label,
+    modifier,
+    label,
   };
+}
+
+export function creatureSkillTest(data: CreatureData, skill: SkillSpec): RollRequest {
+  const attribute = attributes.find((entry) => entry.short === skill.attribute);
+  const dice = attribute ? (readNumber(data, attribute.key) ?? 1) : 1;
+  return creatureAttributeTest(dice, skill.label, skillBonus(data, skill));
 }
 
 export function creatureAttacks(data: CreatureData): CreatureAttack[] {
