@@ -25,7 +25,7 @@ import {
   tokenItemFrom,
 } from "@/utils/tabletop/model/library";
 import { LIBRARY_MIME } from "@/components/Board";
-import { initials, plural } from "@/utils/format";
+import { firstLetter, plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
@@ -347,7 +347,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
                     {entry.image ? (
                       <img src={entry.image} alt="" draggable={false} />
                     ) : (
-                      <span className={TILE_INITIALS_CLASS}>{initials(entry.name)}</span>
+                      <span className={TILE_INITIALS_CLASS}>{firstLetter(entry.name)}</span>
                     )}
                   </span>
                   <span className={TILE_NAME_CLASS}>{entry.name}</span>

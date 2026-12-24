@@ -41,8 +41,14 @@ export const TRAINING_LEVELS = [0, TRAINED_BONUS, TRAINED_BONUS * 2, TRAINED_BON
 
 const MAX_VITAL = 9_999;
 
-export function shownVitals(data: CharacterData): VitalKey[] {
+export function shownVitals(data: Pick<CharacterData, "resource">): VitalKey[] {
   return data.resource === "pd" ? ["pv", "pd"] : ["pv", "pe", "san"];
+}
+
+const vitalList = new Intl.ListFormat("pt-BR");
+
+export function vitalNames(keys: readonly VitalKey[]): string {
+  return vitalList.format(VITALS.filter(({ key }) => keys.includes(key)).map(({ label }) => label));
 }
 
 const MAX_BONUS = 999;

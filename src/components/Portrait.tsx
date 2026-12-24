@@ -5,7 +5,7 @@ import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { toastUndo } from "@/components/Toaster";
 import { useAssetUrls } from "@/hooks/archive/queries";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import { useImageUpload } from "@/components/ImageField";
 import { PANEL_ERROR } from "@/components/panelClasses";
 
@@ -106,7 +106,7 @@ function ImageSlot({
     title: uploading ? "Enviando…" : action,
     disabled: locked || uploading,
     "data-busy": uploading || undefined,
-    "data-initials": url ? undefined : initials(name) || "?",
+    "data-initials": url ? undefined : firstLetter(name) || "?",
   };
   const image = url && <img src={url} alt="" />;
   const remove = () => {

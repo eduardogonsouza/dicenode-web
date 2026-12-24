@@ -1,7 +1,7 @@
 import { IconAlertTriangle, IconChevronRight, IconLock } from "@tabler/icons-react";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { CrisAgent } from "@/hooks/characters/useCrisImport";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 
 const STEPS =
   "flex flex-none items-center gap-2 m-0 p-0 list-none [font:600_var(--text-sm)/1.2_var(--font-sans)] text-muted [&_[aria-current]]:text-text [&_svg]:size-4";
@@ -113,7 +113,7 @@ export function AgentCard({
           </>
         ) : (
           <span className={PICTURE_INITIALS} aria-hidden="true">
-            {initials(result.name)}
+            {firstLetter(result.name)}
           </span>
         )}
         <span className={SEAL}>

@@ -11,6 +11,7 @@ export type InvitePreview = z.output<typeof schema.invitePreviewSchema>;
 export interface CampaignDraft {
   name: string;
   description: string | null;
+  resource?: NonNullable<Campaign["resource"]>;
 }
 
 export interface TrashedItem {

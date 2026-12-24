@@ -1,6 +1,7 @@
 import type { ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import type { createEditorStore } from "@/utils/tabletop/editor/store";
 import type { Creature } from "@/types/archive";
+import type { Campaign } from "@/types/campaigns";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
 import type { CharacterData, CharacterVitals } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
@@ -160,6 +161,7 @@ export interface LinkedVitals {
 export interface SheetLinks {
   sheets: LinkedSheets;
   catalog: OrdemCatalog;
+  resource: Campaign["resource"];
   vitals: LinkedVitals;
 }
 

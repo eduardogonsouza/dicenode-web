@@ -4,7 +4,7 @@ import type { LiveImageStatus } from "@/types/live";
 import type { EntityRef, Framing, Point, TokenEntity } from "@/types/tabletop";
 import { DEFAULT_FRAMING } from "@/utils/tabletop/model/schema";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import { isDown } from "@/utils/tabletop/model/dying";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { ConditionBadges } from "@/components/ConditionBadges";
@@ -94,7 +94,7 @@ function Face({ token, half, circleClip, imageHref, framing }: FaceProps) {
           textAnchor="middle"
           dominantBaseline="central"
         >
-          {initials(token.name)}
+          {firstLetter(token.name)}
         </text>
       </>
     );

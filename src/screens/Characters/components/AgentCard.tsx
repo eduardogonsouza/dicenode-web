@@ -2,6 +2,7 @@ import { ResourceReadings } from "@/screens/Characters/components/ResourceReadin
 import { BrowseCard, BrowseCards, type BrowseFact } from "@/components/BrowseCard";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useThumbnailUrls } from "@/hooks/archive/queries";
+import { campaignResource, withCampaignResource } from "@/utils/campaigns/resource";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import type { BrowseView } from "@/types/browse";
@@ -16,7 +17,10 @@ interface AgentCardProps {
   myId: string;
 }
 function AgentCard({ record, view, campaignName, campaigns, myId }: AgentCardProps) {
-  const { data } = normalizeCharacter(record.data);
+  const data = withCampaignResource(
+    normalizeCharacter(record.data).data,
+    campaignResource(campaigns, record.campaignId),
+  );
   const urls = useThumbnailUrls([record.imageAssetId]);
   const klass: BrowseFact = {
     label: "Classe",

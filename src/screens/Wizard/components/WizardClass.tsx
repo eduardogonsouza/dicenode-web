@@ -6,6 +6,7 @@ import { Notice } from "@/components/Notice";
 import { Tag, Tags } from "@/components/Tags";
 import { proficiencyLabel } from "@/utils/catalog/details";
 import { selectClass } from "@/utils/characters/draft";
+import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import type { ClassDef, VitalFormula } from "@/types/ordem";
@@ -30,8 +31,8 @@ const CLASS_PAGE =
   "grid grid-cols-1 gap-2.5 p-4 text-text bg-surface shadow-md [&_p]:m-0 [&_p]:max-w-[62ch] [&_p:not([data-lead])]:[font:400_var(--text-md)/1.5_var(--font-sans)]";
 const CLASS_NAME = "m-0 [font:800_var(--text-pool)/1.1_var(--font-sans)]";
 const LEAD = "[font:600_var(--text-md)/1.5_var(--font-sans)]";
-const VITALS =
-  "grid grid-cols-3 gap-2 my-1 mx-0 [&_div]:flex [&_div]:flex-col-reverse [&_div]:items-center [&_div]:py-2 [&_div]:px-1 [&_div]:border-[1.5px] [&_div]:border-line-strong [&_dd]:m-0 [&_dd]:[font:400_var(--text-2xl)/1_var(--font-stencil)] [&_dt]:[font:600_var(--text-xs)/1.3_var(--font-sans)] [&_dt]:text-center [&_small]:font-normal [&_small]:text-muted";
+const VITAL_BASES =
+  "grid grid-flow-col auto-cols-fr gap-2 my-1 mx-0 [&_div]:flex [&_div]:flex-col-reverse [&_div]:items-center [&_div]:py-2 [&_div]:px-1 [&_div]:border-[1.5px] [&_div]:border-line-strong [&_dd]:m-0 [&_dd]:[font:400_var(--text-2xl)/1_var(--font-stencil)] [&_dt]:[font:600_var(--text-xs)/1.3_var(--font-sans)] [&_dt]:text-center [&_small]:font-normal [&_small]:text-muted";
 const SUBHEAD =
   "mt-1.5 mb-0 mx-0 pb-[5px] [font:600_var(--text-xs)/1_var(--font-sans)] border-b border-line";
 
@@ -48,13 +49,13 @@ function skillRule(klass: ClassDef) {
   ];
 }
 
-interface ClassPageProps {
+interface ClassPageProps extends Pick<ChoiceStepProps, "resource"> {
   klass: ClassDef;
   chosen: boolean;
   onChoose: () => void;
 }
 
-function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
+function ClassPage({ klass, resource, chosen, onChoose }: ClassPageProps) {
   const firstGains = klass.abilities.filter((ability) => ability.nex === FIRST_NEX);
   return (
     <div className={CLASS_PAGE}>
@@ -67,21 +68,22 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
         </p>
       )}
       {klass.paragraphs[0] && <p>{klass.paragraphs[0]}</p>}
-      <dl className={VITALS}>
-        {(
-          [
-            ["PV", klass.pv],
-            ["PE", klass.pe],
-            ["SAN", klass.san],
-          ] as const
-        ).map(([label, formula]) => (
-          <div key={label}>
-            <dt>
-              {label} <small>{vitalBase(formula)}</small>
-            </dt>
-            <dd>{formula.base}</dd>
-          </div>
-        ))}
+      <dl className={VITAL_BASES}>
+        {VITALS.filter(({ key }) => shownVitals({ resource }).includes(key)).map(
+          ({ key, label }) => {
+            const formula = klass[key];
+            return (
+              formula && (
+                <div key={key}>
+                  <dt>
+                    {label} <small>{vitalBase(formula)}</small>
+                  </dt>
+                  <dd>{formula.base}</dd>
+                </div>
+              )
+            );
+          },
+        )}
       </dl>
       <h4 className={SUBHEAD}>Perícias</h4>
       <Tags items={skillRule(klass).map((rule) => ({ label: rule }))} />
@@ -112,7 +114,7 @@ function ClassPage({ klass, chosen, onChoose }: ClassPageProps) {
   );
 }
 
-export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
+export function WizardClass({ draft, catalog, resource, onChosen }: ChoiceStepProps) {
   const classes = campaignFirst(catalog.classes);
   const [reading, setReading] = useState(draft.classId ?? classes[0]?.id ?? null);
   const undecided = draft.classId === null;
@@ -160,6 +162,7 @@ export function WizardClass({ draft, catalog, onChosen }: ChoiceStepProps) {
         <Tabs.Panel key={klass.id} value={klass.id}>
           <ClassPage
             klass={klass}
+            resource={resource}
             chosen={klass.id === draft.classId}
             onChoose={() => onChosen(selectClass(draft, klass.id))}
           />

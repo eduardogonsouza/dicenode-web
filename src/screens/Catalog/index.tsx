@@ -21,6 +21,7 @@ import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
 import { describeError } from "@/api/describeError";
 import { plural } from "@/utils/format";
 import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/utils/search";
+import { campaignUnit } from "@/utils/campaigns/resource";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { CatalogFilters, type FilterGroup } from "./components/CatalogFilters";
@@ -92,11 +93,11 @@ function withParam(params: URLSearchParams, key: string, value: string | null) {
   }
   return next;
 }
-function costName(cost: CostChoice | null) {
+function costName(cost: CostChoice | null, unit: string) {
   if (cost?.kind === "none") {
     return "Sem custo";
   }
-  return cost?.kind === "max" ? `Até ${cost.max} PE` : null;
+  return cost?.kind === "max" ? `Até ${cost.max} ${unit}` : null;
 }
 function chosenLabels(facets: readonly CatalogFacet[], selection: Selection) {
   return facets.flatMap((facet) => (selection[facet.key] ?? []).map(facet.labelOf));
@@ -110,7 +111,12 @@ function Snippet({ pieces }: { pieces: Piece[] }) {
     </span>
   );
 }
-function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: OrdemCatalog) {
+function useCatalogBrowse(
+  kind: KindSpec,
+  entries: CatalogEntry[],
+  catalog: OrdemCatalog,
+  unit: string,
+) {
   const [params, setParams] = useSearchParams();
   const ofKind = useMemo(
     () =>
@@ -121,7 +127,7 @@ function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: Orde
       ),
     [entries, kind, catalog],
   );
-  const facets = useMemo(() => kind.facets?.(catalog) ?? [], [kind, catalog]);
+  const facets = useMemo(() => kind.facets?.(catalog, unit) ?? [], [kind, catalog, unit]);
   const known = useMemo(
     () => Object.fromEntries(facets.map((facet) => [facet.key, facetValues(ofKind, facet)])),
     [facets, ofKind],
@@ -147,7 +153,7 @@ function useCatalogBrowse(kind: KindSpec, entries: CatalogEntry[], catalog: Orde
       };
     })
     .filter((group) => group.options.length > 1 || (selection[group.facet.key]?.length ?? 0) > 0);
-  const costLabel = costName(cost);
+  const costLabel = costName(cost, unit);
   const chosen = [...chosenLabels(facets, selection), ...(costLabel ? [costLabel] : [])];
   const terms = searchTerms(query);
   const update = (next: URLSearchParams) =>
@@ -193,7 +199,9 @@ interface CatalogBrowserProps {
   homebrew: ReturnType<typeof useCatalogHomebrew>;
 }
 function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: CatalogBrowserProps) {
-  const browse = useCatalogBrowse(kind, entries, catalog);
+  const resource = campaign?.resource ?? null;
+  const unit = campaignUnit(resource);
+  const browse = useCatalogBrowse(kind, entries, catalog, unit);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [compare, setCompare] = useState<{ first: string; second: string | null } | null>(null);
   const [picking, setPicking] = useState(false);
@@ -233,6 +241,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
       groups={browse.groups}
       selection={browse.selection}
       cost={browse.cost}
+      unit={unit}
       active={browse.activeFilters > 0}
       onToggle={browse.toggle}
       onCost={browse.setCost}
@@ -297,7 +306,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
                 {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 <EntryLine
                   line={
-                    kind.line?.(entry, catalog) ?? {
+                    kind.line?.(entry, catalog, unit) ?? {
                       element: null,
                       parts: [],
                     }
@@ -341,7 +350,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
         idOf={(entry) => entry.slug}
         nameOf={(entry) => entry.name}
         detailOf={(entry) => (
-          <EntryLine line={kind.line?.(entry, catalog) ?? { element: null, parts: [] }} />
+          <EntryLine line={kind.line?.(entry, catalog, unit) ?? { element: null, parts: [] }} />
         )}
         reading={(entry) => (
           <Button
@@ -366,6 +375,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
           catalog={catalog}
           all={entries}
           campaignName={campaign?.name}
+          resource={resource}
           onSwap={() => setPicking(true)}
           onLeave={() => setCompare(null)}
         />
@@ -394,6 +404,7 @@ function CatalogBrowser({ kind, slug, entries, catalog, campaign, homebrew }: Ca
                 catalog={catalog}
                 entries={entries}
                 campaignName={campaign?.name}
+                resource={resource}
                 actions={
                   selected.kind === kind.kind ? (
                     <>

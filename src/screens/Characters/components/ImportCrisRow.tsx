@@ -13,7 +13,7 @@ import type { CrisAgent } from "@/hooks/characters/useCrisImport";
 import type { OrdemCatalog } from "@/types/ordem";
 import { importPreview, type PreviewEntry } from "@/utils/characters/crisImport";
 import { maxVitals, shownVitals, VITALS, type VitalKey } from "@/utils/characters/sheet";
-import { initials, plural } from "@/utils/format";
+import { firstLetter, plural } from "@/utils/format";
 import { attributes } from "@/utils/ordem/skills";
 
 const ROW = "group/agent overflow-hidden bg-raised border border-line rounded-md";
@@ -116,7 +116,7 @@ function AgentIdentity({ agent: { result, photoUrl } }: { agent: CrisAgent }) {
         <img className={PHOTO} src={photoUrl} alt={`Foto de ${result.name}`} />
       ) : (
         <span className={INITIALS} aria-hidden="true">
-          {initials(result.name)}
+          {firstLetter(result.name)}
         </span>
       )}
       <span className={WHO}>

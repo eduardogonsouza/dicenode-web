@@ -6,6 +6,7 @@ export const campaignSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  resource: z.enum(["pe-san", "pd"]).nullable().catch(null),
   deletedAt: z.string().nullable(),
   tabletopId: z.string().nullable(),
   tabletopUpdatedAt: z.string().nullable(),

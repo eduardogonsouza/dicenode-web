@@ -1,4 +1,4 @@
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 
 const PANEL_BAND =
@@ -24,7 +24,7 @@ export function PanelBand({ name, showName = true, image, facts, note }: PanelBa
   return (
     <header className={PANEL_BAND}>
       <span className={PANEL_BAND_PORTRAIT}>
-        {image ? <img src={image} alt="" /> : initials(name)}
+        {image ? <img src={image} alt="" /> : firstLetter(name)}
       </span>
       <span className={PANEL_BAND_INFO}>
         {showName && <strong className={PANEL_BAND_NAME}>{name}</strong>}

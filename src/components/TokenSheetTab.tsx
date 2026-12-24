@@ -10,7 +10,9 @@ import { TextButton, textButtonClass } from "@/components/TextButton";
 import { entryPath } from "@/utils/archive/entries";
 import { archiveKeyOf, readNumber, readText } from "@/utils/archive/entries";
 import { creatureAttacks } from "@/utils/archive/creatureRolls";
+import { campaignVitals } from "@/utils/campaigns/resource";
 import { withCampaign } from "@/utils/campaigns/scope";
+import { vitalNames, type VitalKey } from "@/utils/characters/sheet";
 import { elementLabel } from "@/utils/ordem/skills";
 import {
   MAX_CONDITION_ROUNDS,
@@ -18,7 +20,7 @@ import {
   MAX_TOKEN_HP,
 } from "@/utils/tabletop/model/limits";
 import { plural } from "@/utils/format";
-import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
+import { NO_SHEETS, poolOf, poolsFor } from "@/utils/tabletop/model/linkedVitals";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { Creature } from "@/types/archive";
@@ -62,14 +64,9 @@ const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
 
 const ADD_CONDITION_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`;
 
-const POOLS: readonly { key: ResourcePool; label: string }[] = [
-  { key: "hp", label: "PV" },
-  { key: "pe", label: "PE" },
-  { key: "san", label: "SAN" },
-  { key: "pd", label: "PD" },
-];
+const POOL_LABEL: Record<ResourcePool, string> = { hp: "PV", pe: "PE", san: "SAN", pd: "PD" };
 
-const CREATURE_POOLS = POOLS.filter(({ key }) => key === "hp");
+const CREATURE_VITALS: readonly VitalKey[] = ["pv"];
 
 const CREATURE_NOTE = "Criatura do bestiário: mudar a vida aqui vale só para este token.";
 const TOKEN_NOTE = "Token sem ficha: a vida e as condições ficam salvas só nesta mesa.";
@@ -120,15 +117,16 @@ function creatureFacts(creature: Creature | undefined): DrawerFact[] {
 function OwnPools({
   token,
   patch,
-  pools,
-}: Pick<TokenSheetTabProps, "token" | "patch"> & { pools: typeof POOLS }) {
+  vitals,
+}: Pick<TokenSheetTabProps, "token" | "patch"> & { vitals: readonly VitalKey[] }) {
+  const title = `Pontos (${vitalNames(vitals)})`;
   return (
-    <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
-      <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
-      {pools.map(({ key, label }) => (
+    <section className={PANEL_SECTION} aria-label={title}>
+      <h3 className={PANEL_SECTION_TITLE}>{title}</h3>
+      {poolsFor(vitals).map((key) => (
         <PoolRow
           key={key}
-          label={label}
+          label={POOL_LABEL[key]}
           pool={token[key]}
           onCommit={(pool) => patch({ [key]: pool })}
         />
@@ -268,7 +266,11 @@ export function TokenSheetTab({
             facts={creatureFacts(creature)}
             note={token.creatureId ? CREATURE_NOTE : TOKEN_NOTE}
           />
-          <OwnPools token={token} patch={patch} pools={token.creatureId ? CREATURE_POOLS : POOLS} />
+          <OwnPools
+            token={token}
+            patch={patch}
+            vitals={token.creatureId ? CREATURE_VITALS : campaignVitals(links?.resource ?? null)}
+          />
           {damage}
           {creature && creatureLinks && (
             <AttackList attacks={creatureAttacks(creature.data)} onRoll={creatureLinks.onRoll} />

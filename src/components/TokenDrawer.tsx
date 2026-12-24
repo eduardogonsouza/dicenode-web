@@ -18,7 +18,7 @@ import { textButtonClass } from "@/components/TextButton";
 import { choiceOptions, PanelGrip, PanelHint, usePanelCap } from "@/components/ToolPanel";
 import { LIBRARY_MIME } from "@/components/Board";
 import { VirtualTiles } from "@/components/VirtualTiles";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import type { DrawerEntry, DrawerKind } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LibraryDrop } from "@/types/editor";
 
@@ -109,7 +109,7 @@ function DrawerRow({ entry, onPlace, onOpenSheet }: DrawerRowProps) {
         {entry.image ? (
           <img src={entry.image} alt="" draggable={false} />
         ) : (
-          <span>{initials(entry.name)}</span>
+          <span>{firstLetter(entry.name)}</span>
         )}
       </span>
       <span className={TOKEN_ROW_INFO}>

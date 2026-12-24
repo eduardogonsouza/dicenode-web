@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { elementColor } from "@/utils/ordem/skills";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 
 const ARCHIVE_PORTRAIT = [
   "grid place-items-center overflow-hidden bg-bg data-[size=wall]:h-24 data-[size=wall]:rounded-sm data-[size=page]:w-[132px]",
@@ -28,7 +28,7 @@ export function Portrait({ name, url, element, size }: PortraitProps) {
       {url ? (
         <img src={url} alt="" loading="lazy" draggable={false} />
       ) : (
-        <span className={ARCHIVE_INITIALS}>{initials(name)}</span>
+        <span className={ARCHIVE_INITIALS}>{firstLetter(name)}</span>
       )}
     </span>
   );

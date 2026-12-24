@@ -42,6 +42,7 @@ interface CatalogFiltersProps {
   groups: readonly FilterGroup[];
   selection: Selection;
   cost: CostChoice | null;
+  unit: string;
   active: boolean;
   onToggle: (key: string, value: string) => void;
   onCost: (choice: CostChoice) => void;
@@ -108,13 +109,21 @@ function FilterPicks({
   );
 }
 
-function CostFilter({ cost, onCost }: { cost: CostChoice; onCost: (choice: CostChoice) => void }) {
+function CostFilter({
+  cost,
+  unit,
+  onCost,
+}: {
+  cost: CostChoice;
+  unit: string;
+  onCost: (choice: CostChoice) => void;
+}) {
   const max = cost.kind === "max" ? cost.max : COST_LIMITS.start;
   return (
     <fieldset className={CATALOG_FILTER_GROUP}>
-      <legend>Custo em PE ou PD</legend>
+      <legend>Custo em {unit}</legend>
       <Choice
-        label="Custo em PE ou PD"
+        label={`Custo em ${unit}`}
         value={cost.kind}
         options={COST_KINDS}
         onChange={(kind) => onCost(kind === "max" ? { kind, max } : { kind })}
@@ -130,7 +139,7 @@ function CostFilter({ cost, onCost }: { cost: CostChoice; onCost: (choice: CostC
             max={COST_LIMITS.max}
             onCommit={(next) => onCost({ kind: "max", max: next })}
           />
-          <span>PE ou menos</span>
+          <span>ou menos</span>
         </div>
       )}
     </fieldset>
@@ -141,6 +150,7 @@ export function CatalogFilters({
   groups,
   selection,
   cost,
+  unit,
   active,
   onToggle,
   onCost,
@@ -157,7 +167,7 @@ export function CatalogFilters({
               <legend>{group.facet.label}</legend>
               <FilterPicks group={group} chosen={chosen} onToggle={toggle} />
             </fieldset>
-            {index === 0 && cost && <CostFilter cost={cost} onCost={onCost} />}
+            {index === 0 && cost && <CostFilter cost={cost} unit={unit} onCost={onCost} />}
           </Fragment>
         );
       })}

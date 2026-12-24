@@ -18,6 +18,7 @@ import {
   parseDiceExpression,
   rollDice,
 } from "@/utils/dice/dice";
+import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import { plural } from "@/utils/format";
 import type { CreatureAttack, ResourceMode } from "@/types/archive";
@@ -98,11 +99,6 @@ interface ProseProps {
   placeholder: string;
   onChange: (value: string) => void;
 }
-
-const RESOURCES = [
-  { value: "pe-san", label: "PE e SAN" },
-  { value: "pd", label: "PD" },
-] as const;
 
 const TRAINING_OPTIONS = [0, 5, 10, 15].map((level) => ({
   value: level,
@@ -215,7 +211,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         <Choice
           label="Recursos da criatura"
           value={resource}
-          options={RESOURCES}
+          options={RESOURCE_OPTIONS}
           onChange={(mode: ResourceMode) => set(RESOURCE_MODE_KEY, mode)}
         />
       </div>

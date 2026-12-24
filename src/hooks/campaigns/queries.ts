@@ -13,6 +13,7 @@ import {
   listMembers,
   listTrashedTabletops,
 } from "@/api/campaigns";
+import { campaignResource } from "@/utils/campaigns/resource";
 import { CAMPAIGN_PARAM, scopeCampaign } from "@/utils/campaigns/scope";
 
 export const queryKeys = {
@@ -26,12 +27,18 @@ export const queryKeys = {
 
 const COVER_LINK_REFRESH_MS = 50 * 60 * 1000;
 
-export function useCampaigns() {
+export function useCampaigns(enabled = true) {
   return useQuery({
     queryKey: queryKeys.campaigns,
     queryFn: () => listCampaigns(),
     refetchInterval: COVER_LINK_REFRESH_MS,
+    enabled,
   });
+}
+
+export function useCampaignResource(campaignId: string | null) {
+  const { data, isLoading } = useCampaigns(campaignId !== null);
+  return { resource: campaignResource(data, campaignId), isLoading };
 }
 
 export function useCampaign(campaignId: string) {

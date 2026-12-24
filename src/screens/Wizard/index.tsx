@@ -15,6 +15,8 @@ import {
 import { wizardProgressSchema } from "@/utils/characters/normalize";
 import { describeError } from "@/api/describeError";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
+import { campaignResource } from "@/utils/campaigns/resource";
+import type { ResourceMode } from "@/types/archive";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "@/api/characters";
@@ -38,6 +40,7 @@ const NOTICE = "flex-1 m-0 [font:400_var(--text-xs)/1.35_var(--font-sans)] text-
 export interface StepProps {
   draft: WizardDraft;
   catalog: OrdemCatalog;
+  resource: ResourceMode;
   onChange: (draft: WizardDraft) => void;
 }
 export interface ChoiceStepProps extends StepProps {
@@ -180,6 +183,7 @@ export function WizardPage() {
   const stepProps = {
     draft,
     catalog,
+    resource: campaignResource(campaigns.data, campaignId) ?? "pe-san",
     onChange: setDraft,
   };
   const advance = (next: WizardDraft) => {

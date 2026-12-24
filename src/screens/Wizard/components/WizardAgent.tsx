@@ -1,8 +1,9 @@
 import { LABELLED } from "@/components/sheetClasses";
 import { IconCamera } from "@tabler/icons-react";
 import { buildCharacterData } from "@/utils/characters/draft";
+import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import { FIRST_NEX } from "@/utils/ordem/rules";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import type { WizardDraft } from "@/types/character";
 import { AttributeStar } from "./AttributeStar";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
@@ -24,7 +25,7 @@ const PREVIEW_NAME =
   "grid grid-cols-1 gap-[3px] min-w-0 [&_b]:truncate [&_b]:[font:800_var(--text-xl)/1.15_var(--font-sans)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
 const PREVIEW_NEX = "[font:400_var(--text-pool)/1_var(--font-stencil)]";
 const PREVIEW_VITALS =
-  "grid grid-cols-3 gap-2 m-0 p-0 list-none [&_li]:grid [&_li]:justify-items-center [&_li]:py-2 [&_li]:px-1 [&_li]:border-[1.5px] [&_li]:border-line-strong [&_b]:[font:400_var(--text-pool)/1_var(--font-stencil)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
+  "grid grid-flow-col auto-cols-fr gap-2 m-0 p-0 list-none [&_li]:grid [&_li]:justify-items-center [&_li]:py-2 [&_li]:px-1 [&_li]:border-[1.5px] [&_li]:border-line-strong [&_b]:[font:400_var(--text-pool)/1_var(--font-stencil)] [&_small]:[font:600_var(--text-xs)/1.2_var(--font-sans)]";
 const MORE =
   "text-text bg-surface shadow-md open:grid open:grid-cols-1 open:gap-2.5 open:pb-3.5 [&_[contenteditable]]:scroll-mb-[calc(var(--bottom-bar)+80px)]";
 const SUMMARY =
@@ -41,7 +42,7 @@ const STORY = [
   ["objective", "Objetivo"],
 ] as const;
 
-function Preview({ draft, catalog, onPortrait }: AgentProps) {
+function Preview({ draft, catalog, resource, onPortrait }: Omit<AgentProps, "onChange">) {
   const data = buildCharacterData(draft, catalog);
   const { uploading, error, input, pick } = useImageUpload(onPortrait);
   const url = useAssetUrl(draft.imageAssetId);
@@ -62,7 +63,7 @@ function Preview({ draft, catalog, onPortrait }: AgentProps) {
           {url ? (
             <img src={url} alt="" />
           ) : (
-            <span aria-hidden="true">{initials(draft.name) || <IconCamera />}</span>
+            <span aria-hidden="true">{firstLetter(draft.name) || <IconCamera />}</span>
           )}
         </button>
         <span className={PREVIEW_NAME}>
@@ -79,18 +80,14 @@ function Preview({ draft, catalog, onPortrait }: AgentProps) {
       )}
       <div data-agent-preview className={FIELDS}>
         <ul className={PREVIEW_VITALS}>
-          {(
-            [
-              ["PV", data.vitals.pv],
-              ["PE", data.vitals.pe],
-              ["SAN", data.vitals.san],
-            ] as const
-          ).map(([label, value]) => (
-            <li key={label}>
-              <b>{value}</b>
-              <small>{label}</small>
-            </li>
-          ))}
+          {VITALS.filter(({ key }) => shownVitals({ resource }).includes(key)).map(
+            ({ key, label }) => (
+              <li key={key}>
+                <b>{data.vitals[key]}</b>
+                <small>{label}</small>
+              </li>
+            ),
+          )}
         </ul>
         <AttributeStar values={data.attributes} controls={(_key, _label, value) => value} />
       </div>
@@ -98,7 +95,7 @@ function Preview({ draft, catalog, onPortrait }: AgentProps) {
   );
 }
 
-export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps) {
+export function WizardAgent({ draft, catalog, resource, onChange, onPortrait }: AgentProps) {
   const identity = (key: keyof WizardDraft["identity"], value: string) =>
     onChange({ ...draft, identity: { ...draft.identity, [key]: value } });
 
@@ -125,7 +122,7 @@ export function WizardAgent({ draft, catalog, onChange, onPortrait }: AgentProps
           />
         </label>
       </div>
-      <Preview draft={draft} catalog={catalog} onChange={onChange} onPortrait={onPortrait} />
+      <Preview draft={draft} catalog={catalog} resource={resource} onPortrait={onPortrait} />
       <details className={MORE}>
         <summary className={SUMMARY}>Aparência e história</summary>
         {STORY.map(([key, label]) => (
