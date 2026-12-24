@@ -61,6 +61,12 @@ export function useBrowseFilters<T, O extends string>({
     update(next);
   };
 
+  const choose = (key: string, value: string | null) => {
+    const next = withoutFilters(params, [key]);
+    if (value !== null) next.set(key, value);
+    update(next);
+  };
+
   return {
     visible: found.filter((item) => passesFacets(item, facets, selection)),
     groups,
@@ -69,6 +75,7 @@ export function useBrowseFilters<T, O extends string>({
     active: activeCount(selection),
     order: orders.find((option) => option.value === params.get(ORDER_KEY))?.value ?? defaultOrder,
     setOrder,
+    choose,
     toggle: (key: string, value: string) => update(withToggled(params, key, value)),
     clear: () =>
       update(

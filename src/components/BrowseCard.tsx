@@ -175,7 +175,7 @@ function ListBody({
   );
 }
 
-function GridBody({ name, nameTo, gridFacts, seal, badge }: BrowseCardProps) {
+function GridBody({ name, nameTo, gridFacts, seal, badge, description }: BrowseCardProps) {
   return (
     <>
       {seal && (
@@ -197,6 +197,11 @@ function GridBody({ name, nameTo, gridFacts, seal, badge }: BrowseCardProps) {
           nameTo={nameTo}
           className="truncate [font:800_var(--text-control)/1.25_var(--font-sans)]"
         />
+        {description && (
+          <span className="line-clamp-2 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted wrap-anywhere">
+            {description}
+          </span>
+        )}
         {gridFacts.map((fact) => (
           <Fact key={fact.label} fact={fact} className="grid min-w-0" />
         ))}
