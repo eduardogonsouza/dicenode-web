@@ -60,14 +60,14 @@ describe("trash entries", () => {
     expect(entries.map((entry) => entry.id)).toEqual(["velho", "novo"]);
   });
 
-  it("marca soon até 7 dias", () => {
+  it("avisa só quando faltam 3 dias ou menos", () => {
     const entries = trashEntries({
       ...empty,
-      characters: [character("a", "A", 23, null), character("b", "B", 22, null)],
+      characters: [character("a", "A", 27, null), character("b", "B", 26, null)],
     });
     expect(entries.map((entry) => [entry.daysLeft, entry.soon])).toEqual([
-      [7, true],
-      [8, false],
+      [3, true],
+      [4, false],
     ]);
   });
 
