@@ -30,8 +30,8 @@ import { WizardClass } from "./components/WizardClass";
 import { skillLabel } from "./components/WizardOrigin";
 import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardSkills } from "./components/WizardSkills";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { NOTE } from "./wizardClasses";
+import { PanelError } from "@/components/PanelText";
 const STEP =
   "grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none data-light:pb-5 data-light:text-text data-light:bg-surface data-light:shadow-md";
 const FOOT =
@@ -259,11 +259,7 @@ export function WizardPage() {
         >
           {ready && !asking && <StepHelp step={step} />}
           {isPending && <p className={NOTE}>Abrindo o catálogo de Ordem…</p>}
-          {error && (
-            <p className={PANEL_ERROR} role="alert">
-              {describeError(error)}
-            </p>
-          )}
+          {error && <PanelError role="alert">{describeError(error)}</PanelError>}
           {asking ? (
             <WizardCampaign
               campaigns={campaigns.data ?? []}
@@ -289,11 +285,7 @@ export function WizardPage() {
               )}
             </>
           )}
-          {failure && (
-            <p className={PANEL_ERROR} role="alert">
-              {failure}
-            </p>
-          )}
+          {failure && <PanelError role="alert">{failure}</PanelError>}
         </section>
         <footer className={FOOT}>
           {!asking && (step > 0 || asksCampaign) && (

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { IconX, IconDice5, IconPlus } from "@tabler/icons-react";
 import { useId, useState } from "react";
-import { Choice, inputClass } from "@/components/PaperControls";
+import { Choice, PaperInput, PaperNumber } from "@/components/PaperControls";
 import { Select } from "@/components/FormControls";
 import {
   newAttack,
@@ -36,7 +36,7 @@ import {
   ARCHIVE_SECTION_TITLE,
   ARCHIVE_INK_BUTTON,
 } from "@/components/archiveClasses";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const ARCHIVE_STAT = [
   "grid min-w-0 grid-cols-1 content-end gap-0.5 @min-[300px]/creature:data-wide:col-span-2 [&_label]:[font:600_var(--text-xs)/1.2_var(--font-sans)]",
@@ -245,23 +245,20 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         </AnimatePresence>
         {attacks.map((attack, index) => (
           <div key={attack.id} className={ARCHIVE_ATTACK}>
-            <input
-              className={inputClass}
+            <PaperInput
               aria-label={`Nome do ataque ${index + 1}`}
               placeholder="Garras"
               value={attack.name}
               onChange={(event) => changeAttack(index, { name: event.currentTarget.value })}
             />
-            <NumberField
-              className={inputClass}
+            <PaperNumber
               live
               stepLabel={`bônus do ataque ${index + 1}`}
               aria-label={`Bônus do ataque ${index + 1}`}
               value={attack.bonus}
               onCommit={(bonus) => changeAttack(index, { bonus })}
             />
-            <input
-              className={inputClass}
+            <PaperInput
               aria-label={`Dano do ataque ${index + 1}`}
               placeholder="2d6+4 corte"
               value={attack.damage}
@@ -311,7 +308,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
           </div>
         ))}
         {parsed && parsed.attacks.length > 0 && (
-          <p className={PANEL_MUTED}>
+          <PanelNote>
             Achei {plural(parsed.attacks.length, "ataque", "ataques")} no texto de ações.{" "}
             <button
               type="button"
@@ -327,7 +324,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
             >
               Transformar em ataques roláveis
             </button>
-          </p>
+          </PanelNote>
         )}
         <div>
           <Button
@@ -342,7 +339,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
 
       <section className={ARCHIVE_SECTION} aria-label="Perícias">
         <h3 className={ARCHIVE_SECTION_TITLE}>Perícias</h3>
-        {active.length === 0 && <p className={PANEL_MUTED}>Nenhuma perícia anotada.</p>}
+        {active.length === 0 && <PanelNote>Nenhuma perícia anotada.</PanelNote>}
         {active.map((skill) => (
           <div key={skill.key} className={ARCHIVE_SKILL}>
             <button type="button" className={ARCHIVE_SKILL_ROLL} onClick={() => skillTest(skill)}>
@@ -357,8 +354,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               options={TRAINING_OPTIONS}
               onChange={(event) => set(`sk_${skill.key}_treino`, Number(event.currentTarget.value))}
             />
-            <NumberField
-              className={inputClass}
+            <PaperNumber
               live
               aria-label={`Outros bônus em ${skill.label}`}
               value={readNumber(data, `sk_${skill.key}_outros`) ?? 0}

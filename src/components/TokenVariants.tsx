@@ -1,4 +1,3 @@
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { useTokenFit } from "@/hooks/tabletop/useTokenFit";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { IconPlus, IconRestore } from "@tabler/icons-react";
@@ -40,6 +39,7 @@ import { IMAGE_ACCEPT, ImageFileError, TOKEN_IMAGE_SIZE } from "@/utils/tabletop
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { AccountLibrary } from "@/types/editor";
 import type { Framing, TabletopDocument, TokenEntity } from "@/types/tabletop";
+import { PanelError } from "@/components/PanelText";
 
 const ICON_BUTTON_ICON =
   "grid flex-none place-items-center size-[var(--control-height,32px)] p-0 text-text bg-raised border border-line-strong rounded-sm cursor-pointer transition-colors duration-(--duration-state) ease-out hover:enabled:bg-hover-raised hover:enabled:border-muted disabled:cursor-not-allowed disabled:text-(--disabled-text) disabled:bg-(--disabled-bg) disabled:border-transparent focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4";
@@ -524,11 +524,7 @@ export function ArchiveVariants({
             : undefined
         }
       />
-      {error && (
-        <p className={PANEL_ERROR} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <PanelError role="alert">{error}</PanelError>}
     </>
   );
 }

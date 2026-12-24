@@ -22,7 +22,7 @@ import { searchBy } from "@/utils/search";
 import { TRASH_DAYS, trashEntries, type TrashEntry, type TrashKind } from "@/utils/trash/entries";
 import { TrashRow } from "./components/TrashRow";
 import { BROWSE_SEARCH } from "@/components/browseClasses";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 const TRASH_GROUP_TITLE =
   "m-0 p-[14px_20px_8px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted max-md:px-0";
 const TRASH_LIST = "m-0 p-0 list-none";
@@ -185,11 +185,7 @@ export function TrashPage() {
         </div>
       )}
       <div className={TRASH_SHEET}>
-        {loading && (
-          <p className={PANEL_MUTED} role="status">
-            Abrindo a lixeira…
-          </p>
-        )}
+        {loading && <PanelNote role="status">Abrindo a lixeira…</PanelNote>}
         {!loading && all.length === 0 && !restoredEntry && (
           <EmptyState icon={IconTrash} title="A lixeira está vazia." bare>
             O que você mandar para a lixeira fica aqui por {TRASH_DAYS} dias.

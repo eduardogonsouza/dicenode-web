@@ -7,7 +7,6 @@ import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { TokenSettingsTab } from "./TokenSettingsTab";
 import { TokenSheetTab } from "./TokenSheetTab";
-import { PANEL_BODY } from "@/components/panelClasses";
 
 export type TokenTab = "sheet" | "settings";
 
@@ -52,7 +51,7 @@ export function TokenInspector({
 
   return (
     <Card label="Token" title={token.name} meta={`Nº ${number}`}>
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <Choice label="O que mostrar do token" value={tab} options={TABS} onChange={onTabChange} />
         {tab === "sheet" ? (
           <TokenSheetTab

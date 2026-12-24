@@ -5,7 +5,6 @@ import { Choice } from "@/components/PaperControls";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { describeError } from "@/api/describeError";
-import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
@@ -55,7 +54,7 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
   };
 
   return (
-    <form ref={formRef} className={DIALOG_FORM} onSubmit={submit}>
+    <form ref={formRef} className="grid gap-[13px]" onSubmit={submit}>
       <TextField label="Nome" name="name" required defaultValue={campaign?.name} />
       <TextField
         label="Descrição"
@@ -84,7 +83,7 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
           <p>{describeError(save.error, MESSAGES)}</p>
         </FormMessage>
       )}
-      <div className={FORM_ACTIONS}>
+      <div className="flex flex-wrap justify-end gap-2.5 mt-[13px]">
         <Button tone="secondary" onClick={onDone}>
           Cancelar
         </Button>

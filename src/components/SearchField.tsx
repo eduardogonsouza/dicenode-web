@@ -1,9 +1,7 @@
 import { IconSearch, IconX } from "@tabler/icons-react";
 import type { KeyboardEvent, Ref } from "react";
-import { FIELD_BASE } from "@/components/formClasses";
+import { FieldInput } from "@/components/FieldInput";
 
-const FIELD = "relative flex min-w-0";
-const INPUT = `${FIELD_BASE} w-full h-[max(40px,var(--control-height,0px))] py-0 pr-9 not-in-data-icon:pl-3 in-data-icon:pl-[38px] in-data-icon:leading-[1.35] in-data-icon:not-hover:not-focus-visible:border-line-strong [&::-webkit-search-cancel-button]:appearance-none`;
 interface SearchFieldProps {
   label: string;
   value: string;
@@ -38,7 +36,7 @@ export function SearchField({
 
   return (
     <div
-      className={[FIELD, className].filter(Boolean).join(" ")}
+      className={["relative flex min-w-0", className].filter(Boolean).join(" ")}
       data-tone={tone}
       data-icon={icon || undefined}
     >
@@ -48,10 +46,10 @@ export function SearchField({
           aria-hidden="true"
         />
       )}
-      <input
+      <FieldInput
         ref={ref}
         type="search"
-        className={INPUT}
+        className="w-full h-[max(40px,var(--control-height,0px))] py-0 pr-9 not-in-data-icon:pl-3 in-data-icon:pl-[38px] in-data-icon:leading-[1.35] in-data-icon:not-hover:not-focus-visible:border-line-strong [&::-webkit-search-cancel-button]:appearance-none"
         aria-label={label}
         placeholder={placeholder}
         value={value}

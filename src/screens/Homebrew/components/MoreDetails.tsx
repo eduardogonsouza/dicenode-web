@@ -1,7 +1,6 @@
 import { IconChevronDown, IconPhoto, IconTrash } from "@tabler/icons-react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { FORM_CONTROLS_LABEL } from "@/components/controlClasses";
 import {
   Count,
   Drop,
@@ -11,7 +10,6 @@ import {
   type SetValue,
 } from "@/components/FormControls";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import { Choice } from "@/components/PaperControls";
 import type { CreatedValues } from "@/types/character";
 import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
@@ -36,6 +34,7 @@ import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
 import { attributes, skills } from "@/utils/ordem/skills";
 import { AbilityBoard } from "./AbilityBoard";
 import { BookPick } from "./BookPick";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const WITH_IMAGE: readonly HomebrewKind[] = ["weapon", "item", "power", "ritual"];
 
@@ -87,11 +86,7 @@ function ImagePick({ assetId, onImage }: { assetId: string; onImage: (assetId: s
         </span>
       )}
       {input}
-      {error && (
-        <p className={PANEL_ERROR} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <PanelError role="alert">{error}</PanelError>}
     </div>
   );
 }
@@ -116,8 +111,8 @@ function PickMany({ label, field, values, options, onSet }: PickManyProps) {
   return (
     <div className="grid content-start gap-1.5 min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-[4px_12px]">
-        <span className={FORM_CONTROLS_LABEL}>{label}</span>
-        <span className={FORM_CONTROLS_LABEL}>
+        <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">{label}</span>
+        <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
           {chosen.length === 1 ? "1 escolhida" : `${chosen.length} escolhidas`} · toque para marcar
         </span>
       </div>
@@ -244,9 +239,7 @@ function OriginDetails({ values, onSet, catalog }: FieldsProps) {
         ]}
         onSet={onSet}
       />
-      <p className={PANEL_MUTED}>
-        Para um poder novo, crie antes um poder homebrew e escolha aqui.
-      </p>
+      <PanelNote>Para um poder novo, crie antes um poder homebrew e escolha aqui.</PanelNote>
     </>
   );
 }

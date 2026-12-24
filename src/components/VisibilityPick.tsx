@@ -4,7 +4,7 @@ import { useSaveProfileSection } from "@/hooks/profile/queries";
 import type { ProfileVisibility, UserProfile } from "@/types/profile";
 import { VISIBILITY_LABELS } from "@/utils/profile/options";
 import type { VisibilityField } from "@/utils/profile/sections";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 
 const PROFILE_EDIT_WHO =
   "inline-flex flex-wrap gap-2 items-center [font:600_var(--text-sm)/1.3_var(--font-sans)] normal-case";
@@ -37,9 +37,9 @@ export function VisibilityPick({
         onChange={(event) => save.mutate({ ...visibility, [field]: event.target.value })}
       />
       {save.isError && (
-        <span className={PANEL_ERROR} role="alert">
+        <PanelError as="span" role="alert">
           {describeError(save.error)}
-        </span>
+        </PanelError>
       )}
     </span>
   );

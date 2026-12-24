@@ -29,13 +29,7 @@ import { createId } from "@/utils/id";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { TokenOwner, TokenSheet } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
-import {
-  PANEL_ACTIONS,
-  PANEL_FILE_INPUT,
-  PANEL_SECTION_TITLE,
-  PANEL_MUTED,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
+import { PanelTitle, PanelNote, PanelError } from "@/components/PanelText";
 
 interface TokenSettingsTabProps {
   scene: TabletopScene;
@@ -86,13 +80,13 @@ function PlayerSection({ token, owners, patch, onSheetImage }: PlayerSectionProp
   const mover = linkedOwner ?? owners.find((owner) => owner.id === token.ownerId);
   return (
     <section className={SECTION_CLASS} aria-label="Quem move o token">
-      <h3 className={PANEL_SECTION_TITLE}>Quem move o token</h3>
+      <PanelTitle>Quem move o token</PanelTitle>
       {token.characterId ? (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           {linkedOwner
             ? "Quem move é o dono da ficha ligada ao token."
             : "Só o mestre move, porque a ficha é dele."}
-        </p>
+        </PanelNote>
       ) : (
         <Row label="Jogador que move">
           {(id) => (
@@ -110,7 +104,7 @@ function PlayerSection({ token, owners, patch, onSheetImage }: PlayerSectionProp
         </Row>
       )}
       {mover && <ProfileLink userId={mover.id} name={mover.name} avatarUrl={mover.avatarUrl} />}
-      {!token.characterId && mover && <p className={PANEL_MUTED}>{MOVER_HINT}</p>}
+      {!token.characterId && mover && <PanelNote>{MOVER_HINT}</PanelNote>}
       {!token.characterId && mover && mover.sheets.length > 0 && (
         <Row label="Ligar à ficha">
           {(id) => (
@@ -193,7 +187,7 @@ export function TokenSettingsTab({
       <section className={SECTION_CLASS} aria-label="Imagem">
         {variants}
         {token.libraryId === null && (
-          <div className={PANEL_ACTIONS}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
             <TextButton onClick={() => fileRef.current?.click()}>
               <IconPhoto aria-hidden="true" />
               Escolher imagem
@@ -206,16 +200,12 @@ export function TokenSettingsTab({
             )}
           </div>
         )}
-        {imageError && (
-          <p className={PANEL_ERROR} role="alert">
-            {imageError}
-          </p>
-        )}
+        {imageError && <PanelError role="alert">{imageError}</PanelError>}
         <input
           ref={fileRef}
           type="file"
           accept={IMAGE_ACCEPT}
-          className={PANEL_FILE_INPUT}
+          className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
@@ -256,7 +246,7 @@ export function TokenSettingsTab({
       </div>
 
       <section className={SECTION_CLASS} aria-label="No mapa">
-        <h3 className={PANEL_SECTION_TITLE}>No mapa</h3>
+        <PanelTitle>No mapa</PanelTitle>
         <SwitchRow
           label="Jogadores veem"
           checked={token.visible}
@@ -282,7 +272,7 @@ export function TokenSettingsTab({
       <details>
         <summary>Aura e luz</summary>
         <section className={SECTION_CLASS} aria-label="Aura">
-          <h3 className={PANEL_SECTION_TITLE}>Aura</h3>
+          <PanelTitle>Aura</PanelTitle>
           <SwitchRow
             label="Círculo em volta do token"
             checked={token.aura !== undefined}
@@ -313,7 +303,7 @@ export function TokenSettingsTab({
         </section>
 
         <section className={SECTION_CLASS} aria-label="Luz">
-          <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
+          <PanelTitle>Luz</PanelTitle>
           <SwitchRow
             label="O token carrega uma luz"
             checked={token.light !== undefined}
@@ -332,9 +322,9 @@ export function TokenSettingsTab({
             />
           )}
           {token.light && scene.lighting.darkness === 0 && (
-            <p className={PANEL_MUTED}>
+            <PanelNote>
               A luz só aparece quando a cena está escura, o que se ajusta no painel Cena.
-            </p>
+            </PanelNote>
           )}
         </section>
       </details>

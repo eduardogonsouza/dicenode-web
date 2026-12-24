@@ -12,12 +12,7 @@ import { sheetById } from "@/utils/tabletop/model/linkedVitals";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LinkedSheet, SheetLinks } from "@/types/editor";
 import { PanelBand } from "./PanelBand";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
+import { PanelTitle } from "@/components/PanelText";
 
 interface LinkedSheetViewProps {
   characterId: string;
@@ -27,7 +22,7 @@ interface LinkedSheetViewProps {
   damage?: ReactNode;
 }
 
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
+const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
 
 const SYNC_NOTE = "O que você mudar aqui também muda na ficha.";
 
@@ -78,8 +73,8 @@ export function LinkedSheetView({
         facts={sheetFacts(sheet, links)}
         note={SYNC_NOTE}
       />
-      <section className={PANEL_SECTION} aria-label={pointsTitle}>
-        <h3 className={PANEL_SECTION_TITLE}>{pointsTitle}</h3>
+      <section className="grid gap-1 mt-2.5" aria-label={pointsTitle}>
+        <PanelTitle>{pointsTitle}</PanelTitle>
         {vitals.map((vital) => (
           <VitalMeter
             key={vital}
@@ -91,8 +86,8 @@ export function LinkedSheetView({
         ))}
       </section>
       {damage}
-      <section className={PANEL_SECTION} aria-label="Condições">
-        <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
+      <section className="grid gap-1 mt-2.5" aria-label="Condições">
+        <PanelTitle>Condições</PanelTitle>
         <ConditionsEditor
           data={sheet.data}
           catalog={links.catalog}
@@ -107,7 +102,7 @@ export function LinkedSheetView({
 export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
   return (
     <Card label="Ficha" title={sheetById(links.sheets, characterId)?.name}>
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <LinkedSheetView
           characterId={characterId}
           links={links}

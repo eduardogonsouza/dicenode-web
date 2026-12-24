@@ -16,7 +16,19 @@ export default defineConfig([
       jsxA11y.flatConfigs.recommended,
     ],
     languageOptions: { globals: globals.browser },
-    settings: { "jsx-a11y": { components: { NumberField: "input", Select: "select" } } },
+    settings: {
+      "jsx-a11y": {
+        components: {
+          FieldInput: "input",
+          FieldTextarea: "textarea",
+          NumberField: "input",
+          PaperInput: "input",
+          PaperNumber: "input",
+          PaperTextarea: "textarea",
+          Select: "select",
+        },
+      },
+    },
   },
   {
     files: ["*.{js,ts}", "src/tests/e2e/**/*.ts"],

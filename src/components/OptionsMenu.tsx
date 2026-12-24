@@ -2,6 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { IconDots } from "@tabler/icons-react";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 import { buttonClass, type ButtonTone } from "@/components/Button";
+import { SquareButton } from "@/components/IconButton";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 
 export interface MenuOption {
@@ -15,6 +16,7 @@ interface OptionsMenuProps {
   options: readonly MenuOption[];
   tone?: ButtonTone;
   triggerClassName?: string;
+  square?: boolean;
   trigger?: ReactElement;
   children?: ReactNode;
 }
@@ -23,6 +25,7 @@ function Trigger({
   label,
   tone = "secondary",
   triggerClassName,
+  square,
   trigger,
   children,
 }: Omit<OptionsMenuProps, "options">) {
@@ -30,6 +33,13 @@ function Trigger({
     return (
       <Menu.Trigger render={trigger} aria-label={label}>
         {children}
+      </Menu.Trigger>
+    );
+  }
+  if (square) {
+    return (
+      <Menu.Trigger render={<SquareButton />} aria-label={label}>
+        <IconDots aria-hidden="true" />
       </Menu.Trigger>
     );
   }

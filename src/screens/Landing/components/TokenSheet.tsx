@@ -1,7 +1,7 @@
 import { Card } from "@/components/Card";
 import type { ResourcePool } from "@/types/editor";
 import type { TokenEntity } from "@/types/tabletop";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const SIDE_PANEL_POOL = [
   "grid [grid-template-columns:38px_1fr] items-center font-bold [&_dd]:grid [&_dd]:[grid-template-columns:1fr_auto]",
@@ -63,11 +63,11 @@ export function TokenSheet({ token, sceneHasTokens, number, cellSize }: TokenShe
   if (!token) {
     return (
       <Card label="Ficha do token">
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           {sceneHasTokens
             ? "Selecione um token no mapa para ler a ficha dele aqui."
             : "Esta cena ainda não tem tokens."}
-        </p>
+        </PanelNote>
       </Card>
     );
   }

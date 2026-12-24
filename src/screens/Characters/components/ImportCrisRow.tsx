@@ -1,6 +1,5 @@
 import { IconChevronDown } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
-import { PANEL_MUTED } from "@/components/panelClasses";
 import { Tag } from "@/components/Tags";
 import {
   CHARACTERS_VITAL,
@@ -15,6 +14,7 @@ import { importPreview, type PreviewEntry } from "@/utils/characters/crisImport"
 import { maxVitals, shownVitals, VITALS, type VitalKey } from "@/utils/characters/sheet";
 import { firstLetter, plural } from "@/utils/format";
 import { attributes } from "@/utils/ordem/skills";
+import { PanelNote } from "@/components/PanelText";
 
 const ROW = "group/agent overflow-hidden bg-raised border border-line rounded-md";
 const ROW_SUMMARY =
@@ -87,7 +87,7 @@ function PreviewColumn({ title, entries }: { title: string; entries: PreviewEntr
     <section className={COLUMN} aria-label={title}>
       <h3 className={HEADING}>{title}</h3>
       {entries.length === 0 ? (
-        <p className={PANEL_MUTED}>Nada aqui.</p>
+        <PanelNote>Nada aqui.</PanelNote>
       ) : (
         <ul className={LIST}>
           {entries.map((entry) => (
@@ -185,10 +185,10 @@ function AgentDetails({ agent, catalog }: { agent: CrisAgent; catalog: OrdemCata
           </ul>
         </details>
       )}
-      <p className={PANEL_MUTED}>
+      <PanelNote>
         <b>Livro</b>: texto do DiceNode, mais o que você escreveu por cima. <b>Jogador</b>: vem com
         o texto do C.R.I.S.
-      </p>
+      </PanelNote>
     </>
   );
 }

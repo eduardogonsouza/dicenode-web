@@ -1,7 +1,6 @@
 import { IconChevronDown, IconMinus, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
 import { IconButton } from "@/components/IconButton";
-import { FIELD_BASE } from "@/components/formClasses";
-import { FORM_CONTROLS_LABEL } from "@/components/controlClasses";
+import { FieldInput, FieldTextarea } from "@/components/FieldInput";
 
 export interface GroupItem {
   key: string;
@@ -78,15 +77,15 @@ function Item({ item }: { item: GroupItem }) {
       </div>
       {item.edit?.open && (
         <div className="grid gap-1.5">
-          <input
+          <FieldInput
             aria-label={`Nome de ${item.name}`}
-            className={`${FIELD_BASE} w-full py-2 px-3`}
+            className="w-full py-2 px-3"
             value={item.name}
             onChange={(event) => item.edit?.onName(event.target.value)}
           />
-          <textarea
+          <FieldTextarea
             aria-label={`O que ${item.name} faz`}
-            className={`${FIELD_BASE} w-full py-2 px-3 resize-y`}
+            className="w-full py-2 px-3 resize-y"
             rows={3}
             placeholder="O que faz"
             value={item.edit.description}
@@ -101,7 +100,7 @@ function Item({ item }: { item: GroupItem }) {
 export function NexGroups({ title, groups, open, onOpen }: NexGroupsProps) {
   return (
     <section className="grid gap-2" aria-label={title}>
-      <span className={FORM_CONTROLS_LABEL}>{title}</span>
+      <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">{title}</span>
       <ol className="grid gap-1.5 m-0 p-0 list-none">
         {groups.map((group) => {
           const isOpen = group.key === open;
@@ -144,7 +143,9 @@ export function NexGroups({ title, groups, open, onOpen }: NexGroupsProps) {
                   )}
                   {group.adders.length > 0 && (
                     <>
-                      <span className={FORM_CONTROLS_LABEL}>Acrescentar no {group.title}</span>
+                      <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+                        Acrescentar no {group.title}
+                      </span>
                       <div className="grid [grid-template-columns:repeat(auto-fill,minmax(170px,1fr))] gap-1.5">
                         {group.adders.map((adder) => (
                           <button

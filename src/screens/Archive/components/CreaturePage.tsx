@@ -48,8 +48,8 @@ import {
   ARCHIVE_INK_BUTTON,
   ARCHIVE_PAGE_FOOT,
 } from "@/components/archiveClasses";
-import { PANEL_FILE_INPUT, PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const ARCHIVE_APPEARANCE =
   "grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1";
@@ -204,15 +204,13 @@ function TokenAppearance({
             )}
           </div>
           {(error || save.isError) && (
-            <p className={PANEL_ERROR} role="alert">
-              {error ?? describeError(save.error)}
-            </p>
+            <PanelError role="alert">{error ?? describeError(save.error)}</PanelError>
           )}
           <input
             ref={fileRef}
             type="file"
             accept={IMAGE_ACCEPT}
-            className={PANEL_FILE_INPUT}
+            className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -388,11 +386,7 @@ function CreatureCopies({
           {duplicate.isPending ? "Duplicando…" : "Duplicar criatura"}
         </Button>
       </div>
-      {duplicate.isError && (
-        <p className={PANEL_ERROR} role="alert">
-          {describeError(duplicate.error)}
-        </p>
-      )}
+      {duplicate.isError && <PanelError role="alert">{describeError(duplicate.error)}</PanelError>}
     </section>
   );
 }
@@ -518,7 +512,7 @@ export function CreaturePage({
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
           <section className={ARCHIVE_SECTION}>
             <h3 className={ARCHIVE_SECTION_TITLE}>Ficha</h3>
-            <p className={PANEL_MUTED}>Este token ainda não tem ficha de criatura.</p>
+            <PanelNote>Este token ainda não tem ficha de criatura.</PanelNote>
             <button
               type="button"
               className={ARCHIVE_INK_BUTTON}

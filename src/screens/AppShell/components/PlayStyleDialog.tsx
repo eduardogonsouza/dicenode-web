@@ -8,7 +8,7 @@ import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
 import type { PlayStyle } from "@/types/auth";
 import { PLAY_STYLES } from "@/utils/shell/playStyle";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 
 const LEAD = "m-0 [font:400_var(--text-md)/26px_var(--font-sans)] text-muted focus:outline-none";
 
@@ -96,11 +96,7 @@ export function PlayStyleDialog() {
       <p className={READING} aria-live="polite">
         {reading ? reading.hint : "Escolha uma opção para continuar."}
       </p>
-      {save.isError && (
-        <p className={PANEL_ERROR} role="alert">
-          {describeError(save.error)}
-        </p>
-      )}
+      {save.isError && <PanelError role="alert">{describeError(save.error)}</PanelError>}
       <div className={FOOT}>
         <span>Dá para trocar depois em Configurações.</span>
         <Button

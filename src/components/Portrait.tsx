@@ -7,7 +7,7 @@ import { toastUndo } from "@/components/Toaster";
 import { useAssetUrls } from "@/hooks/archive/queries";
 import { firstLetter } from "@/utils/format";
 import { useImageUpload } from "@/components/ImageField";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 
 const PORTRAIT_FRAME = [
   "grid place-items-center size-[88px] p-0 overflow-hidden",
@@ -141,11 +141,7 @@ function ImageSlot({
         {noun === "token" && !previewUrl && !own ? "usa o retrato" : ""}
       </small>
       {input}
-      {error && (
-        <p className={PANEL_ERROR} role="alert">
-          {error}
-        </p>
-      )}
+      {error && <PanelError role="alert">{error}</PanelError>}
     </div>
   );
 }

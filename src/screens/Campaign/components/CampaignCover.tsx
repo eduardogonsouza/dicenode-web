@@ -12,8 +12,7 @@ import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
 import { ROLE_LABEL } from "@/utils/campaigns/campaignBrowse";
 import { formatRelative } from "@/utils/format";
 import type { Campaign } from "@/types/campaigns";
-import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 
 const COVER = [
   "relative isolate grid grid-cols-[minmax(0,1fr)] not-data-empty:min-h-[clamp(260px,34vw,420px)] mb-6 overflow-hidden rounded-lg bg-bg shadow-md",
@@ -81,14 +80,10 @@ function NameDialog({
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={title}>
-      <form className={DIALOG_FORM} onSubmit={submit}>
+      <form className="grid gap-[13px]" onSubmit={submit}>
         <TextField label="Nome da mesa" name="name" required defaultValue={defaultName} />
-        {error && (
-          <p className={PANEL_ERROR} role="alert">
-            {error}
-          </p>
-        )}
-        <div className={FORM_ACTIONS}>
+        {error && <PanelError role="alert">{error}</PanelError>}
+        <div className="flex flex-wrap justify-end gap-2.5 mt-[13px]">
           <Button tone="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
@@ -162,9 +157,7 @@ function CreateTable({ campaign }: { campaign: Campaign }) {
         {create.isPending ? "Criando a mesa…" : "Criar a mesa"}
       </Button>
       {create.isError && (
-        <p className={PANEL_ERROR} role="alert">
-          {describeError(create.error, CREATE_MESSAGES)}
-        </p>
+        <PanelError role="alert">{describeError(create.error, CREATE_MESSAGES)}</PanelError>
       )}
     </>
   );

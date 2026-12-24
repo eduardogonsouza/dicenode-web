@@ -5,8 +5,8 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { useSaveProfileSection } from "@/hooks/profile/queries";
 import type { DraftSection, SectionBodies } from "@/utils/profile/sections";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { SAVED_ON_ACCOUNT } from "@/utils/saveLabels";
+import { PanelError } from "@/components/PanelText";
 
 const PROFILE_EDIT_FORM =
   "grid grid-cols-1 gap-4 [justify-items:start] [&>:not([data-text-button])]:justify-self-stretch [&>[data-text-button]]:justify-self-end";
@@ -53,9 +53,7 @@ export function SectionCard<S extends DraftSection>({
       >
         {children}
         {save.isError && (
-          <p className={PANEL_ERROR} role="alert">
-            {describeError(save.error, SAVE_MESSAGES)}
-          </p>
+          <PanelError role="alert">{describeError(save.error, SAVE_MESSAGES)}</PanelError>
         )}
         <Button tone="primary" type="submit" disabled={save.isPending}>
           Salvar

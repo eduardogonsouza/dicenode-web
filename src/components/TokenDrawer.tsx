@@ -1,4 +1,3 @@
-import { PANEL_MUTED } from "@/components/panelClasses";
 import {
   IconChevronLeft,
   IconId,
@@ -21,6 +20,7 @@ import { VirtualTiles } from "@/components/VirtualTiles";
 import { firstLetter } from "@/utils/format";
 import type { DrawerEntry, DrawerKind } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LibraryDrop } from "@/types/editor";
+import { PanelNote } from "@/components/PanelText";
 
 const TOKEN_ROW =
   "flex items-center gap-(--space-3) h-[72px] py-(--space-2) pr-(--space-2) pl-2.5 bg-raised border border-line rounded-md cursor-grab";
@@ -252,7 +252,7 @@ export function TokenDrawer({
             />
             <div data-token-list className={TOKEN_DRAWER_LIST} data-shrink>
               {entries.length === 0 ? (
-                <p className={PANEL_MUTED}>{emptyText(kind, guest, query.trim() !== "")}</p>
+                <PanelNote>{emptyText(kind, guest, query.trim() !== "")}</PanelNote>
               ) : (
                 <VirtualTiles
                   items={entries}

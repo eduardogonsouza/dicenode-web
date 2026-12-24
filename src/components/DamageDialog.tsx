@@ -2,9 +2,6 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
 import { Count, Drop, Pick, Select, type FormValues } from "@/components/FormControls";
-import { NumberField } from "@/components/NumberField";
-import { inputClass } from "@/components/PaperControls";
-import { PANEL_LIST, PANEL_MUTED } from "@/components/panelClasses";
 import { toastUndo } from "@/components/Toaster";
 import { readCount } from "@/components/CreateForm";
 import { plural } from "@/utils/format";
@@ -22,10 +19,12 @@ import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { Creature } from "@/types/archive";
 import type { SheetLinks } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
+import { PanelNote } from "@/components/PanelText";
+import { PaperNumber } from "@/components/PaperControls";
 
 const FIELDS =
   "grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1 [--control-height:40px] pointer-coarse:[--control-height:44px] pointer-coarse:[--field-height:44px]";
-const TARGETS = `${PANEL_LIST} grid gap-1.5 max-h-[42dvh] overflow-y-auto`;
+const TARGETS = `m-0 p-0 list-none grid gap-1.5 max-h-[42dvh] overflow-y-auto`;
 const TARGET =
   "grid gap-2 px-3 py-1 bg-bg border border-line rounded-md has-[[data-target]:checked]:border-brand has-[[data-target]:checked]:bg-brand-soft";
 const TARGET_NAME =
@@ -163,7 +162,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
         )}
       </div>
       {targets.length === 0 ? (
-        <p className={PANEL_MUTED}>Nenhum token desta cena tem PV anotado.</p>
+        <PanelNote>Nenhum token desta cena tem PV anotado.</PanelNote>
       ) : (
         <ul className={TARGETS} aria-label="Alvos">
           {targets.map(({ token, against, portion, resistance, taken, hp }) => {
@@ -197,9 +196,8 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
                     />
                     <label>
                       Resistência
-                      <NumberField
+                      <PaperNumber
                         data-number
-                        className={inputClass}
                         aria-label={`Resistência de ${token.name}`}
                         value={resistance}
                         min={0}

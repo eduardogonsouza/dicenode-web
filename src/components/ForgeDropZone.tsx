@@ -1,4 +1,3 @@
-import { PANEL_FILE_INPUT } from "@/components/panelClasses";
 import { IconArrowBarToDown } from "@tabler/icons-react";
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import { FORGE_ACCEPT } from "@/utils/forge/files";
@@ -80,7 +79,7 @@ export function ForgeDropZone({
         name={`forja-${shape}`}
         accept={FORGE_ACCEPT}
         disabled={pending}
-        className={PANEL_FILE_INPUT}
+        className="sr-only"
         onChange={handlePick}
       />
       <span className={FORGE_DROP_BODY} data-shape={shape} data-dragging={dragging || undefined}>

@@ -3,8 +3,6 @@ import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { AttackList } from "@/components/AttackList";
 import { ConditionName } from "@/components/ConditionName";
-import { NumberField } from "@/components/NumberField";
-import { inputClass } from "@/components/PaperControls";
 import { Tags } from "@/components/Tags";
 import { TextButton, textButtonClass } from "@/components/TextButton";
 import { entryPath } from "@/utils/archive/entries";
@@ -29,14 +27,9 @@ import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
 import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
-import {
-  PANEL_ACTIONS,
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  PANEL_INLINE,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
+import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
+import { PanelTitle } from "@/components/PanelText";
+import { PaperInput, PaperNumber } from "@/components/PaperControls";
 
 interface TokenSheetTabProps {
   scene: TabletopScene;
@@ -60,7 +53,7 @@ const POOL_ROW_CLASS = [
   "[&_span]:text-muted [&_span]:text-center",
 ].join(" ");
 
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
+const ACTIONS_SECTION_CLASS = `flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5`;
 
 const ADD_CONDITION_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`;
 
@@ -85,16 +78,14 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
   return (
     <div className={POOL_ROW_CLASS}>
       {label}
-      <NumberField
+      <PaperNumber
         aria-label={`${label} atual`}
-        className={inputClass}
         value={pool?.current ?? 0}
         onCommit={(current) => commit(current, pool?.max ?? 0)}
       />
       <span>/</span>
-      <NumberField
+      <PaperNumber
         aria-label={`${label} máximo`}
-        className={inputClass}
         value={pool?.max ?? 0}
         onCommit={(max) => commit(pool?.current ?? 0, max)}
       />
@@ -121,8 +112,8 @@ function OwnPools({
 }: Pick<TokenSheetTabProps, "token" | "patch"> & { vitals: readonly VitalKey[] }) {
   const title = `Pontos (${vitalNames(vitals)})`;
   return (
-    <section className={PANEL_SECTION} aria-label={title}>
-      <h3 className={PANEL_SECTION_TITLE}>{title}</h3>
+    <section className="grid gap-1 mt-2.5" aria-label={title}>
+      <PanelTitle>{title}</PanelTitle>
       {poolsFor(vitals).map((key) => (
         <PoolRow
           key={key}
@@ -162,8 +153,8 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
     }
   };
   return (
-    <section className={PANEL_SECTION} aria-label="Condições">
-      <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
+    <section className="grid gap-1 mt-2.5" aria-label="Condições">
+      <PanelTitle>Condições</PanelTitle>
       {conditions.length > 0 && (
         <Tags
           label="Condições do token"
@@ -182,15 +173,14 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           })}
         />
       )}
-      <form className={PANEL_INLINE} onSubmit={add}>
-        <input
+      <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={add}>
+        <PaperInput
           name="condition"
           aria-label="Nova condição"
           placeholder="Abalado, caído…"
-          className={inputClass}
           maxLength={40}
         />
-        <input
+        <PaperInput
           name="rounds"
           type="number"
           inputMode="numeric"
@@ -198,7 +188,6 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           max={MAX_CONDITION_ROUNDS}
           aria-label="Rodadas que a condição dura, ou vazio para não acabar sozinha"
           placeholder="Rodadas"
-          className={inputClass}
         />
         <button type="submit" className={ADD_CONDITION_CLASS}>
           Pôr
@@ -241,8 +230,8 @@ export function TokenSheetTab({
   const hp = poolOf(token, links?.sheets ?? NO_SHEETS, "hp");
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const damage = hp && (
-    <section className={PANEL_SECTION} aria-label="Dano ou cura">
-      <h3 className={PANEL_SECTION_TITLE}>Dano ou cura</h3>
+    <section className="grid gap-1 mt-2.5" aria-label="Dano ou cura">
+      <PanelTitle>Dano ou cura</PanelTitle>
       <AmountForm sceneId={scene.id} tokens={[token]} edit={edit} links={links} />
     </section>
   );

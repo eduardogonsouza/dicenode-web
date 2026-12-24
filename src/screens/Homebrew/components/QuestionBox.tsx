@@ -1,6 +1,6 @@
 import { IconDice5, IconPencil } from "@tabler/icons-react";
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { FIELD_BASE } from "@/components/formClasses";
+import { FieldTextarea } from "@/components/FieldInput";
 import { Select } from "@/components/FormControls";
 import { RichField } from "@/components/RichField";
 import type { CreatedValues } from "@/types/character";
@@ -240,9 +240,9 @@ function TextAnswer({
     );
   }
   return (
-    <textarea
+    <FieldTextarea
       {...shared}
-      className={`${FIELD_BASE} w-full min-h-[120px] py-2.5 px-3 leading-[1.55] max-md:min-h-[150px] not-hover:not-focus-visible:border-line-strong`}
+      className="w-full min-h-[120px] py-2.5 px-3 leading-[1.55] max-md:min-h-[150px] not-hover:not-focus-visible:border-line-strong"
       aria-label="O que faz"
       onChange={(event) => onValues({ [textKey]: event.target.value })}
     />

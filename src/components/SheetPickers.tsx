@@ -54,7 +54,6 @@ import {
   weaponItem,
 } from "@/utils/characters/sheet";
 import { effortUnit, inEffortUnit } from "@/utils/characters/spending";
-import { PANEL_LIST } from "@/components/panelClasses";
 
 const LOCKED = [
   "inline-flex items-center gap-[5px] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted",
@@ -64,7 +63,7 @@ const LOCKED = [
 const BLOCKED = "grid justify-items-start gap-1.5";
 
 const STEPS = [
-  PANEL_LIST,
+  "m-0 p-0 list-none",
   "grid gap-[3px] pt-2 whitespace-normal text-text border-t border-dashed border-line [&_li]:flex",
   "[&_li]:gap-2 [&_b]:min-w-[3.4ch] [&_b]:[font:400_var(--text-sm)/1.4_var(--font-stencil)]",
 ].join(" ");

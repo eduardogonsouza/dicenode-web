@@ -22,17 +22,13 @@ import { parseTypedDice, rollDice } from "@/utils/dice/dice";
 import { plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { InitiativeState } from "@/types/tabletop";
-import { inputClass } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_INK,
-  PANEL_INK_SECONDARY,
-  PANEL_MUTED,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
+import { PANEL_INK, PANEL_INK_SECONDARY } from "@/components/panelClasses";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
+import { PanelNote, PanelError } from "@/components/PanelText";
+import { PaperInput } from "@/components/PaperControls";
 interface InitiativePanelProps {
   initiative: InitiativeState;
   edit: EditDocument;
@@ -178,10 +174,10 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </div>
         )}
         {combatants.length === 0 ? (
-          <p className={PANEL_MUTED}>
+          <PanelNote>
             Ninguém na ordem de ação ainda. Clique num token no mapa e use “Pôr na ordem de ação” na
             ficha.
-          </p>
+          </PanelNote>
         ) : (
           <ol ref={list} className={LIST} aria-label="Participantes">
             {combatants.map((combatant, index) => (
@@ -241,8 +237,7 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
               </TextButton>
             </div>
             <div className={FORM}>
-              <input
-                className={inputClass}
+              <PaperInput
                 aria-label="Dado para rolar a iniciativa"
                 aria-invalid={expression ? undefined : true}
                 value={dice}
@@ -262,16 +257,15 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
               </button>
             </div>
             {!expression && (
-              <p role="alert" className={PANEL_ERROR}>
+              <PanelError role="alert">
                 Não entendi o dado. Escreva algo como 1d20 ou 1d20+2.
-              </p>
+              </PanelError>
             )}
           </>
         )}
         <form className={FORM} onSubmit={add}>
-          <input
+          <PaperInput
             name="combatant"
-            className={inputClass}
             aria-label="Nome de quem entra na ordem"
             disabled={full}
             placeholder="Nome"
@@ -282,9 +276,9 @@ export function InitiativePanel({ initiative, edit }: InitiativePanelProps) {
           </button>
         </form>
         {full && (
-          <p className={PANEL_MUTED} role="status">
+          <PanelNote role="status">
             Limite de {MAX_INITIATIVE_COMBATANTS} na ordem. Tire alguém para adicionar outro.
-          </p>
+          </PanelNote>
         )}
         {combatants.length > 0 && (
           <div className={END} data-end="">

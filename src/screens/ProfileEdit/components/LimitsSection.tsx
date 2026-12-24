@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
-import { inputClass } from "@/components/PaperControls";
 import { Tags } from "@/components/Tags";
 import { isConfirmingEnter } from "@/utils/keys";
 import { LIMIT_SUGGESTIONS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
 import { SectionCard } from "./SectionCard";
-import { PANEL_MUTED } from "@/components/panelClasses";
 import { PROFILE_LABEL } from "@/components/profileClasses";
+import { PanelNote } from "@/components/PanelText";
+import { PaperInput } from "@/components/PaperControls";
 
 const PROFILE_EDIT_LIST = "grid gap-1.5";
 
@@ -41,8 +41,7 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
           onRemove: () => onChange(items.filter((other) => other !== item)),
         }))}
       />
-      <input
-        className={inputClass}
+      <PaperInput
         aria-label={`Adicionar em ${label}`}
         placeholder="Escreva e aperte Enter"
         maxLength={60}
@@ -55,7 +54,7 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
           }
         }}
       />
-      <p className={PANEL_MUTED}>{hint}</p>
+      <PanelNote>{hint}</PanelNote>
     </div>
   );
 }

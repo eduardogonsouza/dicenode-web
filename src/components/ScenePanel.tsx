@@ -19,21 +19,16 @@ import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import {
   Choice,
   ColorRow,
-  inputClass,
   NumberInput,
   RangeRow,
   SwitchRow,
   TextInput,
+  PaperTextarea,
 } from "@/components/PaperControls";
 import { OptionRow } from "@/components/ToolPanel";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_FILE_INPUT,
-  PANEL_SECTION_TITLE,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
+import { PanelTitle, PanelError } from "@/components/PanelText";
 
 interface ScenePanelProps {
   document: TabletopDocument;
@@ -133,8 +128,7 @@ function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: stri
   const [draft, setDraft] = useState(notes);
   return (
     <>
-      <textarea
-        className={inputClass}
+      <PaperTextarea
         aria-label="Notas do mestre nesta cena"
         placeholder="Notas só para você: o NPC mente sobre a chave…"
         rows={3}
@@ -144,10 +138,10 @@ function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: stri
         onBlur={() => draft !== notes && onCommit(draft)}
       />
       {draft.length >= MAX_SCENE_NOTES && (
-        <p className={PANEL_ERROR} role="status">
+        <PanelError role="status">
           A nota chegou ao limite de {MAX_SCENE_NOTES.toLocaleString("pt-BR")} letras. O que passar
           disso não entra.
-        </p>
+        </PanelError>
       )}
     </>
   );
@@ -190,7 +184,7 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
       {scene.background.imageDataUrl && (
         <img className={MAP_THUMB} src={scene.background.imageDataUrl} alt="" />
       )}
-      <div className={PANEL_ACTIONS}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
           <IconPhoto aria-hidden="true" />
           {loading ? "Abrindo a imagem…" : hasMap ? "Trocar o mapa" : "Escolher imagem do mapa"}
@@ -204,16 +198,12 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
           </TextButton>
         )}
       </div>
-      {mapError && (
-        <p className={PANEL_ERROR} role="alert">
-          {mapError}
-        </p>
-      )}
+      {mapError && <PanelError role="alert">{mapError}</PanelError>}
       <input
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={PANEL_FILE_INPUT}
+        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -299,13 +289,13 @@ function GridTab({ scene, section }: TabProps) {
 function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number }) {
   return (
     <>
-      <h3 className={PANEL_SECTION_TITLE}>Névoa</h3>
+      <PanelTitle>Névoa</PanelTitle>
       <SwitchRow
         label="Começar a cena toda escondida"
         checked={scene.fog.baseHidden}
         onChange={(baseHidden) => section("fog", { baseHidden })}
       />
-      <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
+      <PanelTitle>Luz</PanelTitle>
       <OptionRow label="Luz da cena">
         <Choice<Light | "">
           label="Luz da cena"

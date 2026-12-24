@@ -14,22 +14,12 @@ import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
 import { addAudioItem, removeAudioItem, setAudioVolume } from "@/utils/tabletop/model/library";
 import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
-import { Choice, RangeRow, SwitchRow, inputClass } from "@/components/PaperControls";
+import { Choice, RangeRow, SwitchRow, PaperInput } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_BODY,
-  PANEL_FILE_INPUT,
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  PANEL_INLINE,
-  PANEL_LIST,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-  PANEL_MUTED,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
+import { PANEL_INK, PANEL_INK_SIZE } from "@/components/panelClasses";
 import { IconButton } from "@/components/IconButton";
 import { TextButton } from "@/components/TextButton";
+import { PanelTitle, PanelNote, PanelError } from "@/components/PanelText";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
 
@@ -131,11 +121,11 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
 
   return (
     <Card label="Áudio">
-      <div className={PANEL_BODY}>
-        <p className={PANEL_MUTED}>
+      <div className="grid gap-1">
+        <PanelNote>
           {current ? `Música desta cena: ${current.name}.` : "Esta cena está sem música."}
           {liveScene.id !== scene.id && " Agora toca a música da cena que os jogadores veem."}
-        </p>
+        </PanelNote>
         {current && (
           <>
             <RangeRow
@@ -156,8 +146,8 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
           </>
         )}
 
-        <section className={PANEL_SECTION} aria-label="Sons">
-          <h3 className={PANEL_SECTION_TITLE}>Sons</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="Sons">
+          <PanelTitle>Sons</PanelTitle>
           <Choice
             label="Tipo de som"
             value={kind}
@@ -168,13 +158,13 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
             }}
           />
           {tracks.length === 0 ? (
-            <p className={PANEL_MUTED}>
+            <PanelNote>
               {kind === "music"
                 ? "Nenhuma música ainda. Cole um link ou escolha um arquivo."
                 : "Nenhum efeito sonoro ainda, como porta rangendo ou trovão."}
-            </p>
+            </PanelNote>
           ) : (
-            <ul className={PANEL_LIST}>
+            <ul className="m-0 p-0 list-none">
               {tracks.map((item) => (
                 <li
                   key={item.id}
@@ -232,11 +222,10 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               ))}
             </ul>
           )}
-          <form className={PANEL_INLINE} onSubmit={addUrl}>
-            <input
+          <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={addUrl}>
+            <PaperInput
               name="url"
               type="url"
-              className={inputClass}
               aria-label="Link do áudio"
               onChange={() => setError(null)}
               placeholder="Cole o link aqui"
@@ -249,16 +238,12 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
             <IconUpload aria-hidden="true" />
             Escolher arquivo do computador
           </TextButton>
-          {error && (
-            <p className={PANEL_ERROR} role="alert">
-              {error}
-            </p>
-          )}
+          {error && <PanelError role="alert">{error}</PanelError>}
           <input
             ref={fileRef}
             type="file"
             accept="audio/*"
-            className={PANEL_FILE_INPUT}
+            className="sr-only"
             tabIndex={-1}
             aria-hidden="true"
             onChange={(event) => {
@@ -268,8 +253,8 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
           />
         </section>
 
-        <section className={PANEL_SECTION} aria-label="Som neste computador">
-          <h3 className={PANEL_SECTION_TITLE}>Som neste computador</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="Som neste computador">
+          <PanelTitle>Som neste computador</PanelTitle>
           <RangeRow
             label="Volume geral"
             value={preferences.volume}

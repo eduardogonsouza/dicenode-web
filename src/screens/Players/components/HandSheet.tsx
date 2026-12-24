@@ -19,7 +19,7 @@ import { RollButton } from "@/components/SheetAttacks";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { OrdemCatalog } from "@/types/ordem";
 import { textButtonClass } from "@/components/TextButton";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const HAND_SHEET_SHEET = "grid gap-2 mt-3.5";
 const HAND_SHEET_TITLE = "m-0 [font:600_var(--text-xs)/24px_var(--font-sans)] border-b border-line";
@@ -33,7 +33,7 @@ const HAND_SHEET_OPEN =
 const HAND_SHEET_ATTACKS =
   "grid gap-1.5 [&_h4]:m-0 [&_ul]:grid [&_ul]:gap-1.5 [&_ul]:m-0 [&_ul]:p-0 [&_ul]:list-none [&_li]:grid [&_li]:grid-cols-2 [&_li]:gap-y-1 [&_li]:gap-x-1.5 [&_li>b]:col-span-full [&_li>b]:wrap-break-word [&_li>b]:[font:700_var(--text-md)/1.25_var(--font-sans)] [&_p]:m-0";
 const HAND_SHEET_ROLL = "py-2.5 px-3";
-const ROLL_DELIVERY = `${PANEL_MUTED} data-failed:max-w-none`;
+const ROLL_DELIVERY = `m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted data-failed:max-w-none`;
 
 interface HandSheetProps {
   characters: CharacterRecord[] | undefined;
@@ -50,9 +50,9 @@ export function HandSheet({ characters, linkedId, chosenId, onChoose }: HandShee
     <section className={HAND_SHEET_SHEET} aria-label="Sua ficha">
       <h3 className={HAND_SHEET_TITLE}>Sua ficha</h3>
       {!characters ? (
-        <p className={PANEL_MUTED}>Procurando a sua ficha…</p>
+        <PanelNote>Procurando a sua ficha…</PanelNote>
       ) : !id ? (
-        <p className={PANEL_MUTED}>Você ainda não tem ficha nesta campanha.</p>
+        <PanelNote>Você ainda não tem ficha nesta campanha.</PanelNote>
       ) : (
         <LoadedSheet
           key={id}
@@ -85,10 +85,10 @@ interface LoadedSheetProps {
 export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   const { character, catalog, rulesPending, key, reload } = useSheetSource(characterId);
   if (character.isPending || rulesPending) {
-    return <p className={PANEL_MUTED}>Abrindo a ficha…</p>;
+    return <PanelNote>Abrindo a ficha…</PanelNote>;
   }
   if (character.isError) {
-    return <p className={PANEL_MUTED}>{describeError(character.error)}</p>;
+    return <PanelNote>{describeError(character.error)}</PanelNote>;
   }
   return (
     <QuickSheet
@@ -200,12 +200,12 @@ function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetRoll> })
       {pending && "Rolando…"}
       {rolling.delivered && "O mestre recebeu a rolagem."}
       {rolling.failed && (
-        <span className={PANEL_ERROR}>
+        <PanelError as="span">
           O mestre não recebeu esta rolagem.{" "}
           <button type="button" className={textButtonClass()} onClick={rolling.retry}>
             Rolar de novo
           </button>
-        </span>
+        </PanelError>
       )}
     </p>
   );

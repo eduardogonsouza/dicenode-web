@@ -29,7 +29,7 @@ import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
 import type { AreaTemplate } from "@/types/tabletop";
 import { Button } from "@/components/Button";
-import { Choice, inputClass } from "@/components/PaperControls";
+import { Choice, PaperInput } from "@/components/PaperControls";
 import { Select } from "@/components/FormControls";
 import {
   choiceOptions,
@@ -379,8 +379,7 @@ function templateBody(
           />
         )}
         <OptionRow label={nameLabel}>
-          <input
-            className={inputClass}
+          <PaperInput
             aria-label={nameLabel}
             placeholder={trigger ? "Alguém pisou na placa…" : "Explosão, Névoa ácida…"}
             maxLength={40}
@@ -421,8 +420,7 @@ function textBody(settings: ToolSettings, onChange: Change): ToolBody {
     content: (
       <>
         <OptionRow label="O que escrever" value={`${settings.mapText.length}/${MAX_MAP_TEXT}`}>
-          <input
-            className={inputClass}
+          <PaperInput
             aria-label="O que escrever"
             placeholder="Igreja, Rua das Flores…"
             maxLength={MAX_MAP_TEXT}
@@ -613,8 +611,7 @@ function TemplateNameField({
     }
   };
   return (
-    <input
-      className={inputClass}
+    <PaperInput
       aria-label={ariaLabel}
       placeholder={placeholder}
       maxLength={40}

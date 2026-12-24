@@ -2,12 +2,12 @@ import { IconPlus } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { NumberField } from "@/components/NumberField";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import { TextField } from "@/components/TextField";
 import { writeAttacks, newAttack } from "@/utils/archive/creatureData";
 import { parseTypedDice } from "@/utils/dice/dice";
 import { MAX_TOKEN_HP } from "@/utils/tabletop/model/limits";
 import type { CreatureAttack } from "@/types/archive";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const FORM = "grid flex-none gap-(--space-3) max-md:[--control-height:44px]";
 const PAIR = "grid grid-cols-2 gap-(--space-2)";
@@ -70,11 +70,7 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
         value={name}
         onValueChange={setName}
       />
-      {checked && !name.trim() && (
-        <p className={PANEL_ERROR} role="alert">
-          Dê um nome ao NPC.
-        </p>
-      )}
+      {checked && !name.trim() && <PanelError role="alert">Dê um nome ao NPC.</PanelError>}
       <div className={PAIR}>
         <label className={NUMBER_LABEL}>
           PV
@@ -135,16 +131,16 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
               />
             </div>
             {checked && isBadDamage(attack.damage) && (
-              <p className={PANEL_ERROR} role="alert">
+              <PanelError role="alert">
                 Não entendi o dano. Escreva os dados assim: 2d6+3.
-              </p>
+              </PanelError>
             )}
           </fieldset>
         ))}
       {!keepsSheet && (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           Nesta mesa só o nome e os PV ficam guardados. Defesa e ataques precisam de uma campanha.
-        </p>
+        </PanelNote>
       )}
       <div className={ACTIONS}>
         {keepsSheet && attacks.length < MAX_QUICK_ATTACKS && (

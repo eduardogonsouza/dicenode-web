@@ -15,9 +15,9 @@ import { InviteCard, PendingInvites } from "./components/Invites";
 import { MemberCard } from "@/components/MemberCard";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { MembersGuide } from "./components/MembersGuide";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import { SHEET_PAPER } from "@/components/sheetClasses";
 import { MEMBER_LIST } from "@/components/memberClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 const LAYOUT =
   "grid grid-cols-1 gap-5 items-start min-[861px]:not-data-guide-hidden:grid-cols-[minmax(0,1fr)_300px]";
 const SHEET = `${SHEET_PAPER} gap-5`;
@@ -140,12 +140,8 @@ export function MembersPage() {
               )}
             </>
           }
-          {members.isPending && <p className={PANEL_MUTED}>Buscando os membros…</p>}
-          {members.isError && (
-            <p className={PANEL_ERROR} role="alert">
-              {describeError(members.error)}
-            </p>
-          )}
+          {members.isPending && <PanelNote>Buscando os membros…</PanelNote>}
+          {members.isError && <PanelError role="alert">{describeError(members.error)}</PanelError>}
           {members.data && (
             <>
               <GroupSummary
@@ -181,7 +177,7 @@ export function MembersPage() {
               </GroupPart>
               <GroupPart id="jogadores" title="Jogadores" count={players.length}>
                 {players.length === 0 ? (
-                  <p className={PANEL_MUTED}>Nenhum jogador ainda.</p>
+                  <PanelNote>Nenhum jogador ainda.</PanelNote>
                 ) : (
                   <ul className={MEMBER_LIST}>{players.map(card)}</ul>
                 )}

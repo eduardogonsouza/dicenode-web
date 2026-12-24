@@ -1,7 +1,7 @@
 import { IconEraser, IconLoader2 } from "@tabler/icons-react";
 import { LIVE_STATUS, PollControl } from "@/components/PollControl";
 import { useState } from "react";
-import { SwitchRow, inputClass } from "@/components/PaperControls";
+import { SwitchRow, PaperInput } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import type { TokenOwner } from "@/types/editor";
 import type { LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
@@ -48,8 +48,7 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
         onChange={(on) => onPause(on ? message : null)}
       />
       {pause !== null && (
-        <input
-          className={inputClass}
+        <PaperInput
           aria-label="Mensagem que aparece na pausa"
           maxLength={120}
           value={text}

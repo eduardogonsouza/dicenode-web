@@ -12,7 +12,6 @@ import { formatDate } from "@/utils/format";
 import type { CreatedInvite } from "@/types/campaigns";
 import { createInvite, revokeInvite } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
 import {
   MEMBER_FIELD,
   MEMBER_HEAD,
@@ -23,6 +22,7 @@ import {
   MEMBER_WAITING,
   MEMBER_WHO,
 } from "@/components/memberClasses";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const INVITE = "p-3.5 border border-dashed border-line rounded-lg";
 
@@ -142,21 +142,21 @@ function CreatedLink({ invite }: { invite: CreatedInvite }) {
       </p>
       <figure className={QR}>
         <QRCodeSVG value={link} size={168} marginSize={2} title="QR code do link do convite" />
-        <figcaption className={PANEL_MUTED}>
+        <figcaption className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted">
           Quem estiver do seu lado pode apontar a câmera do celular aqui.
         </figcaption>
       </figure>
       {invite.emailed && invite.email && (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           Mandamos o convite para <b>{invite.email}</b>. Se não chegar, confira a caixa de spam ou
           mande este link por outro caminho.
-        </p>
+        </PanelNote>
       )}
-      <p className={PANEL_MUTED}>
+      <PanelNote>
         O link só aparece agora. Ele vale até {formatDate(invite.expiresAt)}{" "}
         {invite.email ? "e serve para uma pessoa." : "e pode ser usado por várias pessoas."} Se você
         cancelar o convite, ele para de funcionar e some daqui.
-      </p>
+      </PanelNote>
     </div>
   );
 }
@@ -219,11 +219,7 @@ export function InviteCard({
           <IconLink aria-hidden="true" />
           {create.isPending ? "Gerando…" : "Gerar link de convite"}
         </Button>
-        {create.isError && (
-          <p className={PANEL_ERROR} role="alert">
-            {describeError(create.error)}
-          </p>
-        )}
+        {create.isError && <PanelError role="alert">{describeError(create.error)}</PanelError>}
       </form>
       {created && pendingIds.has(created.id) && <CreatedLink invite={created} />}
     </details>

@@ -1,7 +1,7 @@
-import { Switch } from "@base-ui/react/switch";
 import { useId, type ReactNode } from "react";
 import { ArrangeSettings } from "@/components/ArrangeSettings";
 import { Dialog } from "@/components/Dialog";
+import { PaperSwitch } from "@/components/PaperControls";
 import {
   setAutoPanels,
   setFollowTurn,
@@ -14,15 +14,6 @@ import {
 } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 import type { TableOptions } from "@/types/tabletop";
-import {
-  PAPER_CONTROLS_SWITCH,
-  PAPER_CONTROLS_SWITCH_THUMB,
-  TABLE_SETTINGS_GROUP,
-  TABLE_SETTINGS_HEAD,
-  TABLE_SETTINGS_TITLE,
-  TABLE_SETTINGS_NOTE,
-  TABLE_SETTINGS_LIST,
-} from "./settingsClasses";
 
 const TABLE_SETTINGS_OPTION =
   "flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0";
@@ -68,27 +59,24 @@ function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
           {hint}
         </span>
       </span>
-      <Switch.Root
+      <PaperSwitch
         id={id}
         aria-describedby={`${id}-hint`}
-        className={PAPER_CONTROLS_SWITCH}
         checked={checked}
         onCheckedChange={onChange}
-      >
-        <Switch.Thumb className={PAPER_CONTROLS_SWITCH_THUMB} />
-      </Switch.Root>
+      />
     </li>
   );
 }
 
 function SettingsGroup({ title, note, children }: SettingsGroupProps) {
   return (
-    <section className={TABLE_SETTINGS_GROUP} aria-label={title}>
-      <header className={TABLE_SETTINGS_HEAD}>
-        <h3 className={TABLE_SETTINGS_TITLE}>{title}</h3>
-        <p className={TABLE_SETTINGS_NOTE}>{note}</p>
+    <section className="grid gap-1" aria-label={title}>
+      <header className="grid gap-1 pb-2 border-b border-line-strong">
+        <h3 className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)] text-text">{title}</h3>
+        <p className="m-0 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">{note}</p>
       </header>
-      <ul className={TABLE_SETTINGS_LIST}>{children}</ul>
+      <ul className="grid m-0 p-0 list-none">{children}</ul>
     </section>
   );
 }

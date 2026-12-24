@@ -34,14 +34,8 @@ import { MAX_LIBRARY_ITEMS, MAX_PLACE_COUNT } from "@/utils/tabletop/model/limit
 import { clamp, MAX_TEXT } from "@/utils/schema";
 import { VirtualTiles } from "./VirtualTiles";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_FILE_INPUT,
-  PANEL_MUTED,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface LibraryPanelProps {
   document: TabletopDocument;
@@ -222,7 +216,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   return (
     <Card label="Biblioteca" meta={plural(entries.length, "item", "itens")}>
       <div
-        className={PANEL_BODY}
+        className="grid gap-1"
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes("Files")) {
             event.preventDefault();
@@ -254,7 +248,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
             onCommit={(value) => setCount(clamp(Math.round(value), 1, MAX_PLACE_COUNT))}
           />
         )}
-        <div className={PANEL_ACTIONS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
             <IconUpload aria-hidden="true" />
             {busy ? "Importando…" : "Importar imagens"}
@@ -267,16 +261,16 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           )}
         </div>
         {errors.map((error) => (
-          <p key={error} className={PANEL_ERROR} role="alert">
+          <PanelError key={error} role="alert">
             {error}
-          </p>
+          </PanelError>
         ))}
         <input
           ref={fileRef}
           type="file"
           multiple
           accept={IMAGE_ACCEPT}
-          className={PANEL_FILE_INPUT}
+          className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
@@ -288,7 +282,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           ref={folderRef}
           type="file"
           {...{ webkitdirectory: "" }}
-          className={PANEL_FILE_INPUT}
+          className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(event) => {
@@ -307,13 +301,13 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           />
         )}
         {entries.length === 0 ? (
-          <p className={PANEL_MUTED}>
+          <PanelNote>
             {search
               ? "Nenhum item tem esse nome."
               : kind === "token"
                 ? "Importe retratos para criar tokens, depois arraste um para o mapa ou clique para pôr no centro."
                 : "Importe imagens de móveis, portas e objetos para pôr no mapa."}
-          </p>
+          </PanelNote>
         ) : (
           <VirtualTiles
             items={entries}

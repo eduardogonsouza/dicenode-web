@@ -2,7 +2,7 @@ import { IconPlus } from "@tabler/icons-react";
 import { useState, type FormEvent } from "react";
 import { Tags } from "@/components/Tags";
 import { TAGS_KEY, creatureTags } from "@/utils/archive/entries";
-import { FIELD_BASE } from "@/components/formClasses";
+import { FieldInput } from "@/components/FieldInput";
 import {
   ARCHIVE_SECTION,
   ARCHIVE_SECTION_TITLE,
@@ -51,8 +51,7 @@ export function CreatureTags({ data, onData }: CreatureTagsProps) {
         />
       )}
       <form className={ARCHIVE_TAG_ADD} onSubmit={add}>
-        <input
-          className={FIELD_BASE}
+        <FieldInput
           aria-label="Nova etiqueta"
           placeholder="chefe, capítulo 2…"
           value={text}

@@ -28,8 +28,8 @@ import {
   ARCHIVE_SECTION_TITLE,
   ARCHIVE_PAGE_FOOT,
 } from "@/components/archiveClasses";
-import { PANEL_FILE_INPUT, PANEL_ERROR } from "@/components/panelClasses";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { PanelError } from "@/components/PanelText";
 
 const ARCHIVE_PINS = "flex flex-wrap gap-3.5 m-0 p-0 list-none";
 
@@ -212,9 +212,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         />
       </section>
       {(error || save.isError) && (
-        <p className={PANEL_ERROR} role="alert">
-          {error ?? describeError(save.error)}
-        </p>
+        <PanelError role="alert">{error ?? describeError(save.error)}</PanelError>
       )}
       <div className={ARCHIVE_PAGE_FOOT}>
         <button
@@ -232,7 +230,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={PANEL_FILE_INPUT}
+        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {

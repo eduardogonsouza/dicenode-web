@@ -2,7 +2,7 @@ import { IconArrowLeft, IconCheck, IconTrash } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
-import { PANEL_ERROR } from "@/components/panelClasses";
+import { PanelError } from "@/components/PanelText";
 import { useMediaQuery } from "@/hooks/browser";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
@@ -280,9 +280,9 @@ export function HomebrewGuide({
         />
       )}
       {update.isError && (
-        <p className={`${PANEL_ERROR} mt-4.5`} role="alert">
+        <PanelError className="mt-4.5" role="alert">
           {describeError(update.error)}
-        </p>
+        </PanelError>
       )}
       <footer
         className="flex items-center gap-2 mt-4.5 pt-3.5 border-0 border-t border-solid border-line"

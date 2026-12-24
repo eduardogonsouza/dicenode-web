@@ -16,13 +16,13 @@ import type { Campaign, CampaignMember } from "@/types/campaigns";
 import { deleteCampaign, removeMember } from "@/api/campaigns";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { CampaignForm } from "@/components/CampaignForm";
-import { PANEL_MUTED } from "@/components/panelClasses";
 import { MemberCard } from "@/components/MemberCard";
 import { CampaignCover, useTableOptions } from "./components/CampaignCover";
 import { CampaignRolls } from "./components/CampaignRolls";
 import { queryKeys, useAction, useInvites, useMembers } from "@/hooks/campaigns/queries";
 import { MEMBER_LIST, MEMBER_NAME, MEMBER_WAITING } from "@/components/memberClasses";
 import { HOME_CARD, HOME_CARD_TITLE } from "./campaignClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const HOME = "grid content-start gap-5 items-start";
 
@@ -132,11 +132,7 @@ function GroupCard({ campaign, members, loading, agents, myId }: GroupCardProps)
           Ver membros
         </Link>
       </header>
-      {loading && (
-        <p className={PANEL_MUTED} role="status">
-          Buscando os membros…
-        </p>
-      )}
+      {loading && <PanelNote role="status">Buscando os membros…</PanelNote>}
       <ul className={MEMBER_LIST}>
         {members.map((member) => (
           <li key={member.userId}>

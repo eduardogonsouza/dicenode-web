@@ -6,8 +6,8 @@ import type { SectionProps } from "@/utils/profile/sections";
 import { useSession } from "@/utils/session/store";
 import { SectionCard } from "./SectionCard";
 import { VisibilityPick } from "@/components/VisibilityPick";
-import { PANEL_MUTED } from "@/components/panelClasses";
 import { PROFILE_LABEL } from "@/components/profileClasses";
+import { PanelNote } from "@/components/PanelText";
 
 const MAX_SHOWCASE = 3;
 
@@ -55,7 +55,7 @@ export function ShowcaseSection({ profile, value, onChange, onSaved }: SectionPr
             >
               Pôr na vitrine
             </Button>
-            {full && <p className={PANEL_MUTED}>A vitrine já tem {MAX_SHOWCASE} agentes.</p>}
+            {full && <PanelNote>A vitrine já tem {MAX_SHOWCASE} agentes.</PanelNote>}
           </>
         )}
       />
