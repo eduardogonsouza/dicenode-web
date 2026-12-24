@@ -56,6 +56,7 @@ import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
 import { PANEL_MUTED } from "@/components/panelClasses";
 import { ForgeCube } from "@/screens/Players/components/ForgeCube";
+import { ForgeHighlight } from "@/screens/Players/components/ForgeHighlight";
 import { useRefreshForge } from "@/hooks/forge/queries";
 const PLAYER_SCREEN_HAND = "grid";
 const PLAYER_SCREEN_ORDER =
@@ -923,6 +924,13 @@ export function PlayerScreen({ target, userId, name, characters, exitTo }: Playe
         )}
       </main>
       {cube}
+      {target.tabletopId !== null && view.highlight && (
+        <ForgeHighlight
+          key={view.highlight}
+          tabletopId={target.tabletopId}
+          documentId={view.highlight}
+        />
+      )}
     </>
   );
 }

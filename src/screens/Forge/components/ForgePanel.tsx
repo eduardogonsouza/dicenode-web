@@ -1,11 +1,10 @@
-import { IconBook2, IconFileUpload } from "@tabler/icons-react";
+import { IconBook2, IconDeviceTv, IconFileUpload } from "@tabler/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
-import { LoadingBlocks } from "@/components/LoadingBlocks";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
@@ -21,12 +20,15 @@ import { ForgeCreateButton } from "@/components/ForgeCreateButton";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
-import { FORGE_EMPTY } from "@/components/forgeClasses";
+import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
 import { PANEL_ERROR } from "@/components/panelClasses";
 
 const FORGE_MANAGER = "grid gap-3";
 
 const FORGE_PANEL = "grid gap-3.5 mt-2.5";
+
+const FORGE_ON_SCREEN =
+  "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-2.5 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-text bg-brand-soft border border-brand rounded-md wrap-anywhere [&>svg]:size-5 [&>svg]:text-brand-ink [&>button]:col-span-2";
 
 function RenameDialog({
   document,
@@ -144,7 +146,7 @@ export function ForgeManagerSection({
   const { list, documents, actions, reading, removing, renaming } = manager;
 
   if (list.isPending) {
-    return <LoadingBlocks label="Abrindo a forja…" count={4} />;
+    return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
   }
   if (list.isError) {
     return (
@@ -195,8 +197,34 @@ export function ForgeManagerSection({
   );
 }
 
-function ForgeContents({ manager }: { manager: ForgeManagerState }) {
+interface ScreenProps {
+  highlight: string | null;
+  onHighlight: (documentId: string | null) => void;
+}
+
+function ForgeContents({
+  manager,
+  highlight,
+  onHighlight,
+}: ScreenProps & { manager: ForgeManagerState }) {
   const { documents, upload } = manager;
+  const shown = documents.find((document) => document.id === highlight);
+  const screenOption = (document: ForgeDocument): MenuOption => {
+    if (document.id === highlight) {
+      return { label: "Parar de mostrar", onSelect: () => onHighlight(null) };
+    }
+    if (document.shared) {
+      return { label: "Mostrar na tela", onSelect: () => onHighlight(document.id) };
+    }
+    return {
+      label: "Liberar aos jogadores e mostrar na tela",
+      onSelect: () =>
+        manager.actions.update.mutate(
+          { id: document.id, patch: { shared: true } },
+          { onSuccess: () => onHighlight(document.id) },
+        ),
+    };
+  };
   const drop = (files: File[]) => void upload.send(files);
   if (documents.length === 0) {
     return (
@@ -215,11 +243,23 @@ function ForgeContents({ manager }: { manager: ForgeManagerState }) {
   }
   return (
     <>
+      {shown && (
+        <div className={FORGE_ON_SCREEN} role="status">
+          <IconDeviceTv aria-hidden="true" />
+          <span>
+            Na tela agora: <b>{shown.title}</b>
+          </span>
+          <Button tone="secondary" onClick={() => onHighlight(null)}>
+            Parar de mostrar
+          </Button>
+        </div>
+      )}
       <ForgeGrid
         documents={documents}
         onOpen={(document) => manager.setReading(document.id)}
         optionsOf={(document) =>
           manager.menuOf(document, [
+            screenOption(document),
             {
               label: document.shared ? "Esconder dos jogadores" : "Mostrar aos jogadores",
               onSelect: () => manager.toggleShared(document),
@@ -242,7 +282,9 @@ export function ForgePanel({
   tabletopId,
   campaignId,
   onChanged,
-}: {
+  highlight,
+  onHighlight,
+}: ScreenProps & {
   tabletopId: string;
   campaignId: string | null;
   onChanged?: () => void;
@@ -254,7 +296,7 @@ export function ForgePanel({
       <div className={FORGE_PANEL}>
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
         <ForgeManagerSection manager={manager}>
-          <ForgeContents manager={manager} />
+          <ForgeContents manager={manager} highlight={highlight} onHighlight={onHighlight} />
         </ForgeManagerSection>
       </div>
     </Card>

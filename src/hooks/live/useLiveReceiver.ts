@@ -144,6 +144,7 @@ function buildLiveView(
     clocks: message.clocks,
     resources: message.resources,
     poll: message.poll,
+    highlight: message.highlight,
     playersDraw: message.playersDraw,
     soundtrack: message.soundtrack,
     display: message.display,
@@ -522,6 +523,8 @@ export function useLiveReceiver(
           return { ...current, pause: message.pause };
         case "poll":
           return { ...current, poll: message.poll };
+        case "highlight":
+          return { ...current, highlight: message.highlight };
         case "ruler":
           return message.sceneId === current.scene.id
             ? { ...current, ruler: message.ruler }

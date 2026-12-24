@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { forgePath } from "@/api/forge";
+import { useForge } from "@/hooks/forge/queries";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { sendAudio } from "@/utils/live/audio";
 import { soundtrackPosition } from "@/utils/tabletop/editor/audio";
@@ -124,6 +126,19 @@ export function useLiveBroadcaster({
   const shownPause = pause ?? (document.shownToPlayers ? null : WAITING_PAUSE);
   const [poll, setPoll] = useState<LivePoll | null>(null);
   const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const forge = useForge(
+    highlight !== null && target.tabletopId !== null
+      ? forgePath({ tabletopId: target.tabletopId })
+      : null,
+  );
+  if (
+    highlight !== null &&
+    forge.data &&
+    !forge.data.documents.some((entry) => entry.id === highlight && entry.shared)
+  ) {
+    setHighlight(null);
+  }
   const channelRef = useRef<LiveChannel | null>(null);
   const revision = useRef(0);
   const documentRef = useRef(document);
@@ -416,6 +431,7 @@ export function useLiveBroadcaster({
       clocks: liveClocks(document),
       resources: liveResources(document),
       poll,
+      highlight,
       playersDraw: settings.playersDraw,
       soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
       musicPosition: musicId ? soundtrackPosition(musicId) : undefined,
@@ -475,6 +491,13 @@ export function useLiveBroadcaster({
   useEffect(() => {
     sendPoll();
   }, [poll]);
+
+  const sendHighlight = useEffectEvent(() =>
+    channelRef.current?.send({ type: "highlight", highlight }),
+  );
+  useEffect(() => {
+    sendHighlight();
+  }, [highlight]);
 
   const openPoll = useCallback((next: LivePoll | null) => {
     setPoll(next);
@@ -605,5 +628,7 @@ export function useLiveBroadcaster({
     poll,
     votes,
     openPoll,
+    highlight,
+    setHighlight,
   };
 }
