@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
+import { IconCheck } from "@tabler/icons-react";
 import type { ComponentProps, ReactNode } from "react";
 
 type PositionerProps = ComponentProps<typeof Menu.Positioner>;
@@ -59,6 +60,21 @@ const menuItemClass = (className?: string) =>
 export function MenuItem({ className, danger, ...props }: ItemProps) {
   return (
     <Menu.Item className={menuItemClass(className)} data-danger={danger || undefined} {...props} />
+  );
+}
+
+export function MenuChoice({
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Menu.RadioItem>, "className"> & { className?: string }) {
+  return (
+    <Menu.RadioItem className={menuItemClass(className)} closeOnClick {...props}>
+      <span className="grid flex-1 min-w-0">{children}</span>
+      <Menu.RadioItemIndicator className="flex flex-none text-brand-ink">
+        <IconCheck aria-hidden="true" />
+      </Menu.RadioItemIndicator>
+    </Menu.RadioItem>
   );
 }
 
