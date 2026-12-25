@@ -125,7 +125,7 @@ export function AgentHeader({
         <PortraitTab value="retrato">Retrato</PortraitTab>
         <PortraitTab value="token">Token</PortraitTab>
       </Tabs.List>
-      <header className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] items-center gap-y-3 gap-x-[26px] py-4 px-[22px] text-text bg-surface border border-line rounded-lg not-in-data-sections:min-[601px]:max-[1361px]:grid-cols-[auto_minmax(0,1fr)_auto] not-in-data-sections:max-[601px]:grid-cols-[auto_minmax(0,1fr)] in-data-sections:grid-cols-[auto_minmax(0,1fr)_auto] in-data-sections:[grid-template-areas:'portrait_name_name'_'nex_nex_nex'_'facts_facts_facts'] in-data-sections:gap-y-1.5 in-data-sections:gap-x-3 in-data-sections:py-3 in-data-sections:px-3.5">
+      <header className="grid grid-cols-[auto_minmax(240px,1fr)_auto_minmax(0,auto)_auto] items-center gap-y-3 gap-x-[26px] py-4 px-[22px] text-text bg-surface border border-line rounded-lg not-in-data-sections:min-[601px]:max-[1361px]:grid-cols-[auto_minmax(0,1fr)_auto] not-in-data-sections:max-[601px]:grid-cols-[auto_minmax(0,1fr)] in-data-sections:grid-cols-[auto_minmax(0,1fr)_auto] in-data-sections:[grid-template-areas:'portrait_name_name'_'nex_nex_nex'_'facts_facts_facts'] in-data-sections:gap-y-1.5 in-data-sections:gap-x-3 in-data-sections:py-3 in-data-sections:px-3.5">
         <PortraitPanel value="retrato">
           <ImageSlot
             noun="retrato"

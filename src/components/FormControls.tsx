@@ -14,10 +14,10 @@ interface BoundProps {
   onSet: SetValue;
 }
 
-function Dot({ color }: { color: string }) {
+export function Dot({ color }: { color: string }) {
   return (
     <span
-      className="size-[9px] flex-none rounded-full bg-[var(--dot)]"
+      className="size-2 flex-none rounded-full bg-[var(--dot)]"
       style={{ "--dot": color } as CSSProperties}
       aria-hidden="true"
     />
@@ -253,7 +253,7 @@ export function Select({ options, compact = false, className, ...props }: Select
     <select
       data-compact={compact || undefined}
       className={[
-        "[:where(&)]:[font:500_var(--text-lg)/1.5_var(--font-sans)] [:where(&)]:text-text [:where(&)]:bg-bg [:where(&)]:border [:where(&)]:border-solid [:where(&)]:border-line [:where(&)]:rounded-md caret-brand [transition:border-color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)] placeholder:text-muted [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:bg-[#000] [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:border-muted [:where(&)]:focus-visible:border-transparent focus-visible:[outline:2px_solid_var(--brand)] [:where(&)]:focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-[color:var(--disabled-text)] disabled:bg-[var(--disabled-bg)] disabled:border-transparent",
+        "[:where(&)]:[font:500_var(--text-lg)/1.5_var(--font-sans)] [:where(&)]:text-text [:where(&)]:bg-bg [:where(&)]:border [:where(&)]:border-solid [:where(&)]:border-line-strong [:where(&)]:rounded-md caret-brand [transition:border-color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)] placeholder:text-muted [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:bg-[#000] [:where(&:enabled:not(:focus-visible,[readonly]))]:hover:border-muted [:where(&)]:focus-visible:border-transparent focus-visible:[outline:2px_solid_var(--brand)] [:where(&)]:focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-[color:var(--disabled-text)] disabled:bg-[var(--disabled-bg)] disabled:border-transparent",
         "max-w-full min-w-0 [:where(&)]:h-[var(--field-height,40px)] [:where(&)]:pl-[var(--field-pad,12px)] scheme-dark cursor-pointer data-compact:[--field-height:30px] data-compact:[--field-pad:6px]",
         className,
       ]

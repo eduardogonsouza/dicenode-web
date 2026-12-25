@@ -243,17 +243,8 @@
   color: var(--muted);
 }
 @media (width < 400px) {
-  [data-scene-tag]:has(.camera-label) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 2px 8px;
-  }
-  [data-scene-tag]:has(.camera-label) > span:first-child {
-    grid-row: 1/3;
-    align-self: center;
-  }
-  [data-scene-tag] .camera-label {
-    font-size: 12px;
+  .camera-label {
+    display: none;
   }
 }
 .quick-choice :is(a, button) {
@@ -342,51 +333,6 @@
   padding-bottom: 10px;
   overflow-wrap: anywhere;
 }
-.audience .ux-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-.audience .ux-tabs button {
-  padding: 8px 4px;
-  white-space: normal;
-}
-.privacy-preview {
-  font: 500 14px/1.4 var(--font-sans);
-}
-.audience {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--surface);
-  padding: 12px 0;
-  gap: 12px;
-}
-.permission {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.permission > span:last-child {
-  flex-basis: 100%;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.permission [data-visible="true"] svg {
-  color: var(--brand-ink);
-  flex: none;
-}
-.permission select {
-  min-height: 44px;
-  font-size: 16px;
-}
 .restored {
   background: var(--surface);
   border-radius: 12px;
@@ -419,25 +365,6 @@
     font-size: 28px;
   }
 }
-.privacy-preview .identity {
-  display: grid;
-  gap: 4px;
-  padding: 10px 0 18px;
-  font-size: 18px;
-}
-.identity small {
-  font: 500 14px/1.5 var(--font-sans);
-  color: var(--muted);
-}
-.privacy-preview .permission [data-visible="false"] {
-  font-style: italic;
-}
-.privacy-preview .permission [data-visible="true"] {
-  align-items: flex-start;
-}
-.privacy-preview .permission [data-visible="true"] svg {
-  margin-top: 2px;
-}
 .perspective .ux-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -457,16 +384,6 @@
 .perspective p {
   font-size: 14px;
   min-height: 3em;
-}
-.permission {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.permission > span:last-child {
-  grid-column: 1/-1;
-}
-.permission > b {
-  overflow-wrap: anywhere;
 }
 .ux-tabs [aria-pressed="true"] {
   border-color: var(--brand);

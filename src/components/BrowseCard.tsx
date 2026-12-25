@@ -255,7 +255,7 @@ interface BrowseCardsProps {
 export function BrowseCards({ view, wide, children }: BrowseCardsProps) {
   return (
     <ul
-      className="@container/browse grid gap-3 m-0 p-0 list-none data-[view=grid]:not-data-browse-wide:max-[421px]:grid-cols-2 data-[view=grid]:not-data-browse-wide:min-[421px]:grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] data-[view=grid]:not-data-browse-wide:min-[421px]:gap-4 data-[view=grid]:data-browse-wide:grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] data-[view=grid]:data-browse-wide:gap-5"
+      className="@container/browse grid gap-3 m-0 p-0 list-none data-[view=grid]:not-data-browse-wide:max-[421px]:grid-cols-2 data-[view=grid]:not-data-browse-wide:min-[421px]:grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] data-[view=grid]:not-data-browse-wide:min-[421px]:gap-4 data-[view=grid]:data-browse-wide:grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] data-[view=grid]:data-browse-wide:gap-4 md:data-[view=grid]:data-browse-wide:gap-5"
       data-view={view}
       data-browse-wide={wide || undefined}
     >

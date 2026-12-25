@@ -38,9 +38,10 @@ function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, i
   const agentLine = agent
     ? `${agent.name} · ${agent.data.klass?.label ?? "Sem classe"} · NEX ${agent.nex}%`
     : member.role === "player" && "Ainda não criou o agente";
-  return [isMe && "Você", member.creator && "Criou a campanha", agentLine]
-    .filter(Boolean)
-    .join(" · ");
+  return (
+    [member.creator && "Criou a campanha", agentLine].filter(Boolean).join(" · ") ||
+    (isMe ? "Sua conta" : "Conduz a mesa")
+  );
 }
 
 function profileContext(member: CampaignMember, agent: MemberAgent | undefined): ProfileContext {
@@ -67,7 +68,9 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
     ...(agent
       ? [{ label: "Abrir a ficha", onSelect: () => void navigate(`/fichas/${agent.id}`) }]
       : []),
-    { label: "Ver perfil", onSelect: () => void navigate(`/perfil/${member.userId}`) },
+    ...(agent || editable
+      ? [{ label: "Ver perfil", onSelect: () => void navigate(`/perfil/${member.userId}`) }]
+      : []),
     ...(editable
       ? [{ label: "Remover da campanha", onSelect: () => setConfirming(true), danger: true }]
       : []),
@@ -84,7 +87,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
           showName={false}
         />
       }
-      name={name}
+      name={isMe ? "Você" : name}
       detail={memberDetails(member, agent, isMe)}
     >
       {editable ? (
@@ -108,7 +111,11 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
       ) : (
         <Tag tone="neutral">{ROLE_LABEL[member.role]}</Tag>
       )}
-      <OptionsMenu label={`Opções de ${name}`} options={options} square />
+      <OptionsMenu
+        label={`Opções de ${name}`}
+        options={options}
+        triggerClassName="grid flex-none place-items-center size-10 pointer-coarse:size-11 max-md:-mr-2.5 p-0 text-text bg-transparent border-0 rounded-md cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4.5"
+      />
       {changeRole.isError && (
         <PanelError role="alert">{describeError(changeRole.error, MESSAGES)}</PanelError>
       )}

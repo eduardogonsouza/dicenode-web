@@ -20,7 +20,7 @@ export function SearchField({
   onChange,
   placeholder = "Procurar…",
   tone = "paper",
-  icon = false,
+  icon = tone === "desk",
   className,
   ref,
   onKeyDown,
@@ -39,6 +39,7 @@ export function SearchField({
       className={["relative flex min-w-0", className].filter(Boolean).join(" ")}
       data-tone={tone}
       data-icon={icon || undefined}
+      data-filled={value !== "" || undefined}
     >
       {icon && (
         <IconSearch
@@ -49,7 +50,7 @@ export function SearchField({
       <FieldInput
         ref={ref}
         type="search"
-        className="w-full h-[max(40px,var(--control-height,0px))] py-0 pr-9 not-in-data-icon:pl-3 in-data-icon:pl-[38px] in-data-icon:leading-[1.35] in-data-icon:not-hover:not-focus-visible:border-line-strong [&::-webkit-search-cancel-button]:appearance-none"
+        className="w-full h-[max(40px,var(--control-height,0px))] py-0 not-in-data-icon:pr-9 in-data-icon:pr-3 in-data-icon:in-data-filled:pr-9 not-in-data-icon:pl-3 in-data-icon:pl-[38px] in-data-icon:leading-[1.35] in-data-icon:not-hover:not-focus-visible:border-line-strong [&::-webkit-search-cancel-button]:appearance-none"
         aria-label={label}
         placeholder={placeholder}
         value={value}

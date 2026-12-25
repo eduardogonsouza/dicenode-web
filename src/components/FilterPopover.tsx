@@ -19,17 +19,13 @@ export function FilterPopover({ active, results, value, onChange, children }: Fi
   return (
     <Popover.Root>
       <Popover.Trigger
-        className="inline-flex flex-none items-center gap-[7px] h-[max(40px,var(--control-height,0px))] py-0 px-3 [font:600_var(--text-md)/1_var(--font-sans)] text-text bg-raised border border-solid border-line-strong rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_svg]:size-[17px] hover:not-data-active:bg-hover data-active:not-hover:bg-brand-soft data-active:hover:bg-[#b026ff40] data-active:not-data-popup-open:border-brand data-active:[&_svg]:text-brand-ink focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+        className="inline-flex flex-none items-center justify-center gap-1.5 min-w-[max(40px,var(--control-height,0px))] h-[max(40px,var(--control-height,0px))] py-0 px-2.5 [font:600_var(--text-md)/1_var(--font-sans)] text-text bg-raised border border-solid border-line-strong rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_svg]:size-[17px] hover:not-data-active:bg-hover data-active:not-hover:bg-brand-soft data-active:hover:bg-[#b026ff40] data-active:not-data-popup-open:border-brand data-active:[&_svg]:text-brand-ink focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
         aria-label={label}
         data-active={active > 0 || undefined}
       >
         <IconFilter aria-hidden="true" />
-        <span className="max-sm:hidden" aria-hidden="true">
-          Filtros
-        </span>
-        {active > 0 && <span aria-hidden="true">· {active}</span>}
+        {active > 0 && <span aria-hidden="true">{active}</span>}
       </Popover.Trigger>
-      {value && onChange && <ViewSwitch value={value} onChange={onChange} />}
       <Popover.Portal>
         <Popover.Positioner className="z-30" sideOffset={8} align="end">
           <Popover.Popup
@@ -37,6 +33,7 @@ export function FilterPopover({ active, results, value, onChange, children }: Fi
             aria-label="Filtros"
           >
             <div className="overflow-y-auto pt-2 px-4 pb-4 [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
+              {value && onChange && <ViewSwitch value={value} onChange={onChange} />}
               {children}
             </div>
             <Popover.Close className={buttonClass("primary", "mt-0 mx-4 mb-4 justify-center")}>

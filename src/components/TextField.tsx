@@ -33,8 +33,8 @@ export function TextField({
   const secret = type === "password";
 
   return (
-    <Field.Root className="grid gap-[5px]">
-      <Field.Label className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+    <Field.Root className="grid gap-1.5">
+      <Field.Label className="[font:600_var(--text-xs)/1.45_var(--font-sans)] text-text">
         {label}
         {optional && <span className="font-normal tracking-[0.04em] normal-case"> (opcional)</span>}
       </Field.Label>
