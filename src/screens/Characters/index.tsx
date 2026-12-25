@@ -31,7 +31,7 @@ import {
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
-import { AgentCards, CreateAgentCard } from "./components/AgentCard";
+import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
@@ -90,7 +90,7 @@ interface AgentGroupsProps {
 
 function AgentGroups({ records, view, campaigns, myId }: AgentGroupsProps) {
   const groups = groupByCampaign(records, campaigns);
-  return groups.map((group, index) => (
+  return groups.map((group) => (
     <section key={group.id} className="grid gap-3" aria-label={group.name}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)] wrap-anywhere">
@@ -100,9 +100,7 @@ function AgentGroups({ records, view, campaigns, myId }: AgentGroupsProps) {
           {plural(group.records.length, "agente", "agentes")}
         </span>
       </div>
-      <AgentCards records={group.records} view={view} campaigns={campaigns} myId={myId}>
-        {index === groups.length - 1 && <CreateAgentCard campaignId={null} />}
-      </AgentCards>
+      <AgentCards records={group.records} view={view} campaigns={campaigns} myId={myId} />
     </section>
   ));
 }
@@ -212,9 +210,7 @@ export function CharactersPage() {
           <NothingFound query={query.trim()} onClear={clear} />
         )}
         {ready && shown.length > 0 && scope && (
-          <AgentCards records={shown} view={view} campaigns={list} myId={myId}>
-            <CreateAgentCard campaignId={scope.id} />
-          </AgentCards>
+          <AgentCards records={shown} view={view} campaigns={list} myId={myId} />
         )}
         {ready && shown.length > 0 && !scope && (
           <AgentGroups records={shown} view={view} campaigns={list} myId={myId} />
