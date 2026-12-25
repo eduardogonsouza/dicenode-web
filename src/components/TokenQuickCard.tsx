@@ -242,7 +242,6 @@ export function TokenQuickCard({
           token={token}
           edit={edit}
           patch={patch}
-          onAddToInitiative={onAddToInitiative}
           links={links}
           creatureLinks={creatureLinks}
           image={image}
@@ -255,7 +254,6 @@ export function TokenQuickCard({
         token={token}
         edit={edit}
         patch={patch}
-        onDeselect={onClose}
         owners={owners}
         variants={variants}
       />

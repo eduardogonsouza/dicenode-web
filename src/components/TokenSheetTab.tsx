@@ -1,13 +1,11 @@
-import { IconBook, IconListNumbers } from "@tabler/icons-react";
+import { IconBook } from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
-import { AttackList } from "@/components/AttackList";
 import { ConditionName } from "@/components/ConditionName";
 import { Tags } from "@/components/Tags";
-import { TextButton, textButtonClass } from "@/components/TextButton";
+import { textButtonClass } from "@/components/TextButton";
 import { entryPath } from "@/utils/archive/entries";
 import { archiveKeyOf, readNumber, readText } from "@/utils/archive/entries";
-import { creatureAttacks } from "@/utils/archive/creatureRolls";
 import { campaignVitals } from "@/utils/campaigns/resource";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { vitalNames, type VitalKey } from "@/utils/characters/sheet";
@@ -26,7 +24,7 @@ import type { Creature } from "@/types/archive";
 import type { CreatureLinks, ResourcePool, SheetLinks } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
-import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
+import { LinkedSheetView } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
 import { PanelButton } from "@/components/PanelButton";
 import { PanelTitle } from "@/components/PanelText";
@@ -37,7 +35,6 @@ interface TokenSheetTabProps {
   token: TokenEntity;
   edit: EditDocument;
   patch: (values: Partial<TokenEntity>) => void;
-  onAddToInitiative: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
   image?: string | null;
@@ -203,7 +200,6 @@ export function TokenSheetTab({
   token,
   edit,
   patch,
-  onAddToInitiative,
   links,
   creatureLinks,
   image = null,
@@ -242,22 +238,12 @@ export function TokenSheetTab({
             vitals={token.creatureId ? CREATURE_VITALS : campaignVitals(links?.resource ?? null)}
           />
           {damage}
-          {creature && creatureLinks && (
-            <AttackList attacks={creatureAttacks(creature.data)} onRoll={creatureLinks.onRoll} />
-          )}
           <OwnConditions token={token} patch={patch} />
         </>
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
-        {token.characterId && <OpenSheetLink characterId={token.characterId} />}
-        {creature && creatureLinks && (
-          <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />
-        )}
-        <TextButton onClick={() => onAddToInitiative([token])}>
-          <IconListNumbers aria-hidden="true" />
-          Pôr na ordem de ação
-        </TextButton>
-      </div>
+      {creature && creatureLinks && (
+        <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />
+      )}
     </>
   );
 }
