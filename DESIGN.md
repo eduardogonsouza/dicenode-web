@@ -225,7 +225,8 @@ Passos fora dos `--text-*`, só nestes usos: 16px em campo de toque (zoom do iPh
 
 - Espaço em passos de 4px (`--space-1` 4px … `--space-12` 48px).
 - Shell logado: barra lateral de ícones (232px aberta, 64px recolhida) à esquerda e conteúdo à direita; `.main[data-wide]` faz o último filho crescer. No celular não há barra lateral: uma barra flutuante no pé (ver Navegação).
-- `SplitView` (`index` e `wall`) e `IndexList` resolvem lista + detalhe com a coluna presa até o fim da tela.
+- De 761 a 1100px a barra lateral começa recolhida; a escolha da pessoa fica guardada no aparelho.
+- Lista + detalhe é uma grade de colunas na própria tela (`ArchiveSplit`, `EntryIndex`), com a leitura ao lado e, no celular, em página própria.
 - Celular (≤760px): `PageTabs` vira `Cabinet`, a ficha mostra uma parte por vez (barra no pé), ações de cabeçalho em largura toda.
 - Toque (`pointer: coarse`): `<button>` (menos `role="switch"`) com no mínimo 44px; todo `input` em 16px com `!important`.
 
@@ -306,7 +307,7 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 
 ### Listas e cartões clicáveis
 
-- **`IndexList`:** linhas raio `sm`, hover `--hover`, atual em tom suave.
+- **`EntryIndex`** (Catálogo): linhas raio `md`, hover `--hover`, atual em tom suave.
 - **`BrowseCard`** (lista e grade, Agentes/Bestiário/Campanhas): superfície com borda e raio `lg`, hover de borda `--line-strong`; selo em estêncil (`--text`) ou etiqueta neutra; barras de vitais em pílula, em `--text`; ações fora da superfície clicável, visíveis sem hover.
 - **`ViewSwitch`** e botão de filtros: segmentado e botão secundário; filtro ativo em tom suave.
 
