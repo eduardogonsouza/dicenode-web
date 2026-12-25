@@ -2,13 +2,14 @@ import { Tabs } from "@base-ui/react/tabs";
 import {
   IconChevronDown,
   IconChevronRight,
-  IconDots,
+  IconFolder,
+  IconPencil,
   IconPlus,
   IconTrash,
+  type TablerIcon,
 } from "@tabler/icons-react";
 import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { z } from "zod";
-import { OptionsMenu } from "@/components/OptionsMenu";
 import { SceneFolderDialog } from "@/components/SceneFolderDialog";
 import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
 import { Tooltip } from "@/components/Tooltip";
@@ -89,14 +90,21 @@ export function LiveMark() {
   );
 }
 
-function CornerButton({ side, ...props }: ComponentProps<"button"> & { side: "left" | "right" }) {
+function SceneAction({
+  icon: ActionIcon,
+  hint,
+  ...props
+}: ComponentProps<"button"> & { icon: TablerIcon; hint: string }) {
   return (
-    <button
-      type="button"
-      className="absolute top-1 data-[side=left]:left-1 data-[side=right]:right-1 grid place-items-center size-7 min-h-0 min-w-0 after:absolute after:-inset-2 after:content-[''] p-0 text-text bg-bg/80 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4"
-      {...props}
-      data-side={side}
-    />
+    <Tooltip label={hint}>
+      <button
+        type="button"
+        className="relative grid place-items-center size-7 min-h-0 min-w-0 after:absolute after:-inset-y-2 after:-inset-x-1.5 after:content-[''] p-0 text-text bg-bg/80 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4"
+        {...props}
+      >
+        <ActionIcon aria-hidden="true" />
+      </button>
+    </Tooltip>
   );
 }
 
@@ -185,29 +193,28 @@ export function SceneTabs({
           </div>
         )}
         {current && !renaming && (
-          <>
-            <OptionsMenu
-              label={`Opções de ${scene.name}`}
-              trigger={<CornerButton side="left" />}
-              options={[
-                { label: "Renomear", onSelect: () => setRenaming(true) },
-                { label: "Mover para pasta…", onSelect: () => setMoving(true) },
-              ]}
-            >
-              <IconDots aria-hidden="true" />
-            </OptionsMenu>
+          <div className="absolute top-1 inset-x-1 grid grid-cols-[repeat(3,28px)] justify-between pointer-events-none *:pointer-events-auto">
+            <SceneAction
+              icon={IconPencil}
+              hint="Renomear"
+              aria-label={`Renomear ${scene.name}`}
+              onClick={() => setRenaming(true)}
+            />
+            <SceneAction
+              icon={IconFolder}
+              hint="Mover para pasta"
+              aria-label={`Mover ${scene.name} para pasta`}
+              onClick={() => setMoving(true)}
+            />
             {scenes.length > 1 && (
-              <Tooltip label="Apagar cena">
-                <CornerButton
-                  side="right"
-                  aria-label={`Apagar ${scene.name}`}
-                  onClick={() => onDelete(scene.id)}
-                >
-                  <IconTrash aria-hidden="true" />
-                </CornerButton>
-              </Tooltip>
+              <SceneAction
+                icon={IconTrash}
+                hint="Apagar cena"
+                aria-label={`Apagar ${scene.name}`}
+                onClick={() => onDelete(scene.id)}
+              />
             )}
-          </>
+          </div>
         )}
       </div>
     );

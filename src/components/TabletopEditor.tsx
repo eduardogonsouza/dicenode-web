@@ -12,10 +12,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { IconPlayerPlay, IconWand } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
-import { Choice } from "@/components/PaperControls";
 import { toastUndo } from "@/components/Toaster";
 import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
 import { activeScene, playerScene } from "@/utils/tabletop/model/document";
@@ -157,12 +155,6 @@ import {
   useWindowSize,
 } from "@/utils/tabletop/editor/layout";
 import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
-import {
-  MODE_PANELS,
-  TABLE_MODES,
-  useTableMode,
-  type TableMode,
-} from "@/utils/tabletop/shell/tableMode";
 import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
@@ -186,21 +178,6 @@ interface SheetPeek {
   characterId: string;
   selection: EntityRef[];
 }
-
-const MODE_ICONS = { prep: IconWand, play: IconPlayerPlay } as const;
-const MODE_OPTIONS = TABLE_MODES.map(({ value, label }) => {
-  const ModeIcon = MODE_ICONS[value];
-  return {
-    value,
-    name: label,
-    label: (
-      <>
-        <ModeIcon aria-hidden="true" />
-        {label}
-      </>
-    ),
-  };
-});
 
 export function TabletopEditor({
   store,
@@ -245,8 +222,8 @@ export function TabletopEditor({
   const [guideOpen, setGuideOpen] = useState(false);
   const chooseMap = () => mapRef.current?.click();
   const openPlayers = () => window.open(live.playersPath, "dicenode-jogadores");
-  const [mode, setMode] = useTableMode(document.shownToPlayers);
-  const dock = useDock(MODE_PANELS[mode][0]);
+  const firstPanel = document.shownToPlayers ? "initiative" : "library";
+  const dock = useDock(firstPanel);
   const autoPanels = useAutoPanels();
   const windowSize = useWindowSize();
   const compact = useCompactLayout();
@@ -261,11 +238,7 @@ export function TabletopEditor({
       return;
     }
     setSelection([]);
-    dock.show(MODE_PANELS[mode][0]);
-  };
-  const changeMode = (next: TableMode) => {
-    setMode(next);
-    if (compact && dock.anyOpen) dock.show(MODE_PANELS[next][0]);
+    dock.show(firstPanel);
   };
   const revealPanel = (panel: DockPanelId) => {
     if (autoPanels) {
@@ -786,12 +759,6 @@ export function TabletopEditor({
     })),
     { id: "scene-new", group: "Cena", label: "Nova cena", run: createScene },
     { id: "live", group: "Cena", label: `Mostrar ${scene.name} aos jogadores`, run: goLive },
-    ...TABLE_MODES.map(({ value, label }) => ({
-      id: `mode-${value}`,
-      group: "Mesa",
-      label: `Ir para ${label}`,
-      run: () => setMode(value),
-    })),
     { id: "undo", group: "Mesa", label: "Desfazer", run: () => store.undo() },
     { id: "redo", group: "Mesa", label: "Refazer", run: () => store.redo() },
     {
@@ -900,7 +867,6 @@ export function TabletopEditor({
           scene={scene}
           edit={edit}
           onCoverFog={sceneActions.coverFog}
-          onDelete={() => requestSceneRemoval(scene.id)}
         />
       ),
     },
@@ -1049,7 +1015,7 @@ export function TabletopEditor({
     <>
       {banner}
       <div
-        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:min(380px,27vw)] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg max-md:[--bar:108px] max-md:pointer-coarse:[--bar:116px] not-data-compact:max-xl:[--dock-card-width:300px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
+        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:clamp(346px,27vw,380px)] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:300px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
         inert={!!banner}
         data-compact={compact ? "" : undefined}
         data-dock-open={dock.anyOpen ? "" : undefined}
@@ -1069,14 +1035,6 @@ export function TabletopEditor({
               save={save}
               compact={compact}
               tableMenu={menu}
-            />
-          }
-          mode={
-            <Choice
-              label="Modo da mesa"
-              value={mode}
-              options={MODE_OPTIONS}
-              onChange={changeMode}
             />
           }
           air={
@@ -1318,7 +1276,7 @@ export function TabletopEditor({
             />
           </SceneTabs>
         </main>
-        <PanelDock entries={panels} mode={mode} isOpen={dock.isOpen} onToggle={dock.toggle} />
+        <PanelDock entries={panels} isOpen={dock.isOpen} onToggle={dock.toggle} />
         <input
           ref={importRef}
           type="file"

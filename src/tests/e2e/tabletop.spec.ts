@@ -7,36 +7,27 @@ import {
   clickAt,
   dragBetween,
   openBlankTable,
-  openOtherPanel,
   panelButton,
   placeToken,
-  setMode,
   tokenCard,
   tokenNode,
 } from "./table";
 
 test.use({ viewport: { width: 1680, height: 1000 } });
 
-test("Preparar e Conduzir trocam os painéis à vista sem fechar o que está aberto", async ({
-  page,
-}) => {
+test("todos os painéis ficam à vista na barra", async ({ page }) => {
   await openBlankTable(page);
   await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
-  await expect(panelButton(page, "Dados")).toHaveCount(0);
-
-  await setMode(page, "Conduzir");
-  for (const name of ["Ordem de ação", "Dados", "Relógios e recursos"]) {
+  for (const name of [
+    "Ordem de ação",
+    "Dados",
+    "Relógios e recursos",
+    "Camadas",
+    "Jogadores veem",
+    "Cena",
+  ]) {
     await expect(panelButton(page, name)).toBeVisible();
   }
-  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
-  await panelButton(page, "Mais painéis").click();
-  for (const name of ["Camadas", "Jogadores veem", "Cena"]) {
-    await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
-  }
-  await page.keyboard.press("Escape");
-
-  await page.reload();
-  await expect(panelButton(page, "Dados")).toBeVisible();
 });
 
 test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
@@ -129,8 +120,8 @@ for (const [width, height] of [
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
     await page.keyboard.press("Escape");
-    await setMode(page, "Conduzir");
     await page.getByRole("button", { name: "Painel", exact: true }).click();
+    await panelButton(page, "Ordem de ação").click();
     await expect(page.getByRole("region", { name: "Ordem de ação", exact: true })).toBeVisible();
   });
 }
@@ -138,7 +129,6 @@ for (const [width, height] of [
 test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
-  await setMode(page, "Conduzir");
   const map = board(page);
   const empty = page.getByRole("heading", { name: "Cena em branco" });
   const initial = await map.getAttribute("viewBox");
@@ -164,7 +154,7 @@ test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom",
 test("os interruptores da transmissão cabem no painel com rótulos longos", async ({ page }) => {
   await page.setViewportSize({ width: 1150, height: 900 });
   await openBlankTable(page);
-  await openOtherPanel(page, "Jogadores veem");
+  await panelButton(page, "Jogadores veem").click();
   const follow = page.getByRole("switch", { name: "Mostrar só a parte do mapa que estou vendo" });
   await expect(follow).toBeVisible();
   for (const width of [1150, 1366, 1600]) {

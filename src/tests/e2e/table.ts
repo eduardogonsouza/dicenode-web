@@ -52,18 +52,6 @@ export function panelButton(page: Page, label: string) {
   });
 }
 
-export function setMode(page: Page, mode: "Preparar" | "Conduzir") {
-  return page
-    .getByRole("group", { name: "Modo da mesa" })
-    .getByRole("button", { name: mode })
-    .click();
-}
-
-export async function openOtherPanel(page: Page, label: string) {
-  await panelButton(page, "Mais painéis").click();
-  await page.getByRole("menuitem", { name: label, exact: true }).click();
-}
-
 export function tokenCard(page: Page, name: string) {
   return page.getByRole("region", { name: `Cartão de ${name}` });
 }

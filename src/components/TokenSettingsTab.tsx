@@ -1,4 +1,4 @@
-import { IconCopy, IconId, IconPhoto, IconTrash } from "@tabler/icons-react";
+import { IconCopy, IconId, IconPhoto } from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
 import { Select } from "@/components/FormControls";
 import {
@@ -18,7 +18,7 @@ import {
   readImageFile,
   TOKEN_IMAGE_SIZE,
 } from "@/utils/tabletop/editor/imageFiles";
-import { duplicateToken, removeEntities } from "@/utils/tabletop/model/entities";
+import { duplicateToken } from "@/utils/tabletop/model/entities";
 import { shaImageId } from "@/utils/tabletop/model/schema";
 import { setTokenImage } from "@/utils/tabletop/model/tokenVariants";
 import { linkSheet } from "@/utils/tabletop/model/linkedVitals";
@@ -36,7 +36,6 @@ interface TokenSettingsTabProps {
   token: TokenEntity;
   edit: EditDocument;
   patch: (values: Partial<TokenEntity>) => void;
-  onDeselect: () => void;
   owners?: TokenOwner[];
   variants?: ReactNode;
 }
@@ -124,7 +123,6 @@ export function TokenSettingsTab({
   token,
   edit,
   patch,
-  onDeselect,
   owners,
   variants,
 }: TokenSettingsTabProps) {
@@ -236,11 +234,6 @@ export function TokenSettingsTab({
       <section className="grid gap-2 mt-1" aria-label="No mapa">
         <PanelTitle>No mapa</PanelTitle>
         <SwitchRow
-          label="Jogadores veem"
-          checked={token.visible}
-          onChange={(visible) => patch({ visible })}
-        />
-        <SwitchRow
           label="Esconder PV dos jogadores"
           checked={token.hpHiddenFromPlayers === true}
           onChange={(hidden) => patch({ hpHiddenFromPlayers: hidden ? true : undefined })}
@@ -249,11 +242,6 @@ export function TokenSettingsTab({
           label="Mostrar o nome embaixo do token"
           checked={token.showLabel}
           onChange={(showLabel) => patch({ showLabel })}
-        />
-        <SwitchRow
-          label="Travado no lugar"
-          checked={token.locked}
-          onChange={(locked) => patch({ locked })}
         />
       </section>
 
@@ -325,7 +313,7 @@ export function TokenSettingsTab({
         />
       )}
 
-      <div className="flex flex-wrap items-center gap-2 mt-1">
+      {token.characterId && (
         <TextButton
           onClick={() =>
             edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
@@ -334,19 +322,7 @@ export function TokenSettingsTab({
           <IconCopy aria-hidden="true" />
           Duplicar
         </TextButton>
-        <TextButton
-          onClick={() => {
-            edit(
-              (document) => removeEntities(document, scene.id, [{ kind: "token", id: token.id }]),
-              `${token.name} apagado.`,
-            );
-            onDeselect();
-          }}
-        >
-          <IconTrash aria-hidden="true" />
-          Apagar token
-        </TextButton>
-      </div>
+      )}
     </div>
   );
 }

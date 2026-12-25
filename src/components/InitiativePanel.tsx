@@ -18,7 +18,7 @@ import { firstLetter, plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { Combatant, InitiativeState, TokenEntity } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { OptionsMenu } from "@/components/OptionsMenu";
+import { Button } from "@/components/Button";
 import { PanelButton } from "@/components/PanelButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
@@ -350,6 +350,11 @@ export function InitiativePanel({ initiative, edit, tokenOf, onFocusToken }: Ini
     }
   }, [currentTurnIndex, active?.id]);
 
+  const finish = () => {
+    setEditing(true);
+    edit((document) => updateInitiative(document, endCombat), "Combate encerrado.");
+  };
+
   const move = (combatant: Combatant | undefined, to: number) => {
     if (combatant && to >= 0 && to < combatants.length) {
       change((state) => moveCombatant(state, combatant.id, to));
@@ -363,32 +368,9 @@ export function InitiativePanel({ initiative, edit, tokenOf, onFocusToken }: Ini
       label="Ordem de ação"
       title={managing ? undefined : `Rodada ${round}`}
       meta={
-        <span className="flex items-center gap-2 text-[length:var(--text-sm)]">
-          {!managing && (
-            <span className="max-xl:not-in-data-compact:hidden">Arraste para reordenar</span>
-          )}
-          {combatants.length > 0 && (
-            <OptionsMenu
-              square
-              label="Opções da ordem de ação"
-              options={[
-                {
-                  label: managing ? "Concluir edição" : "Editar participantes",
-                  onSelect: () => setEditing(!managing),
-                },
-                { label: "Ordenar do maior ao menor", onSelect: () => change(sortByScore) },
-                {
-                  label: "Encerrar combate",
-                  danger: true,
-                  onSelect: () => {
-                    setEditing(true);
-                    change(endCombat);
-                  },
-                },
-              ]}
-            />
-          )}
-        </span>
+        managing ? undefined : (
+          <span className="text-[length:var(--text-sm)]">Arraste para reordenar</span>
+        )
       }
     >
       <div
@@ -445,6 +427,21 @@ export function InitiativePanel({ initiative, edit, tokenOf, onFocusToken }: Ini
               </PanelButton>
             </div>
           </>
+        )}
+        {combatants.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-3 border-t border-line [&>button]:flex-auto [&>button]:px-2.5">
+            {!managing && <Button onClick={() => setEditing(true)}>Editar</Button>}
+            <Button
+              aria-label="Ordenar do maior ao menor"
+              title="Do maior ao menor"
+              onClick={() => change(sortByScore)}
+            >
+              Ordenar
+            </Button>
+            <Button tone="danger" onClick={finish}>
+              Encerrar combate
+            </Button>
+          </div>
         )}
       </div>
     </Card>

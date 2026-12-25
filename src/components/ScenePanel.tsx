@@ -9,7 +9,6 @@ import {
 } from "@tabler/icons-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card } from "@/components/Card";
-import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { IMAGE_ACCEPT, readMapFile } from "@/utils/tabletop/editor/imageFiles";
 import { MAX_SCENE_NOTES } from "@/utils/tabletop/model/limits";
 import { patchScene, patchSceneSection } from "@/utils/tabletop/model/operations";
@@ -36,7 +35,6 @@ interface ScenePanelProps {
   scene: TabletopScene;
   edit: EditDocument;
   onCoverFog: (hidden: boolean) => void;
-  onDelete: () => void;
 }
 
 type SceneTab = "mapa" | "grade" | "luz";
@@ -312,40 +310,7 @@ function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number 
   );
 }
 
-function sceneMenu(
-  document: TabletopDocument,
-  scene: TabletopScene,
-  edit: EditDocument,
-  onDelete: () => void,
-): MenuOption[] {
-  const index = document.scenes.findIndex((entry) => entry.id === scene.id);
-  const last = document.scenes.length - 1;
-  return [
-    {
-      label: "Duplicar cena",
-      onSelect: () => edit((current) => duplicateScene(current, scene.id)),
-    },
-    ...(index > 0
-      ? [
-          {
-            label: "Mover para a esquerda",
-            onSelect: () => edit((current) => moveScene(current, scene.id, -1)),
-          },
-        ]
-      : []),
-    ...(index < last
-      ? [
-          {
-            label: "Mover para a direita",
-            onSelect: () => edit((current) => moveScene(current, scene.id, 1)),
-          },
-        ]
-      : []),
-    ...(last > 0 ? [{ label: "Apagar cena", onSelect: onDelete, danger: true }] : []),
-  ];
-}
-
-export function ScenePanel({ document, scene, edit, onCoverFog, onDelete }: ScenePanelProps) {
+export function ScenePanel({ document, scene, edit, onCoverFog }: ScenePanelProps) {
   const [tab, setTab] = useState<SceneTab>("mapa");
   const index = document.scenes.findIndex((entry) => entry.id === scene.id);
   const section: Section = (key, values) =>
@@ -362,16 +327,36 @@ export function ScenePanel({ document, scene, edit, onCoverFog, onDelete }: Scen
       label="Cena"
       title={scene.name}
       meta={
-        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+        <span className="shrink-0 whitespace-nowrap">
           {index + 1} de {document.scenes.length}
-          <OptionsMenu
-            label={`Ações de ${scene.name}`}
-            triggerClassName="grid place-items-center size-9 p-0 text-text bg-transparent border-none rounded-sm cursor-pointer [&_svg]:size-5 hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1"
-            options={sceneMenu(document, scene, edit, onDelete)}
-          />
         </span>
       }
     >
+      <div className="grid grid-cols-3 gap-2">
+        <Button
+          className="px-2"
+          aria-label="Duplicar cena"
+          onClick={() => edit((current) => duplicateScene(current, scene.id))}
+        >
+          Duplicar
+        </Button>
+        <Button
+          className="px-2"
+          aria-label="Subir cena na lista"
+          disabled={index === 0}
+          onClick={() => edit((current) => moveScene(current, scene.id, -1))}
+        >
+          Subir
+        </Button>
+        <Button
+          className="px-2"
+          aria-label="Descer cena na lista"
+          disabled={index === document.scenes.length - 1}
+          onClick={() => edit((current) => moveScene(current, scene.id, 1))}
+        >
+          Descer
+        </Button>
+      </div>
       <MapPicture scene={scene} section={section} />
       <SwitchRow
         label="Começar a cena toda escondida"
