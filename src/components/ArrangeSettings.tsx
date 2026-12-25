@@ -105,7 +105,7 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
         </h3>
         <p className="m-0 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">
           Arraste para mudar a ordem, aqui ou nas barras. Ferramenta desligada vai para Mais
-          ferramentas, e painel desligado fica em Outros painéis.
+          ferramentas, e painel desligado fica em Mais painéis.
         </p>
       </header>
       <ArrangeList
