@@ -9,6 +9,7 @@ test("entrada e guias entregam conteúdo e navegação sem JavaScript", async ({
     expect(sitemap).toContain(host + path + "<");
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Fichas e mesa virtual");
+  await expect(page.locator("h1")).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveCount(1);
   const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
   expect(

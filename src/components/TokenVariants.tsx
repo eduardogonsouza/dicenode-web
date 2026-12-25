@@ -533,10 +533,11 @@ export function TokenVariantsSection({
       linked={
         controls.linked && (
           <p className="flex items-center justify-between gap-2 m-0 py-1 pe-1 ps-3 border border-line-strong rounded-md text-[length:var(--text-sm)] text-muted">
-            <span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               Imagens de <strong className="font-semibold text-text">{item.name}</strong>
             </span>
             <TextButton
+              className="flex-none mx-0"
               onClick={() => edit((current) => detachFromSource(current, sceneId, token.id))}
             >
               Separar só para este token

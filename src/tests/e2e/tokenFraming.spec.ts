@@ -6,8 +6,7 @@ test.use({ viewport: { width: 1680, height: 1000 } });
 test("encaixa um PNG assimétrico e permite reduzir e restaurar o zoom", async ({ page }) => {
   await openBlankTable(page);
   await placeToken(page, 660, 340);
-  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Mais opções" }).click();
-  const panel = page.getByRole("region", { name: "Token", exact: true });
+  const panel = tokenCard(page, "Criatura 1");
   await panel.getByRole("button", { name: "Ajustes", exact: true }).click();
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");

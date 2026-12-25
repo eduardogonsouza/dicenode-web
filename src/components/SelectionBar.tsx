@@ -12,6 +12,7 @@ interface SelectionBarProps {
 
 const GAP = 10;
 const MARGIN = 8;
+const TOOL_RAIL_SPACE = 88;
 
 function freeSpan(area: DOMRect, top: number, height: number) {
   let left = area.left + MARGIN;
@@ -70,9 +71,14 @@ function placeCard(canvas: SVGSVGElement, card: HTMLElement, box: Box) {
   const end = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(matrix);
   const target = { x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y };
   const size = { width: card.offsetWidth, height: card.offsetHeight };
-  const height = { top: area.top + STAGE_TOP, bottom: area.bottom - MARGIN };
+  const height = { top: area.top + STAGE_TOP, bottom: area.bottom - TOOL_RAIL_SPACE };
   const { top } = cardPlace(target, size, { left: area.left, right: area.right, ...height });
-  const { left } = cardPlace(target, size, { ...freeSpan(area, top, size.height), ...height });
+  const span = { ...freeSpan(area, top, size.height), ...height };
+  const free = cardPlace(target, size, span);
+  const hidesToken = free.left < end.x && free.left + size.width > start.x;
+  const { left } = hidesToken
+    ? cardPlace(target, size, { ...span, left: area.left + MARGIN })
+    : free;
   card.style.transform = `translate(${left - area.left}px, ${top - area.top}px)`;
 }
 
@@ -92,7 +98,7 @@ export function SelectionCard({ canvas, box, children }: Omit<SelectionBarProps,
   return (
     <div
       ref={cardRef}
-      className="absolute z-4 top-0 left-0 w-[294px] md:pointer-coarse:w-[330px] in-data-compact:top-auto in-data-compact:left-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) max-md:w-auto max-md:in-data-compact:left-2 [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0"
+      className="absolute z-4 top-0 left-0 w-[330px] in-data-compact:top-auto in-data-compact:left-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) max-md:w-auto max-md:in-data-compact:left-2 [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0"
       data-board-chrome
     >
       {children}

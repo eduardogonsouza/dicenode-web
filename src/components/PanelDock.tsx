@@ -152,12 +152,13 @@ export function PanelDock({ entries, mode, isOpen, onToggle }: PanelDockProps) {
             <PanelTab key={entry.id} {...tabProps(entry)} />
           ))}
         <Menu.Root>
-          <Tooltip side="bottom" label="Outros painéis">
+          <Tooltip side="bottom" label="Mais painéis">
             <Menu.Trigger
-              className="grid flex-none place-items-center w-8 pointer-coarse:w-11 p-0 text-muted bg-transparent border-0 rounded-md cursor-pointer hover:text-text hover:bg-hover data-popup-open:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] [&_svg]:size-5"
-              aria-label="Outros painéis"
+              className="grid justify-items-center gap-1 max-xl:flex-none max-xl:w-11 xl:flex-[1_1_0] min-h-[54px] py-2 px-0 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted bg-transparent border-0 rounded-md cursor-pointer hover:text-text hover:bg-hover data-popup-open:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] [&_svg]:size-5"
+              aria-label="Mais painéis"
             >
               <IconDots aria-hidden="true" stroke={1.8} />
+              <span aria-hidden="true">Mais</span>
             </Menu.Trigger>
           </Tooltip>
           <MenuPopup>

@@ -73,8 +73,14 @@ export function useDock(firstPanel: DockPanelId) {
 export const STAGE_TOP = 70;
 const PHONE_STAGE_TOP = 128;
 
+const DOCK_GAP = 24;
+
+function dockWidth(width: number) {
+  return width <= 1180 ? 300 : Math.min(380, width * 0.27);
+}
+
 export function chromeInsets(compact: boolean, width: number): Insets {
   return compact
     ? { top: width <= 760 ? PHONE_STAGE_TOP : STAGE_TOP, right: 12, bottom: 80, left: 12 }
-    : { top: STAGE_TOP, right: width <= 1180 ? 304 : 330, bottom: 94, left: 156 };
+    : { top: STAGE_TOP, right: dockWidth(width) + DOCK_GAP, bottom: 94, left: 156 };
 }

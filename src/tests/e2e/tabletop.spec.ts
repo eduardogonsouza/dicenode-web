@@ -29,7 +29,7 @@ test("Preparar e Conduzir trocam os painéis à vista sem fechar o que está abe
     await expect(panelButton(page, name)).toBeVisible();
   }
   await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
-  await panelButton(page, "Outros painéis").click();
+  await panelButton(page, "Mais painéis").click();
   for (const name of ["Camadas", "Jogadores veem", "Cena"]) {
     await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
   }
@@ -61,20 +61,38 @@ test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
   await expect(air).not.toContainText("Jogadores não veem nada");
 });
 
-test("o cartão do token muda PV, esconde e abre o inspetor", async ({ page }) => {
+test("a lixeira da cena apaga direto e dá para desfazer", async ({ page }) => {
+  await openBlankTable(page);
+  const scenes = page.getByRole("tablist", { name: "Cenas" }).getByRole("tab");
+  await expect(page.getByRole("button", { name: /^Apagar Cena/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Nova cena" }).first().click();
+  await expect(scenes).toHaveCount(2);
+  await page.getByRole("button", { name: /^Apagar Cena/ }).click();
+  await expect(scenes).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(scenes).toHaveCount(2);
+});
+
+test("o cartão do token muda PV, esconde, gira, trava e troca de aba no lugar", async ({
+  page,
+}) => {
   await openBlankTable(page);
   await placeToken(page, 660, 340);
   const card = tokenCard(page, "Criatura 1");
   await expect(card).toBeVisible();
-  await expect(page.getByRole("region", { name: "Token", exact: true })).toHaveCount(0);
 
-  await card.getByRole("button", { name: "Mais opções" }).click();
-  const sheet = page.getByRole("region", { name: "Token", exact: true });
-  await sheet.getByLabel("PV máximo").fill("20");
-  await sheet.getByLabel("PV atual").fill("20");
-  await sheet.getByLabel("PV atual").press("Enter");
-  await page.keyboard.press("Escape");
-  await clickAt(page, 675, 325);
+  await card.getByRole("button", { name: "Travar no lugar" }).click();
+  await card.getByRole("button", { name: "Destravar" }).click();
+  await card.getByRole("button", { name: "Duplicar" }).click();
+  await expect(board(page).locator("[data-token-id]")).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(board(page).locator("[data-token-id]")).toHaveCount(1);
+
+  await card.getByRole("button", { name: "Ficha", exact: true }).click();
+  await card.getByLabel("PV máximo").fill("20");
+  await card.getByLabel("PV atual").fill("20");
+  await card.getByLabel("PV atual").press("Enter");
+  await card.getByRole("button", { name: "Rápido", exact: true }).click();
   await card.getByRole("button", { name: "Tirar 5 pontos de vida" }).click();
   await expect(card).toContainText("15/20");
   await page.locator(":focus").blur();
@@ -172,7 +190,7 @@ test("os interruptores da transmissão cabem no painel com rótulos longos", asy
 
 test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
   await openBlankTable(page);
-  const menu = page.getByRole("button", { name: "Menu da mesa" });
+  const menu = page.getByRole("button", { name: "Mais opções da mesa" });
   const phoneMenu = page.getByRole("button", { name: /^Cenas: / });
   for (const width of [1366, 1025, 768, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
@@ -249,7 +267,7 @@ test("places, drags and undoes a token", async ({ page }) => {
 
   await page.keyboard.press("Control+z");
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
-  await page.getByRole("button", { name: "Menu da mesa" }).click();
+  await page.getByRole("button", { name: "Mais opções da mesa" }).click();
   await page.getByRole("menuitem", { name: /^Refazer/ }).click();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(825, 475));
 
@@ -294,7 +312,7 @@ test("opens a saved v2 table with every token image, served as blob URLs", async
 test("ícones de condição no token não animam ao passar o mouse", async ({ page }) => {
   await openBlankTable(page);
   await placeToken(page, 660, 340);
-  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Mais opções" }).click();
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Ficha", exact: true }).click();
   await page.getByLabel("Nova condição").fill("Morrendo");
   await page.getByRole("button", { name: "Pôr", exact: true }).click();
   await page.keyboard.press("Escape");

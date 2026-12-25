@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { IconDots } from "@tabler/icons-react";
+import { IconChevronDown } from "@tabler/icons-react";
 import { buttonClass } from "@/components/Button";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import type { MenuExtra } from "@/types/editor";
@@ -61,11 +61,9 @@ export function TableMenuItems({
 export function TableMenu(actions: TableMenuActions) {
   return (
     <Menu.Root>
-      <Menu.Trigger
-        className={buttonClass("ghost", "w-10 pointer-coarse:w-11 px-0 [&_svg]:size-5")}
-        aria-label="Menu da mesa"
-      >
-        <IconDots aria-hidden="true" />
+      <Menu.Trigger className={buttonClass("ghost", "px-2.5")} aria-label="Mais opções da mesa">
+        Mais
+        <IconChevronDown aria-hidden="true" />
       </Menu.Trigger>
       <MenuPopup>
         <TableMenuItems {...actions} />

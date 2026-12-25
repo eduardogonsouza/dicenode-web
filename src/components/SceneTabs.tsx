@@ -1,10 +1,17 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { IconChevronDown, IconChevronRight, IconPlus } from "@tabler/icons-react";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  IconChevronDown,
+  IconChevronRight,
+  IconDots,
+  IconPlus,
+  IconTrash,
+} from "@tabler/icons-react";
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { SceneFolderDialog } from "@/components/SceneFolderDialog";
 import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
+import { Tooltip } from "@/components/Tooltip";
 import { isConfirmingEnter } from "@/utils/keys";
 import { readStored, writeStored } from "@/utils/storage";
 import { foldersOf, groupScenes } from "@/utils/tabletop/model/scenes";
@@ -82,6 +89,17 @@ export function LiveMark() {
   );
 }
 
+function CornerButton({ side, ...props }: ComponentProps<"button"> & { side: "left" | "right" }) {
+  return (
+    <button
+      type="button"
+      className="absolute top-1 data-[side=left]:left-1 data-[side=right]:right-1 grid place-items-center size-7 min-h-0 min-w-0 after:absolute after:-inset-2 after:content-[''] p-0 text-text bg-bg/80 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4"
+      {...props}
+      data-side={side}
+    />
+  );
+}
+
 export function SceneTabs({
   scenes,
   library,
@@ -134,16 +152,18 @@ export function SceneTabs({
             }
           }}
         >
-          <ScenePreview
-            scene={scene}
-            library={library}
-            className="w-full aspect-video border-b border-line-strong"
-          />
-          {live && (
-            <span className="absolute top-1.5 left-1.5 flex">
-              <LiveMark />
-            </span>
-          )}
+          <span className="relative grid grid-cols-[minmax(0,1fr)]">
+            <ScenePreview
+              scene={scene}
+              library={library}
+              className="w-full aspect-video border-b border-line-strong"
+            />
+            {live && (
+              <span className="absolute bottom-1.5 left-1.5 flex">
+                <LiveMark />
+              </span>
+            )}
+          </span>
           {!(current && renaming) && (
             <span className="flex items-baseline gap-[7px] min-w-0 py-[7px] px-[9px] [font:600_var(--text-sm)/1.35_var(--font-sans)]">
               <span className="[font:400_var(--text-sm)/1_var(--font-stencil)]">
@@ -165,17 +185,29 @@ export function SceneTabs({
           </div>
         )}
         {current && !renaming && (
-          <OptionsMenu
-            label={`Opções de ${scene.name}`}
-            triggerClassName="absolute top-1 right-1 grid place-items-center size-7 min-h-0 min-w-0 after:absolute after:-inset-2 after:content-[''] p-0 text-text bg-bg/80 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-offset-[-2px] focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4"
-            options={[
-              { label: "Renomear", onSelect: () => setRenaming(true) },
-              { label: "Mover para pasta…", onSelect: () => setMoving(true) },
-              ...(scenes.length > 1
-                ? [{ label: "Apagar cena", onSelect: () => onDelete(scene.id), danger: true }]
-                : []),
-            ]}
-          />
+          <>
+            <OptionsMenu
+              label={`Opções de ${scene.name}`}
+              trigger={<CornerButton side="left" />}
+              options={[
+                { label: "Renomear", onSelect: () => setRenaming(true) },
+                { label: "Mover para pasta…", onSelect: () => setMoving(true) },
+              ]}
+            >
+              <IconDots aria-hidden="true" />
+            </OptionsMenu>
+            {scenes.length > 1 && (
+              <Tooltip label="Apagar cena">
+                <CornerButton
+                  side="right"
+                  aria-label={`Apagar ${scene.name}`}
+                  onClick={() => onDelete(scene.id)}
+                >
+                  <IconTrash aria-hidden="true" />
+                </CornerButton>
+              </Tooltip>
+            )}
+          </>
         )}
       </div>
     );
