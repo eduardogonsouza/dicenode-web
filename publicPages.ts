@@ -40,7 +40,9 @@ export function entryHtml(html: string) {
    .join("")}</nav>
  <h2 id="duvidas">Dúvidas sobre a mesa virtual</h2>${questions.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
  <p>${notice}</p></main>`;
-  const head = `<noscript><link rel="stylesheet" href="/reading.css"></noscript><title>${title}</title>
+  const head = `<noscript><link rel="stylesheet" href="/reading.css"></noscript>
+ <style>@media screen and (scripting:enabled){html{background:#080808}.public-intro{display:none}}</style>
+ <title>${title}</title>
  <link rel="canonical" href="${url}">
  <meta property="og:locale" content="pt_BR">
  <meta name="twitter:title" content="${title}">
