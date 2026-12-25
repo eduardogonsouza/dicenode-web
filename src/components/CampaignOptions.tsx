@@ -71,7 +71,7 @@ export function CampaignOptions({
     <>
       <OptionsMenu
         label={`Opções de ${campaign.name}`}
-        triggerClassName="grid flex-none place-items-center size-11 p-0 text-text bg-raised border border-line-strong rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:bg-hover-raised hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4.5"
+        triggerClassName="grid flex-none place-items-center size-10 pointer-coarse:size-11 p-0 text-text bg-raised border border-line-strong rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:bg-hover-raised hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4.5"
         options={options}
       />
       {dialogs}

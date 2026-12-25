@@ -1,10 +1,11 @@
-import { IconCopy, IconLink, IconMail, IconShare } from "@tabler/icons-react";
+import { IconCopy, IconLink, IconMail, IconShare, IconX } from "@tabler/icons-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { INVITE_PARAM } from "@/utils/campaigns/scope";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
+import { IconButton } from "@/components/IconButton";
 import { TextField } from "@/components/TextField";
 import { invitePath } from "@/utils/auth/returnPath";
 import { describeError } from "@/api/describeError";
@@ -152,18 +153,10 @@ export function InviteCard({ campaignId, pendingIds }: InviteCardProps) {
             Chame alguém para a mesa
           </h2>
           <p className="m-0 mt-1 [font:500_var(--text-md)/1.4_var(--font-sans)] text-muted">
-            Quem receber o link entra na campanha como jogador.
+            Quem receber o link entra como jogador. Ele vale 7 dias.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 max-md:w-full lg:flex-nowrap max-md:*:w-full">
-          <Button
-            tone="ghost"
-            className="min-h-11"
-            aria-expanded={byEmail}
-            onClick={() => setByEmail(!byEmail)}
-          >
-            Convidar por e-mail
-          </Button>
           <Button
             ref={generate}
             tone={shown ? "secondary" : "primary"}
@@ -173,6 +166,14 @@ export function InviteCard({ campaignId, pendingIds }: InviteCardProps) {
           >
             <IconLink aria-hidden="true" />
             {create.isPending ? "Gerando…" : shown ? "Outro link" : "Gerar link de convite"}
+          </Button>
+          <Button
+            tone="ghost"
+            className="min-h-11 md:order-first"
+            aria-expanded={byEmail}
+            onClick={() => setByEmail(!byEmail)}
+          >
+            Convidar por e-mail
           </Button>
         </div>
       </div>
@@ -218,16 +219,17 @@ export function PendingInvites({
           name={invite.email ?? "Qualquer pessoa com o link"}
           detail={`Convite sem resposta · vale até ${formatDate(invite.expiresAt)}`}
         >
-          <Button
-            className="pointer-coarse:min-h-11"
+          <IconButton
+            className="size-10 pointer-coarse:size-11 max-md:-mr-2.5 bg-transparent border-transparent rounded-md [&_svg]:size-4.5"
+            label="Cancelar convite"
             disabled={revoke.isPending}
             onClick={() => {
               revoke.reset();
               setCanceling(invite);
             }}
           >
-            Cancelar convite
-          </Button>
+            <IconX aria-hidden="true" />
+          </IconButton>
         </MemberRow>
       ))}
       <ConfirmDialog

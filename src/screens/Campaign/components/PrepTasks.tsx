@@ -32,7 +32,7 @@ export function PrepTasks({ campaignId }: { campaignId: string }) {
       title="Antes da sessão"
       action={
         tasks.length > 0 && (
-          <span className="[font:600_var(--text-md)/1_var(--font-sans)] text-muted tabular-nums">
+          <span className="text-[length:var(--text-md)] font-semibold leading-none text-muted tabular-nums">
             {done}/{tasks.length}
             <span className="sr-only"> feitas</span>
           </span>
@@ -46,18 +46,15 @@ export function PrepTasks({ campaignId }: { campaignId: string }) {
         </Notice>
       )}
       {query.isSuccess && (
-        <div className="grid gap-3">
+        <div className="grid gap-2.5">
           {tasks.length === 0 && (
             <PanelNote>Anote o que falta preparar. Só quem mestra vê esta lista.</PanelNote>
           )}
           {tasks.length > 0 && (
             <ul className="grid m-0 p-0 list-none">
               {tasks.map((task) => (
-                <li
-                  key={task.id}
-                  className="grid grid-cols-[minmax(0,1fr)_44px] items-center rounded-sm hover:bg-hover"
-                >
-                  <label className="flex items-center gap-3 min-h-11 py-1.5 pl-1 cursor-pointer">
+                <li key={task.id} className="group relative flex items-center">
+                  <label className="flex flex-1 items-center gap-2.5 min-w-0 pointer-coarse:min-h-11 py-[9px] cursor-pointer">
                     <input
                       className="flex-none size-5 m-0 accent-brand cursor-pointer"
                       type="checkbox"
@@ -74,7 +71,7 @@ export function PrepTasks({ campaignId }: { campaignId: string }) {
                     </span>
                   </label>
                   <IconButton
-                    className="size-11 text-muted bg-transparent border-transparent"
+                    className="pointer-coarse:size-11 pointer-coarse:-mr-3 pointer-fine:absolute pointer-fine:top-1/2 pointer-fine:right-0 pointer-fine:size-8 pointer-fine:-translate-y-1/2 pointer-fine:bg-raised pointer-coarse:bg-transparent text-muted border-transparent pointer-fine:not-group-hover:not-focus-visible:opacity-0"
                     label={`Apagar ${task.body}`}
                     onClick={() => remove.mutate(task)}
                   >
@@ -86,7 +83,7 @@ export function PrepTasks({ campaignId }: { campaignId: string }) {
           )}
           <form className="flex gap-2" onSubmit={submit}>
             <FieldInput
-              className="flex-1 min-w-0 h-11 px-3"
+              className="flex-1 min-w-0 h-[max(40px,var(--control-height,0px))] px-3"
               name="body"
               aria-label="Nova tarefa"
               placeholder="Acrescentar tarefa"
@@ -96,7 +93,7 @@ export function PrepTasks({ campaignId }: { campaignId: string }) {
             />
             <IconButton
               type="submit"
-              className="size-11"
+              className="size-[max(40px,var(--control-height,0px))] rounded-md"
               label="Acrescentar"
               disabled={add.isPending}
             >

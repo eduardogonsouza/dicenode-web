@@ -3,14 +3,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { BrowseCards } from "@/components/BrowseCard";
 import { BrowseFilters } from "@/components/BrowseFilters";
-import { BrowseTools } from "@/components/BrowseTools";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { Button, buttonClass } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
 import { PageHeader, ShellTitle } from "@/components/PageHeader";
 import { Choice } from "@/components/PaperControls";
-import { ResultLine } from "@/components/ResultLine";
 import { SearchField } from "@/components/SearchField";
 import { describeError } from "@/api/describeError";
 import { useCampaigns } from "@/hooks/campaigns/queries";
@@ -28,7 +27,7 @@ import {
 import { CampaignCard } from "./components/CampaignCard";
 import { LatestCampaign } from "./components/LatestCampaign";
 import { NewCampaignCard } from "./components/NewCampaignCard";
-import { BrowseHeader } from "@/components/BrowseParts";
+import { plural } from "@/utils/format";
 
 const PLACEHOLDERS = [0, 1, 2];
 const TITLE = "Campanhas";
@@ -67,46 +66,51 @@ export function CampaignsPage() {
     <ShellTitle value={all.length > 0 ? TITLE : null}>
       {latest && <LatestCampaign campaign={latest} />}
       <PageHeader title={TITLE}>
-        <BrowseHeader>
-          {!empty && (
-            <Button tone="primary" onClick={() => setCreating(true)} disabled={creating}>
+        {!empty && (
+          <BrowseTools>
+            {(all.length > 1 || filtering) && (
+              <>
+                <BrowseSearch>
+                  <SearchField
+                    tone="desk"
+                    label="Procurar nas campanhas"
+                    placeholder="Buscar campanha"
+                    value={query}
+                    onChange={setQuery}
+                  />
+                  <FilterPopover active={0} results={shown.length} value={view} onChange={setView}>
+                    <BrowseFilters
+                      groups={filters.groups.filter(({ key }) => key !== ROLE_FACET)}
+                      selection={{}}
+                      order={filters.order}
+                      orders={CAMPAIGN_ORDERS}
+                      onOrder={filters.setOrder}
+                      onToggle={filters.toggle}
+                      onClear={filters.clear}
+                    />
+                  </FilterPopover>
+                </BrowseSearch>
+                <div className="max-md:basis-full max-md:*:w-full max-md:[&_button]:flex-1">
+                  <Choice
+                    label="Papel"
+                    value={role ?? "all"}
+                    options={ROLES}
+                    onChange={(next) => filters.choose(ROLE_FACET, next === "all" ? null : next)}
+                  />
+                </div>
+              </>
+            )}
+            <Button
+              tone="primary"
+              className="ml-auto"
+              onClick={() => setCreating(true)}
+              disabled={creating}
+            >
               <IconPlus aria-hidden="true" />
               Criar campanha
             </Button>
-          )}
-          {(all.length > 1 || filtering) && (
-            <BrowseTools>
-              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
-                <SearchField
-                  tone="desk"
-                  label="Procurar nas campanhas"
-                  placeholder="Nome ou descrição…"
-                  value={query}
-                  onChange={setQuery}
-                />
-                <FilterPopover active={0} results={shown.length} value={view} onChange={setView}>
-                  <BrowseFilters
-                    groups={filters.groups.filter(({ key }) => key !== ROLE_FACET)}
-                    selection={{}}
-                    order={filters.order}
-                    orders={CAMPAIGN_ORDERS}
-                    onOrder={filters.setOrder}
-                    onToggle={filters.toggle}
-                    onClear={filters.clear}
-                  />
-                </FilterPopover>
-              </div>
-              <div className="max-sm:basis-full max-sm:*:w-full max-sm:[&_button]:flex-1">
-                <Choice
-                  label="Papel"
-                  value={role ?? "all"}
-                  options={ROLES}
-                  onChange={(next) => filters.choose(ROLE_FACET, next === "all" ? null : next)}
-                />
-              </div>
-            </BrowseTools>
-          )}
-        </BrowseHeader>
+          </BrowseTools>
+        )}
       </PageHeader>
       <div className="grid gap-5">
         {campaigns.isError && (
@@ -115,12 +119,9 @@ export function CampaignsPage() {
           </Notice>
         )}
         {filtering && (
-          <ResultLine
-            count={shown.length}
-            noun={["campanha", "campanhas"]}
-            chosen={[]}
-            onRemove={filters.toggle}
-          />
+          <p className="sr-only" role="status">
+            {plural(shown.length, "campanha", "campanhas")}
+          </p>
         )}
         {empty && !creating && (
           <EmptyState

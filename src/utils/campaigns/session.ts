@@ -41,6 +41,11 @@ export function sessionLabel(at: string, now = new Date()) {
   return `${dayName(date, now)}, ${hour(date)}`;
 }
 
+export function sessionCountdown(at: string, now = new Date()) {
+  const ahead = daysAhead(new Date(at), now);
+  return [sessionLabel(at, now), ahead > 1 && `faltam ${ahead} dias`].filter(Boolean).join(" · ");
+}
+
 export function sessionReminder(name: string, at: string, link: string) {
   const date = new Date(at);
   return `${name}\nPróxima sessão: ${weekday.format(date)}, ${dayAndMonth.format(date)}, ${hour(date)}\n${link}`;

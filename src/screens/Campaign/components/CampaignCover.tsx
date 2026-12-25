@@ -14,7 +14,6 @@ import { TableLink } from "@/components/TableLink";
 import { TextField } from "@/components/TextField";
 import { queryKeys, useAction, useTabletop } from "@/hooks/campaigns/queries";
 import { useCreateTable } from "@/hooks/campaigns/useCreateTable";
-import { tableLine } from "@/utils/campaigns/campaignBrowse";
 import { INVITE_PARAM } from "@/utils/campaigns/scope";
 import type { Campaign } from "@/types/campaigns";
 
@@ -104,13 +103,11 @@ function useTableOptions(tabletopId: string | null) {
   return { options, dialogs };
 }
 
-function coverLine(campaign: Campaign) {
-  if (campaign.role === "player" && !campaign.tabletopUpdatedAt) {
-    return campaign.tabletopId
-      ? "O mestre ainda não montou a primeira cena."
-      : "O mestre ainda não criou a mesa desta campanha.";
-  }
-  return tableLine(campaign);
+function waitingLine({ role, tabletopId, tabletopUpdatedAt }: Campaign) {
+  if (role !== "player" || tabletopUpdatedAt) return null;
+  return tabletopId
+    ? "O mestre ainda não montou a primeira cena."
+    : "O mestre ainda não criou a mesa desta campanha.";
 }
 
 interface CampaignCoverProps {
@@ -123,12 +120,13 @@ export function CampaignCover({ campaign, canLeave, primaryAction }: CampaignCov
   const isMaster = campaign.role === "master";
   const table = useTableOptions(isMaster ? campaign.tabletopId : null);
   const { create, error } = useCreateTable(campaign);
+  const waiting = waitingLine(campaign);
   return (
     <CampaignBanner campaign={campaign} heading="h1" short>
       <PageTitle title={campaign.name} />
-      <p className="m-0 [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">
-        {coverLine(campaign)}
-      </p>
+      {waiting && (
+        <p className="m-0 [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">{waiting}</p>
+      )}
       <BannerActions>
         {isMaster && !campaign.tabletopId ? (
           <Button
