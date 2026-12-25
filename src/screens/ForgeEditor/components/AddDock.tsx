@@ -1,7 +1,7 @@
 import {
   IconBrush,
+  IconCircle,
   IconPhoto,
-  IconRubberStamp,
   IconSquare,
   IconTypography,
   type Icon,
@@ -15,7 +15,7 @@ const PIECES: readonly { kind: AddKind; label: string; icon: Icon }[] = [
   { kind: "image", label: "Imagem", icon: IconPhoto },
   { kind: "shape", label: "Forma", icon: IconSquare },
   { kind: "brush", label: "Pincel", icon: IconBrush },
-  { kind: "stamp", label: "Carimbo", icon: IconRubberStamp },
+  { kind: "stamp", label: "Carimbo", icon: IconCircle },
 ];
 
 interface AddDockProps {
@@ -27,7 +27,7 @@ export function AddDock({ brushing, onAdd }: AddDockProps) {
   return (
     <ForgeEditorDark
       as="div"
-      className="flex gap-0.5 p-1.5 max-md:w-full"
+      className="flex gap-0.5 p-[5px] max-md:w-full"
       role="toolbar"
       aria-label="Acrescentar"
     >
@@ -35,7 +35,7 @@ export function AddDock({ brushing, onAdd }: AddDockProps) {
         <button
           key={kind}
           type="button"
-          className="grid flex-1 content-center justify-items-center gap-1.5 min-w-0 h-13.5 px-1 [font:600_var(--text-xs)/1_var(--font-sans)] text-muted border border-solid border-transparent rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] [&_svg]:size-5 md:min-w-19.5 not-aria-pressed:hover:text-text not-aria-pressed:hover:bg-hover aria-pressed:text-text aria-pressed:bg-brand-soft aria-pressed:border-brand focus-visible:[outline:2px_solid_var(--brand)] focus-visible:-outline-offset-2"
+          className="grid flex-1 content-center justify-items-center gap-[5px] min-w-0 h-13.5 px-1 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted border border-solid border-transparent rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] [&_svg]:size-[21px] md:min-w-19.5 not-aria-pressed:hover:text-text not-aria-pressed:hover:bg-hover aria-pressed:text-text aria-pressed:bg-brand-soft aria-pressed:border-brand focus-visible:[outline:2px_solid_var(--brand)] focus-visible:-outline-offset-2"
           aria-pressed={kind === "brush" ? brushing : undefined}
           onClick={() => onAdd(kind)}
         >

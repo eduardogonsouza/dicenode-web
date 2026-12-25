@@ -2,7 +2,7 @@ import { StaticCanvas } from "fabric";
 import { buildTemplate } from "@/utils/forge/editor/layers";
 import type { ForgeTemplate } from "@/types/forge";
 
-const SIDE = 360;
+const SIDE = 480;
 const cache = new Map<string, Promise<string>>();
 let queue: Promise<unknown> = Promise.resolve();
 

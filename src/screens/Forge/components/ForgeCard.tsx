@@ -1,10 +1,8 @@
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { Button } from "@/components/Button";
 import { ForgeThumb } from "@/components/ForgeGrid";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { kindLabel } from "@/utils/forge/files";
-import { formatRelative } from "@/utils/format";
 import type { ForgeDocument } from "@/types/forge";
 
 interface ForgeCardProps {
@@ -17,10 +15,10 @@ interface ForgeCardProps {
 export function ForgeCard({ document, onOpen, options = [], children }: ForgeCardProps) {
   const kind = kindLabel(document.kind);
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-2.5">
+    <li className="group relative grid grid-cols-1 content-start gap-2.5">
       <button
         type="button"
-        className="block w-full aspect-[4/4.6] p-0 overflow-hidden text-left bg-surface border-0 rounded-xs [box-shadow:var(--shadow-md),0_0_0_1px_var(--line)] cursor-pointer [transition:opacity_var(--duration-state)_var(--ease-out),filter_var(--duration-state)_var(--ease-out)] not-data-secret:hover:brightness-[0.82] data-secret:opacity-45 data-secret:hover:opacity-80 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:3px]"
+        className="block w-full aspect-[4/4.6] p-0 overflow-hidden text-left bg-surface border-0 rounded-xs [box-shadow:var(--shadow-md),0_0_0_1px_var(--line)] cursor-pointer [transition:filter_var(--duration-state)_var(--ease-out)] not-data-secret:hover:brightness-[0.82] data-secret:not-hover:[filter:brightness(.5)_saturate(.6)] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:3px]"
         data-forge-card-thumb=""
         data-secret={document.shared ? undefined : ""}
         aria-label={`Abrir ${document.title}, ${kind}`}
@@ -30,18 +28,25 @@ export function ForgeCard({ document, onOpen, options = [], children }: ForgeCar
           <ForgeThumb document={document} />
         </span>
       </button>
-      <div className="flex items-start gap-2">
-        <p className="grid flex-1 gap-0.5 min-w-0 m-0">
-          <b className="[font:600_var(--text-md)/1.3_var(--font-sans)] line-clamp-2 wrap-anywhere">
+      {options.length > 0 && (
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100 pointer-coarse:hidden [transition:opacity_var(--duration-state)_var(--ease-out)]">
+          <OptionsMenu label={`Opções de ${document.title}`} options={options} square />
+        </div>
+      )}
+      <div className="grid md:flex items-center gap-2 min-w-0">
+        <p className="grid flex-1 min-w-0 m-0">
+          <strong
+            className="[font:600_var(--text-md)/1.35_var(--font-sans)] truncate"
+            title={document.title}
+          >
             {document.title}
-          </b>
-          <small className="[font:500_var(--text-xs)/1.4_var(--font-sans)] text-muted">
-            {document.editable ? "Feito no editor" : kind} · {formatRelative(document.createdAt)}
-          </small>
+          </strong>
+          <span className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted truncate">
+            {document.editable ? "Feito no editor" : kind}
+          </span>
         </p>
-        <OptionsMenu label={`Opções de ${document.title}`} options={options} square />
+        {children}
       </div>
-      {children}
     </li>
   );
 }
@@ -56,8 +61,10 @@ export function RevealButton({ document, pending, onToggle }: RevealButtonProps)
   const { shared, title } = document;
   const RevealIcon = shared ? IconEye : IconEyeOff;
   return (
-    <Button
-      className={shared ? "bg-brand-soft border-brand" : ""}
+    <button
+      type="button"
+      className="inline-flex flex-none items-center justify-center gap-[7px] h-11 md:h-8.5 md:pointer-coarse:h-11 px-3 [font:600_var(--text-sm)/1_var(--font-sans)] border rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] data-shared:text-text data-shared:bg-brand-soft data-shared:border-brand data-shared:hover:bg-[#b026ff40] not-data-shared:text-muted not-data-shared:not-hover:bg-raised not-data-shared:not-hover:border-line-strong not-data-shared:hover:bg-hover-raised not-data-shared:hover:border-muted disabled:cursor-progress focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[1.3em] data-shared:[&_svg]:text-brand-ink"
+      data-shared={shared || undefined}
       aria-label={
         shared
           ? `Revelado: ${title}. Esconder dos jogadores`
@@ -68,6 +75,6 @@ export function RevealButton({ document, pending, onToggle }: RevealButtonProps)
     >
       <RevealIcon aria-hidden="true" />
       {shared ? "Revelado" : "Guardado"}
-    </Button>
+    </button>
   );
 }

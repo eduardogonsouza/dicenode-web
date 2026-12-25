@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { IconPhotoUp, IconSearchOff } from "@tabler/icons-react";
 import { BrowseFilters } from "@/components/BrowseFilters";
-import { BrowseTools } from "@/components/BrowseTools";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { Button, buttonClass } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { FilterChips } from "@/components/FilterChips";
 import { FilterPopover } from "@/components/FilterPopover";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -19,12 +20,12 @@ import {
   sortTemplates,
 } from "@/utils/forge/templates";
 import { searchBy } from "@/utils/search";
-import { ForgeChip } from "./components/ForgeChip";
 import { ForgePlayerNotice } from "./components/ForgePlayerNotice";
 import { ForgeTabs } from "./components/ForgeTabs";
 import { ForgeTemplateGrid } from "./components/ForgeTemplateGrid";
 
 const CATEGORY = "categoria";
+const ANY_CATEGORY = "todos";
 
 function useTemplateBrowse(query: string) {
   const found = searchBy(FORGE_TEMPLATES, query, [
@@ -38,18 +39,20 @@ function useTemplateBrowse(query: string) {
     orders: TEMPLATE_ORDERS,
     defaultOrder: "categoria",
   });
-  return { found, filters, shown: sortTemplates(filters.visible, filters.order) };
+  return { filters, shown: sortTemplates(filters.visible, filters.order) };
 }
 
 export function ForgeTemplatesPage() {
   const { campaign, fallback } = useCampaignRoute();
   const [query, setQuery] = useState("");
-  const { found, filters, shown } = useTemplateBrowse(query);
+  const { filters, shown } = useTemplateBrowse(query);
   if (!campaign) return fallback;
   if (campaign.role !== "master") return <ForgePlayerNotice campaign={campaign} />;
 
   const chosen = filters.selection[CATEGORY] ?? [];
-  const categories = filters.groups.find(({ key }) => key === CATEGORY)?.options ?? [];
+  const categories = (filters.groups.find(({ key }) => key === CATEGORY)?.options ?? []).map(
+    ({ value, label }) => ({ value, label }),
+  );
   const showAll = () => {
     setQuery("");
     filters.clear();
@@ -60,11 +63,11 @@ export function ForgeTemplatesPage() {
       <PageHeader title="Forja">
         <BrowseTools>
           <ForgeTabs campaignId={campaign.id} current="modelos" />
-          <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
+          <BrowseSearch>
             <SearchField
               tone="desk"
               label="Procurar nos modelos"
-              placeholder="Carta, jornal, celular…"
+              placeholder="O que o grupo vai encontrar?"
               value={query}
               onChange={setQuery}
             />
@@ -79,38 +82,23 @@ export function ForgeTemplatesPage() {
                 onClear={filters.clear}
               />
             </FilterPopover>
-          </div>
+          </BrowseSearch>
           <Link
             to={forgeEditorPath(campaign.id, { image: true })}
-            className={buttonClass("secondary", "ml-auto max-md:w-full")}
+            className={buttonClass("secondary", "ml-auto max-md:px-3")}
           >
             <IconPhotoUp aria-hidden="true" />
             Começar de uma imagem
           </Link>
         </BrowseTools>
       </PageHeader>
-      <div data-forge-page="" className="grid grid-cols-[minmax(0,1fr)] gap-5">
-        <div
-          className="flex flex-wrap gap-2 p-0.5 max-md:flex-nowrap max-md:overflow-x-auto max-md:[scrollbar-width:none]"
-          role="group"
-          aria-label="Categorias"
-        >
-          <ForgeChip
-            label="Todos"
-            count={found.length}
-            pressed={chosen.length === 0}
-            onClick={() => filters.choose(CATEGORY, null)}
-          />
-          {categories.map(({ value, label, count }) => (
-            <ForgeChip
-              key={value}
-              label={label}
-              count={count}
-              pressed={chosen.includes(value)}
-              onClick={() => filters.choose(CATEGORY, value)}
-            />
-          ))}
-        </div>
+      <div data-forge-page="" className="grid grid-cols-1 gap-5">
+        <FilterChips
+          label="Categorias"
+          value={chosen[0] ?? ANY_CATEGORY}
+          options={[{ value: ANY_CATEGORY, label: "Todos" }, ...categories]}
+          onChange={(value) => filters.choose(CATEGORY, value === ANY_CATEGORY ? null : value)}
+        />
         {shown.length > 0 ? (
           <ForgeTemplateGrid templates={shown} campaignId={campaign.id} />
         ) : (

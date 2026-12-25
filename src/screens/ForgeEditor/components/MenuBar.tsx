@@ -1,4 +1,4 @@
-import { IconMenu2 } from "@tabler/icons-react";
+import { IconDots } from "@tabler/icons-react";
 import type { ReactNode, ComponentProps } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
@@ -50,16 +50,15 @@ export function MenuBar({
         </nav>
       )}
       <div
-        className="min-[1322px]:not-data-compact:hidden flex-none max-md:order-1"
+        className="min-[1322px]:not-data-compact:hidden flex-none"
         data-compact={compact || undefined}
       >
         <Menu.Root>
           <ForgeEditorMenuTrigger
-            className={`inline-flex items-center gap-1.5 min-w-[var(--control-height,34px)] min-h-[var(--control-height,32px)] justify-center [&_svg]:w-4.5 [&_svg]:h-4.5`}
+            className="inline-flex items-center justify-center min-w-[max(40px,var(--control-height,0px))] min-h-[max(40px,var(--control-height,0px))] [&_svg]:w-4.5 [&_svg]:h-4.5"
             aria-label="Menu do editor"
           >
-            <IconMenu2 aria-hidden="true" />
-            <span className="max-md:hidden">Menu</span>
+            <IconDots aria-hidden="true" />
           </ForgeEditorMenuTrigger>
           <MenuPopup align="start">
             {menus.map((menu, index) => (

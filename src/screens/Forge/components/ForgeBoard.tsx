@@ -1,12 +1,12 @@
-import { IconBook2, IconFileUpload } from "@tabler/icons-react";
+import { IconFileUpload } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
+import { FilterChips } from "@/components/FilterChips";
 import { ForgeDropZone } from "@/components/ForgeDropZone";
 import { ForgeEmpty } from "@/components/ForgeParts";
 import type { ForgeDocument } from "@/types/forge";
 import { ForgeCard, RevealButton } from "./ForgeCard";
-import { ForgeChip } from "./ForgeChip";
 import type { ForgeManagerState } from "./ForgePanel";
 
 type Audience = "all" | "shared" | "hidden";
@@ -53,26 +53,17 @@ export function ForgeBoard({
   };
 
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-2 min-w-0" role="group" aria-label="Mostrar documentos">
-          {AUDIENCES.map(({ id, label }) => (
-            <ForgeChip
-              key={id}
-              label={label}
-              count={documents.filter(seenBy(id)).length}
-              pressed={audience === id}
-              onClick={() => setAudience(id)}
-            />
-          ))}
-        </div>
-        {documents.some((document) => document.shared) && (
-          <Button tone="ghost" className="ml-auto" onClick={manager.openShelf}>
-            <IconBook2 aria-hidden="true" />
-            Ver como eles
-          </Button>
-        )}
-      </div>
+    <div className="grid grid-cols-1 gap-4.5">
+      <FilterChips
+        label="Mostrar documentos"
+        value={audience}
+        options={AUDIENCES.map(({ id, label }) => ({
+          value: id,
+          label,
+          count: documents.filter(seenBy(id)).length,
+        }))}
+        onChange={setAudience}
+      />
       {shown.length > 0 ? (
         <ul
           className="grid grid-cols-2 gap-x-3.5 gap-y-5 m-0 p-0 list-none md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-5 md:gap-y-7"

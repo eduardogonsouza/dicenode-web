@@ -15,8 +15,10 @@ import {
   IconSquare,
   IconTrash,
   IconTypography,
+  IconX,
   type Icon,
 } from "@tabler/icons-react";
+import { Button } from "@/components/Button";
 import type { EditorCommand, LayerKind, LayerRow } from "@/types/forge";
 import { ForgeEditorIcon } from "@/components/ForgeEditorParts";
 
@@ -39,6 +41,7 @@ interface LayersPanelProps {
   onRename: (uid: string, name: string) => void;
   onCommand: (id: EditorCommand) => void;
   onImage: () => void;
+  onClose?: () => void;
 }
 
 function RenameField({ row, onDone }: { row: LayerRow; onDone: (name: string | null) => void }) {
@@ -71,27 +74,34 @@ export function LayersPanel({
   onRename,
   onCommand,
   onImage,
+  onClose,
 }: LayersPanelProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   return (
     <>
-      <h2 className="mb-2.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">Camadas</h2>
-      <ul className="flex flex-col gap-0.5" aria-label="Camadas">
+      <div className="flex items-center justify-between min-h-[var(--control-height,32px)]">
+        <h2 className="[font:700_var(--text-lg)/1.2_var(--font-sans)]">Camadas</h2>
+        {onClose && (
+          <Button
+            tone="ghost"
+            className="w-[var(--control-height,32px)] min-h-[var(--control-height,32px)] px-0"
+            aria-label="Fechar camadas"
+            onClick={onClose}
+          >
+            <IconX aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+      <ul className="flex flex-col mt-2" aria-label="Camadas">
         {layers.map((row) => {
           const Glyph = KIND_ICON[row.kind];
           return (
             <li
               key={row.uid}
-              className="flex items-center gap-0.5 min-h-9.5 py-0 px-0.5 border border-solid [border-color:transparent] rounded-sm [&:hover:not([data-selected])]:bg-hover data-selected:bg-brand-soft data-selected:border-brand"
+              className="flex items-center rounded-sm [&:hover:not([data-selected])]:bg-hover data-selected:bg-brand-soft data-selected:[box-shadow:inset_0_0_0_1px_var(--brand)]"
               data-selected={row.selected || undefined}
               data-hidden={!row.visible || undefined}
             >
-              <ForgeEditorIcon
-                label={`${row.visible ? "Ocultar" : "Mostrar"} ${row.name}`}
-                onClick={() => onToggle(row.uid, "visible")}
-              >
-                {row.visible ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
-              </ForgeEditorIcon>
               {renaming === row.uid ? (
                 <RenameField
                   row={row}
@@ -103,7 +113,7 @@ export function LayersPanel({
               ) : (
                 <button
                   type="button"
-                  className="in-data-hidden:[opacity:0.5] flex flex-1 items-center gap-2 min-w-0 h-8.5 py-0 px-1.5 text-left [font:500_var(--text-sm)/1_var(--font-sans)] text-text cursor-pointer [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_svg]:flex-none [&_svg]:w-4 [&_svg]:h-4 [&_svg]:text-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:-2px]"
+                  className="in-data-hidden:[opacity:0.5] flex flex-1 items-center gap-2.5 min-w-0 min-h-11 py-0 px-2.5 text-left [font:600_var(--text-md)/1.3_var(--font-sans)] text-text cursor-pointer [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_svg]:flex-none [&_svg]:w-4.5 [&_svg]:h-4.5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:-2px]"
                   title="Clique duas vezes para renomear"
                   onClick={() => onSelect(row.uid)}
                   onDoubleClick={() => setRenaming(row.uid)}
@@ -116,6 +126,14 @@ export function LayersPanel({
                 </button>
               )}
               <ForgeEditorIcon
+                className="bg-transparent border-transparent"
+                label={`${row.visible ? "Ocultar" : "Mostrar"} ${row.name}`}
+                onClick={() => onToggle(row.uid, "visible")}
+              >
+                {row.visible ? <IconEye aria-hidden="true" /> : <IconEyeOff aria-hidden="true" />}
+              </ForgeEditorIcon>
+              <ForgeEditorIcon
+                className="bg-transparent border-transparent"
                 label={`${row.locked ? "Destravar" : "Travar"} ${row.name}`}
                 aria-pressed={row.locked}
                 onClick={() => onToggle(row.uid, "lockedLayer")}

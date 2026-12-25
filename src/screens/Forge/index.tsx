@@ -1,6 +1,8 @@
+import { IconBook2 } from "@tabler/icons-react";
 import { useState } from "react";
 import { BrowseFilters } from "@/components/BrowseFilters";
-import { BrowseTools } from "@/components/BrowseTools";
+import { IconButton } from "@/components/IconButton";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { PageHeader } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -11,13 +13,12 @@ import { DOCUMENT_FACETS, DOCUMENT_ORDERS, kindLabel, sortDocuments } from "@/ut
 import { searchBy } from "@/utils/search";
 import type { ForgeDocument } from "@/types/forge";
 import { ForgeBoard } from "./components/ForgeBoard";
-import { ForgeCreateMenu } from "./components/ForgeCreateMenu";
+import { ForgeCreateActions } from "./components/ForgeCreateActions";
 import { ForgeManagerSection, useForgeManager } from "./components/ForgePanel";
 import { ForgeTabs } from "./components/ForgeTabs";
 import { PlayerForge } from "./components/PlayerForge";
 import { TableLink } from "@/components/TableLink";
 import type { Campaign } from "@/types/campaigns";
-import { BrowseHeader } from "@/components/BrowseParts";
 
 function useDocumentBrowse(all: readonly ForgeDocument[], query: string) {
   const found = searchBy(all, query, ["title", (document) => kindLabel(document.kind)]);
@@ -44,37 +45,44 @@ function MasterForge({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <PageHeader title="Forja">
-        <BrowseHeader>
-          <ForgeCreateMenu
+        <BrowseTools>
+          <ForgeTabs campaignId={campaignId} current="documentos" />
+          {manager.documents.length > 0 && (
+            <BrowseSearch>
+              <SearchField
+                tone="desk"
+                label="Procurar nos documentos"
+                placeholder="Carta, foto, jornal…"
+                value={query}
+                onChange={setQuery}
+              />
+              <FilterPopover active={filters.active} results={shown.length}>
+                <BrowseFilters
+                  groups={filters.groups}
+                  selection={filters.selection}
+                  order={filters.order}
+                  orders={DOCUMENT_ORDERS}
+                  onOrder={filters.setOrder}
+                  onToggle={filters.toggle}
+                  onClear={filters.clear}
+                />
+              </FilterPopover>
+              {manager.documents.some(({ shared }) => shared) && (
+                <IconButton
+                  label="Ver como eles"
+                  className="size-[max(40px,var(--control-height,0px))] rounded-md"
+                  onClick={manager.openShelf}
+                >
+                  <IconBook2 aria-hidden="true" />
+                </IconButton>
+              )}
+            </BrowseSearch>
+          )}
+          <ForgeCreateActions
             campaignId={campaignId}
             onFiles={(files) => void manager.upload.send(files, { shared: false })}
           />
-          <BrowseTools>
-            <ForgeTabs campaignId={campaignId} current="documentos" />
-            {manager.documents.length > 0 && (
-              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
-                <SearchField
-                  tone="desk"
-                  label="Procurar nos documentos"
-                  placeholder="Mapa, carta, pista…"
-                  value={query}
-                  onChange={setQuery}
-                />
-                <FilterPopover active={filters.active} results={shown.length}>
-                  <BrowseFilters
-                    groups={filters.groups}
-                    selection={filters.selection}
-                    order={filters.order}
-                    orders={DOCUMENT_ORDERS}
-                    onOrder={filters.setOrder}
-                    onToggle={filters.toggle}
-                    onClear={filters.clear}
-                  />
-                </FilterPopover>
-              </div>
-            )}
-          </BrowseTools>
-        </BrowseHeader>
+        </BrowseTools>
       </PageHeader>
       <div data-forge-page="" className="grid gap-3">
         <ForgeManagerSection
