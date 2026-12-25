@@ -1276,7 +1276,12 @@ export function TabletopEditor({
             />
           </SceneTabs>
         </main>
-        <PanelDock entries={panels} isOpen={dock.isOpen} onToggle={dock.toggle} />
+        <PanelDock
+          entries={panels}
+          isOpen={dock.isOpen}
+          onToggle={dock.toggle}
+          onCollapse={dock.close}
+        />
         <input
           ref={importRef}
           type="file"

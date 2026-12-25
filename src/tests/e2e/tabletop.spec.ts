@@ -28,6 +28,16 @@ test("todos os painéis ficam à vista na barra", async ({ page }) => {
   ]) {
     await expect(panelButton(page, name)).toBeVisible();
   }
+
+  const dock = page.getByRole("complementary").filter({ has: panelButton(page, "Dados") });
+  await panelButton(page, "Recolher painéis").click();
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "false");
+  await expect(panelButton(page, "Dados")).toBeVisible();
+  expect((await dock.boundingBox())!.width).toBeLessThan(100);
+  await page.reload();
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "false");
+  await panelButton(page, "Dados").click();
+  expect((await dock.boundingBox())!.width).toBeGreaterThan(300);
 });
 
 test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
