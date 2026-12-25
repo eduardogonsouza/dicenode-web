@@ -94,8 +94,7 @@ test("clicar no nome leva ao token em outra cena sem mudar o que está no ar", a
   await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
   await placeToken(page, 660, 340);
-  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Opções de Criatura 1" }).click();
-  await page.getByRole("menuitem", { name: /ordem de ação/i }).click();
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Pôr na ordem de ação" }).click();
 
   await page.getByRole("button", { name: "Nova cena" }).first().click();
   await expect(board(page).locator("[data-token-id]")).toHaveCount(0);

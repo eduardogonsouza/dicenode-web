@@ -60,7 +60,7 @@ export function setMode(page: Page, mode: "Preparar" | "Conduzir") {
 }
 
 export async function openOtherPanel(page: Page, label: string) {
-  await panelButton(page, "Outros painéis").click();
+  await panelButton(page, "Mais painéis").click();
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 }
 
