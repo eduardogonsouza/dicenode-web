@@ -245,7 +245,7 @@ function InitiativeEditor({
       {combatants.length === 0 ? (
         <PanelNote>
           Ninguém na ordem de ação ainda. Escreva um nome abaixo, ou clique num token no mapa e
-          escolha “Pôr na ordem de ação” no menu do cartão.
+          toque em “Ação” no cartão dele.
         </PanelNote>
       ) : (
         <>

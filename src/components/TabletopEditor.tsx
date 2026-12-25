@@ -19,9 +19,8 @@ import { Choice } from "@/components/PaperControls";
 import { toastUndo } from "@/components/Toaster";
 import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
 import { activeScene, playerScene } from "@/utils/tabletop/model/document";
-import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { withGroups } from "@/utils/tabletop/model/groups";
-import { TokenQuickCard } from "@/components/TokenQuickCard";
+import { TokenQuickCard, type TokenTab } from "@/components/TokenQuickCard";
 import {
   moveEntities,
   removeEntities,
@@ -237,6 +236,7 @@ export function TabletopEditor({
   const [revealing, setRevealing] = useState(false);
   const [sheetPeek, setSheetPeek] = useState<SheetPeek | null>(null);
   const [inspectedKey, setInspectedKey] = useState<string | null>(null);
+  const [tokenTab, setTokenTab] = useState<TokenTab>("quick");
   const [drawerKind, setDrawerKind] = useState<DrawerKind>("sheets");
   const [drawerQuery, setDrawerQuery] = useState("");
   const drawerSearch = useDeferredValue(drawerQuery);
@@ -283,10 +283,8 @@ export function TabletopEditor({
   const peekedId =
     !hasSelection && sheetPeek?.selection === selection ? sheetPeek.characterId : null;
   const selectionKey = selection.map(({ id }) => id).join(" ");
-  const inspecting = selectionKey === inspectedKey;
-  const quickToken = inspecting ? undefined : selectedToken;
-  const waitsForMore = !inspecting && (quickToken !== undefined || selection.length > 1);
-  const focused = (hasSelection && !waitsForMore) || peekedId !== null;
+  const waitsForMore = selection.length > 1 && selectionKey !== inspectedKey;
+  const focused = (hasSelection && !selectedToken && !waitsForMore) || peekedId !== null;
   const characterIds = useMemo(() => {
     const linked = linkedCharacterIds([...scene.tokens, ...liveScene.tokens]);
     return peekedId && !linked.includes(peekedId) ? [...linked, peekedId] : linked;
@@ -449,6 +447,7 @@ export function TabletopEditor({
 
   const closeFocus = () => {
     setInspectedKey(null);
+    setTokenTab("quick");
     setSelection([]);
     setSheetPeek(null);
   };
@@ -1050,7 +1049,7 @@ export function TabletopEditor({
     <>
       {banner}
       <div
-        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:306px] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg max-md:[--bar:108px] max-md:pointer-coarse:[--bar:116px] not-data-compact:max-xl:[--dock-card-width:280px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
+        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:min(380px,27vw)] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg max-md:[--bar:108px] max-md:pointer-coarse:[--bar:116px] not-data-compact:max-xl:[--dock-card-width:300px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
         inert={!!banner}
         data-compact={compact ? "" : undefined}
         data-dock-open={dock.anyOpen ? "" : undefined}
@@ -1118,20 +1117,7 @@ export function TabletopEditor({
                 onDamage={(tokens) =>
                   setDamage({ amount: 0, type: "", tokenIds: tokens.map((token) => token.id) })
                 }
-                owners={live.owners}
                 links={links}
-                creatureLinks={creatureLinks}
-                imageOf={(entry) => tokenImageData(document, entry)}
-                renderVariants={(entry) => (
-                  <TokenVariantsSection
-                    token={entry}
-                    document={document}
-                    sceneId={scene.id}
-                    edit={edit}
-                    account={account}
-                    cloud={live.target.tabletopId !== null}
-                  />
-                )}
               />
             )}
           </FocusDrawer>
@@ -1241,42 +1227,44 @@ export function TabletopEditor({
                 </>
               }
               selectionCard={
-                quickToken &&
+                selectedToken &&
                 !(compact && tool === "token" && !drawerHidden) && (
                   <TokenQuickCard
-                    key={quickToken.id}
-                    token={quickToken}
-                    sceneId={scene.id}
+                    key={selectedToken.id}
+                    scene={scene}
+                    token={selectedToken}
                     edit={edit}
                     links={links}
-                    creature={
-                      quickToken.creatureId
-                        ? account?.creatures.get(quickToken.creatureId)
-                        : undefined
+                    creatureLinks={creatureLinks}
+                    owners={live.owners}
+                    image={tokenImageData(document, selectedToken)}
+                    variants={
+                      <TokenVariantsSection
+                        token={selectedToken}
+                        document={document}
+                        sceneId={scene.id}
+                        edit={edit}
+                        account={account}
+                        cloud={live.target.tabletopId !== null}
+                      />
                     }
-                    onPatch={(values) =>
-                      edit((current) =>
-                        createPatchTokenCommand(current, scene.id, quickToken.id, values),
-                      )
-                    }
+                    tab={tokenTab}
+                    onTabChange={setTokenTab}
                     onRoll={roll}
                     onAction={runAction}
-                    onAddToInitiative={() => addToInitiative([quickToken])}
-                    onMore={() => setInspectedKey(selectionKey)}
+                    onAddToInitiative={addToInitiative}
                     onClose={closeFocus}
                   />
                 )
               }
               selectionActions={
                 hasSelection &&
-                !quickToken &&
+                !selectedToken &&
                 !asPlayer && (
                   <SelectionActions
                     entities={selectedEntities().map(({ entity }) => entity)}
-                    sheetId={selectedToken?.characterId ?? undefined}
                     onMore={waitsForMore ? () => setInspectedKey(selectionKey) : undefined}
                     onAction={runAction}
-                    onOpenSheet={openSheet}
                   />
                 )
               }

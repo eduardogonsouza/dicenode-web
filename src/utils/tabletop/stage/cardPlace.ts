@@ -1,6 +1,7 @@
 import { clamp } from "@/utils/schema";
 
 const GAP = 16;
+const MAX_RISE = 160;
 
 interface Size {
   width: number;
@@ -31,6 +32,6 @@ export function cardPlace(
   const left = after <= lastLeft ? after : before >= area.left ? before : lastLeft;
   return {
     left: Math.max(area.left, left),
-    top: clamp(box.y + box.height / 2 - card.height / 2, area.top, lastTop),
+    top: clamp(box.y + box.height / 2 - Math.min(card.height / 2, MAX_RISE), area.top, lastTop),
   };
 }

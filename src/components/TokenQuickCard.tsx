@@ -1,35 +1,58 @@
-import { IconAdjustmentsHorizontal, IconEye, IconEyeOff, IconId, IconX } from "@tabler/icons-react";
-import { Link } from "react-router";
+import { IconX } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
-import { Button, buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { damageTokens } from "@/components/damageTokens";
 import { IconButton } from "@/components/IconButton";
-import { OptionsMenu } from "@/components/OptionsMenu";
+import { Choice } from "@/components/PaperControls";
+import { TokenActions } from "@/components/TokenActions";
+import { TokenSettingsTab } from "@/components/TokenSettingsTab";
+import { TokenSheetTab } from "@/components/TokenSheetTab";
 import type { Creature } from "@/types/archive";
-import type { CreatureLinks, EditorAction, LinkedSheet, SheetLinks } from "@/types/editor";
-import type { TokenEntity } from "@/types/tabletop";
+import type {
+  CreatureLinks,
+  EditorAction,
+  LinkedSheet,
+  SheetLinks,
+  TokenOwner,
+} from "@/types/editor";
+import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { creatureAttacks } from "@/utils/archive/creatureRolls";
 import { readNumber } from "@/utils/archive/entries";
 import { defense } from "@/utils/characters/defenses";
+import { createId } from "@/utils/id";
 import { sameText } from "@/utils/search";
+import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
+import { duplicateToken } from "@/utils/tabletop/model/entities";
 import { MAX_TOKEN_CONDITIONS } from "@/utils/tabletop/model/limits";
 import { poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
 import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 
+export type TokenTab = "quick" | "sheet" | "settings";
+
 interface TokenQuickCardProps {
+  scene: TabletopScene;
   token: TokenEntity;
-  sceneId: string;
   edit: EditDocument;
   links: SheetLinks;
-  creature?: Creature;
-  onPatch: (values: Partial<TokenEntity>) => void;
+  creatureLinks?: CreatureLinks;
+  owners?: TokenOwner[];
+  image: string | null;
+  variants: ReactNode;
+  tab: TokenTab;
+  onTabChange: (tab: TokenTab) => void;
   onRoll: CreatureLinks["onRoll"];
   onAction: (action: EditorAction) => void;
-  onAddToInitiative: () => void;
-  onMore: () => void;
+  onAddToInitiative: (tokens: TokenEntity[]) => void;
   onClose: () => void;
 }
+
+const TABS = [
+  { value: "quick", label: "Rápido" },
+  { value: "sheet", label: "Ficha" },
+  { value: "settings", label: "Ajustes" },
+] as const;
 
 const COMMON_CONDITIONS = ["Abalado", "Caído", "Sangrando", "Agarrado"];
 
@@ -139,21 +162,27 @@ function ownConditions(token: TokenEntity) {
 }
 
 export function TokenQuickCard({
+  scene,
   token,
-  sceneId,
   edit,
   links,
-  creature,
-  onPatch,
+  creatureLinks,
+  owners,
+  image,
+  variants,
+  tab,
+  onTabChange,
   onRoll,
   onAction,
   onAddToInitiative,
-  onMore,
   onClose,
 }: TokenQuickCardProps) {
+  const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const sheet = sheetOf(token, links.sheets);
   const pool = poolOf(token, links.sheets, "hp");
   const facts = factsOf(sheet, creature);
+  const patch = (values: Partial<TokenEntity>) =>
+    edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
 
   const toggleCondition = (id: string, active: boolean) => {
     if (token.characterId) {
@@ -165,88 +194,104 @@ export function TokenQuickCard({
     }
     const conditions = token.conditions ?? [];
     if (active) {
-      onPatch(withoutCondition(token, id));
+      patch(withoutCondition(token, id));
     } else if (conditions.length < MAX_TOKEN_CONDITIONS) {
-      onPatch({ conditions: [...conditions, id] });
+      patch({ conditions: [...conditions, id] });
     }
+  };
+
+  const panels: Record<TokenTab, () => ReactNode> = {
+    quick: () => (
+      <>
+        {pool && (
+          <HitPoints
+            pool={pool}
+            onStep={(step) =>
+              damageTokens(
+                { sceneId: scene.id, tokens: [token], edit, links },
+                step < 0 ? Math.min(-step, pool.current) : -step,
+              )
+            }
+          />
+        )}
+        <TokenActions
+          token={token}
+          onAction={onAction}
+          onAddToInitiative={() => onAddToInitiative([token])}
+          onDuplicate={() =>
+            edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
+          }
+        />
+        {sheet ? (
+          <AttackList attacks={sheet.data.attacks} data={sheet.data} onRoll={onRoll} />
+        ) : (
+          creature && <AttackList attacks={creatureAttacks(creature.data)} onRoll={onRoll} />
+        )}
+        {(sheet || !token.characterId) && (
+          <ConditionChips
+            options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}
+            onToggle={toggleCondition}
+          />
+        )}
+      </>
+    ),
+    sheet: () => (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        <TokenSheetTab
+          scene={scene}
+          token={token}
+          edit={edit}
+          patch={patch}
+          onAddToInitiative={onAddToInitiative}
+          links={links}
+          creatureLinks={creatureLinks}
+          image={image}
+        />
+      </div>
+    ),
+    settings: () => (
+      <TokenSettingsTab
+        scene={scene}
+        token={token}
+        edit={edit}
+        patch={patch}
+        onDeselect={onClose}
+        owners={owners}
+        variants={variants}
+      />
+    ),
   };
 
   return (
     <section
-      className="grid grid-cols-[minmax(0,1fr)] gap-3 p-3.5 max-h-[min(560px,calc(100dvh-140px))] in-data-compact:max-h-[min(46dvh,420px)] landscape:in-data-compact:max-h-[calc(100dvh-210px)] landscape:in-data-compact:min-h-32 overflow-y-auto overscroll-contain text-text bg-surface border border-line-strong rounded-lg shadow-lg"
+      className="flex flex-col max-h-[min(600px,calc(100dvh-164px))] in-data-compact:max-h-[min(46dvh,420px)] landscape:in-data-compact:max-h-[calc(100dvh-210px)] landscape:in-data-compact:min-h-32 overflow-hidden landscape:in-data-compact:overflow-y-auto overscroll-contain text-text bg-surface border border-line-strong rounded-lg shadow-lg"
       aria-label={`Cartão de ${token.name}`}
     >
-      <header className="flex items-start gap-1.5">
+      <header className="flex flex-none items-start gap-1.5 pt-3.5 px-3.5">
         <div className="flex-1 min-w-0">
           <h2 className="m-0 truncate [font:700_var(--text-lg)/1.3_var(--font-sans)]">
             {token.name}
           </h2>
           {facts && <p className="m-0 truncate text-[length:var(--text-sm)] text-muted">{facts}</p>}
         </div>
-        <OptionsMenu
-          square
-          label={`Opções de ${token.name}`}
-          options={[
-            { label: "Pôr na ordem de ação", onSelect: onAddToInitiative },
-            {
-              label: token.locked ? "Destravar" : "Travar no lugar",
-              onSelect: () => onAction({ type: "toggleLock" }),
-            },
-            { label: "Girar", onSelect: () => onAction({ type: "rotate", degrees: 45 }) },
-            { label: "Espelhar", onSelect: () => onAction({ type: "mirror", axis: "mirrorX" }) },
-            {
-              label: "Virar de ponta-cabeça",
-              onSelect: () => onAction({ type: "mirror", axis: "mirrorY" }),
-            },
-            { label: "Apagar", onSelect: () => onAction({ type: "delete" }), danger: true },
-          ]}
-        />
         <IconButton label="Fechar o cartão" onClick={onClose}>
           <IconX aria-hidden="true" />
         </IconButton>
       </header>
-      {pool && (
-        <HitPoints
-          pool={pool}
-          onStep={(step) =>
-            damageTokens(
-              { sceneId, tokens: [token], edit, links },
-              step < 0 ? Math.min(-step, pool.current) : -step,
-            )
-          }
+      <div className="flex-none py-3 px-3.5">
+        <Choice
+          label="O que mostrar do token"
+          value={tab}
+          options={TABS}
+          onChange={onTabChange}
+          wide
         />
-      )}
-      {sheet ? (
-        <AttackList attacks={sheet.data.attacks} data={sheet.data} onRoll={onRoll} />
-      ) : (
-        creature && <AttackList attacks={creatureAttacks(creature.data)} onRoll={onRoll} />
-      )}
-      {(sheet || !token.characterId) && (
-        <ConditionChips
-          options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}
-          onToggle={toggleCondition}
-        />
-      )}
-      <div className="flex flex-wrap gap-1.5 *:flex-1 *:px-2.5">
-        <Button onClick={() => onAction({ type: "toggleVisible" })}>
-          {token.visible ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
-          {token.visible ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
-        </Button>
-        {token.characterId && (
-          <Link
-            to={`/fichas/${token.characterId}`}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonClass("secondary")}
-          >
-            <IconId aria-hidden="true" />
-            Abrir a ficha
-          </Link>
-        )}
-        <Button tone="ghost" onClick={onMore}>
-          <IconAdjustmentsHorizontal aria-hidden="true" />
-          Mais opções
-        </Button>
+      </div>
+      <div
+        key={tab}
+        className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 min-h-0 pb-3.5 px-3.5 landscape:in-data-compact:flex-none not-landscape:overflow-y-auto not-in-data-compact:overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+      >
+        {panels[tab]()}
       </div>
     </section>
   );

@@ -1,4 +1,3 @@
-import { useState, type ReactNode } from "react";
 import {
   IconEye,
   IconEyeOff,
@@ -25,7 +24,7 @@ import { createId } from "@/utils/id";
 import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
 import { MAX_MAP_TEXT } from "@/utils/tabletop/model/schema";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
-import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
+import type { SheetLinks } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   Choice,
@@ -37,7 +36,6 @@ import {
 } from "@/components/PaperControls";
 import { WAX_OPTIONS } from "@/components/waxOptions";
 import { AmountForm } from "./AmountForm";
-import { TokenInspector, type TokenTab } from "./TokenInspector";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import { TextButton } from "@/components/TextButton";
 import { PanelTitle, PanelNote } from "@/components/PanelText";
@@ -49,11 +47,7 @@ interface InspectorPanelProps {
   onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   onDamage: (tokens: TokenEntity[]) => void;
-  owners?: TokenOwner[];
   links?: SheetLinks;
-  creatureLinks?: CreatureLinks;
-  imageOf?: (token: TokenEntity) => string | null;
-  renderVariants?: (token: TokenEntity) => ReactNode;
 }
 
 interface ObjectInspectorProps {
@@ -364,13 +358,8 @@ export function InspectorPanel({
   onSelect,
   onAddToInitiative,
   onDamage,
-  owners,
   links,
-  creatureLinks,
-  imageOf,
-  renderVariants,
 }: InspectorPanelProps) {
-  const [tab, setTab] = useState<TokenTab>("sheet");
   const present = selection.filter((ref) => findEntity(scene, ref));
   const deselect = () => onSelect([]);
   const [only] = present;
@@ -386,30 +375,6 @@ export function InspectorPanel({
         onDamage={onDamage}
         links={links}
       />
-    );
-  }
-  if (only?.kind === "token") {
-    const index = scene.tokens.findIndex((token) => token.id === only.id);
-    const token = scene.tokens[index];
-    return (
-      token && (
-        <TokenInspector
-          key={token.id}
-          scene={scene}
-          token={token}
-          number={index + 1}
-          edit={edit}
-          tab={tab}
-          onTabChange={setTab}
-          onDeselect={deselect}
-          onAddToInitiative={onAddToInitiative}
-          owners={owners}
-          links={links}
-          creatureLinks={creatureLinks}
-          image={imageOf?.(token) ?? null}
-          variants={renderVariants?.(token)}
-        />
-      )
     );
   }
   const object = only && scene.objects.find((entry) => entry.id === only.id);
