@@ -9,7 +9,7 @@ export const TABLE_MODES: readonly { value: TableMode; label: string }[] = [
   { value: "play", label: "Conduzir" },
 ];
 
-export const MODE_PANELS: Record<TableMode, readonly DockPanelId[]> = {
+export const MODE_PANELS: Record<TableMode, readonly [DockPanelId, ...DockPanelId[]]> = {
   prep: ["library", "scene", "audio"],
   play: ["initiative", "dice", "clocks"],
 };

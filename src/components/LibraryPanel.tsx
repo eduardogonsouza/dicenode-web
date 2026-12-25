@@ -1,8 +1,9 @@
-import { IconFolder, IconPencil, IconTrash, IconUpload } from "@tabler/icons-react";
+import { IconPlus, IconUpload } from "@tabler/icons-react";
 import { ImportReview } from "@/components/ImportReview";
-import type { ImageDraft } from "@/utils/tabletop/model/library";
+import type { ImageDraft, LibraryEntry } from "@/utils/tabletop/model/library";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { TextField } from "@/components/TextField";
 import { useDeferredValue, useRef, useState } from "react";
 import { useMediaQuery } from "@/hooks/browser";
@@ -29,12 +30,12 @@ import { firstLetter, plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import type { AccountLibraryEntry, LibraryDrop } from "@/types/editor";
 import type { EntityKind, TabletopDocument } from "@/types/tabletop";
-import { Choice, NumberInput } from "@/components/PaperControls";
+import { NumberInput } from "@/components/PaperControls";
 import { MAX_LIBRARY_ITEMS, MAX_PLACE_COUNT } from "@/utils/tabletop/model/limits";
 import { clamp, MAX_TEXT } from "@/utils/schema";
+import { useCompactLayout } from "@/utils/tabletop/editor/layout";
 import { VirtualTiles } from "./VirtualTiles";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { TextButton } from "@/components/TextButton";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface LibraryPanelProps {
@@ -44,13 +45,7 @@ interface LibraryPanelProps {
   onPlace: (drop: LibraryDrop, count: number) => void;
 }
 
-const COLUMNS = 3;
-const ROW_HEIGHT = 118;
-
-const KINDS = [
-  { value: "token", label: "Tokens" },
-  { value: "object", label: "Objetos" },
-] as const;
+const ROW_HEIGHT = 64;
 
 interface RenamingItem {
   kind: EntityKind;
@@ -103,6 +98,68 @@ function RenameItem({
   );
 }
 
+interface LibraryRowProps {
+  entry: LibraryEntry;
+  kind: EntityKind;
+  count: number;
+  onPlace: () => void;
+  onRename: () => void;
+  onRemove: () => void;
+}
+
+function LibraryRow({ entry, kind, count, onPlace, onRename, onRemove }: LibraryRowProps) {
+  return (
+    <div className="flex min-w-0 bg-bg border border-line rounded-md hover:border-line-strong">
+      <button
+        type="button"
+        className="flex flex-1 items-center gap-2.5 min-w-0 py-[7px] pl-2 pr-2.5 text-left text-text bg-transparent border-0 rounded-md cursor-grab [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-[#000] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-[-2px] [&>svg]:flex-none [&>svg]:size-[18px]"
+        title={entry.name}
+        draggable
+        aria-label={count > 1 ? `Pôr ${count} ${entry.name} no mapa` : `Pôr ${entry.name} no mapa`}
+        onClick={onPlace}
+        onDragStart={(event) => {
+          event.dataTransfer.effectAllowed = "copy";
+          event.dataTransfer.setData(LIBRARY_MIME, JSON.stringify({ kind, id: entry.id }));
+        }}
+      >
+        <span
+          className="grid flex-none place-items-center size-10 overflow-hidden bg-raised border border-line-strong data-[kind=token]:rounded-full data-[kind=object]:rounded-sm [&_img]:size-full data-[kind=token]:[&_img]:object-cover data-[kind=object]:[&_img]:object-contain"
+          data-kind={kind}
+        >
+          {entry.image ? (
+            <img src={entry.image} alt="" draggable={false} />
+          ) : (
+            <span className="[font:700_var(--text-lg)/1_var(--font-sans)]">
+              {firstLetter(entry.name)}
+            </span>
+          )}
+        </span>
+        <span className="grid flex-1 min-w-0">
+          <strong className="truncate [font:600_var(--text-md)/1.35_var(--font-sans)]">
+            {entry.name}
+          </strong>
+          {entry.source && (
+            <span className="truncate [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">
+              {entry.source}
+            </span>
+          )}
+        </span>
+        <IconPlus aria-hidden="true" stroke={1.8} />
+      </button>
+      {!entry.source && (
+        <OptionsMenu
+          label={`Opções de ${entry.name}`}
+          triggerClassName="grid flex-none place-items-center w-9 pointer-coarse:w-11 p-0 text-muted bg-transparent border-0 rounded-md cursor-pointer hover:text-text hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-[-2px] [&_svg]:size-[18px]"
+          options={[
+            { label: `Renomear ${entry.name}`, onSelect: onRename },
+            { label: `Tirar ${entry.name} da biblioteca`, onSelect: onRemove, danger: true },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
 function leftOutNotice(count: number, kind: EntityKind) {
   const limit = MAX_LIBRARY_ITEMS.toLocaleString("pt-BR");
   const items = kind === "token" ? "tokens" : "objetos";
@@ -111,10 +168,11 @@ function leftOutNotice(count: number, kind: EntityKind) {
 
 export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryPanelProps) {
   const touch = useMediaQuery("(pointer: coarse)");
+  const compact = useCompactLayout();
   const [kind, setKind] = useState<EntityKind>("token");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [count, setCount] = useState(1);
+  const [tokenCount, setTokenCount] = useState(1);
   const [renaming, setRenaming] = useState<RenamingItem | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -122,6 +180,7 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
   const [review, setReview] = useState<File[] | null>(null);
   const search = useDeferredValue(query);
   const entries = searchBy(libraryEntries(document, kind, account), search, ["name"]);
+  const count = kind === "token" ? tokenCount : 1;
 
   const importImages = async (images: { file: File; name?: string }[]) => {
     if (images.length === 0) {
@@ -170,10 +229,41 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
     void importImages(only ? [{ file: only }] : []);
   };
 
+  const pickImages = () => !busy && fileRef.current?.click();
+
   return (
-    <Card label="Biblioteca" meta={plural(entries.length, "item", "itens")}>
+    <Card
+      label="Biblioteca"
+      title={kind === "token" ? "Pôr na cena" : "Pôr objetos na cena"}
+      meta={
+        <OptionsMenu
+          label="Opções da biblioteca"
+          square
+          options={[
+            {
+              label: kind === "token" ? "Ver objetos" : "Ver tokens",
+              onSelect: () => {
+                setKind(kind === "token" ? "object" : "token");
+                setErrors([]);
+              },
+            },
+            { label: "Importar imagens", onSelect: pickImages },
+            ...(touch
+              ? []
+              : [
+                  {
+                    label: "Importar pasta",
+                    onSelect: () => !busy && folderRef.current?.click(),
+                  },
+                ]),
+          ]}
+        />
+      }
+    >
       <div
-        className="grid gap-1"
+        className="flex flex-col gap-3 min-h-0"
+        data-fill={compact ? undefined : ""}
+        data-token-list={compact ? undefined : ""}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes("Files")) {
             event.preventDefault();
@@ -186,37 +276,14 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
           }
         }}
       >
-        <Choice
-          label="Tokens ou objetos"
-          value={kind}
-          options={KINDS}
-          onChange={(next) => {
-            setKind(next);
-            setErrors([]);
-          }}
+        <SearchField
+          label="Procurar na biblioteca"
+          placeholder={kind === "token" ? "Criatura ou agente" : "Nome do objeto"}
+          value={query}
+          onChange={setQuery}
+          tone="desk"
         />
-        <SearchField label="Procurar na biblioteca" value={query} onChange={setQuery} />
-        {kind === "token" && (
-          <NumberInput
-            label="Quantos tokens pôr a cada clique"
-            value={count}
-            min={1}
-            max={MAX_PLACE_COUNT}
-            onCommit={(value) => setCount(clamp(Math.round(value), 1, MAX_PLACE_COUNT))}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
-          <TextButton onClick={() => fileRef.current?.click()} disabled={busy}>
-            <IconUpload aria-hidden="true" />
-            {busy ? "Importando…" : "Importar imagens"}
-          </TextButton>
-          {!touch && (
-            <TextButton onClick={() => folderRef.current?.click()} disabled={busy}>
-              <IconFolder aria-hidden="true" />
-              Importar pasta
-            </TextButton>
-          )}
-        </div>
+        {busy && <PanelNote role="status">Importando imagens…</PanelNote>}
         {errors.map((error) => (
           <PanelError key={error} role="alert">
             {error}
@@ -257,89 +324,53 @@ export function LibraryPanel({ document, edit, account = [], onPlace }: LibraryP
             onClose={() => setReview(null)}
           />
         )}
-        {entries.length === 0 ? (
-          <PanelNote>
-            {search
-              ? "Nenhum item tem esse nome."
-              : kind === "token"
-                ? "Importe retratos para criar tokens, depois arraste um para o mapa ou clique para pôr no centro."
-                : "Importe imagens de móveis, portas e objetos para pôr no mapa."}
-          </PanelNote>
-        ) : (
+        {entries.length > 0 ? (
           <VirtualTiles
             items={entries}
-            key={`${kind}-${touch}`}
-            columns={touch ? 1 : COLUMNS}
-            rowHeight={touch ? 74 : ROW_HEIGHT}
+            key={kind}
+            columns={1}
+            rowHeight={ROW_HEIGHT}
             itemKey={(entry) => entry.id}
           >
             {(entry) => (
-              <div className="group relative min-h-0 min-w-0 pointer-coarse:flex pointer-coarse:items-center pointer-coarse:gap-1.5">
-                <button
-                  type="button"
-                  className="grid size-full min-w-0 gap-1 p-1 text-left text-text bg-bg border border-line rounded-md cursor-grab not-pointer-coarse:grid-rows-[minmax(0,1fr)_auto] pointer-coarse:grid-cols-[56px_minmax(0,1fr)] pointer-coarse:grid-rows-[auto] pointer-coarse:items-center pointer-coarse:content-center pointer-coarse:gap-x-2.5 hover:border-line-strong focus-visible:border-line-strong focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1"
-                  title={entry.name}
-                  draggable
-                  aria-label={
-                    kind === "token" && count > 1
-                      ? `Pôr ${count} ${entry.name} no mapa`
-                      : `Pôr ${entry.name} no mapa`
-                  }
-                  onClick={() => onPlace({ kind, id: entry.id }, kind === "token" ? count : 1)}
-                  onDragStart={(event) => {
-                    event.dataTransfer.effectAllowed = "copy";
-                    event.dataTransfer.setData(
-                      LIBRARY_MIME,
-                      JSON.stringify({ kind, id: entry.id }),
-                    );
-                  }}
-                >
-                  <span className="grid place-items-center min-h-0 w-full overflow-hidden bg-bg [&_img]:size-full [&_img]:min-h-0 [&_img]:object-contain pointer-coarse:row-[1/span_2] pointer-coarse:h-14">
-                    {entry.image ? (
-                      <img src={entry.image} alt="" draggable={false} />
-                    ) : (
-                      <span className="[font:700_var(--text-touch)/1_var(--font-sans)] text-text">
-                        {firstLetter(entry.name)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="overflow-hidden [font:700_var(--text-micro)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap pointer-coarse:text-[length:var(--text-sm)] pointer-coarse:last:row-[1/span_2]">
-                    {entry.name}
-                  </span>
-                  {entry.source && (
-                    <span className="justify-self-start px-1 [font:600_var(--text-xs)/14px_var(--font-sans)] text-muted border border-line rounded-sm pointer-coarse:col-2">
-                      {entry.source}
-                    </span>
-                  )}
-                </button>
-                {!entry.source && (
-                  <>
-                    <button
-                      type="button"
-                      className="absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm text-on-brand bg-brand border-0 [&_svg]:size-[13px] transition-opacity duration-(--duration-state) ease-(--ease-out) [@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2 pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px] left-1.5"
-                      aria-label={`Renomear ${entry.name}`}
-                      onClick={() => setRenaming({ kind, id: entry.id, name: entry.name })}
-                    >
-                      <IconPencil aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="absolute top-1.5 grid place-items-center size-6 p-0 rounded-sm text-on-brand bg-brand border-0 [&_svg]:size-[13px] transition-opacity duration-(--duration-state) ease-(--ease-out) [@media(hover:hover)]:not-focus-visible:not-group-hover:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2 pointer-coarse:static pointer-coarse:size-11 pointer-coarse:flex-none pointer-coarse:text-muted pointer-coarse:bg-raised pointer-coarse:border pointer-coarse:border-line pointer-coarse:[&_svg]:size-[17px] right-1.5"
-                      aria-label={`Tirar ${entry.name} da biblioteca`}
-                      onClick={() =>
-                        edit(
-                          (current) => removeLibraryItem(current, kind, entry.id),
-                          `${entry.name} saiu da biblioteca.`,
-                        )
-                      }
-                    >
-                      <IconTrash aria-hidden="true" />
-                    </button>
-                  </>
-                )}
-              </div>
+              <LibraryRow
+                entry={entry}
+                kind={kind}
+                count={count}
+                onPlace={() => onPlace({ kind, id: entry.id }, count)}
+                onRename={() => setRenaming({ kind, id: entry.id, name: entry.name })}
+                onRemove={() =>
+                  edit(
+                    (current) => removeLibraryItem(current, kind, entry.id),
+                    `${entry.name} saiu da biblioteca.`,
+                  )
+                }
+              />
             )}
           </VirtualTiles>
+        ) : search ? (
+          <PanelNote>Nenhum item tem esse nome.</PanelNote>
+        ) : (
+          <>
+            <PanelNote>
+              {kind === "token"
+                ? "Importe retratos para criar tokens, depois arraste um para o mapa ou clique para pôr no centro."
+                : "Importe imagens de móveis, portas e objetos para pôr no mapa."}
+            </PanelNote>
+            <Button onClick={pickImages} disabled={busy}>
+              <IconUpload aria-hidden="true" />
+              Importar imagens
+            </Button>
+          </>
+        )}
+        {kind === "token" && entries.length > 0 && (
+          <NumberInput
+            label="Quantos pôr a cada clique"
+            value={tokenCount}
+            min={1}
+            max={MAX_PLACE_COUNT}
+            onCommit={(value) => setTokenCount(clamp(Math.round(value), 1, MAX_PLACE_COUNT))}
+          />
         )}
         {renaming && (
           <RenameItem

@@ -631,8 +631,8 @@ export function Board({
             </>
           }
         />
-        {isEmpty(scene) && (
-          <div className="absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-6 pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none in-data-compact:pt-[calc(var(--bar)+56px)] in-data-compact:pb-[88px] md:in-data-compact:pl-[calc(var(--edge)+16px)] md:in-[[data-compact]:not([data-dock-open])]:pr-[calc(var(--edge)+16px)] md:in-[[data-compact][data-dock-open]]:pr-[calc(var(--edge)+var(--dock-card-width)+20px)] [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 max-md:in-data-dock-open:hidden">
+        {isEmpty(scene) && (tool === "select" || tool === "pan") && (
+          <div className="absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-(--dock-space) pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 in-[[data-compact][data-dock-open]]:hidden">
             <h2>Cena em branco</h2>
             <p>Comece escolhendo a imagem do mapa ou pondo um token.</p>
             <div className="flex flex-wrap justify-center gap-x-(--space-2)">

@@ -1,25 +1,24 @@
 import {
-  IconMusicOff,
-  IconPlayerPlay,
-  IconTrash,
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+  IconPlus,
   IconUpload,
   IconVolume,
 } from "@tabler/icons-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
+import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
 import { storeAudio } from "@/utils/tabletop/editor/persistence";
 import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
 import { addAudioItem, removeAudioItem, setAudioVolume } from "@/utils/tabletop/model/library";
 import { patchSceneSection } from "@/utils/tabletop/model/operations";
 import type { AudioLibraryItem, TabletopScene } from "@/types/tabletop";
-import { Choice, RangeRow, SwitchRow, PaperInput } from "@/components/PaperControls";
+import { Choice, PaperInput, Range, RangeRow, SwitchRow } from "@/components/PaperControls";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import { PanelButton } from "@/components/PanelButton";
-import { IconButton } from "@/components/IconButton";
-import { TextButton } from "@/components/TextButton";
-import { PanelTitle, PanelNote, PanelError } from "@/components/PanelText";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
 
@@ -35,7 +34,7 @@ type AudioKind = AudioLibraryItem["kind"];
 
 const KINDS = [
   { value: "music", label: "Música" },
-  { value: "sfx", label: "Efeito sonoro" },
+  { value: "sfx", label: "Efeito" },
 ] as const;
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -56,14 +55,126 @@ function storageFailure(error: unknown) {
     : "Este navegador não deixou guardar o arquivo. A janela anônima costuma impedir; tente numa janela comum.";
 }
 
+function Equalizer() {
+  return (
+    <span
+      className="flex flex-none items-end gap-[3px] h-4 *:w-[3px] *:h-full *:origin-bottom *:bg-brand-ink *:animate-equalizer"
+      aria-hidden="true"
+    >
+      <i />
+      <i className="[animation-delay:-0.4s]" />
+      <i className="[animation-delay:-0.2s]" />
+    </span>
+  );
+}
+
+interface TrackRowProps {
+  item: AudioLibraryItem;
+  current: boolean;
+  playing: boolean;
+  onPlay: () => void;
+  edit: EditDocument;
+}
+
+function TrackRow({ item, current, playing, onPlay, edit }: TrackRowProps) {
+  const [tuning, setTuning] = useState(false);
+  const music = item.kind === "music";
+  const Icon = current ? IconPlayerPauseFilled : IconPlayerPlayFilled;
+  const musicLabel = current ? `Tirar ${item.name} da cena` : `Usar ${item.name} nesta cena`;
+  return (
+    <li
+      className="bg-bg border border-line rounded-md data-current:bg-brand-soft data-current:border-brand"
+      data-current={current || undefined}
+    >
+      <div className="flex">
+        <button
+          type="button"
+          className="flex flex-1 items-center gap-3 min-w-0 min-h-11 px-3 text-left text-text bg-transparent border-0 rounded-md cursor-pointer not-in-data-current:hover:bg-[#000] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-[-2px] [&_svg]:flex-none [&_svg]:size-[18px] in-data-current:[&_svg]:text-brand-ink"
+          aria-label={music ? musicLabel : `Tocar ${item.name}`}
+          aria-pressed={music ? current : undefined}
+          title={item.url ? "Toca de um link" : "Arquivo guardado neste navegador"}
+          onClick={onPlay}
+        >
+          <Icon aria-hidden="true" />
+          <span className="flex-1 min-w-0 truncate [font:600_var(--text-md)/1.35_var(--font-sans)]">
+            {item.name}
+          </span>
+          {playing && <Equalizer />}
+        </button>
+        <OptionsMenu
+          label={`Opções de ${item.name}`}
+          triggerClassName="grid flex-none place-items-center w-9 pointer-coarse:w-11 p-0 text-muted bg-transparent border-0 rounded-md cursor-pointer hover:text-text hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-[-2px] [&_svg]:size-[18px]"
+          options={[
+            {
+              label: tuning ? "Fechar o volume" : `Volume: ${percent(item.volume)}`,
+              onSelect: () => setTuning(!tuning),
+            },
+            {
+              label: `Tirar ${item.name} da lista`,
+              danger: true,
+              onSelect: () =>
+                edit(
+                  (document) => removeAudioItem(document, item.id),
+                  `${item.name} saiu da lista de sons.`,
+                ),
+            },
+          ]}
+        />
+      </div>
+      {tuning && (
+        <div className="px-3 pb-2">
+          <RangeRow
+            label={music ? "Volume desta música" : "Volume deste efeito"}
+            value={item.volume}
+            min={0}
+            max={1}
+            step={0.05}
+            format={percent}
+            onCommit={(volume) => edit((document) => setAudioVolume(document, item.id, volume))}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function SceneVolume({ value, onCommit }: { value: number; onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState(value);
+  return (
+    <div className="flex items-center gap-2.5 [&>svg]:flex-none [&>svg]:size-5">
+      <IconVolume aria-hidden="true" stroke={1.8} />
+      <Range
+        label="Volume da música nesta cena"
+        value={draft}
+        min={0}
+        max={1}
+        step={0.05}
+        onChange={setDraft}
+        onCommit={onCommit}
+        valueText={percent(draft)}
+      />
+    </div>
+  );
+}
+
+function PanelGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3 pt-3.5 border-t border-line" aria-label={title}>
+      <h3 className="m-0 [font:700_var(--text-lg)/1.2_var(--font-sans)]">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
 export function AudioPanel({ scene, liveScene, library, edit, playEffect }: AudioPanelProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<AudioKind>("music");
   const [error, setError] = useState<string | null>(null);
-  const [tuningId, setTuningId] = useState<string | null>(null);
   const preferences = useAudioPreferences();
-  const tracks = library.filter((item) => item.kind === kind);
+  const music = library.filter((item) => item.kind === "music");
+  const effects = library.filter((item) => item.kind === "sfx");
   const current = library.find((item) => item.id === scene.audio.trackId);
+  const sceneOnAir = liveScene.id === scene.id;
 
   const addUrl = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -102,34 +213,56 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
     edit((document) => patchSceneSection(document, scene.id, "audio", { trackId }));
 
   return (
-    <Card label="Áudio">
-      <div className="grid gap-1">
-        <PanelNote>
-          {current ? `Música desta cena: ${current.name}.` : "Esta cena está sem música."}
-          {liveScene.id !== scene.id && " Agora toca a música da cena que os jogadores veem."}
-        </PanelNote>
+    <Card label="Áudio" title="Trilha">
+      <div className="grid gap-3">
+        {music.length === 0 ? (
+          <PanelNote>Nenhuma música ainda. Cole um link ou escolha um arquivo abaixo.</PanelNote>
+        ) : (
+          <ul className="grid gap-1 m-0 p-0 list-none">
+            {music.map((item) => {
+              const chosen = item.id === current?.id;
+              return (
+                <TrackRow
+                  key={item.id}
+                  item={item}
+                  current={chosen}
+                  playing={chosen && sceneOnAir && !preferences.muted}
+                  onPlay={() => setTrack(chosen ? null : item.id)}
+                  edit={edit}
+                />
+              );
+            })}
+          </ul>
+        )}
         {current && (
-          <>
-            <RangeRow
-              label="Volume da música nesta cena"
-              value={scene.audio.volume}
-              min={0}
-              max={1}
-              step={0.05}
-              format={percent}
-              onCommit={(volume) =>
-                edit((document) => patchSceneSection(document, scene.id, "audio", { volume }))
-              }
-            />
-            <TextButton onClick={() => setTrack(null)}>
-              <IconMusicOff aria-hidden="true" />
-              Tirar a música da cena
-            </TextButton>
-          </>
+          <SceneVolume
+            key={`${scene.id}:${scene.audio.volume}`}
+            value={scene.audio.volume}
+            onCommit={(volume) =>
+              edit((document) => patchSceneSection(document, scene.id, "audio", { volume }))
+            }
+          />
+        )}
+        {!sceneOnAir && <PanelNote>Agora toca a música da cena que os jogadores veem.</PanelNote>}
+
+        {effects.length > 0 && (
+          <PanelGroup title="Efeitos sonoros">
+            <ul className="grid gap-1 m-0 p-0 list-none">
+              {effects.map((item) => (
+                <TrackRow
+                  key={item.id}
+                  item={item}
+                  current={false}
+                  playing={false}
+                  onPlay={() => playEffect(item)}
+                  edit={edit}
+                />
+              ))}
+            </ul>
+          </PanelGroup>
         )}
 
-        <section className="grid gap-1 mt-2.5" aria-label="Sons">
-          <PanelTitle>Sons</PanelTitle>
+        <PanelGroup title="Acrescentar som">
           <Choice
             label="Tipo de som"
             value={kind}
@@ -139,72 +272,10 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               setKind(next);
             }}
           />
-          {tracks.length === 0 ? (
-            <PanelNote>
-              {kind === "music"
-                ? "Nenhuma música ainda. Cole um link ou escolha um arquivo."
-                : "Nenhum efeito sonoro ainda, como porta rangendo ou trovão."}
-            </PanelNote>
-          ) : (
-            <ul className="m-0 p-0 list-none">
-              {tracks.map((item) => (
-                <li
-                  key={item.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-1.5 min-h-[var(--control-height,30px)] border-b border-line data-current:bg-brand-soft data-current:shadow-[inset_0_0_0_1px_var(--brand)]"
-                  data-current={item.id === scene.audio.trackId || undefined}
-                >
-                  <IconButton
-                    label={
-                      item.kind === "music" ? `Usar ${item.name} nesta cena` : `Tocar ${item.name}`
-                    }
-                    onClick={() => (item.kind === "music" ? setTrack(item.id) : playEffect(item))}
-                  >
-                    <IconPlayerPlay aria-hidden="true" />
-                  </IconButton>
-                  <span className="overflow-hidden [font:400_var(--text-sm)/1.2_var(--font-sans)] text-ellipsis whitespace-nowrap [&_small]:block [&_small]:truncate [&_small]:text-[length:var(--text-xs)] [&_small]:text-muted">
-                    {item.name}
-                    <small>{item.url ? "link" : "arquivo guardado neste navegador"}</small>
-                  </span>
-                  <IconButton
-                    label={`Volume de ${item.name}: ${percent(item.volume)}`}
-                    aria-expanded={tuningId === item.id}
-                    onClick={() => setTuningId(tuningId === item.id ? null : item.id)}
-                  >
-                    <IconVolume aria-hidden="true" />
-                  </IconButton>
-                  <IconButton
-                    label={`Tirar ${item.name} da lista`}
-                    onClick={() =>
-                      edit(
-                        (document) => removeAudioItem(document, item.id),
-                        `${item.name} saiu da lista de sons.`,
-                      )
-                    }
-                  >
-                    <IconTrash aria-hidden="true" />
-                  </IconButton>
-                  {tuningId === item.id && (
-                    <div className="col-span-full px-2 pb-2">
-                      <RangeRow
-                        label={
-                          item.kind === "music" ? "Volume desta música" : "Volume deste efeito"
-                        }
-                        value={item.volume}
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                        onCommit={(volume) =>
-                          edit((document) => setAudioVolume(document, item.id, volume))
-                        }
-                      />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={addUrl}>
+          <form
+            className="flex items-center gap-2 [&>input]:flex-1 [&>input]:h-10"
+            onSubmit={addUrl}
+          >
             <PaperInput
               name="url"
               type="url"
@@ -212,12 +283,18 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               onChange={() => setError(null)}
               placeholder="Cole o link aqui"
             />
-            <PanelButton type="submit">Adicionar</PanelButton>
+            <Button
+              type="submit"
+              className="flex-none w-10 pointer-coarse:w-11 px-0"
+              aria-label="Adicionar"
+            >
+              <IconPlus aria-hidden="true" />
+            </Button>
           </form>
-          <TextButton onClick={() => fileRef.current?.click()}>
+          <Button onClick={() => fileRef.current?.click()}>
             <IconUpload aria-hidden="true" />
-            Escolher arquivo do computador
-          </TextButton>
+            Escolher arquivo
+          </Button>
           {error && <PanelError role="alert">{error}</PanelError>}
           <input
             ref={fileRef}
@@ -231,10 +308,9 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
               event.currentTarget.value = "";
             }}
           />
-        </section>
+        </PanelGroup>
 
-        <section className="grid gap-1 mt-2.5" aria-label="Som neste computador">
-          <PanelTitle>Som neste computador</PanelTitle>
+        <PanelGroup title="Som neste computador">
           <RangeRow
             label="Volume geral"
             value={preferences.volume}
@@ -245,7 +321,7 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
             onCommit={setMasterVolume}
           />
           <SwitchRow label="Desligar o som" checked={preferences.muted} onChange={setMuted} />
-        </section>
+        </PanelGroup>
       </div>
     </Card>
   );

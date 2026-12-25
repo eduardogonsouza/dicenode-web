@@ -29,7 +29,7 @@ export function PanelTitle({ children }: { children: ReactNode }) {
 export function PanelNote({ children, ...props }: ComponentProps<"p">) {
   return (
     <p
-      className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-muted"
+      className="m-0 max-w-[64ch] [font:500_var(--text-md)/1.45_var(--font-sans)] text-muted"
       {...props}
     >
       {children}

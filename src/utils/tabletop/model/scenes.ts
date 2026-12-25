@@ -59,6 +59,10 @@ export function groupScenes(scenes: TabletopScene[]): SceneGroup[] {
   return groups;
 }
 
+export function foldersOf(scenes: TabletopScene[]): string[] {
+  return groupScenes(scenes).flatMap(({ folder }) => folder ?? []);
+}
+
 function missingFrom<T extends { id: string }>(current: T[], incoming: T[]): T[] {
   const known = new Set(current.map((item) => item.id));
   return incoming.filter((item) => !known.has(item.id));

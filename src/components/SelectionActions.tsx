@@ -1,4 +1,5 @@
 import {
+  IconAdjustmentsHorizontal,
   IconEye,
   IconEyeOff,
   IconFlipHorizontal,
@@ -16,6 +17,7 @@ import type { ObjectEntity, TokenEntity } from "@/types/tabletop";
 interface SelectionActionsProps {
   entities: readonly (TokenEntity | ObjectEntity)[];
   sheetId?: string;
+  onMore?: () => void;
   onAction: (action: EditorAction) => void;
   onOpenSheet: (characterId: string) => void;
 }
@@ -23,6 +25,7 @@ interface SelectionActionsProps {
 export function SelectionActions({
   entities,
   sheetId,
+  onMore,
   onAction,
   onOpenSheet,
 }: SelectionActionsProps) {
@@ -55,6 +58,12 @@ export function SelectionActions({
         <TextButton onClick={() => onOpenSheet(sheetId)}>
           <IconId aria-hidden="true" />
           Abrir ficha
+        </TextButton>
+      )}
+      {onMore && (
+        <TextButton onClick={onMore}>
+          <IconAdjustmentsHorizontal aria-hidden="true" />
+          Mais opções
         </TextButton>
       )}
       <TextButton onClick={() => onAction({ type: "delete" })}>

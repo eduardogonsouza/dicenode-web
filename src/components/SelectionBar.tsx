@@ -92,7 +92,7 @@ export function SelectionCard({ canvas, box, children }: Omit<SelectionBarProps,
   return (
     <div
       ref={cardRef}
-      className="absolute z-4 top-0 left-0 w-[294px] md:pointer-coarse:w-[330px] in-data-compact:top-auto in-data-compact:left-auto in-data-compact:right-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] max-md:w-auto max-md:in-data-compact:left-(--edge) [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0"
+      className="absolute z-4 top-0 left-0 w-[294px] md:pointer-coarse:w-[330px] in-data-compact:top-auto in-data-compact:left-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) max-md:w-auto max-md:in-data-compact:left-2 [transition:opacity_var(--duration-state)_var(--ease-out)] [[data-tool]:active>&:not(:active)]:opacity-0"
       data-board-chrome
     >
       {children}
