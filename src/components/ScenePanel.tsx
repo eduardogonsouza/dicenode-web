@@ -21,7 +21,6 @@ import {
   NumberInput,
   RangeRow,
   SwitchRow,
-  TextInput,
   PaperTextarea,
 } from "@/components/PaperControls";
 import { OptionRow } from "@/components/ToolPanel";
@@ -52,7 +51,7 @@ interface TabProps {
 const TABS: readonly { value: SceneTab; label: string; icon: Icon }[] = [
   { value: "mapa", label: "Mapa", icon: IconMap },
   { value: "grade", label: "Grade", icon: IconGrid4x4 },
-  { value: "luz", label: "Luz", icon: IconMoon },
+  { value: "luz", label: "Névoa e luz", icon: IconMoon },
 ];
 
 const FITS = [
@@ -173,20 +172,11 @@ function MapPicture({ scene, section }: TabProps) {
   );
 }
 
-function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
+function MapTab({ scene, section }: TabProps) {
   const hasMap = Boolean(scene.background.imageDataUrl);
   return (
     <>
-      <TextInput
-        label="Nome"
-        value={scene.name}
-        onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
-      />
-      <SceneNotes
-        key={`${scene.id}:${scene.notes}`}
-        notes={scene.notes}
-        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
-      />
+      <MapPicture scene={scene} section={section} />
       {hasMap && (
         <OptionRow label="Como o mapa ocupa a cena">
           <Choice
@@ -227,6 +217,11 @@ function GridTab({ scene, section }: TabProps) {
         />
       </OptionRow>
       <SwitchRow
+        label="Mostrar a grade para os jogadores"
+        checked={scene.grid.playersVisible ?? scene.grid.visible}
+        onChange={(playersVisible) => section("grid", { playersVisible })}
+      />
+      <SwitchRow
         label="Mostrar a grade para mim"
         checked={scene.grid.visible}
         onChange={(visible) => section("grid", { visible })}
@@ -263,9 +258,27 @@ function GridTab({ scene, section }: TabProps) {
   );
 }
 
-function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number }) {
+function LightTab({
+  scene,
+  section,
+  worldHour,
+  onCoverFog,
+}: TabProps & { worldHour: number; onCoverFog: (hidden: boolean) => void }) {
   return (
     <>
+      <SwitchRow
+        label="Começar a cena toda escondida"
+        checked={scene.fog.baseHidden}
+        onChange={(baseHidden) => section("fog", { baseHidden })}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="px-2" onClick={() => onCoverFog(false)}>
+          Revelar tudo
+        </Button>
+        <Button className="px-2" onClick={() => onCoverFog(true)}>
+          Cobrir tudo
+        </Button>
+      </div>
       <OptionRow label="Luz da cena">
         <Choice<Light | "">
           label="Luz da cena"
@@ -317,9 +330,16 @@ export function ScenePanel({ document, scene, edit, onCoverFog }: ScenePanelProp
     edit((current) => patchSceneSection(current, scene.id, key, values));
 
   const panels: Record<SceneTab, ReactNode> = {
-    mapa: <MapTab scene={scene} section={section} edit={edit} />,
+    mapa: <MapTab scene={scene} section={section} />,
     grade: <GridTab scene={scene} section={section} />,
-    luz: <LightTab scene={scene} section={section} worldHour={document.worldHour} />,
+    luz: (
+      <LightTab
+        scene={scene}
+        section={section}
+        worldHour={document.worldHour}
+        onCoverFog={onCoverFog}
+      />
+    ),
   };
 
   return (
@@ -332,7 +352,7 @@ export function ScenePanel({ document, scene, edit, onCoverFog }: ScenePanelProp
         </span>
       }
     >
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-flow-col auto-cols-fr gap-2">
         <Button
           className="px-2"
           aria-label="Duplicar cena"
@@ -340,42 +360,32 @@ export function ScenePanel({ document, scene, edit, onCoverFog }: ScenePanelProp
         >
           Duplicar
         </Button>
-        <Button
-          className="px-2"
-          aria-label="Subir cena na lista"
-          disabled={index === 0}
-          onClick={() => edit((current) => moveScene(current, scene.id, -1))}
-        >
-          Subir
-        </Button>
-        <Button
-          className="px-2"
-          aria-label="Descer cena na lista"
-          disabled={index === document.scenes.length - 1}
-          onClick={() => edit((current) => moveScene(current, scene.id, 1))}
-        >
-          Descer
-        </Button>
+        {document.scenes.length > 1 && (
+          <>
+            <Button
+              className="px-2"
+              aria-label="Subir cena na lista"
+              disabled={index === 0}
+              onClick={() => edit((current) => moveScene(current, scene.id, -1))}
+            >
+              Subir
+            </Button>
+            <Button
+              className="px-2"
+              aria-label="Descer cena na lista"
+              disabled={index === document.scenes.length - 1}
+              onClick={() => edit((current) => moveScene(current, scene.id, 1))}
+            >
+              Descer
+            </Button>
+          </>
+        )}
       </div>
-      <MapPicture scene={scene} section={section} />
-      <SwitchRow
-        label="Começar a cena toda escondida"
-        checked={scene.fog.baseHidden}
-        onChange={(baseHidden) => section("fog", { baseHidden })}
+      <SceneNotes
+        key={`${scene.id}:${scene.notes}`}
+        notes={scene.notes}
+        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
       />
-      <SwitchRow
-        label="Mostrar a grade para os jogadores"
-        checked={scene.grid.playersVisible ?? scene.grid.visible}
-        onChange={(playersVisible) => section("grid", { playersVisible })}
-      />
-      <div className="grid grid-cols-2 gap-2">
-        <Button className="px-2" onClick={() => onCoverFog(false)}>
-          Revelar tudo
-        </Button>
-        <Button className="px-2" onClick={() => onCoverFog(true)}>
-          Cobrir tudo
-        </Button>
-      </div>
       <Tabs.Root
         className="pt-1.5 border-t border-line"
         value={tab}
