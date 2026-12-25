@@ -109,13 +109,13 @@ export function ArrangeSettings({ panels }: { panels: readonly DockPanelId[] }) 
         </p>
       </header>
       <ArrangeList
-        title="Barra da esquerda"
+        title="Ferramentas"
         items={RAIL_ITEMS}
         arrangement={rail}
         onChange={railArrangement.setArrangement}
       />
       <ArrangeList
-        title="Barra da direita"
+        title="Painéis"
         items={panelItems}
         arrangement={dock}
         onChange={dockArrangement.setArrangement}

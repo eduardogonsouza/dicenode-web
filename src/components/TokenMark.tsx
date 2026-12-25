@@ -82,7 +82,7 @@ function Face({ token, half, circleClip, imageHref, framing }: FaceProps) {
           fill={token.color}
           fontFamily={canvasFonts.type}
           fontWeight={700}
-          fontSize={Math.min(half.x, half.y) * 0.66}
+          fontSize={Math.min(half.x, half.y) * 1.05}
           textAnchor="middle"
           dominantBaseline="central"
         >
@@ -184,16 +184,11 @@ export const TokenMark = memo(function TokenMark({
             pointerEvents="none"
           />
         )}
-        {interactive && (
+        {(interactive || selected) && (
           <circle
-            className="fill-none stroke-brand [stroke-width:4] opacity-0 group-focus-visible/mark:opacity-100"
-            r={radius + 5}
-          />
-        )}
-        {selected && (
-          <circle
-            className="fill-none stroke-text [stroke-width:2.5] [stroke-dasharray:7_9]"
-            r={radius + 7}
+            className="fill-none stroke-brand [stroke-width:5] opacity-0 data-selected:opacity-100 group-focus-visible/mark:opacity-100"
+            data-selected={selected || undefined}
+            r={radius + 8}
           />
         )}
         <g

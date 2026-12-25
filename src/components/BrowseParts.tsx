@@ -1,12 +1,4 @@
-import type { ReactNode, ComponentProps } from "react";
-
-export function BrowseHeader({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-row-reverse flex-wrap items-center justify-between gap-x-4 gap-y-3 w-full max-md:*:basis-full md:[&>[data-browse-tools]]:flex-auto">
-      {children}
-    </div>
-  );
-}
+import type { ComponentProps } from "react";
 
 export function BrowseActions({ children, ...props }: ComponentProps<"span">) {
   return (

@@ -23,6 +23,8 @@ function useSeen<T extends Element>() {
   return { ref, seen };
 }
 
+const isSheet = ({ w, h }: ForgeTemplate) => h / w >= 1 && h / w <= 1.6;
+
 function TemplateCard({ template, campaignId }: { template: ForgeTemplate; campaignId: string }) {
   const { ref, seen } = useSeen<HTMLLIElement>();
   const thumbnail = useTemplateThumbnail(template, seen);
@@ -33,7 +35,8 @@ function TemplateCard({ template, campaignId }: { template: ForgeTemplate; campa
         className="group block text-text no-underline focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:4px]"
       >
         <span
-          className="relative block aspect-[4/4.6] p-2.5 overflow-hidden bg-surface border border-solid border-line rounded-sm [transition:background-color_var(--duration-state)_var(--ease-out)] [&_img]:block [&_img]:size-full [&_img]:object-contain [@media(hover:hover)]:group-hover:not-data-loading:bg-bg motion-safe:data-loading:animate-forge-template-shimmer data-loading:[background:linear-gradient(100deg,transparent_30%,color-mix(in_srgb,var(--surface)_70%,transparent)_50%,transparent_70%)_0_0/200%_100%_var(--raised)] motion-reduce:data-loading:animate-none"
+          className="relative block aspect-[4/4.6] overflow-hidden bg-surface rounded-xs [box-shadow:var(--shadow-md),0_0_0_1px_var(--line)] [transition:background-color_var(--duration-state)_var(--ease-out)] not-data-sheet:p-2.5 [&_img]:block [&_img]:size-full data-sheet:[&_img]:object-cover data-sheet:[&_img]:object-[center_25%] not-data-sheet:[&_img]:object-contain [@media(hover:hover)]:group-hover:not-data-loading:bg-bg motion-safe:data-loading:animate-forge-template-shimmer data-loading:[background:linear-gradient(100deg,transparent_30%,color-mix(in_srgb,var(--surface)_70%,transparent)_50%,transparent_70%)_0_0/200%_100%_var(--raised)] motion-reduce:data-loading:animate-none"
+          data-sheet={isSheet(template) || undefined}
           data-loading={thumbnail ? undefined : ""}
         >
           {thumbnail && <img src={thumbnail} alt="" />}
@@ -42,7 +45,7 @@ function TemplateCard({ template, campaignId }: { template: ForgeTemplate; campa
             Usar este
           </span>
         </span>
-        <span className="grid gap-0.5 p-[10px_2px_0] [&_b]:[font:600_var(--text-md)/1.3_var(--font-sans)] [&_b]:truncate [&_small]:[font:500_var(--text-xs)/1.4_var(--font-sans)] [&_small]:text-muted [&_small]:truncate">
+        <span className="grid gap-[3px] pt-3 [&_b]:[font:600_var(--text-md)/1.35_var(--font-sans)] [&_b]:truncate [&_small]:[font:400_var(--text-sm)/1.35_var(--font-sans)] [&_small]:text-muted [&_small]:truncate">
           <b>{template.name}</b>
           <small>
             {categoryLabel(template.category)} · {describeTemplate(template)}

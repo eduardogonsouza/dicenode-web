@@ -14,14 +14,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
 import {
-  IconAdjustments,
   IconAdjustmentsOff,
   IconArrowBackUp,
   IconArrowForwardUp,
   IconArrowLeft,
   IconArrowsMaximize,
   IconDownload,
-  IconHelp,
   IconLayoutSidebarRight,
   IconPhotoOff,
   IconStack2,
@@ -52,7 +50,7 @@ import { HistoryPanel } from "./components/HistoryPanel";
 import { LayersPanel } from "./components/LayersPanel";
 import { MenuBar, type MenuDef } from "./components/MenuBar";
 import { PropsPanel } from "./components/PropsPanel";
-import { SaveControl } from "./components/SaveControl";
+import { SaveControl, SaveStatusText } from "./components/SaveControl";
 import { StatusBar } from "./components/StatusBar";
 import { ToolOptions } from "./components/ToolOptions";
 import { ToolPalette } from "./components/ToolPalette";
@@ -98,12 +96,12 @@ interface Layout {
 function fitInsets(width: number, { full, panels, toolLabels, layers }: Layout) {
   if (!full) {
     return width <= 760
-      ? { top: 70, right: 16, bottom: 196, left: 16 }
-      : { top: 78, right: layers ? 336 : 40, bottom: 156, left: 40 };
+      ? { top: 73, right: 12, bottom: 196, left: 12 }
+      : { top: 71, right: layers ? 310 : 40, bottom: 162, left: 40 };
   }
-  if (width <= 760) return { top: 120, right: 16, bottom: 84, left: 16 };
+  if (width <= 760) return { top: 127, right: 16, bottom: 84, left: 16 };
   const left = toolLabels && width >= 1101 ? 196 : 96;
-  return { top: 136, right: panels ? 336 : 32, bottom: 56, left };
+  return { top: 143, right: panels ? 336 : 32, bottom: 56, left };
 }
 const SMALL = "(max-width: 760px)";
 const SIMPLE_FOOT = 190;
@@ -585,6 +583,7 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     {
       label: "Exibir",
       entries: [
+        cmd("Desfazer", "undo", "Ctrl Z", !canUndo),
         cmd("Refazer", "redo", "Ctrl Shift Z", !canRedo),
         cmd("Ajustar à tela", "fit", "Ctrl 0"),
         {
@@ -690,13 +689,13 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
 
   return (
     <div
-      className="[--bar:54px] [--edge:12px] [--rail:70px] [--panel:300px] relative isolate h-dvh overflow-hidden text-text bg-bg lg:data-tool-labels:[--rail:172px] max-md:[--panel:min(300px,calc(100vw-24px))]"
+      className="[--bar:61px] [--edge:12px] [--rail:70px] [--panel:300px] relative isolate h-dvh overflow-hidden text-text bg-bg lg:data-tool-labels:[--rail:172px] max-md:[--panel:min(300px,calc(100vw-24px))]"
       data-tool-labels={toolLabels ? "" : undefined}
       data-simple={full ? undefined : ""}
     >
       <div
         ref={stageRef}
-        className="absolute inset-0 overflow-hidden bg-bg [background-image:radial-gradient(rgba(255,255,255,0.0392156863)_1px,transparent_1px)] [background-size:22px_22px] touch-none [&_.canvas-container]:absolute! [&_.canvas-container]:inset-0"
+        className="absolute inset-0 overflow-hidden bg-bg [background-image:linear-gradient(#6f879326_1px,transparent_1px),linear-gradient(90deg,#6f879326_1px,transparent_1px)] bg-size-[28px_28px] touch-none [&_.canvas-container]:absolute! [&_.canvas-container]:inset-0"
       >
         <div
           ref={boardRef}
@@ -712,50 +711,54 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
 
       <header
         data-proof=""
-        className="absolute inset-[0_0_auto] z-5 flex items-center gap-2.5 h-[var(--bar)] min-w-0 py-0 px-3 [background:color-mix(in_srgb,var(--bg)_92%,transparent)] [border-bottom:1px_solid_var(--line)] max-md:gap-1 max-md:px-1.5"
+        className="absolute inset-[0_0_auto] z-5 flex items-center gap-1 h-[var(--bar)] min-w-0 py-0 px-2 bg-surface [border-bottom:1px_solid_var(--line)] md:gap-2 md:px-4"
       >
         <h1 className="sr-only">Editor da Forja: {docName}</h1>
         <Link
           to={backTo}
-          className="flex flex-none items-center gap-1.5 h-8.5 p-[0_10px_0_6px] text-text cursor-pointer [font:600_var(--text-xs)/1_var(--font-sans)] [&_svg]:w-4.5 [&_svg]:h-4.5 hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:2px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 max-md:justify-center max-md:p-0"
+          className={buttonClass("ghost", "flex-none w-[max(40px,var(--control-height,0px))] px-0")}
+          aria-label={`Voltar para ${backLabel}`}
+          title={`Voltar para ${backLabel}`}
         >
           <IconArrowLeft aria-hidden="true" />
-          <span className="whitespace-nowrap max-lg:sr-only">{backLabel}</span>
         </Link>
-        <input
-          className="[flex:0_1_260px] min-w-[120px] h-8.5 py-0 px-2.5 [font:600_var(--text-lg)/1_var(--font-sans)] text-text border border-solid [border-color:transparent] rounded-sm text-ellipsis hover:not-focus-visible:border-line focus-visible:[outline:none] focus-visible:border-brand focus-visible:bg-bg max-md:flex-[1_1_80px] max-md:min-w-20"
-          aria-label="Nome do documento"
-          spellCheck={false}
-          maxLength={160}
-          value={docName}
-          onChange={(event) => setDocName(event.currentTarget.value)}
-          onBlur={renameDocument}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-          }}
-        />
-        <span
-          className="flex-none self-center w-[1px] h-5.5 bg-line max-md:hidden"
-          aria-hidden="true"
-        />
-        <MenuBar menus={full ? fullMenus : simpleMenus} compact={!full} />
+        <div className="grid flex-[0_1_260px] min-w-0 max-md:flex-1">
+          <input
+            className="w-full min-w-0 h-6 py-0 px-[5px] font-bold text-[length:var(--text-md)] leading-none [font-family:var(--font-sans)] text-text border border-solid border-transparent rounded-xs text-ellipsis hover:not-focus-visible:border-line focus-visible:[outline:none] focus-visible:border-brand focus-visible:bg-bg"
+            aria-label="Nome do documento"
+            spellCheck={false}
+            maxLength={160}
+            value={docName}
+            onChange={(event) => setDocName(event.currentTarget.value)}
+            onBlur={renameDocument}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+            }}
+          />
+          <SaveStatusText status={save.status} shared={shared} />
+        </div>
         <span className="flex-1 max-md:hidden" />
-        <ForgeEditorIcon
-          className={`max-[360px]:hidden`}
-          label="Desfazer (Ctrl Z)"
+        <Button
+          tone="ghost"
+          className="flex-none w-[max(40px,var(--control-height,0px))] px-0 max-md:in-data-simple:hidden max-[360px]:hidden"
+          aria-label="Desfazer (Ctrl Z)"
+          title="Desfazer (Ctrl Z)"
           disabled={!canUndo}
           onClick={() => run("undo")}
         >
           <IconArrowBackUp aria-hidden="true" />
-        </ForgeEditorIcon>
-        <ForgeEditorIcon
-          className={`max-md:hidden`}
-          label="Refazer (Ctrl Shift Z)"
+        </Button>
+        <Button
+          tone="ghost"
+          className="flex-none w-[max(40px,var(--control-height,0px))] px-0 max-md:hidden"
+          aria-label="Refazer (Ctrl Shift Z)"
+          title="Refazer (Ctrl Shift Z)"
           disabled={!canRedo}
           onClick={() => run("redo")}
         >
           <IconArrowForwardUp aria-hidden="true" />
-        </ForgeEditorIcon>
+        </Button>
+        <MenuBar menus={full ? fullMenus : simpleMenus} compact={!full} />
         <div className="flex flex-none items-center max-md:hidden in-data-simple:hidden">
           <ForgeEditorIcon
             className={`max-md:hidden`}
@@ -804,50 +807,29 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
             </ForgeEditorIcon>
           </>
         ) : (
-          <>
-            <Button
-              tone={layersOpen ? "secondary" : "ghost"}
-              className="flex-none px-3 max-lg:hidden"
-              aria-pressed={layersOpen}
-              onClick={() => onUi("togglePanels")}
-            >
-              <IconStack2 aria-hidden="true" />
-              Camadas
-            </Button>
-            <Button
-              tone="ghost"
-              className="flex-none px-3 max-lg:hidden"
-              title="Menus, paleta de ferramentas e painéis completos"
-              onClick={() => setForgeFull(true)}
-            >
-              <IconAdjustments aria-hidden="true" />
-              Mais ferramentas
-            </Button>
-          </>
+          <Button
+            tone="ghost"
+            className="flex-none px-[11px] aria-pressed:bg-brand-soft aria-pressed:border-brand aria-pressed:no-underline"
+            aria-pressed={layersOpen}
+            onClick={() => onUi("togglePanels")}
+          >
+            <IconStack2 aria-hidden="true" />
+            <span className="max-md:sr-only">Camadas</span>
+          </Button>
         )}
-        <ForgeEditorIcon
-          label="Baixar documento"
-          className={`max-md:hidden`}
+        <Button
+          tone="secondary"
+          className="flex-none px-[11px] max-xs:hidden"
+          aria-label="Baixar documento"
           disabled={!engine || phase.kind !== "ready"}
           onClick={() => setDownloading(true)}
         >
           <IconDownload aria-hidden="true" />
-        </ForgeEditorIcon>
-        <ForgeEditorIcon
-          className={`max-md:hidden`}
-          label="Como usar o editor"
-          onClick={() => setGuideOpen(true)}
-        >
-          <IconHelp aria-hidden="true" />
-        </ForgeEditorIcon>
-        <span
-          className="flex-none self-center w-[1px] h-5.5 bg-line max-md:hidden"
-          aria-hidden="true"
-        />
+          <span className="max-md:hidden">Baixar</span>
+        </Button>
         <SaveControl
           status={save.status}
           shared={shared}
-          canShare={!!save.documentId}
           sharing={actions.update.isPending}
           onSave={() => void saveNow()}
           onShare={share}
@@ -877,10 +859,10 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
         <>
           {layersOpen && (
             <ForgeEditorDark
-              className="absolute z-6 top-[calc(var(--bar)+var(--edge))] right-(--edge) w-(--panel) max-h-[min(560px,calc(100%-var(--bar)-200px))] p-3 overflow-y-auto"
+              className="absolute z-6 top-18 inset-x-3 max-h-[min(560px,calc(100%-var(--bar)-200px))] p-3 overflow-y-auto md:top-[74px] md:left-auto md:right-4 md:w-[270px]"
               aria-label="Camadas"
             >
-              <LayersPanel {...layerActions} />
+              <LayersPanel {...layerActions} onClose={() => setLayersOpen(false)} />
             </ForgeEditorDark>
           )}
           <SimpleTools engine={engine} state={state} onImage={() => onUi("importImage")} />

@@ -3,9 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
-import { PageHeader } from "@/components/PageHeader";
-import { TextButton } from "@/components/TextButton";
-import { buildCharacterData, characterName, emptyWizardDraft } from "@/utils/characters/draft";
+import { IconButton } from "@/components/IconButton";
+import { PageTitle } from "@/components/PageHeader";
+import {
+  buildCharacterData,
+  characterName,
+  choiceSlots,
+  emptyWizardDraft,
+  missingChoices,
+} from "@/utils/characters/draft";
+import { plural } from "@/utils/format";
+import { attributePointsLeft } from "@/utils/ordem/rules";
 import { canWait, dropMissing, missingByStep, WIZARD_STEPS } from "@/utils/characters/wizardSteps";
 import { wizardProgressSchema } from "@/utils/characters/normalize";
 import { describeError } from "@/api/describeError";
@@ -15,7 +23,6 @@ import type { ResourceMode } from "@/types/archive";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "@/api/characters";
-import { useMediaQuery } from "@/hooks/browser";
 import { useCatalogLoader, useOrdemCatalog } from "@/hooks/characters/queries";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { WizardAgent } from "./components/WizardAgent";
@@ -34,19 +41,34 @@ export interface StepProps {
   onChange: (draft: WizardDraft) => void;
 }
 
-export interface ChoiceStepProps extends StepProps {
-  onChosen: (draft: WizardDraft) => void;
-}
-
 const LAST = WIZARD_STEPS.length - 1;
 const PROGRESS_KEY = "dicenode-wizard";
-const INTROS = [
-  ["De onde veio?", "A origem é a vida antes do paranormal e dá as primeiras perícias."],
-  ["Como age em campo?", "A classe define quanto o agente aguenta e o que ele faz melhor."],
-  ["Distribua os atributos", "O Intelecto muda quantas perícias da classe você escolhe."],
-  ["No que tem treino?", "As perícias da origem já estão marcadas. Complete as da classe."],
-  ["Quem é essa pessoa?", "Confira a ficha. Toque em qualquer linha dela para voltar e trocar."],
+const TITLES = [
+  "De onde veio?",
+  "Como age em campo?",
+  "Distribua os atributos",
+  "No que tem treino?",
+  "Quem é essa pessoa?",
 ] as const;
+
+function pointsLead(left: number) {
+  if (left === 0) return "Tudo distribuído. Dá para trocar à vontade.";
+  return `${plural(left, "ponto", "pontos")} para usar. Pode baixar um para 0 e ganhar outro.`;
+}
+
+function skillsLead(draft: WizardDraft, catalog: OrdemCatalog) {
+  const total = choiceSlots(draft, catalog).reduce((sum, { count }) => sum + count, 0);
+  const chosen = total - missingChoices(draft, catalog);
+  return `${chosen} de ${total} escolhidas. O número cresce com o Intelecto.`;
+}
+
+function stepLead(step: number, draft: WizardDraft, catalog: OrdemCatalog) {
+  if (step === 0) return "A origem dá as primeiras perícias e um poder.";
+  if (step === 1) return "A classe define quanto a pessoa aguenta e o que ela faz melhor.";
+  if (step === 2) return pointsLead(attributePointsLeft(draft.attributes));
+  if (step === 3) return skillsLead(draft, catalog);
+  return "Confira a ficha. Clique em qualquer linha dela para voltar e trocar.";
+}
 
 function progressKey(presetCampaignId: string | null) {
   return presetCampaignId === null ? PROGRESS_KEY : `${PROGRESS_KEY}:${presetCampaignId}`;
@@ -90,7 +112,6 @@ export function WizardPage() {
       : progress.campaignId;
   const { catalog, isPending, error } = useOrdemCatalog(knownCampaign || null);
   const loadCatalog = useCatalogLoader();
-  const wide = useMediaQuery("(min-width: 1101px)");
   const [switching, setSwitching] = useState(false);
   const [dropped, setDropped] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
@@ -124,7 +145,6 @@ export function WizardPage() {
   const choose = (next: WizardDraft) => {
     setDraft(next);
     setDropped([]);
-    advance(next);
   };
 
   const changeCampaign = async (next: string) => {
@@ -171,21 +191,11 @@ export function WizardPage() {
   const last = step === LAST;
   const blockedAt = firstBlocked(missing, last ? LAST + 1 : step + 1);
   const pending = missing[last && blockedAt !== -1 ? blockedAt : step];
-  const [title, lead] = INTROS[step] ?? INTROS[0];
-  const sheet = (
-    <WizardSheet
-      draft={draft}
-      catalog={catalog}
-      resource={stepProps.resource}
-      folded={!wide}
-      reachable={reachable}
-      onGo={revisit}
-    />
-  );
+  const started = step > 0 || draft.originId !== null;
 
   return (
     <>
-      <PageHeader title="Novo agente" />
+      <PageTitle title="Novo agente" />
       <ConfirmDialog
         open={restarting}
         onOpenChange={setRestarting}
@@ -201,33 +211,41 @@ export function WizardPage() {
           goTo(0);
         }}
       />
-      <div className="grid grid-cols-1 gap-5 w-full max-w-[1180px]">
+      <div className="grid grid-cols-1 gap-5 w-full">
         <WizardProgress current={step} missing={missing} reachable={reachable} onGo={revisit} />
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] items-start gap-5 lg:gap-8">
           <section
             ref={stageRef}
             tabIndex={-1}
-            className="grid grid-cols-1 gap-3.5 min-w-0 focus:outline-none"
+            className="grid grid-cols-1 gap-[18px] min-w-0 focus:outline-none"
             aria-label={WIZARD_STEPS[step]}
           >
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <div className="flex items-start justify-between gap-4">
               <div className="grid gap-1 min-w-0">
-                <h2 className="m-0 [font:800_var(--text-vital)/1.2_var(--font-sans)] text-balance">
-                  {title}
-                </h2>
-                <p className="m-0 [font:400_var(--text-lg)/1.45_var(--font-sans)] text-muted">
-                  {lead}
+                <h1 className="m-0 [font:700_var(--text-2xl)/1.15_var(--font-sans)] max-md:text-[length:var(--text-nav-title-sm)] tracking-[-0.01em] text-balance">
+                  {TITLES[step]}
+                </h1>
+                <p
+                  className="m-0 [font:500_var(--text-lg)/1.45_var(--font-sans)] text-muted"
+                  aria-live="polite"
+                >
+                  {stepLead(step, draft, catalog)}
                 </p>
               </div>
-              <TextButton onClick={() => setRestarting(true)}>
-                <IconRestore aria-hidden="true" />
-                Começar do zero
-              </TextButton>
+              {started && (
+                <IconButton
+                  className="size-10 pointer-coarse:size-11 text-muted bg-transparent border-transparent rounded-md [&_svg]:size-4.5"
+                  label="Começar do zero"
+                  onClick={() => setRestarting(true)}
+                >
+                  <IconRestore aria-hidden="true" />
+                </IconButton>
+              )}
             </div>
             {isPending && <PanelNote>Abrindo o catálogo de Ordem…</PanelNote>}
             {error && <PanelError role="alert">{describeError(error)}</PanelError>}
-            {ready && step === 0 && <WizardOrigin {...stepProps} onChosen={choose} />}
-            {ready && step === 1 && <WizardClass {...stepProps} onChosen={choose} />}
+            {ready && step === 0 && <WizardOrigin {...stepProps} onChange={choose} />}
+            {ready && step === 1 && <WizardClass {...stepProps} onChange={choose} />}
             {ready && step === 2 && <WizardAttributes draft={draft} onChange={setDraft} />}
             {ready && step === 3 && <WizardSkills {...stepProps} />}
             {ready && last && (
@@ -246,46 +264,47 @@ export function WizardPage() {
             )}
             {failure && <PanelError role="alert">{failure}</PanelError>}
           </section>
-          {wide && sheet}
+          <WizardSheet
+            draft={draft}
+            catalog={catalog}
+            resource={stepProps.resource}
+            reachable={reachable}
+            onGo={revisit}
+          />
         </div>
-        <div className="sticky bottom-0 max-md:bottom-[calc(var(--bottom-bar)+1px)] z-[2] pb-[max(8px,env(safe-area-inset-bottom))] bg-bg">
-          {!wide && sheet}
-          <footer className="flex flex-wrap items-center gap-2.5 p-2 bg-surface border border-line-strong rounded-lg max-lg:border-t-0 max-lg:rounded-t-none">
-            {step === 0 ? (
-              <Link to="/fichas" className={buttonClass("ghost")}>
-                Cancelar
-              </Link>
-            ) : (
-              <Button
-                tone="ghost"
-                onClick={() => {
-                  setResume(null);
-                  goTo(step - 1);
-                }}
-              >
-                <IconArrowLeft aria-hidden="true" />
-                {WIZARD_STEPS[step - 1]}
-              </Button>
-            )}
-            <p
-              className="flex-1 max-sm:order-first max-sm:basis-full m-0 empty:hidden px-1 sm:text-right [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted"
-              role="status"
-            >
-              {ready &&
-                pending &&
-                (canWait(step) ? `${pending}, agora ou depois na ficha` : pending)}
-            </p>
+        <footer className="sticky bottom-[calc(10px+env(safe-area-inset-bottom))] md:bottom-[18px] z-5 flex items-center gap-2 p-2 md:py-2.5 md:pr-2.5 md:pl-3.5 bg-surface border border-line-strong rounded-lg shadow-lg">
+          {step === 0 ? (
+            <Link to="/fichas" className={buttonClass("ghost")}>
+              Cancelar
+            </Link>
+          ) : (
             <Button
-              tone="primary"
-              className="ml-auto min-h-11"
-              disabled={blockedAt !== -1 || !ready || creating || switching}
-              onClick={() => (last ? void create() : advance(draft))}
+              tone="ghost"
+              onClick={() => {
+                setResume(null);
+                goTo(step - 1);
+              }}
             >
-              {last ? (creating ? "Criando…" : "Criar agente") : WIZARD_STEPS[resume ?? step + 1]}
-              {last ? <IconCheck aria-hidden="true" /> : <IconArrowRight aria-hidden="true" />}
+              <IconArrowLeft aria-hidden="true" />
+              {WIZARD_STEPS[step - 1]}
             </Button>
-          </footer>
-        </div>
+          )}
+          <p
+            className="max-md:sr-only flex-1 m-0 md:text-right [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted"
+            role="status"
+          >
+            {ready && pending && (canWait(step) ? `${pending}, agora ou depois na ficha` : pending)}
+          </p>
+          <Button
+            tone="primary"
+            className="ml-auto min-h-11 px-5 text-[length:var(--text-lg)]"
+            disabled={blockedAt !== -1 || !ready || creating || switching}
+            onClick={() => (last ? void create() : advance(draft))}
+          >
+            {last ? (creating ? "Criando…" : "Criar agente") : WIZARD_STEPS[resume ?? step + 1]}
+            {last ? <IconCheck aria-hidden="true" /> : <IconArrowRight aria-hidden="true" />}
+          </Button>
+        </footer>
       </div>
     </>
   );

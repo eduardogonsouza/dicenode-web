@@ -43,7 +43,7 @@ export function PlayerBar({ tabletopId, characterId, searching, onSheet }: Playe
   );
   return (
     <section
-      className="relative z-2 col-start-1 row-start-2 grid gap-2.5 min-w-0 py-2.5 pr-[max(12px,env(safe-area-inset-right))] pb-[max(10px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] bg-bg border-t border-line-strong [&_[data-text-button]]:min-h-11 max-xs:[&_[data-text-button]]:px-2.5"
+      className="relative z-2 col-start-1 row-start-2 justify-self-center grid gap-2.5 w-[min(900px,calc(100%-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] mb-[max(14px,env(safe-area-inset-bottom))] max-md:mb-[max(10px,env(safe-area-inset-bottom))] py-3 px-3.5 bg-surface border border-line-strong rounded-lg shadow-md [&_[data-text-button]]:min-h-11 max-md:[&_[data-text-button]]:px-2"
       aria-label="Meu agente"
     >
       {characterId ? (
@@ -64,11 +64,11 @@ export function PlayerBar({ tabletopId, characterId, searching, onSheet }: Playe
 
 function BarRow({ about, actions }: { about: ReactNode; actions: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 min-w-0">
-      <div className="flex flex-1 items-center gap-3 min-w-[min(260px,100%)] [@media(max-height:500px)]:[&_[data-profile-avatar]]:hidden">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 min-w-0">
+      <div className="flex flex-1 items-center gap-3 min-w-[min(220px,100%)] [&_[data-profile-avatar]]:[--size:56px] [@media(max-height:500px)]:[&_[data-profile-avatar]]:hidden">
         {about}
       </div>
-      <div className="flex gap-2 [@media(max-width:760px)_and_(min-height:501px)]:w-full max-md:[&>*]:flex-auto">
+      <div className="flex gap-2 [@media(max-width:760px)_and_(min-height:501px)]:w-full max-md:flex-wrap max-md:[&>*]:flex-auto max-xs:[&_[data-text-button]>svg]:hidden">
         {actions}
       </div>
     </div>
@@ -121,8 +121,8 @@ function AgentRow({ record, catalog, actions }: AgentRowProps) {
               url={record.imageAssetId ? images.get(record.imageAssetId) : undefined}
               size="md"
             />
-            <div className="grid flex-1 gap-1 min-w-0 max-w-[560px]">
-              <strong className="truncate [font:800_var(--text-lg)/1.2_var(--font-sans)]">
+            <div className="grid flex-1 gap-[7px] min-w-0">
+              <strong className="truncate [font:700_var(--text-control)/1.35_var(--font-sans)]">
                 {record.name}
               </strong>
               <VitalBars data={data} max={maxVitals(data, catalog)} />

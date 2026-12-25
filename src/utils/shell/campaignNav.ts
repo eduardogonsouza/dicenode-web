@@ -1,15 +1,15 @@
 import {
-  IconArchive,
   IconBooks,
   IconFlask,
-  IconId,
+  IconHammer,
+  IconIdBadge2,
   IconLayoutDashboard,
-  IconMap,
+  IconMap2,
+  IconSkull,
   IconTrash,
   IconUsers,
   type Icon,
 } from "@tabler/icons-react";
-import { IconForge } from "@/screens/Players/components/IconForge";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { HOMEBREW_ROOT } from "@/utils/catalog/source";
 import type { Campaign } from "@/types/campaigns";
@@ -37,7 +37,7 @@ const CAMPAIGNS: NavNote = {
   key: "campanhas",
   to: "/campanhas",
   label: "Campanhas",
-  icon: IconMap,
+  icon: IconMap2,
 };
 
 const BASE_NOTES: NavNote[] = [
@@ -46,14 +46,14 @@ const BASE_NOTES: NavNote[] = [
     key: "agentes",
     to: "/fichas",
     label: "Agentes",
-    icon: IconId,
+    icon: IconIdBadge2,
     audience: "play",
   },
   {
     key: "bestiario",
     to: "/arquivo",
     label: "Bestiário",
-    icon: IconArchive,
+    icon: IconSkull,
     audience: "master",
   },
   { key: "catalogo", to: "/catalogo", label: "Catálogo", icon: IconBooks },
@@ -69,12 +69,12 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       label: "Visão geral",
       icon: IconLayoutDashboard,
     },
-    { key: "agentes", to: scoped("/fichas"), label: "Agentes", icon: IconId },
+    { key: "agentes", to: scoped("/fichas"), label: "Agentes", icon: IconIdBadge2 },
     {
       key: "bestiario",
       to: scoped("/arquivo"),
       label: "Bestiário",
-      icon: IconArchive,
+      icon: IconSkull,
       hint: "As criaturas e objetos desta campanha, criados aqui ou trazidos do seu bestiário.",
     },
     {
@@ -88,7 +88,7 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       key: "forja",
       to: `/campanhas/${campaign.id}/forja`,
       label: "Forja",
-      icon: IconForge,
+      icon: IconHammer,
       hint: "Documentos e pistas para mostrar aos jogadores.",
     },
     {

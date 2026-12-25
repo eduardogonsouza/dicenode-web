@@ -2,12 +2,13 @@ import { IconSearchOff, IconTrash } from "@tabler/icons-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
+import { FilterChips } from "@/components/FilterChips";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
-import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { deleteCampaign, deleteTabletop, restoreCampaign, restoreTabletop } from "@/api/campaigns";
 import { deleteCharacter, restoreCharacter } from "@/api/characters";
@@ -56,8 +57,9 @@ const DESTROY_ORDER: readonly TrashKind[] = ["tabletop", "character", "campaign"
 const PLURAL: Record<TrashKind, string> = {
   campaign: "Campanhas",
   tabletop: "Mesas",
-  character: "Fichas",
+  character: "Agentes",
 };
+const ENTRIES_WITHOUT_SEARCH = 6;
 async function restoreEntry(entry: TrashEntry) {
   if (entry.block?.reason === "campaign-trashed") {
     await restoreCampaign(entry.block.campaignId);
@@ -118,11 +120,13 @@ export function TrashPage() {
   const kindOptions = [
     {
       value: "all" as const,
-      label: `Tudo ${found.length}`,
+      label: "Tudo",
+      count: found.length,
     },
     ...(Object.keys(PLURAL) as TrashKind[]).map((value) => ({
       value,
-      label: `${PLURAL[value]} ${found.filter((entry) => entry.kind === value).length}`,
+      label: PLURAL[value],
+      count: found.filter((entry) => entry.kind === value).length,
     })),
   ];
   const runRestore = (entry: TrashEntry) => {
@@ -153,24 +157,37 @@ export function TrashPage() {
     />
   );
   return (
-    <>
+    <div className="w-full max-w-[820px] mx-auto">
       <PageHeader
         title="Lixeira"
         hint={`Tudo fica ${TRASH_DAYS} dias aqui. O que vence antes aparece primeiro.`}
-      >
-        {all.length > 0 && (
-          <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1">
-            <SearchField
-              tone="desk"
-              label="Buscar na lixeira"
-              placeholder="Buscar na lixeira…"
-              value={query}
-              onChange={setQuery}
-            />
+        beside
+        actions={
+          all.length > 0 && (
             <Button tone="danger" disabled={loading} onClick={() => setEmptying(true)}>
               Esvaziar
             </Button>
-          </div>
+          )
+        }
+      >
+        {all.length > ENTRIES_WITHOUT_SEARCH && (
+          <BrowseTools>
+            <BrowseSearch>
+              <SearchField
+                tone="desk"
+                label="Buscar na lixeira"
+                placeholder="Buscar na lixeira…"
+                value={query}
+                onChange={setQuery}
+              />
+            </BrowseSearch>
+            <FilterChips
+              label="Mostrar na lixeira"
+              value={kind}
+              options={kindOptions}
+              onChange={setKind}
+            />
+          </BrowseTools>
         )}
       </PageHeader>
       <div className="grid gap-2.5 [&:not(:empty)]:mb-4">
@@ -209,25 +226,12 @@ export function TrashPage() {
           <button onClick={() => setRestoredEntry(null)}>Fechar</button>
         </div>
       )}
-      <div className="rounded-lg text-text bg-surface max-md:p-0 max-md:bg-transparent max-md:border-0 max-md:shadow-none grid gap-2 p-[0_0_8px] [box-shadow:var(--shadow-md)] [&>[role=status]]:py-4.5 [&>[role=status]]:px-5 [&>:not(ul,[data-trash-filter])]:py-4.5 [&>:not(ul,[data-trash-filter])]:px-5">
+      <div className="p-4 text-text bg-surface border border-line rounded-lg">
         {loading && <PanelNote role="status">Abrindo a lixeira…</PanelNote>}
         {!loading && all.length === 0 && !restoredEntry && (
           <EmptyState icon={IconTrash} title="A lixeira está vazia." bare>
             O que você mandar para a lixeira fica aqui por {TRASH_DAYS} dias.
           </EmptyState>
-        )}
-        {all.length > 0 && (kind !== "all" || new Set(all.map((e) => e.kind)).size > 1) && (
-          <div
-            data-trash-filter=""
-            className="p-[16px_20px_4px] max-md:overflow-x-auto max-md:px-0 max-md:*:w-max max-md:*:flex-nowrap"
-          >
-            <Choice
-              label="Mostrar na lixeira"
-              value={kind}
-              options={kindOptions}
-              onChange={setKind}
-            />
-          </div>
         )}
         {all.length > 0 && shown.length === 0 && (
           <EmptyState
@@ -235,23 +239,19 @@ export function TrashPage() {
             title="Nada na lixeira com essa busca."
             bare
             actions={
-              <button
-                className="compare-action"
+              <Button
                 onClick={() => {
                   setKind("all");
                   setQuery("");
                 }}
               >
                 Ver tudo na lixeira
-              </button>
+              </Button>
             }
           />
         )}
         {shown.length > 0 && (
-          <ul
-            className="m-0 p-0 list-none first:[&>li:first-child]:border-t-0"
-            aria-label="Itens na lixeira"
-          >
+          <ul className="m-0 p-0 list-none" aria-label="Itens na lixeira">
             {shown.map(row)}
           </ul>
         )}
@@ -299,6 +299,6 @@ export function TrashPage() {
           })
         }
       />
-    </>
+    </div>
   );
 }

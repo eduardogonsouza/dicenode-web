@@ -12,6 +12,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { IconPlayerPlay, IconWand } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice } from "@/components/PaperControls";
@@ -55,7 +56,7 @@ import { TableSettings } from "@/components/TableSettings";
 import { polylinePoints } from "@/utils/tabletop/stage/shapes";
 import { CommandPalette, type PaletteCommand } from "@/components/CommandPalette";
 import { AirControl } from "@/components/AirControl";
-import { PANELS, PanelDock, PanelDrawer, type DockEntry } from "@/components/PanelDock";
+import { PANELS, PanelDock, type DockEntry } from "@/components/PanelDock";
 import { ZoomControls } from "@/components/ZoomControls";
 import { AudioPanel } from "@/components/AudioPanel";
 import { DamageDialog, type DamageStart } from "@/components/DamageDialog";
@@ -81,7 +82,9 @@ import {
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/PlayerMonitor";
-import { SceneTabs, sceneNumber } from "@/components/SceneTabs";
+import { SceneMenu } from "@/components/SceneMenu";
+import { SceneTabs, sceneNumber, type SceneHandlers } from "@/components/SceneTabs";
+import { TableMenu, type TableMenuActions } from "@/components/TableMenu";
 import type { QuickNpc } from "@/components/QuickNpcForm";
 import { createId } from "@/utils/id";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
@@ -101,12 +104,7 @@ import { Board } from "@/components/Board";
 import { findEntity, sameKind, sameRef, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { searchBy } from "@/utils/search";
 import { centerAt, fitViewport, frameBox, zoomAt } from "@/utils/tabletop/stage/viewport";
-import {
-  useAutoPanels,
-  useButtonLabels,
-  useDockLabels,
-  useFollowTurn,
-} from "@/utils/tabletop/editor/preferences";
+import { useAutoPanels, useFollowTurn } from "@/utils/tabletop/editor/preferences";
 import { usePings, useSketches } from "@/hooks/live/usePings";
 import { PingMarks } from "@/components/PingMarks";
 import { SketchMarks } from "@/components/SketchMarks";
@@ -160,7 +158,13 @@ import {
   useWindowSize,
 } from "@/utils/tabletop/editor/layout";
 import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
-import { TABLE_MODES, useTableMode } from "@/utils/tabletop/shell/tableMode";
+import {
+  MODE_PANELS,
+  TABLE_MODES,
+  useTableMode,
+  type TableMode,
+} from "@/utils/tabletop/shell/tableMode";
+import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
@@ -184,7 +188,20 @@ interface SheetPeek {
   selection: EntityRef[];
 }
 
-const LABELS_MIN_WIDTH = 1101;
+const MODE_ICONS = { prep: IconWand, play: IconPlayerPlay } as const;
+const MODE_OPTIONS = TABLE_MODES.map(({ value, label }) => {
+  const ModeIcon = MODE_ICONS[value];
+  return {
+    value,
+    name: label,
+    label: (
+      <>
+        <ModeIcon aria-hidden="true" />
+        {label}
+      </>
+    ),
+  };
+});
 
 export function TabletopEditor({
   store,
@@ -219,7 +236,7 @@ export function TabletopEditor({
   const [removingSceneId, setRemovingSceneId] = useState<string | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [sheetPeek, setSheetPeek] = useState<SheetPeek | null>(null);
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [inspectedKey, setInspectedKey] = useState<string | null>(null);
   const [drawerKind, setDrawerKind] = useState<DrawerKind>("sheets");
   const [drawerQuery, setDrawerQuery] = useState("");
   const drawerSearch = useDeferredValue(drawerQuery);
@@ -228,23 +245,28 @@ export function TabletopEditor({
   const [guideOpen, setGuideOpen] = useState(false);
   const chooseMap = () => mapRef.current?.click();
   const openPlayers = () => window.open(live.playersPath, "dicenode-jogadores");
-  const dock = useDock();
-  const autoPanels = useAutoPanels();
   const [mode, setMode] = useTableMode(document.shownToPlayers);
+  const dock = useDock(MODE_PANELS[mode][0]);
+  const autoPanels = useAutoPanels();
   const windowSize = useWindowSize();
-  const roomForLabels = windowSize.width >= LABELS_MIN_WIDTH;
-  const buttonLabels = useButtonLabels() && roomForLabels;
-  const dockLabels = useDockLabels() && roomForLabels;
   const compact = useCompactLayout();
+  const save = useSaveState(saveStatus, cloud);
   const home = useMemo(
-    () =>
-      fitViewport(
-        windowSize.width,
-        windowSize.height,
-        chromeInsets(compact, buttonLabels, dockLabels),
-      ),
-    [windowSize.width, windowSize.height, compact, buttonLabels, dockLabels],
+    () => fitViewport(windowSize.width, windowSize.height, chromeInsets(compact, windowSize.width)),
+    [windowSize.width, windowSize.height, compact],
   );
+  const togglePanels = () => {
+    if (dock.anyOpen) {
+      dock.close();
+      return;
+    }
+    setSelection([]);
+    dock.show(MODE_PANELS[mode][0]);
+  };
+  const changeMode = (next: TableMode) => {
+    setMode(next);
+    if (compact && dock.anyOpen) dock.show(MODE_PANELS[next][0]);
+  };
   const revealPanel = (panel: DockPanelId) => {
     if (autoPanels) {
       dock.show(panel);
@@ -260,8 +282,11 @@ export function TabletopEditor({
   const hasSelection = selection.some((ref) => findEntity(scene, ref));
   const peekedId =
     !hasSelection && sheetPeek?.selection === selection ? sheetPeek.characterId : null;
-  const quickToken = selectedToken && selectedToken.id !== inspectedId ? selectedToken : undefined;
-  const focused = (hasSelection && !quickToken) || peekedId !== null;
+  const selectionKey = selection.map(({ id }) => id).join(" ");
+  const inspecting = selectionKey === inspectedKey;
+  const quickToken = inspecting ? undefined : selectedToken;
+  const waitsForMore = !inspecting && (quickToken !== undefined || selection.length > 1);
+  const focused = (hasSelection && !waitsForMore) || peekedId !== null;
   const characterIds = useMemo(() => {
     const linked = linkedCharacterIds([...scene.tokens, ...liveScene.tokens]);
     return peekedId && !linked.includes(peekedId) ? [...linked, peekedId] : linked;
@@ -423,7 +448,7 @@ export function TabletopEditor({
   const { rolls, roll } = useTableRolls(account?.campaignId ?? null, () => revealPanel("dice"));
 
   const closeFocus = () => {
-    setInspectedId(null);
+    setInspectedKey(null);
     setSelection([]);
     setSheetPeek(null);
   };
@@ -704,7 +729,23 @@ export function TabletopEditor({
     },
   ];
 
-  const menu = {
+  const parent = trail.at(-2);
+  const back = { label: parent?.label ?? "Início", to: parent?.to ?? "/" };
+  const place = trail.length > 2 && parent ? parent.label : document.title;
+  const activeIsLive = document.shownToPlayers && scene.id === playerScene(document).id;
+  const sceneHandlers: SceneHandlers = {
+    onSelect: selectScene,
+    onAdd: createScene,
+    onRename: renameScene,
+    onMoveToFolder: (sceneId, folder) =>
+      edit((current) => setSceneFolder(current, sceneId, folder)),
+    onDelete: requestSceneRemoval,
+  };
+  const menu: TableMenuActions = {
+    onSettings: () => setSettingsOpen(true),
+    onGuide: () => setGuideOpen(true),
+    onRedo: store.redo,
+    canRedo,
     onPalette: () => setPaletteOpen(true),
     onHelp: () => setHelpOpen(true),
     onExport: () => downloadDocument(store.getSnapshot().document),
@@ -809,7 +850,7 @@ export function TabletopEditor({
     }
     findToken(place.token);
     if (compact) {
-      dock.toggle("initiative");
+      dock.close();
     }
   };
 
@@ -859,6 +900,7 @@ export function TabletopEditor({
           document={document}
           scene={scene}
           edit={edit}
+          onCoverFog={sceneActions.coverFog}
           onDelete={() => requestSceneRemoval(scene.id)}
         />
       ),
@@ -877,9 +919,15 @@ export function TabletopEditor({
         <InitiativePanel
           initiative={document.initiative}
           edit={edit}
-          poolOf={(tokenId) => {
-            const place = tokenPlace(tokenId);
-            return place ? poolOf(place.token, links.sheets, "hp") : undefined;
+          tokenOf={(tokenId) => {
+            const token = tokenPlace(tokenId)?.token;
+            return (
+              token && {
+                hp: poolOf(token, links.sheets, "hp"),
+                color: token.color,
+                imageUrl: tokenImageData(document, token) ?? undefined,
+              }
+            );
           }}
           onFocusToken={focusCombatant}
         />
@@ -1002,32 +1050,42 @@ export function TabletopEditor({
     <>
       {banner}
       <div
-        className="[--bar:54px] [--edge:12px] [--rail-space:82px] [--dock-card-width:300px] [--tray-space:76px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:270px] md:data-compact:[--dock-card-width:min(340px,calc(100vw-24px))] max-md:data-compact:[--dock-card-width:calc(100vw-24px)] data-compact:[--rail-space:var(--edge)] data-compact:[--tray-space:var(--edge)] max-md:[--bar:52px] not-data-compact:data-labels:[--rail-space:212px] not-data-compact:data-dock-labels:[--tray-width:224px] not-data-compact:data-dock-labels:[--tray-space:calc(var(--tray-width)+22px)]"
+        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:306px] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg max-md:[--bar:108px] max-md:pointer-coarse:[--bar:116px] not-data-compact:max-xl:[--dock-card-width:280px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
         inert={!!banner}
         data-compact={compact ? "" : undefined}
         data-dock-open={dock.anyOpen ? "" : undefined}
-        data-labels={buttonLabels || undefined}
-        data-dock-labels={dockLabels || undefined}
       >
         <TopBar
           title={document.title}
-          trail={trail}
-          saveStatus={saveStatus}
-          cloud={cloud}
+          back={back}
           canUndo={canUndo}
-          canRedo={canRedo}
-          activeIsLive={document.shownToPlayers && scene.id === liveScene.id}
+          activeIsLive={activeIsLive}
+          scene={
+            <SceneMenu
+              {...sceneHandlers}
+              scenes={document.scenes}
+              active={scene}
+              liveSceneId={document.shownToPlayers ? liveScene.id : null}
+              place={place}
+              save={save}
+              compact={compact}
+              tableMenu={menu}
+            />
+          }
           mode={
-            !compact && (
-              <Choice label="Modo da mesa" value={mode} options={TABLE_MODES} onChange={setMode} />
-            )
+            <Choice
+              label="Modo da mesa"
+              value={mode}
+              options={MODE_OPTIONS}
+              onChange={changeMode}
+            />
           }
           air={
             <AirControl
               activeName={scene.name}
               liveScene={document.shownToPlayers ? liveScene : null}
               library={document}
-              activeIsLive={document.shownToPlayers && scene.id === liveScene.id}
+              activeIsLive={activeIsLive}
               screens={broadcast.players.length}
               onShow={goLive}
               onHide={hideFromPlayers}
@@ -1037,27 +1095,15 @@ export function TabletopEditor({
             />
           }
           onUndo={store.undo}
-          onRedo={store.redo}
-          onSettings={() => setSettingsOpen(true)}
-          onGuide={() => setGuideOpen(true)}
-          menu={menu}
+          menu={!compact && <TableMenu {...menu} />}
         />
         <ToolRail
           tool={tool}
-          named={buttonLabels}
+          panelOpen={dock.anyOpen}
           onToolChange={pickTool}
           onCustomize={() => setSettingsOpen(true)}
-        >
-          {compact && (
-            <PanelDrawer
-              entries={panels}
-              mode={mode}
-              onModeChange={setMode}
-              isOpen={dock.isOpen}
-              onToggle={dock.toggle}
-            />
-          )}
-        </ToolRail>
+          onTogglePanel={togglePanels}
+        />
         {focused ? (
           <FocusDrawer onBack={showList} onClose={closeFocus}>
             {peekedId ? (
@@ -1116,17 +1162,11 @@ export function TabletopEditor({
         <ZoomControls zoom={viewport.zoom} onAction={runAction} />
         <main className="absolute inset-0">
           <SceneTabs
+            {...sceneHandlers}
             scenes={document.scenes}
             library={document}
             activeSceneId={scene.id}
             liveSceneId={document.shownToPlayers ? liveScene.id : null}
-            onSelect={selectScene}
-            onAdd={createScene}
-            onRename={renameScene}
-            onMoveToFolder={(sceneId, folder) =>
-              edit((current) => setSceneFolder(current, sceneId, folder))
-            }
-            onDelete={requestSceneRemoval}
           >
             <Board
               scene={scene}
@@ -1222,7 +1262,7 @@ export function TabletopEditor({
                     onRoll={roll}
                     onAction={runAction}
                     onAddToInitiative={() => addToInitiative([quickToken])}
-                    onMore={() => setInspectedId(quickToken.id)}
+                    onMore={() => setInspectedKey(selectionKey)}
                     onClose={closeFocus}
                   />
                 )
@@ -1234,6 +1274,7 @@ export function TabletopEditor({
                   <SelectionActions
                     entities={selectedEntities().map(({ entity }) => entity)}
                     sheetId={selectedToken?.characterId ?? undefined}
+                    onMore={waitsForMore ? () => setInspectedKey(selectionKey) : undefined}
                     onAction={runAction}
                     onOpenSheet={openSheet}
                   />
@@ -1289,13 +1330,7 @@ export function TabletopEditor({
             />
           </SceneTabs>
         </main>
-        <PanelDock
-          entries={panels}
-          mode={mode}
-          named={dockLabels}
-          isOpen={dock.isOpen}
-          onToggle={dock.toggle}
-        />
+        <PanelDock entries={panels} mode={mode} isOpen={dock.isOpen} onToggle={dock.toggle} />
         <input
           ref={importRef}
           type="file"

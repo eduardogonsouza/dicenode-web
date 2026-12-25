@@ -691,50 +691,51 @@ export function PlayerScreen({
         <PageTitle title="Tela dos jogadores" />
         <h1 className="sr-only">Tela dos jogadores</h1>
         <div
-          ref={stageRef}
-          className="[--under-turns:62px] data-turns:[--under-turns:126px] relative col-start-1 row-start-1 min-w-0 min-h-0 bg-bg"
+          className="[--under-turns:62px] max-xl:data-turns:[--under-turns:134px] xl:data-turns:[--under-turns:88px] relative col-start-1 row-start-1 min-w-0 min-h-0"
           data-turns={Boolean(view.initiative && !view.pause) || undefined}
         >
-          <SceneCanvas
-            ref={svgRef}
-            className="block size-full touch-none cursor-crosshair"
-            scene={scene}
-            audience="players"
-            label={`Cena ${view.sceneNumber}, ${scene.name}`}
-            objectImages={view.objectImages}
-            tokenImages={view.tokenImages}
-            glidingTokens={gliding}
-            tokenImageStatus={tokenImageStatus}
-            objectImageStatus={objectImageStatus}
-            display={view.display}
-            framing={framing(camera)}
-            selection={selected ? new Set([selected.id]) : undefined}
-            overlay={
-              <>
-                {view.ruler && (
-                  <Measure
-                    from={view.ruler.from}
-                    to={view.ruler.to}
-                    grid={scene.grid}
-                    zoom={WORLD_WIDTH / camera.width}
-                  />
-                )}
-                <SketchMarks sketches={sketches} />
-                <PingMarks pings={pings} />
-                {penPoints && (
-                  <polyline
-                    points={polylinePoints(penPoints)}
-                    fill="none"
-                    stroke={PLAYER_PEN_COLOR}
-                    strokeWidth={PLAYER_STROKE_SIZE}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                )}
-              </>
-            }
-            {...gestures}
-          />
+          <div ref={stageRef} className="absolute inset-x-0 top-0 h-dvh">
+            <SceneCanvas
+              ref={svgRef}
+              className="block size-full touch-none cursor-crosshair"
+              scene={scene}
+              audience="players"
+              label={`Cena ${view.sceneNumber}, ${scene.name}`}
+              objectImages={view.objectImages}
+              tokenImages={view.tokenImages}
+              glidingTokens={gliding}
+              tokenImageStatus={tokenImageStatus}
+              objectImageStatus={objectImageStatus}
+              display={view.display}
+              framing={framing(camera)}
+              selection={selected ? new Set([selected.id]) : undefined}
+              overlay={
+                <>
+                  {view.ruler && (
+                    <Measure
+                      from={view.ruler.from}
+                      to={view.ruler.to}
+                      grid={scene.grid}
+                      zoom={WORLD_WIDTH / camera.width}
+                    />
+                  )}
+                  <SketchMarks sketches={sketches} />
+                  <PingMarks pings={pings} />
+                  {penPoints && (
+                    <polyline
+                      points={polylinePoints(penPoints)}
+                      fill="none"
+                      stroke={PLAYER_PEN_COLOR}
+                      strokeWidth={PLAYER_STROKE_SIZE}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </>
+              }
+              {...gestures}
+            />
+          </div>
           {!view.pause && (view.clocks.length > 0 || view.resources.length > 0) && (
             <div className="absolute z-1 top-(--under-turns) left-2.5 max-w-[min(320px,calc(100%-20px))] max-h-[calc(100%-var(--under-turns)-16px)] overflow-auto overscroll-contain wrap-anywhere rounded-md grid justify-items-start gap-2 [scrollbar-width:thin] in-[:has(>[data-offline])]:top-[calc(var(--under-turns)+50px)] in-[:has(>[data-offline])]:max-h-[calc(100%-var(--under-turns)-66px)]">
               {view.clocks.length > 0 && (
@@ -815,7 +816,7 @@ export function PlayerScreen({
           </div>
           {view.pause && (
             <div
-              className="absolute inset-0 z-2 grid place-items-center overflow-y-auto wrap-anywhere pt-[54px] pb-2.5 bg-bg/92 [&_h2]:m-0 [&_h2]:[font:800_clamp(var(--text-2xl),3.4vw,var(--text-pause))/1.15_var(--font-sans)] [&_h2]:tracking-[-0.015em] [&_h2]:text-balance"
+              className="absolute inset-x-0 top-0 h-dvh z-2 grid place-items-center overflow-y-auto wrap-anywhere pt-[54px] pb-2.5 bg-bg/92 [&_h2]:m-0 [&_h2]:[font:800_clamp(var(--text-2xl),3.4vw,var(--text-pause))/1.15_var(--font-sans)] [&_h2]:tracking-[-0.015em] [&_h2]:text-balance"
               role="status"
             >
               <WaitingText>

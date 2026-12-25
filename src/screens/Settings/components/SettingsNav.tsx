@@ -1,21 +1,20 @@
-import { IconChevronRight } from "@tabler/icons-react";
 import { Link } from "react-router";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/utils/settings/sections";
 
 export function SettingsNav({ current }: { current: SettingsSection }) {
   return (
-    <nav className="grid gap-0.5 max-md:in-data-section:hidden" aria-label="Seções">
+    <nav className="grid max-md:grid-cols-2 gap-1 md:gap-0.5" aria-label="Seções">
       {SETTINGS_SECTIONS.map(({ key, label, icon: Icon }) => (
         <Link
           key={key}
           to={`/configuracoes/${key}`}
+          replace
+          preventScrollReset
           aria-current={key === current ? "page" : undefined}
-          data-danger={key === "excluir" || undefined}
-          className="flex items-center gap-2.5 py-[9px] px-3 [font:600_var(--text-lg)/1.3_var(--font-sans)] text-muted rounded-sm [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] [&_svg]:size-[18px] [&_svg]:flex-none max-md:min-h-13 hover:not-aria-[current=page]:not-data-danger:text-text hover:not-aria-[current=page]:bg-hover data-danger:mt-4.5 data-danger:text-danger md:aria-[current=page]:not-data-danger:text-text md:aria-[current=page]:not-data-danger:bg-brand-soft md:aria-[current=page]:shadow-[inset_0_0_0_1px_var(--brand)] aria-[current=page]:data-danger:[background:color-mix(in_srgb,var(--danger)_14%,transparent)]"
+          className="flex items-center gap-2.5 min-h-11 py-2.5 px-3 [font:600_var(--text-md)/1.45_var(--font-sans)] text-muted no-underline border border-line md:border-transparent bg-surface md:bg-transparent rounded-md transition-colors duration-(--duration-state) ease-(--ease-out) [&_svg]:size-[1.3em] [&_svg]:flex-none hover:not-aria-[current=page]:text-text hover:not-aria-[current=page]:bg-hover aria-[current=page]:text-text aria-[current=page]:bg-brand-soft aria-[current=page]:shadow-[inset_0_0_0_1px_var(--brand)] aria-[current=page]:[&_svg]:text-brand-ink"
         >
           <Icon aria-hidden="true" />
           {label}
-          <IconChevronRight className="ml-auto hidden max-md:block" aria-hidden="true" />
         </Link>
       ))}
     </nav>

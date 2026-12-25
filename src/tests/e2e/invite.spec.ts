@@ -79,7 +79,7 @@ test("o convite conta quem joga e quando, e sem os campos novos fica como antes"
   await openInvite(page, { [`GET /invites/${TOKEN}`]: () => ({ status: 200, body }) });
   const main = page.getByRole("main");
   await expect(main).toContainText("5 pessoas jogam");
-  await expect(main).toContainText(/Próxima sessão\s*Amanhã, \d+h/);
+  await expect(main).toContainText(/Próxima sessão amanhã, \d+h/);
   await expect(main).toContainText("Uma cidade que apaga as luzes cedo.");
   await expect(main.locator('img[src^="data:image/gif"]')).toBeVisible();
 

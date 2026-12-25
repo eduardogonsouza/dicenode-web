@@ -61,7 +61,7 @@ export function LandingPage({ initialForm }: { initialForm?: AccessForm }) {
     <div className="bg-bg">
       <header className="absolute inset-[0_0_auto] z-2 flex items-center gap-2 py-4 px-7 max-md:py-2.5 max-md:px-3">
         <Link to="/" className="inline-flex no-underline" aria-label="DiceNode, página inicial">
-          <Logo className="[--logo-size:var(--text-touch)]" />
+          <Logo className="[--logo-size:var(--text-control)]" />
         </Link>
         <nav className="flex gap-1 ml-6 mr-auto max-lg:hidden" aria-label="Seções">
           {SECTIONS.map(({ id, label }) => (
@@ -90,20 +90,20 @@ export function LandingPage({ initialForm }: { initialForm?: AccessForm }) {
         >
           <EntryStage scene={scene} />
           <div
-            className="absolute inset-0 [z-index:-1] pointer-events-none [background:linear-gradient(72deg,color-mix(in_srgb,var(--bg)_97%,transparent)_12%,color-mix(in_srgb,var(--bg)_70%,transparent)_28%,transparent_46%)] portrait:[background:linear-gradient(color-mix(in_srgb,var(--bg)_70%,transparent),transparent_18%,transparent_48%,color-mix(in_srgb,var(--bg)_94%,transparent)_60%)]"
+            className="absolute inset-0 [z-index:-1] pointer-events-none [background:linear-gradient(72deg,color-mix(in_srgb,var(--bg)_97%,transparent)_12%,color-mix(in_srgb,var(--bg)_70%,transparent)_34%,transparent_60%)] max-md:[background:linear-gradient(color-mix(in_srgb,var(--bg)_70%,transparent),transparent_18%,transparent_36%,color-mix(in_srgb,var(--bg)_94%,transparent)_60%)]"
             aria-hidden="true"
           />
           <div className="grid gap-4 max-w-[520px] pointer-events-none m-[0_0_48px_44px] [&_a]:pointer-events-auto [&_button]:pointer-events-auto max-md:gap-3 max-md:m-[0_16px_20px]">
             <h1
               id="titulo"
-              className="m-0 [font-family:var(--font-sans)] font-extrabold text-[length:clamp(34px,4.4vw,60px)] leading-[1.05] tracking-[-0.02em] text-balance text-text"
+              className="m-0 [font-family:var(--font-sans)] font-extrabold text-[length:clamp(40px,4.4vw,60px)] max-md:text-[length:clamp(30px,8.8vw,34px)] leading-[1.05] tracking-[-0.02em] text-balance text-text"
             >
               Sua mesa de RPG, pronta em um clique
             </h1>
-            <p className="m-0 max-w-[38ch] [font:400_var(--text-touch)/1.5_var(--font-sans)] text-text">
+            <p className="m-0 max-w-[38ch] [font:400_var(--text-touch)/1.5_var(--font-sans)] max-md:text-[length:var(--text-control)] text-text">
               Mapa, névoa, fichas de Ordem Paranormal e uma tela só para os jogadores.
             </p>
-            <div className="flex flex-wrap gap-2 [&>*]:min-h-12 max-md:[&>*]:w-full">
+            <div className="flex flex-wrap gap-2 [&>*]:min-h-11 [&>*]:px-5 [&>*]:text-[length:var(--text-lg)] max-md:[&>*]:w-full">
               <Link to="/guest" className={buttonClass("primary")}>
                 <IconPlayerPlayFilled aria-hidden="true" />
                 Abrir uma mesa agora
@@ -115,14 +115,14 @@ export function LandingPage({ initialForm }: { initialForm?: AccessForm }) {
             <p className="m-0 [font:400_var(--text-sm)/1.5_var(--font-sans)] text-muted">
               Sem conta, a mesa fica salva neste navegador e funciona sem internet.
             </p>
-            <a
-              href="#mesa-ao-vivo"
-              className="justify-self-start inline-flex items-center gap-2 min-h-7 pointer-coarse:min-h-11 [font:600_var(--text-sm)/1_var(--font-sans)] text-text no-underline [&_svg]:size-5 hover:underline"
-            >
-              <IconChevronsDown aria-hidden="true" stroke={1.8} />
-              Conheça a mesa
-            </a>
           </div>
+          <a
+            href="#mesa-ao-vivo"
+            className="absolute right-7 bottom-8 max-md:hidden inline-flex items-center gap-2 min-h-7 pointer-coarse:min-h-11 [font:600_var(--text-sm)/1_var(--font-sans)] text-text no-underline [&_svg]:size-5 hover:underline"
+          >
+            <IconChevronsDown aria-hidden="true" stroke={1.8} />
+            Conheça a mesa
+          </a>
         </section>
         <LiveSection scene={scene} />
         <PlacesSection scene={scene} />

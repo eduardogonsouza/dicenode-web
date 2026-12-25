@@ -15,14 +15,14 @@ import {
   tokenNode,
 } from "./table";
 
+test.use({ viewport: { width: 1680, height: 1000 } });
+
 test("Preparar e Conduzir trocam os painéis à vista sem fechar o que está aberto", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
-  await expect(panelButton(page, "Biblioteca")).toBeVisible();
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
   await expect(panelButton(page, "Dados")).toHaveCount(0);
-  await panelButton(page, "Biblioteca").click();
 
   await setMode(page, "Conduzir");
   for (const name of ["Ordem de ação", "Dados", "Relógios e recursos"]) {
@@ -93,9 +93,9 @@ for (const [width, height] of [
   [844, 390],
 ] as const) {
   test(`a mesa cabe em ${width}×${height} com o cartão aberto`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
     await openBlankTable(page);
     await placeToken(page, 660, 340);
+    await page.setViewportSize({ width, height });
     await page.keyboard.press("v");
     const card = tokenCard(page, "Criatura 1");
     await expect(card).toBeInViewport({ ratio: 1 });
@@ -111,9 +111,9 @@ for (const [width, height] of [
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
     await page.keyboard.press("Escape");
+    await setMode(page, "Conduzir");
     await page.getByRole("button", { name: "Painel", exact: true }).click();
-    await expect(page.getByRole("menuitemradio", { name: "Conduzir" })).toBeVisible();
-    await page.getByRole("menuitemradio", { name: "Conduzir" }).click();
+    await expect(page.getByRole("region", { name: "Ordem de ação", exact: true })).toBeVisible();
   });
 }
 
@@ -173,9 +173,10 @@ test("os interruptores da transmissão cabem no painel com rótulos longos", asy
 test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
   await openBlankTable(page);
   const menu = page.getByRole("button", { name: "Menu da mesa" });
+  const phoneMenu = page.getByRole("button", { name: /^Cenas: / });
   for (const width of [1366, 1025, 768, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(width > 760 ? menu : phoneMenu).toBeInViewport({ ratio: 1 });
   }
   for (const key of ["s", "e"]) {
     await page.keyboard.press(key);
@@ -194,7 +195,6 @@ test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => 
 });
 
 test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {
-  await page.setViewportSize({ width: 1150, height: 900 });
   await openBlankTable(page);
   await placeToken(page, 660, 340);
   await page.keyboard.press("Escape");
@@ -249,7 +249,8 @@ test("places, drags and undoes a token", async ({ page }) => {
 
   await page.keyboard.press("Control+z");
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
-  await page.getByRole("button", { name: "Refazer" }).click();
+  await page.getByRole("button", { name: "Menu da mesa" }).click();
+  await page.getByRole("menuitem", { name: /^Refazer/ }).click();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(825, 475));
 
   await page.locator(":focus").blur();
@@ -321,9 +322,17 @@ test("ícones de condição no token não animam ao passar o mouse", async ({ pa
 test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page }) => {
   await openBlankTable(page);
 
+  const areaOptions = page.getByRole("region", { name: "Opções de Área de efeito" });
+  const clearAreas = async () => {
+    await areaOptions.getByRole("button", { name: "Mais opções" }).click();
+    await areaOptions.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+    await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
+  };
+
   await page.keyboard.press("e");
-  const clearEmpty = page.getByRole("button", { name: "Apagar todas as áreas" });
-  await expect(clearEmpty).toBeDisabled();
+  await areaOptions.getByRole("button", { name: "Mais opções" }).click();
+  await expect(page.getByRole("button", { name: "Apagar todas as áreas" })).toBeDisabled();
+  await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
 
   await dragBetween(page, [600, 400], [720, 400]);
 
@@ -365,7 +374,7 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
   await expect(board(page).locator("[data-template-id] circle")).toHaveCount(1);
 
   await page.keyboard.press("e");
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
   await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
 
   await dragBetween(page, [600, 400], [720, 400]);
@@ -390,11 +399,11 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
     .toBeCloseTo(700, -1);
 
   await page.keyboard.press("e");
-  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
+  await expect(areaOptions).toBeVisible();
   await clickAt(page, 700, 400);
   await clickAt(page, 700, 400);
   await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(1);
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
   await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Quadrado" }).click();
@@ -408,10 +417,11 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
     )
     .toBeCloseTo(880, -1);
   await page.keyboard.press("e");
-  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
 
+  await areaOptions.getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("button", { name: "Zona de gatilho" }).click();
+  await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
   await page.getByRole("button", { name: "Círculo" }).click();
   await dragBetween(page, [900, 540], [1140, 540]);
   await dragBetween(page, [900, 460], [1000, 460]);
@@ -431,7 +441,9 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
   expect(lineBox?.height ?? 0).toBeGreaterThan(10);
 
   await page.keyboard.press("f");
-  await page.getByRole("button", { name: "Cobrir o mapa todo" }).click();
+  const fogOptions = page.getByRole("region", { name: "Opções de Névoa" });
+  await fogOptions.getByRole("button", { name: "Mais opções" }).click();
+  await fogOptions.getByRole("button", { name: "Cobrir o mapa todo" }).click();
   const fogGrain = board(page).locator('rect[fill*="grain"]');
   await expect(fogGrain).toHaveCount(1);
   await expect(board(page).locator('filter[id*="grain"]')).toHaveCount(0);

@@ -11,12 +11,14 @@ import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { StorageMeter } from "@/components/StorageMeter";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
+import { SmallButton } from "@/components/SmallButton";
 import { useIdentities } from "@/hooks/settings/queries";
 import { describeOAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
 import { useSession } from "@/utils/session/store";
 import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
+import { DeleteSection } from "./DeleteSection";
 import { SettingRow } from "./SettingRow";
 import { ProviderMark } from "./ProviderMark";
 import { PanelNote, PanelError } from "@/components/PanelText";
@@ -162,36 +164,30 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     if (!open) remove.reset();
   };
   const action = unknown ? undefined : email ? (
-    <Button tone="secondary" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
+    <SmallButton aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
       Desvincular
-    </Button>
+    </SmallButton>
   ) : (
-    <Button
-      tone="secondary"
+    <SmallButton
       aria-label={`Vincular ${label}`}
       disabled={link.isPending}
       onClick={() => link.mutate()}
     >
       Vincular
-    </Button>
+    </SmallButton>
   );
   return (
     <>
       <SettingRow
         name={label}
-        icon={<ProviderMark provider={provider} className="w-4 h-4 object-contain" />}
-        value={
-          <>
-            {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
-            {link.isError && (
-              <PanelError as="span" role="alert">
-                {describeError(link.error, LINK_MESSAGES)}
-              </PanelError>
-            )}
-          </>
-        }
+        icon={<ProviderMark provider={provider} className="flex-none size-5 object-contain" />}
+        detail={unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
         action={action}
-      />
+      >
+        {link.isError && (
+          <PanelError role="alert">{describeError(link.error, LINK_MESSAGES)}</PanelError>
+        )}
+      </SettingRow>
       <ConfirmDialog
         open={confirming}
         onOpenChange={toggle}
@@ -206,9 +202,29 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
   );
 }
 
+function PasswordRow({ hasPassword }: { hasPassword: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SettingRow
+      name="Senha"
+      detail={hasPassword ? "Definida" : "Não definida"}
+      action={
+        <SmallButton
+          aria-expanded={open}
+          aria-label={hasPassword ? "Trocar a senha" : "Definir uma senha"}
+          onClick={() => setOpen(!open)}
+        >
+          {hasPassword ? "Trocar" : "Definir"}
+        </SmallButton>
+      }
+    >
+      {open && <PasswordForm hasPassword={hasPassword} />}
+    </SettingRow>
+  );
+}
+
 export function AccountSection() {
   const profile = useSession()?.profile;
-  const hasPassword = profile?.hasPassword ?? true;
   const identities = useIdentities();
   const unknown = identities.isError
     ? "Não foi possível carregar"
@@ -218,31 +234,9 @@ export function AccountSection() {
   return (
     <>
       <LinkResult />
-      <ul className="grid m-0 p-0 list-none">
-        <SettingRow
-          name="E-mail"
-          value={
-            <>
-              {profile?.email}
-              <span className="py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text border border-solid border-line-strong rounded-sm">
-                Confirmado
-              </span>
-            </>
-          }
-        />
-        <SettingRow
-          name="Senha"
-          value={hasPassword ? "Definida" : "Não definida"}
-          action={hasPassword ? "Alterar senha" : "Definir senha"}
-        >
-          <PasswordForm hasPassword={hasPassword} />
-        </SettingRow>
-      </ul>
-      <StorageMeter variant="panel" />
-      <h3 className="m-[8px_0_0] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">
-        Entrar com
-      </h3>
-      <ul className="grid m-0 p-0 list-none">
+      <ul className="grid grid-cols-[minmax(0,1fr)] m-0 p-0 list-none">
+        <SettingRow name="E-mail" detail={`${profile?.email ?? ""} · Confirmado`} />
+        <PasswordRow hasPassword={profile?.hasPassword ?? true} />
         {PROVIDERS.map(({ provider, label }) => (
           <ProviderRow
             key={provider}
@@ -252,17 +246,17 @@ export function AccountSection() {
             email={identities.data?.find((identity) => identity.provider === provider)?.email}
           />
         ))}
+        {identities.isError && (
+          <li className="pb-3.5">
+            <SmallButton disabled={identities.isFetching} onClick={() => void identities.refetch()}>
+              <IconRefresh aria-hidden="true" />
+              Tentar de novo
+            </SmallButton>
+          </li>
+        )}
+        <DeleteSection />
       </ul>
-      {identities.isError && (
-        <Button
-          tone="secondary"
-          disabled={identities.isFetching}
-          onClick={() => void identities.refetch()}
-        >
-          <IconRefresh aria-hidden="true" />
-          Tentar de novo
-        </Button>
-      )}
+      <StorageMeter variant="panel" />
     </>
   );
 }

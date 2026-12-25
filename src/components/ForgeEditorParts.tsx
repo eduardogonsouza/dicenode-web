@@ -21,7 +21,7 @@ export function ForgeEditorDark<T extends ElementType = "aside">({
   const Tag: ElementType = as ?? "aside";
   return (
     <Tag
-      className={`[background:color-mix(in_srgb,var(--bg)_92%,transparent)] border border-solid border-line rounded-md [box-shadow:var(--shadow-md)] ${className ?? ""}`}
+      className={`bg-surface border border-solid border-line rounded-lg [box-shadow:var(--shadow-md)] ${className ?? ""}`}
       {...props}
     />
   );

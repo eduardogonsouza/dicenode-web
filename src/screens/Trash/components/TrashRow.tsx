@@ -14,7 +14,7 @@ import { PanelError } from "@/components/PanelText";
 const KIND_LABEL: Record<TrashKind, string> = {
   campaign: "Campanha",
   tabletop: "Mesa",
-  character: "Ficha",
+  character: "Agente",
 };
 
 const KIND_ICON: Record<TrashKind, Icon> = {
@@ -36,9 +36,12 @@ function Countdown({ entry: { daysLeft, soon } }: { entry: TrashEntry }) {
   return (
     <span
       data-soon={soon || undefined}
-      className="justify-self-end [font:600_var(--text-sm)/1.2_var(--font-sans)] whitespace-nowrap text-muted data-soon:text-danger max-md:row-start-2 max-md:col-start-3 max-md:self-center"
+      className="flex-none [font:400_var(--text-md)/1.45_var(--font-sans)] whitespace-nowrap not-data-soon:text-muted data-soon:text-danger"
     >
-      {daysLeft <= 1 ? "some hoje" : `some em ${daysLeft} dias`}
+      <b className="[font:400_var(--text-xl)/1_var(--font-stencil)] not-in-data-soon:text-text">
+        {daysLeft}
+      </b>{" "}
+      {daysLeft === 1 ? "dia" : "dias"}
     </span>
   );
 }
@@ -46,7 +49,7 @@ function Countdown({ entry: { daysLeft, soon } }: { entry: TrashEntry }) {
 function BlockNote({ entry, onRestoreWithCampaign, restoring }: TrashRowProps) {
   if (!entry.block) return null;
   return (
-    <p className="[grid-column:2/-1] flex items-start gap-2 m-[4px_0_0] py-2 px-2.5 [font:400_var(--text-md)/1.5_var(--font-sans)] text-text [border:1px_dashed_var(--line)] [&>svg]:flex-none [&>svg]:w-4.5 [&>svg]:h-4.5 [&>svg]:mt-0.5 [&_[data-text-button]]:ml-1.5 max-md:col-span-full wrap-anywhere">
+    <p className="basis-full flex items-start gap-2 m-0 py-2 px-2.5 [font:400_var(--text-md)/1.5_var(--font-sans)] text-text border border-dashed border-line rounded-sm [&>svg]:flex-none [&>svg]:size-4.5 [&>svg]:mt-0.5 [&_[data-text-button]]:ml-1.5 wrap-anywhere">
       <IconInfoCircle aria-hidden="true" />
       {entry.block.reason === "campaign-trashed" ? (
         <span>
@@ -69,36 +72,40 @@ export function TrashRow(props: TrashRowProps) {
   const { entry, restoring, error, onRestore, onDestroy } = props;
   const KindIcon = KIND_ICON[entry.kind];
   return (
-    <li className="rounded-md grid [grid-template-columns:auto_minmax(0,1fr)_auto_auto] items-center gap-[4px_16px] py-3 px-5 [border-top:1px_solid_var(--line)] [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:px-3.5 max-md:py-3">
+    <li className="flex flex-wrap items-center gap-2.5 md:gap-3.5 min-h-17 py-3 not-first:border-t not-first:border-line">
       <span
-        className="grid place-items-center w-10 h-10 text-muted bg-raised rounded-sm [&_svg]:w-5 [&_svg]:h-5"
+        className="grid flex-none place-items-center size-11.5 text-muted [background:linear-gradient(160deg,var(--line-strong),var(--color-carbon))] border-2 border-line rounded-full [&_svg]:size-[45%]"
         aria-hidden="true"
       >
         <KindIcon />
       </span>
-      <span className="grid gap-0.5 min-w-0 max-md:col-[2/-1]">
-        <span className="[font:700_var(--text-control)/1.3_var(--font-sans)] wrap-anywhere">
+      <span className="grid flex-1 min-w-0">
+        <strong className="[font:600_var(--text-lg)/1.35_var(--font-sans)] wrap-anywhere">
           {entry.name}
-        </span>
-        <span className="[font:600_var(--text-xs)/1.4_var(--font-sans)] text-muted wrap-anywhere">
-          {KIND_LABEL[entry.kind]} · {entry.detail}
+        </strong>
+        <span className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted wrap-anywhere">
+          {KIND_LABEL[entry.kind]}
+          <span className="max-md:hidden"> · {entry.detail}</span>
         </span>
       </span>
       <Countdown entry={entry} />
-      <span className="flex items-center gap-1 max-md:col-[2/3] max-md:row-start-2">
-        <Button tone="secondary" disabled={restoring || entry.block !== null} onClick={onRestore}>
-          <IconRestore aria-hidden="true" />
-          {restoring && !entry.block ? "Restaurando…" : "Restaurar"}
-        </Button>
-        <OptionsMenu
-          label={`Mais ações para ${entry.name}`}
-          triggerClassName="grid flex-none place-items-center w-[max(36px,var(--control-height,0px))] h-[max(36px,var(--control-height,0px))] text-muted bg-transparent border-0 cursor-pointer [&_svg]:w-5 [&_svg]:h-5 hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:1px]"
-          options={[{ label: "Excluir de vez", onSelect: onDestroy, danger: true }]}
-        />
-      </span>
+      <Button
+        tone="secondary"
+        className="max-md:px-3 max-md:[&_svg]:hidden"
+        disabled={restoring || entry.block !== null}
+        onClick={onRestore}
+      >
+        <IconRestore aria-hidden="true" />
+        {restoring && !entry.block ? "Restaurando…" : "Restaurar"}
+      </Button>
+      <OptionsMenu
+        label={`Mais ações para ${entry.name}`}
+        triggerClassName="grid flex-none place-items-center w-8 h-[max(40px,var(--control-height,0px))] -mx-1.5 text-muted bg-transparent border-0 rounded-sm cursor-pointer [&_svg]:size-5 hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1"
+        options={[{ label: "Excluir de vez", onSelect: onDestroy, danger: true }]}
+      />
       <BlockNote {...props} />
       {error && (
-        <PanelError className="[grid-column:2/-1] m-[4px_0_0] max-md:col-span-full" role="alert">
+        <PanelError className="basis-full m-0" role="alert">
           {error}
         </PanelError>
       )}

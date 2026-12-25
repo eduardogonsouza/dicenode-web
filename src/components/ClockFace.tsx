@@ -4,31 +4,33 @@ interface ClockFaceProps {
   size?: number;
 }
 
-const RADIUS = 20;
+const OUTER = 48;
+const INNER = 22;
+const GAP = 0.05;
 
-function wedge(index: number, segments: number) {
-  const angle = (step: number) => ((step / segments) * 360 - 90) * (Math.PI / 180);
-  const [start, end] = [angle(index), angle(index + 1)];
-  const point = (radians: number) =>
-    `${(Math.cos(radians) * RADIUS).toFixed(2)} ${(Math.sin(radians) * RADIUS).toFixed(2)}`;
-  return `M0 0L${point(start)}A${RADIUS} ${RADIUS} 0 0 1 ${point(end)}Z`;
+function slice(index: number, segments: number) {
+  const from = (index / segments) * 2 * Math.PI + GAP;
+  const to = ((index + 1) / segments) * 2 * Math.PI - GAP;
+  const point = (angle: number, radius: number) =>
+    `${(Math.sin(angle) * radius).toFixed(2)} ${(-Math.cos(angle) * radius).toFixed(2)}`;
+  return `M${point(from, INNER)}L${point(from, OUTER)}A${OUTER} ${OUTER} 0 0 1 ${point(to, OUTER)}L${point(to, INNER)}A${INNER} ${INNER} 0 0 0 ${point(from, INNER)}Z`;
 }
 
-export function ClockFace({ segments, filled, size = 48 }: ClockFaceProps) {
+export function ClockFace({ segments, filled, size = 70 }: ClockFaceProps) {
   return (
     <svg
-      className="flex-none text-text"
+      className="flex-none"
       width={size}
       height={size}
-      viewBox="-22 -22 44 44"
+      viewBox="-52 -52 104 104"
       role="img"
       aria-label={`${filled} de ${segments}`}
     >
       {Array.from({ length: segments }, (_, index) => (
         <path
           key={index}
-          className="fill-transparent stroke-current [stroke-width:1.5] data-filled:fill-current data-filled:[fill-opacity:0.75]"
-          d={wedge(index, segments)}
+          className="fill-raised stroke-line-strong [stroke-width:1.5] [transition:fill_var(--duration-state)_var(--ease-out)] data-filled:fill-text"
+          d={slice(index, segments)}
           data-filled={index < filled || undefined}
         />
       ))}

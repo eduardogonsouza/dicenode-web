@@ -5,13 +5,13 @@ import { Button, buttonClass } from "@/components/Button";
 import { CreateAgentButton } from "./components/CreateAgentButton";
 import { ImportCrisDialog } from "./components/ImportCrisDialog";
 import { BrowseFilters } from "@/components/BrowseFilters";
-import { BrowseTools } from "@/components/BrowseTools";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
-import { Choice } from "@/components/PaperControls";
+import { FilterChips } from "@/components/FilterChips";
 import { SearchField } from "@/components/SearchField";
 import { useCampaignScope, useCampaigns, useScopePending } from "@/hooks/campaigns/queries";
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
@@ -35,7 +35,6 @@ import { AgentCards, CreateAgentCard } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
-import { BrowseHeader } from "@/components/BrowseParts";
 
 const ANY_CLASS = "todos";
 
@@ -116,7 +115,7 @@ export function CharactersPage() {
   const myId = useSession()?.profile.id ?? "";
   const [query, setQuery] = useState("");
   const [importing, setImporting] = useState(false);
-  const [view, setView] = useBrowseView("agents", "list");
+  const [view, setView] = useBrowseView("agents", "grid");
   const list = campaigns.data ?? [];
   const { mine, tables } = splitAgents(characters.data ?? [], list, myId, scope);
   const agents = [...mine, ...tables.flatMap((table) => table.records)];
@@ -142,57 +141,54 @@ export function CharactersPage() {
 
   return (
     <>
-      <PageHeader title="Agentes">
-        <BrowseHeader>
-          {!emptyOffersCreate && (
-            <CreateAgentButton
-              campaignId={scope?.id ?? null}
-              label={scope ? "Criar agente para a campanha" : "Criar agente"}
-              onImport={() => setImporting(true)}
-            />
-          )}
-          {agents.length > 0 && (
-            <BrowseTools>
-              <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
-                <SearchField
-                  tone="desk"
-                  label="Procurar nos agentes"
-                  placeholder="Agente, jogador ou trilha…"
-                  value={query}
-                  onChange={setQuery}
+      <PageHeader
+        title="Agentes"
+        actions={
+          !emptyOffersCreate && (
+            <CreateAgentButton campaignId={scope?.id ?? null} onImport={() => setImporting(true)} />
+          )
+        }
+      >
+        {agents.length > 0 && (
+          <BrowseTools>
+            <BrowseSearch>
+              <SearchField
+                tone="desk"
+                label="Procurar nos agentes"
+                placeholder="Agente ou jogador"
+                value={query}
+                onChange={setQuery}
+              />
+              <FilterPopover
+                active={filters.active - chosenClasses.length}
+                results={shown.length}
+                value={view}
+                onChange={setView}
+              >
+                <BrowseFilters
+                  groups={filters.groups.filter(({ key }) => key !== CLASS_FACET)}
+                  selection={filters.selection}
+                  order={filters.order}
+                  orders={AGENT_ORDERS}
+                  onOrder={filters.setOrder}
+                  onToggle={filters.toggle}
+                  onClear={filters.clear}
                 />
-                <FilterPopover
-                  active={filters.active - chosenClasses.length}
-                  results={shown.length}
-                  value={view}
-                  onChange={setView}
-                >
-                  <BrowseFilters
-                    groups={filters.groups.filter(({ key }) => key !== CLASS_FACET)}
-                    selection={filters.selection}
-                    order={filters.order}
-                    orders={AGENT_ORDERS}
-                    onOrder={filters.setOrder}
-                    onToggle={filters.toggle}
-                    onClear={filters.clear}
-                  />
-                </FilterPopover>
-              </div>
-              {classes.length > 1 && (
-                <div className="max-sm:basis-full max-sm:*:w-full max-sm:[&_button]:flex-1">
-                  <Choice
-                    label="Classe"
-                    value={chosenClasses.length > 1 ? "" : (chosenClasses[0] ?? ANY_CLASS)}
-                    options={[{ value: ANY_CLASS, label: "Todos" }, ...classes]}
-                    onChange={(next) =>
-                      filters.choose(CLASS_FACET, next === ANY_CLASS ? null : next)
-                    }
-                  />
-                </div>
-              )}
-            </BrowseTools>
-          )}
-        </BrowseHeader>
+              </FilterPopover>
+            </BrowseSearch>
+            {classes.length > 1 && (
+              <FilterChips
+                label="Classe"
+                value={chosenClasses.length > 1 ? null : (chosenClasses[0] ?? ANY_CLASS)}
+                options={[
+                  { value: ANY_CLASS, label: "Todos" },
+                  ...classes.map(({ value, label }) => ({ value, label })),
+                ]}
+                onChange={(next) => filters.choose(CLASS_FACET, next === ANY_CLASS ? null : next)}
+              />
+            )}
+          </BrowseTools>
+        )}
       </PageHeader>
       <div className="grid content-start gap-5">
         {characters.isPending && <Notice tone="status">Abrindo os agentes…</Notice>}
@@ -201,7 +197,7 @@ export function CharactersPage() {
             {describeError(characters.error)}
           </Notice>
         )}
-        {ready && agents.length > 0 && (
+        {ready && filters.active > chosenClasses.length && (
           <ResultLine
             count={shown.length}
             noun={["agente", "agentes"]}

@@ -43,9 +43,11 @@ import {
   ToolPanel,
   type ToolOption,
 } from "@/components/ToolPanel";
+import { TextButton } from "@/components/TextButton";
 import { MAX_MAP_TEXT } from "@/utils/tabletop/model/schema";
 import { StampOptions } from "./StampOptions";
 import { familyOf, toolById } from "./ToolRail";
+import { WAX_OPTIONS } from "./waxOptions";
 
 export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   fogMode: "hide",
@@ -125,14 +127,15 @@ interface ToolBody {
   title?: string;
   icon?: Icon;
   summary: string[];
+  quick?: ReactNode;
   content: ReactNode;
 }
 
 type Change = ToolOptionsProps["onChange"];
 
 const FOG_MODES = [
-  { value: "hide", text: "Esconder", icon: IconCloudFog },
-  { value: "reveal", text: "Revelar", icon: IconSun },
+  { value: "reveal", text: "Revelar", icon: IconEye },
+  { value: "hide", text: "Cobrir", icon: IconEyeOff },
 ] as const satisfies readonly ToolOption<ToolSettings["fogMode"]>[];
 
 const FOG_SHAPES = [
@@ -228,6 +231,12 @@ function Action({ icon: ActionIcon, onClick, children }: ActionProps) {
   );
 }
 
+function QuickHint({ children }: { children: ReactNode }) {
+  return (
+    <span className="[font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">{children}</span>
+  );
+}
+
 function fogBody(settings: ToolSettings, onChange: Change, actions: SceneActions): ToolBody {
   const brush = settings.fogShape === "brush";
   return {
@@ -236,6 +245,17 @@ function fogBody(settings: ToolSettings, onChange: Change, actions: SceneActions
       textOf(FOG_SHAPES, settings.fogShape),
       ...(brush ? [String(settings.fogSize)] : []),
     ],
+    quick: (
+      <>
+        <Choice
+          label="O que fazer no mapa"
+          value={settings.fogMode}
+          options={choiceOptions(FOG_MODES)}
+          onChange={(fogMode) => onChange({ fogMode })}
+        />
+        <TextButton onClick={() => actions.coverFog(settings.fogMode === "hide")}>Tudo</TextButton>
+      </>
+    ),
     content: (
       <>
         <Pick
@@ -277,13 +297,25 @@ function fogBody(settings: ToolSettings, onChange: Change, actions: SceneActions
   };
 }
 
-function drawBody(settings: ToolSettings, onChange: Change): ToolBody {
+function drawBody(settings: ToolSettings, onChange: Change, actions: SceneActions): ToolBody {
   return {
     summary: [
       colorName(settings.drawColor),
       String(settings.drawSize),
       textOf(DRAW_MODES, settings.drawMode),
     ],
+    quick: (
+      <>
+        <Choice
+          label="Cor"
+          value={settings.drawColor}
+          options={WAX_OPTIONS}
+          onChange={(drawColor) => onChange({ drawColor })}
+          swatches
+        />
+        <TextButton onClick={actions.clearDrawings}>Apagar tudo</TextButton>
+      </>
+    ),
     content: (
       <>
         <ColorPick
@@ -315,6 +347,14 @@ function drawBody(settings: ToolSettings, onChange: Change): ToolBody {
 function eraseBody(settings: ToolSettings, onChange: Change, actions: SceneActions): ToolBody {
   return {
     summary: [textOf(ERASE_MODES, settings.eraseMode), String(settings.eraseSize)],
+    quick: (
+      <Choice
+        label="O que a borracha apaga"
+        value={settings.eraseMode}
+        options={choiceOptions(ERASE_MODES)}
+        onChange={(eraseMode) => onChange({ eraseMode })}
+      />
+    ),
     content: (
       <>
         <Pick
@@ -357,6 +397,14 @@ function templateBody(
       textOf(TEMPLATE_KINDS, settings.templateKind),
       textOf(TEMPLATE_SHAPES, settings.templateShape),
     ],
+    quick: (
+      <Choice
+        label="Formato"
+        value={settings.templateShape}
+        options={choiceOptions(TEMPLATE_SHAPES)}
+        onChange={(templateShape) => onChange({ templateShape })}
+      />
+    ),
     content: (
       <>
         <Pick
@@ -451,6 +499,14 @@ function shapeBody(settings: ToolSettings, onChange: Change): ToolBody {
   const fill = settings.shapeFill ? "fill" : "outline";
   return {
     summary: [textOf(SHAPES, settings.shapeKind), colorName(settings.shapeColor)],
+    quick: (
+      <Choice
+        label="Forma"
+        value={settings.shapeKind}
+        options={choiceOptions(SHAPES)}
+        onChange={(shapeKind) => onChange({ shapeKind })}
+      />
+    ),
     content: (
       <>
         <Pick
@@ -481,6 +537,7 @@ function shapeBody(settings: ToolSettings, onChange: Change): ToolBody {
 function doorBody(settings: ToolSettings, onChange: Change, actions: SceneActions): ToolBody {
   return {
     summary: [textOf(DOOR_ACTIONS, settings.doorAction)],
+    quick: <QuickHint>Arraste para criar uma porta</QuickHint>,
     content: (
       <>
         <Pick
@@ -516,7 +573,7 @@ function bodyFor(
     case "fog":
       return fogBody(settings, onChange, actions);
     case "draw":
-      return drawBody(settings, onChange);
+      return drawBody(settings, onChange, actions);
     case "erase":
       return eraseBody(settings, onChange, actions);
     case "template":
@@ -530,6 +587,7 @@ function bodyFor(
     case "measure":
       return {
         summary: ["Arraste para medir"],
+        quick: <QuickHint>Arraste entre dois pontos</QuickHint>,
         content: (
           <PanelHint>
             Arraste no mapa para medir, e segure Alt para não encaixar na grade.
@@ -742,6 +800,7 @@ export function ToolOptions({
       title={title}
       icon={body.icon ?? shown.icon}
       summary={summary}
+      quick={body.quick}
     >
       <FamilyPick tool={tool} onToolChange={onToolChange} />
       {body.content}

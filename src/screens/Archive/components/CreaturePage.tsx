@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CreatureTags } from "@/screens/Archive/components/CreatureTags";
 import { CreatureReading } from "@/screens/Archive/components/CreatureReading";
 import { PlaceOnTable } from "@/screens/Archive/components/PlaceOnTable";
-import { IconCheck, IconCopy, IconCopyPlus, IconPencil } from "@tabler/icons-react";
+import { IconCheck, IconPencil } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import type { Campaign } from "@/types/campaigns";
@@ -40,13 +40,11 @@ import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
 import { textButtonClass } from "@/components/TextButton";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
-import { PanelNote, PanelError } from "@/components/PanelText";
-import {
-  ArchivePortraitPlate,
-  ArchiveSectionTitle,
-  ArchiveMeta,
-  ArchiveInkButton,
-} from "@/components/ArchiveParts";
+import { FieldInput } from "@/components/FieldInput";
+import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
+import { PanelError } from "@/components/PanelText";
+import { ArchiveSectionTitle, ArchiveMeta } from "@/components/ArchiveParts";
+import { ArchiveActions, ArchiveDetail } from "@/screens/Archive/components/ArchiveSplit";
 
 interface CreaturePageProps {
   entry: ArchiveEntry;
@@ -115,9 +113,9 @@ function TokenAppearance({
   };
 
   return (
-    <section className="grid gap-1.5 mt-4" aria-label="Token">
+    <section className="grid gap-1.5" aria-label="Token">
       <ArchiveSectionTitle>Token</ArchiveSectionTitle>
-      <div className="grid [grid-template-columns:150px_minmax(0,1fr)] gap-4 max-sm:grid-cols-1">
+      <div className="grid grid-cols-1 gap-4">
         <div
           className="grid place-items-center h-[150px] rounded-md bg-bg [background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_25%,transparent)_1px,transparent_1px)] [background-size:30px_30px] [background-position:center]"
           style={{ "--cells": cells } as CSSProperties}
@@ -202,12 +200,16 @@ function CreatureEditor({
   imageUrl,
   tables,
   startEditing,
+  options,
+  children,
 }: {
   creature: Creature;
   token: TokenItem | null;
   imageUrl: string | undefined;
   tables: readonly Campaign[];
   startEditing: boolean;
+  options: readonly MenuOption[];
+  children: ReactNode;
 }) {
   const [editing, setEditing] = useState(startEditing);
   const saveCreature = useSaveCreature();
@@ -280,43 +282,46 @@ function CreatureEditor({
     </details>
   );
 
+  const name = draft.name.trim() || creature.name;
+  const copies = useCreatureCopies({
+    creature,
+    token,
+    name,
+    data: draft.data,
+    notes: draft.notes || null,
+  });
   const actions = (
-    <div className="flex flex-wrap gap-2 my-3.5 max-md:*:flex-auto">
-      {token && !editing && <PlaceOnTable tokenId={token.id} tables={tables} />}
-      <Button tone={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
-        {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
-        {editing ? "Pronto" : "Editar"}
-      </Button>
-    </div>
-  );
-  const copies = (
-    <CreatureCopies
-      creature={creature}
-      token={token}
-      name={draft.name.trim() || creature.name}
-      data={draft.data}
-      notes={draft.notes || null}
-    />
+    <>
+      {copies.error && <PanelError role="alert">{copies.error}</PanelError>}
+      <ArchiveActions>
+        {token && !editing && <PlaceOnTable tokenId={token.id} tables={tables} />}
+        <Button tone={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
+          {editing ? <IconCheck aria-hidden="true" /> : <IconPencil aria-hidden="true" />}
+          {editing ? "Pronto" : "Editar"}
+        </Button>
+        <MoreOptions name={name} options={[...copies.options, ...options]} />
+      </ArchiveActions>
+    </>
   );
 
   if (!editing) {
     return (
       <>
-        <h2 className="m-0 mt-3.5 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] wrap-anywhere">
-          {draft.name.trim() || creature.name}
-        </h2>
-        {(saveCreature.isError || draft !== saved || saveCreature.isPending) && (
-          <ArchiveMeta>
-            <span role="status">{status}</span>
-          </ArchiveMeta>
-        )}
-        {actions}
         <CreatureReading
+          name={name}
+          note={
+            (saveCreature.isError || draft !== saved || saveCreature.isPending) && (
+              <ArchiveMeta>
+                <span role="status">{status}</span>
+              </ArchiveMeta>
+            )
+          }
           data={draft.data}
           notes={draft.notes}
           size={token ? cellsOf(token) : undefined}
         />
-        {copies}
+        {children}
+        {actions}
       </>
     );
   }
@@ -327,9 +332,8 @@ function CreatureEditor({
         name={draft.name}
         meta={metaFor(draft.data, token)}
         status={status}
-        onChange={(name) => setDraft((current) => ({ ...current, name }))}
+        onChange={(next) => setDraft((current) => ({ ...current, name: next }))}
       />
-      {actions}
       <CreatureSheet
         data={draft.data}
         notes={draft.notes}
@@ -349,17 +353,28 @@ function CreatureEditor({
           {variants}
         </TokenAppearance>
       ) : (
-        <section className="grid gap-1.5 mt-4" aria-label="Token">
+        <section className="grid gap-1.5" aria-label="Token">
           <ArchiveSectionTitle>Token</ArchiveSectionTitle>
           {variants}
         </section>
       )}
-      {copies}
+      {children}
+      {actions}
     </>
   );
 }
 
-function CreatureCopies({
+function MoreOptions({ name, options }: { name: string; options: readonly MenuOption[] }) {
+  return (
+    <OptionsMenu
+      label={`Mais opções de ${name}`}
+      options={options}
+      triggerClassName="grid flex-none place-items-center size-10 pointer-coarse:size-11 p-0 text-text bg-raised border border-line-strong rounded-md cursor-pointer hover:bg-hover-raised hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4.5"
+    />
+  );
+}
+
+function useCreatureCopies({
   creature,
   token,
   name,
@@ -386,21 +401,11 @@ function CreatureCopies({
         (made) => navigate(withCampaign(entryPath(made.token.id), creature.campaignId)),
         () => undefined,
       );
-  return (
-    <section className="grid gap-1.5 mt-4" aria-label="Copiar">
-      <div className="flex flex-wrap gap-2 max-md:[&>button]:flex-auto">
-        <Button onClick={() => void copyText()}>
-          <IconCopy aria-hidden="true" />
-          Copiar estatísticas
-        </Button>
-        <Button disabled={duplicate.isPending} onClick={() => void makeCopy()}>
-          <IconCopyPlus aria-hidden="true" />
-          {duplicate.isPending ? "Duplicando…" : "Duplicar criatura"}
-        </Button>
-      </div>
-      {duplicate.isError && <PanelError role="alert">{describeError(duplicate.error)}</PanelError>}
-    </section>
-  );
+  const options: MenuOption[] = [
+    { label: "Copiar estatísticas", onSelect: () => void copyText() },
+    { label: "Duplicar criatura", onSelect: () => void makeCopy() },
+  ];
+  return { options, error: duplicate.isError ? describeError(duplicate.error) : null };
 }
 
 const cellsOf = (token: TokenItem) =>
@@ -427,9 +432,9 @@ function NameLine({
   onChange: (name: string) => void;
 }) {
   return (
-    <div className="grid gap-0.5 mt-3.5">
-      <input
-        className="w-full min-w-0 p-0 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] text-text [background:none] border-0 [border-bottom:2px_solid_transparent] hover:not-focus-visible:[border-bottom-color:var(--line)] focus-visible:[outline:none] focus-visible:[border-bottom-color:var(--line-strong)] pointer-coarse:text-[length:var(--text-nav-title)]!"
+    <div className="grid gap-0.5">
+      <FieldInput
+        className="w-full min-w-0 h-11 px-3"
         aria-label="Nome"
         value={name}
         maxLength={160}
@@ -465,31 +470,32 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
   );
 }
 
-function TurnIntoSheet({ creature, campaignId }: { creature: Creature; campaignId: string }) {
+interface TurnIntoSheetProps {
+  creature: Creature;
+  campaignId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function TurnIntoSheet({ creature, campaignId, open, onOpenChange }: TurnIntoSheetProps) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
   const create = useAction(createCharacter, [characterKeys.list]);
 
   return (
-    <>
-      <button type="button" className={textButtonClass()} onClick={() => setOpen(true)}>
-        Transformar em ficha
-      </button>
-      <ConfirmDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={`Transformar ${creature.name} em ficha?`}
-        description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome, imagem e pontos. A criatura continua no bestiário."
-        confirmLabel="Criar ficha"
-        pending={create.isPending}
-        error={create.isError ? describeError(create.error) : null}
-        onConfirm={() =>
-          create.mutate(characterFromCreature(creature, campaignId), {
-            onSuccess: (record) => void navigate(`/fichas/${record.id}`),
-          })
-        }
-      />
-    </>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Transformar ${creature.name} em ficha?`}
+      description="Uma ficha de agente nova fica com você, nesta campanha. Ela leva nome, imagem e pontos. A criatura continua no bestiário."
+      confirmLabel="Criar ficha"
+      pending={create.isPending}
+      error={create.isError ? describeError(create.error) : null}
+      onConfirm={() =>
+        create.mutate(characterFromCreature(creature, campaignId), {
+          onSuccess: (record) => void navigate(`/fichas/${record.id}`),
+        })
+      }
+    />
   );
 }
 
@@ -508,16 +514,37 @@ export function CreaturePage({
   const createToken = useCreateTokenFor();
   const remove = useDeleteEntry();
   const [confirming, setConfirming] = useState(false);
+  const [turning, setTurning] = useState(false);
+  const { creature } = entry;
+  const removal: MenuOption = {
+    label: onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário",
+    onSelect: () => setConfirming(true),
+    danger: true,
+  };
+  const options: MenuOption[] = [
+    ...(creature && !entry.token
+      ? [
+          {
+            label: "Criar o token desta criatura",
+            onSelect: () =>
+              createToken.mutate(creature, {
+                onSuccess: (token) => void navigate(entryPath(token.id)),
+              }),
+          },
+        ]
+      : []),
+    ...(creature && masterCampaignId
+      ? [{ label: "Transformar em ficha", onSelect: () => setTurning(true) }]
+      : []),
+    removal,
+  ];
+  const join = halves.length > 0 && <JoinToken entry={entry} halves={halves} />;
 
   return (
-    <article
-      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)] max-sm:p-[18px_16px_22px]"
-      aria-label={`Página de ${entry.name}`}
+    <ArchiveDetail
+      name={entry.name}
+      art={<Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />}
     >
-      <ArchivePortraitPlate>
-        <Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />
-      </ArchivePortraitPlate>
-
       {entry.creature ? (
         <CreatureEditor
           key={entry.creature.id}
@@ -526,50 +553,36 @@ export function CreaturePage({
           imageUrl={imageUrl}
           tables={tables}
           startEditing={justCreated || createSheet.isSuccess}
-        />
+          options={options}
+        >
+          {join}
+        </CreatureEditor>
       ) : entry.token ? (
         <>
           <TokenOnlyEditor key={entry.token.id} token={entry.token} />
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
-          <section className="grid gap-1.5 mt-4">
-            <ArchiveSectionTitle>Ficha</ArchiveSectionTitle>
-            <PanelNote>Este token ainda não tem ficha de criatura.</PanelNote>
-            <ArchiveInkButton
-              type="button"
+          {join}
+          <ArchiveActions>
+            <Button
+              tone="primary"
               disabled={createSheet.isPending}
               onClick={() => createSheet.mutate({ name: entry.name, token: entry.token })}
             >
               {createSheet.isPending ? "Criando…" : "Criar ficha de Ordem"}
-            </ArchiveInkButton>
-          </section>
+            </Button>
+            <MoreOptions name={entry.name} options={options} />
+          </ArchiveActions>
         </>
       ) : null}
 
-      {halves.length > 0 && <JoinToken entry={entry} halves={halves} />}
-
-      <div className="flex flex-wrap gap-[4px_18px] mt-5.5 pt-2 [border-top:1px_solid_var(--line)]">
-        {entry.creature && !entry.token && (
-          <button
-            type="button"
-            className={textButtonClass()}
-            disabled={createToken.isPending}
-            onClick={() =>
-              entry.creature &&
-              createToken.mutate(entry.creature, {
-                onSuccess: (token) => void navigate(entryPath(token.id)),
-              })
-            }
-          >
-            Criar o token desta criatura
-          </button>
-        )}
-        {entry.creature && masterCampaignId && (
-          <TurnIntoSheet creature={entry.creature} campaignId={masterCampaignId} />
-        )}
-        <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário"}
-        </button>
-      </div>
+      {creature && masterCampaignId && (
+        <TurnIntoSheet
+          creature={creature}
+          campaignId={masterCampaignId}
+          open={turning}
+          onOpenChange={setTurning}
+        />
+      )}
 
       <ConfirmDialog
         open={confirming}
@@ -596,6 +609,6 @@ export function CreaturePage({
           }
         }}
       />
-    </article>
+    </ArchiveDetail>
   );
 }

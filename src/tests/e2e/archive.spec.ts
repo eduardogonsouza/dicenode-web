@@ -148,12 +148,15 @@ test("quem só joga não recebe Pôr na mesa", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Pôr na mesa" })).toHaveCount(0);
 });
 
-test("no celular a leitura abre no lugar da lista e tem volta", async ({ page }) => {
+test("no celular a leitura abre numa folha sobre a lista e tem volta", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openArchive(page, "/arquivo");
   await page.getByRole("link", { name: "Vigia" }).click();
   await expect(page.getByRole("article", { name: "Página de Vigia" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Gigante" })).toBeHidden();
-  await page.getByRole("link", { name: "Criaturas", exact: true }).click();
+  await page
+    .getByRole("article", { name: "Página de Vigia" })
+    .getByRole("link", { name: "Fechar" })
+    .click();
+  await expect(page.getByRole("article", { name: "Página de Vigia" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Gigante" })).toBeVisible();
 });

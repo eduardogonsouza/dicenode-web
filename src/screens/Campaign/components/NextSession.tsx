@@ -1,4 +1,4 @@
-import { IconCalendarPlus, IconCopy } from "@tabler/icons-react";
+import { IconBell, IconCalendarPlus } from "@tabler/icons-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
@@ -7,8 +7,10 @@ import { Button } from "@/components/Button";
 import { CampaignPanel } from "@/components/CampaignPanel";
 import { FieldInput } from "@/components/FieldInput";
 import { Notice } from "@/components/Notice";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { PanelError, PanelNote } from "@/components/PanelText";
 import { Choice } from "@/components/PaperControls";
+import { SmallButton } from "@/components/SmallButton";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignSession } from "@/hooks/campaigns/useCampaignSession";
 import {
@@ -115,7 +117,20 @@ export function NextSession({ campaign }: { campaign: Campaign }) {
   const mine = answer.isPending ? answer.variables : goingOf.get(myId ?? "");
 
   return (
-    <CampaignPanel title="Próxima sessão">
+    <CampaignPanel
+      title="Próxima sessão"
+      action={
+        isMaster &&
+        at &&
+        !editing && (
+          <OptionsMenu
+            label="Opções da sessão"
+            triggerClassName="grid place-items-center size-8 pointer-coarse:size-11 pointer-coarse:-my-1.5 -mr-2 p-0 text-muted bg-transparent border-0 rounded-sm cursor-pointer hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] [&_svg]:size-4.5"
+            options={[{ label: "Mudar o dia", onSelect: () => setEditing(true) }]}
+          />
+        )
+      }
+    >
       {editing ? (
         <ScheduleForm
           at={at}
@@ -124,9 +139,9 @@ export function NextSession({ campaign }: { campaign: Campaign }) {
           onClose={() => setEditing(false)}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-1">
           {at ? (
-            <p className="m-0 [font:800_var(--text-2xl)/1.15_var(--font-sans)] tracking-[-0.015em]">
+            <p className="m-0 [font:700_var(--text-vital)/1.1_var(--font-sans)]">
               <time dateTime={at}>{sessionLabel(at)}</time>
             </p>
           ) : (
@@ -140,38 +155,40 @@ export function NextSession({ campaign }: { campaign: Campaign }) {
           {at && answers && members.isSuccess && (
             <PanelNote>{answersLine(players, answers)}</PanelNote>
           )}
-          {at && confirmed.length > 0 && (
-            <span
-              className="flex [&_[data-profile-avatar]]:[--size:34px] [&_[data-profile-avatar]:not(:first-child)]:-ml-2"
-              aria-hidden="true"
-            >
-              {confirmed.slice(0, FACES).map(({ userId, displayName, avatarUrl }) => (
-                <Avatar key={userId} name={displayName ?? "Sem nome"} url={avatarUrl} size="md" />
-              ))}
-            </span>
+          {at && (confirmed.length > 0 || isMaster) && (
+            <div className="flex items-center gap-2 mt-2.5">
+              <span
+                className="flex flex-1 [&_[data-profile-avatar]]:[--size:34px] [&_[data-profile-avatar]:not(:first-child)]:-ml-2"
+                aria-hidden="true"
+              >
+                {confirmed.slice(0, FACES).map(({ userId, displayName, avatarUrl }) => (
+                  <Avatar key={userId} name={displayName ?? "Sem nome"} url={avatarUrl} size="md" />
+                ))}
+              </span>
+              {isMaster && (
+                <SmallButton onClick={() => copyReminder(campaign, at)}>
+                  <IconBell aria-hidden="true" />
+                  Lembrar
+                </SmallButton>
+              )}
+            </div>
           )}
           {at && answers && !isMaster && (
-            <Choice
-              wide
-              label="Você vai?"
-              value={answerValue(mine)}
-              options={ANSWERS}
-              onChange={(value) => answer.mutate(value === "going")}
-            />
-          )}
-          {isMaster && (
-            <div className="flex flex-wrap gap-2 [&>button]:min-h-11">
-              {at && (
-                <Button tone="secondary" onClick={() => copyReminder(campaign, at)}>
-                  <IconCopy aria-hidden="true" />
-                  Copiar lembrete
-                </Button>
-              )}
-              <Button tone={at ? "ghost" : "secondary"} onClick={() => setEditing(true)}>
-                {!at && <IconCalendarPlus aria-hidden="true" />}
-                {at ? "Mudar o dia" : "Marcar o dia"}
-              </Button>
+            <div className="mt-2">
+              <Choice
+                wide
+                label="Você vai?"
+                value={answerValue(mine)}
+                options={ANSWERS}
+                onChange={(value) => answer.mutate(value === "going")}
+              />
             </div>
+          )}
+          {isMaster && !at && (
+            <Button className="justify-self-start mt-2" onClick={() => setEditing(true)}>
+              <IconCalendarPlus aria-hidden="true" />
+              Marcar o dia
+            </Button>
           )}
         </div>
       )}

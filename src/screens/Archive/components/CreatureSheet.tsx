@@ -32,7 +32,8 @@ import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { RichField } from "@/components/RichField";
 import { PanelNote } from "@/components/PanelText";
-import { ArchiveSectionTitle, ArchiveInkButton } from "@/components/ArchiveParts";
+import { ArchiveSectionTitle } from "@/components/ArchiveParts";
+import { SmallButton } from "@/components/SmallButton";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
@@ -222,16 +223,14 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
               onChange={(event) => changeAttack(index, { damage: event.currentTarget.value })}
             />
             <span className="flex gap-1 max-sm:col-span-full">
-              <ArchiveInkButton
-                type="button"
+              <SmallButton
                 onClick={() =>
                   toss({ sides: 20, count: 1, modifier: attack.bonus, label: attack.name })
                 }
               >
                 Teste
-              </ArchiveInkButton>
-              <ArchiveInkButton
-                type="button"
+              </SmallButton>
+              <SmallButton
                 disabled={!parseDiceExpression(attack.damage)}
                 onClick={() => {
                   const damage = parseDiceExpression(attack.damage);
@@ -245,7 +244,7 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
                 }}
               >
                 Dano
-              </ArchiveInkButton>
+              </SmallButton>
               <IconButton
                 label={`Tirar o ataque ${attack.name}`}
                 onClick={() =>

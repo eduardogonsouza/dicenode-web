@@ -22,7 +22,7 @@ interface TagProps {
 function TagBox({ as: Box, ...props }: HTMLAttributes<HTMLElement> & { as: "span" | "li" }) {
   return (
     <Box
-      className="inline-flex items-center gap-[var(--space-1)] min-h-6.5 py-0.5 px-[var(--space-2)] [font:600_var(--text-sm)/1.3_var(--font-sans)] text-text align-middle bg-brand-soft border border-solid [border-color:transparent] rounded-sm data-[tone=neutral]:text-text data-[tone=neutral]:bg-raised data-[tone=neutral]:border-line data-removable:pr-0.5 [&_[data-tag-remove]]:[--control-height:22px] [&_[data-tag-remove]]:text-inherit [&_[data-tag-remove]]:bg-transparent [&_[data-tag-remove]]:[border-color:transparent] [&_[data-tag-remove]]:rounded-sm [&_[data-tag-remove]_svg]:w-3.5 [&_[data-tag-remove]_svg]:h-3.5"
+      className="inline-flex items-center gap-[var(--space-1)] min-h-6 py-0.5 px-[var(--space-2)] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text align-middle bg-brand-soft border border-solid [border-color:transparent] rounded-sm data-[tone=neutral]:text-text data-[tone=neutral]:bg-raised data-[tone=neutral]:border-line-strong data-removable:pr-0.5 [&_[data-tag-remove]]:[--control-height:22px] [&_[data-tag-remove]]:text-inherit [&_[data-tag-remove]]:bg-transparent [&_[data-tag-remove]]:[border-color:transparent] [&_[data-tag-remove]]:rounded-sm [&_[data-tag-remove]_svg]:w-3.5 [&_[data-tag-remove]_svg]:h-3.5"
       {...props}
     />
   );

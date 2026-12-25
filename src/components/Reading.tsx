@@ -3,6 +3,7 @@ import { AnimatePresence, motion, type Variants } from "motion/react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAssetUrl } from "@/components/ImageField";
+import { Tags } from "@/components/Tags";
 import { TextButton } from "@/components/TextButton";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { skills } from "@/utils/ordem/skills";
@@ -810,14 +811,14 @@ export function Reading({
   return (
     <motion.article
       data-catalog-reading=""
-      className="rounded-lg [container:reading/inline-size] grid [flex:1_0_auto] content-start gap-5.5 p-[24px_28px_20px] text-text bg-surface [box-shadow:var(--shadow-md)] [&_a]:text-text [&_a]:[text-decoration-thickness:1px] [&_a]:[text-underline-offset:3px] [&_a:focus-visible]:[outline:2px_solid_var(--brand)] [&_a:focus-visible]:[outline-offset:2px] [&_summary:focus-visible]:[outline:2px_solid_var(--brand)] [&_summary:focus-visible]:[outline-offset:2px] [@media(hover:hover)]:[&_a:hover]:[text-decoration-thickness:2px] max-[801px]:p-[20px_16px_16px]"
+      className="rounded-lg [container:reading/inline-size] grid [flex:1_0_auto] content-start gap-5.5 p-[24px_28px_20px] text-text bg-surface border border-line [&_a]:text-text [&_a]:[text-decoration-thickness:1px] [&_a]:[text-underline-offset:3px] [&_a:focus-visible]:[outline:2px_solid_var(--brand)] [&_a:focus-visible]:[outline-offset:2px] [&_summary:focus-visible]:[outline:2px_solid_var(--brand)] [&_summary:focus-visible]:[outline-offset:2px] [@media(hover:hover)]:[&_a:hover]:[text-decoration-thickness:2px] max-[801px]:p-[20px_16px_16px]"
       style={{ zoom: scale }}
       aria-label={entry.name}
       initial={{ opacity: 0, y: 14, rotate: -0.5 }}
       animate={{ opacity: 1, y: 0, rotate: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 30 }}
     >
-      <header className="grid gap-1.5 pb-3.5 [border-bottom:1px_solid_var(--line)] [&:has(+[data-catalog-source])]:pb-0 [&:has(+[data-catalog-source])]:[border-bottom:none]">
+      <header className="grid gap-1.5">
         {imageUrl && (
           <img
             className="w-24 h-24 mb-2 object-cover border border-solid border-line-strong rounded-md"
@@ -825,13 +826,15 @@ export function Reading({
             alt=""
           />
         )}
-        <h2 className="m-0 [font:800_var(--text-display-lg)/1.15_var(--font-sans)] [letter-spacing:-0.015em] @max-[561px]/reading:text-[length:var(--text-vital)]">
+        <Tags label="Categoria" items={[{ label: kind.singular }]} />
+        <h2 className="mt-1 mb-0 [font:700_var(--text-pool)/1.2_var(--font-sans)] tracking-[-0.01em] wrap-anywhere">
           {entry.name}
         </h2>
-        <p className="flex flex-wrap items-baseline gap-[4px_12px] m-0 [font:500_var(--text-lg)/1.4_var(--font-sans)] text-muted [&_b]:[font:600_var(--text-xs)/1.4_var(--font-sans)] [&_b]:text-text">
-          <b>{kind.singular}</b>
-          {line && <EntryLine line={line} />}
-        </p>
+        {line && (
+          <p className="m-0 [font:500_var(--text-md)/1.4_var(--font-sans)] text-muted">
+            <EntryLine line={line} />
+          </p>
+        )}
         {entry.campaignId && <HomebrewMark campaignName={campaignName} />}
       </header>
       <ReadingBody

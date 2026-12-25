@@ -16,7 +16,7 @@ interface ViewSwitchProps {
 export function ViewSwitch({ value, onChange }: ViewSwitchProps) {
   return (
     <ToggleGroup
-      className="inline-flex flex-none gap-0.5 h-[max(40px,var(--control-height,0px))] p-[3px] bg-surface border border-solid border-line rounded-md max-md:hidden"
+      className="grid grid-cols-2 gap-0.5 mt-2 mb-3 h-[max(40px,var(--control-height,0px))] p-[3px] bg-surface border border-solid border-line rounded-md max-md:hidden"
       aria-label="Como mostrar"
       value={[value]}
       onValueChange={(next) => {

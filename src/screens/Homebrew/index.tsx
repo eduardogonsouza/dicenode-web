@@ -86,13 +86,7 @@ export function HomebrewPage() {
   return (
     <>
       <PageHeader title="Homebrew" />
-      <div
-        className={`
-          min-w-0 md:[header:has([data-in-shell])+&]:-mt-6
-          max-md:not-has-data-guide-page:[header:has([data-in-shell])+&]:-mt-6
-          max-md:has-data-guide-page:[header:has([data-in-shell])+&]:-mt-9
-        `}
-      >
+      <div className="min-w-0">
         {entries.isPending && <Notice tone="status">Abrindo o homebrew…</Notice>}
         {entries.isError && (
           <Notice tone="alert" onRetry={() => void entries.refetch()}>

@@ -159,12 +159,6 @@ export function AttributesCard({
       label="Atributos"
       meta={<EditToggle editing={editing} onToggle={() => setEditing((value) => !value)} />}
     >
-      {tip && !tipSeen && (
-        <p className="flex items-center justify-between gap-3 m-0 px-3 py-2 [font:500_var(--text-md)/1.4_var(--font-sans)] text-text bg-raised border border-line-strong rounded-md">
-          Toque num atributo para rolar.
-          <TextButton onClick={() => setRollTipSeen(true)}>Entendi</TextButton>
-        </p>
-      )}
       <AttributeStar
         values={data.attributes}
         controls={(key, label, value) =>
@@ -191,6 +185,12 @@ export function AttributesCard({
           )
         }
       />
+      {tip && !tipSeen && (
+        <p className="flex items-center justify-between gap-3 m-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted">
+          Toque num atributo para rolar.
+          <TextButton onClick={() => setRollTipSeen(true)}>Entendi</TextButton>
+        </p>
+      )}
     </Card>
   );
 }

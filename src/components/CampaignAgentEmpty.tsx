@@ -69,11 +69,7 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
         className="wrap-anywhere"
         actions={
           <>
-            <CreateAgentButton
-              campaignId={campaign.id}
-              label="Criar agente para a campanha"
-              onImport={() => setImporting(true)}
-            />
+            <CreateAgentButton campaignId={campaign.id} onImport={() => setImporting(true)} />
             <Button tone="secondary" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>

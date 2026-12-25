@@ -5,8 +5,8 @@ import { useMediaQuery } from "@/hooks/browser";
 import type { DockPanelId, Insets } from "@/types/editor";
 import { useManyPanels } from "./preferences";
 
-const COMPACT_QUERY = "(max-width: 1024px)";
-const DOCK_KEY = "dicenode-panels";
+const COMPACT_QUERY = "(max-width: 760px), (max-height: 480px)";
+const DOCK_KEY = "dicenode-side-panel";
 const DOCK_PANELS: readonly DockPanelId[] = [
   "library",
   "scene",
@@ -17,13 +17,9 @@ const DOCK_PANELS: readonly DockPanelId[] = [
   "audio",
   "monitor",
 ];
-const DEFAULT_OPEN: readonly DockPanelId[] = [];
 const storedDock = z
   .array(z.string())
-  .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)))
-  .catch([...DEFAULT_OPEN]);
-
-const compactMedia = () => window.matchMedia(COMPACT_QUERY);
+  .transform((ids) => DOCK_PANELS.filter((panel) => ids.includes(panel)));
 
 function subscribeResize(onChange: () => void) {
   window.addEventListener("resize", onChange);
@@ -40,13 +36,9 @@ export function useCompactLayout(): boolean {
   return useMediaQuery(COMPACT_QUERY);
 }
 
-function initialOpen(): DockPanelId[] {
-  return readStored(DOCK_KEY, storedDock) ?? (compactMedia().matches ? [] : [...DEFAULT_OPEN]);
-}
-
-export function useDock() {
+export function useDock(firstPanel: DockPanelId) {
   const compact = useCompactLayout();
-  const [open, setOpen] = useState(initialOpen);
+  const [open, setOpen] = useState(() => readStored(DOCK_KEY, storedDock) ?? [firstPanel]);
   const [single, setSingle] = useState<DockPanelId | null>(null);
   const many = useManyPanels();
 
@@ -58,6 +50,7 @@ export function useDock() {
       anyOpen: single !== null,
       toggle: (panel: DockPanelId) => setSingle((current) => (current === panel ? null : panel)),
       show: (panel: DockPanelId) => setSingle(panel),
+      close: () => setSingle(null),
     };
   }
 
@@ -73,18 +66,15 @@ export function useDock() {
       ),
     show: (panel: DockPanelId) =>
       setOpen((current) => (current.includes(panel) ? current : opened(current, panel))),
+    close: () => setOpen([]),
   };
 }
 
-export const STAGE_TOP = 118;
+export const STAGE_TOP = 70;
+const PHONE_STAGE_TOP = 128;
 
-export function chromeInsets(compact: boolean, labels: boolean, dockLabels: boolean): Insets {
+export function chromeInsets(compact: boolean, width: number): Insets {
   return compact
-    ? { top: STAGE_TOP, right: 12, bottom: 88, left: 12 }
-    : {
-        top: STAGE_TOP,
-        right: dockLabels ? 256 : 86,
-        bottom: 24,
-        left: labels ? 214 : 96,
-      };
+    ? { top: width <= 760 ? PHONE_STAGE_TOP : STAGE_TOP, right: 12, bottom: 80, left: 12 }
+    : { top: STAGE_TOP, right: width <= 1180 ? 304 : 330, bottom: 94, left: 156 };
 }

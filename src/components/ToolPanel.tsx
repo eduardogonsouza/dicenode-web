@@ -1,4 +1,9 @@
-import { IconChevronDown, IconChevronUp, IconInfoCircle, type Icon } from "@tabler/icons-react";
+import {
+  IconAdjustmentsHorizontal,
+  IconChevronDown,
+  IconInfoCircle,
+  type Icon,
+} from "@tabler/icons-react";
 import {
   useCallback,
   useEffect,
@@ -254,11 +259,12 @@ interface ToolPanelProps {
   title: string;
   icon: Icon;
   summary: string;
+  quick?: ReactNode;
   children: ReactNode;
 }
 
-export function ToolPanel({ title, icon: ToolIcon, summary, children }: ToolPanelProps) {
-  const [open, setOpen] = useState(true);
+export function ToolPanel({ title, icon: ToolIcon, summary, quick, children }: ToolPanelProps) {
+  const [open, setOpen] = useState(!quick);
   const { panelRef, style, grip } = usePanelCap(HEIGHT_KEY);
   const badge = (
     <span
@@ -271,22 +277,18 @@ export function ToolPanel({ title, icon: ToolIcon, summary, children }: ToolPane
 
   if (!open) {
     return (
-      <PanelBox className="p-1" title={title}>
-        <button
-          type="button"
-          className="flex items-center gap-3 w-full min-h-13 py-1.5 pl-1.5 pr-3 text-left text-text bg-transparent border-0 rounded-md cursor-pointer hover:bg-hover [&>svg]:flex-none [&>svg]:size-[18px] [&>svg]:text-muted"
-          aria-expanded="false"
-          onClick={() => setOpen(true)}
-        >
-          {badge}
-          <span className="grid flex-1 gap-0.5 min-w-0">
-            <b className="[font:700_var(--text-md)/1.2_var(--font-sans)]">{title}</b>
-            <span className="overflow-hidden whitespace-nowrap text-ellipsis [font:500_var(--text-sm)/1.3_var(--font-sans)] text-muted">
-              {summary}
-            </span>
+      <PanelBox
+        className="flex-row items-center gap-2.5 max-w-full min-h-[50px] py-1.5 px-2.5 max-md:gap-1.5 max-md:px-1.5 [&>[role=group]]:flex-none [&>[role=group]]:flex-nowrap @max-[390px]:[&:has(>:nth-child(3))>[data-text-button]]:hidden @max-[540px]:[&>[role=group]:has(>:nth-child(4):last-child)_svg]:hidden"
+        title={title}
+      >
+        {quick ?? (
+          <span className="min-w-0 truncate [font:600_var(--text-sm)/1.35_var(--font-sans)] text-muted">
+            {[title, summary].filter(Boolean).join(" · ")}
           </span>
-          <IconChevronUp aria-hidden="true" />
-        </button>
+        )}
+        <IconButton label="Mais opções" aria-expanded="false" onClick={() => setOpen(true)}>
+          <IconAdjustmentsHorizontal aria-hidden="true" />
+        </IconButton>
       </PanelBox>
     );
   }
@@ -294,7 +296,8 @@ export function ToolPanel({ title, icon: ToolIcon, summary, children }: ToolPane
   return (
     <PanelBox
       ref={panelRef}
-      className={grip.enabled ? "px-4 pb-4" : "p-4"}
+      className={`w-[min(400px,100%)] in-data-compact:data-capped:h-(--panel-cap) ${grip.enabled ? "px-4 pb-4" : "p-4"}`}
+      data-capped={style ? "" : undefined}
       style={style}
       title={title}
     >
@@ -320,12 +323,13 @@ export function ToolPanel({ title, icon: ToolIcon, summary, children }: ToolPane
 
 function PanelBox({ title, className, ...props }: ComponentProps<"section">) {
   return (
-    <section
-      className={`absolute z-3 flex flex-col text-text bg-surface border border-line rounded-lg shadow-lg left-[calc(var(--rail-space,18px)+4px)] bottom-(--edge) w-[min(400px,calc(100%-var(--rail-space,18px)-var(--edge,18px)-4px))] max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge,18px)*2))] not-in-data-compact:top-[calc(var(--bar)+44px)] not-in-data-compact:bottom-auto not-in-data-compact:left-(--rail-space) not-in-data-compact:max-h-[calc(100%-var(--bar)-44px-var(--edge))] in-data-compact:inset-x-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:w-auto in-data-compact:max-h-[min(var(--panel-cap,100dvh),calc(100%-var(--bar)-var(--edge)*2-76px-56px))] ${className}`}
-      aria-label={`Opções de ${title}`}
-      data-board-chrome
-      data-stage-cover
-      {...props}
-    />
+    <div className="@container absolute z-3 bottom-(--dock-space) left-0 max-xl:left-(--rail-space) right-(--tray-space) grid grid-cols-[minmax(0,1fr)] justify-items-center px-2 pointer-events-none in-data-compact:inset-x-0">
+      <section
+        className={`flex flex-col max-h-[min(560px,calc(100dvh-var(--bar)-var(--dock-space)-24px))] text-text bg-surface border border-line rounded-lg pointer-events-auto ${className}`}
+        aria-label={`Opções de ${title}`}
+        data-board-chrome
+        {...props}
+      />
+    </div>
   );
 }

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { board, openBlankTable, placeToken, tokenCard } from "./table";
 
+test.use({ viewport: { width: 1680, height: 1000 } });
+
 test("encaixa um PNG assimétrico e permite reduzir e restaurar o zoom", async ({ page }) => {
   await openBlankTable(page);
   await placeToken(page, 660, 340);

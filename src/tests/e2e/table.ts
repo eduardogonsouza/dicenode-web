@@ -41,10 +41,6 @@ export function at(x: number, y: number) {
 }
 
 export async function openBlankTable(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem("dicenode-button-labels", "false");
-    localStorage.setItem("dicenode-dock-labels", "false");
-  });
   await page.goto("/guest");
   await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
 }

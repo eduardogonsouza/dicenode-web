@@ -22,7 +22,7 @@ test("a entrada abre a mesa num clique e o painel de login fecha com Esc devolve
   const enter = page.getByRole("banner").getByRole("button", { name: "Entrar" });
   await enter.click();
   const panel = page.getByRole("dialog", { name: "Entrar" });
-  await expect(panel.getByLabel("E-mail")).toBeFocused();
+  await expect(panel).toBeFocused();
   await expect(panel.getByLabel("Senha", { exact: true })).toBeVisible();
   await expect(panel.getByRole("link", { name: "Continuar com o Google" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -68,18 +68,19 @@ test("cadastro, senha esquecida e convite pendente abrem a entrada no painel cer
 test("arrastar um token ou usar as setas ilumina o mapa da entrada", async ({ page }) => {
   await page.goto("/");
   const map = page.getByRole("group", { name: /Mapa de demonstração/ });
-  const marina = map.getByRole("button", { name: /^Marina/ });
+  const guilhermina = map.getByRole("button", { name: /^Guilhermina/ });
   const lights = map.locator('mask circle[fill="black"]');
-  await expect(page.getByText("Arraste a Marina para iluminar o mapa")).toBeVisible();
+  const tip = page.getByText("Arraste a Guilhermina para iluminar o mapa");
+  await expect(tip).toBeVisible();
   await expect(lights).toHaveCount(3);
 
-  await marina.focus();
+  await guilhermina.focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await expect(lights).toHaveCount(5);
-  await expect(page.getByText("Arraste a Marina para iluminar o mapa")).toHaveCount(0);
+  await expect(tip).toHaveCount(0);
 
-  const box = (await marina.boundingBox())!;
+  const box = (await guilhermina.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + 20);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + 90, { steps: 6 });
@@ -315,12 +316,13 @@ test("o editor simples escreve com um clique, desfaz e guarda a escolha de mais 
   await page.keyboard.press("Control+z");
   await expect.poll(texts).toContain("Querida Helena,");
 
-  await page.getByRole("button", { name: "Camadas" }).click();
+  await page.getByRole("button", { name: "Camadas", exact: true }).click();
   await expect(layers).toBeVisible();
-  await page.getByRole("button", { name: "Camadas" }).click();
+  await layers.getByRole("button", { name: "Fechar camadas" }).click();
   await expect(layers).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Mais ferramentas" }).click();
+  await page.getByRole("button", { name: "Menu do editor" }).click();
+  await page.getByRole("menuitem", { name: "Mais ferramentas" }).click();
   await expect(page.getByRole("navigation", { name: "Menus" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
   await expect(dock).toHaveCount(0);

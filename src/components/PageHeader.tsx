@@ -1,39 +1,50 @@
 import { createContext, useContext, type ReactNode } from "react";
 
 export const ShellTitle = createContext<string | null>(null);
+export const ShellHint = createContext<string | null>(null);
 
 interface PageHeaderProps {
   title: string;
   actions?: ReactNode;
   children?: ReactNode;
   hint?: ReactNode;
+  beside?: boolean;
 }
 
-export function PageHeader({ title, actions, children, hint }: PageHeaderProps) {
+export function PageHeader({ title, actions, children, hint, beside }: PageHeaderProps) {
   const shownInShell = useContext(ShellTitle) === title;
+  const shellHint = useContext(ShellHint);
+  const text = shellHint ?? hint;
   return (
-    <header className="mb-6">
+    <header className="grid grid-cols-[minmax(0,1fr)] gap-4 mb-4 max-md:in-[:has([data-guide-page])]:hidden print:hidden">
       <PageTitle title={title} />
-      <h1
+      <div
+        className="flex items-center gap-2 max-md:flex-wrap max-md:items-start data-in-shell:sr-only"
         data-in-shell={shownInShell || undefined}
-        className="data-in-shell:sr-only m-0 [font:700_var(--text-empty-title)/1.15_var(--font-sans)] [letter-spacing:-0.01em] wrap-anywhere text-text not-data-in-shell:[&:not(:last-child,:has(+[data-page-header-hint]))]:mb-[var(--space-6)]"
       >
-        {title}
-      </h1>
-      {hint && !shownInShell && (
-        <p
-          data-page-header-hint=""
-          className="max-w-[64ch] m-[var(--space-1)_0_var(--space-5)] [font:400_var(--text-lg)/1.45_var(--font-sans)] text-muted [&_a]:text-text [&_a]:underline [&_a]:[text-decoration-color:var(--line-strong)] [&_a]:[text-underline-offset:3px] [@media(hover:hover)]:[&_a:hover]:[text-decoration-color:var(--brand-ink)]"
+        <div
+          className="flex-1 min-w-0 max-md:data-many:basis-full"
+          data-many={(Boolean(actions) && !beside) || undefined}
         >
-          {hint}
-        </p>
-      )}
-      {children}
-      {actions && (
-        <div className="flex flex-wrap gap-[var(--space-2)] ml-auto max-sm:basis-full max-sm:ml-0 max-sm:*:flex-auto max-sm:*:justify-center">
-          {actions}
+          <h1 className="m-0 [font:700_var(--text-2xl)/1.15_var(--font-sans)] max-md:text-[length:var(--text-nav-title-sm)] tracking-[-0.01em] wrap-anywhere text-text">
+            {title}
+          </h1>
+          {text && (
+            <p className="max-w-[64ch] mt-1 mx-0 mb-0 [font:500_var(--text-md)/1.35_var(--font-sans)] text-muted">
+              {text}
+            </p>
+          )}
         </div>
-      )}
+        {actions && (
+          <div
+            className="flex flex-wrap items-center gap-2 max-md:not-data-beside:w-full max-md:not-data-beside:*:flex-1 max-md:not-data-beside:*:px-3 empty:hidden"
+            data-beside={beside || undefined}
+          >
+            {actions}
+          </div>
+        )}
+      </div>
+      {children}
     </header>
   );
 }

@@ -117,16 +117,13 @@ test("o cartão sem retrato mantém a inicial na grade e o menu na lista móvel"
     "GET /catalog": ok({ entries: [] }),
   });
   await page.goto("/fichas");
-  const actions = page.getByRole("group", { name: `Ações de ${name}` });
-  await page.getByRole("button", { name: "Grade" }).click();
-  const card = page.getByRole("listitem").filter({ has: actions });
-  const photo = card.getByText("H", { exact: true }).locator("..");
-  await expect(photo).toHaveCSS("background-image", "none");
-  await expect(photo).toHaveCSS("aspect-ratio", "1 / 1");
+  const options = page.getByRole("button", { name: `Opções de ${name}` });
+  const card = page.getByRole("listitem").filter({ has: options });
+  const photo = card.getByText("H", { exact: true });
+  await expect(photo).toBeVisible();
   await page.setViewportSize({ width: 400, height: 900 });
-  await expect(photo).toHaveCSS("width", "72px");
-  await expect(photo).toHaveCSS("height", "88px");
-  await actions.getByRole("button", { name: "Mais" }).click();
+  await expect(photo).toHaveCSS("width", "96px");
+  await options.click();
   await page.getByRole("menuitem", { name: "Mandar para a lixeira" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(name);

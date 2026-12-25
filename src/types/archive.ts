@@ -45,13 +45,6 @@ export interface ArchiveEntry {
   imageAssetId: string | null;
 }
 
-export interface ArchiveGroup {
-  key: string;
-  label: string;
-  color: string | null;
-  entries: ArchiveEntry[];
-}
-
 export interface CreatureAttack {
   id: string;
   name: string;

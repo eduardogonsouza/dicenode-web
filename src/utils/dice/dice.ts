@@ -22,7 +22,7 @@ export const DIE_SIDES: Record<DieType, number> = {
 export const DICE_TYPES = Object.keys(DIE_SIDES) as DieType[];
 
 export const MAX_ROLLS = 20;
-const MAX_WRITTEN_DICE = 20;
+export const MAX_WRITTEN_DICE = 20;
 const MAX_THROWN_DICE = 200;
 const MAX_SIDES = 100;
 const MAX_MODIFIER = 999;

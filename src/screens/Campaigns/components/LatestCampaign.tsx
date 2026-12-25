@@ -8,7 +8,7 @@ import { RoleTag } from "@/components/RoleTag";
 import { TableLink } from "@/components/TableLink";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { tableLine } from "@/utils/campaigns/campaignBrowse";
-import { sessionLabel, upcomingSession } from "@/utils/campaigns/session";
+import { sessionCountdown, upcomingSession } from "@/utils/campaigns/session";
 import { plural } from "@/utils/format";
 import type { Campaign } from "@/types/campaigns";
 
@@ -22,19 +22,17 @@ export function LatestCampaign({ campaign }: { campaign: Campaign }) {
     tableLine(campaign),
   ];
   const sessionAt = upcomingSession(campaign.nextSessionAt);
-  const tags = (
-    <span className="flex flex-wrap items-center gap-2">
-      <RoleTag role={campaign.role} />
-      {sessionAt && (
-        <span className="inline-flex items-center gap-1.5 min-h-6 px-2 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-text bg-raised border border-line-strong rounded-sm [&_svg]:size-4">
-          <IconCalendar aria-hidden="true" />
-          Próxima sessão: {sessionLabel(sessionAt)}
-        </span>
-      )}
+  const tag = sessionAt ? (
+    <span className="inline-flex items-center gap-1.5 min-h-6 px-2 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-text bg-raised border border-line-strong rounded-sm [&_svg]:size-4">
+      <IconCalendar aria-hidden="true" />
+      <span className="sr-only">Próxima sessão:</span>
+      {sessionCountdown(sessionAt)}
     </span>
+  ) : (
+    <RoleTag role={campaign.role} />
   );
   return (
-    <CampaignBanner campaign={campaign} heading="h2" tag={tags}>
+    <CampaignBanner campaign={campaign} heading="h2" tag={tag}>
       <BannerActions>
         <TableLink
           campaign={campaign}

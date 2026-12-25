@@ -1,11 +1,5 @@
 import { useSortable } from "@dnd-kit/react/sortable";
-import {
-  IconDice5,
-  IconGripVertical,
-  IconPlayerTrackNext,
-  IconPlayerTrackPrev,
-  IconX,
-} from "@tabler/icons-react";
+import { IconChevronLeft, IconDice5, IconX } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Card } from "@/components/Card";
 import {
@@ -20,7 +14,7 @@ import {
   updateInitiative,
 } from "@/utils/tabletop/model/initiative";
 import { parseTypedDice, rollDice } from "@/utils/dice/dice";
-import { plural } from "@/utils/format";
+import { firstLetter, plural } from "@/utils/format";
 import { MAX_INITIATIVE_SCORE, MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import type { Combatant, InitiativeState, TokenEntity } from "@/types/tabletop";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
@@ -35,10 +29,16 @@ import { SortableArea } from "@/components/SortableArea";
 
 type Change = (update: (state: InitiativeState) => InitiativeState) => void;
 
+interface CombatantToken {
+  hp: TokenEntity["hp"];
+  color: string;
+  imageUrl: string | undefined;
+}
+
 interface InitiativePanelProps {
   initiative: InitiativeState;
   edit: EditDocument;
-  poolOf: (tokenId: string) => TokenEntity["hp"];
+  tokenOf: (tokenId: string) => CombatantToken | undefined;
   onFocusToken: (tokenId: string) => void;
 }
 
@@ -46,7 +46,8 @@ interface TurnRowProps {
   combatant: Combatant;
   index: number;
   acting: boolean;
-  pool: TokenEntity["hp"];
+  gone: boolean;
+  token: CombatantToken | undefined;
   onMove: (to: number) => void;
   onFocusToken: (tokenId: string) => void;
 }
@@ -54,9 +55,10 @@ interface TurnRowProps {
 const DEFAULT_DICE = "1d20";
 const MOVE_KEYS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
-function TurnRow({ combatant, index, acting, pool, onMove, onFocusToken }: TurnRowProps) {
+function TurnRow({ combatant, index, acting, gone, token, onMove, onFocusToken }: TurnRowProps) {
   const { ref, handleRef, isDragging } = useSortable({ id: combatant.id, index });
   const { name, score, tokenId } = combatant;
+  const pool = token?.hp;
   const moveWithKeys = (event: KeyboardEvent) => {
     const step = MOVE_KEYS[event.key];
     if (event.altKey && step) {
@@ -76,19 +78,23 @@ function TurnRow({ combatant, index, acting, pool, onMove, onFocusToken }: TurnR
         </span>
         {pool && pool.max > 0 && (
           <span
-            className="block h-1.5 overflow-hidden bg-bg border border-line-strong rounded-full"
+            className="block h-2 p-px overflow-hidden bg-bg border border-line-strong rounded-(--radius-pill)"
             aria-hidden="true"
           >
             <span
-              className="block h-full bg-text"
+              className="block h-full bg-text rounded-(--radius-pill)"
               style={{ width: `${Math.max(0, Math.min(100, (pool.current / pool.max) * 100))}%` }}
             />
           </span>
         )}
       </span>
       {pool && (
-        <span className="flex-none text-[length:var(--text-xs)] text-muted tabular-nums">
-          {pool.current} PV
+        <span
+          className="flex-none [font:400_var(--text-md)/1.35_var(--font-stencil)]"
+          title="Pontos de vida"
+        >
+          {pool.current}
+          <span className="sr-only"> PV</span>
         </span>
       )}
     </>
@@ -96,23 +102,33 @@ function TurnRow({ combatant, index, acting, pool, onMove, onFocusToken }: TurnR
   return (
     <li
       ref={ref}
-      className="flex items-center gap-1 min-h-11 pr-2 border border-line rounded-md bg-bg aria-[current=step]:bg-brand-soft aria-[current=step]:border-brand data-dragging:relative data-dragging:z-1 data-dragging:bg-raised data-dragging:shadow-md"
+      className="flex items-center gap-2.5 min-h-[58px] p-2 border border-line rounded-md bg-bg data-gone:opacity-50 aria-[current=step]:bg-brand-soft aria-[current=step]:border-brand aria-[current=step]:shadow-[inset_0_0_0_1px_var(--brand)] data-dragging:relative data-dragging:z-1 data-dragging:bg-raised data-dragging:shadow-md"
       aria-current={acting ? "step" : undefined}
+      data-gone={gone || undefined}
       data-dragging={isDragging || undefined}
     >
       <button
         ref={handleRef}
         type="button"
-        className="grid flex-none place-items-center self-stretch w-8 pointer-coarse:w-11 p-0 text-muted bg-transparent border-0 rounded-sm cursor-grab touch-none hover:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] in-data-dragging:cursor-grabbing [&_svg]:size-[18px]"
+        className="relative flex-none size-10 p-0 text-text bg-transparent border-0 rounded-full cursor-grab touch-none focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-1 in-data-dragging:cursor-grabbing pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-['']"
         aria-label={`Mover ${name}`}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
         onKeyDown={moveWithKeys}
       >
-        <IconGripVertical aria-hidden="true" stroke={1.6} />
+        <span
+          className="grid place-items-center size-10 overflow-hidden [font:400_var(--text-control)/1_var(--font-stencil)] bg-raised border-2 border-line-strong rounded-full [&_img]:size-full [&_img]:object-cover"
+          style={token?.color ? { borderColor: token.color } : undefined}
+          aria-hidden="true"
+        >
+          {token?.imageUrl ? <img src={token.imageUrl} alt="" /> : firstLetter(name)}
+        </span>
+        <span
+          className="absolute -right-1.5 -bottom-1 min-w-5 px-1 text-center [font:400_var(--text-xs)/18px_var(--font-stencil)] text-muted bg-bg border border-line-strong rounded-(--radius-pill)"
+          title="Iniciativa"
+        >
+          {score}
+        </span>
       </button>
-      <strong className="flex-none min-w-7 text-center [font-family:var(--font-stencil)] text-[length:var(--text-lg)] font-normal tabular-nums">
-        {score}
-      </strong>
       {tokenId ? (
         <button
           type="button"
@@ -255,7 +271,7 @@ function InitiativeEditor({
           >
             {allMarked ? "Desmarcar todos" : "Marcar todos"}
           </TextButton>
-          <div className="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(100px,auto)] items-center gap-2 [&>input]:min-w-0 [&>input]:w-full [&>input]:h-9">
             <PaperInput
               aria-label="Dado para rolar a iniciativa"
               aria-invalid={expression ? undefined : true}
@@ -312,7 +328,7 @@ function InitiativeEditor({
   );
 }
 
-export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: InitiativePanelProps) {
+export function InitiativePanel({ initiative, edit, tokenOf, onFocusToken }: InitiativePanelProps) {
   const change: Change = (update) => edit((document) => updateInitiative(document, update));
   const { combatants, round, currentTurnIndex } = initiative;
   const [editing, setEditing] = useState(combatants.length === 0);
@@ -345,11 +361,12 @@ export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: Init
     <Card
       ruled
       label="Ordem de ação"
+      title={managing ? undefined : `Rodada ${round}`}
       meta={
-        <span className="flex items-center gap-2">
-          <span>
-            Rodada <span className="[font:400_var(--text-lg)/1_var(--font-stencil)]">{round}</span>
-          </span>
+        <span className="flex items-center gap-2 text-[length:var(--text-sm)]">
+          {!managing && (
+            <span className="max-xl:not-in-data-compact:hidden">Arraste para reordenar</span>
+          )}
           {combatants.length > 0 && (
             <OptionsMenu
               square
@@ -374,7 +391,10 @@ export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: Init
         </span>
       }
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input:not([type=checkbox])]:min-h-11">
+      <div
+        data-fill={managing ? undefined : ""}
+        className="grid grid-cols-[minmax(0,1fr)] gap-3 min-h-0 data-fill:grid-rows-[minmax(0,1fr)_auto] pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input:not([type=checkbox])]:min-h-11"
+      >
         {managing ? (
           <InitiativeEditor
             initiative={initiative}
@@ -386,7 +406,7 @@ export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: Init
             <SortableArea onMove={(from, to) => move(combatants[from], to)}>
               <ol
                 ref={list}
-                className="relative grid gap-1 m-0 p-0 list-none max-h-[min(48dvh,440px)] overflow-y-auto [scrollbar-width:thin]"
+                className="relative grid content-start gap-1 m-0 p-0 list-none min-h-0 overflow-y-auto [scrollbar-width:thin]"
                 aria-label="Participantes"
               >
                 {combatants.map((combatant, index) => (
@@ -395,7 +415,8 @@ export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: Init
                     combatant={combatant}
                     index={index}
                     acting={index === currentTurnIndex}
-                    pool={combatant.tokenId ? poolOf(combatant.tokenId) : undefined}
+                    gone={index < currentTurnIndex}
+                    token={combatant.tokenId ? tokenOf(combatant.tokenId) : undefined}
                     onMove={(to) => move(combatant, to)}
                     onFocusToken={onFocusToken}
                   />
@@ -405,21 +426,22 @@ export function InitiativePanel({ initiative, edit, poolOf, onFocusToken }: Init
             <p className="sr-only" role="status">
               {moveNotice}
             </p>
-            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 [&>button:first-child]:w-10 [&>button:first-child]:h-9">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 *:h-10 [&>button:first-child]:w-10 pointer-coarse:[&>button:first-child]:w-11">
               <IconButton
                 label="Voltar turno"
                 disabled={currentTurnIndex === 0 && round === 1}
                 onClick={() => edit((document) => advanceCombat(document, -1))}
               >
-                <IconPlayerTrackPrev aria-hidden="true" />
+                <IconChevronLeft aria-hidden="true" />
               </IconButton>
               <PanelButton
                 tall
                 type="button"
                 onClick={() => edit((document) => advanceCombat(document, 1))}
               >
-                <span className="min-w-0 truncate">Passar para {next?.name}</span>
-                <IconPlayerTrackNext aria-hidden="true" />
+                <span className="min-w-0 truncate [font:600_var(--text-md)/1.35_var(--font-sans)]">
+                  Passar para {next?.name}
+                </span>
               </PanelButton>
             </div>
           </>

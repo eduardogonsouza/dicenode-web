@@ -1,5 +1,5 @@
-import { useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, NumberInput, SwitchRow } from "@/components/PaperControls";
 import {
@@ -12,10 +12,13 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
-import { textButtonClass } from "@/components/TextButton";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { PanelError } from "@/components/PanelText";
-import { ArchiveSectionTitle, ArchiveMeta, ArchiveGroupTitle } from "@/components/ArchiveParts";
+import { ArchiveSectionTitle, ArchiveMeta } from "@/components/ArchiveParts";
+import { Button } from "@/components/Button";
+import { FieldInput } from "@/components/FieldInput";
+import { ArchiveActions, ArchiveDetail } from "@/screens/Archive/components/ArchiveSplit";
+import { ArchiveCard, ArchiveCards } from "@/screens/Archive/components/CreatureWall";
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -31,7 +34,6 @@ interface ObjectPageProps {
 }
 
 const CELL = 50;
-const TILTS = [-1, 0.7, -0.3, 1.2, -0.8, 0.4];
 
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo dos tokens" },
@@ -42,43 +44,29 @@ export function objectPath(id: string) {
   return `/arquivo/objetos/${encodeURIComponent(id)}`;
 }
 
+export function ObjectArt({ url }: { url: string | undefined }) {
+  return (
+    url && (
+      <img className="max-w-[90%] max-h-[90px] object-contain" src={url} alt="" loading="lazy" />
+    )
+  );
+}
+
 export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: ObjectWallProps) {
   return (
-    <div className="grid gap-7.5">
-      <section className="min-w-0" aria-labelledby="grupo-objetos">
-        <ArchiveGroupTitle id="grupo-objetos">
-          Objetos
-          <span className="[font:400_var(--text-sm)/1_var(--font-stencil)] [letter-spacing:0] text-muted">
-            {items.length}
-          </span>
-        </ArchiveGroupTitle>
-        <ul className="flex flex-wrap gap-3.5 m-0 p-0 list-none">
-          {items.map((item, index) => {
-            const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
-            return (
-              <li key={item.id}>
-                <Link
-                  to={pathOf(item.id)}
-                  className="relative grid gap-[3px] w-[116px] p-[7px_7px_6px] no-underline text-text bg-surface border border-solid border-line rounded-md [box-shadow:var(--shadow-md)] [transform:rotate(var(--tilt,0deg))] [transition:transform_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)] hover:not-aria-[current=page]:[transform:rotate(0deg)_translateY(-3px)] hover:border-line-strong hover:[box-shadow:var(--shadow-lg)] [&:focus-visible:not([aria-current=page])]:[outline:2px_solid_var(--brand)] [&:focus-visible:not([aria-current=page])]:[outline-offset:4px] aria-[current=page]:[transform:rotate(0deg)] aria-[current=page]:[outline:3px_solid_var(--brand)] aria-[current=page]:[outline-offset:3px] max-sm:w-[100px]"
-                  style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
-                  aria-current={item.id === selectedId ? "page" : undefined}
-                >
-                  <span className="grid place-items-center h-24 bg-bg [&_img]:max-w-[90%] [&_img]:max-h-21.5 [&_img]:object-contain">
-                    {url && <img src={url} alt="" loading="lazy" />}
-                  </span>
-                  <span className="[display:-webkit-box] overflow-hidden [font:800_var(--text-xs)/1.2_var(--font-sans)] wrap-anywhere [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
-                    {item.name}
-                  </span>
-                  <span className="[font:400_var(--text-xs)/1_var(--font-stencil)] text-muted">
-                    {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    </div>
+    <ArchiveCards>
+      {items.map((item) => (
+        <ArchiveCard
+          key={item.id}
+          to={pathOf(item.id)}
+          name={item.name}
+          line={`${Math.round(item.defaultWidth / CELL)}×${Math.round(item.defaultHeight / CELL)} quadros`}
+          current={item.id === selectedId}
+        >
+          <ObjectArt url={item.imageAssetId ? urls.get(item.imageAssetId) : undefined} />
+        </ArchiveCard>
+      ))}
+    </ArchiveCards>
   );
 }
 
@@ -129,16 +117,10 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   };
 
   return (
-    <article
-      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)] max-sm:p-[18px_16px_22px]"
-      aria-label={`Página de ${item.name}`}
-    >
-      <div className="grid place-items-center h-[200px] p-3 bg-bg [background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px)] [background-size:44px_44px] [&_img]:max-w-full [&_img]:max-h-[176px] [&_img]:object-contain">
-        {imageUrl && <img src={imageUrl} alt="" />}
-      </div>
-      <div className="grid gap-0.5 mt-3.5">
-        <input
-          className="w-full min-w-0 p-0 [font:800_var(--text-nav-title)/1.15_var(--font-sans)] [letter-spacing:-0.015em] text-text [background:none] border-0 [border-bottom:2px_solid_transparent] hover:not-focus-visible:[border-bottom-color:var(--line)] focus-visible:[outline:none] focus-visible:[border-bottom-color:var(--line-strong)] pointer-coarse:text-[length:var(--text-nav-title)]!"
+    <ArchiveDetail name={item.name} art={<ObjectArt url={imageUrl} />}>
+      <div className="grid gap-0.5">
+        <FieldInput
+          className="w-full min-w-0 h-11 px-3"
           aria-label="Nome"
           value={name}
           maxLength={160}
@@ -152,7 +134,7 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           </span>
         </ArchiveMeta>
       </div>
-      <section className="grid gap-1.5 mt-4" aria-label="Na mesa">
+      <section className="grid gap-1.5" aria-label="Na mesa">
         <ArchiveSectionTitle>Na mesa</ArchiveSectionTitle>
         <NumberInput
           label="Largura em quadros"
@@ -183,18 +165,12 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
       {(error || save.isError) && (
         <PanelError role="alert">{error ?? describeError(save.error)}</PanelError>
       )}
-      <div className="flex flex-wrap gap-[4px_18px] mt-5.5 pt-2 [border-top:1px_solid_var(--line)]">
-        <button
-          type="button"
-          className={textButtonClass()}
-          onClick={() => fileRef.current?.click()}
-        >
-          Trocar a imagem
-        </button>
-        <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário"}
-        </button>
-      </div>
+      <ArchiveActions>
+        <Button onClick={() => fileRef.current?.click()}>Trocar a imagem</Button>
+        <Button tone="danger" onClick={() => setConfirming(true)}>
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
+        </Button>
+      </ArchiveActions>
       <input
         ref={fileRef}
         type="file"
@@ -232,6 +208,6 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           }
         }}
       />
-    </article>
+    </ArchiveDetail>
   );
 }

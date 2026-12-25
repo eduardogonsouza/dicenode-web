@@ -1,10 +1,8 @@
-import { IconChevronLeft } from "@tabler/icons-react";
 import type { ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { PageHeader } from "@/components/PageHeader";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/utils/settings/sections";
 import { AccountSection } from "./components/AccountSection";
-import { DeleteSection } from "./components/DeleteSection";
 import { DevicesSection } from "./components/DevicesSection";
 import { PreferencesSection } from "./components/PreferencesSection";
 import { PrivacySection } from "./components/PrivacySection";
@@ -12,46 +10,34 @@ import { SettingsNav } from "./components/SettingsNav";
 import { TermsSection } from "./components/TermsSection";
 
 const CONTENT: Record<SettingsSection, ReactNode> = {
-  conta: <AccountSection />,
   preferencias: <PreferencesSection />,
   privacidade: <PrivacySection />,
+  conta: <AccountSection />,
   aparelhos: <DevicesSection />,
   termos: <TermsSection />,
-  excluir: <DeleteSection />,
 };
 
 export function SettingsPage() {
-  const { secao } = useParams();
-  const section = SETTINGS_SECTIONS.find(({ key }) => key === (secao ?? "conta"));
+  const { secao = "preferencias" } = useParams();
+  const section = SETTINGS_SECTIONS.find(({ key }) => key === secao);
   if (!section) {
     return <Navigate to="/configuracoes" replace />;
   }
   return (
-    <div className="w-full max-w-[880px] mx-auto" data-section={secao ? "" : undefined}>
-      <div className="max-md:in-data-section:hidden">
-        <PageHeader title="Configurações" />
-      </div>
-      <div className="grid [grid-template-columns:210px_minmax(0,1fr)] gap-4.5 items-start max-md:grid-cols-1">
+    <div className="w-full max-w-[1060px] mx-auto">
+      <PageHeader title="Configurações" />
+      <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[200px_minmax(0,1fr)] gap-4 md:gap-6 items-start">
         <SettingsNav current={section.key} />
         <section
-          className="grid p-[26px] max-md:p-5 rounded-lg text-text bg-surface max-md:not-in-data-section:hidden [box-shadow:var(--shadow-md)] gap-4 [&>div>[data-text-button]]:justify-self-start"
+          className="min-w-0 p-4 md:p-5 text-text bg-surface border border-line rounded-lg"
           aria-labelledby="settings-title"
         >
-          <div className="max-md:flex max-md:items-center max-md:gap-1">
-            <Link
-              to="/configuracoes"
-              className="hidden items-center gap-1 justify-self-start min-h-11 [font:600_var(--text-lg)/1.3_var(--font-sans)] text-text [&_svg]:w-4.5 [&_svg]:h-4.5 max-md:inline-flex max-md:-ml-3 max-md:w-11 max-md:justify-center"
-              aria-label="Voltar para Configurações"
-            >
-              <IconChevronLeft aria-hidden="true" />
-            </Link>
-            <h2
-              id="settings-title"
-              className="m-[0_0_13px] [font:600_var(--text-xs)/24px_var(--font-sans)] [border-bottom:2px_solid_var(--line-strong)] max-md:m-0 max-md:border-0 max-md:[font:700_var(--text-nav-title-sm)/1.2_var(--font-sans)] max-md:text-text"
-            >
-              {section.label}
-            </h2>
-          </div>
+          <h2
+            id="settings-title"
+            className="m-0 pb-3 [font:700_var(--text-xl)/1.2_var(--font-sans)] tracking-[-0.01em]"
+          >
+            {"title" in section ? section.title : section.label}
+          </h2>
           {CONTENT[section.key]}
         </section>
       </div>

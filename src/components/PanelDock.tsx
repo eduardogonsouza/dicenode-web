@@ -1,48 +1,37 @@
 import {
-  IconBox,
-  IconClockHour4,
+  IconAdjustments,
+  IconClock,
   IconDeviceTv,
   IconDice5,
   IconDots,
-  IconLayoutSidebarRight,
+  IconHammer,
   IconListNumbers,
-  IconMap,
   IconMusic,
+  IconSkull,
   IconStack2,
-  IconX,
   type TablerIcon,
 } from "@tabler/icons-react";
 import { Menu } from "@base-ui/react/menu";
-import { IconButton } from "@/components/IconButton";
-import { MenuChoice, MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
-import { useCompactLayout } from "@/utils/tabletop/editor/layout";
-import { useEffect, useRef, type ReactNode } from "react";
-import { IconForge } from "@/screens/Players/components/IconForge";
+import { useSortable } from "@dnd-kit/react/sortable";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { MenuItem, MenuPopup } from "@/components/Menu";
 import { PointerSortableArea } from "@/components/SortableArea";
-import {
-  SideTray,
-  SortableTrayButton,
-  TrayBox,
-  TrayButton,
-  TrayName,
-  TrayRule,
-} from "@/components/SideTray";
 import { Tooltip } from "@/components/Tooltip";
-import { localArrangement, moveWithin, setDockLabels } from "@/utils/tabletop/editor/preferences";
+import { localArrangement, moveWithin } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
-import { dockEntries, TABLE_MODES, type TableMode } from "@/utils/tabletop/shell/tableMode";
+import { dockEntries, type TableMode } from "@/utils/tabletop/shell/tableMode";
 
 export const PANELS = {
-  library: { label: "Biblioteca", icon: IconBox },
-  scene: { label: "Cena", icon: IconMap },
-  layers: { label: "Camadas", icon: IconStack2 },
-  initiative: { label: "Ordem de ação", icon: IconListNumbers },
-  dice: { label: "Dados", icon: IconDice5 },
-  clocks: { label: "Relógios e recursos", icon: IconClockHour4 },
-  audio: { label: "Áudio", icon: IconMusic },
-  monitor: { label: "Jogadores veem", icon: IconDeviceTv },
-  forge: { label: "Forja", icon: IconForge },
-} as const satisfies Record<DockPanelId, { label: string; icon: TablerIcon }>;
+  library: { label: "Biblioteca", tab: "Biblioteca", icon: IconSkull },
+  scene: { label: "Cena", tab: "Cena", icon: IconAdjustments },
+  layers: { label: "Camadas", tab: "Camadas", icon: IconStack2 },
+  initiative: { label: "Ordem de ação", tab: "Ação", icon: IconListNumbers },
+  dice: { label: "Dados", tab: "Dados", icon: IconDice5 },
+  clocks: { label: "Relógios e recursos", tab: "Relógios", icon: IconClock },
+  audio: { label: "Áudio", tab: "Áudio", icon: IconMusic },
+  monitor: { label: "Jogadores veem", tab: "Jogadores", icon: IconDeviceTv },
+  forge: { label: "Forja", tab: "Forja", icon: IconHammer },
+} as const satisfies Record<DockPanelId, { label: string; tab: string; icon: TablerIcon }>;
 
 export const dockArrangement = localArrangement<DockPanelId>(
   "dicenode-dock",
@@ -53,6 +42,7 @@ export const dockArrangement = localArrangement<DockPanelId>(
 export interface DockEntry {
   id: DockPanelId;
   label: string;
+  tab: string;
   icon: TablerIcon;
   content: ReactNode;
 }
@@ -68,79 +58,57 @@ function panelId(panel: DockPanelId) {
   return `painel-${panel}`;
 }
 
-function useDockGroups({ entries, mode }: Pick<PanelDockProps, "entries" | "mode">) {
-  const { order, hidden } = dockArrangement.useArrangement();
-  const { main, others } = dockEntries(
+function PanelTab({
+  tab,
+  label,
+  icon: Icon,
+  open,
+  controls,
+  dragging,
+  ...props
+}: Omit<ComponentProps<"button">, "id"> &
+  Omit<DockEntry, "id" | "content"> & { open: boolean; controls: string; dragging?: boolean }) {
+  return (
+    <button
+      type="button"
+      className="grid flex-[1_1_0] justify-items-center gap-1 min-w-0 min-h-[54px] py-2 px-0 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted bg-transparent border-0 rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] [&_svg]:size-5 not-aria-expanded:hover:text-text not-aria-expanded:hover:bg-hover aria-expanded:text-text aria-expanded:bg-brand-soft aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)] aria-expanded:[&_svg]:text-brand-ink data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-lg focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      data-dragging={dragging || undefined}
+      {...props}
+    >
+      <Icon aria-hidden="true" stroke={1.8} />
+      <span className="max-w-full truncate" aria-hidden="true">
+        {tab}
+      </span>
+    </button>
+  );
+}
+
+function SortablePanelTab({
+  sortId,
+  index,
+  ...props
+}: ComponentProps<typeof PanelTab> & { sortId: string; index: number }) {
+  const { ref, isDragging } = useSortable({ id: sortId, index });
+  return <PanelTab {...props} ref={ref} dragging={isDragging} />;
+}
+
+export function PanelDock({ entries, mode, isOpen, onToggle }: PanelDockProps) {
+  const arrangement = dockArrangement.useArrangement();
+  const groups = dockEntries(
     mode,
-    order,
-    hidden,
+    arrangement.order,
+    arrangement.hidden,
     entries.map(({ id }) => id),
   );
   const entriesOf = (ids: readonly DockPanelId[]) =>
     ids.flatMap((id) => entries.filter((entry) => entry.id === id));
-  return { main: entriesOf(main), others: entriesOf(others) };
-}
-
-function PanelItems({
-  entries,
-  isOpen,
-  onToggle,
-}: Pick<PanelDockProps, "entries" | "isOpen" | "onToggle">) {
-  return entries.map(({ id, label, icon: Icon }) => (
-    <MenuItem key={id} onClick={() => onToggle(id)}>
-      <Icon aria-hidden="true" stroke={1.6} />
-      {isOpen(id) ? `Fechar ${label}` : label}
-    </MenuItem>
-  ));
-}
-
-export function PanelDrawer({
-  onModeChange,
-  ...dock
-}: PanelDockProps & { onModeChange: (mode: TableMode) => void }) {
-  const { main, others } = useDockGroups(dock);
-  return (
-    <Menu.Root>
-      <TrayBox as={Menu.Trigger} aria-label="Painel">
-        <IconLayoutSidebarRight aria-hidden="true" stroke={1.6} />
-        <TrayName>Painel</TrayName>
-      </TrayBox>
-      <MenuPopup side="top" sideOffset={10}>
-        <Menu.RadioGroup
-          aria-label="Modo da mesa"
-          value={dock.mode}
-          onValueChange={(mode: TableMode) => onModeChange(mode)}
-        >
-          {TABLE_MODES.map(({ value, label }) => (
-            <MenuChoice key={value} value={value} closeOnClick={false}>
-              {label}
-            </MenuChoice>
-          ))}
-        </Menu.RadioGroup>
-        <MenuSeparator />
-        <PanelItems {...dock} entries={main} />
-        <Menu.Group>
-          <MenuSeparator />
-          <MenuGroupLabel>Outros painéis</MenuGroupLabel>
-          <PanelItems {...dock} entries={others} />
-        </Menu.Group>
-      </MenuPopup>
-    </Menu.Root>
-  );
-}
-
-export function PanelDock({ named, ...dock }: PanelDockProps & { named: boolean }) {
-  const { isOpen, onToggle } = dock;
-  const arrangement = dockArrangement.useArrangement();
-  const { main, others } = useDockGroups(dock);
-  const openOthers = others.filter(({ id }) => isOpen(id));
-  const mainIds = main.map(({ id }) => id);
-  const compact = useCompactLayout();
-  const ordered = [...main, ...others];
-  const openKey = ordered
-    .filter(({ id }) => isOpen(id))
-    .map(({ id }) => id)
-    .join(" ");
+  const main = entriesOf(groups.main);
+  const others = entriesOf(groups.others);
+  const openEntries = [...main, ...others].filter(({ id }) => isOpen(id));
+  const openKey = openEntries.map(({ id }) => id).join(" ");
   const previousOpenKey = useRef(openKey);
 
   useEffect(() => {
@@ -150,87 +118,71 @@ export function PanelDock({ named, ...dock }: PanelDockProps & { named: boolean 
     if (opened) document.getElementById(`painel-${opened}`)?.scrollIntoView({ block: "nearest" });
   }, [openKey]);
 
+  const tabProps = ({ id, label, tab, icon }: DockEntry) => ({
+    label,
+    tab,
+    icon,
+    open: isOpen(id),
+    controls: panelId(id),
+    onClick: () => onToggle(id),
+  });
+
   return (
-    <>
-      {!compact && (
-        <SideTray
-          label="Painéis"
-          namesOf="dos painéis"
-          side="right"
-          named={named}
-          onNamedChange={setDockLabels}
-          className={named ? "w-[var(--tray-width)]" : ""}
+    <aside
+      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) overflow-hidden text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:h-[min(56dvh,460px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
+      data-open={openEntries.length > 0 || undefined}
+      data-stage-cover
+    >
+      <nav className="flex flex-none gap-1 p-1.5 border-b border-line" aria-label="Painéis">
+        <PointerSortableArea
+          onMove={(from, to) =>
+            dockArrangement.setArrangement({
+              ...arrangement,
+              order: moveWithin(arrangement.order, groups.main, from, to),
+            })
+          }
         >
-          <PointerSortableArea
-            onMove={(from, to) =>
-              dockArrangement.setArrangement({
-                ...arrangement,
-                order: moveWithin(arrangement.order, mainIds, from, to),
-              })
-            }
-          >
-            {main.map(({ id, label, icon }, index) => (
-              <SortableTrayButton
-                key={id}
-                sortId={id}
-                index={index}
-                side="right"
-                icon={icon}
-                label={label}
-                expanded={isOpen(id)}
-                controls={isOpen(id) ? panelId(id) : undefined}
-                onClick={() => onToggle(id)}
-              />
-            ))}
-          </PointerSortableArea>
-          <TrayRule />
-          {openOthers.map(({ id, label, icon }) => (
-            <TrayButton
-              key={id}
-              side="right"
-              icon={icon}
-              label={label}
-              expanded
-              controls={panelId(id)}
-              onClick={() => onToggle(id)}
-            />
+          {main.map((entry, index) => (
+            <SortablePanelTab key={entry.id} sortId={entry.id} index={index} {...tabProps(entry)} />
           ))}
-          <Menu.Root>
-            <Tooltip side="left" label="Outros painéis">
-              <TrayBox as={Menu.Trigger} aria-label="Outros painéis">
-                <IconDots aria-hidden="true" stroke={1.6} />
-                <TrayName>Outros painéis</TrayName>
-              </TrayBox>
-            </Tooltip>
-            <MenuPopup side="left" align="start" sideOffset={10}>
-              <PanelItems entries={others} isOpen={isOpen} onToggle={onToggle} />
-            </MenuPopup>
-          </Menu.Root>
-        </SideTray>
-      )}
-      <div className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--tray-space) bottom-(--edge) flex flex-col gap-2.5 w-(--dock-card-width) overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:none] pointer-events-none in-data-compact:top-[calc(var(--bar)+var(--control-height,40px)+16px)] in-data-compact:right-(--edge) in-data-compact:bottom-[calc(var(--edge)+76px)]">
-        {ordered
+        </PointerSortableArea>
+        {others
           .filter(({ id }) => isOpen(id))
-          .map(({ id, label, content }) => (
+          .map((entry) => (
+            <PanelTab key={entry.id} {...tabProps(entry)} />
+          ))}
+        <Menu.Root>
+          <Tooltip side="bottom" label="Outros painéis">
+            <Menu.Trigger
+              className="grid flex-none place-items-center w-8 pointer-coarse:w-11 p-0 text-muted bg-transparent border-0 rounded-md cursor-pointer hover:text-text hover:bg-hover data-popup-open:text-text focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] [&_svg]:size-5"
+              aria-label="Outros painéis"
+            >
+              <IconDots aria-hidden="true" stroke={1.8} />
+            </Menu.Trigger>
+          </Tooltip>
+          <MenuPopup>
+            {others.map(({ id, label, icon: Icon }) => (
+              <MenuItem key={id} onClick={() => onToggle(id)}>
+                <Icon aria-hidden="true" stroke={1.6} />
+                {isOpen(id) ? `Fechar ${label}` : label}
+              </MenuItem>
+            ))}
+          </MenuPopup>
+        </Menu.Root>
+      </nav>
+      {openEntries.length > 0 && (
+        <div className="flex flex-col flex-1 gap-5 min-h-0 p-3.5 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
+          {openEntries.map(({ id, content }) => (
             <div
               key={id}
               id={panelId(id)}
-              className="relative flex-none min-w-0 max-w-full [overflow-wrap:anywhere] pointer-events-auto *:min-w-0 [&_p]:text-[length:var(--text-md)] in-data-compact:[&>section>header]:pr-12 [&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal [&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2"
-              data-stage-cover
+              className="group/panel flex-none scroll-mt-3.5 min-w-0 max-w-full [overflow-wrap:anywhere] only:has-[[data-fill]]:h-full *:min-w-0 [&>section]:p-0 [&>section]:bg-transparent [&>section]:border-0 [&>section]:rounded-none [&>section>header]:items-center [&>section>header]:pb-0 [&>section>header]:border-b-0 [&>section>header>h2]:text-[length:var(--text-lg)] [&>section>header>h2]:font-bold [&>section:has([data-fill])]:h-full [&>section:has([data-fill])]:grid-rows-[auto_minmax(0,1fr)] [&_p]:text-[length:var(--text-sm)] [&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal [&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2"
             >
-              {compact && (
-                <IconButton
-                  label={`Fechar ${label}`}
-                  className="absolute top-1 right-1 z-1"
-                  onClick={() => onToggle(id)}
-                >
-                  <IconX aria-hidden="true" />
-                </IconButton>
-              )}
               {content}
             </div>
           ))}
-      </div>
-    </>
+        </div>
+      )}
+    </aside>
   );
 }

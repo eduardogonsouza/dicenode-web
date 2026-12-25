@@ -51,7 +51,6 @@ import { rememberPlace } from "@/utils/shell/recentPlaces";
 import { blankTabletop, loadCloudTabletop } from "@/utils/cloud/opening";
 import { createCloudSync } from "@/utils/cloud/sync";
 import { publishCover } from "@/utils/cloud/publishCover";
-import { SAVED_ON_ACCOUNT } from "@/utils/saveLabels";
 import { textButtonClass } from "@/components/TextButton";
 
 export { loadCloudTabletop };
@@ -320,7 +319,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     }
     if (status !== "synced") {
       throw new RestoreBlockedError(
-        `Há mudanças que ainda não foram salvas na conta. Espere aparecer “${SAVED_ON_ACCOUNT}” e tente de novo.`,
+        "Há mudanças que ainda não foram salvas na conta. Espere a mesa terminar de salvar e tente de novo.",
       );
     }
     const version = await getTabletopVersion(data.tabletopId, versionId);

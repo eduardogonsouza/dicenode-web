@@ -44,7 +44,7 @@ function SeenNow({
     <Tooltip label="Abrir o painel Jogadores veem">
       <button
         type="button"
-        className="group/seen flex flex-none items-center gap-2 min-h-10 p-0 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 pointer-coarse:min-h-11"
+        className="group/seen flex flex-none max-md:hidden items-center gap-2 min-h-10 p-0 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 pointer-coarse:min-h-11"
         data-seen-now
         aria-label={`Jogadores veem ${scene.name}`}
         onClick={onOpen}
@@ -53,9 +53,9 @@ function SeenNow({
           scene={projection}
           library={library}
           audience="players"
-          className="flex-none w-[60px] h-[38px] border border-line-strong rounded-sm group-hover/seen:border-muted max-md:w-11 max-md:h-7"
+          className="flex-none w-[60px] h-[38px] border border-line-strong rounded-sm group-hover/seen:border-muted"
         />
-        <span className="grid min-w-0 max-w-[14ch] pr-1.5 leading-[1.25] max-[1280px]:hidden">
+        <span className="grid min-w-0 max-w-[14ch] pr-1.5 leading-[1.25] max-xl:hidden">
           <span className="truncate text-[length:var(--text-xs)] text-muted">
             {screens > 0
               ? `Jogadores veem · ${plural(screens, "tela", "telas")}`
@@ -87,7 +87,7 @@ export function AirControl({
       {liveScene ? (
         <SeenNow scene={liveScene} library={library} screens={screens} onOpen={onOpenMonitor} />
       ) : (
-        <span className="flex items-center gap-[7px] whitespace-nowrap text-[length:var(--text-sm)] text-muted max-[1280px]:sr-only [&_svg]:size-[18px]">
+        <span className="flex items-center gap-[7px] whitespace-nowrap text-[length:var(--text-sm)] text-muted max-xl:sr-only [&_svg]:size-[18px]">
           <IconEyeOff aria-hidden="true" />
           Jogadores não veem nada
         </span>
@@ -95,7 +95,10 @@ export function AirControl({
       {activeIsLive ? (
         <Menu.Root>
           <Menu.Trigger
-            className={buttonClass("live", "whitespace-nowrap max-md:px-3")}
+            className={buttonClass(
+              "live",
+              "whitespace-nowrap max-md:px-3 text-(--on-live) bg-live border-transparent",
+            )}
             aria-label={`No ar: ${activeName}`}
           >
             <span className="size-2 rounded-full bg-current" aria-hidden="true" />
@@ -123,11 +126,11 @@ export function AirControl({
       ) : (
         <Button
           tone="live"
-          className="max-w-[24ch] max-md:max-w-[34vw] max-md:px-3"
+          className="max-w-[26ch] max-xl:max-w-[20ch] max-md:max-w-[44vw] max-md:px-3 whitespace-nowrap"
           title={`Mostrar ${activeName}`}
           onClick={onShow}
         >
-          <IconBroadcast className="max-md:hidden" aria-hidden="true" />
+          <IconBroadcast aria-hidden="true" />
           <span className="min-w-0 truncate">Mostrar {activeName}</span>
         </Button>
       )}

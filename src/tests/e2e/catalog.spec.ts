@@ -114,7 +114,7 @@ test("ficha mudada em outro lugar avisa e não é sobrescrita", async ({ page })
   expect(bodies).toHaveLength(1);
 });
 
-test("no celular aparece uma parte por vez", async ({ page }) => {
+test("no celular a leitura toma o lugar da lista e volta para ela", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openCatalog(page, "/catalogo");
   const kinds = page.getByRole("navigation", { name: "Categorias" });
@@ -123,12 +123,11 @@ test("no celular aparece uma parte por vez", async ({ page }) => {
 
   await kinds.getByRole("link", { name: /Rituais/ }).click();
   await expect(list).toBeVisible();
-  await expect(kinds).toBeHidden();
   await list.getByRole("link", { name: /Luz/ }).click();
   await expect(reading).toBeVisible();
   await expect(list).toBeHidden();
+  await expect(kinds).toBeHidden();
   await page.getByRole("link", { name: "Rituais", exact: true }).click();
   await expect(list).toBeVisible();
-  await page.getByRole("link", { name: "Categorias" }).click();
   await expect(kinds).toBeVisible();
 });

@@ -1,11 +1,11 @@
-import { IconBan, IconEyeOff, IconLock } from "@tabler/icons-react";
+import { IconBan, IconCalendar, IconEyeOff, IconLock } from "@tabler/icons-react";
 import type { CSSProperties, ReactNode } from "react";
 import { Card } from "@/components/Card";
-import { Tags } from "@/components/Tags";
+import { Tag, Tags } from "@/components/Tags";
 import type { UserProfile } from "@/types/profile";
 import { plural } from "@/utils/format";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
-import { availabilityRows } from "@/utils/profile/display";
+import { availabilityLines, availabilityRows } from "@/utils/profile/display";
 import { DAYS, EXPERIENCE, LIKES, VISIBILITY_LABELS } from "@/utils/profile/options";
 import { ProfileLabel } from "@/components/ProfileParts";
 import { EditLink } from "./EditLink";
@@ -30,7 +30,7 @@ const RULER_ENDS = EXPERIENCE.filter((_, index, all) => index === 0 || index ===
 function SectionCard({ anchor, label, filled, own, note, invite, children }: SectionCardProps) {
   if (!filled) {
     return own ? (
-      <Card label={label}>
+      <Card label={label} title={label}>
         <div className="flex flex-wrap gap-3 items-center justify-between [&_p]:[font:400_var(--text-lg)/1.4_var(--font-sans)] [&_p]:text-muted">
           <p>{invite}</p>
           <EditLink section={anchor} label="Preencher" />
@@ -46,11 +46,11 @@ function SectionCard({ anchor, label, filled, own, note, invite, children }: Sec
           {note}
         </span>
       )}
-      <EditLink section={anchor} />
+      <EditLink section={anchor} iconOnly />
     </span>
   );
   return (
-    <Card label={label} meta={meta || undefined}>
+    <Card label={label} title={label} meta={meta || undefined}>
       <div className="grid gap-3.5">{children}</div>
     </Card>
   );
@@ -77,6 +77,7 @@ export function AboutMeCard({ profile, own }: AboutCardProps) {
   const likes = (profile.likes ?? []).map((value) => ({
     label: LIKES.find((like) => like.value === value)?.label ?? value,
   }));
+  const times = availabilityLines(profile.availability ?? []);
   return (
     <SectionCard
       anchor="sobre"
@@ -87,9 +88,19 @@ export function AboutMeCard({ profile, own }: AboutCardProps) {
       invite="Escreva uma bio e escolha do que você gosta."
     >
       {profile.bio && (
-        <p className="[font:400_var(--text-control)/1.55_var(--font-sans)] whitespace-pre-line">
+        <p className="max-w-[62ch] m-0 [font:400_var(--text-lg)/1.55_var(--font-sans)] whitespace-pre-line wrap-anywhere">
           {profile.bio}
         </p>
+      )}
+      {times.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {times.map((time) => (
+            <Tag key={time} tone="neutral">
+              <IconCalendar className="size-4" aria-hidden="true" />
+              {time}
+            </Tag>
+          ))}
+        </div>
       )}
       {likes.length > 0 && (
         <div>
@@ -209,7 +220,7 @@ export function LimitsCard({ profile, own }: AboutCardProps) {
       label="Antes de jogar comigo"
       filled={lines.length + veils.length > 0}
       own={own}
-      note="Só os mestres das suas campanhas veem"
+      note="Só mestres"
       invite="Diga o que você não quer ver na mesa."
     >
       {lines.length > 0 && (

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
 import { BrowseDot } from "@/components/BrowseCard";
+import { PanelNote } from "@/components/PanelText";
 import { RichValue } from "@/components/RichValue";
 import { Tag } from "@/components/Tags";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
@@ -19,6 +20,8 @@ import { attributes, elementColor, elementLabel, skills } from "@/utils/ordem/sk
 import type { RollRequest, RollResult } from "@/types/dice";
 
 interface CreatureReadingProps {
+  name: string;
+  note?: ReactNode;
   data: Record<string, unknown>;
   notes: string;
   size?: string;
@@ -46,7 +49,7 @@ function factsOf(data: Record<string, unknown>) {
   );
 }
 
-export function CreatureReading({ data, notes, size }: CreatureReadingProps) {
+export function CreatureReading({ name, note, data, notes, size }: CreatureReadingProps) {
   const [roll, setRoll] = useState<RollResult | null>(null);
   const toss = (request: RollRequest) => setRoll(rollDice(request));
   const element = elementLabel(data.elemento);
@@ -65,35 +68,44 @@ export function CreatureReading({ data, notes, size }: CreatureReadingProps) {
 
   return (
     <div className="grid gap-4 min-w-0" data-creature-reading="">
-      <div className="flex flex-wrap gap-1.5">
-        {element && (
-          <Tag tone="neutral">
-            <BrowseDot color={elementColor(readText(data, "elemento"))} />
-            {element}
-          </Tag>
+      <header className="grid gap-1.5">
+        <div className="flex flex-wrap gap-2 mb-0.5 empty:hidden">
+          {element && (
+            <Tag tone="neutral">
+              <BrowseDot color={elementColor(readText(data, "elemento"))} />
+              {element}
+            </Tag>
+          )}
+          {vd !== null && (
+            <Tag tone="neutral">
+              VD <span className="font-normal [font-family:var(--font-stencil)]">{vd}</span>
+            </Tag>
+          )}
+          {size && <Tag tone="neutral">{size}</Tag>}
+          {creatureTags(data).map((tag) => (
+            <Tag key={tag} tone="neutral">
+              {tag}
+            </Tag>
+          ))}
+        </div>
+        <h2 className="m-0 [font:700_var(--text-vital)/1.25_var(--font-sans)] text-text wrap-anywhere">
+          {name}
+        </h2>
+        {note}
+        {bare && (
+          <PanelNote>
+            A ficha ainda está em branco. Use “Editar” para pôr pontos, atributos e ataques.
+          </PanelNote>
         )}
-        {vd !== null && <Tag tone="neutral">VD {vd}</Tag>}
-        {size && <Tag tone="neutral">{size}</Tag>}
-        {creatureTags(data).map((tag) => (
-          <Tag key={tag} tone="neutral">
-            {tag}
-          </Tag>
-        ))}
-      </div>
-      {bare && (
-        <p className="m-0 [font:400_var(--text-lg)/1.5_var(--font-sans)] text-muted">
-          A ficha ainda está em branco. Use “Editar” para pôr pontos, atributos e ataques.
-        </p>
-      )}
+      </header>
       {facts.length > 0 && (
-        <dl className="grid grid-cols-[repeat(auto-fit,minmax(72px,1fr))] gap-2 m-0">
+        <dl className="grid grid-cols-3 gap-2 m-0">
           {facts.map(({ label, value }) => (
-            <div
-              key={label}
-              className="flex flex-col-reverse items-center gap-0.5 py-2.5 bg-raised rounded-md"
-            >
-              <dt className="[font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">{label}</dt>
-              <dd className="m-0 [font-family:var(--font-stencil)] text-[length:var(--text-vital)] leading-none tabular-nums">
+            <div key={label} className="flex flex-col-reverse justify-end gap-[3px]">
+              <dt className="[font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted">
+                {label}
+              </dt>
+              <dd className="m-0 [font-family:var(--font-stencil)] text-[length:var(--text-pool)] leading-none tabular-nums">
                 {value}
               </dd>
             </div>
@@ -102,16 +114,16 @@ export function CreatureReading({ data, notes, size }: CreatureReadingProps) {
       )}
       {roll && <RollReadout roll={roll} className="py-2 px-3 rounded-md" />}
       {traits.length > 0 && (
-        <div className="grid grid-cols-5 gap-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {traits.map(({ short, label, value }) => (
             <button
               key={short}
               type="button"
-              className="grid justify-items-center gap-0.5 min-h-11 py-2 text-text bg-raised border border-line-strong rounded-md cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+              className="grid justify-items-center gap-[3px] min-h-11 py-2 text-text bg-bg border border-line-strong rounded-sm cursor-pointer hover:bg-black hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
               aria-label={`Rolar ${label}`}
               onClick={() => toss(creatureAttributeTest(value, label))}
             >
-              <span className="[font-family:var(--font-stencil)] text-[length:var(--text-pool)] leading-none tabular-nums">
+              <span className="[font-family:var(--font-stencil)] text-[length:var(--text-xl)] leading-none tabular-nums">
                 {value}
               </span>
               <span className="[font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">
@@ -148,7 +160,7 @@ export function CreatureReading({ data, notes, size }: CreatureReadingProps) {
       {texts.map(({ label, value }) => (
         <section key={label} className="grid gap-1.5" aria-label={label}>
           <ArchiveSectionTitle>{label}</ArchiveSectionTitle>
-          <div className="[font:400_var(--text-lg)/1.55_var(--font-sans)] wrap-anywhere [&_p]:m-0">
+          <div className="[font:400_var(--text-md)/1.5_var(--font-sans)] wrap-anywhere [&_p]:m-0">
             <RichValue value={value} />
           </div>
         </section>

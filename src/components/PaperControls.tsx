@@ -144,7 +144,7 @@ export function Choice<T extends string>({
             look === "square" &&
               "grid place-items-center min-w-0 min-h-9 p-0 [font:600_var(--text-sm)/1_var(--font-sans)]",
             look === "plain" &&
-              "flex-[1_0_auto] min-h-[30px] px-3 [font:600_var(--text-sm)/1_var(--font-sans)]",
+              "inline-flex flex-[1_0_auto] items-center justify-center gap-[7px] min-h-8 px-3 [font:600_var(--text-md)/1_var(--font-sans)] whitespace-nowrap [&_svg]:flex-none [&_svg]:size-4.5",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -177,10 +177,10 @@ export function Range({ label, value, min, max, step, onChange, onCommit, valueT
       onValueCommitted={onCommit}
     >
       <Slider.Control className="flex items-center h-7 touch-none pointer-coarse:h-11">
-        <Slider.Track className="relative w-full h-0.5 bg-line">
-          <Slider.Indicator className="h-full bg-text" />
+        <Slider.Track className="relative w-full h-2 bg-text rounded-(--radius-pill)">
+          <Slider.Indicator className="h-full bg-brand rounded-(--radius-pill)" />
           <Slider.Thumb
-            className="size-3.5 bg-bg border-2 border-line-strong rounded-full has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2 pointer-coarse:size-[22px]"
+            className="size-4 bg-brand rounded-full has-focus-visible:[outline:2px_solid_var(--brand)] has-focus-visible:outline-offset-2 pointer-coarse:size-5"
             aria-label={label}
             getAriaValueText={valueText ? () => valueText : undefined}
           />

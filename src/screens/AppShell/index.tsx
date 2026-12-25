@@ -20,7 +20,7 @@ import {
 import { StorageMeter } from "@/components/StorageMeter";
 import { AccountMenu } from "./components/AccountMenu";
 import { NavBar } from "./components/NavBar";
-import { ShellTitle } from "@/components/PageHeader";
+import { ShellHint } from "@/components/PageHeader";
 import { CampaignSwitcher } from "./components/CampaignSwitcher";
 import { useAudiences } from "@/utils/shell/playStyle";
 import { PlayStyleDialog } from "./components/PlayStyleDialog";
@@ -47,16 +47,19 @@ const ShellPalette = lazy(() =>
 
 const COLLAPSED_KEY = "dicenode:mural-recolhido";
 const SHEET_ROUTE = /^\/fichas\/(?!nova(?:\/|$))([^/]+)\/?$/;
+const OWN_BAR_ROUTE = /^\/fichas\/[^/]+\/?$/;
 
-function hasFlag(handle: unknown, flag: "wide" | "bleed") {
-  return Object(handle)[flag] === true;
+function isWide(handle: unknown) {
+  return Object(handle).wide === true;
 }
 
 function useCollapsedBoard() {
-  const [collapsed, setCollapsed] = useState(() => readStored(COLLAPSED_KEY, z.boolean()) ?? false);
+  const [chosen, setChosen] = useState(() => readStored(COLLAPSED_KEY, z.boolean()));
+  const tight = useMediaQuery("(max-width: 1100px)");
+  const collapsed = chosen ?? tight;
   const toggle = () => {
     writeStored(COLLAPSED_KEY, !collapsed);
-    setCollapsed(!collapsed);
+    setChosen(!collapsed);
   };
   return [collapsed, toggle] as const;
 }
@@ -145,8 +148,7 @@ export function AppShell() {
   const page = notes.find((note) => note.key === current);
   const navBar = campaign && page && inUrl ? { campaign, page } : null;
   const matches = useMatches();
-  const wide = matches.some((match) => hasFlag(match.handle, "wide"));
-  const bleed = matches.some((match) => hasFlag(match.handle, "bleed"));
+  const wide = matches.some((match) => isWide(match.handle));
   const [collapsed, toggleCollapsed] = useCollapsedBoard();
   const narrow = useMediaQuery("(max-width: 760px)");
   const folded = collapsed && !narrow;
@@ -159,7 +161,7 @@ export function AppShell() {
   useSearchShortcut(search);
   const campaignOnAir = campaign !== null && onAir?.id === campaign.id;
   const fixed = mobileNotes(notes, campaign, campaignOnAir);
-  const onSheet = SHEET_ROUTE.test(pathname);
+  const hasOwnBar = OWN_BAR_ROUTE.test(pathname);
   const loading = useLoadingGate(pathname);
   const ToggleIcon = folded ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
 
@@ -169,7 +171,7 @@ export function AppShell() {
         className="flex min-h-dvh max-md:flex-col print:block print:min-h-0 [--menu-width:232px] data-folded:[--menu-width:4rem] data-narrow:[--menu-width:0px]"
         data-folded={folded || undefined}
         data-narrow={narrow || undefined}
-        data-bar={(narrow && !onSheet) || undefined}
+        data-bar={(narrow && !hasOwnBar) || undefined}
       >
         <a
           href="#conteudo"
@@ -198,7 +200,7 @@ export function AppShell() {
             >
               <IconSearch aria-hidden="true" />
               <ShellNoteLabel>Buscar em tudo</ShellNoteLabel>
-              <kbd className="ml-auto [font:400_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap md:in-data-collapsed:hidden">
+              <kbd className="ml-auto py-px px-[5px] [font:600_var(--text-xs)/1.35_var(--font-sans)] whitespace-nowrap border border-line-strong rounded-(--radius-xs) md:in-data-collapsed:hidden">
                 {keyLabel("Ctrl+K")}
               </kbd>
             </button>
@@ -265,25 +267,19 @@ export function AppShell() {
           <main
             id="conteudo"
             tabIndex={-1}
-            className="flex-1 w-full min-w-0 max-w-[1040px] mx-auto focus:outline-none data-wide:flex data-wide:flex-col data-wide:max-w-[1440px] data-wide:[&>:last-child]:flex-[1_0_auto] print:not-data-wide:max-w-none pt-10 md:data-wide:pt-7 md:print:not-data-wide:pt-0 max-md:not-data-bleed:pt-7 max-md:data-bleed:pt-0 px-6 md:print:px-0 max-md:not-data-bleed:px-4 max-md:data-bleed:px-0 pb-24 md:data-wide:pb-6 md:print:not-data-wide:pb-0 max-md:data-bleed:pb-14 max-md:not-data-bleed:in-data-bar:pb-[calc(var(--bottom-bar)+24px)] max-md:not-data-bleed:not-in-data-bar:data-wide:pb-6 max-md:not-data-bleed:not-in-data-bar:not-data-wide:pb-18"
+            className="flex-1 w-full min-w-0 max-w-[1040px] mx-auto focus:outline-none data-wide:flex data-wide:flex-col data-wide:max-w-[1320px] print:not-data-wide:max-w-none pt-7 md:print:not-data-wide:pt-0 max-md:pt-4 px-6 md:print:px-0 max-md:px-4 pb-24 md:data-wide:pb-6 md:print:not-data-wide:pb-0 max-md:in-data-bar:pb-[calc(var(--bottom-bar)+24px)] max-md:not-in-data-bar:data-wide:pb-6 max-md:not-in-data-bar:not-data-wide:pb-18"
             data-wide={wide || undefined}
-            data-bleed={bleed || undefined}
           >
             {navBar && navBar.page.key !== OVERVIEW_KEY && (
-              <NavBar
-                campaign={navBar.campaign}
-                page={navBar.page.label}
-                hint={navBar.page.hint}
-                onClose={close}
-              />
+              <NavBar campaign={navBar.campaign} onClose={close} />
             )}
-            <ShellTitle value={navBar?.page.label ?? null}>
+            <ShellHint value={navBar?.page.hint ?? null}>
               <Outlet />
-            </ShellTitle>
+            </ShellHint>
           </main>
           {loading && <LoadingScreen contained />}
         </div>
-        {narrow && !onSheet && (
+        {narrow && !hasOwnBar && (
           <MobileBar
             notes={fixed}
             current={current}

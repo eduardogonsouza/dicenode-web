@@ -195,7 +195,7 @@ export const ObjectMark = memo(function ObjectMark({
       )}
       {selected && (
         <rect
-          className="fill-none stroke-text [stroke-width:2.5] [stroke-dasharray:7_9]"
+          className="fill-none stroke-brand [stroke-width:5]"
           x={box.x - 8}
           y={box.y - 8}
           width={box.width + 16}

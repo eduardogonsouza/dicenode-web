@@ -5,7 +5,7 @@ import type { EditorState } from "@/types/forge";
 import { AddDock, type AddKind } from "./AddDock";
 import { QuickBar } from "./QuickBar";
 
-const HEADER_BOTTOM = 66;
+const HEADER_BOTTOM = 73;
 const TEXT_GAP = 12;
 
 interface SimpleToolsProps {
@@ -41,14 +41,18 @@ export function SimpleTools({ engine, state, onImage }: SimpleToolsProps) {
   return (
     <div
       ref={foot}
-      className="absolute inset-x-(--edge) z-5 grid justify-items-center gap-2 pointer-events-none [&>*]:pointer-events-auto"
-      style={{ bottom: `calc(${keyboard}px + max(var(--edge), env(safe-area-inset-bottom)))` }}
+      className="[--foot:14px] absolute inset-x-3 z-5 grid justify-items-center gap-2 pointer-events-none md:[--foot:18px] md:inset-x-4 [&>*]:pointer-events-auto"
+      style={{ bottom: `calc(${keyboard}px + max(var(--foot), env(safe-area-inset-bottom)))` }}
     >
       {text ? (
-        <QuickBar engine={engine} selection={text} />
+        <QuickBar
+          engine={engine}
+          selection={text}
+          name={state.layers.find(({ selected }) => selected)?.name ?? "Texto"}
+        />
       ) : (
         <p
-          className="max-w-[60ch] m-0 py-2 px-3 [font:500_var(--text-sm)/1.4_var(--font-sans)] text-muted text-center bg-bg/90 rounded-md"
+          className="grid place-items-center max-w-[60ch] min-h-12 m-0 px-3 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted text-center bg-bg/90 rounded-md"
           role="status"
         >
           {state.hint}

@@ -53,7 +53,23 @@ export default function ScenesPanel({ campaign }: { campaign: Campaign }) {
   const shown = showsAll ? ordered : ordered.slice(0, FIRST_SCENES);
 
   return (
-    <CampaignPanel title="Cenas">
+    <CampaignPanel
+      title="Cenas"
+      action={
+        scenes.length > 0 && (
+          <Link
+            to={`/mesa/${tabletopId}`}
+            className={buttonClass(
+              "secondary",
+              "min-h-8 pointer-coarse:min-h-11 px-3 text-[length:var(--text-sm)] rounded-sm",
+            )}
+          >
+            <IconPlus aria-hidden="true" />
+            Criar cena
+          </Link>
+        )
+      }
+    >
       {tabletopId && query.isPending && <PanelNote role="status">Buscando as cenas…</PanelNote>}
       {query.isError && (
         <Notice tone="alert" onRetry={() => void query.refetch()}>

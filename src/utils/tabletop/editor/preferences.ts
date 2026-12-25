@@ -73,16 +73,6 @@ export const [useFollowTurn, setFollowTurn] = localPreference(
   z.boolean(),
   true,
 );
-export const [useButtonLabels, setButtonLabels] = localPreference(
-  "dicenode-button-labels",
-  z.boolean(),
-  true,
-);
-export const [useDockLabels, setDockLabels] = localPreference(
-  "dicenode-dock-labels",
-  z.boolean(),
-  true,
-);
 export const [useAutoPanels, setAutoPanels] = localPreference(
   "dicenode-auto-panels",
   z.boolean(),
