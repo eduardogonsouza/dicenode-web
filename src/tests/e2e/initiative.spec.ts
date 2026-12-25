@@ -1,13 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import {
-  airControl,
-  board,
-  openBlankTable,
-  panelButton,
-  placeToken,
-  setMode,
-  tokenCard,
-} from "./table";
+import { airControl, board, openBlankTable, panelButton, placeToken, tokenCard } from "./table";
 
 async function addCombatants(panel: Locator, names: readonly string[]) {
   for (const name of names) {
@@ -25,10 +17,9 @@ for (const mobile of [false, true]) {
 
     test("mantém os controles da ordem de ação alinhados e avança a rodada", async ({ page }) => {
       await openBlankTable(page);
-      await setMode(page, "Conduzir");
       const panel = page.getByRole("region", { name: "Ordem de ação", exact: true });
       if (mobile) await page.getByRole("button", { name: "Painel", exact: true }).click();
-      else await panelButton(page, "Ordem de ação").click();
+      await panelButton(page, "Ordem de ação").click();
       await addCombatants(panel, ["Vicente Malta", "Uma personagem com um nome bastante comprido"]);
       const row = panel.getByRole("listitem").last();
       expect(
@@ -55,6 +46,14 @@ for (const mobile of [false, true]) {
       await expect(panel.locator("header")).toContainText("Rodada 2");
       await panel.getByLabel("Voltar turno").click();
       await expect(acting).toContainText("Uma personagem");
+
+      await expect(panel.getByRole("button", { name: "Editar", exact: true })).toBeVisible();
+      await expect(panel.getByRole("button", { name: "Ordenar do maior ao menor" })).toBeVisible();
+      await panel.getByRole("button", { name: "Encerrar combate" }).click();
+      await expect(page.getByText("Combate encerrado.")).toBeVisible();
+      await page.getByRole("button", { name: "Desfazer" }).last().click();
+      await panel.getByRole("button", { name: "Concluir edição" }).click();
+      await expect(acting).toContainText("Uma personagem");
     });
   });
 }
@@ -62,7 +61,6 @@ for (const mobile of [false, true]) {
 test("reordena com o mouse e com o teclado sem trocar quem está na vez", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await openBlankTable(page);
-  await setMode(page, "Conduzir");
   await panelButton(page, "Ordem de ação").click();
   const panel = page.getByRole("region", { name: "Ordem de ação", exact: true });
   await addCombatants(panel, ["Ana", "Bruno", "Caio"]);
@@ -103,7 +101,6 @@ test("clicar no nome leva ao token em outra cena sem mudar o que está no ar", a
   const live = air.getByRole("button", { name: /^Jogadores veem / });
   const liveName = await live.getAttribute("aria-label");
 
-  await setMode(page, "Conduzir");
   const panel = page.getByRole("region", { name: "Ordem de ação", exact: true });
   if (!(await panel.isVisible())) await panelButton(page, "Ordem de ação").click();
   const done = panel.getByRole("button", { name: "Concluir edição" });
