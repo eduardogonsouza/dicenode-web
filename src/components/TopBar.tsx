@@ -12,7 +12,6 @@ interface TopBarProps {
   canUndo: boolean;
   activeIsLive: boolean;
   scene: ReactNode;
-  mode: ReactNode;
   air: ReactNode;
   menu: ReactNode;
   onUndo: () => void;
@@ -26,13 +25,12 @@ export function TopBar({
   canUndo,
   activeIsLive,
   scene,
-  mode,
   air,
   menu,
   onUndo,
 }: TopBarProps) {
   return (
-    <header className="absolute inset-x-0 top-0 z-4 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 h-(--bar) px-3 bg-bg border-b border-line max-lg:grid-cols-[minmax(0,1fr)_auto_auto] max-md:grid-cols-[minmax(0,1fr)_auto] max-md:content-center max-md:gap-x-2 max-md:gap-y-1.5 max-md:p-2">
+    <header className="absolute inset-x-0 top-0 z-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 h-(--bar) px-3 bg-bg border-b border-line max-md:gap-2 max-md:px-2">
       <PageTitle title={`Mesa: ${title}${activeIsLive ? " · ● no ar" : ""}`} />
       <h1 className="sr-only">{title}</h1>
       <div className="flex items-center gap-2 min-w-0 max-md:gap-1">
@@ -67,9 +65,6 @@ export function TopBar({
             <IconArrowBackUp aria-hidden="true" />
           </Button>
         </Tooltip>
-      </div>
-      <div className="max-md:row-start-2 max-md:col-span-full max-md:[&>*]:flex max-md:[&>*]:w-full max-md:[&>*>*]:flex-1">
-        {mode}
       </div>
       <div className="flex items-center justify-end gap-2 min-w-0">
         {air}

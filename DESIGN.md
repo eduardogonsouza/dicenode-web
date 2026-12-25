@@ -320,7 +320,7 @@ Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a me
 
 ### Mesa (aparência)
 
-Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O topo tem os modos Preparar e Conduzir, que escolhem quais painéis aparecem com nome, e o controle "No ar" com a miniatura do que os jogadores veem. O token selecionado abre um cartão ao lado dele, nunca por cima. O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
+Barra, trilho, dock e painéis seguem os mesmos tokens e raios; ferramenta e painel ativos em tom suave; a aba de cena no ar leva a pílula vermelha "no ar". O dock mostra todos os painéis com ícone e nome, sem menu "Mais". O topo tem o controle "No ar" com a miniatura do que os jogadores veem. O token selecionado abre um cartão ao lado dele, nunca por cima. O palco (SVG) usa `canvasTheme.ts`. Motion nunca entra na mesa.
 
 ### Impressão
 
