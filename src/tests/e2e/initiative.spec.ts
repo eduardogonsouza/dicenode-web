@@ -1,5 +1,13 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { airControl, board, openBlankTable, panelButton, placeToken, setMode } from "./table";
+import {
+  airControl,
+  board,
+  openBlankTable,
+  panelButton,
+  placeToken,
+  setMode,
+  tokenCard,
+} from "./table";
 
 async function addCombatants(panel: Locator, names: readonly string[]) {
   for (const name of names) {
@@ -17,14 +25,10 @@ for (const mobile of [false, true]) {
 
     test("mantém os controles da ordem de ação alinhados e avança a rodada", async ({ page }) => {
       await openBlankTable(page);
-      if (mobile) {
-        await page.getByRole("button", { name: "Painel", exact: true }).click();
-        await page.getByRole("menuitem", { name: "Ordem de ação" }).click();
-      } else {
-        await setMode(page, "Conduzir");
-        await panelButton(page, "Ordem de ação").click();
-      }
+      await setMode(page, "Conduzir");
       const panel = page.getByRole("region", { name: "Ordem de ação", exact: true });
+      if (mobile) await page.getByRole("button", { name: "Painel", exact: true }).click();
+      else await panelButton(page, "Ordem de ação").click();
       await addCombatants(panel, ["Vicente Malta", "Uma personagem com um nome bastante comprido"]);
       const row = panel.getByRole("listitem").last();
       expect(
@@ -90,7 +94,7 @@ test("clicar no nome leva ao token em outra cena sem mudar o que está no ar", a
   await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
   await placeToken(page, 660, 340);
-  await page.getByRole("button", { name: "Opções de Criatura 1" }).click();
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Opções de Criatura 1" }).click();
   await page.getByRole("menuitem", { name: /ordem de ação/i }).click();
 
   await page.getByRole("button", { name: "Nova cena" }).first().click();

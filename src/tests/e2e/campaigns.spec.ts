@@ -251,7 +251,7 @@ test("o mestre marca o dia, vê quem confirmou e copia o lembrete", async ({ pag
     { body: { at: friday.toISOString() } },
   ]);
 
-  await panel.getByRole("button", { name: "Copiar lembrete" }).click();
+  await panel.getByRole("button", { name: "Lembrar" }).click();
   await expect(page.getByText("Lembrete copiado.")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(
@@ -260,7 +260,7 @@ test("o mestre marca o dia, vê quem confirmou e copia o lembrete", async ({ pag
 
   await page.goto("/campanhas");
   await expect(page.getByRole("region", { name: campaign.name })).toContainText(
-    /Próxima sessão: .+, 20h/,
+    /Próxima sessão:\s*.+, 20h/,
   );
 });
 

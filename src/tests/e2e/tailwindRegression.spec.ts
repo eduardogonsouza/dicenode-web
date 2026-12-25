@@ -124,7 +124,7 @@ test("filtro de agentes no histórico exibe todos os agentes sem rolagem interna
   expect(metrics).toEqual({ overflowY: 0, overflowX: 0, truncated: 0 });
 });
 
-test("menu de criar agente mantém ícones e respiro sem mudar os outros menus", async ({ page }) => {
+test("menu da conta mantém ícones e respiro", async ({ page }) => {
   await storeSession(page, tokens("menu-icons"));
   await mockApi(page, {
     "GET /profile": ok(profile),
@@ -133,12 +133,6 @@ test("menu de criar agente mantém ícones e respiro sem mudar os outros menus",
     "GET /catalog": ok({ entries: [] }),
   });
   await page.goto("/fichas");
-  await page.getByRole("button", { name: "Outras formas de criar o agente" }).click();
-  const option = page.getByRole("menuitem", { name: /Importar do C\.R\.I\.S\./ });
-  await expect(option).toHaveCSS("padding", "12px");
-  await expect(option.locator("svg")).toHaveCSS("width", "36px");
-  await expect(option.locator("svg")).toHaveCSS("height", "36px");
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Conta de/ }).click();
   const signOut = page.getByRole("menuitem", { name: "Sair da conta" });
   await expect(signOut).toHaveCSS("padding", "0px 12px");
@@ -280,7 +274,7 @@ test.describe("fontes de campo no toque em celular", () => {
 
   test("paleta de comandos mantém 18px e campos da ficha preservam escala", async ({ page }) => {
     await openBlankTable(page);
-    await page.getByRole("button", { name: "Menu da mesa" }).click();
+    await page.getByRole("button", { name: /^Cenas: / }).click();
     await page.getByRole("menuitem", { name: /Buscar ações/ }).click();
     const paletteInput = page.getByRole("combobox", { name: "Buscar ações" });
     await expect(paletteInput).toBeVisible();

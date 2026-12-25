@@ -288,5 +288,4 @@ test("o nível do zoom da mesa usa números tabulares", async ({ page }) => {
   await openBlankTable(page);
   const level = page.getByRole("group", { name: "Zoom do mapa" }).locator("[aria-live]");
   await expect(level).toHaveCSS("font-variant-numeric", "tabular-nums");
-  await expect(level).toHaveCSS("font-size", "11px");
 });

@@ -65,32 +65,38 @@ async function openWizard(page: Page, path: string, campaigns: ReturnType<typeof
   await page.goto(path);
 }
 
-async function chooseOrigin(page: Page, name: string) {
-  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
-  await page.getByRole("button", { name: `Escolher ${name}` }).click();
+async function choose(page: Page, list: "Origens" | "Classes", name: string) {
+  const option = page
+    .getByRole("list", { name: list })
+    .getByRole("button", { name: new RegExp(name) });
+  await option.click();
+  await expect(option).toHaveAttribute("aria-pressed", "true");
 }
 
-test("o assistente mantém as ações acima da navegação e as escolhas na ficha", async ({ page }) => {
+function goOn(page: Page, step: string) {
+  return footerOf(page).getByRole("button", { name: step }).click();
+}
+
+test("o assistente mantém as ações à vista e as escolhas na ficha", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 900 });
   await openWizard(page, "/fichas/nova", []);
   const footer = footerOf(page);
   await expect(footer.getByRole("button", { name: "Classe" })).toBeDisabled();
-  await chooseOrigin(page, "Arquivista");
-  await page.getByRole("tab", { name: "Ocultista" }).click();
+  await choose(page, "Origens", "Arquivista");
+  await goOn(page, "Classe");
   await expect(footer.getByRole("button", { name: "Atributos" })).toBeDisabled();
-  await page.getByRole("button", { name: "Escolher Ocultista" }).click();
-  await page.getByLabel("Agilidade", { exact: true }).fill("3");
-  await footer.getByRole("button", { name: "Perícias" }).click();
+  await choose(page, "Classes", "Ocultista");
+  await goOn(page, "Atributos");
+  await page.getByRole("button", { name: "Pôr em Agilidade" }).click();
+  await expect(page.getByRole("status", { name: "Agilidade" })).toHaveText("2");
+  await goOn(page, "Perícias");
   const next = footer.getByRole("button", { name: "Identidade" });
-  const bar = page.getByRole("navigation", { name: "Principal" });
-  await expect(bar).toBeVisible();
-  const top = await bar.evaluate((node) => node.getBoundingClientRect().top);
-  expect(await next.evaluate((node) => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
-    top,
-  );
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("navigation", { name: "Principal" })).toBeHidden();
   const skill = page.getByRole("button", { name: /^Acrobacia/ });
   await skill.click();
-  await page.getByRole("button", { name: "Tirar Acrobacia" }).click();
+  await expect(skill).toHaveAttribute("aria-pressed", "true");
+  await skill.click();
   await expect(skill).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: /^Vontade/ }).scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -105,10 +111,10 @@ test("o assistente mantém as ações acima da navegação e as escolhas na fich
   await page.getByLabel("Nome do agente").fill(name);
   const sheet = sheetOf(page);
   await expect(sheet).toContainText(name);
-  await expect(sheet).toContainText("Ocultista · Arquivista");
+  await expect(sheet.getByRole("button", { name: /^Classe/ })).toContainText("Ocultista");
+  await expect(sheet.getByRole("button", { name: /^Origem/ })).toContainText("Arquivista");
   await expect(create).toBeEnabled();
   expect(await sheet.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-  await sheet.getByRole("button", { name: /Ver ficha/ }).click();
   await sheet.getByRole("button", { name: /^Classe/ }).click();
   await expect(page.getByRole("region", { name: "Classe" })).toBeVisible();
 });
@@ -121,13 +127,15 @@ test("a ficha se monta ao lado e trocar de campanha no fim avisa o que saiu", as
   const sheet = sheetOf(page);
   await expect(page.getByRole("region", { name: "Origem" })).toBeVisible();
   await expect(sheet).toContainText("Sem nome ainda");
-  await chooseOrigin(page, "Faroleiro");
+  await choose(page, "Origens", "Faroleiro");
   await expect(sheet).toContainText("Faroleiro");
-  await page.getByRole("button", { name: "Escolher Especialista" }).click();
+  await goOn(page, "Classe");
+  await choose(page, "Classes", "Especialista");
   await expect(sheet).toContainText("Especialista");
   await expect(sheet.getByText("PE", { exact: true })).toBeVisible();
-  await footerOf(page).getByRole("button", { name: "Perícias" }).click();
-  await footerOf(page).getByRole("button", { name: "Identidade" }).click();
+  await goOn(page, "Atributos");
+  await goOn(page, "Perícias");
+  await goOn(page, "Identidade");
   await page.getByLabel("Nome do agente").fill("Helena");
 
   const choice = page.getByRole("combobox", { name: "Campanha" });
@@ -142,7 +150,8 @@ test("a ficha se monta ao lado e trocar de campanha no fim avisa o que saiu", as
     .getByRole("region", { name: "Falta pouco" })
     .getByRole("button", { name: "Escolha uma origem" })
     .click();
-  await chooseOrigin(page, "Arquivista");
+  await choose(page, "Origens", "Arquivista");
+  await goOn(page, "Identidade");
   await expect(page.getByLabel("Nome do agente")).toHaveValue("Helena");
   await expect(footerOf(page).getByRole("button", { name: "Criar agente" })).toBeEnabled();
 });

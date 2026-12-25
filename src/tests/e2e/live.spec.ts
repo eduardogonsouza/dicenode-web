@@ -342,7 +342,9 @@ test("new map shows loading state while upload takes 2 s and appears once upload
     );
 
     await masterPage.goto(`/mesa/${TABLETOP_ID}`);
-    await expect(masterPage.getByText("enviando imagens · 1")).toBeVisible();
+    await expect(
+      masterPage.getByRole("status").filter({ hasText: "Enviando imagens: 1" }),
+    ).toHaveCount(1);
 
     await playerPage.goto(`/mesa/${TABLETOP_ID}/jogadores`);
     await expect(
@@ -594,9 +596,9 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
   await expect.poll(() => volume(player)).toBe(0.01);
   await seek(player, 2);
   await expect.poll(drift, { timeout: 7000 }).toBeLessThan(0.5);
-  await page.getByRole("button", { name: "Tirar a música da cena" }).click();
+  await page.getByRole("button", { name: "Tirar Chuva da cena" }).click();
   await expect(player.locator("body")).toHaveAttribute("data-audio", "paused");
-  await page.getByText("Efeito sonoro", { exact: true }).click();
+  await page.getByRole("button", { name: "Efeito", exact: true }).click();
   await page
     .locator('input[accept="audio/*"]')
     .setInputFiles({ name: "Trovao.wav", mimeType: "audio/wav", buffer: wav });

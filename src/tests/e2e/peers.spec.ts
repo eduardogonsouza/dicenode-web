@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { at, clickAt, dragBetween, openBlankTable, tokenNode } from "./table";
 
+test.use({ viewport: { width: 1680, height: 1000 } });
+
 test("two tabs of the same tabletop see each other's edits", async ({ context }) => {
   const first = await context.newPage();
   await openBlankTable(first);
