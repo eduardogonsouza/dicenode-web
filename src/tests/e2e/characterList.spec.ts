@@ -69,7 +69,7 @@ test("a lista agrupa por campanha, filtra a classe à vista e procura também pe
   await expect(helena).toContainText("18/—");
   const loose = page.getByRole("region", { name: "Sem campanha" });
   await expect(loose).toContainText("Ivo Marques");
-  await expect(page.locator("main").getByRole("listitem").last()).toContainText("Criar agente");
+  await expect(page.getByRole("link", { name: "Criar agente" })).toHaveCount(1);
 
   const classes = page.getByRole("group", { name: "Classe" });
   await classes.getByRole("button", { name: "Ocultista" }).click();

@@ -4,6 +4,7 @@ import {
   IconDeviceTv,
   IconDice5,
   IconHammer,
+  IconLayoutSidebarRightCollapse,
   IconListNumbers,
   IconMusic,
   IconSkull,
@@ -46,6 +47,7 @@ interface PanelDockProps {
   entries: DockEntry[];
   isOpen: (panel: DockPanelId) => boolean;
   onToggle: (panel: DockPanelId) => void;
+  onCollapse: () => void;
 }
 
 function panelId(panel: DockPanelId) {
@@ -89,7 +91,7 @@ function SortablePanelTab({
   return <PanelTab {...props} ref={ref} dragging={isDragging} />;
 }
 
-export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
+export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockProps) {
   const arrangement = dockArrangement.useArrangement();
   const shown = arrangement.order
     .filter((id) => isOpen(id) || !arrangement.hidden.includes(id))
@@ -116,7 +118,7 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
 
   return (
     <aside
-      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) overflow-hidden landscape:in-data-compact:overflow-y-auto text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:h-[min(56dvh,460px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
+      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:h-[min(56dvh,460px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
       data-open={openEntries.length > 0 || undefined}
       data-stage-cover
     >
@@ -141,6 +143,22 @@ export function PanelDock({ entries, isOpen, onToggle }: PanelDockProps) {
             <SortablePanelTab key={entry.id} sortId={entry.id} index={index} {...tabProps(entry)} />
           ))}
         </PointerSortableArea>
+        {openEntries.length > 0 && (
+          <button
+            type="button"
+            className="grid justify-items-center gap-1 in-data-compact:hidden min-w-0 min-h-[54px] py-2 px-0 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted bg-transparent border-0 rounded-md cursor-pointer [&_svg]:size-5 hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+            aria-label="Recolher painéis"
+            onClick={(event) => {
+              event.currentTarget.parentElement
+                ?.querySelector<HTMLElement>("[aria-expanded=true]")
+                ?.focus();
+              onCollapse();
+            }}
+          >
+            <IconLayoutSidebarRightCollapse aria-hidden="true" stroke={1.8} />
+            <span aria-hidden="true">Recolher</span>
+          </button>
+        )}
       </nav>
       {openEntries.length > 0 && (
         <div className="flex flex-col flex-1 gap-5 min-h-0 p-3.5 overflow-y-auto landscape:in-data-compact:flex-none landscape:in-data-compact:overflow-visible overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
