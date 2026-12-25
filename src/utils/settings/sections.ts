@@ -1,19 +1,17 @@
 import {
   IconAdjustments,
-  IconDevices,
+  IconDeviceDesktop,
   IconFileText,
   IconLock,
-  IconUserCircle,
-  IconUserX,
+  IconUser,
 } from "@tabler/icons-react";
 
 export const SETTINGS_SECTIONS = [
-  { key: "conta", label: "Conta", icon: IconUserCircle },
   { key: "preferencias", label: "Preferências", icon: IconAdjustments },
-  { key: "privacidade", label: "Privacidade", icon: IconLock },
-  { key: "aparelhos", label: "Aparelhos", icon: IconDevices },
+  { key: "privacidade", label: "Privacidade", title: "Quem vê o quê", icon: IconLock },
+  { key: "conta", label: "Conta", icon: IconUser },
+  { key: "aparelhos", label: "Aparelhos", icon: IconDeviceDesktop },
   { key: "termos", label: "Termos e créditos", icon: IconFileText },
-  { key: "excluir", label: "Excluir a conta", icon: IconUserX },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["key"];

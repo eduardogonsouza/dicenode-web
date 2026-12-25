@@ -41,20 +41,16 @@ export const LIMIT_SUGGESTIONS = [
 ];
 
 export const PRIVACY_ROWS = [
-  {
-    field: "stats",
-    title: "Números de rolagem",
-    hint: "Rolagens, 20 naturais, maior rolagem e dado azarado.",
-  },
-  { field: "campaigns", title: "Campanhas", hint: "As campanhas que você mestrou e jogou." },
-  { field: "discord", title: "Discord", hint: "Seu usuário, para os outros te chamarem." },
-  { field: "play", title: "Como eu jogo", hint: "Tempo de jogo, elemento e horários." },
-  { field: "about", title: "Sobre mim", hint: "Bio e gostos." },
-  { field: "showcase", title: "Vitrine", hint: "Os agentes em destaque no seu perfil." },
+  { field: "discord", title: "Discord" },
+  { field: "about", title: "Sobre mim" },
+  { field: "play", title: "Como eu jogo" },
+  { field: "campaigns", title: "Campanhas" },
+  { field: "stats", title: "Números de rolagem" },
+  { field: "showcase", title: "Vitrine" },
 ] as const;
 
 export const VISIBILITY_LABELS = {
-  members: "Membros",
+  members: "Grupo",
   masters: "Só mestres",
-  self: "Só você",
+  self: "Só eu",
 };

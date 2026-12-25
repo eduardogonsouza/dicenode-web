@@ -11,10 +11,10 @@ export function closedSection(state: unknown): unknown {
 interface EditLinkProps {
   section: EditKey;
   label?: string;
-  tone?: "primary" | "secondary";
+  iconOnly?: boolean;
 }
 
-export function EditLink({ section, label = "Editar aqui", tone = "secondary" }: EditLinkProps) {
+export function EditLink({ section, label = "Editar aqui", iconOnly }: EditLinkProps) {
   const link = useRef<HTMLAnchorElement>(null);
   const justClosed = closedSection(useLocation().state) === section;
 
@@ -29,10 +29,18 @@ export function EditLink({ section, label = "Editar aqui", tone = "secondary" }:
       ref={link}
       to={`/perfil?${EDIT_PARAM}=${section}`}
       preventScrollReset
-      className={buttonClass(tone)}
+      className={
+        iconOnly
+          ? buttonClass(
+              "ghost",
+              "min-h-8 pointer-coarse:min-h-11 min-w-8 pointer-coarse:min-w-11 px-0",
+            )
+          : buttonClass("secondary")
+      }
+      title={iconOnly ? label : undefined}
     >
       <IconPencil aria-hidden="true" />
-      {label}
+      {iconOnly ? <span className="sr-only">{label}</span> : label}
     </Link>
   );
 }

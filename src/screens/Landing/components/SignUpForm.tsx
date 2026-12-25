@@ -4,7 +4,7 @@ import { AuthDivider } from "@/components/AuthParts";
 import { Button } from "@/components/Button";
 import { FormMessage } from "@/components/FormMessage";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
-import { OAuthButtons } from "@/components/OAuthButtons";
+import { AccountTerms, OAuthButtons } from "@/components/OAuthButtons";
 import { ResendVerification } from "@/components/ResendVerification";
 import { TextButton } from "@/components/TextButton";
 import { TextField } from "@/components/TextField";
@@ -53,7 +53,9 @@ export function SignUpForm({ returnTo, onEnter }: { returnTo: string; onEnter: (
 
   return (
     <div className="grid gap-4">
-      <form action={action} onSubmit={check} className="grid gap-4">
+      <OAuthButtons returnTo={returnTo} />
+      <AuthDivider>ou com e-mail</AuthDivider>
+      <form action={action} onSubmit={check} className="grid gap-3.5">
         <TextField
           label="Como quer ser chamado"
           name="displayName"
@@ -75,12 +77,16 @@ export function SignUpForm({ returnTo, onEnter }: { returnTo: string; onEnter: (
             <p>{message}</p>
           </FormMessage>
         )}
-        <Button type="submit" tone="primary" disabled={pending}>
+        <Button
+          type="submit"
+          tone="primary"
+          className="min-h-11 text-[length:var(--text-lg)]"
+          disabled={pending}
+        >
           {pending ? "Criando…" : "Criar conta"}
         </Button>
       </form>
-      <AuthDivider>ou crie com</AuthDivider>
-      <OAuthButtons returnTo={returnTo} />
+      <AccountTerms />
       <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
         Já tem conta? <TextButton onClick={onEnter}>Entrar</TextButton>
       </p>

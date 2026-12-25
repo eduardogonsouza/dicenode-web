@@ -1,36 +1,116 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { describeError } from "@/api/describeError";
 import { setPlayStyle } from "@/api/settings";
-import { Choice, RangeRow, SwitchRow } from "@/components/PaperControls";
-import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
-import { setMotionMode, useMotionMode } from "@/utils/shell/motion";
-import { setFollowTurn, useFollowTurn } from "@/utils/tabletop/editor/preferences";
-import { PLAY_STYLES } from "@/utils/shell/playStyle";
+import { PanelError } from "@/components/PanelText";
+import { Choice, PaperSwitch, Range } from "@/components/PaperControls";
 import { SHEET_SCALES, setSheetScale, useSheetScale } from "@/utils/characters/sheetScale";
 import { useSession } from "@/utils/session/store";
+import { setMotionMode, useMotionMode } from "@/utils/shell/motion";
+import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
+import { setFollowTurn, useFollowTurn } from "@/utils/tabletop/editor/preferences";
 import { SettingRow } from "./SettingRow";
-import { PanelError } from "@/components/PanelText";
 
-const MOTION_OPTIONS = [
-  { value: "device", label: "Seguir o aparelho" },
-  { value: "always", label: "Sempre reduzir" },
+const PLAY_OPTIONS = [
+  { value: "play", label: "Jogo" },
+  { value: "master", label: "Mestro" },
+  { value: "both", label: "Os dois" },
 ] as const;
 
-const percent = (value: number) => `${Math.round(value * 100)}%`;
-
-function PlayStyleChoice() {
+function PlayStyleRow() {
   const current = useSession()?.profile.playStyle ?? "both";
   const save = useMutation({ mutationFn: setPlayStyle });
-  const value = save.variables ?? current;
-  const shown = PLAY_STYLES.find((style) => style.value === value);
   return (
-    <div className="grid gap-[13px]">
-      <Choice label="Jogar ou mestrar" value={value} options={PLAY_STYLES} onChange={save.mutate} />
-      <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
-        {shown?.hint} O menu mostra só o que serve para isso.
-      </p>
+    <SettingRow
+      name="Você joga ou mestra?"
+      detail="Muda o que aparece primeiro."
+      action={
+        <Choice
+          label="Jogar ou mestrar"
+          value={save.variables ?? current}
+          options={PLAY_OPTIONS}
+          onChange={save.mutate}
+        />
+      }
+    >
       {save.isError && <PanelError role="alert">{describeError(save.error)}</PanelError>}
-    </div>
+    </SettingRow>
+  );
+}
+
+function FontSizeRow() {
+  const scale = useSheetScale();
+  const step = SHEET_SCALES.findIndex(({ value }) => value === scale);
+  return (
+    <SettingRow
+      name="Tamanho da letra"
+      detail="Fichas, catálogo e textos longos, neste aparelho."
+      action={
+        <span className="flex flex-none w-full md:w-[210px]">
+          <Range
+            label="Tamanho da letra"
+            value={step}
+            min={0}
+            max={SHEET_SCALES.length - 1}
+            step={1}
+            valueText={SHEET_SCALES[step]?.label}
+            onChange={(next) => setSheetScale(SHEET_SCALES[next]?.value ?? "1")}
+          />
+        </span>
+      }
+    >
+      <p
+        className="m-0 py-3.5 px-4 [font:400_var(--text-control)/1.45_var(--font-sans)] text-text bg-bg border border-line rounded-md"
+        style={{ zoom: scale }}
+      >
+        A porta do porão só abre por dentro.
+      </p>
+    </SettingRow>
+  );
+}
+
+function VolumeRow({ volume }: { volume: number }) {
+  const [dragged, setDragged] = useState<number | null>(null);
+  const shown = `${Math.round((dragged ?? volume) * 100)}%`;
+  return (
+    <SettingRow
+      name="Volume da mesa"
+      detail={<span className="tabular-nums">{shown}</span>}
+      action={
+        <span className="flex flex-none w-full md:w-[210px]">
+          <Range
+            label="Volume da mesa"
+            value={dragged ?? volume}
+            min={0}
+            max={1}
+            step={0.05}
+            valueText={shown}
+            onChange={setDragged}
+            onCommit={(next) => {
+              setMasterVolume(next);
+              setDragged(null);
+            }}
+          />
+        </span>
+      }
+    />
+  );
+}
+
+interface ToggleRowProps {
+  name: string;
+  detail: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function ToggleRow({ name, detail, checked, onChange }: ToggleRowProps) {
+  return (
+    <SettingRow
+      name={name}
+      detail={detail}
+      action={<PaperSwitch aria-label={name} checked={checked} onCheckedChange={onChange} />}
+    />
   );
 }
 
@@ -38,75 +118,28 @@ export function PreferencesSection() {
   const motion = useMotionMode();
   const audio = useAudioPreferences();
   const followTurn = useFollowTurn();
-  const sheetScale = useSheetScale();
   return (
-    <ul className="grid m-0 p-0 list-none">
-      <SettingRow name="Jogar ou mestrar" value={<PlayStyleChoice />} />
-      <SettingRow
+    <ul className="grid grid-cols-[minmax(0,1fr)] m-0 p-0 list-none">
+      <PlayStyleRow />
+      <FontSizeRow />
+      <ToggleRow
+        name="Seguir o turno no mapa"
+        detail="O mapa do mestre vai até o token da vez. Os jogadores não veem."
+        checked={followTurn}
+        onChange={setFollowTurn}
+      />
+      <ToggleRow
         name="Reduzir movimento"
-        value={
-          <Choice
-            label="Reduzir movimento"
-            value={motion}
-            options={MOTION_OPTIONS}
-            onChange={setMotionMode}
-          />
-        }
+        detail="Desliga animações, mesmo que o aparelho permita."
+        checked={motion === "always"}
+        onChange={(reduced) => setMotionMode(reduced ? "always" : "device")}
       />
-      <SettingRow
-        name="Tamanho da letra"
-        value={
-          <div className="grid gap-[13px]">
-            <Choice
-              label="Tamanho da letra"
-              value={sheetScale}
-              options={SHEET_SCALES}
-              onChange={setSheetScale}
-            />
-            <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
-              Vale para as fichas, o Catálogo, o Homebrew e as páginas de termos, só neste aparelho.
-            </p>
-            <p
-              className="m-0 py-3 px-3.5 [font:400_var(--text-control)/1.55_var(--font-sans)] text-text border border-solid border-line rounded-md"
-              style={{ zoom: sheetScale }}
-            >
-              A porta do porão só abre por dentro.
-            </p>
-          </div>
-        }
-      />
-      <SettingRow
-        name="Som da mesa"
-        value={
-          <div className="grid gap-[13px] w-full">
-            <RangeRow
-              label="Volume geral"
-              value={audio.volume}
-              min={0}
-              max={1}
-              step={0.05}
-              format={percent}
-              onCommit={setMasterVolume}
-            />
-            <SwitchRow label="Mudo" checked={audio.muted} onChange={setMuted} />
-          </div>
-        }
-      />
-      <SettingRow
-        name="Vez no combate"
-        value={
-          <div className="grid gap-[13px]">
-            <SwitchRow
-              label="Levar meu mapa até o token da vez"
-              checked={followTurn}
-              onChange={setFollowTurn}
-            />
-            <p className="m-0 max-w-[64ch] [font:500_var(--text-sm)/1.5_var(--font-sans)] text-muted">
-              Só na sua tela de mestre: o token da vez ganha um anel e o mapa vai até ele. Os
-              jogadores não veem.
-            </p>
-          </div>
-        }
+      <VolumeRow volume={audio.volume} />
+      <ToggleRow
+        name="Mudo"
+        detail="Cala a mesa sem perder o volume escolhido."
+        checked={audio.muted}
+        onChange={setMuted}
       />
     </ul>
   );

@@ -1,22 +1,29 @@
-import type { FogStroke, Point, TabletopScene } from "@/types/tabletop";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
+import type { Point, TabletopScene } from "@/types/tabletop";
 
 export type Spot = { x: number; y: number };
 
 export const LANTERN_TOKEN_ID = "token-marina";
 export const FIRST_LIGHTS: readonly Spot[] = [
   { x: 690, y: 380 },
-  { x: 800, y: 240 },
+  { x: 790, y: 240 },
   { x: 560, y: 330 },
 ];
 export const ENTRY_POSITIONS: Readonly<Record<string, Point>> = {
-  [LANTERN_TOKEN_ID]: { x: 690, y: 400 },
-  "token-otavio": { x: 810, y: 230 },
-  "token-luiza": { x: 550, y: 320 },
+  [LANTERN_TOKEN_ID]: { x: 660, y: 380 },
+  "token-otavio": { x: 740, y: 220 },
 };
 
-const FIRST_SIZES = [420, 380, 260];
-const TRAIL_SIZE = 260;
+const ENTRY_COLORS: Readonly<Record<string, string>> = {
+  [LANTERN_TOKEN_ID]: "#a184ff",
+  "token-otavio": "#74b9ff",
+  "token-luiza": "#f28bc0",
+};
+export const ENTRY_SCALE = 1.6;
+const TOKEN_SIZE = 38;
+const MAP_WIDTH = 1200;
+const MAP_HEIGHT = 800;
+const FIRST_RADII = [210, 190, 130];
+const TRAIL_RADIUS = 130;
 const MIN_DISTANCE = 26;
 const MAX_SPOTS = 200;
 const EDGE = 40;
@@ -33,23 +40,13 @@ export function lightTrail(spots: readonly Spot[], at: Spot): Spot[] {
 
 export function insideMap({ x, y }: Point): Point {
   return {
-    x: Math.min(Math.max(x, EDGE), WORLD_WIDTH - EDGE),
-    y: Math.min(Math.max(y, EDGE), WORLD_HEIGHT - EDGE),
+    x: Math.min(Math.max(x, EDGE), MAP_WIDTH - EDGE),
+    y: Math.min(Math.max(y, EDGE), MAP_HEIGHT - EDGE),
   };
 }
 
-function lightSize(index: number) {
-  return FIRST_SIZES[index] ?? TRAIL_SIZE;
-}
-
-function lightStroke(spot: Spot, index: number): FogStroke {
-  return {
-    id: `entry-light-${index}`,
-    mode: "reveal",
-    shape: "brush",
-    points: [spot],
-    size: lightSize(index),
-  };
+export function lightRadius(index: number) {
+  return FIRST_RADII[index] ?? TRAIL_RADIUS;
 }
 
 export function entryScene(
@@ -58,13 +55,23 @@ export function entryScene(
   spots: readonly Spot[],
 ): TabletopScene {
   const lit = ({ x, y }: Point) =>
-    spots.some((spot, index) => Math.hypot(x - spot.x, y - spot.y) <= lightSize(index) / 2);
+    spots.some((spot, index) => Math.hypot(x - spot.x, y - spot.y) <= lightRadius(index));
   return {
     ...base,
+    grid: { ...base.grid, visible: false },
     tokens: base.tokens
       .map((token) => ({ ...token, ...positions[token.id] }))
-      .filter((token) => token.visible && lit(token)),
+      .filter((token) => token.visible && lit(token))
+      .map((token) => ({
+        ...token,
+        x: token.x * ENTRY_SCALE,
+        y: token.y * ENTRY_SCALE,
+        size: TOKEN_SIZE * ENTRY_SCALE,
+        color: ENTRY_COLORS[token.id] ?? token.color,
+      })),
     drawings: [],
-    fog: { ...base.fog, baseHidden: true, strokes: spots.map(lightStroke) },
+    templates: [],
+    doors: [],
+    fog: { ...base.fog, baseHidden: false, strokes: [] },
   };
 }

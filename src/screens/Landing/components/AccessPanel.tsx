@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
-import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { useKeyboardInset } from "@/hooks/browser";
@@ -32,12 +32,11 @@ interface AccessPanelProps {
 export function AccessPanel({ form, returnTo, onChange, onClose }: AccessPanelProps) {
   const popup = useRef<HTMLDivElement>(null);
   const keyboard = useKeyboardInset();
-  const firstField = useCallback(() => popup.current?.querySelector("input") ?? true, []);
   const inviteNote = hasPendingInvite() ? INVITE_NOTES[form] : undefined;
   const enter = () => onChange("enter");
 
   useEffect(() => {
-    popup.current?.querySelector("input")?.focus({ preventScroll: true });
+    popup.current?.focus({ preventScroll: true });
   }, [form]);
 
   return (
@@ -51,9 +50,9 @@ export function AccessPanel({ form, returnTo, onChange, onClose }: AccessPanelPr
       <Dialog.Portal>
         <Dialog.Popup
           ref={popup}
-          initialFocus={firstField}
+          initialFocus={popup}
           style={{ "--keyboard": `${keyboard}px` } as CSSProperties}
-          className="fixed z-20 top-19 right-7 grid gap-4 w-[390px] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain p-6 text-text bg-surface border border-solid border-line rounded-lg shadow-lg [transition:opacity_var(--duration-state)_var(--ease-out),translate_var(--duration-state)_var(--ease-out)] data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-md:inset-[auto_0_var(--keyboard)] max-md:w-auto max-md:max-h-[calc(92dvh-var(--keyboard))] max-md:px-4 max-md:border-x-0 max-md:border-b-0 max-md:rounded-b-none"
+          className="fixed z-20 top-19 right-7 grid gap-4 w-[390px] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain p-6 text-text bg-surface border border-solid border-line rounded-lg shadow-lg [transition:opacity_var(--duration-state)_var(--ease-out),translate_var(--duration-state)_var(--ease-out)] data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-md:inset-[auto_0_var(--keyboard)] max-md:w-auto max-md:max-h-[calc(92dvh-var(--keyboard))] outline-none max-md:border-x-0 max-md:border-b-0 max-md:rounded-b-none"
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Title className="m-0 [font:700_var(--text-xl)/1.3_var(--font-sans)] tracking-[-0.01em]">

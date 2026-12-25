@@ -1,61 +1,67 @@
-import { Link } from "react-router";
 import { IconFolder } from "@tabler/icons-react";
+import { Link } from "react-router";
+import { CampaignArt } from "@/components/CampaignArt";
+import { Card } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
+import { RoleTag } from "@/components/RoleTag";
+import { useCampaigns } from "@/hooks/campaigns/queries";
 import type { UserProfile } from "@/types/profile";
-import { plural } from "@/utils/format";
-import type { ComponentProps, ElementType } from "react";
 
 type ProfileCampaign = NonNullable<UserProfile["campaigns"]>[number];
 
-function CampaignRow({ campaign }: { campaign: ProfileCampaign }) {
-  const master = campaign.role === "master";
+interface CampaignRowProps {
+  campaign: ProfileCampaign;
+  coverUrl: string | undefined;
+  own: boolean;
+}
+
+function CampaignRow({ campaign, coverUrl, own }: CampaignRowProps) {
+  const label = own ? undefined : campaign.role === "master" ? "Mestra" : "Joga";
   const content = (
     <>
-      <span className="[font:700_var(--text-control)/1.3_var(--font-sans)]">{campaign.name}</span>
-      <span className="[font:400_var(--text-md)/1.3_var(--font-sans)] text-muted">
-        {plural(campaign.players, "jogador", "jogadores")}
-      </span>
-      <span
-        className="ml-auto py-[3px] px-2 [font:600_var(--text-xs)/1.3_var(--font-sans)] border border-solid border-line rounded-sm data-master:text-text data-master:bg-raised data-master:border-line-strong"
-        data-master={master || undefined}
-      >
-        {master ? "Mestre" : "Jogador(a)"}
+      <CampaignArt
+        campaign={{ name: campaign.name, coverUrl }}
+        className="w-[92px] h-[58px] border border-line-strong rounded-sm"
+      />
+      <span className="grid flex-1 justify-items-start gap-[5px] min-w-0">
+        <strong className="font-bold wrap-anywhere">{campaign.name}</strong>
+        <RoleTag role={campaign.role} label={label} />
       </span>
     </>
   );
   return campaign.shared ? (
-    <ProfileCampaignBox as={Link} to={`/campanhas/${campaign.id}`}>
+    <Link
+      to={`/campanhas/${campaign.id}`}
+      className="flex items-center gap-3.5 p-2 [font:400_var(--text-md)/1.45_var(--font-sans)] text-text no-underline rounded-md transition-colors duration-(--duration-state) ease-(--ease-out) hover:bg-hover"
+    >
       {content}
-    </ProfileCampaignBox>
+    </Link>
   ) : (
-    <ProfileCampaignBox>{content}</ProfileCampaignBox>
+    <div className="flex items-center gap-3.5 p-2 [font:400_var(--text-md)/1.45_var(--font-sans)]">
+      {content}
+    </div>
   );
 }
 
-export function CampaignsTab({ campaigns }: { campaigns: ProfileCampaign[] }) {
-  if (campaigns.length === 0) {
-    return <EmptyState bare icon={IconFolder} title="Nenhuma campanha ainda" />;
-  }
+export function CampaignsTab({ campaigns, own }: { campaigns: ProfileCampaign[]; own: boolean }) {
+  const known = useCampaigns().data ?? [];
   return (
-    <ul className="grid gap-1.5">
-      {campaigns.map((campaign) => (
-        <li key={campaign.id}>
-          <CampaignRow campaign={campaign} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ProfileCampaignBox<T extends ElementType = "div">({
-  as,
-  ...props
-}: { as?: T } & ComponentProps<T>) {
-  const Tag: ElementType = as ?? "div";
-  return (
-    <Tag
-      className="flex flex-wrap gap-[6px_14px] items-center py-2.5 px-3 bg-bg border border-solid border-line rounded-md [@media(hover:hover)]:[&:is(a):hover]:bg-hover"
-      {...props}
-    />
+    <Card label="Campanhas" title="Campanhas">
+      {campaigns.length === 0 ? (
+        <EmptyState bare icon={IconFolder} title="Nenhuma campanha ainda" />
+      ) : (
+        <ul className="grid gap-1 -mx-2 my-0 p-0 list-none">
+          {campaigns.map((campaign) => (
+            <li key={campaign.id}>
+              <CampaignRow
+                campaign={campaign}
+                coverUrl={known.find(({ id }) => id === campaign.id)?.coverUrl}
+                own={own}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

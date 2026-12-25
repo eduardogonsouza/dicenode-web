@@ -1,14 +1,13 @@
-import { IconUserX } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { describeError } from "@/api/describeError";
 import { deleteAccount } from "@/api/settings";
-import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
+import { SmallButton } from "@/components/SmallButton";
 import { TextField } from "@/components/TextField";
 import { useSession } from "@/utils/session/store";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
-import { PanelNote } from "@/components/PanelText";
+import { SettingRow } from "./SettingRow";
 
 const DELETE_MESSAGES = {
   bad_request: "O e-mail digitado não confere com o da conta.",
@@ -32,15 +31,16 @@ export function DeleteSection() {
   };
 
   return (
-    <div className="grid gap-[13px]">
-      <PanelNote>
-        Apaga a conta, as campanhas que você criou, as mesas e as imagens enviadas. Isso não tem
-        volta.
-      </PanelNote>
-      <Button tone="danger" onClick={() => setOpen(true)}>
-        <IconUserX aria-hidden="true" />
-        Excluir minha conta…
-      </Button>
+    <>
+      <SettingRow
+        name="Excluir a conta"
+        detail="Apaga a conta, as campanhas que você criou, as mesas e as imagens. Não tem volta."
+        action={
+          <SmallButton tone="danger" onClick={() => setOpen(true)}>
+            Excluir…
+          </SmallButton>
+        }
+      />
       <ConfirmDialog
         open={open}
         onOpenChange={toggle}
@@ -64,6 +64,6 @@ export function DeleteSection() {
         />
         {needsReauthentication(remove.error) && <ReauthenticateButton />}
       </ConfirmDialog>
-    </div>
+    </>
   );
 }

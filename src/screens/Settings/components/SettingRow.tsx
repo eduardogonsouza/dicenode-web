@@ -2,52 +2,30 @@ import type { ReactNode } from "react";
 
 interface SettingRowProps {
   name: string;
+  detail?: ReactNode;
   icon?: ReactNode;
-  value?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
 }
 
-export function SettingRow({ name, icon, value, action, children }: SettingRowProps) {
-  const head = (
-    <>
-      <span className="grid flex-auto gap-0.5 min-w-0">
-        <span className="inline-flex items-center gap-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">
-          {icon}
-          {name}
-        </span>
-        {value && (
-          <span className="flex flex-wrap items-center gap-2 [font:500_var(--text-control)/1.4_var(--font-sans)] text-text wrap-anywhere">
-            {value}
-          </span>
-        )}
-      </span>
-      {action && (
-        <span className="[font:700_var(--text-md)/1.3_var(--font-sans)] text-text underline [text-underline-offset:3px]">
-          {action}
-        </span>
-      )}
-    </>
-  );
-  if (!children) {
-    return (
-      <li className="[border-bottom:1px_solid_var(--line)] last:[border-bottom:none]">
-        <div className="[details[open]>&]:[border-bottom:1px_dashed_var(--line)] flex flex-wrap items-center justify-between gap-[8px_16px] py-3 px-0">
-          {head}
-        </div>
-      </li>
-    );
-  }
+export function SettingRow({ name, detail, icon, action, children }: SettingRowProps) {
   return (
-    <li className="[border-bottom:1px_solid_var(--line)] last:[border-bottom:none]">
-      <details>
-        <summary className="[details[open]>&]:[border-bottom:1px_dashed_var(--line)] flex flex-wrap items-center justify-between gap-[8px_16px] py-3 -mx-2 px-2 list-none [&::-webkit-details-marker]:hidden rounded-sm cursor-pointer [@media(hover:hover)]:hover:bg-hover">
-          {head}
-        </summary>
-        <div className="p-[14px_0_18px] [&_form_[data-text-button][type=submit]]:justify-self-start">
-          {children}
-        </div>
-      </details>
+    <li className="grid gap-3 py-3.5 border-t border-line">
+      <div className="flex flex-wrap items-center gap-3 md:gap-x-5">
+        {icon}
+        <span className="grid flex-1 gap-0.5 min-w-0 md:basis-32">
+          <strong className="[font:700_var(--text-lg)/1.35_var(--font-sans)] text-text">
+            {name}
+          </strong>
+          {detail && (
+            <span className="[font:400_var(--text-sm)/1.45_var(--font-sans)] text-muted wrap-anywhere">
+              {detail}
+            </span>
+          )}
+        </span>
+        {action}
+      </div>
+      {children}
     </li>
   );
 }
