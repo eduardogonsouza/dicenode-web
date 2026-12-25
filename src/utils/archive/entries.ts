@@ -1,13 +1,13 @@
 import { elements } from "@/utils/ordem/skills";
+import { plainText } from "@/utils/richDoc";
 import { sameText, searchBy } from "@/utils/search";
-import type { ArchiveEntry, ArchiveGroup, Creature, TokenItem } from "@/types/archive";
+import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
 import type { CreatureOrder } from "@/types/browse";
 
 export const LIBRARY_LINK_KEY = "libraryItemId";
 export const ORPHAN_PREFIX = "criatura:";
 export const TAGS_KEY = "etiquetas";
-const NO_SHEET_GROUP = "sem-ficha";
-const NO_ELEMENT_GROUP = "sem-elemento";
+const BEHAVIOR_KEYS = ["acoes", "habilidades"] as const;
 
 export function readNumber(data: Record<string, unknown>, key: string): number | null {
   const value = data[key];
@@ -89,43 +89,23 @@ function byName(left: ArchiveEntry, right: ArchiveEntry) {
 }
 
 function byChallenge(left: ArchiveEntry, right: ArchiveEntry) {
-  return (right.vd ?? -1) - (left.vd ?? -1) || byName(left, right);
+  if (left.vd === null || right.vd === null) {
+    return Number(left.vd === null) - Number(right.vd === null) || byName(left, right);
+  }
+  return left.vd - right.vd || byName(left, right);
+}
+
+function behaviorOf({ creature }: ArchiveEntry) {
+  const data = creature?.data ?? {};
+  return BEHAVIOR_KEYS.map((key) => plainText(readText(data, key))).join(" ");
 }
 
 export function searchEntries(entries: readonly ArchiveEntry[], query: string) {
-  return searchBy(entries, query, ["name", (entry) => entry.element ?? ""]);
+  return searchBy(entries, query, ["name", (entry) => entry.element ?? "", behaviorOf]);
 }
 
-export function groupEntries(
-  entries: ArchiveEntry[],
-  query = "",
-  order: CreatureOrder = "vd",
-): ArchiveGroup[] {
-  const visible = searchEntries(entries, query);
-  const compare = order === "vd" ? byChallenge : byName;
-  const groups: ArchiveGroup[] = [
-    ...elements.map(({ value, label, color }) => ({
-      key: value,
-      label,
-      color,
-      entries: visible.filter((entry) => entry.creature && entry.element === value),
-    })),
-    {
-      key: NO_ELEMENT_GROUP,
-      label: "Sem elemento",
-      color: null,
-      entries: visible.filter((entry) => entry.creature && entry.element === null),
-    },
-    {
-      key: NO_SHEET_GROUP,
-      label: "Tokens sem ficha",
-      color: null,
-      entries: visible.filter((entry) => !entry.creature),
-    },
-  ];
-  return groups
-    .map((group) => ({ ...group, entries: group.entries.toSorted(compare) }))
-    .filter((group) => group.entries.length > 0);
+export function sortEntries(entries: readonly ArchiveEntry[], order: CreatureOrder) {
+  return entries.toSorted(order === "vd" ? byChallenge : byName);
 }
 
 export function entryPath(key: string) {

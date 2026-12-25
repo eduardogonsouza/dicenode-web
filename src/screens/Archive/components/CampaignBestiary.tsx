@@ -1,20 +1,18 @@
 import { IconBox, IconFolderDown, IconPlus, IconSkull } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { SearchPick } from "@/components/SearchPick";
-import { SplitView } from "@/components/SplitView";
-import { textButtonClass } from "@/components/TextButton";
 import { CreaturePage } from "./CreaturePage";
 import { CreatureReading } from "./CreatureReading";
 import { PlaceOnTable } from "./PlaceOnTable";
 import { CreatureWall } from "./CreatureWall";
 import { entryPath } from "@/utils/archive/entries";
 import { buildEntries } from "@/utils/archive/entries";
-import { ObjectPage, ObjectWall, objectPath } from "./ObjectsView";
+import { ObjectArt, ObjectPage, ObjectWall, objectPath } from "./ObjectsView";
 import { Portrait } from "./Portrait";
 import {
   useAssetUrls,
@@ -24,21 +22,22 @@ import {
   useTokenItems,
 } from "@/hooks/archive/queries";
 import { describeError } from "@/api/describeError";
-import type { ArchiveGroup, CampaignEntryCopy } from "@/types/archive";
+import type { ArchiveEntry, CampaignEntryCopy } from "@/types/archive";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CampaignEntryKind } from "@/api/campaignBestiary";
 import { useCampaignBestiary, useCampaignEntryActions } from "@/hooks/campaigns/bestiary/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { PanelNote, PanelError } from "@/components/PanelText";
-import { ArchivePortraitPlate } from "@/components/ArchiveParts";
+import { ArchiveActions, ArchiveDetail, ArchiveSplit } from "./ArchiveSplit";
 
 interface CampaignBestiaryProps {
   campaign: Campaign;
   view: "creatures" | "objects";
   entryKey: string | null;
   cardView: BrowseView;
-  groups: ArchiveGroup[];
+  entries: readonly ArchiveEntry[];
   resultLine: ReactNode;
   renderHeader: (actions: ReactNode) => ReactNode;
 }
@@ -46,19 +45,17 @@ interface CampaignBestiaryProps {
 interface LinkedEntryProps {
   name: string;
   art: ReactNode;
-  meta: string;
   collectionPath: string;
   pending: boolean;
   onDetach: () => void;
   onUnlink: () => void;
   place?: ReactNode;
-  children?: ReactNode;
+  children: ReactNode;
 }
 
 function LinkedEntry({
   name,
   art,
-  meta,
   collectionPath,
   pending,
   onDetach,
@@ -66,32 +63,29 @@ function LinkedEntry({
   place,
   children,
 }: LinkedEntryProps) {
+  const navigate = useNavigate();
   return (
-    <article
-      className="rounded-lg relative grid [flex:1_0_auto] content-start gap-1 p-[24px_28px_26px] text-text bg-surface [box-shadow:var(--shadow-md)]"
-      aria-label={`Página de ${name}`}
-    >
-      <ArchivePortraitPlate>{art}</ArchivePortraitPlate>
-      <h3 className="m-[13px_0_0] [font:800_var(--text-pool)/1.2_var(--font-sans)] text-text">
-        {name}
-      </h3>
-      <PanelNote>
-        {meta} · do seu bestiário. Mudanças feitas no seu bestiário aparecem aqui também.
-      </PanelNote>
-      <div className="flex flex-wrap items-center gap-[8px_18px] my-2">
+    <ArchiveDetail name={name} art={art}>
+      {children}
+      <PanelNote>Mudanças feitas no seu bestiário aparecem aqui também.</PanelNote>
+      <ArchiveActions>
         {place}
         <Button tone={place ? "secondary" : "primary"} disabled={pending} onClick={onDetach}>
-          Editar só nesta campanha
+          {place ? "Editar aqui" : "Editar só nesta campanha"}
         </Button>
-        <Button tone="secondary" disabled={pending} onClick={onUnlink}>
-          Tirar da campanha
-        </Button>
-        <Link to={collectionPath} className={textButtonClass()}>
-          Abrir no seu bestiário
-        </Link>
-      </div>
-      {children}
-    </article>
+        <OptionsMenu
+          label={`Mais opções de ${name}`}
+          options={[
+            {
+              label: "Abrir no seu bestiário",
+              onSelect: () => void navigate(collectionPath),
+            },
+            { label: "Tirar da campanha", onSelect: onUnlink, danger: true },
+          ]}
+          triggerClassName="grid flex-none place-items-center size-10 pointer-coarse:size-11 p-0 text-text bg-raised border border-line-strong rounded-md cursor-pointer hover:bg-hover-raised hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-4.5"
+        />
+      </ArchiveActions>
+    </ArchiveDetail>
   );
 }
 
@@ -157,7 +151,7 @@ export function CampaignBestiary({
   view,
   entryKey: key,
   cardView,
-  groups,
+  entries,
   resultLine,
   renderHeader,
 }: CampaignBestiaryProps) {
@@ -172,25 +166,19 @@ export function CampaignBestiary({
 
   const creatures = bestiary.data?.creatures ?? [];
   const objects = bestiary.data?.objects ?? [];
-  const entries = buildEntries(bestiary.data?.tokens ?? [], creatures);
+  const all = buildEntries(bestiary.data?.tokens ?? [], creatures);
   const linked = new Set(
     [...creatures, ...objects].filter((item) => item.linked).map(({ id }) => id),
   );
   const imageIds = [
-    ...entries.map((entry) => entry.imageAssetId),
+    ...all.map((entry) => entry.imageAssetId),
     ...objects.map((item) => item.imageAssetId),
   ];
   const urls = useAssetUrls(imageIds);
   const thumbnails = useThumbnailUrls(imageIds);
 
-  const shownEntry =
-    kind === "creatures"
-      ? (entries.find((entry) => entry.key === key) ?? (key ? undefined : groups[0]?.entries[0]))
-      : undefined;
-  const shownObject =
-    kind === "objects"
-      ? (objects.find((item) => item.id === key) ?? (key ? undefined : objects[0]))
-      : undefined;
+  const shownEntry = kind === "creatures" ? all.find((entry) => entry.key === key) : undefined;
+  const shownObject = kind === "objects" ? objects.find((item) => item.id === key) : undefined;
 
   const wallPath = scoped(kind === "objects" ? "/arquivo/objetos" : "/arquivo");
   const openCopy = (copy: CampaignEntryCopy) => {
@@ -223,7 +211,6 @@ export function CampaignBestiary({
             size="page"
           />
         }
-        meta="Criatura"
         place={
           shownEntry.token &&
           tables.length > 0 && <PlaceOnTable tokenId={shownEntry.token.id} tables={tables} />
@@ -233,7 +220,11 @@ export function CampaignBestiary({
         onDetach={() => shownEntry.creature && detach(shownEntry.creature.id)}
         onUnlink={() => shownEntry.creature && unlink(shownEntry.creature.id)}
       >
-        <CreatureReading data={shownEntry.creature.data} notes={shownEntry.creature.notes ?? ""} />
+        <CreatureReading
+          name={shownEntry.name}
+          data={shownEntry.creature.data}
+          notes={shownEntry.creature.notes ?? ""}
+        />
       </LinkedEntry>
     ) : (
       <CreaturePage
@@ -251,18 +242,19 @@ export function CampaignBestiary({
         key={shownObject.id}
         name={shownObject.name}
         art={
-          <span className="grid place-items-center h-24 bg-bg [&_img]:max-w-[90%] [&_img]:max-h-21.5 [&_img]:object-contain">
-            {shownObject.imageAssetId && urls.get(shownObject.imageAssetId) && (
-              <img src={urls.get(shownObject.imageAssetId)} alt="" />
-            )}
-          </span>
+          <ObjectArt
+            url={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
+          />
         }
-        meta="Objeto"
         collectionPath={objectPath(shownObject.id)}
         pending={pending}
         onDetach={() => detach(shownObject.id)}
         onUnlink={() => unlink(shownObject.id)}
-      />
+      >
+        <h2 className="m-0 [font:700_var(--text-vital)/1.25_var(--font-sans)] text-text wrap-anywhere">
+          {shownObject.name}
+        </h2>
+      </LinkedEntry>
     ) : (
       <ObjectPage
         key={shownObject.id}
@@ -273,19 +265,19 @@ export function CampaignBestiary({
     )
   ) : null;
 
-  const empty = kind === "creatures" ? entries.length === 0 : objects.length === 0;
+  const empty = kind === "creatures" ? all.length === 0 : objects.length === 0;
 
   return (
     <>
       {renderHeader(
         <>
-          <Button tone="primary" disabled={actions.create.isPending} onClick={create}>
-            <IconPlus aria-hidden="true" />
-            {kind === "objects" ? "Criar objeto para a campanha" : "Criar criatura para a campanha"}
-          </Button>
           <Button onClick={() => setBringing(true)}>
             <IconFolderDown aria-hidden="true" />
-            Trazer do seu bestiário
+            Trazer do seu
+          </Button>
+          <Button tone="primary" disabled={actions.create.isPending} onClick={create}>
+            <IconPlus aria-hidden="true" />
+            {kind === "objects" ? "Criar objeto" : "Criar criatura"}
           </Button>
         </>,
       )}
@@ -317,16 +309,15 @@ export function CampaignBestiary({
           </EmptyState>
         ) : (
           bestiary.isSuccess && (
-            <SplitView
-              layout="wall"
-              open={key !== null}
-              back={{ to: wallPath, label: "Criaturas" }}
+            <ArchiveSplit
+              chosen
+              closePath={wallPath}
               list={
                 kind === "creatures" ? (
                   <>
                     {resultLine}
                     <CreatureWall
-                      groups={groups}
+                      entries={entries}
                       selectedKey={shownEntry?.key ?? null}
                       urls={thumbnails}
                       pathOf={creaturePath}

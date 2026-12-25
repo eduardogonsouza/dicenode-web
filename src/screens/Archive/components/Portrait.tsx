@@ -10,17 +10,20 @@ interface PortraitProps {
 }
 
 export function Portrait({ name, url, element, size }: PortraitProps) {
-  const ring = element ? elementColor(element) : "var(--text)";
   return (
     <span
-      className="grid place-items-center overflow-hidden bg-bg data-[size=wall]:h-24 data-[size=wall]:rounded-sm data-[size=page]:w-[132px] data-[size=page]:h-[132px] data-[size=page]:[border:3px_solid_var(--ring)] data-[size=page]:rounded-full [&[data-size=wall]::before]:[content:''] [&[data-size=wall]::before]:[grid-area:1/1] [&[data-size=wall]::before]:w-20.5 [&[data-size=wall]::before]:h-20.5 [&[data-size=wall]::before]:[border:3px_solid_var(--ring)] [&[data-size=wall]::before]:rounded-full [&_img]:[grid-area:1/1] [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&[data-size=wall]_img]:w-19 [&[data-size=wall]_img]:h-19 [&[data-size=wall]_img]:rounded-full"
+      className="grid flex-none place-items-center overflow-hidden bg-bg border-solid border-(--ring) rounded-full data-[size=wall]:size-[78px] data-[size=wall]:border-4 data-[size=page]:size-[104px] data-[size=page]:border-5 [&_img]:size-full [&_img]:object-cover"
       data-size={size}
-      style={{ "--ring": ring } as CSSProperties}
+      style={{ "--ring": element ? elementColor(element) : "var(--text)" } as CSSProperties}
+      aria-hidden="true"
     >
       {url ? (
         <img src={url} alt="" loading="lazy" draggable={false} />
       ) : (
-        <span className="[grid-area:1/1] [font:700_var(--text-nav-title-sm)/1_var(--font-sans)] [color:var(--ring)]">
+        <span
+          className="[font:700_31px/1_var(--font-sans)] data-[size=page]:text-[42px] text-(--ring)"
+          data-size={size}
+        >
           {firstLetter(name)}
         </span>
       )}

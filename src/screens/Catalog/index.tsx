@@ -1,19 +1,17 @@
 import {
-  IconAdjustmentsHorizontal,
   IconArrowLeft,
   IconArrowsExchange,
+  IconFilter,
   IconPlus,
   IconX,
 } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
-import { IndexList } from "@/components/IndexList";
 import { Notice } from "@/components/Notice";
-import { PageHeader } from "@/components/PageHeader";
+import { PageTitle } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
-import { SplitView } from "@/components/SplitView";
 import { TextButton } from "@/components/TextButton";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
@@ -27,6 +25,7 @@ import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { CatalogFilters, type FilterGroup } from "./components/CatalogFilters";
 import { EntryLine } from "@/components/EntryLine";
 import { CatalogKinds } from "./components/CatalogKinds";
+import { EntryIndex } from "./components/EntryIndex";
 import { GiveToSheet } from "./components/GiveToSheet";
 import { searchableText } from "@/utils/catalog/details";
 import { canGive } from "@/utils/catalog/give";
@@ -169,7 +168,6 @@ function useCatalogBrowse(
 }
 interface CatalogBrowserProps {
   kind: KindSpec;
-  kindChosen: boolean;
   kindSuffix: string;
   slug: string | undefined;
   entries: CatalogEntry[];
@@ -179,7 +177,6 @@ interface CatalogBrowserProps {
 }
 function CatalogBrowser({
   kind,
-  kindChosen,
   kindSuffix,
   slug,
   entries,
@@ -204,7 +201,6 @@ function CatalogBrowser({
     }
   };
   const searching = !!browse.query.trim();
-  const chosen = kindChosen || searching;
   const categories = kindsFor(Boolean(campaign));
   const specOf = (entry: CatalogEntry) =>
     categories.find((spec) => spec.kind === entry.kind) ?? kind;
@@ -240,70 +236,36 @@ function CatalogBrowser({
     />
   );
   const results = (
-    <div className="rounded-lg flex flex-col h-full min-h-0 text-text bg-surface [box-shadow:var(--shadow-md)]">
-      <div className="grid gap-2 p-[14px_14px_10px] [border-bottom:1px_solid_var(--line)]">
-        <p
-          className="m-0 [font:600_var(--text-md)/1.3_var(--font-sans)] text-muted"
-          aria-live="polite"
-        >
-          {searching
-            ? plural(matches.length, "resultado no catálogo", "resultados no catálogo")
-            : countLine}
-        </p>
-        <div className="flex flex-wrap gap-2 empty:hidden">
-          {hasFilters && (
-            <Button tone="secondary" onClick={() => setFiltersOpen(true)}>
-              <IconAdjustmentsHorizontal aria-hidden="true" />
-              {browse.activeFilters > 0 ? `Filtros · ${browse.activeFilters}` : "Filtros"}
-            </Button>
-          )}
-          {homebrew.listKind && (
-            <Button
-              tone="secondary"
-              disabled={homebrew.creating}
-              onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
-            >
-              <IconPlus aria-hidden="true" />
-              Criar homebrew
-            </Button>
-          )}
-        </div>
-      </div>
+    <div className="min-w-0 max-md:in-data-reading:hidden">
+      <p className="sr-only" aria-live="polite">
+        {searching
+          ? plural(matches.length, "resultado no catálogo", "resultados no catálogo")
+          : countLine}
+      </p>
       {matches.length > 0 ? (
-        <IndexList
+        <EntryIndex
           label={searching ? "Resultados" : kind.label}
-          items={matches}
-          getKey={(entry) => entry.id}
-          getName={(entry) => entry.name}
-          getDetail={(entry) => {
+          entries={matches}
+          detailOf={(entry) => {
             const spec = specOf(entry);
             const snippet = searching && browse.snippetFor(entry, spec);
+            const line = spec.line?.(entry, catalog, unit) ?? { element: null, parts: [] };
             return (
               <>
-                {searching && (
-                  <span className="[font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted">
-                    {spec.singular}
-                  </span>
-                )}
-                {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 <EntryLine
-                  line={
-                    spec.line?.(entry, catalog, unit) ?? {
-                      element: null,
-                      parts: [],
-                    }
-                  }
-                  className="[font:500_var(--text-md)/1.35_var(--font-sans)]"
+                  line={searching ? { ...line, parts: [spec.singular, ...line.parts] } : line}
+                  className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted"
                 />
+                {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 {snippet && <Snippet pieces={snippet} />}
               </>
             );
           }}
-          getHref={(entry) => `/catalogo/${specOf(entry).path}/${entry.slug}${browse.suffix}`}
-          selectedKey={selected?.id ?? null}
+          hrefOf={(entry) => `/catalogo/${specOf(entry).path}/${entry.slug}${browse.suffix}`}
+          selectedId={selected?.id ?? null}
         />
       ) : (
-        <div className="grid [justify-items:start] gap-2 py-4.5 px-3.5 [&_p]:m-0 [&_p]:[font:600_var(--text-control)/1.3_var(--font-sans)]">
+        <div className="grid justify-items-start gap-2 px-3 py-2.5 [&_p]:m-0 [&_p]:[font:600_var(--text-lg)/1.35_var(--font-sans)]">
           {searching ? (
             <>
               <p>Nada com “{browse.query.trim()}”.</p>
@@ -358,7 +320,7 @@ function CatalogBrowser({
   );
   if (first && second) {
     return (
-      <div className="[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0">
+      <div className="min-w-0">
         <Comparison
           entries={[first, second]}
           kind={kind}
@@ -374,24 +336,47 @@ function CatalogBrowser({
     );
   }
   return (
-    <div className="[container:catalog/inline-size] flex [flex:1_0_auto] flex-col min-w-0">
+    <div className="min-w-0">
       {picker}
-      <div role="search" className="mb-5">
+      <div role="search" className="flex items-stretch gap-2 mb-3.5">
         <SearchField
           icon
           tone="desk"
-          className="[&_input]:h-14 [&_input]:text-[length:var(--text-lg)]"
+          className="flex-1 min-w-0 [&_input]:h-12 [&_input]:pl-11 [&_input]:text-[length:var(--text-control)] [&>svg]:left-3.5 [&>svg]:size-5"
           label="Pesquisar em todo o catálogo"
-          placeholder="Busque uma regra, ritual, arma…"
+          placeholder="Busque uma regra, ritual, item…"
           value={browse.query}
           onChange={browse.setQuery}
         />
+        {hasFilters && (
+          <Button
+            tone="secondary"
+            className="min-w-12 max-md:px-3"
+            aria-label={browse.activeFilters > 0 ? `Filtros · ${browse.activeFilters}` : "Filtros"}
+            onClick={() => setFiltersOpen(true)}
+          >
+            <IconFilter aria-hidden="true" />
+            {browse.activeFilters > 0 && browse.activeFilters}
+          </Button>
+        )}
+        {homebrew.listKind && (
+          <Button
+            tone="secondary"
+            className="min-w-12 max-md:px-3"
+            aria-label="Criar homebrew"
+            disabled={homebrew.creating}
+            onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
+          >
+            <IconPlus aria-hidden="true" />
+            <span className="max-md:hidden">Criar homebrew</span>
+          </Button>
+        )}
       </div>
       <div
-        className="grid [flex:1_0_auto] grid-cols-1 gap-6 @min-[640px]/catalog:grid-cols-[200px_minmax(0,1fr)]"
-        data-chosen={chosen || undefined}
+        className="grid grid-cols-1 items-start gap-3.5 md:gap-4 md:grid-cols-[170px_230px_minmax(0,1fr)] min-[1081px]:grid-cols-[200px_280px_minmax(0,1fr)]"
+        data-reading={slug ? "" : undefined}
       >
-        <div className="self-start @min-[640px]/catalog:sticky @min-[640px]/catalog:top-[calc(var(--shell-bar)_+_16px)] @max-[640px]/catalog:in-data-chosen:hidden">
+        <div className="contents max-md:in-data-reading:hidden">
           <CatalogKinds
             kinds={categories}
             entries={searching ? matches : listed}
@@ -399,57 +384,46 @@ function CatalogBrowser({
             suffix={kindSuffix}
           />
         </div>
-        <div className="flex flex-col gap-2 min-w-0 @max-[640px]/catalog:not-in-data-chosen:hidden">
-          {!slug && !searching && (
-            <Link
-              to={`/catalogo${kindSuffix}`}
-              className="hidden self-start items-center gap-1.5 min-h-11 [font:700_var(--text-sm)/1_var(--font-sans)] text-text underline [text-underline-offset:4px] @max-[640px]/catalog:inline-flex"
-            >
-              <IconArrowLeft aria-hidden="true" />
-              Categorias
-            </Link>
+        {results}
+        <div className="grid grid-cols-1 gap-3.5 min-w-0 md:[&>article]:min-h-85 md:sticky md:top-6 md:max-h-[calc(100dvh-48px)] md:overflow-y-auto max-md:not-in-data-reading:hidden [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
+          <Link
+            to={`/catalogo/${kind.path}${browse.suffix}`}
+            className={buttonClass("secondary", "justify-self-start md:hidden")}
+          >
+            <IconArrowLeft aria-hidden="true" />
+            {searching ? "Resultados" : kind.label}
+          </Link>
+          {selected ? (
+            <Reading
+              key={selected.id}
+              entry={selected}
+              kind={specOf(selected)}
+              catalog={catalog}
+              entries={entries}
+              campaignName={campaign?.name}
+              resource={resource}
+              actions={
+                <>
+                  {canGive(selected) && <GiveToSheet entry={selected} campaign={campaign} />}
+                  {selected.kind === kind.kind && browse.ofKind.length > 1 && (
+                    <Button
+                      tone="secondary"
+                      onClick={() => {
+                        setCompare({ first: selected.slug, second: null });
+                        setPicking(true);
+                      }}
+                    >
+                      <IconArrowsExchange aria-hidden="true" />
+                      Comparar
+                    </Button>
+                  )}
+                  {selected.kind === kind.kind && homebrew.readingActions(selected)}
+                </>
+              }
+            />
+          ) : (
+            !searching && slug && <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
           )}
-          <SplitView
-            open={Boolean(slug)}
-            back={{
-              to: `/catalogo/${kind.path}${browse.suffix}`,
-              label: searching ? "Resultados" : kind.label,
-            }}
-            list={results}
-            detail={
-              selected ? (
-                <Reading
-                  key={selected.id}
-                  entry={selected}
-                  kind={specOf(selected)}
-                  catalog={catalog}
-                  entries={entries}
-                  campaignName={campaign?.name}
-                  resource={resource}
-                  actions={
-                    <>
-                      {canGive(selected) && <GiveToSheet entry={selected} campaign={campaign} />}
-                      {selected.kind === kind.kind && browse.ofKind.length > 1 && (
-                        <Button
-                          tone="secondary"
-                          onClick={() => {
-                            setCompare({ first: selected.slug, second: null });
-                            setPicking(true);
-                          }}
-                        >
-                          <IconArrowsExchange aria-hidden="true" />
-                          Comparar
-                        </Button>
-                      )}
-                      {selected.kind === kind.kind && homebrew.readingActions(selected)}
-                    </>
-                  }
-                />
-              ) : (
-                !searching && slug && <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
-              )
-            }
-          />
         </div>
       </div>
       {hasFilters && (
@@ -477,7 +451,8 @@ export function CatalogPage() {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   return (
     <>
-      <PageHeader title="Catálogo" />
+      <PageTitle title="Catálogo" />
+      <h1 className="sr-only">Catálogo</h1>
       {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
       {entries.isError && (
         <Notice tone="alert" onRetry={() => void entries.refetch()}>
@@ -490,7 +465,6 @@ export function CatalogPage() {
           <CatalogBrowser
             key={kind.kind}
             kind={kind}
-            kindChosen={kindPath !== undefined}
             kindSuffix={scopeSuffix(params)}
             slug={slug}
             entries={entries.data}

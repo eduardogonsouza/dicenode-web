@@ -14,6 +14,15 @@ const BAND_LABELS: Record<VdBand, string> = {
 
 const NO_ELEMENT = "sem-elemento";
 
+export const ELEMENT_FACET = "elemento";
+export const ANY_ELEMENT = "todos";
+
+export const ELEMENT_CHIPS = [
+  { value: ANY_ELEMENT, label: "Todos" },
+  ...elements,
+  { value: NO_ELEMENT, label: "Sem elemento", color: "var(--text)" },
+];
+
 export const CREATURE_ORDERS: readonly BrowseOrderOption<CreatureOrder>[] = [
   { value: "vd", label: "VD" },
   { value: "nome", label: "Nome" },
@@ -28,7 +37,7 @@ function vdBand(entry: ArchiveEntry): VdBand {
 
 export const creatureFacets: BrowseFacet<ArchiveEntry>[] = [
   {
-    key: "elemento",
+    key: ELEMENT_FACET,
     label: "Elemento",
     valueOf: (entry) => (entry.creature ? (entry.element ?? NO_ELEMENT) : null),
     labelOf: (value) => elementLabel(value) ?? "Sem elemento",

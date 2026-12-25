@@ -1,27 +1,20 @@
 import { useSession } from "@/utils/session/store";
-import {
-  IconBox,
-  IconPlus,
-  IconPointer,
-  IconSearchOff,
-  IconSkull,
-  IconUpload,
-} from "@tabler/icons-react";
+import { IconBox, IconPlus, IconSearchOff, IconSkull, IconUpload } from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Range } from "@/components/PaperControls";
 import { MAX_THREAT, THREAT_STEPS, withinThreat } from "@/utils/archive/threat";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { BrowseFilters } from "@/components/BrowseFilters";
-import { BrowseTools } from "@/components/BrowseTools";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
-import { PageTabs } from "@/components/PageTabs";
+import { useMediaQuery } from "@/hooks/browser";
+import { FilterChips } from "@/components/FilterChips";
 import { SearchField } from "@/components/SearchField";
-import { SplitView } from "@/components/SplitView";
 import {
   IMAGE_ACCEPT,
   ImageFileError,
@@ -32,7 +25,13 @@ import { useCampaigns, useCampaignScope, useScopePending } from "@/hooks/campaig
 import { useBrowseFilters } from "@/hooks/useBrowseFilters";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useBrowseView } from "@/hooks/useBrowseView";
-import { CREATURE_ORDERS, creatureFacets } from "@/utils/archive/creatureBrowse";
+import {
+  ANY_ELEMENT,
+  CREATURE_ORDERS,
+  creatureFacets,
+  ELEMENT_CHIPS,
+  ELEMENT_FACET,
+} from "@/utils/archive/creatureBrowse";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
 import { searchBy } from "@/utils/search";
@@ -40,9 +39,10 @@ import { AssetScope } from "@/hooks/archive/assetScope";
 import { masteredScope } from "@/utils/archive/bestiaryScope";
 import { CampaignBestiary } from "./components/CampaignBestiary";
 import { CreaturePage } from "./components/CreaturePage";
+import { ArchiveSplit } from "./components/ArchiveSplit";
 import { CreatureWall } from "./components/CreatureWall";
 import { entryPath } from "@/utils/archive/entries";
-import { buildEntries, groupEntries, sameNameHalves, searchEntries } from "@/utils/archive/entries";
+import { buildEntries, sameNameHalves, searchEntries, sortEntries } from "@/utils/archive/entries";
 import { useCreateCreature, useCreateObjects, useCreateTokens } from "@/hooks/archive/mutations";
 import { ObjectPage, ObjectWall } from "./components/ObjectsView";
 import {
@@ -53,7 +53,6 @@ import {
   useThumbnailUrls,
   useTokenItems,
 } from "@/hooks/archive/queries";
-import { BrowseHeader } from "@/components/BrowseParts";
 interface ArchivePageProps {
   view: "creatures" | "objects";
 }
@@ -81,6 +80,7 @@ async function uploadAll(files: FileList, maxSize: number) {
 export function ArchivePage({ view }: ArchivePageProps) {
   const { entryKey = null } = useParams();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const scope = masteredScope(useCampaignScope());
   const scopePending = useScopePending();
   const scoped = (path: string) => withCampaign(path, scope?.id ?? null);
@@ -115,7 +115,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const [params, setParams] = useSearchParams();
   const threatStep = THREAT_STEPS.findIndex((step) => String(step) === params.get(THREAT_PARAM));
   const threat = THREAT_STEPS[threatStep] ?? MAX_THREAT;
-  const threatLabel = threat === MAX_THREAT ? "Qualquer VD" : `Até VD ${threat}`;
   const chooseThreat = (step: number) => {
     const next = new URLSearchParams(params);
     const top = THREAT_STEPS[step] ?? MAX_THREAT;
@@ -133,8 +132,10 @@ export function ArchivePage({ view }: ArchivePageProps) {
     orders: CREATURE_ORDERS,
     defaultOrder: "vd",
   });
-  const groups = groupEntries(filters.visible, "", filters.order);
-  const shownCount = groups.reduce((total, group) => total + group.entries.length, 0);
+  const shownEntries = sortEntries(filters.visible, filters.order);
+  const shownCount = shownEntries.length;
+  const chosenElements = filters.selection[ELEMENT_FACET] ?? [];
+  const otherFilters = filters.chosen.filter(({ key }) => key !== ELEMENT_FACET);
   const objectItems = searchBy(objects.data ?? [], query, ["name"]);
   const selected =
     view === "creatures" ? ownEntries.find((entry) => entry.key === entryKey) : undefined;
@@ -154,11 +155,13 @@ export function ArchivePage({ view }: ArchivePageProps) {
     view === "creatures"
       ? void Promise.all([tokens.refetch(), creatures.refetch()])
       : void objects.refetch();
-  const open = Boolean(selected ?? selectedObject);
+  const besideList = useMediaQuery("(min-width: 1101px)");
+  const closed =
+    !besideList || Boolean((state as { closed?: boolean } | null)?.closed) || entryKey !== null;
   const shownEntry =
-    view === "creatures" ? (selected ?? (entryKey ? undefined : groups[0]?.entries[0])) : undefined;
+    view === "creatures" ? (selected ?? (closed ? undefined : shownEntries[0])) : undefined;
   const shownObject =
-    view === "objects" ? (selectedObject ?? (entryKey ? undefined : objectItems[0])) : undefined;
+    view === "objects" ? (selectedObject ?? (closed ? undefined : objectItems[0])) : undefined;
   const importImages = async (files: FileList | null) => {
     if (!files || files.length === 0) {
       return;
@@ -196,11 +199,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
       setImporting(false);
     }
   };
-  const resultLine = entries.length > 0 && (
+  const resultLine = otherFilters.length > 0 && (
     <ResultLine
       count={shownCount}
       noun={["criatura", "criaturas"]}
-      chosen={filters.chosen}
+      chosen={otherFilters}
       onRemove={filters.toggle}
     />
   );
@@ -244,7 +247,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
         </Notice>
       )}
       {!loading && !failure && view === "creatures" && resultLine}
-      {!loading && !failure && view === "creatures" && groups.length === 0 && (
+      {!loading && !failure && view === "creatures" && shownCount === 0 && (
         <EmptyState
           icon={entries.length > 0 ? IconSearchOff : IconSkull}
           title={
@@ -275,7 +278,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
       )}
       {view === "creatures" ? (
         <CreatureWall
-          groups={groups}
+          entries={shownEntries}
           selectedKey={shownEntry?.key ?? null}
           urls={thumbnails}
           view={cardView}
@@ -301,70 +304,48 @@ export function ArchivePage({ view }: ArchivePageProps) {
       item={shownObject}
       imageUrl={shownObject.imageAssetId ? urls.get(shownObject.imageAssetId) : undefined}
     />
-  ) : (
-    <EmptyState
-      icon={IconPointer}
-      title={view === "creatures" ? "Escolha um retrato" : "Escolha um objeto"}
-    >
-      {view === "creatures"
-        ? "A página da criatura abre aqui, com a ficha, os ataques para rolar e o token."
-        : "A página do objeto abre aqui, com o tamanho e a camada que ele terá na mesa."}
-    </EmptyState>
-  );
+  ) : null;
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   const header = (scopeActions?: ReactNode) => (
     <PageHeader
       title="Bestiário"
       hint="Suas criaturas e objetos, prontos para pôr em qualquer mesa."
+      actions={
+        scope ? (
+          scopeActions
+        ) : (
+          <>
+            {!emptyLibrary && importButton()}
+            {!emptyLibrary && view === "creatures" && createButton}
+          </>
+        )
+      }
     >
-      <BrowseHeader>
-        <div className="flex flex-wrap gap-2 empty:hidden max-md:*:flex-auto max-md:*:justify-center">
-          {scope ? (
-            scopeActions
-          ) : (
-            <>
-              {!emptyLibrary && view === "creatures" && createButton}
-              {!emptyLibrary && importButton()}
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                accept={IMAGE_ACCEPT}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden="true"
-                onChange={(event) => {
-                  void importImages(event.currentTarget.files);
-                  event.currentTarget.value = "";
-                }}
-              />
-            </>
-          )}
-        </div>
+      {!scope && (
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          accept={IMAGE_ACCEPT}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            void importImages(event.currentTarget.files);
+            event.currentTarget.value = "";
+          }}
+        />
+      )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <BrowseTools>
-          <PageTabs
-            label="O que mostrar"
-            tabs={[
-              {
-                to: scoped("/arquivo"),
-                label: "Criaturas e tokens (" + shownCount + ")",
-                current: view === "creatures",
-                icon: IconSkull,
-              },
-              {
-                to: scoped("/arquivo/objetos"),
-                label: "Objetos (" + objectItems.length + ")",
-                current: view === "objects",
-                icon: IconBox,
-              },
-            ]}
-          />
           {(!scope || view === "creatures") && (
-            <div className="flex gap-2 min-w-0 [&>:first-child]:flex-1" data-browse-search="">
+            <BrowseSearch>
               <SearchField
                 tone="desk"
                 label="Procurar no bestiário"
-                placeholder={view === "creatures" ? "Nome ou elemento…" : "Nome do objeto…"}
+                placeholder={
+                  view === "creatures" ? "Nome, elemento ou comportamento" : "Nome do objeto"
+                }
                 value={query}
                 onChange={(value) => {
                   setQuery(value);
@@ -377,13 +358,13 @@ export function ArchivePage({ view }: ArchivePageProps) {
               />
               {view === "creatures" && (
                 <FilterPopover
-                  active={filters.active}
+                  active={otherFilters.length}
                   results={shownCount}
                   value={cardView}
                   onChange={setCardView}
                 >
                   <BrowseFilters
-                    groups={filters.groups}
+                    groups={filters.groups.filter(({ key }) => key !== ELEMENT_FACET)}
                     selection={filters.selection}
                     order={filters.order}
                     orders={CREATURE_ORDERS}
@@ -393,29 +374,45 @@ export function ArchivePage({ view }: ArchivePageProps) {
                   />
                 </FilterPopover>
               )}
-            </div>
+            </BrowseSearch>
           )}
           {view === "creatures" && (
-            <div className="flex items-center gap-3 min-w-0 pr-3 max-md:basis-full [font:600_var(--text-sm)/1.3_var(--font-sans)] text-muted">
-              <span className="flex-none min-w-24 tabular-nums">{threatLabel}</span>
+            <div className="flex items-center gap-2 min-w-0 min-h-11 pr-2 max-md:flex-1 md:[&>:last-child]:flex-[0_0_130px]">
+              <span className="flex-none [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">
+                Até VD{" "}
+                <b className="font-normal [font-family:var(--font-stencil)] text-text">{threat}</b>
+              </span>
               <Range
                 label="VD máximo"
                 value={threatStep < 0 ? THREAT_STEPS.length - 1 : threatStep}
                 min={0}
                 max={THREAT_STEPS.length - 1}
                 step={1}
-                valueText={threatLabel}
+                valueText={`Até VD ${threat}`}
                 onChange={chooseThreat}
               />
             </div>
           )}
+          <Link
+            to={scoped(view === "creatures" ? "/arquivo/objetos" : "/arquivo")}
+            className={buttonClass("ghost", "ml-auto max-md:px-2")}
+          >
+            {view === "creatures" ? "Objetos" : "Criaturas"}
+          </Link>
         </BrowseTools>
-      </BrowseHeader>
+        {view === "creatures" && (
+          <FilterChips
+            label="Elemento"
+            value={chosenElements.length > 1 ? null : (chosenElements[0] ?? ANY_ELEMENT)}
+            options={ELEMENT_CHIPS}
+            onChange={(next) => filters.choose(ELEMENT_FACET, next === ANY_ELEMENT ? null : next)}
+          />
+        )}
+      </div>
     </PageHeader>
   );
   return (
     <>
-      {!scope && header()}
       {scope ? (
         <AssetScope campaignId={scope.id}>
           <CampaignBestiary
@@ -423,36 +420,30 @@ export function ArchivePage({ view }: ArchivePageProps) {
             view={view}
             entryKey={entryKey}
             cardView={cardView}
-            groups={groups}
+            entries={shownEntries}
             resultLine={resultLine}
             renderHeader={header}
           />
         </AssetScope>
       ) : (
-        <div className="flex flex-col gap-4.5">
-          {errors.map((error) => (
-            <Notice key={error} tone="alert">
-              {error}
-            </Notice>
-          ))}
-          <SplitView
-            layout="wall"
-            open={open}
-            back={
-              view === "creatures"
-                ? {
-                    to: "/arquivo",
-                    label: "Criaturas",
-                  }
-                : {
-                    to: "/arquivo/objetos",
-                    label: "Objetos",
-                  }
-            }
-            list={wall}
-            detail={page}
-          />
-        </div>
+        <ArchiveSplit
+          chosen={entryKey !== null}
+          closePath={view === "creatures" ? "/arquivo" : "/arquivo/objetos"}
+          list={
+            <div>
+              {header()}
+              <div className="grid grid-cols-1 gap-4">
+                {errors.map((error) => (
+                  <Notice key={error} tone="alert">
+                    {error}
+                  </Notice>
+                ))}
+                {wall}
+              </div>
+            </div>
+          }
+          detail={page}
+        />
       )}
     </>
   );

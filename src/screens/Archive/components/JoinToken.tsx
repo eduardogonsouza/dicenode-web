@@ -60,7 +60,7 @@ export function JoinToken({
   };
 
   return (
-    <section className="grid gap-1.5 mt-4">
+    <section className="grid gap-1.5">
       <ArchiveSectionTitle>Outro cartão com este nome</ArchiveSectionTitle>
       <PanelNote>
         {entry.creature
