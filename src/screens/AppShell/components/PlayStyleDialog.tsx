@@ -1,4 +1,4 @@
-import { IconArchive, IconCheck, IconId } from "@tabler/icons-react";
+import { IconCheck, IconIdBadge2, IconSkull } from "@tabler/icons-react";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "@/components/Button";
@@ -10,10 +10,10 @@ import type { PlayStyle } from "@/types/auth";
 import { PLAY_STYLES } from "@/utils/shell/playStyle";
 import { PanelError } from "@/components/PanelText";
 
-const NOTES: Record<PlayStyle, { icons: (typeof IconId)[]; pins: string }> = {
-  play: { icons: [IconId], pins: "Agentes" },
-  master: { icons: [IconArchive], pins: "Bestiário" },
-  both: { icons: [IconId, IconArchive], pins: "Agentes e Bestiário" },
+const NOTES: Record<PlayStyle, { icons: (typeof IconIdBadge2)[]; pins: string }> = {
+  play: { icons: [IconIdBadge2], pins: "Agentes" },
+  master: { icons: [IconSkull], pins: "Bestiário" },
+  both: { icons: [IconIdBadge2, IconSkull], pins: "Agentes e Bestiário" },
 };
 
 export function PlayStyleDialog() {
