@@ -36,8 +36,8 @@ interface SheetTabsProps extends PartProps {
 
 export const PARTS = [
   { value: "combate", label: "Combate", icon: IconSwords },
-  { value: "habilidades", label: "Habilidades", icon: IconSparkles },
   { value: "rituais", label: "Rituais", icon: IconPentagram },
+  { value: "habilidades", label: "Habilidades", icon: IconSparkles },
   { value: "inventario", label: "Inventário", icon: IconBackpack },
   { value: "descricao", label: "Descrição", icon: IconNotes },
 ] as const;

@@ -94,7 +94,7 @@ export function WizardAgent({
 
   return (
     <div className="grid grid-cols-1 gap-5">
-      <div className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,460px)] gap-x-5 gap-y-4 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,460px)] sm:justify-start gap-x-5 gap-y-4 items-start">
         <Portrait draft={draft} onPortrait={onPortrait} />
         <div className="grid gap-4 min-w-0">
           <Field label="Nome do agente">

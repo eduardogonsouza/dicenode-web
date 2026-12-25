@@ -19,7 +19,6 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
-import { BrowseActions } from "@/components/BrowseParts";
 
 function DeliveryDialog({
   record,
@@ -176,9 +175,17 @@ export function AgentCardActions({
         tabIndex={-1}
         aria-hidden="true"
       />
-      <BrowseActions data-view={view} role="group" aria-label={`Ações de ${record.name}`}>
-        <OptionsMenu label="Mais" options={menuOptions} />
-      </BrowseActions>
+      {menuOptions.length > 0 && (
+        <span
+          className={view === "grid" ? "absolute z-1 top-1.5 right-1.5" : "relative z-1 ml-auto"}
+        >
+          <OptionsMenu
+            label={`Opções de ${record.name}`}
+            triggerClassName="grid place-items-center size-9 pointer-coarse:size-11 p-0 text-text bg-bg/70 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1 [&_svg]:size-[18px]"
+            options={menuOptions}
+          />
+        </span>
+      )}
       {action === "deliver" && (
         <DeliveryDialog record={record} campaigns={campaigns} onClose={() => setAction(null)} />
       )}

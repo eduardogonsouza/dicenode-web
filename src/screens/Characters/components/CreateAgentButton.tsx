@@ -1,40 +1,24 @@
-import { IconFileImport, IconPlus, IconWand } from "@tabler/icons-react";
-import { Link, useNavigate } from "react-router";
-import { buttonClass } from "@/components/Button";
-import { SplitButton } from "./SplitButton";
+import { IconDownload, IconPlus } from "@tabler/icons-react";
+import { Link } from "react-router";
+import { Button, buttonClass } from "@/components/Button";
 import { withCampaign } from "@/utils/campaigns/scope";
 
 interface CreateAgentButtonProps {
   campaignId: string | null;
-  label: string;
   onImport: () => void;
 }
 
-export function CreateAgentButton({ campaignId, label, onImport }: CreateAgentButtonProps) {
-  const navigate = useNavigate();
-  const wizard = withCampaign("/fichas/nova", campaignId);
+export function CreateAgentButton({ campaignId, onImport }: CreateAgentButtonProps) {
   return (
-    <SplitButton
-      menuLabel="Outras formas de criar o agente"
-      options={[
-        {
-          label: "Montar do zero",
-          description: "Passo a passo: origem, classe, atributos e perícias.",
-          icon: IconWand,
-          onSelect: () => void navigate(wizard),
-        },
-        {
-          label: "Importar do C.R.I.S.",
-          description: "Cole o link de uma ficha pública. Você confere tudo antes de criar.",
-          icon: IconFileImport,
-          onSelect: onImport,
-        },
-      ]}
-    >
-      <Link to={wizard} className={buttonClass("primary")}>
+    <>
+      <Button onClick={onImport}>
+        <IconDownload aria-hidden="true" />
+        Importar ficha
+      </Button>
+      <Link to={withCampaign("/fichas/nova", campaignId)} className={buttonClass("primary")}>
         <IconPlus aria-hidden="true" />
-        {label}
+        Criar agente
       </Link>
-    </SplitButton>
+    </>
   );
 }
