@@ -19,11 +19,12 @@ export function readStored<T>(key: string, schema: z.ZodType<T>): T | null {
   }
 }
 
-export function writeStored(key: string, value: unknown) {
+export function writeStored(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    return;
+    return false;
   }
 }
 
