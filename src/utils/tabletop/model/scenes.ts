@@ -1,8 +1,7 @@
 import { createId } from "@/utils/id";
-import { playerScene } from "./document";
+import { createBlankScene, playerScene } from "./document";
 import { uniqueName } from "./geometry";
-import { MAX_FOLDER_NAME } from "./limits";
-import { patchScene, updateDocument } from "./operations";
+import { updateDocument } from "./operations";
 import type { ReversibleDocumentCommand, TabletopDocument, TabletopScene } from "@/types/tabletop";
 
 export function sceneNumber(scenes: readonly TabletopScene[], sceneId: string): string {
@@ -57,42 +56,6 @@ export function duplicateScene(
   });
 }
 
-export function setSceneFolder(
-  document: TabletopDocument,
-  sceneId: string,
-  folder: string,
-): ReversibleDocumentCommand | null {
-  const name = folder.trim().slice(0, MAX_FOLDER_NAME).trim() || undefined;
-  return patchScene(document, sceneId, () => ({ folder: name }));
-}
-
-export interface SceneGroup {
-  folder?: string;
-  scenes: TabletopScene[];
-}
-
-export function groupScenes(scenes: TabletopScene[]): SceneGroup[] {
-  const groups: SceneGroup[] = [];
-  const folders = new Map<string, SceneGroup>();
-  for (const scene of scenes) {
-    const known = scene.folder ? folders.get(scene.folder) : undefined;
-    if (known) {
-      known.scenes.push(scene);
-      continue;
-    }
-    const group = { folder: scene.folder, scenes: [scene] };
-    groups.push(group);
-    if (scene.folder) {
-      folders.set(scene.folder, group);
-    }
-  }
-  return groups;
-}
-
-export function foldersOf(scenes: TabletopScene[]): string[] {
-  return groupScenes(scenes).flatMap(({ folder }) => folder ?? []);
-}
-
 function missingFrom<T extends { id: string }>(current: T[], incoming: T[]): T[] {
   const known = new Set(current.map((item) => item.id));
   return incoming.filter((item) => !known.has(item.id));
@@ -140,10 +103,11 @@ export function deleteScene(
 ): ReversibleDocumentCommand | null {
   return updateDocument(document, (current) => {
     const index = current.scenes.findIndex((scene) => scene.id === sceneId);
-    if (index < 0 || current.scenes.length === 1) {
+    if (index < 0) {
       return current;
     }
-    const scenes = current.scenes.filter((scene) => scene.id !== sceneId);
+    const remaining = current.scenes.filter((scene) => scene.id !== sceneId);
+    const scenes = remaining.length > 0 ? remaining : [createBlankScene("Cena 1")];
     const fallback = scenes[Math.min(index, scenes.length - 1)]?.id ?? current.activeSceneId;
     const wasLive = playerScene(current).id === sceneId;
     return {

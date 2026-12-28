@@ -1,13 +1,12 @@
 import { Menu } from "@base-ui/react/menu";
 import { IconMap2, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
-import { MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
-import { SceneFolderDialog } from "@/components/SceneFolderDialog";
+import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import { LiveMark, SceneNameField, type SceneHandlers } from "@/components/SceneTabs";
 import { TableMenuItems, type TableMenuActions } from "@/components/TableMenu";
 import type { SaveState } from "@/hooks/tabletop/useSaveState";
 import type { TabletopScene } from "@/types/tabletop";
-import { foldersOf, groupScenes, sceneNumber } from "@/utils/tabletop/model/scenes";
+import { sceneNumber } from "@/utils/tabletop/model/scenes";
 
 interface SceneMenuProps extends SceneHandlers {
   scenes: TabletopScene[];
@@ -30,11 +29,9 @@ export function SceneMenu({
   onSelect,
   onAdd,
   onRename,
-  onMoveToFolder,
   onDelete,
 }: SceneMenuProps) {
   const [renaming, setRenaming] = useState(false);
-  const [moving, setMoving] = useState(false);
   const sceneItem = (scene: TabletopScene) => (
     <MenuItem
       key={scene.id}
@@ -95,16 +92,7 @@ export function SceneMenu({
           </p>
           {save.retry && <MenuItem onClick={save.retry.run}>{save.retry.label}</MenuItem>}
           <MenuSeparator />
-          {groupScenes(scenes).map((group) =>
-            group.folder ? (
-              <Menu.Group key={group.folder}>
-                <MenuGroupLabel>{group.folder}</MenuGroupLabel>
-                {group.scenes.map(sceneItem)}
-              </Menu.Group>
-            ) : (
-              group.scenes.map(sceneItem)
-            ),
-          )}
+          {scenes.map(sceneItem)}
           <MenuItem onClick={onAdd}>
             <IconPlus aria-hidden="true" />
             Nova cena
@@ -113,12 +101,9 @@ export function SceneMenu({
             <>
               <MenuSeparator />
               <MenuItem onClick={() => setRenaming(true)}>Renomear {active.name}</MenuItem>
-              <MenuItem onClick={() => setMoving(true)}>Mover para pasta…</MenuItem>
-              {scenes.length > 1 && (
-                <MenuItem danger onClick={() => onDelete(active.id)}>
-                  Apagar {active.name}
-                </MenuItem>
-              )}
+              <MenuItem danger onClick={() => onDelete(active.id)}>
+                Apagar {active.name}
+              </MenuItem>
               <MenuSeparator />
               <TableMenuItems {...tableMenu} />
             </>
@@ -128,14 +113,6 @@ export function SceneMenu({
       <span className="sr-only" role="status">
         {save.long}
       </span>
-      {moving && (
-        <SceneFolderDialog
-          scene={active}
-          folders={foldersOf(scenes)}
-          onMove={(folder) => onMoveToFolder(active.id, folder)}
-          onClose={() => setMoving(false)}
-        />
-      )}
     </>
   );
 }

@@ -286,11 +286,6 @@ export const scene = z.object({
   lighting: withDefaults(lighting),
   audio: withDefaults(sceneAudio),
   notes: freeText(limits.MAX_SCENE_NOTES),
-  folder: z
-    .string()
-    .transform((value) => value.trim().slice(0, limits.MAX_FOLDER_NAME).trim() || undefined)
-    .optional()
-    .catch(undefined),
 });
 
 export const tokenLibraryItem = z

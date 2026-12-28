@@ -65,13 +65,27 @@ test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
 test("a lixeira da cena apaga direto e dá para desfazer", async ({ page }) => {
   await openBlankTable(page);
   const scenes = page.getByRole("tablist", { name: "Cenas" }).getByRole("tab");
-  await expect(page.getByRole("button", { name: /^Apagar Cena/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Nova cena" }).first().click();
   await expect(scenes).toHaveCount(2);
   await page.getByRole("button", { name: /^Apagar Cena/ }).click();
   await expect(scenes).toHaveCount(1);
   await page.keyboard.press("Control+z");
   await expect(scenes).toHaveCount(2);
+});
+
+test("apagar a única cena deixa uma cena vazia no lugar", async ({ page }) => {
+  await openBlankTable(page);
+  await placeToken(page, 660, 340);
+  const pieces = board(page).locator("[data-token-id]");
+  await expect(pieces).toHaveCount(1);
+  await page
+    .getByRole("button", { name: /^Apagar / })
+    .first()
+    .click();
+  await expect(page.getByRole("tablist", { name: "Cenas" }).getByRole("tab")).toHaveCount(1);
+  await expect(pieces).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(pieces).toHaveCount(1);
 });
 
 test("o cartão do token muda PV, esconde, gira, trava e troca de aba no lugar", async ({
