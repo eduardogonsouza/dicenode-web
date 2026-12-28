@@ -2,8 +2,9 @@ import { IconArrowBarToDown } from "@tabler/icons-react";
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import { FORGE_ACCEPT } from "@/utils/forge/files";
 
-interface ForgeDropZoneProps {
+interface FileDropZoneProps {
   shape: "full" | "strip" | "line";
+  accept?: string;
   onFiles: (files: File[]) => void;
   pending?: boolean;
   title?: string;
@@ -12,16 +13,17 @@ interface ForgeDropZoneProps {
 
 function headline(pending: boolean, dragging: boolean, title: string) {
   if (pending) return "Mandando…";
-  return dragging ? "Solte para mandar" : title;
+  return dragging ? "Solte aqui" : title;
 }
 
-export function ForgeDropZone({
+export function FileDropZone({
   shape,
+  accept = FORGE_ACCEPT,
   onFiles,
   pending = false,
   title = "Arraste os arquivos para cá",
   touchTitle = "Toque para escolher arquivos",
-}: ForgeDropZoneProps) {
+}: FileDropZoneProps) {
   const [dragging, setDragging] = useState(false);
 
   function handleDragOver(event: DragEvent<HTMLLabelElement>) {
@@ -52,8 +54,8 @@ export function ForgeDropZone({
       <input
         type="file"
         multiple
-        name={`forja-${shape}`}
-        accept={FORGE_ACCEPT}
+        name={`arquivos-${shape}`}
+        accept={accept}
         disabled={pending}
         className="sr-only"
         onChange={handlePick}

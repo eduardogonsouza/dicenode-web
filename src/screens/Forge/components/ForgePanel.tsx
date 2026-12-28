@@ -15,7 +15,7 @@ import { plural } from "@/utils/format";
 import { forgeEditorPath } from "@/utils/forge/templates";
 import type { ForgeDocument } from "@/types/forge";
 import { ForgeCreateButton } from "@/components/ForgeCreateButton";
-import { ForgeDropZone } from "@/components/ForgeDropZone";
+import { FileDropZone } from "@/components/FileDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
 import { PanelError } from "@/components/PanelText";
@@ -245,7 +245,7 @@ function ForgeContents({
         bare
         icon={IconFileUpload}
         title="A forja está vazia"
-        actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
+        actions={<FileDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
         jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
@@ -282,7 +282,7 @@ function ForgeContents({
           ])
         }
       />
-      <ForgeDropZone shape="strip" pending={upload.pending} onFiles={drop} />
+      <FileDropZone shape="strip" pending={upload.pending} onFiles={drop} />
       {documents.some((document) => document.shared) && (
         <TextButton tone="ink" onClick={manager.openShelf}>
           <IconBook2 aria-hidden="true" />

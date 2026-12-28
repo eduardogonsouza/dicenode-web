@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { FilterChips } from "@/components/FilterChips";
-import { ForgeDropZone } from "@/components/ForgeDropZone";
+import { FileDropZone } from "@/components/FileDropZone";
 import { ForgeEmpty } from "@/components/ForgeParts";
 import type { ForgeDocument } from "@/types/forge";
 import { ForgeCard, RevealButton } from "./ForgeCard";
@@ -38,7 +38,7 @@ export function ForgeBoard({
       <ForgeEmpty
         icon={IconFileUpload}
         title="A forja está vazia"
-        actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={sendHidden} />}
+        actions={<FileDropZone shape="full" pending={upload.pending} onFiles={sendHidden} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. O que você
         manda começa escondido; você decide o que os jogadores veem e quando.
@@ -91,7 +91,7 @@ export function ForgeBoard({
           actions={<Button onClick={showAll}>Ver todos os documentos</Button>}
         />
       )}
-      <ForgeDropZone
+      <FileDropZone
         shape="line"
         title="Solte arquivos aqui para guardar"
         touchTitle="Escolher arquivos para guardar"
