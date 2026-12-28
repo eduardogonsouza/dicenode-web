@@ -1,31 +1,16 @@
 import { Tabs } from "@base-ui/react/tabs";
-import {
-  IconChevronDown,
-  IconChevronRight,
-  IconFolder,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-  type TablerIcon,
-} from "@tabler/icons-react";
+import { IconPencil, IconPlus, IconTrash, type TablerIcon } from "@tabler/icons-react";
 import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { z } from "zod";
-import { SceneFolderDialog } from "@/components/SceneFolderDialog";
 import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
 import { Tooltip } from "@/components/Tooltip";
 import { isConfirmingEnter } from "@/utils/keys";
-import { readStored, writeStored } from "@/utils/storage";
-import { foldersOf, groupScenes, sceneNumber } from "@/utils/tabletop/model/scenes";
+import { sceneNumber } from "@/utils/tabletop/model/scenes";
 import type { TabletopScene } from "@/types/tabletop";
-
-const COLLAPSED_KEY = "dicenode-scene-folders";
-const collapsedSchema = z.array(z.string());
 
 export interface SceneHandlers {
   onSelect: (sceneId: string) => void;
   onAdd: () => void;
   onRename: (sceneId: string, name: string) => void;
-  onMoveToFolder: (sceneId: string, folder: string) => void;
   onDelete: (sceneId: string) => void;
 }
 
@@ -116,24 +101,10 @@ export function SceneTabs({
   onSelect,
   onAdd,
   onRename,
-  onMoveToFolder,
   onDelete,
   children,
 }: SceneTabsProps) {
   const [renaming, setRenaming] = useState(false);
-  const [moving, setMoving] = useState(false);
-  const [collapsed, setCollapsed] = useState(
-    () => readStored(COLLAPSED_KEY, collapsedSchema) ?? [],
-  );
-  const active = scenes.find((scene) => scene.id === activeSceneId);
-
-  const toggleFolder = (folder: string) => {
-    const next = collapsed.includes(folder)
-      ? collapsed.filter((entry) => entry !== folder)
-      : [...collapsed, folder];
-    setCollapsed(next);
-    writeStored(COLLAPSED_KEY, next);
-  };
 
   const startRenaming = (sceneId: string) => {
     onSelect(sceneId);
@@ -193,7 +164,7 @@ export function SceneTabs({
           </div>
         )}
         {current && !renaming && (
-          <div className="absolute top-1 inset-x-1 grid grid-cols-[repeat(3,28px)] justify-between pointer-events-none *:pointer-events-auto">
+          <div className="absolute top-1 inset-x-1 flex justify-between pointer-events-none *:pointer-events-auto">
             <SceneAction
               icon={IconPencil}
               hint="Renomear"
@@ -201,45 +172,13 @@ export function SceneTabs({
               onClick={() => setRenaming(true)}
             />
             <SceneAction
-              icon={IconFolder}
-              hint="Mover para pasta"
-              aria-label={`Mover ${scene.name} para pasta`}
-              onClick={() => setMoving(true)}
+              icon={IconTrash}
+              hint="Apagar cena"
+              aria-label={`Apagar ${scene.name}`}
+              onClick={() => onDelete(scene.id)}
             />
-            {scenes.length > 1 && (
-              <SceneAction
-                icon={IconTrash}
-                hint="Apagar cena"
-                aria-label={`Apagar ${scene.name}`}
-                onClick={() => onDelete(scene.id)}
-              />
-            )}
           </div>
         )}
-      </div>
-    );
-  };
-
-  const folderGroup = (folder: string, members: TabletopScene[]) => {
-    const closed = collapsed.includes(folder);
-    const Chevron = closed ? IconChevronRight : IconChevronDown;
-    const hidesLive =
-      closed && liveSceneId !== activeSceneId && members.some((scene) => scene.id === liveSceneId);
-    return (
-      <div key={folder} role="presentation" className="flex flex-col flex-none gap-1.5">
-        <button
-          type="button"
-          className="flex items-center gap-1.5 min-w-0 min-h-[max(28px,var(--control-height,0px))] px-1.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-left text-muted bg-transparent border-0 rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px] [&_svg]:flex-none [&_svg]:size-3.5"
-          aria-expanded={!closed}
-          onClick={() => toggleFolder(folder)}
-        >
-          <Chevron aria-hidden="true" />
-          <span className="flex-1 min-w-0 truncate" title={folder}>
-            {folder}
-          </span>
-          {hidesLive ? <LiveMark /> : <span className="tabular-nums">{members.length}</span>}
-        </button>
-        {members.filter((scene) => !closed || scene.id === activeSceneId).map(card)}
       </div>
     );
   };
@@ -257,9 +196,7 @@ export function SceneTabs({
         data-board-chrome
       >
         <Tabs.List className="flex flex-col flex-none gap-1.5" aria-label="Cenas">
-          {groupScenes(scenes).map((group) =>
-            group.folder ? folderGroup(group.folder, group.scenes) : group.scenes.map(card),
-          )}
+          {scenes.map(card)}
         </Tabs.List>
         <button
           type="button"
@@ -274,14 +211,6 @@ export function SceneTabs({
       <Tabs.Panel value={activeSceneId} className="absolute inset-0 outline-none">
         {children}
       </Tabs.Panel>
-      {moving && active && (
-        <SceneFolderDialog
-          scene={active}
-          folders={foldersOf(scenes)}
-          onMove={(folder) => onMoveToFolder(active.id, folder)}
-          onClose={() => setMoving(false)}
-        />
-      )}
     </Tabs.Root>
   );
 }

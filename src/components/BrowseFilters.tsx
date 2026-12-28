@@ -29,13 +29,11 @@ export function BrowseFilters<O extends string>({
   const active = Object.values(selection).some((values) => values.length > 0);
   return (
     <section className="grid gap-[18px]" aria-label="Filtros">
-      <fieldset className="min-w-0 m-0 p-0 border-0 [&>div]:clear-both">
-        <FilterLegend>Ordenar por</FilterLegend>
+      <FilterGroup label="Ordenar por">
         <Choice label="Ordenar por" value={order} options={orders} onChange={onOrder} />
-      </fieldset>
+      </FilterGroup>
       {groups.map((group) => (
-        <fieldset key={group.key} className="min-w-0 m-0 p-0 border-0 [&>div]:clear-both">
-          <FilterLegend>{group.label}</FilterLegend>
+        <FilterGroup key={group.key} label={group.label}>
           <PickMany
             label={group.label}
             chosen={selection[group.key] ?? []}
@@ -49,7 +47,7 @@ export function BrowseFilters<O extends string>({
                 option.count === 0 ? "nenhum" : plural(option.count, "resultado", "resultados"),
             }))}
           />
-        </fieldset>
+        </FilterGroup>
       ))}
       {active && (
         <TextButton className="justify-self-start" onClick={onClear}>
@@ -61,10 +59,13 @@ export function BrowseFilters<O extends string>({
   );
 }
 
-function FilterLegend({ children }: { children: ReactNode }) {
+export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <legend className="float-left w-full mb-2 pt-2.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted [border-top:1px_solid_var(--line-strong)]">
+    <fieldset className="min-w-0 m-0 p-0 border-0 [&>div]:clear-both">
+      <legend className="float-left w-full mb-2 pt-2.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted [border-top:1px_solid_var(--line-strong)] [section:first-child>:first-child>&]:pt-2 [section:first-child>:first-child>&]:border-t-0 max-md:[section>:first-child>&]:pt-2 max-md:[section>:first-child>&]:border-t-0">
+        {label}
+      </legend>
       {children}
-    </legend>
+    </fieldset>
   );
 }

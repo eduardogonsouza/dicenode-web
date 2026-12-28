@@ -46,7 +46,7 @@ import {
   setTableOptions,
 } from "@/utils/tabletop/model/operations";
 import { airState } from "@/utils/live/airState";
-import { deleteScene, sceneNumber, setSceneFolder } from "@/utils/tabletop/model/scenes";
+import { deleteScene, sceneNumber } from "@/utils/tabletop/model/scenes";
 import { recolorDrawing, removePlayerDrawings } from "@/utils/tabletop/model/drawings";
 import { ClocksPanel } from "@/components/ClocksPanel";
 import { SelectionActions } from "@/components/SelectionActions";
@@ -708,8 +708,6 @@ export function TabletopEditor({
     onSelect: selectScene,
     onAdd: createScene,
     onRename: renameScene,
-    onMoveToFolder: (sceneId, folder) =>
-      edit((current) => setSceneFolder(current, sceneId, folder)),
     onDelete: requestSceneRemoval,
   };
   const menu: TableMenuActions = {

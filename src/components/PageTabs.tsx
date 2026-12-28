@@ -21,7 +21,7 @@ interface PageTabsProps {
 function TabRow({ label, tabs, variant }: PageTabsProps) {
   return (
     <nav
-      className="flex flex-wrap gap-1.5 data-[variant=group]:gap-[var(--space-2)] data-[variant=group]:mb-[var(--space-1)] max-md:grid max-md:w-full max-md:min-w-0 max-md:grid-cols-2"
+      className="flex flex-wrap gap-1.5 data-[variant=group]:gap-[var(--space-2)] max-md:grid max-md:w-full max-md:min-w-0 max-md:grid-cols-2"
       aria-label={label}
       data-variant={variant}
     >

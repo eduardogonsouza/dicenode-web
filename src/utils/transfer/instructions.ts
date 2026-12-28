@@ -235,18 +235,19 @@ function optionLines(kind: TransferKind): string[] {
 export function aiInstructions(kind: TransferKind, catalog: OrdemCatalog): string {
   const usesCatalog = kind === "agentes" || kind === "homebrew";
   return [
-    `Crie ${SUBJECT[kind]} de Ordem Paranormal para importar no DiceNode.`,
-    'Responda só com o JSON, sem explicação. Siga este modelo; "itens" aceita quantos eu pedir:',
+    `Converta o material que vou mandar (texto, foto ou PDF) em ${SUBJECT[kind]} de Ordem Paranormal, para importar no DiceNode.`,
+    'Responda só com o JSON, sem explicação. Siga este modelo; "itens" aceita quantos houver no material:',
     EXAMPLES[kind],
     ["Valores aceitos:", ...optionLines(kind)].join("\n"),
     ...(usesCatalog ? [["Nomes que já existem:", ...catalogLines(catalog)].join("\n")] : []),
     [
       "Regras:",
       '- Só "nome" é obrigatório' + (kind === "homebrew" ? ', junto com "tipo".' : "."),
-      "- Deixe de fora o campo que não souber.",
+      "- Copie só o que está no material. Não invente nem complete.",
+      "- Deixe de fora o campo que o material não traz.",
       "- Dano sempre em dados, como 2d6+3.",
       '- Imagem: escreva só o nome do arquivo em "imagem", ou deixe sem.',
     ].join("\n"),
-    "Pedido:",
+    "Material:",
   ].join("\n\n");
 }
