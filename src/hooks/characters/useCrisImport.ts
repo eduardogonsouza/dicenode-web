@@ -4,6 +4,7 @@ import { createCharacter } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { ApiError } from "@/api/http";
 import { importFromCris, pictureFromCris } from "@/api/imports";
+import { whenFree } from "@/api/whenFree";
 import { uploadImage } from "@/hooks/archive/queries";
 import { refreshCharacters, useOrdemCatalog } from "@/hooks/characters/queries";
 import type { CharacterRecord } from "@/types/character";
@@ -12,8 +13,6 @@ import { crisToCharacter, type CrisImport, type CrisSheet } from "@/utils/charac
 import { crisSheetKey } from "@/utils/characters/crisLinks";
 import { TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 
-const BUSY_WAIT_MS = 4_000;
-const BUSY_ATTEMPTS = 15;
 const PICTURES_AT_ONCE = 3;
 const FORMAT_CHANGED = "O formato da ficha do C.R.I.S. mudou e a importação ainda não acompanha.";
 const LOOKUP_ERRORS: Record<string, string> = {
@@ -72,18 +71,6 @@ const isPending = (entry: CrisEntry) => !isFound(entry) && !isFailed(entry);
 function forgetPhoto(entry: CrisEntry) {
   if (entry.status === "found" && entry.photoUrl) {
     URL.revokeObjectURL(entry.photoUrl);
-  }
-}
-
-async function whenFree<T>(request: () => Promise<T>, attempts = BUSY_ATTEMPTS): Promise<T> {
-  try {
-    return await request();
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 429 || attempts <= 1) {
-      throw error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
-    return whenFree(request, attempts - 1);
   }
 }
 

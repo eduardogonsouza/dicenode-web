@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button, buttonClass } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { StepActions, StepBody, StepFoot } from "@/components/DialogSteps";
 import { Notice } from "@/components/Notice";
 import { TextField } from "@/components/TextField";
 import { useCrisImport, type CrisFailure, type SavedAgent } from "@/hooks/characters/useCrisImport";
@@ -340,29 +341,5 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
         </StepActions>
       </StepFoot>
     </Dialog>
-  );
-}
-
-function StepBody({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid flex-1 content-start gap-3.5 min-h-0 overflow-y-auto pt-0.5 px-6 pb-5 max-sm:px-4 wrap-anywhere">
-      {children}
-    </div>
-  );
-}
-
-function StepFoot({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-none items-center gap-4 py-3.5 px-6 border-t border-line [&>:first-child]:flex-1 [&>:first-child]:min-w-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:px-4 max-sm:pb-[calc(18px+env(safe-area-inset-bottom))]">
-      {children}
-    </div>
-  );
-}
-
-function StepActions({ children }: { children: ReactNode }) {
-  return (
-    <div className="flex flex-none gap-2 max-sm:[&>:last-child]:flex-1 max-sm:[&>[data-text-button]]:min-h-11">
-      {children}
-    </div>
   );
 }
