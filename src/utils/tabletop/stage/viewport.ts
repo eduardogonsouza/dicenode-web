@@ -1,6 +1,7 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import type { Insets, Viewport } from "@/types/editor";
+import type { LiveCamera } from "@/types/live";
 import type { Point } from "@/types/tabletop";
 import type { Box } from "./transform";
 
@@ -10,6 +11,8 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 6;
 const FRAME_MARGIN = 3;
 const PORTRAIT_ZOOM = 2;
+const MIN_CAMERA_WIDTH = 160;
+const MAX_CAMERA_WIDTH = WORLD_WIDTH * 1.4;
 
 const FRAME_WIDTH = WORLD_WIDTH + RULER_SIZE;
 const FRAME_HEIGHT = WORLD_HEIGHT + RULER_SIZE;
@@ -39,13 +42,52 @@ function clampViewport({ x, y, zoom }: Viewport): Viewport {
   };
 }
 
+function scaleFrom(focus: Point, point: Point, ratio: number): Point {
+  return {
+    x: focus.x + (point.x - focus.x) * ratio,
+    y: focus.y + (point.y - focus.y) * ratio,
+  };
+}
+
 export function zoomAt(viewport: Viewport, focus: Point, factor: number): Viewport {
   const zoom = clamp(viewport.zoom * factor, MIN_ZOOM, MAX_ZOOM);
-  const ratio = viewport.zoom / zoom;
-  return clampViewport({
-    x: focus.x + (viewport.x - focus.x) * ratio,
-    y: focus.y + (viewport.y - focus.y) * ratio,
-    zoom,
+  return clampViewport({ ...scaleFrom(focus, viewport, viewport.zoom / zoom), zoom });
+}
+
+export function keepOnMap(camera: LiveCamera): LiveCamera {
+  return {
+    ...camera,
+    x: clamp(camera.x, -camera.width / 2, WORLD_WIDTH - camera.width / 2),
+    y: clamp(camera.y, -camera.height / 2, WORLD_HEIGHT - camera.height / 2),
+  };
+}
+
+export function zoomCamera(
+  camera: LiveCamera,
+  focus: Point,
+  factor: number,
+  shift: Point = { x: 0, y: 0 },
+): LiveCamera {
+  const width = clamp(camera.width / factor, MIN_CAMERA_WIDTH, MAX_CAMERA_WIDTH);
+  const ratio = width / camera.width;
+  const corner = scaleFrom(focus, camera, ratio);
+  return keepOnMap({
+    x: corner.x + shift.x,
+    y: corner.y + shift.y,
+    width,
+    height: camera.height * ratio,
+  });
+}
+
+export function cameraCenter({ x, y, width, height }: LiveCamera): Point {
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+export function centerCamera(camera: LiveCamera, point: Point): LiveCamera {
+  return keepOnMap({
+    ...camera,
+    x: point.x - camera.width / 2,
+    y: point.y - camera.height / 2,
   });
 }
 

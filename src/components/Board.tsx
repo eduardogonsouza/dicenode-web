@@ -19,7 +19,7 @@ import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
-import { wheelPixels } from "@/utils/wheel";
+import { wheelZoomFactor } from "@/utils/wheel";
 import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 import { DraftLayer } from "@/components/DraftLayer";
@@ -159,21 +159,30 @@ function useSpaceHeld() {
   const held = useRef(false);
   const [active, setActive] = useState(false);
   useEffect(() => {
-    const update = (event: KeyboardEvent, down: boolean) => {
-      if (event.code !== "Space" || (down && isControl(event.target))) {
-        return;
-      }
-      event.preventDefault();
+    const hold = (down: boolean) => {
       held.current = down;
       setActive(down);
     };
-    const press = (event: KeyboardEvent) => update(event, true);
-    const release = (event: KeyboardEvent) => update(event, false);
+    const press = (event: KeyboardEvent) => {
+      if (event.code === "Space" && !isControl(event.target)) {
+        event.preventDefault();
+        hold(true);
+      }
+    };
+    const release = (event: KeyboardEvent) => {
+      if (event.code === "Space" && held.current) {
+        event.preventDefault();
+        hold(false);
+      }
+    };
+    const leave = () => hold(false);
     window.addEventListener("keydown", press);
     window.addEventListener("keyup", release);
+    window.addEventListener("blur", leave);
     return () => {
       window.removeEventListener("keydown", press);
       window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", leave);
     };
   }, []);
   return { held, active };
@@ -365,8 +374,7 @@ export function Board({
       if (!focus) {
         return;
       }
-      const { y: delta } = wheelPixels(event);
-      const factor = Math.exp(-delta * (event.ctrlKey && event.deltaMode === 0 ? 0.01 : 0.0015));
+      const factor = wheelZoomFactor(event);
       onViewportChange((current) => zoomAt(current, focus, factor));
     };
     surface.addEventListener("wheel", zoom, { passive: false });
