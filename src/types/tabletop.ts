@@ -53,6 +53,7 @@ export type DocumentMetadata = Pick<
   | "images"
   | "activeSceneId"
   | "playerSceneId"
+  | "shownToPlayers"
   | "tokenLibrary"
   | "objectLibrary"
   | "audioLibrary"
@@ -106,5 +107,10 @@ export type ReversibleDocumentCommand =
       beforeSceneOrder: string[];
       afterSceneOrder: string[];
     };
+
+export type PlayerCommand = Extract<
+  ReversibleDocumentCommand,
+  { kind: "patch-token" | "append-draw-stroke" }
+>;
 
 export type StructuralCommand = Extract<ReversibleDocumentCommand, { kind: "structural" }>;

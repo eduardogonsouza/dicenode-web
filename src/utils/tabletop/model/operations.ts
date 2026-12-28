@@ -18,6 +18,7 @@ import type {
   AreaTemplate,
   DrawStroke,
   FogStroke,
+  PlayerCommand,
   Point,
   ReversibleDocumentCommand,
   SceneSection,
@@ -107,15 +108,20 @@ export function moveToken(
   sceneId: string,
   tokenId: string,
   point: Point,
-): ReversibleDocumentCommand | null {
-  return createPatchTokenCommand(document, sceneId, tokenId, { x: point.x, y: point.y });
+): PlayerCommand | null {
+  return createPatchTokenCommand(document, sceneId, tokenId, clampToWorld(point));
 }
 
 export function addScene(document: TabletopDocument): {
   command: ReversibleDocumentCommand | null;
   sceneId: string;
 } {
-  const created = createBlankScene(`Cena ${document.scenes.length + 1}`);
+  const created = createBlankScene(
+    uniqueName(
+      `Cena ${document.scenes.length + 1}`,
+      document.scenes.map((scene) => scene.name),
+    ),
+  );
   const next = { ...document, scenes: [...document.scenes, created], activeSceneId: created.id };
   return { command: createStructuralCommand(document, next), sceneId: created.id };
 }
@@ -138,7 +144,7 @@ export function addDrawStroke(
   document: TabletopDocument,
   sceneId: string,
   stroke: DrawStroke,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   return createAppendDrawStrokeCommand(document, sceneId, stroke);
 }
 

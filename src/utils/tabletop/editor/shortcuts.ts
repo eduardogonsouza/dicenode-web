@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { familyOf, TOOLS } from "@/components/ToolRail";
 import type { EditorAction } from "@/types/editor";
+import { takesTyping } from "@/utils/keys";
 
 const POSE_SHORTCUTS = 4;
 
@@ -140,15 +141,10 @@ function ownedByWidget(event: KeyboardEvent) {
   if (event.target.closest(DIALOGS)) {
     return true;
   }
-  return event.key.startsWith("Arrow") && event.target.closest(COMPOSITES) !== null;
+  return event.key.startsWith("Arrow") && event.target.closest(`input, ${COMPOSITES}`) !== null;
 }
 
-function isTyping(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-  );
-}
+const REPEATABLE = new Set<EditorAction["type"]>(["nudge", "zoom", "undo", "redo"]);
 
 function matchShortcut(
   event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">,
@@ -169,12 +165,16 @@ function matchShortcut(
 
 export function useEditorShortcuts(onAction: (action: EditorAction) => void) {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    if (event.isComposing || isTyping(event.target) || ownedByWidget(event)) {
+    const typing = event.target instanceof HTMLElement && takesTyping(event.target);
+    if (event.isComposing || typing || ownedByWidget(event)) {
       return;
     }
     const action = matchShortcut(event);
-    if (action) {
-      event.preventDefault();
+    if (!action) {
+      return;
+    }
+    event.preventDefault();
+    if (!event.repeat || REPEATABLE.has(action.type)) {
       onAction(action);
     }
   });
