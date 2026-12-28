@@ -20,9 +20,11 @@ import {
   updateTokenItem,
 } from "@/api/archive";
 import { createCampaignEntry } from "@/api/campaignBestiary";
+import { whenFree } from "@/api/whenFree";
 import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
 import { cacheKeyFor } from "@/utils/archive/cacheKey";
 import { LIBRARY_LINK_KEY } from "@/utils/archive/entries";
+import type { CreatureTransfer } from "@/utils/transfer/bestiary";
 import { archiveKeys } from "./queries";
 
 type Keyed = { id: string };
@@ -137,41 +139,55 @@ function tokenLook(token: TokenItem | null, creature: Creature): TokenItemDraft 
   };
 }
 
-async function copyInCampaign(campaignId: string, copy: CreatureCopy) {
-  const { name, data, notes } = copy;
-  const made = await createCampaignEntry(campaignId, "creatures", { name, data });
+async function saveInCampaign(campaignId: string, { name, data, notes, look }: CreatureTransfer) {
+  const made = await whenFree(() => createCampaignEntry(campaignId, "creatures", { name }));
   if (!made.token || !made.creature) {
-    throw new Error("a cópia da criatura veio incompleta");
+    throw new Error("a criatura da campanha veio incompleta");
   }
-  const token = await updateTokenItem(made.token.id, tokenLook(copy.token, copy.creature));
-  const creature = notes ? await updateCreature(made.creature.id, { notes }) : made.creature;
-  return { token, creature };
-}
-
-async function copyInBestiary(copy: CreatureCopy) {
-  const { name, data, notes } = copy;
-  const token = await createTokenItem({ ...tokenLook(copy.token, copy.creature), name });
+  const { token, creature } = made;
   try {
-    const creature = await createCreature({
-      name,
-      system: copy.creature.system,
-      data: { ...data, [LIBRARY_LINK_KEY]: token.id },
-      notes,
-    });
-    return { token, creature };
+    return {
+      token: await whenFree(() => updateTokenItem(token.id, look)),
+      creature: await whenFree(() =>
+        updateCreature(creature.id, {
+          data: { ...data, [LIBRARY_LINK_KEY]: token.id },
+          notes,
+        }),
+      ),
+    };
   } catch (failure) {
-    await deleteTokenItem(token.id).catch(() => undefined);
+    await whenFree(() => deleteCreature(creature.id)).catch(() => undefined);
+    await whenFree(() => deleteTokenItem(token.id)).catch(() => undefined);
     throw failure;
   }
 }
 
+async function saveInBestiary({ name, data, notes, look }: CreatureTransfer) {
+  const token = await whenFree(() => createTokenItem({ ...look, name }));
+  try {
+    const creature = await whenFree(() =>
+      createCreature({
+        name,
+        system: "ordem-paranormal",
+        data: { ...data, [LIBRARY_LINK_KEY]: token.id },
+        notes,
+      }),
+    );
+    return { token, creature };
+  } catch (failure) {
+    await whenFree(() => deleteTokenItem(token.id)).catch(() => undefined);
+    throw failure;
+  }
+}
+
+export const saveCreature = (campaignId: string | null, creature: CreatureTransfer) =>
+  campaignId ? saveInCampaign(campaignId, creature) : saveInBestiary(creature);
+
 export function useDuplicateCreature() {
   const cache = useCacheWriter();
   return useMutation({
-    mutationFn: (copy: CreatureCopy) =>
-      copy.creature.campaignId
-        ? copyInCampaign(copy.creature.campaignId, copy)
-        : copyInBestiary(copy),
+    mutationFn: ({ creature, token, name, data, notes }: CreatureCopy) =>
+      saveCreature(creature.campaignId, { name, data, notes, look: tokenLook(token, creature) }),
     onSuccess: ({ token, creature }) => {
       cache.put(archiveKeys.tokens, token);
       cache.put(archiveKeys.creatures, creature);
