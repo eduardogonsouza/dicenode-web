@@ -6,6 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { SearchPick } from "@/components/SearchPick";
+import { ArchiveJsonMenu } from "./ArchiveJsonMenu";
 import { CreaturePage } from "./CreaturePage";
 import { CreatureReading } from "./CreatureReading";
 import { PlaceOnTable } from "./PlaceOnTable";
@@ -275,6 +276,15 @@ export function CampaignBestiary({
             <IconFolderDown aria-hidden="true" />
             Trazer do seu
           </Button>
+          {bestiary.isSuccess && (
+            <ArchiveJsonMenu
+              view={kind}
+              campaignId={campaign.id}
+              title={campaign.name}
+              entries={all}
+              objects={objects}
+            />
+          )}
           <Button tone="primary" disabled={actions.create.isPending} onClick={create}>
             <IconPlus aria-hidden="true" />
             {kind === "objects" ? "Criar objeto" : "Criar criatura"}

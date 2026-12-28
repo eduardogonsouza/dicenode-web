@@ -1,10 +1,11 @@
-import { IconArrowLeft, IconCheck, IconTrash } from "@tabler/icons-react";
+import { IconArrowLeft, IconCheck, IconDownload, IconTrash } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
 import { PanelError } from "@/components/PanelText";
 import { useMediaQuery } from "@/hooks/browser";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { CreatedValues } from "@/types/character";
 import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
@@ -19,6 +20,7 @@ import {
   type PartContext,
 } from "@/utils/campaigns/homebrew/questions";
 import { homebrewSpec } from "@/utils/catalog/source";
+import { writeHomebrew } from "@/utils/transfer/homebrew";
 import { plainText } from "@/utils/richDoc";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { BrewButton, BrewIconButton, BrewWideButton } from "./BrewButton";
@@ -81,6 +83,11 @@ export function HomebrewGuide({
     update.mutate({ id: entry.id, draft: { name, draft: isDraft, data } }, after);
   };
   useDebouncedSave(values, saved, write);
+  const json = useJsonDownload("homebrew", [campaignId])(
+    "Baixar JSON",
+    () => [writeHomebrew({ ...entry, ...homebrewData(values) }, catalog)],
+    values.name?.trim() || entry.name,
+  );
 
   useEffect(() => {
     const previous = lastOpen.current;
@@ -295,6 +302,10 @@ export function HomebrewGuide({
         >
           <IconTrash aria-hidden="true" />
           Apagar
+        </BrewButton>
+        <BrewButton tone="ghost" className="flex-none" onClick={json.onSelect}>
+          <IconDownload aria-hidden="true" />
+          <span className="max-md:sr-only">{json.label}</span>
         </BrewButton>
         <span
           className="flex-1 min-w-0 text-center [font:500_var(--text-xs)/1.35_var(--font-sans)] text-muted"
