@@ -48,7 +48,7 @@ export function createSaveQueue(
   };
 
   const writePending = async () => {
-    if (!unsaved) {
+    if (!unsaved || status === "unavailable") {
       return;
     }
     const changes = unsaved;
@@ -77,7 +77,7 @@ export function createSaveQueue(
   return {
     flush,
     getStatus: () => status,
-    unsavedDocument: () => (unsaved ? latest : null),
+    unsavedDocument: () => (unsaved && status !== "unavailable" ? latest : null),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {

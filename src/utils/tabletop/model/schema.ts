@@ -360,6 +360,7 @@ export const initiative = z
   .object({
     combatants: entities(initiativeItem, limits.MAX_INITIATIVE_COMBATANTS),
     round: integer(1, 1, limits.MAX_INITIATIVE_ROUND),
+    reachedRound: z.number().int().min(1).optional().catch(undefined),
     announceHiddenTurns: z.boolean().optional(),
     currentTurnIndex: integer(0, 0, Number.MAX_SAFE_INTEGER),
   })

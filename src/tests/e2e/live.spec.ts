@@ -4,6 +4,7 @@ import { ws } from "msw";
 import { FAKE_API, mockApi, ok, profile, storeSession, tokens, type MockHandler } from "./support";
 import { airControl, at, dragBetween, openBlankTable, pngOf, tokenNode } from "./table";
 
+const LIVE_PROTOCOL = 4;
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
 const OLD_ASSET_ID = "aaaa1111-1111-4111-8111-111111111111";
@@ -446,7 +447,7 @@ test("a tela dos jogadores avisa que o mapa não chegou e tenta de novo quando p
             client.send(
               JSON.stringify({
                 type: "snapshot",
-                protocol: 3,
+                protocol: LIVE_PROTOCOL,
                 revision: 1,
                 title: "Mansão",
                 sceneNumber: "01",
@@ -559,6 +560,10 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
       audio.currentTime = time;
     }, seconds);
   await seek(page, 15);
+  await airControl(page)
+    .getByRole("button", { name: /^Mostrar / })
+    .click();
+  await page.getByRole("button", { name: /Áudio/ }).click();
   await player.goto(`/mesa/${TABLETOP_ID}/jogadores`);
   await player.getByTitle("Ligar o som").click();
   await expect(player.locator("body")).toHaveAttribute("data-audio", "music", { timeout: 10000 });
@@ -631,7 +636,7 @@ function fakeMaster() {
   const snapshot = (revision: number) =>
     JSON.stringify({
       type: "snapshot",
-      protocol: 3,
+      protocol: LIVE_PROTOCOL,
       revision,
       title: "Mansão",
       sceneNumber: "01",
@@ -707,13 +712,13 @@ test("jogador no celular acompanha turnos longos e acessa a forja e a ficha", as
   await page.getByRole("button", { name: /^Pistas/ }).click();
   await expect(page.getByRole("dialog", { name: "Pistas do grupo" })).toBeVisible();
   await page.getByLabel("Fechar as pistas").click();
-  await page.getByRole("button", { name: "Ficha", exact: true }).click();
+  await page.getByRole("button", { name: "Minha ficha", exact: true }).click();
   await page.getByRole("button", { name: "Agente", exact: true }).click();
   const card = page.getByRole("region", { name: "Token Agente" });
   await expect(card).toBeVisible();
   const [cardBox, barBox] = await Promise.all([
     card.boundingBox(),
-    page.getByRole("region", { name: "Meu agente" }).boundingBox(),
+    page.getByRole("region", { name: "Minha ficha" }).boundingBox(),
   ]);
   expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(barBox!.y + 1);
   await page.keyboard.press("Escape");
@@ -798,7 +803,9 @@ test("a espera traz a campanha sem contar a cena e a barra rola a última períc
       JSON.stringify({ ...JSON.parse(master.snapshot(revision)), ...extra }),
     );
 
-  send(2, { pause: "O mestre está preparando a mesa." });
+  master.state.client?.send(
+    JSON.stringify({ type: "waiting", protocol: LIVE_PROTOCOL, pause: null }),
+  );
   await expect(page.getByRole("heading", { name: "A Vigília" })).toBeVisible();
   await expect(page.getByText("A sessão começa quando o mestre abrir a cena.")).toBeVisible();
   expect(await page.locator("#root").innerHTML()).not.toContain("Porão");
@@ -818,7 +825,7 @@ test("a espera traz a campanha sem contar a cena e a barra rola a última períc
   send(3, { initiative });
   await expect(page.getByText(/Rodada/)).toHaveCount(1);
   await expect(page.getByRole("region", { name: "Ordem de ação" })).toContainText("Sua vez");
-  const bar = page.getByRole("region", { name: "Meu agente" });
+  const bar = page.getByRole("region", { name: "Minha ficha" });
   await expect(bar.getByText("PD", { exact: true })).toBeVisible();
   await expect(bar.getByText("PE", { exact: true })).toHaveCount(0);
   await expect(bar.getByRole("button", { name: "Pistas: 0" })).toBeVisible();
@@ -844,7 +851,7 @@ test("quem abre a segunda janela sem conta vê a cena e a vez, sem barra", async
     .getByRole("button", { name: /^Mostrar / })
     .click();
   await expect(players.getByRole("group", { name: /^Cena 01/ })).toBeVisible();
-  await expect(players.getByRole("region", { name: "Meu agente" })).toHaveCount(0);
+  await expect(players.getByRole("region", { name: "Minha ficha" })).toHaveCount(0);
 });
 
 test("na ficha completa da mesa o menu do ataque abre e Esc fecha uma camada por vez", async ({
@@ -882,7 +889,7 @@ test("na ficha completa da mesa o menu do ataque abre e Esc fecha uma camada por
     [master.handler],
   );
   await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
-  await page.getByRole("button", { name: "Ficha", exact: true }).click();
+  await page.getByRole("button", { name: "Minha ficha", exact: true }).click();
   await page.getByRole("button", { name: "Ficha completa" }).click();
   const full = page.getByRole("dialog", { name: "Ficha de Helena" });
   await full.getByRole("button", { name: "Combate", exact: true }).click();
@@ -915,6 +922,32 @@ async function tokenCenter(page: Page) {
   if (!box) throw new Error("token fora da tela");
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+test("a conexão que cai volta sozinha, e a mesa negada não insiste", async ({ page }) => {
+  const master = fakeMaster();
+  await storeSession(page, tokens("player-drop", playerProfile));
+  await mockApi(page, basePlayerRoutes(), [master.handler]);
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  const token = page.locator('[data-token-id="agente"]');
+  await expect(token).toBeVisible();
+
+  const first = master.state.client;
+  first?.close(1011, "restart");
+  const retry = page.getByRole("button", { name: "Tentar agora" });
+  await expect(retry).toBeVisible();
+  await expect(token).toBeVisible();
+  await expect.poll(() => master.state.client !== first, { timeout: 10_000 }).toBe(true);
+  await expect(retry).toHaveCount(0);
+
+  const second = master.state.client;
+  second?.close(4003, "denied");
+  await expect(retry).toBeVisible();
+  await page.waitForTimeout(3_000);
+  expect(master.state.client).toBe(second);
+  await retry.click();
+  await expect.poll(() => master.state.client !== second).toBe(true);
+  await expect(retry).toHaveCount(0);
+});
 
 test("a player's drag does not jump when the master edits the same token's HP", async ({
   page,

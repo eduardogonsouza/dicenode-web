@@ -150,7 +150,7 @@ export function useSheetSource(characterId: string) {
   const character = useCharacter(characterId, { refetchInterval: SHEET_REFETCH_MS });
   const { catalog, isPending: catalogPending } = useOrdemCatalog(
     character.data?.campaignId ?? null,
-    character.isSuccess,
+    character.data !== undefined,
   );
   const campaign = useCampaignResource(character.data?.campaignId ?? null);
   const [generation, setGeneration] = useState(0);

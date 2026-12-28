@@ -8,3 +8,8 @@ export function wheelPixels(
   const scale = event.deltaMode === 1 ? LINE_HEIGHT : event.deltaMode === 2 ? pageHeight : 1;
   return { x: event.deltaX * scale, y: event.deltaY * scale };
 }
+
+export function wheelZoomFactor(event: WheelEvent): number {
+  const speed = event.ctrlKey && event.deltaMode === 0 ? 0.01 : 0.0015;
+  return Math.exp(-wheelPixels(event).y * speed);
+}

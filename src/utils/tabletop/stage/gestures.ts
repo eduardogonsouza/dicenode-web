@@ -1,15 +1,14 @@
 import { findScene } from "@/utils/tabletop/model/document";
 import {
   addObject,
-  moveEntities,
   placeStamp,
   placeText,
   shapeObject,
-  type EntityMove,
+  shiftEntities,
 } from "@/utils/tabletop/model/entities";
 import { withGroups } from "@/utils/tabletop/model/groups";
 import { MAX_POINTS_PER_STROKE } from "@/utils/tabletop/model/limits";
-import { snapCellCenter, snapToGrid } from "@/utils/tabletop/model/geometry";
+import { clampGroupDelta, snapCellCenter, snapToGrid } from "@/utils/tabletop/model/geometry";
 import { moveDrawing } from "@/utils/tabletop/model/drawings";
 import {
   addDoor,
@@ -356,7 +355,10 @@ function dragEntities(context: GestureContext, start: PointerSample, anchor: Ent
   const restore = () => moving.forEach(({ ref }) => context.previewEntity(ref, null));
   return {
     move(sample) {
-      delta = { x: sample.world.x - start.world.x, y: sample.world.y - start.world.y };
+      delta = clampGroupDelta(
+        moving.map(({ entity }) => entity),
+        { x: sample.world.x - start.world.x, y: sample.world.y - start.world.y },
+      );
       moving.forEach(({ ref, entity }) =>
         context.previewEntity(ref, { x: entity.x + delta.x, y: entity.y + delta.y }),
       );
@@ -370,28 +372,19 @@ function dragEntities(context: GestureContext, start: PointerSample, anchor: Ent
       const snap = snapping(context, sample);
       context.edit((document) => {
         const scene = findScene(document, context.scene.id);
-        const now = scene
-          ? moving.flatMap(({ ref }) => {
-              const entity = findEntity(scene, ref);
-              return entity ? [{ ref, entity }] : [];
-            })
-          : [];
-        const lead = now.find(({ ref }) => sameRef(ref, leadRef));
-        if (!scene || !lead) {
+        const lead = scene && findEntity(scene, leadRef);
+        if (!lead) {
           return null;
         }
-        const target = { x: lead.entity.x + delta.x, y: lead.entity.y + delta.y };
+        const target = { x: lead.x + delta.x, y: lead.y + delta.y };
         const snapped =
-          "size" in lead.entity && snap
-            ? snapCellCenter(target, lead.entity.size, scene.grid)
-            : target;
-        const shift = { x: snapped.x - lead.entity.x, y: snapped.y - lead.entity.y };
-        const moves: EntityMove[] = now.map(({ ref, entity }) => ({
-          ...ref,
-          x: entity.x + shift.x,
-          y: entity.y + shift.y,
-        }));
-        return moveEntities(document, scene.id, moves);
+          "size" in lead && snap ? snapCellCenter(target, lead.size, scene.grid) : target;
+        return shiftEntities(
+          document,
+          scene.id,
+          moving.map(({ ref }) => ref),
+          { x: snapped.x - lead.x, y: snapped.y - lead.y },
+        );
       });
     },
     cancel: restore,

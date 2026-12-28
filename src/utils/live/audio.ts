@@ -19,7 +19,7 @@ export async function sendAudio(
   const transfer = createId("audio");
   const header = { type: "audio", transfer, track, effect };
   if (track.url) {
-    channel.send({ ...header, index: 0, last: true, mime: "audio/mpeg", data: "" });
+    channel.sendLossy({ ...header, index: 0, last: true, mime: "audio/mpeg", data: "" });
     return;
   }
   if (!blobId) return;
@@ -29,8 +29,9 @@ export async function sendAudio(
   for (let offset = 0; offset < blob.size; offset += CHUNK_BYTES) {
     const end = offset + CHUNK_BYTES;
     const part = await toDataUrl(blob.slice(offset, end)).catch(() => null);
+    await channel.drained();
     if (!part || signal?.aborted) return;
-    channel.send({
+    channel.sendLossy({
       ...header,
       index: offset / CHUNK_BYTES,
       last: end >= blob.size,

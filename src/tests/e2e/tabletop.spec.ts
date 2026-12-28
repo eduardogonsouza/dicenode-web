@@ -55,7 +55,7 @@ test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
   await expect(air.getByRole("button", { name: /^Jogadores veem / })).toBeVisible();
 
   await page.getByRole("tab", { name: /no ar/ }).click();
-  await air.getByRole("button", { name: /^No ar: / }).click();
+  await air.getByRole("button", { name: /^No ar/ }).click();
   await page.getByRole("menuitem", { name: "Tirar do ar" }).click();
   await expect(air).toContainText("Jogadores não veem nada");
   await page.getByRole("button", { name: "Desfazer" }).last().click();

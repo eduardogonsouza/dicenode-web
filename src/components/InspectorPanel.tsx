@@ -11,11 +11,11 @@ import {
 } from "@tabler/icons-react";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { Card } from "@/components/Card";
+import { removeFromScene } from "@/hooks/tabletop/removeFromScene";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
 import {
   alignEntities,
   distributeEntities,
-  removeEntities,
   setEntityFlags,
   type Alignment,
 } from "@/utils/tabletop/model/entities";
@@ -61,7 +61,7 @@ interface GroupInspectorProps {
   scene: TabletopScene;
   selection: EntityRef[];
   edit: EditDocument;
-  onDeselect: () => void;
+  onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   onDamage: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
@@ -219,12 +219,9 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
         <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           <TextButton
             onClick={() => {
-              edit(
-                (document) =>
-                  removeEntities(document, scene.id, [{ kind: "object", id: object.id }]),
-                `${object.name} apagado.`,
-              );
-              onDeselect();
+              if (removeFromScene(edit, scene, [{ kind: "object", id: object.id }]).length === 0) {
+                onDeselect();
+              }
             }}
           >
             <IconTrash aria-hidden="true" />
@@ -240,7 +237,7 @@ function GroupInspector({
   scene,
   selection,
   edit,
-  onDeselect,
+  onSelect,
   onAddToInitiative,
   onDamage,
   links,
@@ -333,15 +330,7 @@ function GroupInspector({
               Pôr na ordem de ação
             </TextButton>
           )}
-          <TextButton
-            onClick={() => {
-              edit(
-                (document) => removeEntities(document, scene.id, selection),
-                `${selection.length} itens apagados.`,
-              );
-              onDeselect();
-            }}
-          >
+          <TextButton onClick={() => onSelect(removeFromScene(edit, scene, selection))}>
             <IconTrash aria-hidden="true" />
             Apagar todos
           </TextButton>
@@ -361,7 +350,6 @@ export function InspectorPanel({
   links,
 }: InspectorPanelProps) {
   const present = selection.filter((ref) => findEntity(scene, ref));
-  const deselect = () => onSelect([]);
   const [only] = present;
 
   if (present.length > 1) {
@@ -370,7 +358,7 @@ export function InspectorPanel({
         scene={scene}
         selection={present}
         edit={edit}
-        onDeselect={deselect}
+        onSelect={onSelect}
         onAddToInitiative={onAddToInitiative}
         onDamage={onDamage}
         links={links}
@@ -379,7 +367,9 @@ export function InspectorPanel({
   }
   const object = only && scene.objects.find((entry) => entry.id === only.id);
   if (object) {
-    return <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={deselect} />;
+    return (
+      <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={() => onSelect([])} />
+    );
   }
   return null;
 }

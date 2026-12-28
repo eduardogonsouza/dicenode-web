@@ -12,6 +12,7 @@ const SCENES = "scenes";
 const LIBRARIES = "libraries";
 const IMAGES = "images";
 const AUDIO = "audio";
+const UNSAVED_IMAGE = "unsaved";
 
 const tabletopRow = z.object({
   document: z.record(z.string(), z.unknown()).catch({}),
@@ -47,6 +48,13 @@ function openDatabase() {
         database.createObjectStore(IMAGES, { keyPath: "key" });
         database.createObjectStore(AUDIO, { keyPath: "id" });
       }
+    },
+    blocking(_current, _blocked, event) {
+      connection = null;
+      (event.target as IDBDatabase).close();
+    },
+    terminated() {
+      connection = null;
     },
   }).catch((error: unknown) => {
     connection = null;
@@ -194,12 +202,18 @@ function journalKey(scope: string) {
   return `dicenode-journal:${scope}`;
 }
 
-export function writeJournal(scope: string, document: TabletopDocument): void {
-  const compact = dehydrate(document, (dataUrl) => {
+export function writeJournal(scope: string, document: TabletopDocument): boolean {
+  const complete = dehydrate(document, (dataUrl) => {
     const key = keyByImage.get(dataUrl);
     return key && storedKeys.has(key) ? key : undefined;
   });
-  writeStored(journalKey(scope), compact);
+  return (
+    writeStored(journalKey(scope), complete) ||
+    writeStored(
+      journalKey(scope),
+      dehydrate(document, (dataUrl) => keyByImage.get(dataUrl) ?? UNSAVED_IMAGE),
+    )
+  );
 }
 
 export function readJournal(scope: string): unknown {

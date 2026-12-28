@@ -1,11 +1,12 @@
 import { PlayerTurns } from "@/screens/Players/components/PlayerTurns";
 import { Popover } from "@base-ui/react/popover";
-import { Range } from "@/components/PaperControls";
+import { Range, SwitchRow } from "@/components/PaperControls";
 import { readStored, writeStored } from "@/utils/storage";
 import { z } from "zod";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -18,7 +19,11 @@ import { createId } from "@/utils/id";
 import { HOLD_TIMEOUT_MS, isOwnEcho } from "@/hooks/live/usePlayerMovePreviews";
 import { PlayerBar } from "@/screens/Players/components/PlayerBar";
 import { WaitingPeople, WaitingRoom, WaitingText } from "@/screens/Players/components/WaitingRoom";
-import { WAITING_PAUSE } from "@/utils/live/protocol";
+import type { SheetSearch } from "@/screens/Players/components/SheetSearch";
+import { RetryConnection } from "@/components/RetryConnection";
+import { ZoomControls } from "@/components/ZoomControls";
+import { useTurnCall } from "@/hooks/live/useTurnCall";
+import { cameraCenter, centerCamera, keepOnMap, zoomCamera } from "@/utils/tabletop/stage/viewport";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import { PingMarks } from "@/components/PingMarks";
 import { SketchMarks } from "@/components/SketchMarks";
@@ -64,7 +69,7 @@ import { usePlayerAudio } from "@/hooks/live/usePlayerAudio";
 import { useAudioBlockedNotice } from "@/hooks/tabletop/useAudioNotices";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
-import { keepOnMap, usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
+import { usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
 import { ForgeHighlight } from "@/screens/Players/components/ForgeHighlight";
 import { useRefreshForge } from "@/hooks/forge/queries";
 import { PanelNote } from "@/components/PanelText";
@@ -73,14 +78,17 @@ interface PlayerScreenProps {
   userId: string | null;
   name: string;
   characters?: CharacterRecord[];
+  search?: SheetSearch;
   campaign?: Pick<Campaign, "id" | "name" | "coverUrl">;
   exitTo?: string;
 }
 const LOCAL_WAITING =
   "Esta tela só recebe a mesa rápida aberta neste mesmo navegador. Na mesa, abra o painel Jogadores veem e clique em Abrir a tela dos jogadores.";
 const SESSION_WAITING = "A sessão começa quando o mestre abrir a cena.";
+const NO_SEARCH: SheetSearch = { state: "done", retry: () => undefined };
 interface SheetChoice {
-  characters: CharacterRecord[] | undefined;
+  search: SheetSearch;
+  characters: CharacterRecord[];
   characterId: string | undefined;
   onChoose: (id: string) => void;
 }
@@ -103,8 +111,9 @@ function deniedText(message: DragDeniedMessage) {
 const PLAYER_PEN_COLOR = waxColors[4].value;
 const STATUS_TEXT: Partial<Record<LiveStatus, string>> = {
   connecting: "Conectando à mesa…",
-  offline: "Sem conexão com a mesa. Tentando de novo.",
+  offline: "Sem conexão com a mesa.",
   unauthorized: "Sua sessão expirou. Entre de novo para ver a mesa.",
+  denied: "Você não tem mais acesso a esta mesa, ou ela foi apagada. Fale com o mestre.",
 };
 function cameraOf(
   view: LiveView,
@@ -142,13 +151,15 @@ function moveToken(scene: TabletopScene, held: Held | null): TabletopScene {
     ),
   };
 }
-function ownsTurn({ initiative, scene }: LiveView, userId: string | null) {
+function ownTurn({ initiative, scene }: LiveView, userId: string | null): string | null {
   const current = initiative?.combatants.find((entry) => entry.id === initiative.currentId);
   const owner = scene.tokens.find((token) => token.id === current?.tokenId)?.ownerId;
-  return userId !== null && owner === userId;
+  return current && userId !== null && owner === userId
+    ? `${initiative?.round}:${current.id}`
+    : null;
 }
-function ownTokens(view: LiveView | null, userId: string | null) {
-  return view?.scene.tokens.filter((token) => userId !== null && token.ownerId === userId) ?? [];
+function ownTokens(scene: TabletopScene | null | undefined, userId: string | null) {
+  return scene?.tokens.filter((token) => userId !== null && token.ownerId === userId) ?? [];
 }
 function HandCard({
   view,
@@ -163,7 +174,7 @@ function HandCard({
   sheets: SheetChoice;
   onOpenToken: (tokenId: string) => void;
 }) {
-  const mine = ownTokens(view, userId);
+  const mine = ownTokens(view?.scene, userId);
   return (
     <aside className="grid" aria-label="Minha ficha">
       <HandSheet {...sheets} />
@@ -286,7 +297,7 @@ function FullscreenButton() {
   return (
     <button
       type="button"
-      className="absolute z-3 top-2.5 right-2.5 grid place-items-center w-[38px] h-[42px] p-0 text-muted bg-bg/88 border border-line rounded-md opacity-70 [transition:opacity_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] focus-visible:text-text focus-visible:opacity-100 hover:not-focus-visible:text-text hover:not-focus-visible:opacity-100 hover:bg-bg hover:border-muted [&_svg]:size-[18px]"
+      className="absolute z-3 top-2.5 right-2.5 grid place-items-center max-[900px]:size-11 min-[900px]:pointer-coarse:size-11 min-[900px]:not-pointer-coarse:size-9 p-0 text-muted bg-bg/88 border border-line rounded-md opacity-70 [transition:opacity_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] focus-visible:text-text focus-visible:opacity-100 hover:not-focus-visible:text-text hover:not-focus-visible:opacity-100 hover:bg-bg hover:border-muted [&_svg]:size-[18px]"
       aria-label={full ? "Sair da tela cheia" : "Tela cheia"}
       onClick={toggle}
     >
@@ -314,7 +325,7 @@ function ScreenTool({ as: Box = "button", className, ...props }: ScreenToolProps
   return (
     <Box
       className={[
-        "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-[42px] max-[900px]:min-h-[42px] max-[900px]:p-0 max-[900px]:not-data-follow:[&_span]:sr-only data-follow:px-3 min-[900px]:min-h-9 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current",
+        "flex-none pointer-events-auto inline-flex items-center gap-2 max-[900px]:justify-center max-[900px]:min-w-11 max-[900px]:min-h-11 max-[900px]:p-0 max-[900px]:not-data-follow:[&_span]:sr-only data-follow:px-3 min-[900px]:not-pointer-coarse:min-h-9 min-[900px]:pointer-coarse:min-h-11 min-[900px]:py-0 min-[900px]:px-3 [font:600_var(--text-xs)/1_var(--font-sans)] text-text bg-bg/88 border border-line rounded-md cursor-pointer justify-self-center no-underline not-data-follow:aria-pressed:bg-brand-soft not-data-follow:aria-pressed:border-brand [&_svg]:size-[18px] [&_svg]:text-brand-ink data-follow:bg-brand data-follow:text-on-brand data-follow:border-transparent data-follow:[&_svg]:text-current",
         className,
       ]
         .filter(Boolean)
@@ -328,7 +339,8 @@ export function PlayerScreen({
   target,
   userId,
   name,
-  characters,
+  characters = [],
+  search = NO_SEARCH,
   campaign,
   exitTo,
 }: PlayerScreenProps) {
@@ -348,13 +360,19 @@ export function PlayerScreen({
   );
   const refreshForge = useRefreshForge();
   const [held, setHeld] = useState<Held | null>(null);
-  const dragRef = useRef<string | null>(null);
+  const heldRef = useRef<Held | null>(null);
+  const hold = useCallback((next: Held | null) => {
+    heldRef.current = next;
+    setHeld(next);
+  }, []);
   const blockedRef = useRef<string | null>(null);
   const {
     view,
+    waiting: masterWaits,
     musicFile,
     musicStart,
-    status,
+    connection,
+    retry,
     holds,
     outdated,
     point,
@@ -370,17 +388,17 @@ export function PlayerScreen({
     onForge: () => void refreshForge(),
     onEffect: (url, volume) => audio.playEffect(url, volume),
     onDragDenied: (message) => {
-      if (message.dragId !== dragRef.current) return;
-      dragRef.current = null;
+      if (message.dragId !== heldRef.current?.dragId) return;
       blockedRef.current = message.tokenId;
-      setHeld(null);
+      hold(null);
       toast(deniedText(message));
     },
-    onDragMove: (dragId) =>
-      setHeld((current) =>
-        current?.dropped && isOwnEcho(dragId, current.dragId) ? null : current,
-      ),
+    onDragMove: (dragId) => {
+      const current = heldRef.current;
+      if (current?.dropped && isOwnEcho(dragId, current.dragId)) hold(null);
+    },
   });
+  const { status } = connection;
   const [penOn, setPenOn] = useState(false);
   const [penPoints, setPenPoints] = useState<Point[] | null>(null);
   const canDraw = Boolean(view?.playersDraw) && userId !== null;
@@ -399,6 +417,9 @@ export function PlayerScreen({
   );
   const { soundOn } = audio;
   useAudioBlockedNotice(audio.blocked);
+  const myTurn = view && !view.pause ? ownTurn(view, userId) : null;
+  const turnCall = useTurnCall(myTurn, soundOn ? effectsVolume.value / 100 : 0);
+  const pageTitle = turnCall.calling ? "Sua vez" : "Tela dos jogadores";
   const [expanded, setExpanded] = useState(false);
   const location = useLocation();
   useWakeLock(status === "online" || status === "local");
@@ -427,21 +448,31 @@ export function PlayerScreen({
   const heldDropped = held?.dropped ? held.dragId : null;
   useEffect(() => {
     if (!heldDropped) return;
-    const timer = setTimeout(
-      () => setHeld((current) => (current?.dragId === heldDropped ? null : current)),
-      HOLD_TIMEOUT_MS,
-    );
+    const timer = setTimeout(() => {
+      if (heldRef.current?.dragId === heldDropped) hold(null);
+    }, HOLD_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [heldDropped]);
-  const heldLive = held && !held.dropped ? held : null;
+  }, [heldDropped, hold]);
+  const holding = held && !held.dropped ? held.dragId : null;
+  const keepHolding = useEffectEvent(() => {
+    const current = heldRef.current;
+    if (current && !current.dropped && scene) {
+      drag("move", scene.id, current.tokenId, current.dragId, current.at);
+    }
+  });
   useEffect(() => {
-    if (!heldLive || !scene) return;
-    const timer = setInterval(
-      () => drag("move", scene.id, heldLive.tokenId, heldLive.dragId, heldLive.at),
-      HOLD_KEEPALIVE_MS,
-    );
+    if (holding === null) return;
+    const timer = setInterval(() => keepHolding(), HOLD_KEEPALIVE_MS);
     return () => clearInterval(timer);
-  }, [heldLive, scene, drag]);
+  }, [holding]);
+  const shownSceneId = scene?.id;
+  useEffect(
+    () => () => {
+      heldRef.current = null;
+      blockedRef.current = null;
+    },
+    [shownSceneId],
+  );
   const mapImageStatus: LiveImageStatus | null = useMemo(() => {
     const key = view?.imageKeys.background;
     if (!view || !key) {
@@ -508,6 +539,7 @@ export function PlayerScreen({
   const controls = (token: TokenEntity) => userId !== null && token.ownerId === userId;
   const gestures = usePlayerGestures({
     svgRef,
+    active: view !== null && !view.pause,
     tokens: scene?.tokens ?? [],
     camera,
     canGrab: (token) => Boolean(view?.ownTokensMovable) && controls(token) && !token.locked,
@@ -518,30 +550,30 @@ export function PlayerScreen({
         x: clamp(at.x, 0, WORLD_WIDTH),
         y: clamp(at.y, 0, WORLD_HEIGHT),
       };
-      const fresh = !(held && held.tokenId === tokenId && !held.dropped);
-      let dragId = held?.dragId ?? "";
+      const current = heldRef.current;
+      const fresh = !(current && current.tokenId === tokenId && !current.dropped);
+      let dragId = current?.dragId ?? "";
       if (fresh) {
         if (blockedRef.current === tokenId) {
           if (final) blockedRef.current = null;
           return;
         }
         const holder = holds.get(tokenId);
-        if (holder) {
-          if (blockedRef.current !== tokenId) toast(`${holder} está movendo este token`);
+        if (holder && holder !== name) {
+          toast(`${holder} está movendo este token`);
           blockedRef.current = final ? null : tokenId;
           return;
         }
         dragId = createId("drag");
         drag("grab", scene.id, tokenId, dragId, clamped);
       }
-      dragRef.current = dragId;
-      setHeld({
+      hold({
         tokenId,
         at: clamped,
         dragId,
         dropped: final,
       });
-      setDragCamera(final ? null : (current) => current ?? camera);
+      setDragCamera(final ? null : (shown) => shown ?? camera);
       if (!fresh || final) {
         drag(final ? "drop" : "move", scene.id, tokenId, dragId, clamped);
       }
@@ -574,27 +606,33 @@ export function PlayerScreen({
       );
     }
   }
-  const waiting = !view || view.pause === WAITING_PAUSE;
-  const linkedId = ownTokens(view, userId).find((token) => token.characterId)?.characterId;
+  const mine = ownTokens(scene, userId);
+  const [firstToken] = mine;
+  const linkedId = mine.find((token) => token.characterId)?.characterId;
   const characterId =
-    [chosenId, linkedId].find((id) => characters?.some((character) => character.id === id)) ??
-    characters?.[0]?.id;
+    [chosenId, linkedId].find((id) => characters.some((character) => character.id === id)) ??
+    characters[0]?.id;
   const closeSheet = useCallback(() => setExpanded(false), []);
   const ownArea = userId !== null && target.tabletopId !== null && (
     <>
       <PlayerBar
         tabletopId={target.tabletopId}
         characterId={characterId}
-        searching={!characters}
+        search={search}
         onSheet={() => setExpanded(true)}
+        onCenterToken={
+          firstToken && !view?.pause
+            ? () => setOwnCamera(centerCamera(camera, firstToken))
+            : undefined
+        }
       />
       {expanded && (
         <HandDrawer onClose={closeSheet}>
           <HandCard
-            view={waiting ? null : view}
+            view={view}
             userId={userId}
             status={status}
-            sheets={{ characters, characterId, onChoose: setChosenId }}
+            sheets={{ search, characters, characterId, onChoose: setChosenId }}
             onOpenToken={(tokenId) => {
               setExpanded(false);
               openToken(tokenId);
@@ -641,15 +679,25 @@ export function PlayerScreen({
                   <Range {...control} min={0} max={100} step={1} />
                 </div>
               ))}
-              <span className="text-xs text-muted">Só você ouve esses ajustes.</span>
+              <span className="text-[length:var(--text-xs)] text-muted">
+                Só você ouve esses ajustes.
+              </span>
+              {userId !== null && (
+                <SwitchRow
+                  label="Avisar quando for a minha vez"
+                  checked={turnCall.enabled}
+                  onChange={turnCall.setEnabled}
+                />
+              )}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
     </div>
   );
-  if (waiting || !scene) {
-    const waitingText = target.tabletopId === null && !view ? LOCAL_WAITING : SESSION_WAITING;
+  if (!view || !scene) {
+    const alone = target.tabletopId === null && masterWaits === null;
+    const waitingText = masterWaits?.pause ?? (alone ? LOCAL_WAITING : SESSION_WAITING);
     return (
       <ScreenBox>
         <PageTitle title="Tela dos jogadores" />
@@ -658,8 +706,9 @@ export function PlayerScreen({
           message={(outdated ? OUTDATED : STATUS_TEXT[status]) ?? waitingText}
           coverUrl={campaign?.coverUrl}
         >
+          <RetryConnection connection={connection} onRetry={retry} />
           {campaign && roster && <WaitingPeople campaignId={campaign.id} present={roster} />}
-          {target.tabletopId === null && !view && (
+          {alone && (
             <Link to="/guest" className={buttonClass("secondary")}>
               Ir para a mesa rápida
             </Link>
@@ -676,10 +725,7 @@ export function PlayerScreen({
             </Link>
           )}
         </WaitingRoom>
-        <div className="absolute z-3 top-2.5 right-[60px] flex items-center gap-1.5">
-          {exit}
-          {view && soundControls}
-        </div>
+        <div className="absolute z-3 top-2.5 right-[60px] flex items-center gap-1.5">{exit}</div>
         <FullscreenButton />
         {ownArea}
       </ScreenBox>
@@ -688,7 +734,7 @@ export function PlayerScreen({
   return (
     <>
       <ScreenBox>
-        <PageTitle title="Tela dos jogadores" />
+        <PageTitle title={pageTitle} />
         <h1 className="sr-only">Tela dos jogadores</h1>
         <div
           className="[--under-turns:62px] max-xl:data-turns:[--under-turns:134px] xl:data-turns:[--under-turns:88px] relative col-start-1 row-start-1 min-w-0 min-h-0"
@@ -771,7 +817,7 @@ export function PlayerScreen({
               <PollCard key={view.poll.id} poll={view.poll} onVote={vote} />
             </div>
           )}
-          <div className="absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none max-[400px]:has-[>:nth-child(5)]:[&>[data-scene-tag]]:hidden">
+          <div className="absolute z-3 top-2.5 right-[60px] left-2.5 flex items-center justify-end gap-1.5 pointer-events-none max-[480px]:has-[>[data-follow]]:[&>[data-scene-tag]]:hidden">
             {!view.pause && (
               <p
                 data-scene-tag
@@ -827,7 +873,7 @@ export function PlayerScreen({
           )}
           <FullscreenButton />
           {view.initiative && !view.pause && (
-            <PlayerTurns initiative={view.initiative} mine={ownsTurn(view, userId)} />
+            <PlayerTurns initiative={view.initiative} mine={myTurn !== null} />
           )}
           {!view.pause && selected && (
             <TokenCard
@@ -868,9 +914,22 @@ export function PlayerScreen({
               )}
             </div>
           )}
-          {status === "offline" && (
-            <ConnectionNote data-offline role="status">
-              {STATUS_TEXT.offline}
+          {!view.pause && (
+            <div
+              className="data-covered:max-md:hidden"
+              data-covered={Boolean(view.poll || selected || missingImage) || undefined}
+            >
+              <ZoomControls
+                named
+                zoom={WORLD_WIDTH / camera.width}
+                onZoom={(factor) => setOwnCamera(zoomCamera(camera, cameraCenter(camera), factor))}
+                onReset={() => setOwnCamera(WHOLE_MAP)}
+              />
+            </div>
+          )}
+          {(status === "offline" || status === "denied") && (
+            <ConnectionNote data-offline role={status === "denied" ? "alert" : "status"}>
+              {STATUS_TEXT[status]} <RetryConnection connection={connection} onRetry={retry} />
             </ConnectionNote>
           )}
           {status === "unauthorized" && (

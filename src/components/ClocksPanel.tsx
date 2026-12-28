@@ -101,7 +101,9 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
         detail={complete ? "Completou" : `${clock.filled} de ${clock.segments}`}
         visible={clock.visible}
         onPatch={patch}
-        onDelete={() => edit((current) => removeClock(current, clock.id), `${clock.name} apagado.`)}
+        onDelete={() =>
+          edit((current) => removeClock(current, clock.id), `Você apagou ${clock.name}.`)
+        }
       >
         <IconButton
           className="bg-transparent border-transparent"
@@ -126,7 +128,7 @@ function ResourceRow({ resource, edit }: { resource: PartyResource; edit: EditDo
         visible={resource.visible}
         onPatch={patch}
         onDelete={() =>
-          edit((current) => removeResource(current, resource.id), `${resource.name} apagado.`)
+          edit((current) => removeResource(current, resource.id), `Você apagou ${resource.name}.`)
         }
       >
         <IconButton

@@ -39,6 +39,7 @@ const listeners = new Set<() => void>();
 const failureListeners = new Set<(name: string) => void>();
 let preferences: Preferences = readPreferences();
 let soundtrack: Playing | null = null;
+let wanted: { key: string; level: number } | null = null;
 let blocked: HTMLAudioElement | null = null;
 let context: AudioContext | null = null;
 
@@ -182,24 +183,34 @@ export function soundtrackPosition(id: string) {
 
 async function playSoundtrack(item: AudioLibraryItem | null, volume: number) {
   const key = item ? `${item.id}:${item.url ?? item.blobId}` : "";
-  if (soundtrack?.key === key) {
-    soundtrack.volume = volume * (item?.volume ?? 1);
-    setLevel(soundtrack.channel, gain(soundtrack.volume));
+  const level = volume * (item?.volume ?? 1);
+  if (wanted?.key === key) {
+    wanted.level = level;
+    if (soundtrack) {
+      soundtrack.volume = level;
+      setLevel(soundtrack.channel, gain(level));
+    }
     return;
   }
+  const request = { key, level };
+  wanted = request;
   const previous = soundtrack;
   soundtrack = null;
   if (previous) {
     setLevel(previous.channel, 0, FADE_MS, () => stop(previous.channel));
   }
-  const source = item && (await sourceOf(item));
+  const source = item && (await sourceOf(item).catch(() => null));
+  if (wanted !== request) {
+    return;
+  }
   if (!item || !source) {
+    wanted = null;
     return;
   }
   const channel = openChannel(source);
   channel.element.loop = item.loop;
   setLevel(channel, 0);
-  soundtrack = { id: item.id, key, channel, volume: volume * item.volume };
+  soundtrack = { id: item.id, key, channel, volume: request.level };
   start(channel.element, item.name);
   setLevel(channel, gain(soundtrack.volume), FADE_MS);
 }

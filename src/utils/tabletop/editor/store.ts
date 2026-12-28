@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import {
   applyDocumentCommand,
   createStructuralCommand,
+  rebaseOnPlayerChange,
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
 import { overflowNotice } from "@/utils/tabletop/model/overflow";
@@ -11,7 +12,7 @@ import type {
   EditorSnapshot,
   EditorStore,
 } from "@/types/editor";
-import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
+import type { PlayerCommand, ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
 const MAX_HISTORY_ENTRIES = 200;
 const MAX_HISTORY_COST = 400_000;
@@ -73,6 +74,18 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
       future = [];
       publish(next, command);
       return true;
+    },
+    executeForPlayer(command: PlayerCommand | null) {
+      if (!command) {
+        return;
+      }
+      const next = applyDocumentCommand(snapshot.document, command);
+      if (overflowNotice(snapshot.document, next)) {
+        return;
+      }
+      past = past.map((entry) => rebaseOnPlayerChange(entry, command));
+      future = future.map((entry) => rebaseOnPlayerChange(entry, command));
+      publish(next, command);
     },
     replace(next: TabletopDocument, origin: ChangeOrigin = "local") {
       const command = createStructuralCommand(snapshot.document, next);

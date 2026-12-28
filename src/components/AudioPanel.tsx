@@ -21,6 +21,15 @@ import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
 const audioUrl = z.url({ protocol: /^https?$/ });
+const PLAYER_PAGE_HOSTS = [
+  "youtube.com",
+  "youtu.be",
+  "vimeo.com",
+  "twitch.tv",
+  "tiktok.com",
+  "spotify.com",
+  "soundcloud.com",
+];
 
 interface AudioPanelProps {
   scene: TabletopScene;
@@ -38,6 +47,11 @@ const KINDS = [
 ] as const;
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
+
+function isPlayerPageLink(url: string) {
+  const host = new URL(url).hostname;
+  return PLAYER_PAGE_HOSTS.some((page) => host === page || host.endsWith(`.${page}`));
+}
 
 function nameFromUrl(url: string) {
   try {
@@ -182,6 +196,12 @@ export function AudioPanel({ scene, liveScene, library, edit, playEffect }: Audi
     const url = field instanceof HTMLInputElement ? field.value.trim() : "";
     if (!audioUrl.safeParse(url).success) {
       setError("Cole um link que comece com http:// ou https://.");
+      return;
+    }
+    if (isPlayerPageLink(url)) {
+      setError(
+        "Esse link abre uma página, não o áudio, e não toca aqui. Use o link do arquivo de áudio (.mp3, .ogg) ou escolha um arquivo.",
+      );
       return;
     }
     setError(null);

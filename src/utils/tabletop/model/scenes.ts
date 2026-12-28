@@ -1,8 +1,39 @@
 import { createId } from "@/utils/id";
+import { playerScene } from "./document";
 import { uniqueName } from "./geometry";
 import { MAX_FOLDER_NAME } from "./limits";
 import { patchScene, updateDocument } from "./operations";
 import type { ReversibleDocumentCommand, TabletopDocument, TabletopScene } from "@/types/tabletop";
+
+export function sceneNumber(scenes: readonly TabletopScene[], sceneId: string): string {
+  return String(scenes.findIndex((scene) => scene.id === sceneId) + 1).padStart(2, "0");
+}
+
+function withFreshIds(scene: TabletopScene): TabletopScene {
+  const groups = new Map<string, string>();
+  const groupOf = (groupId: string | undefined) => {
+    if (groupId === undefined) {
+      return undefined;
+    }
+    const fresh = groups.get(groupId) ?? createId("group");
+    groups.set(groupId, fresh);
+    return fresh;
+  };
+  return {
+    ...structuredClone(scene),
+    id: createId("scene"),
+    tokens: scene.tokens.map((token) => ({
+      ...token,
+      id: createId("token"),
+      groupId: groupOf(token.groupId),
+    })),
+    objects: scene.objects.map((object) => ({
+      ...object,
+      id: createId("object"),
+      groupId: groupOf(object.groupId),
+    })),
+  };
+}
 
 export function duplicateScene(
   document: TabletopDocument,
@@ -15,8 +46,7 @@ export function duplicateScene(
       return current;
     }
     const copy = {
-      ...structuredClone(source),
-      id: createId("scene"),
+      ...withFreshIds(source),
       name: uniqueName(
         `${source.name} (cópia)`,
         current.scenes.map((scene) => scene.name),
@@ -78,8 +108,7 @@ export function importScene(
   }
   return updateDocument(document, (current) => {
     const copy = {
-      ...scene,
-      id: createId("scene"),
+      ...withFreshIds(scene),
       name: uniqueName(
         scene.name,
         current.scenes.map((entry) => entry.name),
@@ -116,11 +145,13 @@ export function deleteScene(
     }
     const scenes = current.scenes.filter((scene) => scene.id !== sceneId);
     const fallback = scenes[Math.min(index, scenes.length - 1)]?.id ?? current.activeSceneId;
+    const wasLive = playerScene(current).id === sceneId;
     return {
       ...current,
       scenes,
       activeSceneId: current.activeSceneId === sceneId ? fallback : current.activeSceneId,
-      playerSceneId: current.playerSceneId === sceneId ? fallback : current.playerSceneId,
+      playerSceneId: wasLive ? fallback : current.playerSceneId,
+      shownToPlayers: current.shownToPlayers && !wasLive,
     };
   });
 }

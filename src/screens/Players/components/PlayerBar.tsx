@@ -1,5 +1,11 @@
 import { Menu } from "@base-ui/react/menu";
-import { IconChevronDown, IconDice5, IconIdBadge2, IconX } from "@tabler/icons-react";
+import {
+  IconChevronDown,
+  IconDice5,
+  IconFocusCentered,
+  IconIdBadge2,
+  IconX,
+} from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { describeError } from "@/api/describeError";
 import { Avatar } from "@/components/Avatar";
@@ -23,40 +29,47 @@ import type { CharacterData, CharacterRecord } from "@/types/character";
 import type { OrdemCatalog, SkillSpec } from "@/types/ordem";
 import { CluesButton } from "./CluesButton";
 import { RollDelivery } from "./HandSheet";
+import { SheetSearchNote, StaleSheetNote, type SheetSearch } from "./SheetSearch";
 
 interface PlayerBarProps {
   tabletopId: string;
   characterId: string | undefined;
-  searching: boolean;
+  search: SheetSearch;
   onSheet: () => void;
+  onCenterToken?: () => void;
 }
 
-export function PlayerBar({ tabletopId, characterId, searching, onSheet }: PlayerBarProps) {
+export function PlayerBar({
+  tabletopId,
+  characterId,
+  search,
+  onSheet,
+  onCenterToken,
+}: PlayerBarProps) {
   const actions = (
     <>
       <Button onClick={onSheet}>
         <IconIdBadge2 aria-hidden="true" />
-        Ficha
+        Minha ficha
       </Button>
       <CluesButton tabletopId={tabletopId} />
+      {onCenterToken && (
+        <Button aria-label="Centralizar meu token" onClick={onCenterToken}>
+          <IconFocusCentered aria-hidden="true" />
+          Meu token
+        </Button>
+      )}
     </>
   );
   return (
     <section
       className="relative z-2 col-start-1 row-start-2 justify-self-center grid gap-2.5 w-[min(900px,calc(100%-24px-env(safe-area-inset-left)-env(safe-area-inset-right)))] mb-[max(14px,env(safe-area-inset-bottom))] max-md:mb-[max(10px,env(safe-area-inset-bottom))] py-3 px-3.5 bg-surface border border-line-strong rounded-lg shadow-md [&_[data-text-button]]:min-h-11 max-md:[&_[data-text-button]]:px-2"
-      aria-label="Meu agente"
+      aria-label="Minha ficha"
     >
       {characterId ? (
         <OwnAgent key={characterId} characterId={characterId} actions={actions} />
       ) : (
-        <BarRow
-          about={
-            <PanelNote>
-              {searching ? "Procurando a sua ficha…" : "Você ainda não tem ficha nesta campanha."}
-            </PanelNote>
-          }
-          actions={actions}
-        />
+        <BarRow about={<SheetSearchNote search={search} />} actions={actions} />
       )}
     </section>
   );
@@ -77,24 +90,32 @@ function BarRow({ about, actions }: { about: ReactNode; actions: ReactNode }) {
 
 function OwnAgent({ characterId, actions }: { characterId: string; actions: ReactNode }) {
   const { character, catalog, rulesPending } = useSheetSource(characterId);
-  if (character.isError) {
+  if (!character.data && character.isError) {
     return (
       <BarRow about={<PanelNote>{describeError(character.error)}</PanelNote>} actions={actions} />
     );
   }
-  if (character.isPending || rulesPending) {
+  if (!character.data || rulesPending) {
     return <BarRow about={<PanelNote>Abrindo a ficha…</PanelNote>} actions={actions} />;
   }
-  return <AgentRow record={character.data} catalog={catalog} actions={actions} />;
+  return (
+    <AgentRow
+      record={character.data}
+      stale={character.isError}
+      catalog={catalog}
+      actions={actions}
+    />
+  );
 }
 
 interface AgentRowProps {
   record: CharacterRecord;
+  stale: boolean;
   catalog: OrdemCatalog;
   actions: ReactNode;
 }
 
-function AgentRow({ record, catalog, actions }: AgentRowProps) {
+function AgentRow({ record, stale, catalog, actions }: AgentRowProps) {
   const { resource } = useCampaignResource(record.campaignId);
   const images = useThumbnailUrls([record.imageAssetId]);
   const rolling = useSheetRoll(record.id, true);
@@ -126,6 +147,7 @@ function AgentRow({ record, catalog, actions }: AgentRowProps) {
                 {record.name}
               </strong>
               <VitalBars data={data} max={maxVitals(data, catalog)} />
+              {stale && <StaleSheetNote />}
             </div>
           </>
         }
