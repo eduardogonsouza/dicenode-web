@@ -1,14 +1,9 @@
-import {
-  IconArrowLeft,
-  IconArrowsExchange,
-  IconFilter,
-  IconPlus,
-  IconX,
-} from "@tabler/icons-react";
+import { IconArrowLeft, IconArrowsExchange, IconPlus, IconX } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
-import { Dialog, DialogActions } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
+import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
 import { SearchField } from "@/components/SearchField";
@@ -22,7 +17,7 @@ import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/utils/
 import { campaignUnit } from "@/utils/campaigns/resource";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
-import { CatalogFilters, type FilterGroup } from "./components/CatalogFilters";
+import { CatalogFilters, type CatalogFilterGroup } from "./components/CatalogFilters";
 import { EntryLine } from "@/components/EntryLine";
 import { CatalogKinds } from "./components/CatalogKinds";
 import { EntryIndex } from "./components/EntryIndex";
@@ -115,7 +110,7 @@ function useCatalogBrowse(
   const cost = kind.cost ? parseCostChoice(params.get(COST)) : null;
   const found = ofKind.filter((entry) => !cost || matchesCost(costOf(entry, catalog), cost));
   const visible = found.filter((entry) => passesFacets(entry, facets, selection));
-  const groups: FilterGroup[] = facets
+  const groups: CatalogFilterGroup[] = facets
     .map((facet) => {
       const counts = optionCounts(found, facets, selection, facet);
       return {
@@ -187,7 +182,6 @@ function CatalogBrowser({
   const resource = campaign?.resource ?? null;
   const unit = campaignUnit(resource);
   const browse = useCatalogBrowse(kind, entries, catalog, unit);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [compare, setCompare] = useState<{ first: string; second: string | null } | null>(null);
   const [picking, setPicking] = useState(false);
   const entryOf = (slugOf: string | null | undefined) =>
@@ -223,18 +217,6 @@ function CatalogBrowser({
     plural(browse.visible.length, kind.singular.toLowerCase(), kind.label.toLowerCase()),
     ...browse.chosen,
   ].join(" · ");
-  const filters = (
-    <CatalogFilters
-      groups={browse.groups}
-      selection={browse.selection}
-      cost={browse.cost}
-      unit={unit}
-      active={browse.activeFilters > 0}
-      onToggle={browse.toggle}
-      onCost={browse.setCost}
-      onClear={browse.clearFilters}
-    />
-  );
   const results = (
     <div className="min-w-0 max-md:in-data-reading:hidden">
       <p className="sr-only" aria-live="polite">
@@ -338,7 +320,7 @@ function CatalogBrowser({
   return (
     <div className="min-w-0">
       {picker}
-      <div role="search" className="flex items-stretch gap-2 mb-3.5">
+      <div role="search" className="flex items-stretch gap-2 mb-3.5 [--control-height:48px]">
         <SearchField
           icon
           tone="desk"
@@ -349,15 +331,18 @@ function CatalogBrowser({
           onChange={browse.setQuery}
         />
         {hasFilters && (
-          <Button
-            tone="secondary"
-            className="min-w-12 max-md:px-3"
-            aria-label={browse.activeFilters > 0 ? `Filtros · ${browse.activeFilters}` : "Filtros"}
-            onClick={() => setFiltersOpen(true)}
-          >
-            <IconFilter aria-hidden="true" />
-            {browse.activeFilters > 0 && browse.activeFilters}
-          </Button>
+          <FilterPopover active={browse.activeFilters} results={browse.visible.length}>
+            <CatalogFilters
+              groups={browse.groups}
+              selection={browse.selection}
+              cost={browse.cost}
+              unit={unit}
+              active={browse.activeFilters > 0}
+              onToggle={browse.toggle}
+              onCost={browse.setCost}
+              onClear={browse.clearFilters}
+            />
+          </FilterPopover>
         )}
         {homebrew.listKind && (
           <Button
@@ -426,16 +411,6 @@ function CatalogBrowser({
           )}
         </div>
       </div>
-      {hasFilters && (
-        <Dialog open={filtersOpen} onOpenChange={setFiltersOpen} title="Filtros" side>
-          {filters}
-          <DialogActions>
-            <Button tone="primary" onClick={() => setFiltersOpen(false)}>
-              Ver {plural(browse.visible.length, "resultado", "resultados")}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      )}
     </div>
   );
 }

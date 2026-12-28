@@ -1,6 +1,7 @@
 import { IconFilterOff } from "@tabler/icons-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
+import { FilterGroup } from "@/components/BrowseFilters";
 import { PickMany } from "@/components/FormControls";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
@@ -16,13 +17,13 @@ interface FilterOption {
   count: number;
 }
 
-export interface FilterGroup {
+export interface CatalogFilterGroup {
   facet: CatalogFacet;
   options: FilterOption[];
 }
 
 interface CatalogFiltersProps {
-  groups: readonly FilterGroup[];
+  groups: readonly CatalogFilterGroup[];
   selection: Selection;
   cost: CostChoice | null;
   unit: string;
@@ -72,7 +73,7 @@ function FilterPicks({
   chosen,
   onToggle,
 }: {
-  group: FilterGroup;
+  group: CatalogFilterGroup;
   chosen: readonly string[];
   onToggle: (value: string) => void;
 }) {
@@ -103,8 +104,7 @@ function CostFilter({
 }) {
   const max = cost.kind === "max" ? cost.max : COST_LIMITS.start;
   return (
-    <CatalogFilterGroup>
-      <legend>Custo em {unit}</legend>
+    <FilterGroup label={`Custo em ${unit}`}>
       <Choice
         label={`Custo em ${unit}`}
         value={cost.kind}
@@ -125,7 +125,7 @@ function CostFilter({
           <span>ou menos</span>
         </div>
       )}
-    </CatalogFilterGroup>
+    </FilterGroup>
   );
 }
 
@@ -146,10 +146,9 @@ export function CatalogFilters({
         const toggle = (value: string) => onToggle(group.facet.key, value);
         return (
           <Fragment key={group.facet.key}>
-            <CatalogFilterGroup>
-              <legend>{group.facet.label}</legend>
+            <FilterGroup label={group.facet.label}>
               <FilterPicks group={group} chosen={chosen} onToggle={toggle} />
-            </CatalogFilterGroup>
+            </FilterGroup>
             {index === 0 && cost && <CostFilter cost={cost} unit={unit} onCost={onCost} />}
           </Fragment>
         );
@@ -161,13 +160,5 @@ export function CatalogFilters({
         </TextButton>
       )}
     </section>
-  );
-}
-
-function CatalogFilterGroup({ children }: { children: ReactNode }) {
-  return (
-    <fieldset className="min-w-0 m-0 p-0 border-0 [&_legend]:[float:left] [&_legend]:w-full [&_legend]:mb-2 [&_legend]:pt-2.5 [&_legend]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_legend]:text-muted [&_legend]:[border-top:1px_solid_var(--line-strong)] [&>div]:[clear:both]">
-      {children}
-    </fieldset>
   );
 }
