@@ -1,10 +1,10 @@
 import { useSession } from "@/utils/session/store";
 import { IconBox, IconPlus, IconSearchOff, IconSkull, IconUpload } from "@tabler/icons-react";
 import { useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Range } from "@/components/PaperControls";
 import { MAX_THREAT, THREAT_STEPS, withinThreat } from "@/utils/archive/threat";
-import { Button, buttonClass } from "@/components/Button";
+import { Button } from "@/components/Button";
 import { BrowseFilters } from "@/components/BrowseFilters";
 import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
@@ -12,6 +12,7 @@ import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
+import { PageTabs } from "@/components/PageTabs";
 import { useMediaQuery } from "@/hooks/browser";
 import { FilterChips } from "@/components/FilterChips";
 import { SearchField } from "@/components/SearchField";
@@ -113,6 +114,9 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const entries = scope
     ? buildEntries(campaignBestiary.data?.tokens ?? [], campaignBestiary.data?.creatures ?? [])
     : ownEntries;
+  const knowsCreatures = scope
+    ? campaignBestiary.isSuccess
+    : tokens.isSuccess && creatures.isSuccess;
   const [params, setParams] = useSearchParams();
   const threatStep = THREAT_STEPS.findIndex((step) => String(step) === params.get(THREAT_PARAM));
   const threat = THREAT_STEPS[threatStep] ?? MAX_THREAT;
@@ -343,6 +347,26 @@ export function ArchivePage({ view }: ArchivePageProps) {
         />
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        <PageTabs
+          label="O que ver no bestiário"
+          variant="group"
+          tabs={[
+            {
+              to: scoped("/arquivo"),
+              label: "Criaturas",
+              icon: IconSkull,
+              count: knowsCreatures ? entries.length : undefined,
+              current: view === "creatures",
+            },
+            {
+              to: scoped("/arquivo/objetos"),
+              label: "Objetos",
+              icon: IconBox,
+              count: (scope ? campaignBestiary.data?.objects : objects.data)?.length,
+              current: view === "objects",
+            },
+          ]}
+        />
         <BrowseTools>
           {(!scope || view === "creatures") && (
             <BrowseSearch>
@@ -399,12 +423,6 @@ export function ArchivePage({ view }: ArchivePageProps) {
               />
             </div>
           )}
-          <Link
-            to={scoped(view === "creatures" ? "/arquivo/objetos" : "/arquivo")}
-            className={buttonClass("ghost", "ml-auto max-md:px-2")}
-          >
-            {view === "creatures" ? "Objetos" : "Criaturas"}
-          </Link>
         </BrowseTools>
         {view === "creatures" && (
           <FilterChips
