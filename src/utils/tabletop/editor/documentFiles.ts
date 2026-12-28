@@ -14,7 +14,7 @@ export class DocumentFileError extends Error {}
 export type ImportedFile =
   { kind: "table"; document: TabletopDocument } | { kind: "scene"; document: TabletopDocument };
 
-function slugOf(title: string, fallback: string): string {
+export function slugOf(title: string, fallback: string): string {
   const slug = title
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
@@ -24,7 +24,7 @@ function slugOf(title: string, fallback: string): string {
   return slug || fallback;
 }
 
-function download(blob: Blob, name: string): void {
+export function download(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = window.document.createElement("a");
   link.href = url;
