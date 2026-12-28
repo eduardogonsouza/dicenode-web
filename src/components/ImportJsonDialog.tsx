@@ -1,9 +1,11 @@
-import { IconCopy, IconFileUpload, IconPhoto } from "@tabler/icons-react";
+import { IconCopy, IconFileText, IconPhoto, IconX } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { StepActions, StepBody, StepFoot } from "@/components/DialogSteps";
+import { FileDropZone } from "@/components/FileDropZone";
+import { IconButton } from "@/components/IconButton";
 import { Notice } from "@/components/Notice";
 import { PanelError, PanelNote } from "@/components/PanelText";
 import { Tag } from "@/components/Tags";
@@ -14,6 +16,7 @@ import { ImportProgress } from "@/screens/Characters/components/ImportCrisGaller
 import { plural } from "@/utils/format";
 import { IMAGE_ACCEPT, isImageFile } from "@/utils/tabletop/editor/imageFiles";
 import { aiInstructions } from "@/utils/transfer/instructions";
+import type { TransferKind } from "@/types/transfer";
 import type { ReviewRow } from "@/utils/transfer/review";
 
 interface ImportJsonDialogProps {
@@ -27,6 +30,13 @@ interface ImportJsonDialogProps {
 type JsonImport = ReturnType<typeof useJsonImport>;
 
 const PICTURE_STATE = { none: null, ready: "Com imagem", missing: "Imagem não encontrada" };
+
+const SOURCE: Record<TransferKind, string> = {
+  agentes: "a ficha do agente",
+  criaturas: "a ficha da criatura",
+  objetos: "a lista dos objetos",
+  homebrew: "o seu homebrew",
+};
 
 export function ImportJsonDialog({
   open,
@@ -84,8 +94,8 @@ function ChooseStep({
   onText: (text: string) => void;
   onFiles: (files: readonly File[]) => void;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
   const hasDocument = files.some((file) => !isImageFile(file));
+  const hasSource = hasDocument || text.trim() !== "";
 
   return (
     <>
@@ -95,59 +105,53 @@ function ChooseStep({
             O catálogo não abriu, e a importação precisa dele.
           </Notice>
         )}
-        <InstructionsButton
-          disabled={!json.isReady}
-          textOf={() => aiInstructions(target.kind, json.catalog)}
-        />
-        <div className="grid justify-items-start gap-2">
-          <PanelNote>Escolha o JSON e, se tiver, as imagens dele.</PanelNote>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={() => fileRef.current?.click()}>
-              <IconFileUpload aria-hidden="true" />
-              Escolher arquivos
-            </Button>
-            {files.length > 0 && (
-              <Button tone="ghost" onClick={() => onFiles([])}>
-                Tirar arquivos
-              </Button>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
+          <section className="grid content-start gap-3.5 min-w-0" aria-label="Arquivo">
+            <div className="grid text-muted [&_b]:text-text">
+              <FileDropZone
+                shape="strip"
+                accept={`.json,application/json,${IMAGE_ACCEPT}`}
+                title="Arraste o arquivo JSON para cá"
+                touchTitle="Toque para escolher o arquivo JSON"
+                onFiles={(added) => onFiles([...files, ...added])}
+              />
+            </div>
+            {files.length > 0 ? (
+              <PickedFiles files={files} onChange={onFiles} />
+            ) : (
+              <PanelNote>
+                Serve o arquivo que você baixou do DiceNode. Se as imagens vieram separadas, mande
+                junto.
+              </PanelNote>
             )}
-          </div>
-          {files.length > 0 && (
-            <p className="m-0 [font:500_var(--text-md)/1.45_var(--font-sans)] text-text">
-              {files.map(({ name }) => name).join(", ")}
-            </p>
-          )}
-          <input
-            ref={fileRef}
-            type="file"
-            multiple
-            hidden
-            accept={`.json,application/json,${IMAGE_ACCEPT}`}
-            onChange={(event) => {
-              onFiles([...files, ...(event.currentTarget.files ?? [])]);
-              event.currentTarget.value = "";
-            }}
+            {!hasDocument && (
+              <TextField
+                label="Ou cole o JSON aqui"
+                name="json"
+                rows={6}
+                value={text}
+                onValueChange={onText}
+              />
+            )}
+            {json.error && <PanelError role="alert">{json.error}</PanelError>}
+          </section>
+          <ConvertGuide
+            source={SOURCE[target.kind]}
+            disabled={!json.isReady}
+            textOf={() => aiInstructions(target.kind, json.catalog)}
           />
         </div>
-        {!hasDocument && (
-          <TextField
-            label="Ou cole o JSON aqui"
-            name="json"
-            rows={7}
-            value={text}
-            onValueChange={onText}
-          />
-        )}
-        {json.error && <PanelError role="alert">{json.error}</PanelError>}
       </StepBody>
       <StepFoot>
         <span role="status" className="[font:500_var(--text-md)/1.4_var(--font-sans)] text-muted">
-          {!json.isReady && !json.catalogFailed && "Abrindo o catálogo…"}
+          {json.isReady
+            ? !hasSource && "Escolha um arquivo ou cole o JSON para continuar."
+            : !json.catalogFailed && "Abrindo o catálogo…"}
         </span>
         <StepActions>
           <Button
             tone="primary"
-            disabled={!json.isReady || (!hasDocument && !text.trim())}
+            disabled={!json.isReady || !hasSource}
             onClick={() => json.read(text, files)}
           >
             Ver prévia
@@ -158,7 +162,48 @@ function ChooseStep({
   );
 }
 
-function InstructionsButton({ disabled, textOf }: { disabled: boolean; textOf: () => string }) {
+function PickedFiles({
+  files,
+  onChange,
+}: {
+  files: readonly File[];
+  onChange: (files: readonly File[]) => void;
+}) {
+  return (
+    <ul className="grid gap-1.5 m-0 p-0 list-none" aria-label="Arquivos escolhidos">
+      {files.map((file, index) => {
+        const FileIcon = isImageFile(file) ? IconPhoto : IconFileText;
+        return (
+          <li
+            key={index}
+            className="flex items-center gap-2.5 min-w-0 min-h-11 py-1 pr-1.5 pl-3 bg-raised border border-solid border-line rounded-md [&>svg]:flex-none [&>svg]:size-4.5 [&>svg]:text-muted"
+          >
+            <FileIcon aria-hidden="true" />
+            <span className="flex-1 min-w-0 truncate [font:500_var(--text-md)/1.4_var(--font-sans)] text-text">
+              {file.name}
+            </span>
+            <IconButton
+              label={`Tirar ${file.name}`}
+              onClick={() => onChange(files.filter((_, position) => position !== index))}
+            >
+              <IconX aria-hidden="true" />
+            </IconButton>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ConvertGuide({
+  source,
+  disabled,
+  textOf,
+}: {
+  source: string;
+  disabled: boolean;
+  textOf: () => string;
+}) {
   const [shown, setShown] = useState<string | null>(null);
   const copy = () => {
     const instructions = textOf();
@@ -167,27 +212,49 @@ function InstructionsButton({ disabled, textOf }: { disabled: boolean; textOf: (
       () => setShown(instructions),
     );
   };
+  const steps = [
+    "Copie as instruções.",
+    `Cole numa IA, como ChatGPT, Gemini ou Claude, e mande junto ${source}.`,
+    "Copie a resposta e cole nesta janela.",
+  ];
   return (
-    <div className="grid justify-items-start gap-2 pb-3.5 border-b border-line">
-      <PanelNote>
-        Quer que uma IA escreva? Copie as instruções, faça o seu pedido no fim e traga a resposta
-        para cá.
-      </PanelNote>
-      <Button disabled={disabled} onClick={copy}>
+    <section
+      className="grid content-start gap-3 min-w-0 pt-5 border-t border-line md:pt-0 md:pl-6 md:border-t-0 md:border-l"
+      aria-labelledby="convert-guide"
+    >
+      <h3
+        id="convert-guide"
+        className="m-0 [font:700_var(--text-control)/1.35_var(--font-sans)] text-text"
+      >
+        Está em PDF, foto ou texto?
+      </h3>
+      <PanelNote>Uma IA passa para JSON por você.</PanelNote>
+      <ol className="grid gap-2.5 m-0 p-0 list-none">
+        {steps.map((step, index) => (
+          <li
+            key={step}
+            className="grid grid-cols-[20px_minmax(0,1fr)] items-baseline gap-2 [font:500_var(--text-md)/1.45_var(--font-sans)] text-text"
+          >
+            <span className="[font-family:var(--font-stencil)] text-muted" aria-hidden="true">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <Button className="mt-1 justify-center" disabled={disabled} onClick={copy}>
         <IconCopy aria-hidden="true" />
-        Copiar instruções para IA
+        Copiar instruções
       </Button>
       {shown && (
-        <div className="w-full">
-          <TextField
-            label="O navegador não deixou copiar. Selecione o texto e copie."
-            name="instructions"
-            rows={6}
-            value={shown}
-          />
-        </div>
+        <TextField
+          label="O navegador não deixou copiar. Selecione o texto e copie."
+          name="instructions"
+          rows={6}
+          value={shown}
+        />
       )}
-    </div>
+    </section>
   );
 }
 

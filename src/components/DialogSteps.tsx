@@ -10,7 +10,7 @@ export function StepBody({ children }: { children: ReactNode }) {
 
 export function StepFoot({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-none items-center gap-4 py-3.5 px-6 border-t border-line [&>:first-child]:flex-1 [&>:first-child]:min-w-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:px-4 max-sm:pb-[calc(18px+env(safe-area-inset-bottom))]">
+    <div className="flex flex-none items-center gap-4 py-3.5 px-6 border-t border-line [&>:first-child]:flex-1 [&>:first-child]:min-w-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:[&>:first-child:empty]:hidden max-sm:px-4 max-sm:pb-[calc(18px+env(safe-area-inset-bottom))]">
       {children}
     </div>
   );
