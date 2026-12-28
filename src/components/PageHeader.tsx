@@ -37,7 +37,7 @@ export function PageHeader({ title, actions, children, hint, beside }: PageHeade
         </div>
         {actions && (
           <div
-            className="flex flex-wrap items-center gap-2 max-md:not-data-beside:w-full max-md:not-data-beside:*:flex-1 max-md:not-data-beside:*:px-3 empty:hidden"
+            className="flex flex-wrap items-center gap-2 max-md:not-data-beside:w-full max-md:not-data-beside:*:flex-1 max-md:not-data-beside:*:px-3 max-md:not-data-beside:*:nth-3:basis-full empty:hidden"
             data-beside={beside || undefined}
           >
             {actions}

@@ -32,6 +32,8 @@ import {
 } from "@/hooks/archive/mutations";
 import { Portrait } from "@/screens/Archive/components/Portrait";
 import { archiveKeys, uploadImage, useAssetUrls } from "@/hooks/archive/queries";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
+import { writeCreature } from "@/utils/transfer/bestiary";
 import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
 import { ArchiveVariants } from "@/components/TokenVariants";
 import { createCharacter } from "@/api/characters";
@@ -389,6 +391,7 @@ function useCreatureCopies({
 }) {
   const navigate = useNavigate();
   const duplicate = useDuplicateCreature();
+  const download = useJsonDownload("criaturas", [creature.campaignId, null]);
   const copyText = () =>
     navigator.clipboard.writeText(creatureText(name, data)).then(
       () => toast("Estatísticas copiadas."),
@@ -404,6 +407,18 @@ function useCreatureCopies({
   const options: MenuOption[] = [
     { label: "Copiar estatísticas", onSelect: () => void copyText() },
     { label: "Duplicar criatura", onSelect: () => void makeCopy() },
+    download(
+      "Baixar JSON",
+      () => [
+        writeCreature({
+          name,
+          token,
+          creature: { ...creature, data, notes },
+          imageAssetId: token?.imageAssetId ?? creature.imageAssetId,
+        }),
+      ],
+      name,
+    ),
   ];
   return { options, error: duplicate.isError ? describeError(duplicate.error) : null };
 }

@@ -1,3 +1,4 @@
+import { IconDots } from "@tabler/icons-react";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { ConfirmDialog } from "@/components/Dialog";
@@ -12,11 +13,14 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
+import { writeObject } from "@/utils/transfer/bestiary";
 import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { PanelError } from "@/components/PanelText";
 import { ArchiveSectionTitle, ArchiveMeta } from "@/components/ArchiveParts";
 import { Button } from "@/components/Button";
 import { FieldInput } from "@/components/FieldInput";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { ArchiveActions, ArchiveDetail } from "@/screens/Archive/components/ArchiveSplit";
 import { ArchiveCard, ArchiveCards } from "@/screens/Archive/components/CreatureWall";
 
@@ -79,6 +83,11 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   const [savedName, setSavedName] = useState(item.name);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const json = useJsonDownload("objetos", [item.campaignId, null])(
+    "Baixar JSON",
+    () => [writeObject({ ...item, name: name.trim() || item.name })],
+    item.name,
+  );
 
   useDebouncedSave(name, savedName, (value) => {
     setSavedName(value);
@@ -170,6 +179,9 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         <Button tone="danger" onClick={() => setConfirming(true)}>
           {onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
         </Button>
+        <OptionsMenu trigger={<Button />} label={`Mais opções de ${item.name}`} options={[json]}>
+          <IconDots aria-hidden="true" />
+        </OptionsMenu>
       </ArchiveActions>
       <input
         ref={fileRef}

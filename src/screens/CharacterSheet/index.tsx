@@ -18,6 +18,9 @@ import {
 } from "@/hooks/characters/queries";
 import { toastUndo } from "@/components/Toaster";
 import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
+import { normalizeCharacter } from "@/utils/characters/normalize";
+import { writeAgent } from "@/utils/transfer/agents";
 import { textButtonClass } from "@/components/TextButton";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
@@ -45,6 +48,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
     if (userId) rememberPlace("ficha", { userId, to: `/fichas/${record.id}`, name });
   }, [userId, record.id, name]);
   const duplicate = useDuplicateCharacter();
+  const download = useJsonDownload("agentes", [record.campaignId, null]);
   const archive = useMutation({
     mutationFn: () => deleteCharacter(record.id),
     onSuccess: () => {
@@ -59,6 +63,17 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
   };
   const options: MenuOption[] = [
     { label: "Imprimir", onSelect: () => window.print() },
+    ...(normalizeCharacter(record.data).readOnly
+      ? []
+      : [
+          download(
+            "Baixar JSON",
+            () => [
+              writeAgent({ ...record, name, playerName: sheet.header.player, data: sheet.stored }),
+            ],
+            name,
+          ),
+        ]),
     ...(sheet.locked
       ? []
       : [

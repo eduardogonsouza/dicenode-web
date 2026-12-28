@@ -14,8 +14,10 @@ import {
   restoreFromTrash,
   useDuplicateCharacter,
 } from "@/hooks/characters/queries";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { toastUndo } from "@/components/Toaster";
 import { normalizeCharacter } from "@/utils/characters/normalize";
+import { writeAgent } from "@/utils/transfer/agents";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
@@ -130,11 +132,14 @@ export function AgentCardActions({
     },
   });
   const duplicate = useDuplicateCharacter();
+  const download = useJsonDownload("agentes", [record.campaignId, null]);
+  const { readOnly } = normalizeCharacter(record.data);
   const menuOptions: MenuOption[] = [
     ...(campaigns.length > 0
       ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
       : []),
-    ...(canArchive && !normalizeCharacter(record.data).readOnly
+    ...(readOnly ? [] : [download("Baixar JSON", () => [writeAgent(record)], record.name)]),
+    ...(canArchive && !readOnly
       ? [
           {
             label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",

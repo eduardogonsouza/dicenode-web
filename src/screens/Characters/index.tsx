@@ -9,6 +9,7 @@ import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { FilterPopover } from "@/components/FilterPopover";
 import { ResultLine } from "@/components/ResultLine";
 import { EmptyState } from "@/components/EmptyState";
+import { JsonMenu } from "@/components/JsonMenu";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { FilterChips } from "@/components/FilterChips";
@@ -33,6 +34,7 @@ import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
+import { writeAgent } from "@/utils/transfer/agents";
 import { CampaignAgentEmpty } from "@/components/CampaignAgentEmpty";
 import { useCharacters } from "@/hooks/characters/queries";
 
@@ -142,9 +144,24 @@ export function CharactersPage() {
       <PageHeader
         title="Agentes"
         actions={
-          !emptyOffersCreate && (
-            <CreateAgentButton campaignId={scope?.id ?? null} onImport={() => setImporting(true)} />
-          )
+          <>
+            {ready && (
+              <JsonMenu
+                importTitle="Importar agentes"
+                target={{ kind: "agentes", campaignId: scope?.id ?? null }}
+                taken={agents.filter(({ campaignId }) => campaignId === (scope?.id ?? null))}
+                exportItems={agents.map(writeAgent)}
+                exportTitle={scope?.name ?? "Agentes"}
+                imageScopes={[null, ...agents.map(({ campaignId }) => campaignId)]}
+              />
+            )}
+            {!emptyOffersCreate && (
+              <CreateAgentButton
+                campaignId={scope?.id ?? null}
+                onImport={() => setImporting(true)}
+              />
+            )}
+          </>
         }
       >
         {agents.length > 0 && (

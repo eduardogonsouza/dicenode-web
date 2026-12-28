@@ -37,6 +37,8 @@ import { describeError } from "@/api/describeError";
 import { searchBy } from "@/utils/search";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { masteredScope } from "@/utils/archive/bestiaryScope";
+import { objectSize } from "@/utils/transfer/bestiary";
+import { ArchiveJsonMenu } from "./components/ArchiveJsonMenu";
 import { CampaignBestiary } from "./components/CampaignBestiary";
 import { CreaturePage } from "./components/CreaturePage";
 import { ArchiveSplit } from "./components/ArchiveSplit";
@@ -56,7 +58,6 @@ import {
 interface ArchivePageProps {
   view: "creatures" | "objects";
 }
-const OBJECT_BASE = 100;
 const THREAT_PARAM = "ate";
 async function uploadAll(files: FileList, maxSize: number) {
   const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
@@ -181,15 +182,11 @@ export function ArchivePage({ view }: ArchivePageProps) {
         );
       } else {
         await createObjects.mutateAsync(
-          uploaded.map((image) => {
-            const ratio = image.width / Math.max(1, image.height);
-            return {
-              name: image.name,
-              imageAssetId: image.assetId,
-              defaultWidth: ratio >= 1 ? OBJECT_BASE * ratio : OBJECT_BASE,
-              defaultHeight: ratio >= 1 ? OBJECT_BASE : OBJECT_BASE / ratio,
-            };
-          }),
+          uploaded.map((image) => ({
+            name: image.name,
+            imageAssetId: image.assetId,
+            ...objectSize(image.width, image.height),
+          })),
         );
       }
       setErrors(failed);
@@ -316,6 +313,15 @@ export function ArchivePage({ view }: ArchivePageProps) {
         ) : (
           <>
             {!emptyLibrary && importButton()}
+            {!loading && !failure && (
+              <ArchiveJsonMenu
+                view={view}
+                campaignId={null}
+                title="Bestiário"
+                entries={ownEntries}
+                objects={objects.data ?? []}
+              />
+            )}
             {!emptyLibrary && view === "creatures" && createButton}
           </>
         )

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
+import { JsonMenu } from "@/components/JsonMenu";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { Reading } from "@/components/Reading";
@@ -11,6 +12,7 @@ import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
 import { homebrewKindOf } from "@/utils/campaigns/homebrew/homebrew";
 import { kindOf } from "@/utils/catalog/kinds";
 import { HOMEBREW_ROOT, scopeSuffix } from "@/utils/catalog/source";
+import { writeHomebrew } from "@/utils/transfer/homebrew";
 import { HomebrewGuide } from "./components/HomebrewGuide";
 import { HomebrewHome } from "./components/HomebrewHome";
 
@@ -85,7 +87,23 @@ export function HomebrewPage() {
 
   return (
     <>
-      <PageHeader title="Homebrew" />
+      <PageHeader
+        title="Homebrew"
+        beside
+        actions={
+          own &&
+          !slug &&
+          homebrew.master && (
+            <JsonMenu
+              importTitle="Importar homebrew"
+              target={{ kind: "homebrew", campaignId: scope.id }}
+              taken={own}
+              exportItems={own.map((entry) => writeHomebrew(entry, catalog))}
+              exportTitle={scope.name}
+            />
+          )
+        }
+      />
       <div className="min-w-0">
         {entries.isPending && <Notice tone="status">Abrindo o homebrew…</Notice>}
         {entries.isError && (

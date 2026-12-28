@@ -18,8 +18,9 @@ import {
   skillBonus,
   weaponItem,
 } from "@/utils/characters/sheet";
+import { attributeKey, byName, elementKey, skillOf } from "@/utils/ordem/lookup";
 import { classVitals, patenteForPrestige } from "@/utils/ordem/rules";
-import { attributes as attributeList, elements, skills as skillList } from "@/utils/ordem/skills";
+import { skills as skillList } from "@/utils/ordem/skills";
 import { sameText } from "@/utils/search";
 import { assetVariant, type ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import { flag, freeText, list, looseNumber } from "@/utils/schema";
@@ -33,7 +34,7 @@ import type {
   RitualRef,
   SheetAttack,
 } from "@/types/character";
-import type { AttributeKey, ClassDef, OrdemCatalog, TrailDef } from "@/types/ordem";
+import type { ClassDef, OrdemCatalog, TrailDef } from "@/types/ordem";
 
 const LONG_TEXT = 100_000;
 const MAX_ENTRIES = 500;
@@ -214,18 +215,7 @@ const ITEM_KINDS: Record<string, ItemKind> = {
   cursedItem: "amaldicoado",
 };
 
-const byName = <T extends { name: string }>(entries: readonly T[], name: string) =>
-  entries.find((entry) => sameText(entry.name, name)) ?? null;
-
 const refOf = (def: { id: string; name: string }): ContentRef => ({ id: def.id, label: def.name });
-
-const attributeKey = (label: string): AttributeKey | undefined =>
-  attributeList.find((entry) => sameText(entry.label, label) || sameText(entry.short, label))?.key;
-
-const skillOf = (label: string) => skillList.find((skill) => sameText(skill.label, label)) ?? null;
-
-const elementKey = (label: string) =>
-  elements.find((element) => sameText(element.label, label))?.value ?? "";
 
 const abilityName = (name: string) => name.replace(NEX_PREFIX, "").trim();
 
