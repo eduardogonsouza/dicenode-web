@@ -2,19 +2,28 @@ import { retryDelay } from "@/utils/cloud/sync";
 import { env } from "@/utils/env";
 import { freshSession } from "@/utils/session/refresh";
 import { parseJson } from "@/utils/storage";
-import type { LiveRole, LiveStatus, LiveTarget } from "@/types/live";
+import type { LiveConnection, LiveRole, LiveStatus, LiveTarget } from "@/types/live";
 import { z } from "zod";
 import { LIVE_CHANNEL_PREFIX, localEnvelopeSchema, stampedSchema } from "./protocol";
 
 const MAX_REMOTE_BYTES = 1_000_000;
+const MAX_QUEUED_BYTES = 1_000_000;
+const DRAIN_POLL_MS = 50;
 const anything = z.unknown();
 const readyFrame = z.object({ type: z.literal("ready") });
+const encoder = new TextEncoder();
+
+const CLOSED_AS: ReadonlyMap<number, LiveStatus> = new Map([
+  [4001, "unauthorized"],
+  [4003, "denied"],
+  [4004, "denied"],
+]);
 
 interface ChannelOptions {
   target: LiveTarget;
   role: LiveRole;
   onMessage: (message: unknown, from: string | null) => void;
-  onStatus?: (status: LiveStatus) => void;
+  onConnection?: (connection: LiveConnection) => void;
   onRemoteReady?: () => void;
 }
 
@@ -22,6 +31,9 @@ export type RemoteSend = "sent" | "offline" | "too-big";
 
 export interface LiveChannel {
   send: (message: unknown, remoteMessage?: unknown) => RemoteSend;
+  sendLossy: (message: unknown) => void;
+  drained: () => Promise<void>;
+  retry: () => void;
   close: () => void;
 }
 
@@ -39,7 +51,7 @@ export function openLiveChannel({
   target,
   role,
   onMessage,
-  onStatus,
+  onConnection,
   onRemoteReady,
 }: ChannelOptions): LiveChannel {
   const { inbound, outbound } = DIRECTIONS[role];
@@ -57,17 +69,40 @@ export function openLiveChannel({
   let socket: WebSocket | null = null;
   let ready = false;
   let closed = false;
+  let idle = true;
   let attempts = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const reconnect = (status: LiveStatus = "offline") => {
+  const report = (status: LiveStatus, retryAt: number | null = null) =>
+    onConnection?.({ status, retryAt });
+
+  const disconnected = (status: LiveStatus) => {
     if (closed) {
       return;
     }
-    onStatus?.(status);
+    idle = true;
     clearTimeout(timer);
-    timer = setTimeout(() => void connect(), retryDelay(attempts));
+    timer = undefined;
+    if (status === "denied") {
+      report(status);
+      return;
+    }
+    const delay = retryDelay(attempts);
     attempts += 1;
+    timer = setTimeout(() => void connect(), delay);
+    report(status, Date.now() + delay);
+  };
+
+  const retry = () => {
+    if (idle && !closed) {
+      attempts = 0;
+      void connect();
+    }
+  };
+  const retryIfWaiting = () => {
+    if (timer !== undefined && document.visibilityState === "visible") {
+      retry();
+    }
   };
 
   const receive = (raw: string) => {
@@ -76,7 +111,7 @@ export function openLiveChannel({
       if (readyFrame.safeParse(data).success) {
         ready = true;
         attempts = 0;
-        onStatus?.("online");
+        report("online");
         onRemoteReady?.();
       }
       return;
@@ -96,15 +131,22 @@ export function openLiveChannel({
     if (closed || target.tabletopId === null || apiBaseUrl === null) {
       return;
     }
-    const session = await freshSession();
+    idle = false;
+    clearTimeout(timer);
+    timer = undefined;
+    report("connecting");
+    const session = await freshSession().catch(() => "unreachable" as const);
     if (closed) {
       return;
     }
-    if (!session) {
-      reconnect("unauthorized");
+    if (session === "unreachable") {
+      disconnected("offline");
       return;
     }
-    onStatus?.("connecting");
+    if (!session) {
+      disconnected("unauthorized");
+      return;
+    }
     const ws = new WebSocket(liveUrl(apiBaseUrl, target.tabletopId));
     socket = ws;
     ws.addEventListener("open", () =>
@@ -121,38 +163,51 @@ export function openLiveChannel({
         receive(event.data);
       }
     });
-    ws.addEventListener("close", () => {
+    ws.addEventListener("close", ({ code }) => {
       if (socket === ws) {
         socket = null;
         ready = false;
-        reconnect();
+        disconnected(CLOSED_AS.get(code) ?? "offline");
       }
     });
   }
 
   if (target.tabletopId === null || env.apiBaseUrl === null) {
-    onStatus?.("local");
+    report("local");
   } else {
+    window.addEventListener("online", retryIfWaiting);
+    document.addEventListener("visibilitychange", retryIfWaiting);
     void connect();
   }
 
+  const send = (message: unknown, remoteMessage = message): RemoteSend => {
+    if (closed) return "offline";
+    local?.postMessage({ direction: outbound, message });
+    if (!ready || !socket) {
+      return "offline";
+    }
+    const payload = JSON.stringify(remoteMessage);
+    if (encoder.encode(payload).byteLength > MAX_REMOTE_BYTES) {
+      return "too-big";
+    }
+    socket.send(payload);
+    return "sent";
+  };
+
   return {
-    send(message, remoteMessage = message) {
-      if (closed) return "offline";
-      local?.postMessage({ direction: outbound, message });
-      if (!ready || !socket) {
-        return "offline";
+    send,
+    sendLossy: (message) => void send(message),
+    async drained() {
+      while (!closed && ready && socket && socket.bufferedAmount > MAX_QUEUED_BYTES) {
+        await new Promise((resolve) => setTimeout(resolve, DRAIN_POLL_MS));
       }
-      const payload = JSON.stringify(remoteMessage);
-      if (payload.length > MAX_REMOTE_BYTES) {
-        return "too-big";
-      }
-      socket.send(payload);
-      return "sent";
     },
+    retry,
     close() {
       closed = true;
       clearTimeout(timer);
+      window.removeEventListener("online", retryIfWaiting);
+      document.removeEventListener("visibilitychange", retryIfWaiting);
       local?.close();
       const current = socket;
       socket = null;

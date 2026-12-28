@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { isFogged } from "@/utils/tabletop/model/fog";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import type { Audience } from "@/types/editor";
 import type { FogStroke, SceneFog } from "@/types/tabletop";
@@ -48,8 +49,27 @@ export function FogShape({ stroke, color }: { stroke: FogStroke; color: string }
   return <rect {...bounds} fill={color} />;
 }
 
-function HiddenAreaEdges({ strokes }: { strokes: FogStroke[] }) {
-  const edges = strokes.filter((stroke) => stroke.mode === "hide" && stroke.shape === "rectangle");
+const COVER_SAMPLES = [0.02, 0.26, 0.5, 0.74, 0.98];
+
+function stillCovers(fog: SceneFog, stroke: FogStroke) {
+  const bounds = strokeBounds(stroke.points);
+  return (
+    bounds !== null &&
+    COVER_SAMPLES.some((across) =>
+      COVER_SAMPLES.some((down) =>
+        isFogged(fog, {
+          x: bounds.x + bounds.width * across,
+          y: bounds.y + bounds.height * down,
+        }),
+      ),
+    )
+  );
+}
+
+function HiddenAreaEdges({ fog }: { fog: SceneFog }) {
+  const edges = fog.strokes.filter(
+    (stroke) => stroke.mode === "hide" && stroke.shape === "rectangle" && stillCovers(fog, stroke),
+  );
   return (
     <g fill="none" stroke={canvasTheme.chalkDim} strokeWidth={3} strokeDasharray="10 9">
       {edges.map((stroke) => {
@@ -124,7 +144,7 @@ export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId 
         />
         <rect {...world} fill={`url(#${grainId})`} />
       </g>
-      {!forPlayers && <HiddenAreaEdges strokes={fog.strokes} />}
+      {!forPlayers && <HiddenAreaEdges fog={fog} />}
     </g>
   );
 });

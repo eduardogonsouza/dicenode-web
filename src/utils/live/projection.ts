@@ -2,12 +2,15 @@ import { resolveTokenImage } from "@/utils/tabletop/model/tokenVariants";
 import { framing } from "@/utils/tabletop/model/schema";
 import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import { playerScene } from "@/utils/tabletop/model/document";
-import { moveEntities } from "@/utils/tabletop/model/entities";
+import { isTokenUnderFog } from "@/utils/tabletop/model/fog";
+import { sceneNumber } from "@/utils/tabletop/model/scenes";
 import { isStoredImage, mapStrings } from "@/utils/tabletop/editor/images";
 import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
-import { addDrawStroke } from "@/utils/tabletop/model/operations";
+import { addDrawStroke, moveToken } from "@/utils/tabletop/model/operations";
 import { clampToWorld } from "@/utils/tabletop/model/geometry";
+import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
+import { type CampaignResource, withCampaignPools } from "@/utils/campaigns/resource";
 import { createId } from "@/utils/id";
 
 export const MIN_TOKEN_SIZE = 12;
@@ -16,27 +19,32 @@ export function clampTokenSize(size: number): number {
   return Math.min(MAX_TOKEN_SIZE, Math.max(MIN_TOKEN_SIZE, size));
 }
 export const PLAYER_STROKE_SIZE = 6;
-import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
 import type { LinkedSheets } from "@/types/editor";
 import type {
   DrawRequestMessage,
   LiveCamera,
   LiveClock,
   LiveInitiative,
+  LivePoll,
   LiveResource,
+  LiveSettings,
   LiveSoundtrack,
   LivePlayer,
   DragMessage,
   TokenPatchMessage,
 } from "@/types/live";
 import type {
-  ReversibleDocumentCommand,
+  EntityRef,
+  PlayerCommand,
+  Point,
   TabletopDocument,
   TabletopScene,
   TokenEntity,
 } from "@/types/tabletop";
 
 type ConditionName = (id: string) => string;
+
+export const HIDDEN_NAME = "Desconhecido";
 
 const IMAGE_PREFIX = "live-image:";
 export const PRESENCE_TIMEOUT_MS = 15_000;
@@ -83,15 +91,38 @@ function forPlayers(
   ]);
   const own = {
     ...Object.fromEntries(Object.entries(token).filter(([key]) => !hidden.has(key))),
+    name: publicName(token),
     image: liveTokenImage(token, sources),
   };
   return token.characterId ? { ...own, ...sheetFields(token, linked, conditionName) } : own;
 }
 
+function publicName(token: TokenEntity): string {
+  return token.showLabel || token.ownerId ? token.name : HIDDEN_NAME;
+}
+
+function isTokenShown(scene: TabletopScene, token: TokenEntity): boolean {
+  return token.visible && (token.ownerId !== undefined || !isTokenUnderFog(scene.fog, token));
+}
+
+export function isShownToPlayers(scene: TabletopScene, ref: EntityRef, at?: Point): boolean {
+  if (ref.kind === "object") {
+    return scene.objects.some((object) => object.id === ref.id && object.visible);
+  }
+  const token = scene.tokens.find((entry) => entry.id === ref.id);
+  return token !== undefined && isTokenShown(scene, { ...token, ...at });
+}
+
+const toTenth = (value: number) => Math.round(value * 10) / 10;
+
+function withShortPoints<T extends { points: Point[] }>(stroke: T): T {
+  return { ...stroke, points: stroke.points.map(({ x, y }) => ({ x: toTenth(x), y: toTenth(y) })) };
+}
+
 export function playerView(scene: TabletopScene): TabletopScene {
   return {
     ...scene,
-    tokens: scene.tokens.filter((token) => token.visible),
+    tokens: scene.tokens.filter((token) => isTokenShown(scene, token)),
     objects: scene.objects.filter((object) => object.visible),
     drawings: scene.drawings.filter((stroke) => !stroke.masterOnly),
     templates: scene.templates.filter((template) => !template.trigger),
@@ -112,6 +143,8 @@ export function liveScene(
   return {
     ...shown,
     tokens: shown.tokens.map((token) => forPlayers(token, linked, conditionName, sources)),
+    drawings: shown.drawings.map(withShortPoints),
+    fog: { ...shown.fog, strokes: shown.fog.strokes.map(withShortPoints) },
   };
 }
 
@@ -142,7 +175,7 @@ export function acceptPlayerStroke(
   request: DrawRequestMessage,
   from: string | null,
   allowed: boolean,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   const scene = playerScene(document);
   if (!allowed || !from || scene.id !== request.sceneId) {
     return null;
@@ -172,15 +205,14 @@ export function liveInitiative(
   document: TabletopDocument,
   scene: TabletopScene,
 ): LiveInitiative | null {
-  const hidden = new Set(
-    document.scenes.flatMap((item) =>
-      (item.id === scene.id ? scene : item).tokens
-        .filter((token) => !token.visible)
-        .map((token) => token.id),
-    ),
+  const names = new Map(
+    document.scenes
+      .map((item) => (item.id === scene.id ? scene : item))
+      .flatMap((item) => item.tokens.filter((token) => isTokenShown(item, token)))
+      .map((token) => [token.id, publicName(token)]),
   );
   const { combatants, currentTurnIndex, round } = document.initiative;
-  const shown = combatants.filter((entry) => !entry.tokenId || !hidden.has(entry.tokenId));
+  const shown = combatants.filter((entry) => !entry.tokenId || names.has(entry.tokenId));
   if (shown.length === 0) {
     return null;
   }
@@ -194,11 +226,59 @@ export function liveInitiative(
       : {}),
     combatants: shown.map((entry) => ({
       id: entry.id,
-      name: entry.name,
+      name: (entry.tokenId && names.get(entry.tokenId)) || entry.name,
       tokenId: entry.tokenId ?? null,
       color: entry.color ?? null,
     })),
   };
+}
+
+export interface PlayerPacketContext {
+  sheets: LinkedSheets;
+  resource: CampaignResource;
+  conditionName: ConditionName;
+  settings: LiveSettings;
+  camera: LiveCamera | null;
+  poll: LivePoll | null;
+  highlight: string | null;
+}
+
+export function playerPacket(document: TabletopDocument, context: PlayerPacketContext) {
+  const { settings, sheets, resource, conditionName, camera, poll, highlight } = context;
+  const scene = playerScene(document);
+  return {
+    title: document.title,
+    sceneNumber: sceneNumber(document.scenes, scene.id),
+    scene: liveScene(withCampaignPools(scene, resource), sheets, conditionName, document),
+    objectImages: liveObjectImages(document, scene),
+    initiative: liveInitiative(document, scene),
+    camera,
+    ownTokensMovable: settings.ownTokensMovable,
+    pause: null,
+    clocks: liveClocks(document),
+    resources: liveResources(document),
+    poll,
+    highlight,
+    playersDraw: settings.playersDraw,
+    soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
+    display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
+  };
+}
+
+type HeavyPart = "drawings" | "fog" | "tokens";
+
+const HEAVY_LABELS: Record<HeavyPart, string> = {
+  drawings: "os desenhos",
+  fog: "a névoa",
+  tokens: "os tokens",
+};
+
+export function heaviestPart(scene: Record<HeavyPart, unknown>): string {
+  const parts: HeavyPart[] = ["drawings", "fog", "tokens"];
+  const [heaviest = "drawings"] = parts.toSorted(
+    (left, right) => JSON.stringify(scene[right]).length - JSON.stringify(scene[left]).length,
+  );
+  return HEAVY_LABELS[heaviest];
 }
 
 export function packImages(value: unknown, keyOf: (image: string) => string | undefined) {
@@ -253,13 +333,9 @@ export function acceptMoveRequest(
   request: DragMessage,
   from: string | null,
   allowed: boolean,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   const target = liveMoveTarget(document, request, from, allowed);
-  if (!target) return null;
-  const { scene, token } = target;
-  return moveEntities(document, scene.id, [
-    { kind: "token", id: token.id, x: request.x, y: request.y },
-  ]);
+  return target && moveToken(document, target.scene.id, target.token.id, request);
 }
 
 export function playerTokenPatch(
@@ -267,7 +343,7 @@ export function playerTokenPatch(
   request: TokenPatchMessage,
   from: string | null,
   allowed: boolean,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   const scene = playerScene(document);
   const token = scene.tokens.find((entry) => entry.id === request.tokenId);
   if (!allowed || !from || !token || scene.id !== request.sceneId) return null;

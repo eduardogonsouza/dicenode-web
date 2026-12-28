@@ -266,7 +266,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   }
 
   function sendPresence() {
-    channel?.send({ ...header(), kind: "present" });
+    channel?.sendLossy({ ...header(), kind: "present" });
   }
 
   function waitJoin() {
@@ -286,12 +286,12 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   function rejoin() {
     joining = true;
     refreshLeader();
-    channel?.send({ ...header(), kind: "hello" });
+    channel?.sendLossy({ ...header(), kind: "hello" });
     waitJoin();
   }
 
   function leave() {
-    channel?.send({ ...header(), kind: "bye" });
+    channel?.sendLossy({ ...header(), kind: "bye" });
   }
 
   return {

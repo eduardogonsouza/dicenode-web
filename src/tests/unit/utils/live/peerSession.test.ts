@@ -20,7 +20,13 @@ function startedSession() {
   let deliver: (data: unknown) => void = () => undefined;
   vi.mocked(openLiveChannel).mockImplementation(({ onMessage }) => {
     deliver = (data) => onMessage(data, null);
-    return { send: () => "sent", close: () => undefined };
+    return {
+      send: () => "sent",
+      sendLossy: () => undefined,
+      drained: () => Promise.resolve(),
+      retry: () => undefined,
+      close: () => undefined,
+    };
   });
   const peers = createPeerSession();
   peers.start(store, { scope: "mesa", tabletopId: null });

@@ -80,7 +80,7 @@ export const audioMessageSchema = z.object({
     .max(100),
 });
 
-export const LIVE_PROTOCOL = 3;
+export const LIVE_PROTOCOL = 4;
 
 const dragId = z.string().min(1).max(80);
 
@@ -103,6 +103,7 @@ export const snapshotMessageSchema = z.object({
   poll: pollSchema.nullable().catch(null),
   highlight: clientId.nullable().catch(null),
   playersDraw: z.boolean().catch(false),
+  holds: z.record(z.string(), text).catch({}),
   soundtrack: soundtrackSchema.nullable().catch(null),
   musicPosition: finite.nonnegative().optional(),
   display: z
@@ -167,11 +168,13 @@ const rulerMessageSchema = z.object({
   ruler: rulerSchema.nullable(),
 });
 
-export const WAITING_PAUSE = "O mestre está preparando a mesa.";
-
 export const pauseSchema = z.string().max(120).nullable();
 
-const pauseMessageSchema = z.object({ type: z.literal("pause"), pause: pauseSchema });
+const waitingMessageSchema = z.object({
+  type: z.literal("waiting"),
+  protocol: z.number(),
+  pause: pauseSchema,
+});
 
 const pollMessageSchema = z.object({ type: z.literal("poll"), poll: pollSchema.nullable() });
 
@@ -200,7 +203,7 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   pingMessageSchema,
   sketchMessageSchema,
   rulerMessageSchema,
-  pauseMessageSchema,
+  waitingMessageSchema,
   pollMessageSchema,
   highlightMessageSchema,
   holdMessageSchema,
