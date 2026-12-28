@@ -6,8 +6,8 @@ import {
   addCombatants,
   advanceCombat,
   endCombat,
+  leaveCombat,
   moveCombatant,
-  removeCombatant,
   rollScores,
   setScore,
   sortByScore,
@@ -150,11 +150,13 @@ function EditRow({
   combatant,
   marked,
   onMark,
+  onLeave,
   change,
 }: {
   combatant: Combatant;
   marked: boolean;
   onMark: (checked: boolean) => void;
+  onLeave: () => void;
   change: Change;
 }) {
   return (
@@ -176,10 +178,7 @@ function EditRow({
       <span title={combatant.name} className="truncate text-[length:var(--text-sm)]">
         {combatant.name}
       </span>
-      <IconButton
-        label={`Tirar ${combatant.name} da ordem de ação`}
-        onClick={() => change((state) => removeCombatant(state, combatant.id))}
-      >
+      <IconButton label={`Tirar ${combatant.name} da ordem de ação`} onClick={onLeave}>
         <IconX aria-hidden="true" />
       </IconButton>
     </li>
@@ -189,10 +188,12 @@ function EditRow({
 function InitiativeEditor({
   initiative,
   change,
+  onLeave,
   onDone,
 }: {
   initiative: InitiativeState;
   change: Change;
+  onLeave: (combatantId: string) => void;
   onDone: () => void;
 }) {
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
@@ -259,6 +260,7 @@ function InitiativeEditor({
                 combatant={combatant}
                 marked={marked.has(combatant.id)}
                 onMark={(checked) => mark(combatant.id, checked)}
+                onLeave={() => onLeave(combatant.id)}
                 change={change}
               />
             ))}
@@ -381,6 +383,7 @@ export function InitiativePanel({ initiative, edit, tokenOf, onFocusToken }: Ini
           <InitiativeEditor
             initiative={initiative}
             change={change}
+            onLeave={(id) => edit((document) => leaveCombat(document, id))}
             onDone={() => setEditing(false)}
           />
         ) : (

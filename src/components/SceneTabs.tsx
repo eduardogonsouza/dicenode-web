@@ -15,7 +15,7 @@ import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
 import { Tooltip } from "@/components/Tooltip";
 import { isConfirmingEnter } from "@/utils/keys";
 import { readStored, writeStored } from "@/utils/storage";
-import { foldersOf, groupScenes } from "@/utils/tabletop/model/scenes";
+import { foldersOf, groupScenes, sceneNumber } from "@/utils/tabletop/model/scenes";
 import type { TabletopScene } from "@/types/tabletop";
 
 const COLLAPSED_KEY = "dicenode-scene-folders";
@@ -44,8 +44,8 @@ interface SceneNameFieldProps {
   onClose: () => void;
 }
 
-export function sceneNumber(scenes: TabletopScene[], sceneId: string) {
-  return String(scenes.findIndex((scene) => scene.id === sceneId) + 1).padStart(2, "0");
+function selectText(field: HTMLInputElement | null) {
+  field?.select();
 }
 
 export function SceneNameField({
@@ -66,7 +66,7 @@ export function SceneNameField({
 
   return (
     <input
-      ref={(node) => node?.select()}
+      ref={selectText}
       className="w-full min-w-0 min-h-[max(32px,var(--control-height,0px))] py-1 px-1.5 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-text bg-bg border border-line-strong rounded-sm outline-offset-1 focus-visible:[outline:2px_solid_var(--brand)]"
       aria-label={label}
       defaultValue={name}

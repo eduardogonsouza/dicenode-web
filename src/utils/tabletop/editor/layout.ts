@@ -42,7 +42,9 @@ export function useDock(firstPanel: DockPanelId) {
   const [single, setSingle] = useState<DockPanelId | null>(null);
   const many = useManyPanels();
 
-  useEffect(() => writeStored(DOCK_KEY, open), [open]);
+  useEffect(() => {
+    writeStored(DOCK_KEY, open);
+  }, [open]);
 
   if (compact) {
     return {

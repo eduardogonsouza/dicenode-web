@@ -6,11 +6,13 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import type { TabletopScene, TokenDisplay } from "@/types/tabletop";
+import type { AirState } from "@/utils/live/airState";
 
 interface PlayerMonitorProps {
   scene: TabletopScene;
   number: string;
   waiting?: boolean;
+  air: AirState;
   pause?: string | null;
   plan?: ReactNode;
   objectImages?: ReadonlyMap<string, string | null>;
@@ -35,6 +37,7 @@ export function PlayerMonitor({
   scene,
   number,
   waiting = false,
+  air,
   pause = null,
   plan,
   objectImages,
@@ -47,8 +50,8 @@ export function PlayerMonitor({
   onTogglePlayerView,
   children,
 }: PlayerMonitorProps) {
-  const statusLabel = waiting ? "Preparando" : pause ? "Pausada" : "No ar";
-  const isLive = !waiting && !pause;
+  const statusLabel = waiting ? "Preparando" : [air.label, air.detail].filter(Boolean).join(", ");
+  const isLive = !waiting && !air.paused;
 
   return (
     <Card

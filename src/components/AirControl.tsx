@@ -4,6 +4,7 @@ import {
   IconDeviceTv,
   IconEyeOff,
   IconFileText,
+  IconPlayerPause,
 } from "@tabler/icons-react";
 import { Menu } from "@base-ui/react/menu";
 import { useMemo } from "react";
@@ -13,6 +14,7 @@ import { ScenePreview, type SceneLibrary } from "@/components/ScenePreview";
 import { Tooltip } from "@/components/Tooltip";
 import type { TabletopScene } from "@/types/tabletop";
 import { plural } from "@/utils/format";
+import type { AirState } from "@/utils/live/airState";
 import { playerView } from "@/utils/live/projection";
 
 interface AirControlProps {
@@ -20,6 +22,7 @@ interface AirControlProps {
   liveScene: TabletopScene | null;
   library: SceneLibrary;
   activeIsLive: boolean;
+  air: AirState;
   screens: number;
   onShow: () => void;
   onHide: () => void;
@@ -75,6 +78,7 @@ export function AirControl({
   liveScene,
   library,
   activeIsLive,
+  air,
   screens,
   onShow,
   onHide,
@@ -95,14 +99,29 @@ export function AirControl({
       {activeIsLive ? (
         <Menu.Root>
           <Menu.Trigger
-            className={buttonClass(
-              "live",
-              "whitespace-nowrap max-md:px-3 text-(--on-live) bg-live border-transparent",
-            )}
-            aria-label={`No ar: ${activeName}`}
+            className={
+              air.paused
+                ? buttonClass("secondary", "whitespace-nowrap max-md:px-3")
+                : buttonClass(
+                    "live",
+                    "whitespace-nowrap max-md:px-3 text-(--on-live) bg-live border-transparent",
+                  )
+            }
+            aria-label={`${air.label}${air.detail ? `, ${air.detail}` : ""}: ${activeName}`}
           >
-            <span className="size-2 rounded-full bg-current" aria-hidden="true" />
-            No ar
+            {air.paused ? (
+              <IconPlayerPause aria-hidden="true" />
+            ) : (
+              <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+            )}
+            <span className="grid justify-items-start gap-0.5 text-left">
+              {air.label}
+              {air.detail && (
+                <small className="[font:600_var(--text-xs)/1.1_var(--font-sans)] max-md:hidden">
+                  {air.detail}
+                </small>
+              )}
+            </span>
             <IconChevronDown aria-hidden="true" />
           </Menu.Trigger>
           <MenuPopup>

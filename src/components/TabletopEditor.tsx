@@ -20,10 +20,9 @@ import { activeScene, playerScene } from "@/utils/tabletop/model/document";
 import { withGroups } from "@/utils/tabletop/model/groups";
 import { TokenQuickCard, type TokenTab } from "@/components/TokenQuickCard";
 import {
-  moveEntities,
-  removeEntities,
   rotateEntities,
   setEntityFlags,
+  shiftEntities,
   toggleTokenLabels,
   type CopiedEntity,
 } from "@/utils/tabletop/model/entities";
@@ -31,6 +30,7 @@ import {
   addCombatants,
   combatantsLeftOut,
   updateInitiative,
+  withTokenNames,
 } from "@/utils/tabletop/model/initiative";
 import { MAX_INITIATIVE_COMBATANTS } from "@/utils/tabletop/model/limits";
 import { libraryEntries } from "@/utils/tabletop/model/library";
@@ -45,7 +45,8 @@ import {
   placeToken,
   setTableOptions,
 } from "@/utils/tabletop/model/operations";
-import { deleteScene, setSceneFolder } from "@/utils/tabletop/model/scenes";
+import { airState } from "@/utils/live/airState";
+import { deleteScene, sceneNumber, setSceneFolder } from "@/utils/tabletop/model/scenes";
 import { recolorDrawing, removePlayerDrawings } from "@/utils/tabletop/model/drawings";
 import { ClocksPanel } from "@/components/ClocksPanel";
 import { SelectionActions } from "@/components/SelectionActions";
@@ -80,7 +81,7 @@ import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/PlayerMonitor";
 import { SceneMenu } from "@/components/SceneMenu";
-import { SceneTabs, sceneNumber, type SceneHandlers } from "@/components/SceneTabs";
+import { SceneTabs, type SceneHandlers } from "@/components/SceneTabs";
 import { TableMenu, type TableMenuActions } from "@/components/TableMenu";
 import type { QuickNpc } from "@/components/QuickNpcForm";
 import { createId } from "@/utils/id";
@@ -133,6 +134,7 @@ import type {
 } from "@/types/tabletop";
 import { playEffect, useSoundtrack } from "@/utils/tabletop/editor/audio";
 import { useAudioNotices } from "@/hooks/tabletop/useAudioNotices";
+import { removeFromScene } from "@/hooks/tabletop/removeFromScene";
 import { useDocumentEdit } from "@/hooks/tabletop/useDocumentEdit";
 import { useArrivingCreature } from "@/hooks/tabletop/useArrivingCreature";
 import { useLibraryPlacement } from "@/hooks/tabletop/useLibraryPlacement";
@@ -274,10 +276,15 @@ export function TabletopEditor({
     leading: live.leading,
     drags: playerMoves,
     onTokenPatch: (request, from, allowed) =>
-      store.execute(playerTokenPatch(store.getSnapshot().document, request, from, allowed)),
+      store.executeForPlayer(
+        playerTokenPatch(store.getSnapshot().document, request, from, allowed),
+      ),
     onDrawRequest: (request, from, allowed) =>
-      store.execute(acceptPlayerStroke(store.getSnapshot().document, request, from, allowed)),
+      store.executeForPlayer(
+        acceptPlayerStroke(store.getSnapshot().document, request, from, allowed),
+      ),
   });
+  const air = airState(broadcast.pause, broadcast.connection.status, broadcast.players.length);
   const playerMovers = useMemo(() => new Set(playerMoves.previews.keys()), [playerMoves.previews]);
   const boardScene = useMemo(() => {
     const moved =
@@ -570,25 +577,15 @@ export function TabletopEditor({
         ]);
         return;
       case "delete":
-        if (selection.length > 0) {
-          edit(
-            (current) => removeEntities(current, scene.id, selection),
-            selection.length === 1 ? "Apagado da cena." : `${selection.length} itens apagados.`,
-          );
-          setSelection([]);
+        if (hasSelection) {
+          setSelection(removeFromScene(edit, scene, selection));
         }
         return;
       case "nudge": {
         const step = scene.grid.size;
-        const moves = selection.flatMap((ref) => {
-          const entity = findEntity(scene, ref);
-          return entity && !entity.locked
-            ? [{ ...ref, x: entity.x + action.dx * step, y: entity.y + action.dy * step }]
-            : [];
-        });
-        if (moves.length > 0) {
-          edit((current) => moveEntities(current, scene.id, moves));
-        }
+        edit((current) =>
+          shiftEntities(current, scene.id, selection, { x: action.dx * step, y: action.dy * step }),
+        );
         return;
       }
     }
@@ -631,7 +628,9 @@ export function TabletopEditor({
   };
 
   const requestSceneRemoval = (sceneId: string) =>
-    sceneId === liveScene.id ? setRemovingSceneId(sceneId) : removeScene(sceneId);
+    document.shownToPlayers && sceneId === liveScene.id
+      ? setRemovingSceneId(sceneId)
+      : removeScene(sceneId);
 
   const changeAir = (
     air: Pick<TabletopDocument, "playerSceneId" | "shownToPlayers">,
@@ -680,7 +679,7 @@ export function TabletopEditor({
     coverFog: (hidden) =>
       !hidden && scene.id === liveScene.id ? setRevealing(true) : applyFog(hidden),
     clearDrawings: () => edit((current) => clearDrawings(current, scene.id), "Desenhos apagados."),
-    clearDoors: () => edit((current) => clearDoors(current, scene.id)),
+    clearDoors: () => edit((current) => clearDoors(current, scene.id), "Portas apagadas."),
     clearTemplates: () => {
       selectMark(null);
       edit((current) => clearTemplates(current, scene.id), "Áreas apagadas.");
@@ -882,7 +881,7 @@ export function TabletopEditor({
       ...PANELS.initiative,
       content: (
         <InitiativePanel
-          initiative={document.initiative}
+          initiative={withTokenNames(document)}
           edit={edit}
           tokenOf={(tokenId) => {
             const token = tokenPlace(tokenId)?.token;
@@ -950,6 +949,7 @@ export function TabletopEditor({
           scene={liveScene}
           number={sceneNumber(document.scenes, liveScene.id)}
           waiting={!document.shownToPlayers}
+          air={air}
           pause={broadcast.pause}
           objectImages={objectImages}
           tokenImages={liveTokenImages}
@@ -971,7 +971,9 @@ export function TabletopEditor({
           }
         >
           <LiveConsole
-            status={broadcast.status}
+            connection={broadcast.connection}
+            onRetry={broadcast.retry}
+            oversized={broadcast.oversized}
             players={broadcast.players}
             settings={broadcast.settings}
             remote={live.target.tabletopId !== null}
@@ -1043,6 +1045,7 @@ export function TabletopEditor({
               liveScene={document.shownToPlayers ? liveScene : null}
               library={document}
               activeIsLive={activeIsLive}
+              air={air}
               screens={broadcast.players.length}
               onShow={goLive}
               onHide={hideFromPlayers}
@@ -1103,7 +1106,11 @@ export function TabletopEditor({
             }
           />
         )}
-        <ZoomControls zoom={viewport.zoom} onAction={runAction} />
+        <ZoomControls
+          zoom={viewport.zoom}
+          onZoom={(factor) => runAction({ type: "zoom", factor })}
+          onReset={() => runAction({ type: "resetView" })}
+        />
         <main className="absolute inset-0">
           <SceneTabs
             {...sceneHandlers}
@@ -1362,7 +1369,7 @@ export function TabletopEditor({
             }
           }}
           title={`Apagar ${removingScene?.name ?? "a cena"}?`}
-          description="Esta cena está no ar. Os jogadores passam a ver outra cena assim que ela sumir. Ctrl+Z desfaz."
+          description="Esta cena está no ar. Os jogadores voltam para a tela de espera até você mostrar outra. Ctrl+Z desfaz."
           confirmLabel="Apagar a cena"
           tone="danger"
           onConfirm={() => {

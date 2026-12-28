@@ -3,11 +3,11 @@ import { IconMap2, IconPlus } from "@tabler/icons-react";
 import { useState } from "react";
 import { MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
 import { SceneFolderDialog } from "@/components/SceneFolderDialog";
-import { LiveMark, SceneNameField, sceneNumber, type SceneHandlers } from "@/components/SceneTabs";
+import { LiveMark, SceneNameField, type SceneHandlers } from "@/components/SceneTabs";
 import { TableMenuItems, type TableMenuActions } from "@/components/TableMenu";
 import type { SaveState } from "@/hooks/tabletop/useSaveState";
 import type { TabletopScene } from "@/types/tabletop";
-import { foldersOf, groupScenes } from "@/utils/tabletop/model/scenes";
+import { foldersOf, groupScenes, sceneNumber } from "@/utils/tabletop/model/scenes";
 
 interface SceneMenuProps extends SceneHandlers {
   scenes: TabletopScene[];

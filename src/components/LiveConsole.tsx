@@ -4,11 +4,15 @@ import { useState } from "react";
 import { SwitchRow, PaperInput } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import type { TokenOwner } from "@/types/editor";
-import type { LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
+import type { LiveConnection, LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
+import { PanelError } from "@/components/PanelText";
+import { RetryConnection } from "@/components/RetryConnection";
 import { TextButton } from "@/components/TextButton";
 
 interface LiveConsoleProps {
-  status: LiveStatus;
+  connection: LiveConnection;
+  onRetry: () => void;
+  oversized: string | null;
   players: LivePlayer[];
   settings: LiveSettings;
   remote: boolean;
@@ -52,12 +56,15 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
     "Só funciona neste computador. Para mostrar numa TV, clique em Abrir a tela dos jogadores e arraste a janela para a TV.",
   connecting: "Conectando à internet…",
   online: "Quem joga online e as janelas abertas neste computador já veem a mesa.",
-  offline: "Sem internet. Agora só as janelas deste computador veem a mesa.",
+  offline: "Sem conexão. Agora só as janelas deste computador veem a mesa.",
   unauthorized: "Sua sessão expirou. Entre de novo para quem joga online voltar a ver a mesa.",
+  denied: "Esta conta não é mais a mestre desta mesa, ou a mesa foi apagada.",
 };
 
 export function LiveConsole({
-  status,
+  connection,
+  onRetry,
+  oversized,
   players,
   settings,
   remote,
@@ -72,7 +79,16 @@ export function LiveConsole({
 }: LiveConsoleProps) {
   return (
     <>
-      <LiveNote role="status">{STATUS_TEXT[status]}</LiveNote>
+      <LiveNote role="status">{STATUS_TEXT[connection.status]}</LiveNote>
+      <RetryConnection connection={connection} onRetry={onRetry} />
+      {oversized && (
+        <PanelError role="alert">
+          <span>
+            A cena passou do limite de envio, e quem joga online parou de receber as mudanças. O que
+            mais pesa: {oversized}. Apague uma parte ou divida em duas cenas.
+          </span>
+        </PanelError>
+      )}
       {players.length > 0 ? (
         <ul
           className="grid mt-1.5 mb-1 mx-0 p-0 list-none [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0 [&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line"
