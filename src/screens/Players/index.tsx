@@ -5,9 +5,20 @@ import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { useSession } from "@/utils/session/store";
 import { PlayerScreen } from "./components/PlayerScreen";
+import type { SheetSearch } from "./components/SheetSearch";
 import { cloudScope, GUEST_SCOPE } from "@/utils/live/scopes";
 
 const GUEST_TARGET = { scope: GUEST_SCOPE, tabletopId: null };
+
+function searchState(
+  source: { data: unknown; isError: boolean },
+  withoutCampaign: boolean,
+): SheetSearch["state"] {
+  if (withoutCampaign || source.data !== undefined) {
+    return "done";
+  }
+  return source.isError ? "failed" : "searching";
+}
 
 export function GuestPlayersPage() {
   return (
@@ -30,14 +41,20 @@ export function CloudPlayersPage() {
     () => characters.data?.filter((character) => character.ownerId === profile?.id),
     [characters.data, profile?.id],
   );
+  const source = tabletop.data ? characters : tabletop;
+  const search = {
+    state: searchState(source, tabletop.data !== undefined && campaignId === null),
+    retry: () => void source.refetch(),
+  };
   return (
     <ConditionEffects campaignId={campaignId}>
       <PlayerScreen
         key={tabletopId}
         target={target}
         userId={profile?.id ?? null}
-        name={profile?.displayName ?? profile?.email ?? "Jogador"}
+        name={profile?.displayName?.trim() || "Jogador"}
         characters={mine}
+        search={search}
         campaign={campaign}
         exitTo={campaignId ? `/campanhas/${campaignId}` : "/campanhas"}
       />

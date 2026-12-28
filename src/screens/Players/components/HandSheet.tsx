@@ -1,8 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
+import { Button } from "@/components/Button";
 import { Select } from "@/components/FormControls";
 import { CharacterSheet, SAVE_LABELS } from "@/components/CharacterSheet";
+import { SheetSearchNote, StaleSheetNote, type SheetSearch } from "./SheetSearch";
 import { VitalMeters } from "./SheetVitals";
 import { defense } from "@/utils/characters/defenses";
 import {
@@ -22,18 +24,17 @@ import { textButtonClass } from "@/components/TextButton";
 import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface HandSheetProps {
-  characters: CharacterRecord[] | undefined;
+  search: SheetSearch;
+  characters: CharacterRecord[];
   characterId: string | undefined;
   onChoose: (id: string) => void;
 }
 
-export function HandSheet({ characters, characterId, onChoose }: HandSheetProps) {
+export function HandSheet({ search, characters, characterId, onChoose }: HandSheetProps) {
   return (
-    <section className="grid gap-2" aria-label="Sua ficha">
-      {!characters ? (
-        <PanelNote>Procurando a sua ficha…</PanelNote>
-      ) : !characterId ? (
-        <PanelNote>Você ainda não tem ficha nesta campanha.</PanelNote>
+    <section className="grid gap-2" aria-label="Minha ficha">
+      {!characterId ? (
+        <SheetSearchNote search={search} />
       ) : (
         <LoadedSheet
           key={characterId}
@@ -65,20 +66,23 @@ interface LoadedSheetProps {
 
 export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   const { character, catalog, rulesPending, key, reload } = useSheetSource(characterId);
-  if (character.isPending || rulesPending) {
-    return <PanelNote>Abrindo a ficha…</PanelNote>;
-  }
-  if (character.isError) {
+  if (!character.data && character.isError) {
     return <PanelNote>{describeError(character.error)}</PanelNote>;
   }
+  if (!character.data || rulesPending) {
+    return <PanelNote>Abrindo a ficha…</PanelNote>;
+  }
   return (
-    <QuickSheet
-      key={key}
-      record={character.data}
-      catalog={catalog}
-      switcher={switcher}
-      onReload={reload}
-    />
+    <>
+      {character.isError && <StaleSheetNote />}
+      <QuickSheet
+        key={key}
+        record={character.data}
+        catalog={catalog}
+        switcher={switcher}
+        onReload={reload}
+      />
+    </>
   );
 }
 
@@ -121,13 +125,9 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         />
       </fieldset>
       {state !== "readonly" && <QuickAttacks data={data} characterId={record.id} />}
-      <button
-        type="button"
-        className="min-h-[38px] [font:600_var(--text-xs)/1_var(--font-sans)] text-on-brand bg-brand border-none cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
-        onClick={() => setFull(true)}
-      >
+      <Button tone="primary" onClick={() => setFull(true)}>
         Ficha completa
-      </button>
+      </Button>
       {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
     </>
   );

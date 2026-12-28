@@ -8,7 +8,7 @@ import { MIN_TOKEN_SIZE } from "@/utils/live/projection";
 import { MAX_TOKEN_SIZE } from "@/utils/tabletop/model/limits";
 import { formatDecimal } from "@/utils/format";
 import { LoadedSheet } from "./HandSheet";
-import type { ComponentProps } from "react";
+import { StepButton } from "./StepButton";
 
 type TokenChange = Omit<TokenPatchMessage, "type" | "sceneId" | "tokenId">;
 
@@ -72,7 +72,7 @@ export function TokenCard({
         <h2>{token.name}</h2>
         <button
           type="button"
-          className="grid place-items-center size-10 text-text bg-transparent border border-line rounded-sm cursor-pointer [&_svg]:size-5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+          className="grid place-items-center size-11 text-text bg-transparent hover:bg-hover border border-line-strong rounded-sm cursor-pointer [&_svg]:size-5 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
           aria-label="Fechar os detalhes do token"
           onClick={onClose}
         >
@@ -107,9 +107,8 @@ export function TokenCard({
                 {poolsEditable && (
                   <span className="flex justify-end gap-1">
                     {STEPS.map((step) => (
-                      <TokenStepButton
+                      <StepButton
                         key={step}
-                        type="button"
                         aria-label={`${stepLabel(step)} ${POOL_LABEL[key]}`}
                         disabled={
                           (step < 0 && pool.current <= -pool.max) ||
@@ -118,7 +117,7 @@ export function TokenCard({
                         onClick={() => onChange({ pool: key, delta: step })}
                       >
                         {stepLabel(step)}
-                      </TokenStepButton>
+                      </StepButton>
                     ))}
                   </span>
                 )}
@@ -151,36 +150,23 @@ export function TokenCard({
             {formatDecimal(cells)} {cells === 1 ? "quadro" : "quadros"}
           </span>
           <span className="flex justify-end gap-1">
-            <TokenStepButton
-              type="button"
+            <StepButton
               aria-label="Diminuir o token"
               disabled={token.size <= MIN_TOKEN_SIZE}
               onClick={() => onChange({ sizeDelta: -sizeStep })}
             >
               <IconMinus aria-hidden="true" />
-            </TokenStepButton>
-            <TokenStepButton
-              type="button"
+            </StepButton>
+            <StepButton
               aria-label="Aumentar o token"
               disabled={token.size >= MAX_TOKEN_SIZE}
               onClick={() => onChange({ sizeDelta: sizeStep })}
             >
               <IconPlus aria-hidden="true" />
-            </TokenStepButton>
+            </StepButton>
           </span>
         </div>
       )}
     </section>
-  );
-}
-
-function TokenStepButton({ children, ...props }: ComponentProps<"button">) {
-  return (
-    <button
-      className="grid place-items-center min-w-10 h-10 py-0 px-1.5 [font:700_var(--text-md)/1_var(--font-sans)] text-on-brand bg-brand border-none cursor-pointer touch-manipulation [&_svg]:size-[18px] disabled:opacity-35 disabled:cursor-default focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 max-md:min-w-11 max-md:h-11"
-      {...props}
-    >
-      {children}
-    </button>
   );
 }

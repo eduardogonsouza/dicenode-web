@@ -1,5 +1,6 @@
 import { IconEraser, IconMoon, IconPlus } from "@tabler/icons-react";
 import { useId, useState, type ComponentProps, type CSSProperties } from "react";
+import { StepButton } from "./StepButton";
 import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { NumberField } from "@/components/NumberField";
@@ -27,24 +28,14 @@ interface VitalProps {
   onVitals: (diff: VitalsDiff) => void;
 }
 
-function StepButton({
-  step,
-  label,
-  onClick,
-}: {
-  step: number;
-  label: string;
-  onClick: () => void;
-}) {
+function VitalStep({ step, label, onClick }: { step: number; label: string; onClick: () => void }) {
   return (
-    <button
-      className="flex-none size-8.5 max-md:size-11 pointer-coarse:size-11 p-0 text-center [font:400_var(--text-lg)/1_var(--font-stencil)] text-text border rounded-sm not-hover:bg-raised hover:bg-hover-raised not-hover:border-line-strong hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
-      type="button"
+    <StepButton
       aria-label={`${step > 0 ? "Somar" : "Tirar"} ${Math.abs(step)} de ${label}`}
       onClick={onClick}
     >
       {step > 0 ? `+${step}` : `−${Math.abs(step)}`}
-    </button>
+    </StepButton>
   );
 }
 
@@ -211,8 +202,8 @@ export function VitalMeter({
         </span>
       </span>
       <span className="flex items-center gap-2">
-        <StepButton step={-5} label={label} onClick={step(-5)} />
-        <StepButton step={-1} label={label} onClick={step(-1)} />
+        <VitalStep step={-5} label={label} onClick={step(-5)} />
+        <VitalStep step={-1} label={label} onClick={step(-1)} />
         <span className="relative flex flex-1 items-center self-stretch min-w-0 rounded-full has-[[type=range]:focus-visible]:[outline:2px_solid_var(--brand)]">
           {limit !== null && (
             <span
@@ -241,8 +232,8 @@ export function VitalMeter({
             />
           )}
         </span>
-        <StepButton step={1} label={label} onClick={step(1)} />
-        <StepButton step={5} label={label} onClick={step(5)} />
+        <VitalStep step={1} label={label} onClick={step(1)} />
+        <VitalStep step={5} label={label} onClick={step(5)} />
       </span>
     </div>
   );
