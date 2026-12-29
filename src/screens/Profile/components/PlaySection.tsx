@@ -1,5 +1,5 @@
 import { Count, Pick, type SetValue } from "@/components/FormControls";
-import { elements } from "@/utils/ordem/skills";
+import { elementOptions } from "@/utils/ordem/skills";
 import { DAYS, EXPERIENCE, TURNS } from "@/utils/profile/options";
 import type { SectionProps } from "@/utils/profile/sections";
 import { SectionForm } from "./SectionForm";
@@ -92,7 +92,7 @@ export function PlaySection({ profile, value, onChange, onSaved, onCancel }: Sec
         label="Elemento favorito"
         field="favoriteElement"
         values={values}
-        options={elements}
+        options={elementOptions}
         onSet={set}
       />
       <div>

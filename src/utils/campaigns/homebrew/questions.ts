@@ -10,7 +10,7 @@ import { readWords, writeList } from "./homebrewLists";
 export interface PartOption {
   value: string;
   label: string;
-  color?: string;
+  element?: string;
 }
 
 export interface Part {

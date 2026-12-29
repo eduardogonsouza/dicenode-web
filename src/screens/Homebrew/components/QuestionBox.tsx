@@ -1,5 +1,6 @@
 import { IconDice5, IconPencil } from "@tabler/icons-react";
 import { useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { ElementMark } from "@/components/ElementMark";
 import { FieldTextarea } from "@/components/FieldInput";
 import { Select } from "@/components/FormControls";
 import { RichField } from "@/components/RichField";
@@ -19,7 +20,6 @@ import { isConfirmingEnter } from "@/utils/keys";
 import { readDoc } from "@/utils/richDoc";
 import { BrewButton } from "./BrewButton";
 import { BrewInput } from "./BrewInput";
-import { ColorDot } from "./ColorDot";
 
 const LONG_LABEL = 9;
 
@@ -121,7 +121,7 @@ function Options({ part, values, typing, onOther, ...own }: OptionsProps) {
             aria-pressed={!open && option === known}
             onClick={() => own.onPick(option.value)}
           >
-            <ColorDot color={option.color} />
+            {option.element && <ElementMark element={option.element} />}
             {option.label}
           </OptionButton>
         ))}

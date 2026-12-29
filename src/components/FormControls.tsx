@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode, SelectHTMLAttributes } from "react";
+import type { ReactNode, SelectHTMLAttributes } from "react";
+import { ElementMark } from "./ElementMark";
 import { NumberField } from "./NumberField";
 import { Choice } from "./PaperControls";
 import { FieldInput, FieldTextarea } from "./FieldInput";
@@ -14,16 +15,6 @@ interface BoundProps {
   onSet: SetValue;
 }
 
-export function Dot({ color }: { color: string }) {
-  return (
-    <span
-      className="size-2 flex-none rounded-full bg-[var(--dot)]"
-      style={{ "--dot": color } as CSSProperties}
-      aria-hidden="true"
-    />
-  );
-}
-
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid content-start gap-1.5 min-w-0">
@@ -34,7 +25,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 interface PickProps extends BoundProps {
-  options: readonly { value: string; label: string; color?: string }[];
+  options: readonly { value: string; label: string; element?: string }[];
 }
 
 export function Pick({ label, field, values, options, onSet }: PickProps) {
@@ -45,9 +36,9 @@ export function Pick({ label, field, values, options, onSet }: PickProps) {
         value={values[field] ?? ""}
         options={options.map((option) => ({
           value: option.value,
-          label: option.color ? (
+          label: option.element ? (
             <span className="inline-flex items-center gap-1.5">
-              <Dot color={option.color} />
+              <ElementMark element={option.element} />
               {option.label}
             </span>
           ) : (
@@ -189,7 +180,7 @@ interface PickOption {
   value: string;
   label: string;
   detail?: ReactNode;
-  color?: string;
+  element?: string;
   muted?: boolean;
   disabled?: boolean;
 }
@@ -212,14 +203,14 @@ export function PickMany({ label, options, chosen, onToggle }: PickManyProps) {
         <button
           key={option.value}
           type="button"
-          className="grid content-center gap-0.5 justify-items-center min-h-11 py-[9px] px-1.5 border border-solid border-line-strong rounded-md bg-raised text-text text-center cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_b]:inline-flex [&_b]:items-center [&_b]:gap-1.5 [&_b]:[font:600_var(--text-md)/1.2_var(--font-sans)] [&_small]:[font:500_var(--text-xs)/1.2_var(--font-sans)] [&_small]:text-muted [&_svg]:text-brand-ink enabled:data-muted:not-aria-pressed:text-muted enabled:data-muted:not-aria-pressed:not-hover:border-line enabled:aria-pressed:not-hover:bg-brand-soft enabled:aria-pressed:border-transparent aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] disabled:cursor-default disabled:text-muted disabled:bg-transparent disabled:border-dashed disabled:border-line enabled:not-aria-pressed:hover:bg-hover-raised enabled:not-aria-pressed:hover:border-muted enabled:aria-pressed:hover:bg-[#b026ff40] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+          className="grid content-center gap-0.5 justify-items-center min-h-11 py-[9px] px-1.5 border border-solid border-line-strong rounded-md bg-raised text-text text-center cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] [&_b]:inline-flex [&_b]:flex-wrap [&_b]:items-center [&_b]:justify-center [&_b]:gap-x-1.5 [&_b]:gap-y-0.5 [&_b]:[font:600_var(--text-md)/1.2_var(--font-sans)] [&_small]:[font:500_var(--text-xs)/1.2_var(--font-sans)] [&_small]:text-muted [&_svg]:text-brand-ink enabled:data-muted:not-aria-pressed:text-muted enabled:data-muted:not-aria-pressed:not-hover:border-line enabled:aria-pressed:not-hover:bg-brand-soft enabled:aria-pressed:border-transparent aria-pressed:shadow-[inset_0_0_0_1px_var(--brand)] disabled:cursor-default disabled:text-muted disabled:bg-transparent disabled:border-dashed disabled:border-line enabled:not-aria-pressed:hover:bg-hover-raised enabled:not-aria-pressed:hover:border-muted enabled:aria-pressed:hover:bg-[#b026ff40] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
           aria-pressed={chosen.includes(option.value)}
           disabled={option.disabled}
           data-muted={option.muted || undefined}
           onClick={() => onToggle(option.value)}
         >
           <b>
-            {option.color && <Dot color={option.color} />}
+            {option.element && <ElementMark element={option.element} />}
             {option.label}
           </b>
           {option.detail !== undefined && <small>{option.detail}</small>}

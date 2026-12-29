@@ -264,16 +264,6 @@ export function BrowseCards({ view, wide, children }: BrowseCardsProps) {
   );
 }
 
-export function BrowseDot({ color }: { color: string }) {
-  return (
-    <span
-      className="inline-block size-[9px] flex-none rounded-full in-data-[view=grid]:mr-1.5 in-data-[view=grid]:align-[1px]"
-      style={{ background: color }}
-      aria-hidden="true"
-    />
-  );
-}
-
 function FactValue({ children, ...props }: ComponentProps<"span">) {
   return (
     <span

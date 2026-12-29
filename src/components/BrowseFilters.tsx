@@ -46,7 +46,7 @@ export function BrowseFilters<O extends string>({
               options={group.options.map((option) => ({
                 value: option.value,
                 label: option.label,
-                color: option.color,
+                element: option.element,
                 muted: option.count === 0,
                 detail:
                   option.count === 0 ? "nenhum" : plural(option.count, "resultado", "resultados"),

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
-import { BrowseDot } from "@/components/BrowseCard";
+import { ElementMark } from "@/components/ElementMark";
 import { PanelNote } from "@/components/PanelText";
 import { RichValue } from "@/components/RichValue";
 import { Tag } from "@/components/Tags";
@@ -18,7 +18,7 @@ import {
 import { creatureTags, readNumber, readText } from "@/utils/archive/entries";
 import { formatModifier, rollDice } from "@/utils/dice/dice";
 import { plainText } from "@/utils/richDoc";
-import { attributes, elementColor, elementLabel, skills } from "@/utils/ordem/skills";
+import { attributes, elementLabel, skills } from "@/utils/ordem/skills";
 import type { RollRequest, RollResult } from "@/types/dice";
 
 interface CreatureReadingProps {
@@ -79,7 +79,7 @@ export function CreatureReading({ name, note, data, notes, size, variants }: Cre
         <div className="flex flex-wrap gap-2 mb-0.5 empty:hidden">
           {element && (
             <Tag tone="neutral">
-              <BrowseDot color={elementColor(readText(data, "elemento"))} />
+              <ElementMark element={readText(data, "elemento")} />
               {element}
             </Tag>
           )}

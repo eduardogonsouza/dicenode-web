@@ -1,10 +1,9 @@
-import { elements } from "@/utils/ordem/skills";
 import type { CreatedValues } from "@/types/character";
 import type { HomebrewKind } from "@/types/ordem";
 
-export const VARIANT_KEY = "variant";
+export { elementOptions as ELEMENTS } from "@/utils/ordem/skills";
 
-export const ELEMENTS = elements.map(({ value, label, color }) => ({ value, label, color }));
+export const VARIANT_KEY = "variant";
 
 type ItemVariant = "geral" | "protecao" | "municao" | "amaldicoado";
 

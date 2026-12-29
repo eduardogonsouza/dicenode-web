@@ -6,7 +6,6 @@ import { PickMany } from "@/components/FormControls";
 import { Choice } from "@/components/PaperControls";
 import { NumberField } from "@/components/NumberField";
 import { TextButton } from "@/components/TextButton";
-import { elementColor } from "@/utils/ordem/skills";
 import type { Selection } from "@/utils/catalog/facets";
 import type { CatalogFacet } from "@/utils/catalog/kinds";
 import { COST_LIMITS, type CostChoice } from "@/utils/catalog/powerCost";
@@ -87,7 +86,7 @@ function FilterPicks({
         label: option.label,
         detail: filterDetail(option.count),
         muted: option.count === 0,
-        color: group.facet.element ? elementColor(option.value) : undefined,
+        element: group.facet.element ? option.value : undefined,
       }))}
     />
   );

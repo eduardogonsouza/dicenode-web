@@ -15,14 +15,14 @@ export interface BrowseOrderOption<O extends string> {
 
 export interface BrowseFacet<T> extends Facet<T> {
   label: string;
-  colorOf?: (value: string) => string | undefined;
+  elementOf?: (value: string) => string | undefined;
 }
 
 interface BrowseOption {
   value: string;
   label: string;
   count: number;
-  color?: string;
+  element?: string;
 }
 
 export interface BrowseGroup {
