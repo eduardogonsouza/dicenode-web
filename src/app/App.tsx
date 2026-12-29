@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router/dom";
 import { Toaster } from "@/components/Toaster";
 import { TooltipProvider } from "@/components/Tooltip";
 import { ApiError } from "@/api/http";
+import { onChangeInOtherTab } from "@/utils/archive/otherTabs";
 import { getSession, onSessionChange } from "@/utils/session/store";
 import { useMotionMode } from "@/utils/shell/motion";
 import { router } from "./router";
@@ -21,6 +22,14 @@ const queryClient = new QueryClient({
     queries: { staleTime: 30_000, refetchInterval: AUTO_REFRESH_MS, retry: shouldRetry },
   },
 });
+
+onChangeInOtherTab(
+  () =>
+    void queryClient.invalidateQueries({
+      queryKey: ["archive"],
+      refetchType: document.hidden ? "none" : "active",
+    }),
+);
 
 let signedInAs = getSession()?.profile.id;
 

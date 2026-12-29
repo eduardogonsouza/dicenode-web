@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
 import { MomentBonus } from "./MomentBonus";
+import { DiceButton } from "./DiceButton";
 import { RollHistory } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
@@ -167,17 +168,27 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
           zoom: scale,
         }}
       >
-        <div className="flex items-start gap-2 empty:hidden" data-tools-start={!back || undefined}>
+        <div
+          className="flex items-start gap-2 max-xs:gap-1.5 empty:hidden"
+          data-tools-start={!back || undefined}
+        >
           {back}
           {(recorded || actions) && (
-            <div className="flex items-start gap-2 not-first:ml-auto">
+            <div className="flex flex-wrap items-start justify-end gap-2 max-xs:gap-1.5 not-first:ml-auto">
               {recorded && (
-                <RollHistory
-                  characterId={record.id}
-                  campaignId={record.campaignId}
-                  master={campaign?.role === "master"}
-                  onRepeat={toss}
-                />
+                <>
+                  <DiceButton
+                    roll={roll}
+                    busy={rolling.pending}
+                    onRoll={(request) => rolling.toss(request)}
+                  />
+                  <RollHistory
+                    characterId={record.id}
+                    campaignId={record.campaignId}
+                    master={campaign?.role === "master"}
+                    onRepeat={toss}
+                  />
+                </>
               )}
               {actions}
             </div>

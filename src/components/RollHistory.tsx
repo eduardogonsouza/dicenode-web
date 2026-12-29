@@ -1,7 +1,6 @@
-import { Dialog } from "@base-ui/react/dialog";
-import { IconHistory, IconRefresh, IconX } from "@tabler/icons-react";
+import { IconHistory, IconRefresh } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/Button";
+import { PopupSheet } from "@/components/PopupSheet";
 import { ProfileLink } from "@/components/ProfileLink";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls, useCharacterRolls } from "@/hooks/characters/rolls";
@@ -23,41 +22,22 @@ export function RollHistory(props: RollHistoryProps) {
   const sheetRolls = useCharacterRolls(props.characterId);
   return (
     <div data-roll-history>
-      <Dialog.Root>
-        <Dialog.Trigger
-          render={
-            <Button className="max-md:min-h-11 max-[361px]:px-2.5 max-md:[&_svg]:size-[1.3em]" />
-          }
-        >
-          <IconHistory aria-hidden="true" />
-          <span>Histórico</span>
-          {sheetRolls.data && (
-            <b className="max-md:[font:400_var(--text-md)/1_var(--font-stencil)] md:[font:400_var(--text-touch)/1_var(--font-stencil)]">
-              {sheetRolls.data.length}
-            </b>
-          )}
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Backdrop
-            forceRender
-            className="fixed inset-0 z-20 bg-[#000000b3] [transition:opacity_var(--duration-state)_var(--ease-out)] data-starting-style:opacity-0 data-ending-style:opacity-0"
-          />
-          <Dialog.Popup className="fixed z-20 max-md:inset-x-0 max-md:bottom-0 md:top-1/2 md:left-1/2 md:-translate-1/2 md:w-[min(560px,calc(100vw-24px))] max-md:max-h-[90dvh] md:max-h-[calc(100dvh-32px)] max-md:pb-[env(safe-area-inset-bottom)] overflow-y-auto overscroll-contain text-text bg-surface max-md:border-t md:border border-line max-md:rounded-t-lg md:rounded-lg shadow-lg text-[length:var(--text-md)] leading-[1.35] font-medium [transition:opacity_var(--duration-state)_var(--ease-out)] data-starting-style:opacity-0 data-ending-style:opacity-0">
-            <header className="sticky top-0 z-1 flex items-center justify-between py-4 px-5 bg-surface border-b border-line">
-              <Dialog.Title className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)]">
-                Rolagens
-              </Dialog.Title>
-              <Dialog.Close
-                render={<Button className="size-10 pointer-coarse:size-11 px-0" />}
-                aria-label="Fechar"
-              >
-                <IconX aria-hidden="true" />
-              </Dialog.Close>
-            </header>
-            <RollHistoryPanel {...props} />
-          </Dialog.Popup>
-        </Dialog.Portal>
-      </Dialog.Root>
+      <PopupSheet
+        title="Rolagens"
+        trigger={
+          <>
+            <IconHistory aria-hidden="true" />
+            <span>Histórico</span>
+            {sheetRolls.data && (
+              <b className="max-md:[font:400_var(--text-md)/1_var(--font-stencil)] md:[font:400_var(--text-touch)/1_var(--font-stencil)]">
+                {sheetRolls.data.length}
+              </b>
+            )}
+          </>
+        }
+      >
+        <RollHistoryPanel {...props} />
+      </PopupSheet>
     </div>
   );
 }

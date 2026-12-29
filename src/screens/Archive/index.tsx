@@ -37,6 +37,7 @@ import {
 } from "@/utils/archive/creatureBrowse";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
+import { whenFree } from "@/api/whenFree";
 import { withoutFilters } from "@/utils/catalog/facets";
 import { searchBy } from "@/utils/search";
 import { AssetScope } from "@/hooks/archive/assetScope";
@@ -65,12 +66,19 @@ interface ArchivePageProps {
 const THREAT_PARAM = "ate";
 const ANY_TAG = "";
 const SHOWN_AS_CHIPS = [ELEMENT_FACET, TAG_FACET];
+function savedSearch(key: string) {
+  try {
+    return { key, query: sessionStorage.getItem(key) ?? "" };
+  } catch {
+    return { key, query: "" };
+  }
+}
 async function uploadAll(files: FileList, maxSize: number) {
   const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
   const errors: string[] = [];
   for (const file of files) {
     try {
-      uploaded.push(await uploadImage(file, maxSize));
+      uploaded.push(await whenFree(() => uploadImage(file, maxSize)));
     } catch (failure) {
       errors.push(
         failure instanceof ImageFileError
@@ -97,15 +105,14 @@ export function ArchivePage({ view }: ArchivePageProps) {
     scope?.id ?? "personal",
     view,
   ].join(":");
-  const [query, setQuery] = useState(() => {
-    try {
-      return sessionStorage.getItem(searchKey) ?? "";
-    } catch {
-      return "";
-    }
-  });
+  const [search, setSearch] = useState(() => savedSearch(searchKey));
   const [cardView, setCardView] = useBrowseView("bestiary", "grid");
   const [errors, setErrors] = useState<string[]>([]);
+  if (search.key !== searchKey) {
+    setSearch(savedSearch(searchKey));
+    setErrors([]);
+  }
+  const { query } = search;
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const tokens = useTokenItems();
@@ -411,7 +418,7 @@ export function ArchivePage({ view }: ArchivePageProps) {
                 }
                 value={query}
                 onChange={(value) => {
-                  setQuery(value);
+                  setSearch({ key: searchKey, query: value });
                   try {
                     sessionStorage.setItem(searchKey, value);
                   } catch {
@@ -492,6 +499,9 @@ export function ArchivePage({ view }: ArchivePageProps) {
                     {error}
                   </Notice>
                 ))}
+                {createCreature.isError && (
+                  <Notice tone="alert">{describeError(createCreature.error)}</Notice>
+                )}
                 {wall}
               </div>
             </div>

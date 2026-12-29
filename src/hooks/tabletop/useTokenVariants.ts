@@ -215,6 +215,10 @@ export function useSourceVariants({
   const archived = cloud && source ? (account?.sourceVariants?.(source) ?? null) : null;
   const linked = archived !== null;
   const variants = item?.variants ?? [];
+  const changedElsewhere = (data: unknown) => {
+    const saved = readArchiveVariants(data);
+    return saved.length > 0 && JSON.stringify(saved) !== JSON.stringify(archived);
+  };
 
   async function saveArchive(next: ArchiveVariant[]) {
     if (source?.characterId) {
@@ -223,7 +227,7 @@ export function useSourceVariants({
       if (sheet.readOnly) {
         throw new Error("Esta ficha está em uma versão mais recente.");
       }
-      if (JSON.stringify(readArchiveVariants(record.data)) !== JSON.stringify(archived)) {
+      if (changedElsewhere(record.data)) {
         await client.invalidateQueries({ queryKey: characterKeys.list });
         throw new Error(CHANGED);
       }
@@ -241,7 +245,7 @@ export function useSourceVariants({
         void client.invalidateQueries({ queryKey: archiveKeys.creatures });
         if (scope) void client.invalidateQueries({ queryKey: archiveKeys.campaign(scope) });
       };
-      if (JSON.stringify(readArchiveVariants(creature.data)) !== JSON.stringify(archived)) {
+      if (changedElsewhere(creature.data)) {
         refresh();
         throw new Error(CHANGED);
       }

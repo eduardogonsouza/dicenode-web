@@ -54,17 +54,36 @@ export function useDrawerSource(campaignId: string | null, account: AccountLibra
     const images = new Map(
       account.entries.filter(({ kind }) => kind === "token").map(({ id, image }) => [id, image]),
     );
+    const inCampaign = bestiary.data?.creatures ?? [];
+    const campaignIds = new Set(inCampaign.map((creature) => creature.id));
+    const outside = [...account.creatures.values()].filter(({ id }) => !campaignIds.has(id));
     return {
       sheets: (characters.data ?? []).map((record) =>
         sheetEntryOf(record, catalog, members.data ?? [], images, resource),
       ),
-      creatures: (bestiary.data?.creatures ?? []).flatMap((creature) => {
+      creatures: [...inCampaign, ...outside].flatMap((creature) => {
         const tokenId = linkedTokenId(creature);
         const id = tokenId ? accountId(tokenId) : null;
         return id && images.has(id)
-          ? [{ id, name: creature.name, image: images.get(id) ?? null, data: creature.data }]
+          ? [
+              {
+                id,
+                name: creature.name,
+                image: images.get(id) ?? null,
+                data: creature.data,
+                outside: !campaignIds.has(creature.id),
+              },
+            ]
           : [];
       }),
     };
-  }, [account.entries, characters.data, bestiary.data, members.data, catalog, resource]);
+  }, [
+    account.entries,
+    account.creatures,
+    characters.data,
+    bestiary.data,
+    members.data,
+    catalog,
+    resource,
+  ]);
 }

@@ -14,8 +14,8 @@ import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
-import { writeObject } from "@/utils/transfer/bestiary";
-import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { objectSide, writeObject } from "@/utils/transfer/bestiary";
+import { EDITING, NOT_SAVED, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { PanelError } from "@/components/PanelText";
 import { ArchiveSectionTitle, ArchiveMeta } from "@/components/ArchiveParts";
 import { Button } from "@/components/Button";
@@ -97,18 +97,20 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   });
 
   const resize = (key: "defaultWidth" | "defaultHeight", cells: number) => {
-    const size = Math.max(12, Math.min(1600, cells * CELL));
+    const size = objectSide(cells * CELL);
     if (!item.lockAspectRatio) {
       save.mutate({ id: item.id, draft: { [key]: size } });
       return;
     }
-    const ratio = item.defaultWidth / item.defaultHeight;
+    const { defaultWidth, defaultHeight } = item;
+    const longest = Math.max(defaultWidth, defaultHeight);
+    const scale = Math.min(size / item[key], objectSide(Infinity) / longest);
     save.mutate({
       id: item.id,
-      draft:
-        key === "defaultWidth"
-          ? { defaultWidth: size, defaultHeight: Math.max(12, size / ratio) }
-          : { defaultHeight: size, defaultWidth: Math.max(12, size * ratio) },
+      draft: {
+        defaultWidth: objectSide(defaultWidth * scale),
+        defaultHeight: objectSide(defaultHeight * scale),
+      },
     });
   };
 
@@ -139,7 +141,13 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
           <span className="ml-auto font-bold" role="status">
-            {save.isPending ? SAVING : name === savedName ? SAVED_ON_ACCOUNT : EDITING}
+            {save.isPending
+              ? SAVING
+              : save.isError
+                ? NOT_SAVED
+                : name === savedName
+                  ? SAVED_ON_ACCOUNT
+                  : EDITING}
           </span>
         </ArchiveMeta>
       </div>

@@ -31,6 +31,7 @@ export interface RollRequest {
   extra?: DiceGroup[];
   mode?: RollMode;
   label?: string;
+  threat?: number;
 }
 
 export interface AttackPlan {

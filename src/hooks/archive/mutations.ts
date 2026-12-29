@@ -38,11 +38,19 @@ function useCacheWriter() {
         void client.invalidateQueries({ queryKey: target });
         return;
       }
-      client.setQueryData<T[]>(key, (items) =>
-        items?.some((entry) => entry.id === item.id)
-          ? items.map((entry) => (entry.id === item.id ? item : entry))
-          : [...(items ?? []), item],
-      );
+      const known = client.getQueryData<T[]>(key);
+      if (known) {
+        client.setQueryData<T[]>(
+          key,
+          known.some((entry) => entry.id === item.id)
+            ? known.map((entry) => (entry.id === item.id ? item : entry))
+            : [...known, item],
+        );
+      }
+      if (!known || client.isFetching({ queryKey: key }) > 0) {
+        void client.invalidateQueries({ queryKey: key });
+      }
+      void client.invalidateQueries({ queryKey: ["archive", "campaign"] });
     },
   };
 }
@@ -80,15 +88,19 @@ export function useCreateCreature() {
   const cache = useCacheWriter();
   return useMutation({
     mutationFn: async ({ name, token }: { name: string; token: TokenItem | null }) => {
-      const owner = token ?? (await createTokenItem({ name, color: "#e06a52" }));
-      cache.put(archiveKeys.tokens, owner);
+      if (!token) {
+        return saveInBestiary({ name, data: {}, notes: null, look: { color: "#e06a52" } });
+      }
       const creature = await createCreature({
-        name: owner.name,
+        name: token.name,
         system: "ordem-paranormal",
-        data: { [LIBRARY_LINK_KEY]: owner.id },
+        data: { [LIBRARY_LINK_KEY]: token.id },
       });
+      return { token, creature };
+    },
+    onSuccess: ({ token, creature }) => {
+      cache.put(archiveKeys.tokens, token);
       cache.put(archiveKeys.creatures, creature);
-      return { token: owner, creature };
     },
   });
 }
@@ -213,7 +225,7 @@ export function useCreateTokens() {
     mutationFn: async (drafts: { name: string; imageAssetId: string }[]) => {
       const created: TokenItem[] = [];
       for (const draft of drafts) {
-        const token = await createTokenItem(draft);
+        const token = await whenFree(() => createTokenItem(draft));
         cache.put(archiveKeys.tokens, token);
         created.push(token);
       }
@@ -228,7 +240,7 @@ export function useCreateObjects() {
     mutationFn: async (drafts: (ObjectItemDraft & { name: string })[]) => {
       const created: ObjectItem[] = [];
       for (const draft of drafts) {
-        const item = await createObjectItem(draft);
+        const item = await whenFree(() => createObjectItem(draft));
         cache.put(archiveKeys.objects, item);
         created.push(item);
       }

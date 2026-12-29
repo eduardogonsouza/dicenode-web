@@ -4,6 +4,26 @@ import { plainText } from "@/utils/richDoc";
 import { readResourceMode, resolveAttacks } from "./creatureData";
 import { creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { readNumber, readText } from "./entries";
+import { attackDamageText, criticalText } from "@/utils/characters/sheet";
+import type { CreatureAttack } from "@/types/archive";
+
+const COMMON_CRITICAL = "x2";
+
+function attackLine(attack: CreatureAttack) {
+  const { name, dice = 1, bonus, damage, range, extraDamage, notes } = attack;
+  const critical = criticalText(attack);
+  const test = `${dice === 1 ? "" : `${dice}d20`}${formatModifier(bonus)}`;
+  return [
+    `- ${name}: ${test}`,
+    damage && `dano ${attackDamageText(attack)}`,
+    damage && critical !== COMMON_CRITICAL && `crítico ${critical}`,
+    extraDamage && `extra ${extraDamage}`,
+    range && `alcance ${range.toLowerCase()}`,
+    notes,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 export function creatureText(name: string, data: Record<string, unknown>): string {
   const stat = (label: string, key: string, unit = "") => {
@@ -21,11 +41,7 @@ export function creatureText(name: string, data: Record<string, unknown>): strin
     );
   const actions = readText(data, "acoes");
   const { attacks, source } = resolveAttacks(data, actions);
-  const attackLines = attacks.map(({ name: attack, bonus, damage, notes }) =>
-    [`- ${attack}: ${formatModifier(bonus)}`, damage && `dano ${damage}`, notes]
-      .filter(Boolean)
-      .join(", "),
-  );
+  const attackLines = attacks.map(attackLine);
   const fight = source === "parsed" ? plainText(actions).trim() : attackLines.join("\n");
   return [
     name,

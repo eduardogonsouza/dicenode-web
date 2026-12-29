@@ -107,7 +107,7 @@ test("a criatura abre em leitura, rola o ataque e só mostra os campos em Editar
   await expect(reading.getByText("VD 40")).toBeVisible();
   await expect(reading.getByRole("textbox")).toHaveCount(0);
 
-  await reading.getByRole("button", { name: /Dano/ }).click();
+  await reading.getByRole("button", { name: "Dano 1d8+3 de Garra" }).click();
   await expect(reading.getByText(/Garra/).nth(1)).toBeVisible();
 
   await reading.getByRole("button", { name: "Editar", exact: true }).click();

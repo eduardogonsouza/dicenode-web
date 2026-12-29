@@ -51,6 +51,12 @@ export interface CreatureAttack {
   bonus: number;
   damage: string;
   notes: string;
+  dice?: number;
+  critical?: number;
+  multiplier?: number;
+  damageType?: string;
+  range?: string;
+  extraDamage?: string;
 }
 
 export type ResourceMode = "pe-san" | "pd";
