@@ -108,6 +108,7 @@ export interface RitualDef {
   resistance: string;
   description: string;
   upgrades: string[];
+  symbol: string;
   source: string;
   imageAssetId: string | null;
 }
