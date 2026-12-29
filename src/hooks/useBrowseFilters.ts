@@ -41,7 +41,7 @@ export function useBrowseFilters<T, O extends string>({
         value,
         label: facet.labelOf(value),
         count: counts.get(value) ?? 0,
-        color: facet.colorOf?.(value),
+        element: facet.elementOf?.(value),
       })),
     };
   });

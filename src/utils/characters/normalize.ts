@@ -71,6 +71,7 @@ const ritualRef = z
     dice: text("", DETAIL_LIMIT),
     diceDiscente: text("", DETAIL_LIMIT),
     diceTrue: text("", DETAIL_LIMIT),
+    symbol: text("", DETAIL_LIMIT),
     imageAssetId: optionalText,
   })
   .transform(({ id, label, imageAssetId, ...details }) => ({

@@ -189,7 +189,7 @@ Todos em `:root` no `base.css`. O teste `src/tests/unit/styles/tokens.test.ts` l
 - **`--live` #c0312a, `--live-soft` #f2d6cf, `--on-live` #fff:** só "no ar".
 - **`--danger` #f0857a:** ação destrutiva, só texto e contorno (6,9:1 ou mais).
 - **`--print-ink` / `--print-paper`:** só na impressão da ficha.
-- Cores dos elementos de Ordem (sangue `#e0374a`, morte `#8d8d8d`, conhecimento `#e9ad4f`, energia `#7b4fe0`, medo `#3aa76d`): ponto, ícone ou borda de etiqueta; **nunca fundo cheio de botão ou de área clicável** (Energia seria lida como ação).
+- Cores dos elementos de Ordem (sangue `#e0374a`, morte `#8d8d8d`, conhecimento `#e9ad4f`, energia `#7b4fe0`, medo `#3aa76d`): ponto, ícone ou borda de etiqueta; **nunca fundo cheio de botão ou de área clicável** (Energia seria lida como ação). Exceção pedida pelo dono em 2026-12-29: o cartão de ritual tem a borda e um halo interno na cor do elemento (`ElementGlow.tsx`), que somem até o centro voltar à superfície.
 - Marcas de terceiros (`--brand-google-*`, `--brand-discord-*`), `--color-carbon` e o palco da mesa (`canvasTheme.ts`) ficam fora deste sistema.
 
 ### Named Rules
@@ -287,6 +287,16 @@ Superfície `--surface`, borda `--line`, raio `lg`, 16px de respiro; cabeça com
 ### Cartão único (`EntryCard.tsx`)
 
 Ataque, ritual, item, habilidade, poder, trilha, melhoria e condição usam a mesma peça, na ficha e nas gavetas: superfície com borda `--line` e raio `md`, cabeça clicável (hover `--hover` e borda `--line-strong`) com o selo do tipo (44px, raio `sm`, material do tipo: classe/ataque em `--raised`, trilha em `--hover-raised`, origem em `--line-strong`, poder em `--color-carbon`, item e condição em `--hover`), nome em 700 17px e resumo em `--muted`. Aberto, os dados em blocos com rótulo em cima e a descrição embaixo; ações no pé sobre `--raised`. Toda entrada que a pessoa pôs na ficha tem Editar e Remover (com Desfazer).
+
+### Símbolo de ritual (`RitualSymbol.tsx`)
+
+Traço branco de 56px no `MagicCard` e no `EntryCard` (48px no celular e no Catálogo), desenhado por `sigilOf` (`utils/ordem/sigil.ts`) a partir do nome: mesmo nome e elemento, mesmo símbolo em toda tela, com uma moldura por elemento. É arte própria; os símbolos do livro não entram, porque a licença da comunidade libera os nomes dos rituais e não as imagens. Imagem enviada pela pessoa (`imageAssetId`) toma o lugar do desenho, e um símbolo escolhido (`symbol`, `elemento:Nome`) vale mais que os dois. A escolha é feita no `SymbolPicker.tsx`, uma janela com os símbolos dos rituais do livro, filtrados por elemento.
+
+No card de ritual da ficha, `RitualBackdrop.tsx` põe no fundo, a 20% (12% em Conhecimento, pelo contraste) e na cor do elemento, o mesmo símbolo grande cortado no canto de baixo e rabiscos no canto de cima (`utils/ordem/marks.ts`): garras em Sangue, ondas em Morte, escrita em Conhecimento, raios em Energia, rachaduras em Medo. São só essas duas camadas, sempre atrás do texto.
+
+### Marca do elemento (`ElementMark.tsx`)
+
+Todo elemento de Ordem leva um desenho pequeno na sua cor, nunca uma bolinha: garras em Sangue, espiral em Morte, olho em Conhecimento, raio em Energia, círculo rachado em Medo e anel aberto para "Varia" e "Sem elemento". Tem 16px ao lado do nome e 32px no perfil. Opção de filtro ou de formulário que é um elemento leva `element` (`elementOptions`, em `utils/ordem/skills.ts`), e a marca aparece sozinha.
 
 ### Notice, EmptyState, Tags
 

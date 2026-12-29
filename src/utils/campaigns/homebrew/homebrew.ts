@@ -16,7 +16,7 @@ const RITUAL_TEXT = [
   "resistance",
   "description",
 ] as const;
-const OPTIONAL_KEYS = ["step", "imageAssetId", "cost"];
+const OPTIONAL_KEYS = ["step", "imageAssetId", "cost", "symbol"];
 
 const count = (value: string | undefined, fallback = 0) => {
   const parsed = Number.parseInt(value ?? "", 10);
@@ -80,6 +80,7 @@ function kindData(values: CreatedValues): Pick<HomebrewDraft, "kind" | "data"> {
         ...copy(values, RITUAL_TEXT),
         circle: count(values.circle, 1),
         upgrades: readObject(values.base).upgrades ?? [],
+        ...(values.symbol ? { symbol: values.symbol } : {}),
       },
     };
   }
@@ -166,6 +167,7 @@ export function homebrewValues(entry: CatalogEntry): CreatedValues {
       [VARIANT_KEY]: "ritual",
       ...Object.fromEntries(RITUAL_TEXT.map((key) => [key, read(key)])),
       circle: read("circle") || "1",
+      symbol: read("symbol"),
     };
   }
   return {

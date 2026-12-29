@@ -49,6 +49,12 @@ export const elements: Array<{ value: string; label: string; color: string }> = 
   { value: "medo", label: "Medo", color: "#3aa76d" },
 ];
 
+export const elementOptions = elements.map(({ value, label }) => ({
+  value,
+  label,
+  element: value,
+}));
+
 export function elementColor(value: unknown): string {
   return elements.find((entry) => entry.value === value)?.color ?? "#4a5d7a";
 }

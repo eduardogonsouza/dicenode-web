@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ArchiveTile } from "@/components/ArchiveParts";
-import { BrowseCard, BrowseCards, BrowseDot, type BrowseFact } from "@/components/BrowseCard";
+import { BrowseCard, BrowseCards, type BrowseFact } from "@/components/BrowseCard";
+import { ElementMark } from "@/components/ElementMark";
 import { Portrait } from "@/screens/Archive/components/Portrait";
 import { entryPath, readNumber } from "@/utils/archive/entries";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
@@ -36,7 +37,10 @@ function elementFact(element: string | null): BrowseFact {
     label: "Elemento",
     value: label ? (
       <>
-        <BrowseDot color={elementColor(element)} />
+        <ElementMark
+          element={element ?? ""}
+          className="inline-block size-4 in-data-[view=grid]:mr-1.5 in-data-[view=grid]:align-[-2.5px]"
+        />
         {label}
       </>
     ) : (

@@ -1,4 +1,4 @@
-import { elementColor, elementLabel, elements } from "@/utils/ordem/skills";
+import { elementLabel, elementOptions, elements } from "@/utils/ordem/skills";
 import type { ArchiveEntry } from "@/types/archive";
 import type { BrowseFacet, BrowseOrderOption, CreatureOrder } from "@/types/browse";
 
@@ -21,8 +21,8 @@ export const ANY_ELEMENT = "todos";
 
 export const ELEMENT_CHIPS = [
   { value: ANY_ELEMENT, label: "Todos" },
-  ...elements,
-  { value: NO_ELEMENT, label: "Sem elemento", color: "var(--text)" },
+  ...elementOptions,
+  { value: NO_ELEMENT, label: "Sem elemento", element: NO_ELEMENT },
 ];
 
 export const CREATURE_ORDERS: readonly BrowseOrderOption<CreatureOrder>[] = [
@@ -44,7 +44,7 @@ export const creatureFacets: BrowseFacet<ArchiveEntry>[] = [
     valueOf: (entry) => (entry.creature ? (entry.element ?? NO_ELEMENT) : null),
     labelOf: (value) => elementLabel(value) ?? "Sem elemento",
     order: [...elements.map((element) => element.value), NO_ELEMENT],
-    colorOf: (value) => (value === NO_ELEMENT ? undefined : elementColor(value)),
+    elementOf: (value) => value,
   },
   {
     key: THREAT_FACET,

@@ -228,6 +228,7 @@ function CatalogBrowser({
         <EntryIndex
           label={searching ? "Resultados" : kind.label}
           entries={matches}
+          ritualOf={(entry) => (entry.kind === "ritual" ? catalog.findRitual(entry.slug) : null)}
           detailOf={(entry) => {
             const spec = specOf(entry);
             const snippet = searching && browse.snippetFor(entry, spec);
@@ -236,7 +237,7 @@ function CatalogBrowser({
               <>
                 <EntryLine
                   line={searching ? { ...line, parts: [spec.singular, ...line.parts] } : line}
-                  className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted"
+                  className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted text-balance"
                 />
                 {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
                 {snippet && <Snippet pieces={snippet} />}

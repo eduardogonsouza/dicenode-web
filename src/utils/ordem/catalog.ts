@@ -161,6 +161,7 @@ const ritualData = z.object({
   resistance: words,
   description: prose,
   upgrades: wordList,
+  symbol: words,
   imageAssetId: optionalId,
 });
 

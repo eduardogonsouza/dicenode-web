@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { ElementGlow } from "@/components/ElementGlow";
 import { EntryPhoto } from "@/components/EntryCard";
 import { EntryMenu } from "@/components/EntryMenu";
 import { useAssetUrl } from "@/components/ImageField";
@@ -7,6 +8,7 @@ import type { MenuOption } from "@/components/OptionsMenu";
 import { TextButton } from "@/components/TextButton";
 import type { CharacterData } from "@/types/character";
 import { effortLeft, effortUnit } from "@/utils/characters/spending";
+import { elementColor } from "@/utils/ordem/skills";
 
 type Facts = ReadonlyArray<readonly [string, string | undefined]>;
 
@@ -16,6 +18,9 @@ interface MagicCardProps {
   text: ReactNode;
   facts?: Facts;
   image?: string;
+  symbol?: ReactNode;
+  backdrop?: ReactNode;
+  element?: string | null;
   menu: readonly MenuOption[];
   foot?: ReactNode;
 }
@@ -89,21 +94,37 @@ export function SpendFoot({ cost, unit, available, verb, onSpend }: SpendFootPro
   );
 }
 
-export function MagicCard({ name, detail, text, facts = [], image, menu, foot }: MagicCardProps) {
+export function MagicCard({
+  name,
+  detail,
+  text,
+  facts = [],
+  image,
+  symbol,
+  backdrop,
+  element,
+  menu,
+  foot,
+}: MagicCardProps) {
   const imageUrl = useAssetUrl(image);
   const shownFacts = facts.filter(([, value]) => value);
   return (
     <article
-      className="grid grid-cols-1 not-data-foot:gap-2 data-foot:gap-3 min-w-0 p-4 bg-surface border border-line rounded-md [font-family:var(--font-sans)] text-[length:var(--text-md)] font-medium leading-[1.35] text-text"
+      className="relative isolate grid grid-cols-1 not-data-foot:gap-2 data-foot:gap-3 min-w-0 p-4 bg-surface border border-line data-element:border-[color-mix(in_oklab,var(--element)_60%,var(--line))] rounded-md [font-family:var(--font-sans)] text-[length:var(--text-md)] font-medium leading-[1.35] text-text"
       aria-label={name}
       data-foot={foot ? "" : undefined}
+      data-element={element || undefined}
+      style={element ? ({ "--element": elementColor(element) } as CSSProperties) : undefined}
     >
+      {backdrop}
+      {element && <ElementGlow />}
       <header className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+        {symbol}
+        <div className="flex-1 min-w-0 self-center">
           <h3 className="m-0 wrap-anywhere text-[length:var(--text-touch)] font-bold leading-[1.2] text-balance">
             {name}
           </h3>
-          <p className="flex items-center gap-[7px] m-0 mt-1 text-[length:var(--text-md)] font-medium text-muted">
+          <p className="flex items-baseline gap-[7px] m-0 mt-1 text-[length:var(--text-md)] font-medium text-muted">
             {detail}
           </p>
         </div>
@@ -114,9 +135,13 @@ export function MagicCard({ name, detail, text, facts = [], image, menu, foot }:
       {text && <LongText>{text}</LongText>}
       {imageUrl && <EntryPhoto url={imageUrl} name={name} className="mt-2 justify-self-start" />}
       {shownFacts.length > 0 && (
-        <dl className="grid grid-cols-3 gap-2 m-0">
+        <dl className="grid grid-cols-3 max-xs:grid-cols-[repeat(auto-fill,minmax(84px,1fr))] gap-2 m-0">
           {shownFacts.map(([label, value]) => (
-            <div key={label} className="min-w-0">
+            <div
+              key={label}
+              className="min-w-0 max-xs:data-long-word:col-span-2"
+              data-long-word={/\S{12}/.test(value ?? "") || undefined}
+            >
               <dt className="text-[length:var(--text-xs)] text-muted font-semibold">{label}</dt>
               <dd className="m-0 mt-0.5 wrap-anywhere text-[length:var(--text-md)] font-bold">
                 {value}

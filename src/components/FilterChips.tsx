@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Dot } from "@/components/FormControls";
+import { ElementMark } from "@/components/ElementMark";
 
 interface FilterChip<T extends string> {
   value: T;
   label: ReactNode;
-  color?: string;
+  element?: string;
   count?: number;
 }
 
@@ -36,7 +36,7 @@ export function FilterChips<T extends string>({
           aria-pressed={chosen.includes(option.value)}
           onClick={() => onChange(option.value)}
         >
-          {option.color && <Dot color={option.color} />}
+          {option.element && <ElementMark element={option.element} />}
           {option.label}
           {option.count !== undefined && (
             <span className="[font:400_var(--text-xs)/1_var(--font-stencil)]">{option.count}</span>

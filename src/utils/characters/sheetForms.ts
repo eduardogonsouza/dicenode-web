@@ -177,6 +177,7 @@ export const RITUAL_VARIANTS: CreateVariant[] = [
       { name: "range", label: "Alcance", initial: "Pessoal", helpers: RITUAL_RANGES },
       { name: "dice", label: "Dados", placeholder: "2d6" },
       { name: "description", label: "Efeito e descrição", long: true },
+      { name: "symbol", label: "Símbolo", symbol: true },
       { name: "area", label: "Área", more: true },
       { name: "target", label: "Alvo", more: true },
       { name: "duration", label: "Duração", more: true },
@@ -204,6 +205,7 @@ const RITUAL_TEXT = [
   "diceDiscente",
   "diceTrue",
   "description",
+  "symbol",
   "imageAssetId",
 ] as const;
 

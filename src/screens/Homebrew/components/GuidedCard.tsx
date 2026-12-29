@@ -1,11 +1,11 @@
 import { IconChevronDown, IconPencil } from "@tabler/icons-react";
 import type { ComponentProps, ReactNode } from "react";
+import { ElementMark } from "@/components/ElementMark";
 import type { CreatedValues } from "@/types/character";
 import type { HomebrewKind } from "@/types/ordem";
 import { answerOf, GUIDES, type Part } from "@/utils/campaigns/homebrew/questions";
 import { homebrewSpec } from "@/utils/catalog/source";
 import { plainText } from "@/utils/richDoc";
-import { ColorDot } from "./ColorDot";
 import { KindIcon } from "./KindIcon";
 import { StepBar } from "./StepBar";
 
@@ -55,6 +55,7 @@ export interface GuidedCardProps {
   reached: number;
   step?: { current: number; count: number };
   question?: ReactNode;
+  symbol?: ReactNode;
   onOpen: (key: string) => void;
 }
 
@@ -66,6 +67,7 @@ export function GuidedCard({
   reached,
   step,
   question,
+  symbol,
   onOpen,
 }: GuidedCardProps) {
   const { singular } = homebrewSpec(kind);
@@ -103,12 +105,13 @@ export function GuidedCard({
           </h3>
         </LineButton>
       )}
+      {symbol}
       <div
         className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2 max-md:grid-cols-2"
         data-facts=""
       >
         {parts.map((part, index) => {
-          const { label, color } = answerOf(part, values);
+          const { label, element } = answerOf(part, values);
           return (
             <PartButton key={part.key} className="grid gap-1" {...buttonOf(part.key, index + 1)}>
               <span className="[font:500_var(--text-xs)/1.35_var(--font-sans)] text-muted">
@@ -117,14 +120,17 @@ export function GuidedCard({
               <span
                 className={`
                   flex items-center gap-2 min-w-0 [font:700_var(--text-control)/1.35_var(--font-sans)] wrap-anywhere
-                  [&_svg]:flex-none [&_svg]:size-[1.3em] [&_svg]:ml-auto [&_svg]:text-muted
-                  [&_svg]:[transition:rotate_var(--duration-state)_var(--ease-out)] in-aria-expanded:[&_svg]:rotate-180
                 `}
                 data-value=""
               >
-                <ColorDot color={color} />
+                {element && (
+                  <ElementMark element={element} className="size-4 in-data-ahead:opacity-50" />
+                )}
                 {label}
-                <IconChevronDown aria-hidden="true" />
+                <IconChevronDown
+                  className="flex-none size-[1.3em] ml-auto text-muted [transition:rotate_var(--duration-state)_var(--ease-out)] in-aria-expanded:rotate-180"
+                  aria-hidden="true"
+                />
               </span>
             </PartButton>
           );

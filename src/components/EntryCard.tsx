@@ -25,6 +25,9 @@ import {
 } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { ElementGlow } from "@/components/ElementGlow";
+import { ElementName } from "@/components/EntryLine";
+import { RitualSymbol } from "@/components/RitualSymbol";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
 import { useAssetUrl } from "./ImageField";
 
@@ -73,6 +76,7 @@ interface EntryCardProps {
   children?: ReactNode;
   actions?: ReactNode;
   element?: string | null;
+  symbol?: string;
   defaultOpen?: boolean;
   pending?: boolean;
   imageAssetId?: string;
@@ -256,6 +260,7 @@ export function EntryCard({
   children,
   actions,
   element,
+  symbol,
   defaultOpen = false,
   pending = false,
   imageAssetId,
@@ -266,23 +271,30 @@ export function EntryCard({
   const imageUrl = useAssetUrl(imageAssetId);
   const { label, icon } = KINDS[kind];
   const elementName = element ? elementLabel(element) : null;
+  const glows = kind === "ritual" && Boolean(element);
   const hasBody = Boolean(
     filledFacts(facts).length > 0 || children || imageUrl || actions || onEdit || onRemove,
   );
   const head = (
     <>
-      <EntrySeal icon={icon} imageUrl={imageUrl} />
+      {kind === "ritual" ? (
+        <RitualSymbol
+          name={name}
+          element={element ?? null}
+          symbol={symbol}
+          image={imageAssetId}
+          className="size-(--seal)"
+        />
+      ) : (
+        <EntrySeal icon={icon} imageUrl={imageUrl} />
+      )}
       <span className="grid flex-1 gap-1 min-w-0">
         <span className="wrap-anywhere [font:700_var(--text-display-sm)/1.25_var(--font-sans)] tracking-[-0.01em] in-data-pending:text-muted">
           {name}
         </span>
         <span className="flex flex-wrap items-baseline gap-y-0.5 gap-x-3 wrap-anywhere [font:500_var(--text-md)/1.35_var(--font-sans)] text-muted [&_b]:[font:600_var(--text-xs)/1.35_var(--font-sans)] [&_b]:text-text">
           <b>{tag ?? label}</b>
-          {elementName && (
-            <span className="inline-flex items-center gap-1.5 font-bold text-[color:color-mix(in_oklab,var(--element)_50%,var(--text))] before:size-2.5 before:rounded-full before:bg-(--element)">
-              {elementName}
-            </span>
-          )}
+          {element && elementName && <ElementName value={element} />}
           {summary && <span>{summary}</span>}
         </span>
       </span>
@@ -291,14 +303,15 @@ export function EntryCard({
 
   return (
     <article
-      className="@container/entry min-w-0 overflow-hidden bg-surface border border-line rounded-md [transition:border-color_var(--duration-state)_var(--ease-out)] [--kind:var(--raised)] [--seal:44px] data-[kind=origem]:[--kind:var(--line-strong)] data-[kind=poder]:[--kind:var(--color-carbon)] data-[kind=geral]:[--kind:var(--hover)] data-[kind=protecao]:[--kind:var(--hover)] data-[kind=municao]:[--kind:var(--hover)] data-[kind=modificacao]:[--kind:var(--hover)] data-[kind=condicao]:[--kind:var(--hover)] data-pending:bg-transparent data-pending:border-dashed [@media(hover:hover)]:has-[[data-entry-toggle]:hover]:border-line-strong"
+      className="@container/entry relative min-w-0 overflow-hidden bg-surface border border-line data-glow:border-[color-mix(in_oklab,var(--element)_60%,var(--line))] rounded-md [transition:border-color_var(--duration-state)_var(--ease-out)] [--kind:var(--raised)] not-data-[kind=ritual]:[--seal:44px] data-[kind=ritual]:[--seal:56px] data-[kind=origem]:[--kind:var(--line-strong)] data-[kind=poder]:[--kind:var(--color-carbon)] data-[kind=geral]:[--kind:var(--hover)] data-[kind=protecao]:[--kind:var(--hover)] data-[kind=municao]:[--kind:var(--hover)] data-[kind=modificacao]:[--kind:var(--hover)] data-[kind=condicao]:[--kind:var(--hover)] data-pending:bg-transparent data-pending:border-dashed [@media(hover:hover)]:not-data-glow:has-[[data-entry-toggle]:hover]:border-line-strong"
       data-kind={kind}
+      data-glow={glows || undefined}
       data-entry-open={(hasBody && open) || undefined}
       data-pending={pending || undefined}
       aria-label={name}
       style={element ? ({ "--element": elementColor(element) } as CSSProperties) : undefined}
     >
-      <div className="flex flex-wrap items-center gap-2 pr-2.5 [transition:background-color_var(--duration-state)_var(--ease-out)] [@media(hover:hover)]:has-[[data-entry-toggle]:hover]:bg-hover @max-[441px]/entry:[--seal:38px]">
+      <div className="flex flex-wrap items-center gap-2 pr-2.5 [transition:background-color_var(--duration-state)_var(--ease-out)] [@media(hover:hover)]:has-[[data-entry-toggle]:hover]:bg-hover @max-[441px]/entry:not-in-data-[kind=ritual]:[--seal:38px] @max-[441px]/entry:in-data-[kind=ritual]:[--seal:48px]">
         {hasBody ? (
           <EntryHead
             as="button"
@@ -335,6 +348,7 @@ export function EntryCard({
           {children}
         </EntryBody>
       )}
+      {glows && <ElementGlow />}
     </article>
   );
 }
