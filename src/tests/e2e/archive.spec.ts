@@ -124,10 +124,11 @@ test("o cartão só traz o que existe e o limite de VD filtra", async ({ page })
   await expect(card("Gigante")).toBeVisible();
   await expect(card("Gigante")).not.toContainText("—");
 
+  await page.getByRole("button", { name: "Filtros", exact: true }).click();
   const limit = page.getByRole("slider", { name: "VD máximo" });
   await limit.focus();
   await limit.press("ArrowLeft");
-  await expect(page.getByText("Até VD 100")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tirar o filtro Até VD 100" })).toBeVisible();
   await expect(card("Vigia")).toBeVisible();
   await expect(card("Gigante")).toHaveCount(0);
   await expect(card("Porteiro")).toHaveCount(0);

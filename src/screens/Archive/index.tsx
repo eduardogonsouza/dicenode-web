@@ -32,9 +32,12 @@ import {
   creatureFacets,
   ELEMENT_CHIPS,
   ELEMENT_FACET,
+  TAG_FACET,
+  THREAT_FACET,
 } from "@/utils/archive/creatureBrowse";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
+import { withoutFilters } from "@/utils/catalog/facets";
 import { searchBy } from "@/utils/search";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { masteredScope } from "@/utils/archive/bestiaryScope";
@@ -60,6 +63,8 @@ interface ArchivePageProps {
   view: "creatures" | "objects";
 }
 const THREAT_PARAM = "ate";
+const ANY_TAG = "";
+const SHOWN_AS_CHIPS = [ELEMENT_FACET, TAG_FACET];
 async function uploadAll(files: FileList, maxSize: number) {
   const uploaded: Awaited<ReturnType<typeof uploadImage>>[] = [];
   const errors: string[] = [];
@@ -140,7 +145,19 @@ export function ArchivePage({ view }: ArchivePageProps) {
   const shownEntries = sortEntries(filters.visible, filters.order);
   const shownCount = shownEntries.length;
   const chosenElements = filters.selection[ELEMENT_FACET] ?? [];
-  const otherFilters = filters.chosen.filter(({ key }) => key !== ELEMENT_FACET);
+  const chosenTags = filters.selection[TAG_FACET] ?? [];
+  const tagChips = filters.groups.find(({ key }) => key === TAG_FACET)?.options ?? [];
+  const chosenThreat = threat < MAX_THREAT ? [String(threat)] : [];
+  const otherFilters = [
+    ...chosenThreat.map((value) => ({ key: THREAT_PARAM, value, label: `Até VD ${value}` })),
+    ...filters.chosen.filter(({ key }) => !SHOWN_AS_CHIPS.includes(key)),
+  ];
+  const dropFilter = (key: string, value: string) =>
+    key === THREAT_PARAM ? chooseThreat(THREAT_STEPS.length - 1) : filters.toggle(key, value);
+  const clearFilters = () =>
+    setParams(withoutFilters(params, [THREAT_PARAM, ...creatureFacets.map(({ key }) => key)]), {
+      replace: true,
+    });
   const objectItems = searchBy(objects.data ?? [], query, ["name"]);
   const selected =
     view === "creatures" ? ownEntries.find((entry) => entry.key === entryKey) : undefined;
@@ -205,8 +222,24 @@ export function ArchivePage({ view }: ArchivePageProps) {
       count={shownCount}
       noun={["criatura", "criaturas"]}
       chosen={otherFilters}
-      onRemove={filters.toggle}
+      onRemove={dropFilter}
     />
+  );
+  const threatPick = (
+    <div className="flex items-center gap-3 min-h-10">
+      <span className="flex-none min-w-[7ch] [font:500_var(--text-md)/1.35_var(--font-sans)] text-text">
+        Até <b className="font-normal [font-family:var(--font-stencil)]">{threat}</b>
+      </span>
+      <Range
+        label="VD máximo"
+        value={threatStep < 0 ? THREAT_STEPS.length - 1 : threatStep}
+        min={0}
+        max={THREAT_STEPS.length - 1}
+        step={1}
+        valueText={`Até VD ${threat}`}
+        onChange={chooseThreat}
+      />
+    </div>
   );
   const createButton = (
     <Button
@@ -394,34 +427,18 @@ export function ArchivePage({ view }: ArchivePageProps) {
                   onChange={setCardView}
                 >
                   <BrowseFilters
-                    groups={filters.groups.filter(({ key }) => key !== ELEMENT_FACET)}
-                    selection={filters.selection}
+                    groups={filters.groups.filter(({ key }) => !SHOWN_AS_CHIPS.includes(key))}
+                    selection={{ ...filters.selection, [THREAT_PARAM]: chosenThreat }}
                     order={filters.order}
                     orders={CREATURE_ORDERS}
                     onOrder={filters.setOrder}
                     onToggle={filters.toggle}
-                    onClear={filters.clear}
+                    onClear={clearFilters}
+                    extras={{ [THREAT_FACET]: threatPick }}
                   />
                 </FilterPopover>
               )}
             </BrowseSearch>
-          )}
-          {view === "creatures" && (
-            <div className="flex items-center gap-2 min-w-0 min-h-11 pr-2 max-md:flex-1 md:[&>:last-child]:flex-[0_0_130px]">
-              <span className="flex-none [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">
-                Até VD{" "}
-                <b className="font-normal [font-family:var(--font-stencil)] text-text">{threat}</b>
-              </span>
-              <Range
-                label="VD máximo"
-                value={threatStep < 0 ? THREAT_STEPS.length - 1 : threatStep}
-                min={0}
-                max={THREAT_STEPS.length - 1}
-                step={1}
-                valueText={`Até VD ${threat}`}
-                onChange={chooseThreat}
-              />
-            </div>
           )}
         </BrowseTools>
         {view === "creatures" && (
@@ -430,6 +447,19 @@ export function ArchivePage({ view }: ArchivePageProps) {
             value={chosenElements.length > 1 ? null : (chosenElements[0] ?? ANY_ELEMENT)}
             options={ELEMENT_CHIPS}
             onChange={(next) => filters.choose(ELEMENT_FACET, next === ANY_ELEMENT ? null : next)}
+          />
+        )}
+        {view === "creatures" && tagChips.length > 0 && (
+          <FilterChips
+            label="Etiquetas"
+            value={chosenTags.length > 0 ? chosenTags : ANY_TAG}
+            options={[
+              { value: ANY_TAG, label: "Todas as etiquetas" },
+              ...tagChips.map(({ value, label }) => ({ value, label })),
+            ]}
+            onChange={(next) =>
+              next === ANY_TAG ? filters.choose(TAG_FACET, null) : filters.toggle(TAG_FACET, next)
+            }
           />
         )}
       </div>
