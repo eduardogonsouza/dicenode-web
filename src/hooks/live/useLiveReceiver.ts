@@ -1,5 +1,4 @@
 import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
-import { audioReceiver } from "@/utils/live/audio";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { toDataUrl } from "@/utils/tabletop/editor/imageFiles";
 import { parseScene } from "@/utils/tabletop/model/schema";
@@ -14,6 +13,7 @@ import type {
   SnapshotMessage,
   TokenPatchMessage,
 } from "@/types/live";
+import type { SoundDownMessage, SoundHealth } from "@/types/sound";
 import type { Point } from "@/types/tabletop";
 import { signTabletopAssets } from "@/api/live";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
@@ -146,7 +146,6 @@ function buildLiveView(
     poll: message.poll,
     highlight: message.highlight,
     playersDraw: message.playersDraw,
-    soundtrack: message.soundtrack,
     display: message.display,
     pendingImages,
     unavailableImages,
@@ -179,7 +178,7 @@ function withMove(view: LiveView, move: MoveMessage): LiveView {
 }
 
 interface ReceiverOptions {
-  onEffect?: (url: string, volume: number) => void;
+  onSound?: (message: SoundDownMessage | null) => void;
   onForge?: () => void;
   onDragDenied?: (message: DragDeniedMessage) => void;
   onDragMove?: (dragId: string) => void;
@@ -188,12 +187,9 @@ interface ReceiverOptions {
 export function useLiveReceiver(
   target: LiveTarget,
   identity: Identity,
-  { onForge, onDragDenied, onDragMove, onEffect }: ReceiverOptions = {},
+  { onForge, onDragDenied, onDragMove, onSound }: ReceiverOptions = {},
 ) {
   const [view, setView] = useState<LiveView | null>(null);
-  const [receiveAudio] = useState(audioReceiver);
-  const [musicStart, setMusicStart] = useState<number | null>(null);
-  const [musicFile, setMusicFile] = useState<{ id: string; url: string } | null>(null);
   const [waiting, setWaiting] = useState<{ pause: string | null } | null>(null);
   const [connection, setConnection] = useState<LiveConnection>({ status: "local", retryAt: null });
   const [holds, setHolds] = useState<ReadonlyMap<string, string>>(() => new Map());
@@ -205,6 +201,7 @@ export function useLiveReceiver(
   const tracked = useRef(new Map<string, TrackedImage>());
   const mountEpoch = useRef(0);
   const pendingCount = useRef(0);
+  const [soundHealth, reportSound] = useState<SoundHealth | undefined>(undefined);
   const pointerFrame = useRef<number | null>(null);
   const pendingPointer = useRef<Point | null>(null);
   const [pings, addPing] = usePings();
@@ -227,6 +224,7 @@ export function useLiveReceiver(
       name: identity.name,
       leaving,
       pendingImages: pendingCount.current,
+      sound: soundHealth,
     }),
   );
 
@@ -375,9 +373,6 @@ export function useLiveReceiver(
     latestSnapshot.current = message;
     setWaiting(null);
     setHolds(new Map(Object.entries(message.holds)));
-    setMusicStart(
-      message.musicPosition === undefined ? null : performance.now() - message.musicPosition * 1000,
-    );
     for (const [key, image] of Object.entries(message.images)) {
       imageByKey.set(key, image);
     }
@@ -452,6 +447,7 @@ export function useLiveReceiver(
     setWaiting({ pause });
     setHolds(new Map());
     if (pause === null) {
+      onSound?.(null);
       latestSnapshot.current = null;
       setView(null);
     } else {
@@ -469,16 +465,8 @@ export function useLiveReceiver(
       setRoster(message.users);
       return;
     }
-    if (message.type === "music-position") {
-      if (message.id === latestSnapshot.current?.soundtrack?.id) {
-        setMusicStart(performance.now() - message.position * 1000);
-      }
-      return;
-    }
-    if (message.type === "audio") {
-      const audio = receiveAudio(message);
-      if (audio?.effect) onEffect?.(audio.url, audio.volume);
-      else if (audio) setMusicFile(audio);
+    if (message.type === "sound" || message.type === "sound-file" || message.type === "clock") {
+      onSound?.(message);
       return;
     }
     if (message.type === "snapshot" || message.type === "waiting") {
@@ -587,7 +575,7 @@ export function useLiveReceiver(
     if (hasView) {
       announce();
     }
-  }, [hasView]);
+  }, [hasView, soundHealth]);
 
   const answered = hasView || waiting !== null;
   useEffect(() => {
@@ -645,8 +633,8 @@ export function useLiveReceiver(
 
   return {
     view,
-    musicFile,
-    musicStart,
+    sendUp,
+    reportSound,
     waiting,
     connection,
     retry,

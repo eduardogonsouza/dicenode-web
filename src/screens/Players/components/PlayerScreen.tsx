@@ -48,7 +48,7 @@ import { HandSheet } from "@/screens/Players/components/HandSheet";
 import { useLiveReceiver } from "@/hooks/live/useLiveReceiver";
 import { PageTitle } from "@/components/PageHeader";
 import { Link, useLocation } from "react-router";
-import { buttonClass } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { TextButton, textButtonClass } from "@/components/TextButton";
 import { useWakeLock } from "@/hooks/browser";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
@@ -65,8 +65,10 @@ import {
   IconVolume,
   IconVolumeOff,
 } from "@tabler/icons-react";
-import { usePlayerAudio } from "@/hooks/live/usePlayerAudio";
-import { useAudioBlockedNotice } from "@/hooks/tabletop/useAudioNotices";
+import { usePlayerSound, usePlayerSoundInbox } from "@/hooks/live/usePlayerSound";
+import { useSoundBlockedNotice } from "@/hooks/useSoundBlockedNotice";
+import { Equalizer } from "@/components/SoundParts";
+import { YoutubeScreens } from "@/components/YoutubeScreens";
 import { TokenCard } from "@/screens/Players/components/TokenCard";
 import { HandDrawer } from "@/screens/Players/components/HandDrawer";
 import { usePlayerGestures } from "@/screens/Players/components/usePlayerGestures";
@@ -305,11 +307,18 @@ function FullscreenButton() {
     </button>
   );
 }
-function usePlayerVolume(userId: string | null, channel: "music" | "effects") {
+const PLAYER_CHANNELS = {
+  music: "Música",
+  ambient: "Ambiente",
+  effects: "Efeitos",
+  voices: "Vozes",
+} as const;
+
+function usePlayerVolume(userId: string | null, channel: keyof typeof PLAYER_CHANNELS) {
   const key = `dicenode-player-${channel}:${userId ?? "guest"}`;
   const [value, onChange] = useState(() => readStored(key, z.int().min(0).max(100)) ?? 100);
   return {
-    label: channel === "music" ? "Música" : "Efeitos sonoros",
+    label: PLAYER_CHANNELS[channel],
     value,
     onChange,
     onCommit: (next: number) => writeStored(key, next),
@@ -359,6 +368,7 @@ export function PlayerScreen({
     [clientId, name],
   );
   const refreshForge = useRefreshForge();
+  const soundInbox = usePlayerSoundInbox();
   const [held, setHeld] = useState<Held | null>(null);
   const heldRef = useRef<Held | null>(null);
   const hold = useCallback((next: Held | null) => {
@@ -369,8 +379,8 @@ export function PlayerScreen({
   const {
     view,
     waiting: masterWaits,
-    musicFile,
-    musicStart,
+    sendUp,
+    reportSound,
     connection,
     retry,
     holds,
@@ -386,7 +396,7 @@ export function PlayerScreen({
     roster,
   } = useLiveReceiver(target, identity, {
     onForge: () => void refreshForge(),
-    onEffect: (url, volume) => audio.playEffect(url, volume),
+    onSound: (message) => soundInbox.receive(message),
     onDragDenied: (message) => {
       if (message.dragId !== heldRef.current?.dragId) return;
       blockedRef.current = message.tokenId;
@@ -403,20 +413,26 @@ export function PlayerScreen({
   const [penPoints, setPenPoints] = useState<Point[] | null>(null);
   const canDraw = Boolean(view?.playersDraw) && userId !== null;
   const drawing = penOn && canDraw && !view?.pause;
-  const soundtrack = view?.soundtrack;
-  const url =
-    soundtrack?.url ?? (musicFile && musicFile.id === soundtrack?.id ? musicFile.url : null);
   const musicVolume = usePlayerVolume(userId, "music");
+  const ambientVolume = usePlayerVolume(userId, "ambient");
   const effectsVolume = usePlayerVolume(userId, "effects");
-  const audio = usePlayerAudio(
-    url,
-    ((soundtrack?.volume ?? 0) * musicVolume.value) / 100,
-    soundtrack?.loop ?? false,
-    musicStart,
-    effectsVolume.value / 100,
-  );
-  const { soundOn } = audio;
-  useAudioBlockedNotice(audio.blocked);
+  const voicesVolume = usePlayerVolume(userId, "voices");
+  const sound = usePlayerSound(soundInbox, {
+    clientId,
+    tabletopId: target.tabletopId,
+    connected: status === "online" || status === "local",
+    volumes: {
+      music: musicVolume.value / 100,
+      ambient: ambientVolume.value / 100,
+      sfx: effectsVolume.value / 100,
+      voice: voicesVolume.value / 100,
+      narration: voicesVolume.value / 100,
+    },
+    sendUp,
+    reportSound,
+  });
+  const { soundOn } = sound;
+  useSoundBlockedNotice(sound.blocked);
   const myTurn = view && !view.pause ? ownTurn(view, userId) : null;
   const turnCall = useTurnCall(myTurn, soundOn ? effectsVolume.value / 100 : 0);
   const pageTitle = turnCall.calling ? "Sua vez" : "Tela dos jogadores";
@@ -650,7 +666,7 @@ export function PlayerScreen({
         title={soundOn ? "Desligar o som" : "Ligar o som"}
         aria-label={soundOn ? "Desligar o som" : "Ligar o som"}
         aria-pressed={soundOn}
-        onClick={audio.toggle}
+        onClick={sound.toggle}
       >
         {soundOn ? <IconVolume aria-hidden="true" /> : <IconVolumeOff aria-hidden="true" />}
       </ScreenTool>
@@ -667,12 +683,22 @@ export function PlayerScreen({
         <Popover.Portal>
           <Popover.Positioner className="z-30" sideOffset={8} align="end">
             <Popover.Popup
-              className="grid w-56 gap-2 rounded-lg border border-line bg-surface p-4 text-text shadow-lg"
+              className="grid w-[min(288px,calc(100vw-20px))] max-h-(--available-height) gap-2 overflow-y-auto rounded-lg border border-line bg-surface p-4 text-text shadow-lg"
               aria-label="Meu volume"
             >
-              {[musicVolume, effectsVolume].map((control) => (
+              {sound.musicName && (
+                <div className="flex items-center gap-2.5 min-w-0 pb-2 border-b border-line [font:600_var(--text-md)/1.35_var(--font-sans)]">
+                  <Equalizer />
+                  <span className="sr-only">Tocando agora:</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{sound.musicName}</span>
+                </div>
+              )}
+              {sound.failed && (
+                <Button onClick={sound.retry}>Um som não abriu. Tentar de novo</Button>
+              )}
+              {[musicVolume, ambientVolume, effectsVolume, voicesVolume].map((control) => (
                 <div key={control.label} className="grid gap-1">
-                  <div className="flex justify-between text-sm font-semibold">
+                  <div className="flex justify-between [font:600_var(--text-sm)/1.35_var(--font-sans)]">
                     {control.label}
                     <span className="tabular-nums">{control.value}%</span>
                   </div>
@@ -871,6 +897,7 @@ export function PlayerScreen({
               </WaitingText>
             </div>
           )}
+          <YoutubeScreens className="absolute z-2 top-(--under-turns) right-2.5 grid gap-2" />
           <FullscreenButton />
           {view.initiative && !view.pause && (
             <PlayerTurns initiative={view.initiative} mine={myTurn !== null} />

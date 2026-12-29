@@ -1,7 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { z } from "zod";
 import { createId } from "@/utils/id";
-import { readStored, removeStored, writeStored } from "@/utils/storage";
+import { readStored, removeStored, storedTexts, writeStored } from "@/utils/storage";
+import { audioFate } from "./audioFate";
 import type { TabletopChangeSet, TabletopDocument } from "@/types/tabletop";
 import { collectImages, collectPlaceholders, dehydrate, hydrate, imageKey } from "./images";
 
@@ -21,7 +22,12 @@ const tabletopRow = z.object({
 const sceneRow = z.object({ id: z.string(), scene: z.unknown() });
 const librariesRow = z.object({ libraries: z.record(z.string(), z.unknown()).catch({}) });
 const imageRow = z.object({ key: z.string(), dataUrl: z.string() });
-const audioRow = z.object({ id: z.string(), blob: z.instanceof(Blob) });
+const audioRow = z.object({
+  id: z.string(),
+  blob: z.instanceof(Blob),
+  cachedAt: z.number().optional(),
+  orphanedAt: z.number().optional(),
+});
 
 interface DiceNodeDatabase extends DBSchema {
   tabletops: { key: string; value: unknown };
@@ -187,10 +193,56 @@ export async function saveTabletop(
   fresh.forEach((image) => remember(image.key, image.dataUrl));
 }
 
+async function audioIdOf(blob: Blob): Promise<string> {
+  if (!window.isSecureContext) {
+    return createId("audio");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0"));
+  return `audio-${hex.join("")}`;
+}
+
 export async function storeAudio(blob: Blob): Promise<string> {
-  const id = createId("audio-blob");
+  const id = await audioIdOf(blob);
   await (await openDatabase()).put(AUDIO, { id, blob });
   return id;
+}
+
+export async function restoreAudioFile(id: string, blob: Blob): Promise<void> {
+  await (await openDatabase()).put(AUDIO, { id, blob });
+}
+
+export async function cacheAudio(id: string, blob: Blob): Promise<void> {
+  const database = await openDatabase();
+  if (!(await database.getKey(AUDIO, id))) {
+    await database.put(AUDIO, { id, blob, cachedAt: Date.now() });
+  }
+}
+
+function mentionedAudio(text: string): string[] {
+  return Array.from(text.matchAll(/"blobId":"([^"]+)"/g), ([, id = ""]) => id);
+}
+
+export async function forgetUnusedAudio(now = Date.now()): Promise<void> {
+  const database = await openDatabase();
+  const rows = await Promise.all([database.getAll(LIBRARIES), database.getAll(TABLETOPS)]);
+  const used = new Set(
+    [...rows.flat().map((row) => JSON.stringify(row)), ...storedTexts(journalKey(""))].flatMap(
+      mentionedAudio,
+    ),
+  );
+  const transaction = database.transaction(AUDIO, "readwrite");
+  for (let cursor = await transaction.store.openCursor(); cursor;) {
+    const row = audioRow.safeParse(cursor.value).data;
+    const next = row && audioFate(row, used.has(row.id), now);
+    if (next === "delete") {
+      await cursor.delete();
+    } else if (next) {
+      await cursor.update(next);
+    }
+    cursor = await cursor.continue();
+  }
+  await transaction.done;
 }
 
 export async function loadAudio(id: string): Promise<Blob | null> {

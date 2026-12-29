@@ -120,6 +120,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
     keys: "G",
     label: "Ver o mapa com ou sem a névoa",
   },
+  { key: "k", action: { type: "stopSound" }, keys: "K", label: "Parar todo o som" },
   { key: "c", mod: true, action: { type: "copy" }, keys: "Ctrl+C", label: "Copiar a seleção" },
   {
     key: "v",

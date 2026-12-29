@@ -1,11 +1,6 @@
 import { MAX_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
 import { updateDocument } from "@/utils/tabletop/model/operations";
-import {
-  audioLibraryItem,
-  objectLibraryItem,
-  tokenLibraryItem,
-  shaImageId,
-} from "@/utils/tabletop/model/schema";
+import { objectLibraryItem, tokenLibraryItem, shaImageId } from "@/utils/tabletop/model/schema";
 import type { AccountLibraryEntry } from "@/types/editor";
 import { createId } from "@/utils/id";
 import { itemImage } from "@/utils/tabletop/model/tokenVariants";
@@ -123,19 +118,6 @@ export function renameLibraryItem(
   );
 }
 
-export function setAudioVolume(
-  document: TabletopDocument,
-  itemId: string,
-  volume: number,
-): ReversibleDocumentCommand | null {
-  return updateDocument(document, (current) => ({
-    ...current,
-    audioLibrary: current.audioLibrary.map((item) =>
-      item.id === itemId ? { ...item, volume } : item,
-    ),
-  }));
-}
-
 export function removeLibraryItem(
   document: TabletopDocument,
   kind: EntityKind,
@@ -168,47 +150,6 @@ export function removeLibraryItem(
       ),
     };
   });
-}
-
-export function addAudioItem(
-  document: TabletopDocument,
-  draft: { name: string; kind: "music" | "sfx"; url?: string; blobId?: string },
-): ReversibleDocumentCommand | null {
-  const parsed = audioLibraryItem.safeParse({
-    name: draft.name,
-    kind: draft.kind,
-    url: draft.url ?? null,
-    blobId: draft.blobId ?? null,
-  });
-  if (!parsed.success) {
-    return null;
-  }
-  return updateDocument(document, (current) => ({
-    ...current,
-    audioLibrary: [...current.audioLibrary, parsed.data],
-  }));
-}
-
-export function removeAudioItem(
-  document: TabletopDocument,
-  itemId: string,
-): ReversibleDocumentCommand | null {
-  return updateDocument(document, (current) => ({
-    ...current,
-    audioLibrary: current.audioLibrary.filter((item) => item.id !== itemId),
-    scenes: current.scenes.map((scene) =>
-      scene.audio.trackId === itemId || scene.audio.playlist.includes(itemId)
-        ? {
-            ...scene,
-            audio: {
-              ...scene.audio,
-              trackId: scene.audio.trackId === itemId ? null : scene.audio.trackId,
-              playlist: scene.audio.playlist.filter((id) => id !== itemId),
-            },
-          }
-        : scene,
-    ),
-  }));
 }
 
 export function linkTokenToLibraryItem(

@@ -21,6 +21,7 @@ import type {
   TabletopDocument,
   TokenEntity,
   TokenLibraryItem,
+  TriggerRules,
 } from "@/types/tabletop";
 
 export type ToolId =
@@ -82,7 +83,7 @@ export interface ToolSettings {
   stampIcon: string;
   stampColor: string;
   templateKind: "area" | "trigger";
-  triggerSoundId: string;
+  trigger: TriggerRules;
   mapText: string;
   textSize: number;
   textColor: string;
@@ -181,6 +182,7 @@ export interface LiveHost {
   assetVersion?: number;
   pendingImages?: number;
   leading?: boolean;
+  sounding?: boolean;
 }
 
 export interface MenuExtra {
@@ -238,6 +240,7 @@ export type EditorAction =
   | { type: "palette" }
   | { type: "find" }
   | { type: "playerView" }
+  | { type: "stopSound" }
   | { type: "help" }
   | { type: "selectAll" };
 

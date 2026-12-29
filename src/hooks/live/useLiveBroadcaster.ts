@@ -2,9 +2,8 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { forgePath } from "@/api/forge";
 import { useForge } from "@/hooks/forge/queries";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
-import { sendAudio } from "@/utils/live/audio";
-import { soundtrackPosition } from "@/utils/tabletop/editor/audio";
-import type { AudioLibraryItem } from "@/types/tabletop";
+import { createSoundServer } from "@/utils/live/soundFiles";
+import type { SoundMessage } from "@/types/sound";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
@@ -22,7 +21,7 @@ import type {
   LiveTarget,
   TokenPatchMessage,
 } from "@/types/live";
-import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
+import type { EntityRef, Point, TabletopDocument, TabletopScene } from "@/types/tabletop";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
   heaviestPart,
@@ -54,6 +53,12 @@ async function keyAll(images: string[]) {
   );
   keyByImage = keys;
   return keys;
+}
+
+function sameBoard(before: TabletopScene, after: TabletopScene) {
+  return (Object.keys(after) as Array<keyof TabletopScene>).every(
+    (key) => key === "audio" || before[key] === after[key],
+  );
 }
 
 interface BroadcasterOptions {
@@ -94,6 +99,7 @@ export function useLiveBroadcaster({
   const [players, setPlayers] = useState<LivePlayer[]>([]);
   const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
   const [greetings, setGreetings] = useState(0);
+  const [soundServer] = useState(createSoundServer);
   const onAir = document.shownToPlayers && pause === null;
   useLiveMark(leading && document.shownToPlayers ? target.tabletopId : null);
   const forge = useForge(
@@ -112,7 +118,6 @@ export function useLiveBroadcaster({
   const revision = useRef(0);
   const documentRef = useRef(document);
   const onAirRef = useRef(onAir);
-  const sentAudio = useRef<string | null>(null);
   const sentImages = useRef(new Set<string>());
   const build = useRef(0);
   const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point; dragId?: string }>());
@@ -223,6 +228,21 @@ export function useLiveBroadcaster({
       onDrawRequest?.(message, from, settings.playersDraw);
       return;
     }
+    if (message.type === "clock") {
+      channelRef.current?.sendLossy({
+        type: "clock",
+        clientId: message.clientId,
+        sentAt: message.sentAt,
+        at: now,
+      });
+      return;
+    }
+    if (message.type === "sound-need") {
+      if (channelRef.current) {
+        void soundServer.serve(channelRef.current, message.id).catch(() => undefined);
+      }
+      return;
+    }
     if (message.type === "vote") {
       if (poll && message.pollId === poll.id && message.option < poll.options.length) {
         update((current) => ({
@@ -236,12 +256,14 @@ export function useLiveBroadcaster({
         return current.filter((player) => player.clientId !== message.clientId);
       }
       const known = current.find((player) => player.clientId === message.clientId);
+      const sound = message.type === "presence" ? message.sound : known?.sound;
       const nextPending =
         message.type === "presence" ? (message.pendingImages ?? 0) : (known?.pendingImages ?? 0);
       if (
         known &&
         now - known.seenAt < PRUNE_MS &&
         (known.pendingImages ?? 0) === nextPending &&
+        known.sound === sound &&
         known.name === message.name
       ) {
         return current;
@@ -252,6 +274,7 @@ export function useLiveBroadcaster({
         userId: from,
         seenAt: now,
         pendingImages: nextPending,
+        sound,
       };
       return known
         ? current.map((player) => (player.clientId === message.clientId ? updated : player))
@@ -318,53 +341,13 @@ export function useLiveBroadcaster({
     return () => clearInterval(timer);
   }, [players]);
 
-  const music = settings.playerSound
-    ? document.audioLibrary.find((item) => item.id === scene.audio.trackId)
-    : undefined;
-  const musicId = music?.id;
-  const blobId = music?.blobId;
-
-  useEffect(() => {
-    if (!musicId || !leading) return;
-    const timer = setInterval(() => {
-      const position = soundtrackPosition(musicId);
-      if (position !== undefined) {
-        sendOnAir({ type: "music-position", id: musicId, position });
-      }
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [musicId, leading, sendOnAir]);
-
-  useEffect(() => {
-    const channel = channelRef.current;
-    const delivery = [musicId, blobId, greetings, leading, target.scope, status].join(" ");
-    if (!channel || !musicId || !blobId || !onAir || sentAudio.current === delivery) return;
-    const controller = new AbortController();
-    void sendAudio(
-      channel,
-      { id: musicId, url: null, volume: 1, loop: true },
-      blobId,
-      false,
-      controller.signal,
-    ).then(() => {
-      if (!controller.signal.aborted) {
-        sentAudio.current = delivery;
-      }
-    });
-    return () => controller.abort();
-  }, [musicId, blobId, greetings, leading, target, status, onAir]);
-
-  function shareEffect(item: AudioLibraryItem) {
-    const channel = channelRef.current;
-    if (onAir && settings.playerSound && channel) {
-      void sendAudio(
-        channel,
-        { id: item.id, url: item.url, volume: item.volume, loop: false },
-        item.blobId,
-        true,
-      );
-    }
-  }
+  const shareSound = useCallback(
+    (local: SoundMessage, remote: SoundMessage, files: ReadonlySet<string>) => {
+      soundServer.offer(files);
+      channelRef.current?.send(local, remote);
+    },
+    [soundServer],
+  );
 
   const send = useEffectEvent(async () => {
     const id = ++build.current;
@@ -417,7 +400,6 @@ export function useLiveBroadcaster({
       images: fresh,
       assets: {},
       holds: drags?.holderNames() ?? {},
-      musicPosition: musicId ? soundtrackPosition(musicId) : undefined,
     };
     const result = channelRef.current.send(message, { ...message, images: {}, assets });
     setOversized(result === "too-big" ? heaviestPart(packed.scene) : null);
@@ -437,21 +419,27 @@ export function useLiveBroadcaster({
     }
   });
 
+  const sentScene = useRef(scene);
+  useEffect(() => {
+    const before = sentScene.current;
+    sentScene.current = scene;
+    if (!sameBoard(before, scene)) {
+      sendSoon();
+    }
+  }, [scene]);
+
   useEffect(() => {
     sendSoon();
   }, [
-    scene,
     document.initiative,
     document.clocks,
     document.resources,
     document.objectLibrary,
-    document.audioLibrary,
     document.options,
     document.title,
     settings.ownTokensMovable,
     settings.followMaster,
     settings.playersDraw,
-    settings.playerSound,
     links.sheets,
     links.catalog,
     links.resource,
@@ -617,7 +605,8 @@ export function useLiveBroadcaster({
     players,
     pointers,
     settings,
-    shareEffect,
+    shareSound,
+    greetings,
     updateSettings,
     preview,
     announceForge,

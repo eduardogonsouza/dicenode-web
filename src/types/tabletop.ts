@@ -15,6 +15,12 @@ export type TabletopScene = z.output<typeof schema.scene>;
 export type TokenLibraryItem = z.output<typeof schema.tokenLibraryItem>;
 export type ObjectLibraryItem = z.output<typeof schema.objectLibraryItem>;
 export type AudioLibraryItem = z.output<typeof schema.audioLibraryItem>;
+export type TriggerRules = Pick<
+  AreaTemplate,
+  "soundId" | "onLeave" | "once" | "spent" | "stopsMusic"
+>;
+export type SceneAudio = TabletopScene["audio"];
+export type SoundMixer = z.output<typeof schema.soundMixer>;
 export type InitiativeState = z.output<typeof schema.initiative>;
 export type Libraries = z.output<typeof schema.libraries>;
 export type ProgressClock = z.output<typeof schema.progressClock>;

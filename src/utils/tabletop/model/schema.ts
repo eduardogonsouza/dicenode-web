@@ -20,6 +20,8 @@ import * as limits from "@/utils/tabletop/model/limits";
 import { MAX_TOKEN_VARIANTS } from "@/utils/tabletop/model/limits";
 import type { Libraries, TabletopDocument, TabletopScene } from "@/types/tabletop";
 import { imageKey } from "@/utils/tabletop/editor/images";
+import { loopsByDefault, SOUND_KINDS } from "@/utils/sound/kinds";
+import { knownSceneAudio } from "@/utils/sound/sceneAudio";
 
 const { WORLD_WIDTH, WORLD_HEIGHT } = limits;
 const DEFAULT_TOKEN_COLOR = "#ffb02e";
@@ -216,6 +218,10 @@ export const areaTemplate = z.object({
   label: z.string().trim().max(40).catch(""),
   trigger: z.literal(true).optional().catch(undefined),
   soundId: z.string().min(1).max(80).optional().catch(undefined),
+  onLeave: z.literal(true).optional().catch(undefined),
+  once: z.literal(true).optional().catch(undefined),
+  spent: z.literal(true).optional().catch(undefined),
+  stopsMusic: z.literal(true).optional().catch(undefined),
 });
 
 export const door = z.object({
@@ -264,8 +270,28 @@ const lighting = z.object({
 const sceneAudio = z.object({
   trackId: optionalText,
   volume: number(1, 0, 1),
-  playlist: uniqueStrings(limits.MAX_PLAYLIST_TRACKS),
+  playlist: uniqueStrings(limits.MAX_AUDIO_LIBRARY_ITEMS),
   shuffle: flag(false),
+  repeat: flag(true),
+  status: z.enum(["playing", "paused", "stopped"]).catch("playing"),
+  ambience: uniqueStrings(limits.MAX_AUDIO_LIBRARY_ITEMS),
+  ambienceStopped: flag(false),
+});
+
+const channel = z.object({ volume: number(1, 0, 1), muted: flag(false) });
+
+export const soundMixer = z.object({
+  fade: number(1.2, 0, limits.MAX_SOUND_FADE),
+  ducking: flag(true),
+  channels: withDefaults(
+    z.object({
+      music: withDefaults(channel),
+      ambient: withDefaults(channel),
+      sfx: withDefaults(channel),
+      voice: withDefaults(channel),
+      narration: withDefaults(channel),
+    }),
+  ),
 });
 
 export const scene = z.object({
@@ -328,17 +354,20 @@ export const audioLibraryItem = z
   .object({
     id: id("audio"),
     name: text("Áudio"),
-    kind: z.enum(["music", "sfx"]).catch("music"),
+    kind: z.enum(SOUND_KINDS).catch("music"),
     url: audioUrl,
     blobId: optionalText,
+    assetId: z.uuid().optional().catch(undefined),
+    favorite: z.literal(true).optional().catch(undefined),
     volume: number(1, 0, 1),
     loop: z.boolean().optional().catch(undefined),
   })
   .refine((item) => item.url !== null || item.blobId !== null)
-  .transform((item) => ({
+  .transform(({ assetId, ...item }) => ({
     ...item,
     blobId: item.url === null ? item.blobId : null,
-    loop: item.loop ?? item.kind === "music",
+    ...(item.url === null && assetId ? { assetId } : {}),
+    loop: item.loop ?? loopsByDefault(item.kind),
   }));
 
 const initiativeItem = z.object({
@@ -418,6 +447,7 @@ export const tabletopDocument = libraries.extend({
   resources: entities(partyResource, limits.MAX_RESOURCES),
   worldHour: integer(12, 0, 23),
   options: withDefaults(tableOptions),
+  mixer: withDefaults(soundMixer),
   updatedAt: z
     .string()
     .refine((value) => Number.isFinite(Date.parse(value)))
@@ -435,11 +465,6 @@ function withKnownReferences(
 ) {
   const tokenItems = new Map(tokenLibrary.map((item) => [item.id, item]));
   const objectIds = new Set(objectLibrary.map((item) => item.id));
-  const audioIds = new Set(audioLibrary.map((item) => item.id));
-  const musicIds = new Set(
-    audioLibrary.filter((item) => item.kind === "music").map((item) => item.id),
-  );
-  const { trackId, playlist } = entry.audio;
 
   return {
     ...entry,
@@ -460,11 +485,7 @@ function withKnownReferences(
         ? tokenEntity
         : { ...tokenEntity, libraryId: item ? tokenEntity.libraryId : null, variantId };
     }),
-    audio: {
-      ...entry.audio,
-      trackId: trackId !== null && audioIds.has(trackId) ? trackId : null,
-      playlist: playlist.filter((listed) => musicIds.has(listed)),
-    },
+    audio: knownSceneAudio(entry.audio, audioLibrary),
   };
 }
 
