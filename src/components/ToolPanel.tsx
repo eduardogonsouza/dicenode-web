@@ -53,7 +53,7 @@ interface OptionRowProps {
 
 export function OptionRow({ label, value, children }: OptionRowProps) {
   return (
-    <div className="@container grid gap-[7px] min-w-0 @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-flow-row @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-cols-2 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:flex-col @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:gap-1 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:px-0.5">
+    <div className="@container grid gap-[7px] min-w-0 pointer-coarse:[&>:is(input,select)]:h-11 pointer-coarse:[&>input]:px-3 @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-flow-row @max-[416px]:[&>[data-wide]:has(>button:nth-child(4))]:grid-cols-2 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:flex-col @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:gap-1 @max-[320px]:[&>[data-wide]:has(>button:nth-child(3)):not(:has(>button:nth-child(4)))>button]:px-0.5">
       <span className="flex items-baseline justify-between gap-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
         {label}
         {value !== undefined && <em className="not-italic text-text text-right">{value}</em>}

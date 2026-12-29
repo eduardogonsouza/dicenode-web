@@ -1,6 +1,7 @@
 import type { TokenImage } from "@/hooks/tabletop/useTokenVariants";
 import type { z } from "zod";
 import type * as schema from "@/utils/live/protocol";
+import type { SoundHealth, SoundOutput } from "@/types/sound";
 import type { Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 
 export type LiveCamera = z.output<typeof schema.cameraSchema>;
@@ -17,7 +18,6 @@ export type LiveRuler = z.output<typeof schema.rulerSchema>;
 export type LiveClock = z.output<typeof schema.liveClockSchema>;
 export type LiveResource = z.output<typeof schema.liveResourceSchema>;
 export type LivePoll = z.output<typeof schema.pollSchema>;
-export type LiveSoundtrack = z.output<typeof schema.soundtrackSchema>;
 export type DrawRequestMessage = z.output<typeof schema.drawRequestMessageSchema>;
 
 export type LiveRole = "master" | "player" | "peer";
@@ -38,7 +38,7 @@ export interface LiveSettings {
   followMaster: boolean;
   ownTokensMovable: boolean;
   playersDraw: boolean;
-  playerSound: boolean;
+  output: SoundOutput;
 }
 
 export interface LivePlayer {
@@ -47,6 +47,7 @@ export interface LivePlayer {
   userId: string | null;
   seenAt: number;
   pendingImages?: number;
+  sound?: SoundHealth;
 }
 
 export interface LivePointer {
@@ -94,7 +95,6 @@ export interface LiveView {
   poll: LivePoll | null;
   highlight: string | null;
   playersDraw: boolean;
-  soundtrack: LiveSoundtrack | null;
   display: TokenDisplay;
   pendingImages: ReadonlySet<string>;
   unavailableImages: ReadonlySet<string>;

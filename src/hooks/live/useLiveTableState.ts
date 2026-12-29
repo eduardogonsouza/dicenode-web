@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { pauseSchema, pollSchema } from "@/utils/live/protocol";
+import { pauseSchema, pollSchema, SOUND_OUTPUTS } from "@/utils/live/protocol";
 import { readStored, writeStored } from "@/utils/storage";
 
-const liveTableSchema = z.object({
+const liveTableShape = z.object({
   followMaster: z.boolean(),
   ownTokensMovable: z.boolean(),
   playersDraw: z.boolean().catch(false),
-  playerSound: z.boolean().catch(true),
+  output: z.enum(SOUND_OUTPUTS).catch("all"),
   pause: pauseSchema.catch(null),
   poll: pollSchema.nullable().catch(null),
   votes: z.array(z.tuple([z.string(), z.number()])).catch([]),
   highlight: z.string().max(80).nullable().catch(null),
 });
+
+const soundOffForPlayers = z.object({ playerSound: z.literal(false) });
+
+const liveTableSchema = z.preprocess(
+  (saved) =>
+    soundOffForPlayers.safeParse(saved).success ? { output: "master", ...Object(saved) } : saved,
+  liveTableShape,
+);
 
 export type LiveTableState = z.output<typeof liveTableSchema>;
 
@@ -20,7 +28,7 @@ const DEFAULT_STATE: LiveTableState = {
   followMaster: true,
   ownTokensMovable: true,
   playersDraw: false,
-  playerSound: true,
+  output: "all",
   pause: null,
   poll: null,
   votes: [],

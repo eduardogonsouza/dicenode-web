@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
-import { BrowseDot } from "@/components/BrowseCard";
+import { ElementMark } from "@/components/ElementMark";
 import { PanelNote } from "@/components/PanelText";
 import { RichValue } from "@/components/RichValue";
 import { Tag } from "@/components/Tags";
+import type { LastAttackRoll } from "@/components/AttackList";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
+import { threatRoll } from "@/utils/characters/sheet";
 import { readResourceMode } from "@/utils/archive/creatureData";
 import {
   creatureAttacks,
@@ -16,7 +18,7 @@ import {
 import { creatureTags, readNumber, readText } from "@/utils/archive/entries";
 import { formatModifier, rollDice } from "@/utils/dice/dice";
 import { plainText } from "@/utils/richDoc";
-import { attributes, elementColor, elementLabel, skills } from "@/utils/ordem/skills";
+import { attributes, elementLabel, skills } from "@/utils/ordem/skills";
 import type { RollRequest, RollResult } from "@/types/dice";
 
 interface CreatureReadingProps {
@@ -25,6 +27,7 @@ interface CreatureReadingProps {
   data: Record<string, unknown>;
   notes: string;
   size?: string;
+  variants?: ReactNode;
 }
 
 const TEXTS = [
@@ -49,9 +52,13 @@ function factsOf(data: Record<string, unknown>) {
   );
 }
 
-export function CreatureReading({ name, note, data, notes, size }: CreatureReadingProps) {
+export function CreatureReading({ name, note, data, notes, size, variants }: CreatureReadingProps) {
   const [roll, setRoll] = useState<RollResult | null>(null);
-  const toss = (request: RollRequest) => setRoll(rollDice(request));
+  const [lastAttack, setLastAttack] = useState<LastAttackRoll | null>(null);
+  const toss = (request: RollRequest) => {
+    setLastAttack(null);
+    setRoll(rollDice(request));
+  };
   const element = elementLabel(data.elemento);
   const vd = readNumber(data, "vd");
   const facts = factsOf(data);
@@ -72,7 +79,7 @@ export function CreatureReading({ name, note, data, notes, size }: CreatureReadi
         <div className="flex flex-wrap gap-2 mb-0.5 empty:hidden">
           {element && (
             <Tag tone="neutral">
-              <BrowseDot color={elementColor(readText(data, "elemento"))} />
+              <ElementMark element={readText(data, "elemento")} />
               {element}
             </Tag>
           )}
@@ -98,6 +105,7 @@ export function CreatureReading({ name, note, data, notes, size }: CreatureReadi
           </PanelNote>
         )}
       </header>
+      {variants}
       {facts.length > 0 && (
         <dl className="grid grid-cols-3 gap-2 m-0">
           {facts.map(({ label, value }) => (
@@ -133,7 +141,14 @@ export function CreatureReading({ name, note, data, notes, size }: CreatureReadi
           ))}
         </div>
       )}
-      <AttackList attacks={creatureAttacks(data)} onRoll={toss} />
+      <AttackList
+        attacks={creatureAttacks(data)}
+        last={lastAttack}
+        onRoll={(request, _damageText, attackId) => {
+          setRoll(null);
+          setLastAttack({ attackId, roll: threatRoll(request) });
+        }}
+      />
       {trained.length > 0 && (
         <section className="grid gap-2" aria-label="Perícias">
           <ArchiveSectionTitle>Perícias</ArchiveSectionTitle>

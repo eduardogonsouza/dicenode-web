@@ -44,6 +44,7 @@ import {
   patchTemplate,
   placeToken,
   setTableOptions,
+  withSpentTrigger,
 } from "@/utils/tabletop/model/operations";
 import { airState } from "@/utils/live/airState";
 import { deleteScene, sceneNumber } from "@/utils/tabletop/model/scenes";
@@ -126,15 +127,13 @@ import type {
   ToolSettings,
   Viewport,
 } from "@/types/editor";
-import type {
-  EntityRef,
-  AudioLibraryItem,
-  Point,
-  TabletopDocument,
-  TokenEntity,
-} from "@/types/tabletop";
-import { playEffect, useSoundtrack } from "@/utils/tabletop/editor/audio";
-import { useAudioNotices } from "@/hooks/tabletop/useAudioNotices";
+import type { EntityRef, Point, TabletopDocument, TokenEntity } from "@/types/tabletop";
+import { masterSoundFetcher } from "@/utils/sound/remoteFile";
+import { SoundChip } from "@/components/SoundChip";
+import { YoutubeScreens } from "@/components/YoutubeScreens";
+import { useSoundBroadcast } from "@/hooks/live/useSoundBroadcast";
+import { useTableSound } from "@/hooks/tabletop/useTableSound";
+import { useUnusedSoundCleanup } from "@/hooks/tabletop/useUnusedSoundCleanup";
 import { removeFromScene } from "@/hooks/tabletop/removeFromScene";
 import { useDocumentEdit } from "@/hooks/tabletop/useDocumentEdit";
 import { useArrivingCreature } from "@/hooks/tabletop/useArrivingCreature";
@@ -323,22 +322,39 @@ export function TabletopEditor({
     document.images,
   );
   const liveTokenImages = useTokenImages(liveScene.tokens, document.tokenLibrary, document.images);
-  useSoundtrack(liveScene, document.audioLibrary, live.leading ?? true);
-  useAudioNotices();
-  function playSceneEffect(item: AudioLibraryItem) {
-    void playEffect(item);
-    broadcast.shareEffect(item);
-  }
+  const leading = live.leading ?? true;
+  const leadsSound = live.sounding ?? leading;
+  const { output } = broadcast.settings;
+  const [fetchSound] = useState(() => masterSoundFetcher(live.target.tabletopId));
+  const sound = useTableSound({
+    store,
+    scene,
+    liveScene,
+    leading: leadsSound,
+    output,
+    fetchFile: fetchSound,
+  });
+  useSoundBroadcast({ broadcast, sound, shown: document.shownToPlayers, leading });
+  useUnusedSoundCleanup();
   useTriggerZones(liveScene, (token, zone) => {
-    if (!document.options.triggerAlerts) {
+    if (document.options.triggerAlerts) {
+      const moved = zone.onLeave ? "saiu de" : "entrou em";
+      toast(
+        zone.label ? `${token.name}: ${zone.label}` : `${token.name} ${moved} uma zona de gatilho.`,
+      );
+    }
+    if (!leadsSound) {
       return;
     }
-    toast(
-      zone.label ? `${token.name}: ${zone.label}` : `${token.name} entrou numa zona de gatilho.`,
-    );
-    const sound = document.audioLibrary.find((item) => item.id === zone.soundId);
-    if (sound) {
-      playSceneEffect(sound);
+    if (zone.once) {
+      store.navigate((current) => withSpentTrigger(current, liveScene.id, zone.id));
+    }
+    if (zone.stopsMusic) {
+      sound.stopChannel(liveScene.id, "music");
+    }
+    const item = document.audioLibrary.find((entry) => entry.id === zone.soundId);
+    if (item) {
+      sound.start(liveScene.id, item);
     }
   });
 
@@ -568,6 +584,9 @@ export function TabletopEditor({
       case "playerView":
         setAsPlayer((current) => !current);
         return;
+      case "stopSound":
+        sound.stopAll();
+        return;
       case "help":
         setHelpOpen(true);
         return;
@@ -691,7 +710,7 @@ export function TabletopEditor({
     {
       label: "Baixar a mesa com os sons",
       run: () =>
-        void downloadPackage(store.getSnapshot().document).catch(() =>
+        void downloadPackage(store.getSnapshot().document, fetchSound).catch(() =>
           toast("Não deu para baixar a mesa com os sons. Tente de novo."),
         ),
     },
@@ -932,10 +951,13 @@ export function TabletopEditor({
       ...PANELS.audio,
       content: (
         <AudioPanel
-          scene={scene}
-          liveScene={liveScene}
-          library={document.audioLibrary}
-          playEffect={playSceneEffect}
+          store={store}
+          sound={sound}
+          output={output}
+          onOutput={(next) => broadcast.updateSettings({ output: next })}
+          remote={live.target.tabletopId !== null}
+          signedIn={account !== undefined}
+          fetchFile={fetchSound}
           edit={edit}
         />
       ),
@@ -1111,6 +1133,8 @@ export function TabletopEditor({
           onZoom={(factor) => runAction({ type: "zoom", factor })}
           onReset={() => runAction({ type: "resetView" })}
         />
+        <SoundChip voices={sound.voices} onOpen={() => dock.show("audio")} onStop={sound.stopAll} />
+        <YoutubeScreens className="absolute z-2 grid gap-2 left-2 top-[calc(var(--bar)+var(--strip,0px)+60px)] not-in-data-compact:left-(--rail-space) not-in-data-compact:top-[calc(var(--bar)+var(--edge)+54px)]" />
         <main className="absolute inset-0">
           {compact && (
             <SceneSwitcher
@@ -1251,9 +1275,7 @@ export function TabletopEditor({
                   settings={settings}
                   onChange={(patch) => setSettings((current) => ({ ...current, ...patch }))}
                   actions={sceneActions}
-                  sounds={document.audioLibrary
-                    .filter((item) => item.kind === "sfx")
-                    .map((item) => ({ value: item.id, label: item.name }))}
+                  sounds={document.audioLibrary}
                   drawing={
                     selectedDrawing && {
                       color: selectedDrawing.color,
@@ -1274,7 +1296,11 @@ export function TabletopEditor({
                       label: selectedTemplate.label,
                       color: selectedTemplate.color,
                       meters: formatTemplateMeters(selectedTemplate, scene.grid),
-                      trigger: selectedTemplate.trigger === true,
+                      trigger: selectedTemplate.trigger ? selectedTemplate : null,
+                      onTrigger: (patch) =>
+                        edit((current) =>
+                          patchTemplate(current, scene.id, selectedTemplate.id, patch),
+                        ),
                       onLabel: (label) =>
                         edit((current) =>
                           patchTemplate(current, scene.id, selectedTemplate.id, { label }),

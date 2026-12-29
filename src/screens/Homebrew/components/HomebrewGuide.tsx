@@ -26,6 +26,7 @@ import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { BrewButton, BrewIconButton, BrewWideButton } from "./BrewButton";
 import { BrewNote, BrewTitle } from "./BrewText";
 import { BrewWindow } from "./BrewWindow";
+import { SymbolPicker } from "@/components/SymbolPicker";
 import { GuidedCard } from "./GuidedCard";
 import { MoreDetails } from "./MoreDetails";
 import { QuestionBox } from "./QuestionBox";
@@ -268,6 +269,18 @@ export function HomebrewGuide({
         reached={reached ?? keys.length}
         step={phone ? undefined : step}
         question={phone ? undefined : question}
+        symbol={
+          kind === "ritual" && (
+            <SymbolPicker
+              name={values.name?.trim() ?? ""}
+              element={values.element ?? null}
+              symbol={values.symbol ?? ""}
+              image={values.imageAssetId}
+              rituals={catalog.rituals}
+              onPick={(symbol) => change({ symbol })}
+            />
+          )
+        }
         onOpen={toggle}
       />
       {!draft && (

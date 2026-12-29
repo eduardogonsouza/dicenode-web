@@ -48,7 +48,7 @@ const SEARCH_LABEL: Record<DrawerKind, string> = {
 
 const EMPTY_TEXT: Record<DrawerKind, string> = {
   sheets: "Nenhuma ficha nesta campanha ainda.",
-  creatures: "Nenhuma criatura desta campanha tem um token ainda.",
+  creatures: "Nenhuma criatura com token no Bestiário ainda.",
 };
 
 const GUEST_EMPTY_TEXT = "Ainda não há tokens, então adicione imagens no painel Biblioteca.";
@@ -225,7 +225,7 @@ export function TokenDrawer({
             )}
             {!guest && (
               <Choice
-                label="Trazer da campanha"
+                label="Trazer para a mesa"
                 value={kind}
                 options={kinds}
                 onChange={onKindChange}

@@ -1,11 +1,14 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Card } from "@/components/Card";
+import { ElementMark } from "@/components/ElementMark";
 import { EffortLeft, MagicCard, MagicList, SpendFoot } from "@/components/MagicCard";
 import type { MenuOption } from "@/components/OptionsMenu";
 import { RichValue } from "@/components/RichValue";
+import { RitualBackdrop } from "@/components/RitualBackdrop";
+import { RitualSymbol } from "@/components/RitualSymbol";
 import { RitualVersions } from "@/components/RichText";
 import { circleLabel } from "@/utils/catalog/details";
-import { elementColor, elementLabel } from "@/utils/ordem/skills";
+import { elementLabel } from "@/utils/ordem/skills";
 import { ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
@@ -81,6 +84,7 @@ function catalogRef(known: RitualDef, id: string): RitualRef {
       duration: view.duration,
       resistance: view.resistance,
       description: view.description,
+      symbol: view.symbol,
     }),
   };
 }
@@ -105,6 +109,7 @@ function ownView(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
     resistance: ritual.resistance,
     description: ritual.description,
     imageAssetId: ritual.imageAssetId,
+    symbol: ritual.symbol,
   };
 }
 
@@ -137,14 +142,12 @@ function diceOptions(ritual: RitualRef, onRoll: (request: RollRequest) => void):
 function RitualDetail({ element, circle, tag }: RitualView) {
   return (
     <>
-      {element && (
-        <i
-          className="flex-none size-2 rounded-full bg-(--element)"
-          style={{ "--element": elementColor(element) } as CSSProperties}
-          aria-hidden="true"
-        />
-      )}
-      {[element && elementLabel(element), circle && circleLabel(circle), tag && "da campanha"]
+      {element && <ElementMark element={element} className="size-4 translate-y-[2.5px]" />}
+      {[
+        element && elementLabel(element),
+        circle && circleLabel(circle).replace(" ", "\u00a0"),
+        tag && "da campanha",
+      ]
         .filter(Boolean)
         .join(" · ") || "Ritual"}
     </>
@@ -215,6 +218,7 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
   ) : adding.creating ? (
     <CreateForm
       title="Criar ritual"
+      catalog={catalog}
       variants={RITUAL_VARIANTS}
       onClose={adding.stop}
       onSave={(values) => setRituals([...data.rituals, toRitual(values)])}
@@ -223,6 +227,7 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
     edited && (
       <CreateForm
         title="Editar ritual"
+        catalog={catalog}
         variants={editedBase ? CATALOG_RITUAL_VARIANTS : RITUAL_VARIANTS}
         values={fromRitual({ ...editedBase, ...edited }, ritualElement(edited, catalog))}
         onClose={() => setEditing(null)}
@@ -262,6 +267,25 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
                     ["Resistência", view.resistance && `DT ${difficulty}, ${view.resistance}`],
                   ]}
                   image={view.imageAssetId}
+                  element={view.element}
+                  backdrop={
+                    view.element && (
+                      <RitualBackdrop
+                        name={view.name}
+                        element={view.element}
+                        symbol={view.symbol}
+                      />
+                    )
+                  }
+                  symbol={
+                    <RitualSymbol
+                      name={view.name}
+                      element={view.element}
+                      symbol={view.symbol}
+                      image={view.imageAssetId}
+                      className="size-14 max-xs:size-[clamp(32px,20vw-30px,48px)] mr-1"
+                    />
+                  }
                   menu={[
                     ...diceOptions(ritual, onRoll),
                     { label: "Editar", onSelect: () => setEditing(index) },

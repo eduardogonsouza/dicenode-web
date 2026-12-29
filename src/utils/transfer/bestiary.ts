@@ -8,6 +8,7 @@ import type {
 import type { RawItem, Reading } from "@/types/transfer";
 import { MAX_ATTACKS, RESOURCE_MODE_KEY, writeAttacks } from "@/utils/archive/creatureData";
 import { LIBRARY_LINK_KEY, readNumber, readText, TAGS_KEY } from "@/utils/archive/entries";
+import { readCritical } from "@/utils/characters/sheet";
 import { createId } from "@/utils/id";
 import { skillOf } from "@/utils/ordem/lookup";
 import { ATTRIBUTE_KEYS, elements } from "@/utils/ordem/skills";
@@ -109,6 +110,11 @@ function readAttackList(value: unknown, warnings: string[]) {
       bonus: numberOf(attack.bonus) ?? 0,
       damage: textOf(attack.dano),
       notes: textOf(attack.descricao),
+      dice: numberOf(attack.dados) ?? 1,
+      ...readCritical(textOf(attack.critico)),
+      damageType: textOf(attack.tipo),
+      range: textOf(attack.alcance),
+      extraDamage: textOf(attack.extra),
     }));
   if (attacks.length > MAX_ATTACKS) warnings.push(`Só os ${MAX_ATTACKS} primeiros ataques entram`);
   return attacks;

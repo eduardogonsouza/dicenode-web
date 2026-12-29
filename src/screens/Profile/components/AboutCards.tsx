@@ -1,10 +1,11 @@
 import { IconBan, IconCalendar, IconEyeOff, IconLock } from "@tabler/icons-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Card } from "@/components/Card";
+import { ElementMark } from "@/components/ElementMark";
 import { Tag, Tags } from "@/components/Tags";
 import type { UserProfile } from "@/types/profile";
 import { plural } from "@/utils/format";
-import { elementColor, elementLabel } from "@/utils/ordem/skills";
+import { elementLabel } from "@/utils/ordem/skills";
 import { availabilityLines, availabilityRows } from "@/utils/profile/display";
 import { DAYS, EXPERIENCE, LIKES, VISIBILITY_LABELS } from "@/utils/profile/options";
 import { ProfileLabel } from "@/components/ProfileParts";
@@ -146,11 +147,7 @@ function ElementBlock({ element }: { element: string }) {
     <div>
       <ProfileLabel>Elemento favorito</ProfileLabel>
       <div className="flex gap-3 items-center">
-        <span
-          className="w-8 h-8 flex-none [background:var(--element)] [border:3px_solid_var(--line-strong)] rounded-full"
-          style={{ "--element": elementColor(element) } as CSSProperties}
-          aria-hidden="true"
-        />
+        <ElementMark element={element} className="size-8" />
         <span className="block [font:600_var(--text-control)/1.3_var(--font-sans)]">
           {elementLabel(element)}
         </span>

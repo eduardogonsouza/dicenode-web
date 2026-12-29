@@ -102,6 +102,43 @@ export function appendArchiveAsset(
   ]);
 }
 
+export function withPortraitVariant(
+  data: Record<string, unknown>,
+  oldPortrait: string | null,
+  portrait: string,
+): Record<string, unknown> {
+  const saved = readArchiveVariants(data);
+  if (saved.length === 0 || saved.some((entry) => entry.assetId === portrait)) {
+    return data;
+  }
+  if (!saved.some((entry) => entry.assetId === oldPortrait)) {
+    return appendArchiveAsset(data, [], portrait) ?? data;
+  }
+  return writeArchiveVariants(
+    data,
+    saved.map((entry) =>
+      entry.assetId === oldPortrait
+        ? { ...entry, assetId: portrait, framing: { ...DEFAULT_FRAMING } }
+        : entry,
+    ),
+  );
+}
+
+export function portraitAfter(
+  before: readonly ArchiveVariant[],
+  after: readonly ArchiveVariant[],
+  portrait: string | null,
+): string | null {
+  if (portrait === null) {
+    return before.length === 0 ? (after[0]?.assetId ?? null) : null;
+  }
+  const held = before.find((entry) => entry.assetId === portrait);
+  if (!held || after.some((entry) => entry.assetId === portrait)) {
+    return portrait;
+  }
+  return (after.find((entry) => entry.id === held.id) ?? after[0])?.assetId ?? portrait;
+}
+
 type Command = ReversibleDocumentCommand | null;
 
 function findItem(doc: TabletopDocument, itemId: string | null) {

@@ -1,6 +1,6 @@
 import { IconX } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-import { AttackList } from "@/components/AttackList";
+import { useState, type ReactNode } from "react";
+import { AttackList, type LastAttackRoll } from "@/components/AttackList";
 import { Button } from "@/components/Button";
 import { damageTokens } from "@/components/damageTokens";
 import { IconButton } from "@/components/IconButton";
@@ -9,6 +9,7 @@ import { TokenActions } from "@/components/TokenActions";
 import { TokenSettingsTab } from "@/components/TokenSettingsTab";
 import { TokenSheetTab } from "@/components/TokenSheetTab";
 import type { Creature } from "@/types/archive";
+import type { RollRequest, RollResult } from "@/types/dice";
 import type {
   CreatureLinks,
   EditorAction,
@@ -42,7 +43,7 @@ interface TokenQuickCardProps {
   variants: ReactNode;
   tab: TokenTab;
   onTabChange: (tab: TokenTab) => void;
-  onRoll: CreatureLinks["onRoll"];
+  onRoll: (request: RollRequest, damageText?: string) => RollResult;
   onAction: (action: EditorAction) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
   onClose: () => void;
@@ -177,6 +178,9 @@ export function TokenQuickCard({
   onAddToInitiative,
   onClose,
 }: TokenQuickCardProps) {
+  const [lastAttack, setLastAttack] = useState<LastAttackRoll | null>(null);
+  const rollAttack = (request: RollRequest, damageText?: string, attackId?: string) =>
+    setLastAttack({ attackId, roll: onRoll(request, damageText) });
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const sheet = sheetOf(token, links.sheets);
   const pool = poolOf(token, links.sheets, "hp");
@@ -223,9 +227,20 @@ export function TokenQuickCard({
           }
         />
         {sheet ? (
-          <AttackList attacks={sheet.data.attacks} data={sheet.data} onRoll={onRoll} />
+          <AttackList
+            attacks={sheet.data.attacks}
+            data={sheet.data}
+            last={lastAttack}
+            onRoll={rollAttack}
+          />
         ) : (
-          creature && <AttackList attacks={creatureAttacks(creature.data)} onRoll={onRoll} />
+          creature && (
+            <AttackList
+              attacks={creatureAttacks(creature.data)}
+              last={lastAttack}
+              onRoll={rollAttack}
+            />
+          )
         )}
         {(sheet || !token.characterId) && (
           <ConditionChips

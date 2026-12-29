@@ -141,7 +141,8 @@ function securityPolicy(apiBaseUrl: string) {
   const storage = "https://*.r2.cloudflarestorage.com";
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://www.youtube.com",
+    "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self' data:",
     `img-src 'self' data: blob: ${api} ${storage}`,

@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { describeError } from "@/api/describeError";
 import { Avatar } from "@/components/Avatar";
 import { Button, buttonClass } from "@/components/Button";
+import { DiceButton } from "@/components/DiceButton";
 import { IconButton } from "@/components/IconButton";
 import { MenuItem, MenuPopup } from "@/components/Menu";
 import { PanelNote } from "@/components/PanelText";
@@ -22,10 +23,11 @@ import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import { withCampaignResource } from "@/utils/campaigns/resource";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals, skillBonus, skillTest } from "@/utils/characters/sheet";
-import { formatModifier } from "@/utils/dice/dice";
+import { formatModifier, rollDice } from "@/utils/dice/dice";
 import { readLastSkill, rememberSkill } from "@/utils/live/lastSkill";
 import { skills } from "@/utils/ordem/skills";
 import type { CharacterData, CharacterRecord } from "@/types/character";
+import type { RollResult } from "@/types/dice";
 import type { OrdemCatalog, SkillSpec } from "@/types/ordem";
 import { CluesButton } from "./CluesButton";
 import { RollDelivery } from "./HandSheet";
@@ -69,9 +71,30 @@ export function PlayerBar({
       {characterId ? (
         <OwnAgent key={characterId} characterId={characterId} actions={actions} />
       ) : (
-        <BarRow about={<SheetSearchNote search={search} />} actions={actions} />
+        <BarRow
+          about={<SheetSearchNote search={search} />}
+          actions={search.state === "searching" ? actions : withLooseDice(actions)}
+        />
       )}
     </section>
+  );
+}
+
+const withLooseDice = (actions: ReactNode) => (
+  <>
+    {actions}
+    <LooseDice />
+  </>
+);
+
+function LooseDice() {
+  const [roll, setRoll] = useState<RollResult | null>(null);
+  return (
+    <DiceButton
+      roll={roll}
+      onRoll={(request) => setRoll(rollDice(request))}
+      status={<PanelNote>Sem ficha aberta, a rolagem aparece só para você.</PanelNote>}
+    />
   );
 }
 
@@ -92,7 +115,10 @@ function OwnAgent({ characterId, actions }: { characterId: string; actions: Reac
   const { character, catalog, rulesPending } = useSheetSource(characterId);
   if (!character.data && character.isError) {
     return (
-      <BarRow about={<PanelNote>{describeError(character.error)}</PanelNote>} actions={actions} />
+      <BarRow
+        about={<PanelNote>{describeError(character.error)}</PanelNote>}
+        actions={withLooseDice(actions)}
+      />
     );
   }
   if (!character.data || rulesPending) {
@@ -154,6 +180,12 @@ function AgentRow({ record, stale, catalog, actions }: AgentRowProps) {
         actions={
           <>
             {actions}
+            <DiceButton
+              roll={rolling.roll}
+              busy={rolling.pending}
+              onRoll={(request) => rolling.toss(request)}
+              status={<RollDelivery rolling={rolling} />}
+            />
             {!readOnly && (
               <SkillRoll
                 characterId={record.id}

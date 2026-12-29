@@ -13,12 +13,13 @@ import { VARIANT_KEY } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import type { CreatedValues, ItemUpgrade } from "@/types/character";
 import type { OrdemCatalog, UpgradeTarget } from "@/types/ordem";
 import { ImageField } from "./ImageField";
+import { SymbolPicker } from "./SymbolPicker";
 import { UpgradeList } from "./UpgradeList";
 
 interface FieldOption {
   value: string;
   label: string;
-  color?: string;
+  element?: string;
 }
 
 export interface CreateField {
@@ -36,6 +37,7 @@ export interface CreateField {
   options?: readonly FieldOption[];
   upgrades?: readonly UpgradeTarget[];
   image?: boolean;
+  symbol?: boolean;
 }
 
 export interface CreateVariant {
@@ -86,7 +88,9 @@ const initialsOf = (fields: readonly CreateField[], given: FormValues) =>
   );
 
 const isWide = (entry: CreateField) =>
-  Boolean(entry.long || entry.upgrades || entry.image || entry.choices || entry.helpers);
+  Boolean(
+    entry.long || entry.upgrades || entry.image || entry.symbol || entry.choices || entry.helpers,
+  );
 
 function FieldControl({
   entry,
@@ -106,6 +110,18 @@ function FieldControl({
         label={entry.label}
         assetId={values[entry.name] ?? ""}
         onChange={(assetId) => onSet(entry.name, assetId)}
+      />
+    );
+  }
+  if (entry.symbol) {
+    return (
+      <SymbolPicker
+        name={values.name ?? ""}
+        element={values.element ?? null}
+        symbol={values[entry.name] ?? ""}
+        image={values.imageAssetId}
+        rituals={catalog?.rituals ?? []}
+        onPick={(symbol) => onSet(entry.name, symbol)}
       />
     );
   }

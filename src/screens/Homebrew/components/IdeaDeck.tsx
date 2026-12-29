@@ -1,5 +1,6 @@
 import { IconDice5, IconIdBadge2, IconMap2, IconSkull, type Icon } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
+import { ElementMark } from "@/components/ElementMark";
 import { useMediaQuery } from "@/hooks/browser";
 import { campaignIdeas, type Idea, type IdeaSources } from "@/utils/campaigns/homebrew/ideas";
 import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
@@ -8,7 +9,6 @@ import { homebrewSpec } from "@/utils/catalog/source";
 import { BrewButton, BrewWideButton } from "./BrewButton";
 import { BrewTile } from "./BrewTile";
 import { BrewWindow } from "./BrewWindow";
-import { ColorDot } from "./ColorDot";
 import { KindIcon } from "./KindIcon";
 
 const SOURCE_ICONS: Record<Idea["source"], Icon> = {
@@ -65,14 +65,14 @@ function IdeaCard({ idea, context, creating, onUse }: IdeaCardProps) {
       </h3>
       <dl className="flex flex-wrap gap-y-2 gap-x-4.5 m-0 mb-4">
         {partsOf(idea.kind, context).map((part) => {
-          const { label, color } = answerOf(part, values);
+          const { label, element } = answerOf(part, values);
           return (
             <div key={part.key}>
               <dt className="[font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted">
                 {part.label}
               </dt>
               <dd className="flex items-center gap-1.5 m-0 mt-0.5 [font:700_var(--text-lg)/1.35_var(--font-sans)]">
-                <ColorDot color={color} />
+                {element && <ElementMark element={element} />}
                 {label}
               </dd>
             </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { ChangeOrigin } from "@/types/editor";
-import { usePeerSession } from "@/hooks/live/usePeerSession";
+import { usePeerSession, usePeerSounding } from "@/hooks/live/usePeerSession";
 import { createPeerSession, type PeerCloud } from "@/utils/live/peerSession";
 import { Link, isRouteErrorResponse, useLoaderData } from "react-router";
 import { useCrashReport } from "@/hooks/useCrashReport";
@@ -11,6 +11,7 @@ import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { useCampaignCharacters } from "@/hooks/characters/queries";
 import { tokenAssetOf } from "@/utils/characters/schema";
 import { useTabletopSession } from "@/utils/tabletop/editor/session";
+import { useSoundUploads } from "@/hooks/tabletop/useSoundUploads";
 import { TabletopEditor } from "@/components/TabletopEditor";
 import { ApiError } from "@/api/http";
 import { useLeaveWarning } from "@/hooks/browser";
@@ -214,6 +215,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
     data.tabletopId,
     peerCloud,
   );
+  const sounding = usePeerSounding(peers);
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus);
   const pendingImages = useSyncExternalStore(imageQueue.subscribe, imageQueue.pending);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -242,9 +244,19 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       assetVersion,
       pendingImages,
       leading,
+      sounding,
     }),
-    [data.tabletopId, members.data, characters.data, assetVersion, pendingImages, leading],
+    [
+      data.tabletopId,
+      members.data,
+      characters.data,
+      assetVersion,
+      pendingImages,
+      leading,
+      sounding,
+    ],
   );
+  useSoundUploads(store, leading);
   const account = useAccountLibrary(true, data.campaignId);
   const drawerSource = useDrawerSource(data.campaignId, account);
   useLeaveWarning(leading && status !== "synced");

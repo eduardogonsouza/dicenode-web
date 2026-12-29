@@ -69,6 +69,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   let seq = 0;
   let joining = true;
   let leading = false;
+  let sounding = false;
   let lastSaved = 0;
   let failures = 0;
   let pullNext = false;
@@ -86,9 +87,13 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   function refreshLeader() {
     const now = Date.now();
     const next = !joining && electLeader(self(now), peers.values(), now) === session;
-    if (next === leading) return;
-    leading = next;
-    cloud?.setLeading(next);
+    const heard = joining ? sounding : next;
+    if (next === leading && heard === sounding) return;
+    sounding = heard;
+    if (next !== leading) {
+      leading = next;
+      cloud?.setLeading(next);
+    }
     listeners.forEach((listener) => listener());
   }
 
@@ -297,6 +302,7 @@ export function createPeerSession({ toRemote = same, fromRemote = same }: PeerSe
   return {
     session,
     isLeading: () => leading,
+    isSounding: () => sounding,
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {

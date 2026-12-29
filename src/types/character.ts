@@ -51,6 +51,7 @@ export interface RitualRef extends ContentRef {
   dice?: string;
   diceDiscente?: string;
   diceTrue?: string;
+  symbol?: string;
 }
 
 export interface SheetAttack extends CreatureAttack {

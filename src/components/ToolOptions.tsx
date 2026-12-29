@@ -27,10 +27,10 @@ import { useMediaQuery } from "@/hooks/browser";
 import { isConfirmingEnter } from "@/utils/keys";
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import type { ToolId, ToolSettings } from "@/types/editor";
-import type { AreaTemplate } from "@/types/tabletop";
+import type { AreaTemplate, AudioLibraryItem, TriggerRules } from "@/types/tabletop";
+import { TriggerFields } from "@/components/TriggerFields";
 import { Button } from "@/components/Button";
 import { Choice, PaperInput } from "@/components/PaperControls";
-import { Select } from "@/components/FormControls";
 import {
   choiceOptions,
   colorName,
@@ -65,7 +65,7 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   stampIcon: "x",
   stampColor: waxColors[1].value,
   templateKind: "area",
-  triggerSoundId: "",
+  trigger: {},
   mapText: "",
   textSize: 40,
   textColor: waxColors[0].value,
@@ -90,13 +90,8 @@ interface ToolOptionsProps {
   door?: DoorActions;
   template?: TemplateActions;
   templateCount?: number;
-  sounds?: readonly SoundOption[];
+  sounds?: readonly AudioLibraryItem[];
   onToolChange: (tool: ToolId) => void;
-}
-
-interface SoundOption {
-  value: string;
-  label: string;
 }
 
 export interface DrawingActions {
@@ -116,7 +111,8 @@ export interface TemplateActions {
   label: string;
   color: string;
   meters: string;
-  trigger: boolean;
+  trigger: TriggerRules | null;
+  onTrigger: (patch: Partial<TriggerRules>) => void;
   onLabel: (label: string) => void;
   onColor: (color: string) => void;
   onRotate: (degrees: number) => void;
@@ -385,7 +381,7 @@ function templateBody(
   settings: ToolSettings,
   onChange: Change,
   actions: SceneActions,
-  sounds: readonly SoundOption[],
+  sounds: readonly AudioLibraryItem[],
   templateCount: number,
   coarse: boolean,
 ): ToolBody {
@@ -436,14 +432,11 @@ function templateBody(
           />
         </OptionRow>
         {trigger && (
-          <OptionRow label="Som quando um token entra">
-            <Select
-              aria-label="Som quando um token entra"
-              value={settings.triggerSoundId}
-              options={[{ value: "", label: "Sem som" }, ...sounds]}
-              onChange={(event) => onChange({ triggerSoundId: event.currentTarget.value })}
-            />
-          </OptionRow>
+          <TriggerFields
+            rules={settings.trigger}
+            sounds={sounds}
+            onChange={(patch) => onChange({ trigger: { ...settings.trigger, ...patch } })}
+          />
         )}
         <PanelHint>
           {trigger
@@ -565,7 +558,7 @@ function bodyFor(
   settings: ToolSettings,
   onChange: Change,
   actions: SceneActions,
-  sounds: readonly SoundOption[],
+  sounds: readonly AudioLibraryItem[],
   templateCount: number,
   coarse: boolean,
 ): ToolBody | null {
@@ -695,11 +688,13 @@ function selectedTemplateBody(
     color,
     meters,
     trigger,
+    onTrigger,
     onLabel,
     onColor,
     onRotate,
     onRemove,
   }: TemplateActions,
+  sounds: readonly AudioLibraryItem[],
   coarse: boolean,
 ): ToolBody {
   const rotatable = shape === "cone" || shape === "line";
@@ -727,7 +722,11 @@ function selectedTemplateBody(
             onCommit={onLabel}
           />
         </OptionRow>
-        {!trigger && <ColorPick label="Cor da área" value={color} onChange={onColor} />}
+        {trigger ? (
+          <TriggerFields rules={trigger} sounds={sounds} onChange={onTrigger} />
+        ) : (
+          <ColorPick label="Cor da área" value={color} onChange={onColor} />
+        )}
         <PanelHint>{hint}</PanelHint>
         <PanelActions>
           {rotatable && (
@@ -746,13 +745,14 @@ function selectedTemplateBody(
 
 function selectionBody(
   coarse: boolean,
+  sounds: readonly AudioLibraryItem[],
   drawing?: DrawingActions,
   door?: DoorActions,
   template?: TemplateActions,
 ): ToolBody | null {
   if (drawing) return drawingBody(drawing);
   if (door) return selectedDoorBody(door);
-  if (template) return selectedTemplateBody(template, coarse);
+  if (template) return selectedTemplateBody(template, sounds, coarse);
   return null;
 }
 
@@ -787,7 +787,7 @@ export function ToolOptions({
   const coarse = useMediaQuery("(pointer: coarse)");
   const body =
     tool === "select"
-      ? selectionBody(coarse, drawing, door, template)
+      ? selectionBody(coarse, sounds, drawing, door, template)
       : bodyFor(tool, settings, onChange, actions, sounds, templateCount, coarse);
   if (!body) return null;
   const family = familyOf(tool);

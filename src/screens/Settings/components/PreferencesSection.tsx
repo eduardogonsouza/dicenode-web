@@ -7,7 +7,7 @@ import { Choice, PaperSwitch, Range } from "@/components/PaperControls";
 import { SHEET_SCALES, setSheetScale, useSheetScale } from "@/utils/characters/sheetScale";
 import { useSession } from "@/utils/session/store";
 import { setMotionMode, useMotionMode } from "@/utils/shell/motion";
-import { setMasterVolume, setMuted, useAudioPreferences } from "@/utils/tabletop/editor/audio";
+import { setSoundPreferences, useSoundPreferences } from "@/utils/sound/preferences";
 import { setFollowTurn, useFollowTurn } from "@/utils/tabletop/editor/preferences";
 import { SettingRow } from "./SettingRow";
 
@@ -87,7 +87,7 @@ function VolumeRow({ volume }: { volume: number }) {
             valueText={shown}
             onChange={setDragged}
             onCommit={(next) => {
-              setMasterVolume(next);
+              setSoundPreferences({ volume: next });
               setDragged(null);
             }}
           />
@@ -116,7 +116,7 @@ function ToggleRow({ name, detail, checked, onChange }: ToggleRowProps) {
 
 export function PreferencesSection() {
   const motion = useMotionMode();
-  const audio = useAudioPreferences();
+  const audio = useSoundPreferences();
   const followTurn = useFollowTurn();
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] m-0 p-0 list-none">
@@ -139,7 +139,7 @@ export function PreferencesSection() {
         name="Mudo"
         detail="Cala a mesa sem perder o volume escolhido."
         checked={audio.muted}
-        onChange={setMuted}
+        onChange={(muted) => setSoundPreferences({ muted })}
       />
     </ul>
   );

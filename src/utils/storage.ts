@@ -19,6 +19,16 @@ export function readStored<T>(key: string, schema: z.ZodType<T>): T | null {
   }
 }
 
+export function storedTexts(prefix: string): string[] {
+  try {
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => localStorage.getItem(key) ?? "");
+  } catch {
+    return [];
+  }
+}
+
 export function writeStored(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));

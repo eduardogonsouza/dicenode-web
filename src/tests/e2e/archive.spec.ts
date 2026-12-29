@@ -107,13 +107,38 @@ test("a criatura abre em leitura, rola o ataque e só mostra os campos em Editar
   await expect(reading.getByText("VD 40")).toBeVisible();
   await expect(reading.getByRole("textbox")).toHaveCount(0);
 
-  await reading.getByRole("button", { name: /Dano/ }).click();
+  await reading.getByRole("button", { name: "Dano 1d8+3 de Garra" }).click();
   await expect(reading.getByText(/Garra/).nth(1)).toBeVisible();
 
   await reading.getByRole("button", { name: "Editar", exact: true }).click();
   await expect(reading.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Vigia");
   await reading.getByRole("button", { name: "Pronto" }).click();
   await expect(reading.getByRole("textbox")).toHaveCount(0);
+});
+
+test("Criar ataque abre uma linha em branco que aceita espaços e não some ao apagar o nome", async ({
+  page,
+}) => {
+  await openArchive(page, "/arquivo/tk2");
+  const reading = page.getByRole("article", { name: "Página de Gigante" });
+  await reading.getByRole("button", { name: "Editar", exact: true }).click();
+  await reading.getByRole("button", { name: "Criar ataque" }).click();
+
+  const name = reading.getByRole("textbox", { name: "Nome do ataque 1" });
+  const damage = reading.getByRole("textbox", { name: "Dano do ataque 1" });
+  await expect(name).toHaveValue("");
+  await name.pressSequentially("Garra");
+  await name.clear();
+  await expect(name).toHaveValue("");
+  await name.pressSequentially("Garra longa");
+  await expect(name).toHaveValue("Garra longa");
+  await damage.pressSequentially("2d6+4 corte");
+  await expect(damage).toHaveValue("2d6+4 corte");
+
+  await reading.getByRole("button", { name: "Criar ataque" }).click();
+  await reading.getByRole("button", { name: "Pronto" }).click();
+  await expect(reading.getByText("Garra longa")).toBeVisible();
+  await expect(reading.getByText("Ataque 2")).toHaveCount(0);
 });
 
 test("o cartão só traz o que existe e o limite de VD filtra", async ({ page }) => {

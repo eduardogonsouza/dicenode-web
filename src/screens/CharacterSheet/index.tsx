@@ -106,7 +106,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
             to={agentsPath}
             className={buttonClass(
               "secondary",
-              "max-md:min-h-11 max-[361px]:px-2.5 max-md:[&_svg]:size-[1.3em]",
+              "max-md:min-h-11 max-xs:px-2 max-md:[&_svg]:size-[1.3em]",
             )}
           >
             <IconArrowLeft aria-hidden="true" />
@@ -117,9 +117,7 @@ function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
           <OptionsMenu
             label="Mais ações"
             options={options}
-            trigger={
-              <Button className="max-md:min-h-11 max-[361px]:px-2.5 max-md:[&_svg]:size-[1.3em]" />
-            }
+            trigger={<Button className="max-md:min-h-11 max-xs:px-2 max-md:[&_svg]:size-[1.3em]" />}
           >
             <IconDots aria-hidden="true" />
             <span className="max-md:sr-only">Mais ações</span>

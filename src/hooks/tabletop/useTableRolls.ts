@@ -2,7 +2,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useArrivingRolls } from "@/hooks/characters/rolls";
 import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
-import { formatExpression, MAX_ROLLS, rollDice, rollFromRecord } from "@/utils/dice/dice";
+import { threatRoll } from "@/utils/characters/sheet";
+import { formatExpression, MAX_ROLLS, rollFromRecord } from "@/utils/dice/dice";
 import { useSession } from "@/utils/session/store";
 import { usePlayerRollAlerts } from "@/utils/tabletop/editor/preferences";
 
@@ -26,8 +27,10 @@ export function useTableRolls(campaignId: string | null, onRolled: () => void) {
     setRolls((current) => [result, ...current].slice(0, MAX_ROLLS));
 
   const roll = (request: RollRequest, damageText?: string) => {
-    keepRoll({ ...rollDice(request), damageText });
+    const result = { ...threatRoll(request), damageText };
+    keepRoll(result);
     onRolled();
+    return result;
   };
 
   useArrivingRolls(campaignId, session?.profile.id ?? null, (records) => {

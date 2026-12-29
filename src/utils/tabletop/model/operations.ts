@@ -6,7 +6,7 @@ import {
   createStructuralCommand,
 } from "./commands";
 import { clamp } from "@/utils/schema";
-import { createBlankScene, findScene } from "./document";
+import { createBlankScene, findScene, updateScene } from "./document";
 import { clampToWorld, computeDoorFogBounds, uniqueName } from "./geometry";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "./limits";
 import {
@@ -28,6 +28,7 @@ import type {
   TabletopDocument,
   TabletopScene,
   TokenEntity,
+  TriggerRules,
 } from "@/types/tabletop";
 
 const DOOR_FOG_PREFIX = "door-fog-";
@@ -252,12 +253,25 @@ export function patchTemplate(
   document: TabletopDocument,
   sceneId: string,
   templateId: string,
-  patch: Partial<Pick<AreaTemplate, "label" | "color">>,
+  patch: Partial<Pick<AreaTemplate, "label" | "color"> & TriggerRules>,
 ): ReversibleDocumentCommand | null {
   return changeTemplate(document, sceneId, templateId, (template) => ({
     ...template,
+    ...patch,
     ...(patch.label !== undefined && { label: patch.label.trim().slice(0, 40) }),
-    ...(patch.color !== undefined && { color: patch.color }),
+  }));
+}
+
+export function withSpentTrigger(
+  document: TabletopDocument,
+  sceneId: string,
+  templateId: string,
+): TabletopDocument {
+  return updateScene(document, sceneId, (scene) => ({
+    ...scene,
+    templates: scene.templates.map((template) =>
+      template.id === templateId ? { ...template, spent: true as const } : template,
+    ),
   }));
 }
 
