@@ -18,7 +18,9 @@ const store = createEditorStore(
 
 function startedSession() {
   let deliver: (data: unknown) => void = () => undefined;
-  vi.mocked(openLiveChannel).mockImplementation(({ onMessage }) => {
+  let reconnect: () => void = () => undefined;
+  vi.mocked(openLiveChannel).mockImplementation(({ onMessage, onRemoteReady }) => {
+    reconnect = () => onRemoteReady?.();
     deliver = (data) => onMessage(data, null);
     return {
       send: () => "sent",
@@ -34,7 +36,7 @@ function startedSession() {
     messages.forEach(deliver);
     await vi.advanceTimersByTimeAsync(0);
   };
-  return { peers, receive };
+  return { peers, receive, reconnect: () => reconnect() };
 }
 
 beforeEach(() => {
@@ -72,5 +74,15 @@ it("a presença da outra tela não apaga as falhas, e uma mudança que entra apa
   expect(peers.isFailing()).toBe(true);
   await receive(readable);
   expect(peers.isFailing()).toBe(false);
+  peers.stop();
+});
+
+it("a janela que manda no som não se cala quando a conexão volta", async () => {
+  const { peers, reconnect } = startedSession();
+  expect(peers.isSounding()).toBe(false);
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect([peers.isLeading(), peers.isSounding()]).toEqual([true, true]);
+  reconnect();
+  expect([peers.isLeading(), peers.isSounding()]).toEqual([false, true]);
   peers.stop();
 });

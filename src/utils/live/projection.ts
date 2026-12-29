@@ -28,7 +28,6 @@ import type {
   LivePoll,
   LiveResource,
   LiveSettings,
-  LiveSoundtrack,
   LivePlayer,
   DragMessage,
   TokenPatchMessage,
@@ -147,16 +146,6 @@ export function liveScene(
   };
 }
 
-export function liveSoundtrack(
-  document: TabletopDocument,
-  scene: TabletopScene,
-): LiveSoundtrack | null {
-  const item = document.audioLibrary.find((entry) => entry.id === scene.audio.trackId);
-  return item
-    ? { id: item.id, url: item.url, volume: scene.audio.volume * item.volume, loop: item.loop }
-    : null;
-}
-
 export function liveClocks(document: TabletopDocument): LiveClock[] {
   return document.clocks
     .filter((clock) => clock.visible)
@@ -248,7 +237,10 @@ export function playerPacket(document: TabletopDocument, context: PlayerPacketCo
   return {
     title: document.title,
     sceneNumber: sceneNumber(document.scenes, scene.id),
-    scene: liveScene(withCampaignPools(scene, resource), sheets, conditionName, document),
+    scene: {
+      ...liveScene(withCampaignPools(scene, resource), sheets, conditionName, document),
+      audio: undefined,
+    },
     objectImages: liveObjectImages(document, scene),
     initiative: liveInitiative(document, scene),
     camera,
@@ -259,7 +251,6 @@ export function playerPacket(document: TabletopDocument, context: PlayerPacketCo
     poll,
     highlight,
     playersDraw: settings.playersDraw,
-    soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
     display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
   };
 }

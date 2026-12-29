@@ -24,6 +24,10 @@ function usePeerFailureNotice(failing: boolean) {
   }, [failing]);
 }
 
+export function usePeerSounding(peers: PeerSession) {
+  return useSyncExternalStore(peers.subscribe, peers.isSounding);
+}
+
 export function usePeerSession(
   peers: PeerSession,
   store: EditorStore,

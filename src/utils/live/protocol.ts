@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { MAX_AUDIO_BYTES } from "@/utils/tabletop/model/limits";
+import { SOUND_KINDS } from "@/utils/sound/kinds";
+import { MAX_KEPT_AUDIO_BYTES, MAX_SOUND_FADE } from "@/utils/tabletop/model/limits";
 
 export const LIVE_CHANNEL_PREFIX = "dicenode-live:";
 
@@ -51,36 +52,64 @@ export const pollSchema = z.object({
   options: z.array(z.string().min(1).max(60)).min(2).max(MAX_POLL_OPTIONS),
 });
 
-export const soundtrackSchema = z.object({
-  id: z.string().max(80),
-  url: z
-    .url({ protocol: /^https?$/ })
-    .max(2_048)
-    .nullable(),
-  volume: z.number().min(0).max(1),
+export const SOUND_HEALTH = ["ok", "muted", "blocked", "loading", "error"] as const;
+export const SOUND_OUTPUTS = ["all", "online", "screen", "master"] as const;
+export const MAX_LIVE_VOICES = 48;
+export const SOUND_CHUNK_BYTES = 384 * 1024;
+
+const soundFileId = z.string().min(1).max(160);
+
+export const soundSourceSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("url"), url: z.url({ protocol: /^https?$/ }).max(2_048) }),
+  z.object({ type: z.literal("youtube"), videoId: z.string().regex(/^[\w-]{11}$/) }),
+  z.object({ type: z.literal("file"), id: soundFileId, asset: z.uuid().nullable() }),
+]);
+
+const liveVoiceSchema = z.object({
+  id: z.string().min(1).max(200),
+  kind: z.enum(SOUND_KINDS),
+  name: text,
+  source: soundSourceSchema,
+  level: z.number().min(0).max(1),
   loop: z.boolean(),
+  paused: z.boolean(),
+  startedAt: finite.optional(),
 });
 
-export const AUDIO_CHUNK_BYTES = 384 * 1024;
-
-export const audioMessageSchema = z.object({
-  type: z.literal("audio"),
-  transfer: z.string().max(80),
-  track: soundtrackSchema,
-  effect: z.boolean(),
-  index: z
-    .int()
-    .min(0)
-    .max(Math.ceil(MAX_AUDIO_BYTES / AUDIO_CHUNK_BYTES) - 1),
-  last: z.boolean(),
-  data: z.string().max(4 * Math.ceil(AUDIO_CHUNK_BYTES / 3)),
-  mime: z
-    .string()
-    .regex(/^audio\/[\w.+-]+$/)
-    .max(100),
+export const soundMessageSchema = z.object({
+  type: z.literal("sound"),
+  stamp: finite,
+  fade: finite.min(0).max(MAX_SOUND_FADE),
+  ducking: z.boolean(),
+  silent: z.boolean(),
+  voices: z.array(liveVoiceSchema).max(MAX_LIVE_VOICES),
 });
 
-export const LIVE_PROTOCOL = 4;
+export const soundFileMessageSchema = z
+  .object({
+    type: z.literal("sound-file"),
+    id: soundFileId,
+    index: z.int().min(0),
+    total: z
+      .int()
+      .min(1)
+      .max(Math.ceil(MAX_KEPT_AUDIO_BYTES / SOUND_CHUNK_BYTES)),
+    data: z.base64().max(4 * Math.ceil(SOUND_CHUNK_BYTES / 3)),
+    mime: z
+      .string()
+      .regex(/^audio\/[\w.+-]+$/)
+      .max(100),
+  })
+  .refine(({ index, total }) => index < total);
+
+export const clockReplySchema = z.object({
+  type: z.literal("clock"),
+  clientId,
+  sentAt: finite,
+  at: finite,
+});
+
+export const LIVE_PROTOCOL = 5;
 
 const dragId = z.string().min(1).max(80);
 
@@ -104,8 +133,6 @@ export const snapshotMessageSchema = z.object({
   highlight: clientId.nullable().catch(null),
   playersDraw: z.boolean().catch(false),
   holds: z.record(z.string(), text).catch({}),
-  soundtrack: soundtrackSchema.nullable().catch(null),
-  musicPosition: finite.nonnegative().optional(),
   display: z
     .object({ conditionIcons: z.boolean(), auras: z.boolean() })
     .catch({ conditionIcons: true, auras: true }),
@@ -191,12 +218,9 @@ const rosterMessageSchema = z.object({
 export const downMessageSchema = z.discriminatedUnion("type", [
   rosterMessageSchema,
   snapshotMessageSchema,
-  audioMessageSchema,
-  z.object({
-    type: z.literal("music-position"),
-    id: z.string().max(80),
-    position: finite.nonnegative(),
-  }),
+  soundMessageSchema,
+  soundFileMessageSchema,
+  clockReplySchema,
   moveMessageSchema,
   cameraMessageSchema,
   forgeMessageSchema,
@@ -222,7 +246,12 @@ const presenceMessageSchema = z.object({
   name: text,
   leaving: z.boolean().optional(),
   pendingImages: z.number().int().nonnegative().optional(),
+  sound: z.enum(SOUND_HEALTH).optional().catch(undefined),
 });
+
+const soundNeedSchema = z.object({ type: z.literal("sound-need"), clientId, id: soundFileId });
+
+const clockAskSchema = z.object({ type: z.literal("clock"), clientId, sentAt: finite });
 
 const pointerMessageSchema = z.object({
   type: z.literal("pointer"),
@@ -273,6 +302,8 @@ export const drawRequestMessageSchema = z.object({
 export const upMessageSchema = z.discriminatedUnion("type", [
   helloMessageSchema,
   presenceMessageSchema,
+  soundNeedSchema,
+  clockAskSchema,
   pointerMessageSchema,
   dragMessageSchema,
   tokenPatchMessageSchema,
