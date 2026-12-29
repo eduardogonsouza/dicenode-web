@@ -81,6 +81,7 @@ import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { useLiveBroadcaster } from "@/hooks/live/useLiveBroadcaster";
 import { PlayerMonitor } from "@/components/PlayerMonitor";
 import { SceneMenu } from "@/components/SceneMenu";
+import { SceneSwitcher } from "@/components/SceneSwitcher";
 import { SceneTabs, type SceneHandlers } from "@/components/SceneTabs";
 import { TableMenu, type TableMenuActions } from "@/components/TableMenu";
 import type { QuickNpc } from "@/components/QuickNpcForm";
@@ -1015,7 +1016,7 @@ export function TabletopEditor({
     <>
       {banner}
       <div
-        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:clamp(346px,27vw,380px)] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:300px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
+        className="[--bar:58px] [--edge:12px] [--rail-space:156px] [--dock-card-width:clamp(346px,27vw,380px)] [--tray-space:calc(var(--dock-card-width)+12px)] [--dock-space:88px] relative isolate h-dvh overflow-hidden bg-bg not-data-compact:max-xl:[--dock-card-width:300px] data-compact:[--dock-card-width:min(480px,calc(100vw-16px))] data-compact:[--strip:60px] landscape:data-compact:[--strip:0px] data-compact:[--rail-space:0px] data-compact:[--tray-space:0px] data-compact:[--dock-space:calc(76px+env(safe-area-inset-bottom))]"
         inert={!!banner}
         data-compact={compact ? "" : undefined}
         data-dock-open={dock.anyOpen ? "" : undefined}
@@ -1027,7 +1028,8 @@ export function TabletopEditor({
           activeIsLive={activeIsLive}
           scene={
             <SceneMenu
-              {...sceneHandlers}
+              onSelect={selectScene}
+              onAdd={createScene}
               scenes={document.scenes}
               active={scene}
               liveSceneId={document.shownToPlayers ? liveScene.id : null}
@@ -1110,6 +1112,15 @@ export function TabletopEditor({
           onReset={() => runAction({ type: "resetView" })}
         />
         <main className="absolute inset-0">
+          {compact && (
+            <SceneSwitcher
+              {...sceneHandlers}
+              scenes={document.scenes}
+              library={document}
+              active={scene}
+              liveSceneId={document.shownToPlayers ? liveScene.id : null}
+            />
+          )}
           <SceneTabs
             {...sceneHandlers}
             scenes={document.scenes}

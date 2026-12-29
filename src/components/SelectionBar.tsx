@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
-import { STAGE_TOP, useCompactLayout } from "@/utils/tabletop/editor/layout";
+import { COMPACT_STAGE_TOP, STAGE_TOP, useCompactLayout } from "@/utils/tabletop/editor/layout";
 import { cardPlace } from "@/utils/tabletop/stage/cardPlace";
 import type { Box } from "@/utils/tabletop/stage/transform";
 
@@ -31,7 +31,7 @@ function freeSpan(area: DOMRect, top: number, height: number) {
   return { left, right };
 }
 
-function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: number) {
+function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: number, roof: number) {
   const matrix = canvas.getScreenCTM();
   const surface = bar.offsetParent;
   if (!matrix || !(surface instanceof HTMLElement)) {
@@ -41,7 +41,7 @@ function placeBar(canvas: SVGSVGElement, bar: HTMLElement, box: Box, lift: numbe
   const top = new DOMPoint(box.x, box.y - box.height / 2).matrixTransform(matrix);
   const bottom = new DOMPoint(box.x, box.y + box.height / 2).matrixTransform(matrix);
   const above = top.y - lift - GAP - bar.offsetHeight;
-  const y = above > area.top + MARGIN ? above : bottom.y + GAP;
+  const y = above > area.top + roof ? above : bottom.y + GAP;
   const span = freeSpan(area, y, bar.offsetHeight);
   const available = Math.max(0, span.right - span.left);
   bar.style.maxWidth = `${available}px`;
@@ -108,10 +108,11 @@ export function SelectionCard({ canvas, box, children }: Omit<SelectionBarProps,
 
 export function SelectionBar({ canvas, box, lift, children }: SelectionBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
+  const roof = useCompactLayout() ? COMPACT_STAGE_TOP : MARGIN;
 
   useLayoutEffect(() => {
     if (canvas.current && barRef.current) {
-      placeBar(canvas.current, barRef.current, box, lift);
+      placeBar(canvas.current, barRef.current, box, lift, roof);
     }
   });
 

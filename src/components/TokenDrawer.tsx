@@ -137,7 +137,7 @@ function DrawerShell({ className, children }: { className?: string; children: Re
       className={[
         "absolute z-4 top-[calc(var(--bar)+var(--edge))] left-(--rail-space) flex flex-col w-[min(350px,calc(100%-var(--rail-space)-var(--tray-space)))] max-h-[min(78dvh,760px,calc(100%-var(--bar)-var(--edge)-var(--dock-space)))] [&>section]:flex [&>section]:flex-auto [&>section]:flex-col [&>section]:min-h-0 [&>section]:overflow-y-auto [&>section]:overscroll-contain [&>section>:not([data-token-list])]:shrink-0",
         className,
-        "in-data-compact:top-auto in-data-compact:left-2 in-data-compact:bottom-(--dock-space) in-data-compact:w-[min(480px,calc(100%-16px))] max-md:in-data-compact:w-[calc(100%-16px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[min(60dvh,520px,calc(100%-var(--bar)-var(--dock-space)-8px))]",
+        "in-data-compact:top-auto in-data-compact:left-2 in-data-compact:bottom-(--dock-space) in-data-compact:w-[min(480px,calc(100%-16px))] max-md:in-data-compact:w-[calc(100%-16px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[min(60dvh,520px,calc(100%-var(--bar)-var(--strip,0px)-var(--dock-space)-8px))]",
       ]
         .filter(Boolean)
         .join(" ")}
