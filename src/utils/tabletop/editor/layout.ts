@@ -73,6 +73,7 @@ export function useDock(firstPanel: DockPanelId) {
 }
 
 export const STAGE_TOP = 70;
+export const COMPACT_STAGE_TOP = 124;
 
 const DOCK_GAP = 24;
 
@@ -82,6 +83,6 @@ function dockWidth(width: number) {
 
 export function chromeInsets(compact: boolean, width: number): Insets {
   return compact
-    ? { top: STAGE_TOP, right: 12, bottom: 80, left: 12 }
+    ? { top: COMPACT_STAGE_TOP, right: 12, bottom: 80, left: 12 }
     : { top: STAGE_TOP, right: dockWidth(width) + DOCK_GAP, bottom: 94, left: 156 };
 }

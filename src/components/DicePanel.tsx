@@ -116,7 +116,9 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
                 className="flex items-center justify-between gap-2 py-2 border-t border-line [font:400_var(--text-md)/1.35_var(--font-sans)]"
               >
                 <span className="min-w-0">{describe(roll)}</span>
-                <b className="[font:400_var(--text-xl)/1_var(--font-stencil)]">{roll.total}</b>
+                <b className="flex-none whitespace-nowrap [font:400_var(--text-xl)/1_var(--font-stencil)]">
+                  {roll.total}
+                </b>
               </li>
             ))}
           </ol>

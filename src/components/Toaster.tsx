@@ -1,7 +1,7 @@
 import { Toaster as Sonner, toast } from "sonner";
 
 const BAR_OFFSET = 66;
-const MOBILE_OFFSET = { top: 104, left: 16, right: 16 };
+const MOBILE_OFFSET = { top: 126, left: 16, right: 16 };
 
 export function toastUndo(message: string, onUndo: () => void) {
   toast(message, { action: { label: "Desfazer", onClick: onUndo } });

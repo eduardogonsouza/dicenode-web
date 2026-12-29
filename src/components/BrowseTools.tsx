@@ -6,7 +6,7 @@ export function BrowseTools({ children }: { children: ReactNode }) {
 
 export function BrowseSearch({ children }: { children: ReactNode }) {
   return (
-    <div className="flex gap-2 min-w-0 w-[368px] max-md:w-full [&>:first-child]:flex-1">
+    <div className="flex gap-2 min-w-0 w-[380px] max-md:w-full [&>:first-child]:flex-1">
       {children}
     </div>
   );

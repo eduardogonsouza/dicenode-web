@@ -274,7 +274,7 @@ test.describe("fontes de campo no toque em celular", () => {
 
   test("paleta de comandos mantém 18px e campos da ficha preservam escala", async ({ page }) => {
     await openBlankTable(page);
-    await page.getByRole("button", { name: /^Cenas: / }).click();
+    await page.getByRole("button", { name: "Mesa", exact: true }).click();
     await page.getByRole("menuitem", { name: /Buscar ações/ }).click();
     const paletteInput = page.getByRole("combobox", { name: "Buscar ações" });
     await expect(paletteInput).toBeVisible();

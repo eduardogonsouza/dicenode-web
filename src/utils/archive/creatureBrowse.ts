@@ -15,6 +15,8 @@ const BAND_LABELS: Record<VdBand, string> = {
 const NO_ELEMENT = "sem-elemento";
 
 export const ELEMENT_FACET = "elemento";
+export const THREAT_FACET = "vd";
+export const TAG_FACET = "etiqueta";
 export const ANY_ELEMENT = "todos";
 
 export const ELEMENT_CHIPS = [
@@ -45,14 +47,14 @@ export const creatureFacets: BrowseFacet<ArchiveEntry>[] = [
     colorOf: (value) => (value === NO_ELEMENT ? undefined : elementColor(value)),
   },
   {
-    key: "vd",
+    key: THREAT_FACET,
     label: "VD",
     valueOf: vdBand,
     labelOf: (value) => BAND_LABELS[value as VdBand] ?? value,
     order: Object.keys(BAND_LABELS),
   },
   {
-    key: "etiqueta",
+    key: TAG_FACET,
     label: "Etiqueta",
     valueOf: (entry) => entry.tags,
     labelOf: (value) => value,

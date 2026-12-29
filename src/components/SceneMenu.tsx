@@ -1,14 +1,13 @@
 import { Menu } from "@base-ui/react/menu";
-import { IconMap2, IconPlus } from "@tabler/icons-react";
-import { useState } from "react";
+import { IconChevronDown, IconMap2, IconPlus } from "@tabler/icons-react";
 import { MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
-import { LiveMark, SceneNameField, type SceneHandlers } from "@/components/SceneTabs";
+import { LiveMark, type SceneHandlers } from "@/components/SceneTabs";
 import { TableMenuItems, type TableMenuActions } from "@/components/TableMenu";
 import type { SaveState } from "@/hooks/tabletop/useSaveState";
 import type { TabletopScene } from "@/types/tabletop";
 import { sceneNumber } from "@/utils/tabletop/model/scenes";
 
-interface SceneMenuProps extends SceneHandlers {
+interface SceneMenuProps extends Pick<SceneHandlers, "onSelect" | "onAdd"> {
   scenes: TabletopScene[];
   active: TabletopScene;
   liveSceneId: string | null;
@@ -28,10 +27,7 @@ export function SceneMenu({
   tableMenu,
   onSelect,
   onAdd,
-  onRename,
-  onDelete,
 }: SceneMenuProps) {
-  const [renaming, setRenaming] = useState(false);
   const sceneItem = (scene: TabletopScene) => (
     <MenuItem
       key={scene.id}
@@ -47,28 +43,19 @@ export function SceneMenu({
     </MenuItem>
   );
 
-  if (renaming) {
-    return (
-      <div className="w-[min(220px,100%)] min-w-0">
-        <SceneNameField
-          name={active.name}
-          onCommit={(name) => onRename(active.id, name)}
-          onClose={() => setRenaming(false)}
-        />
-      </div>
-    );
-  }
-
   return (
     <>
       <Menu.Root>
         <Menu.Trigger
-          className="grid grid-cols-[minmax(0,auto)] content-center min-w-0 min-h-[max(40px,var(--control-height,0px))] py-0 px-2 max-md:px-1 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
-          aria-label={`Cenas: ${active.name}`}
+          className="grid grid-cols-[minmax(0,auto)] content-center min-w-0 in-data-compact:min-w-18 min-h-[max(40px,var(--control-height,0px))] py-0 px-2 max-md:px-1 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+          aria-label={compact ? undefined : `Cenas: ${active.name}`}
         >
-          <strong className="truncate [font:600_var(--text-lg)/1.35_var(--font-sans)]">
-            {active.name}
-          </strong>
+          <span className="flex items-center gap-1 min-w-0 [&_svg]:flex-none [&_svg]:size-4 [&_svg]:text-muted">
+            <strong className="truncate [font:600_var(--text-lg)/1.35_var(--font-sans)]">
+              {compact ? "Mesa" : active.name}
+            </strong>
+            {compact && <IconChevronDown aria-hidden="true" />}
+          </span>
           <span
             className="grid grid-cols-[minmax(0,auto)] min-w-0 [font:500_var(--text-xs)/1.35_var(--font-sans)] text-muted *:[grid-area:1/1] max-md:data-[tone=ok]:hidden"
             data-tone={save.tone}
@@ -92,20 +79,15 @@ export function SceneMenu({
           </p>
           {save.retry && <MenuItem onClick={save.retry.run}>{save.retry.label}</MenuItem>}
           <MenuSeparator />
-          {scenes.map(sceneItem)}
-          <MenuItem onClick={onAdd}>
-            <IconPlus aria-hidden="true" />
-            Nova cena
-          </MenuItem>
-          {compact && (
+          {compact ? (
+            <TableMenuItems {...tableMenu} />
+          ) : (
             <>
-              <MenuSeparator />
-              <MenuItem onClick={() => setRenaming(true)}>Renomear {active.name}</MenuItem>
-              <MenuItem danger onClick={() => onDelete(active.id)}>
-                Apagar {active.name}
+              {scenes.map(sceneItem)}
+              <MenuItem onClick={onAdd}>
+                <IconPlus aria-hidden="true" />
+                Nova cena
               </MenuItem>
-              <MenuSeparator />
-              <TableMenuItems {...tableMenu} />
             </>
           )}
         </MenuPopup>
