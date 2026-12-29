@@ -82,6 +82,7 @@ export interface RitualView {
   description?: string;
   versions?: string[];
   imageAssetId?: string;
+  symbol?: string;
   tag?: string;
 }
 
@@ -171,6 +172,7 @@ export function ritualOf(ritual: RitualDef): RitualView {
     resistance: ritual.resistance,
     description: ritual.description,
     versions: ritual.upgrades,
+    symbol: ritual.symbol,
     imageAssetId: imageProp(ritual),
     tag: campaignTag(ritual, "Ritual"),
   };
@@ -189,6 +191,7 @@ export function RitualEntry({
     <EntryCard
       kind="ritual"
       element={ritual.element}
+      symbol={ritual.symbol}
       name={ritual.name}
       tag={ritual.tag}
       imageAssetId={ritual.imageAssetId}
