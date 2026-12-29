@@ -1,44 +1,28 @@
-import { AnimatePresence, motion } from "motion/react";
-import { IconX, IconDice5, IconPlus } from "@tabler/icons-react";
-import { useId, useState, type ComponentProps } from "react";
-import { Choice, PaperInput, PaperNumber } from "@/components/PaperControls";
+import { IconX, IconDice5 } from "@tabler/icons-react";
+import { useId, useState, type ComponentProps, type SetStateAction } from "react";
+import { Choice, PaperNumber } from "@/components/PaperControls";
 import { Select } from "@/components/FormControls";
-import {
-  newAttack,
-  readAttacks,
-  readResourceMode,
-  resolveAttacks,
-  RESOURCE_MODE_KEY,
-  writeAttacks,
-} from "@/utils/archive/creatureData";
+import { readResourceMode, RESOURCE_MODE_KEY } from "@/utils/archive/creatureData";
+import { CreatureAttacks } from "./CreatureAttacks";
 import { RollReadout } from "./RollReadout";
-import {
-  formatExpression,
-  ignoredDiceNote,
-  parseDiceExpression,
-  rollDice,
-} from "@/utils/dice/dice";
+import { rollDice } from "@/utils/dice/dice";
 import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
-import { plural } from "@/utils/format";
-import type { CreatureAttack, ResourceMode } from "@/types/archive";
-import type { RollRequest, RollResult } from "@/types/dice";
+import type { ResourceMode } from "@/types/archive";
+import type { RollResult } from "@/types/dice";
 import type { SkillSpec } from "@/types/ordem";
 import { creatureSkillTest, skillIsActive } from "@/utils/archive/creatureRolls";
 import { readNumber, readText } from "@/utils/archive/entries";
-import { Button } from "@/components/Button";
-import { textButtonClass } from "@/components/TextButton";
 import { NumberField } from "@/components/NumberField";
 import { IconButton } from "@/components/IconButton";
 import { RichField } from "@/components/RichField";
 import { PanelNote } from "@/components/PanelText";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
-import { SmallButton } from "@/components/SmallButton";
 
 interface CreatureSheetProps {
   data: Record<string, unknown>;
   notes: string;
-  onData: (data: Record<string, unknown>) => void;
+  onData: (data: SetStateAction<Record<string, unknown>>) => void;
   onNotes: (notes: string) => void;
 }
 
@@ -95,21 +79,9 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
   const [roll, setRoll] = useState<RollResult | null>(null);
   const set = (key: string, value: unknown) => onData({ ...data, [key]: value });
   const resource = readResourceMode(data);
-  const attacks = readAttacks(data);
-  const parsed = attacks.length === 0 ? resolveAttacks(data, readText(data, "acoes")) : null;
   const active = skills.filter((skill) => skillIsActive(data, skill));
   const inactive = skills.filter((skill) => !skillIsActive(data, skill));
-  const toss = (request: RollRequest) => setRoll(rollDice(request));
-
-  const changeAttack = (index: number, patch: Partial<CreatureAttack>) =>
-    onData(
-      writeAttacks(
-        data,
-        attacks.map((attack, at) => (at === index ? { ...attack, ...patch } : attack)),
-      ),
-    );
-
-  const skillTest = (skill: SkillSpec) => toss(creatureSkillTest(data, skill));
+  const skillTest = (skill: SkillSpec) => setRoll(rollDice(creatureSkillTest(data, skill)));
 
   const removeSkill = (skill: SkillSpec) => {
     const next = { ...data };
@@ -185,114 +157,11 @@ export function CreatureSheet({ data, notes, onData, onNotes }: CreatureSheetPro
         </div>
       </section>
 
-      <section className="grid gap-1.5 mt-4" aria-label="Ataques">
-        <ArchiveSectionTitle>Ataques</ArchiveSectionTitle>
-        <AnimatePresence>
-          {roll && (
-            <motion.div
-              key="roll"
-              exit={{ opacity: 0, y: 18 }}
-              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <RollReadout roll={roll} className="py-2 px-3" />
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {attacks.map((attack, index) => (
-          <div
-            key={attack.id}
-            className="grid [grid-template-columns:minmax(0,1.2fr)_64px_minmax(0,1.2fr)_auto] items-center gap-[6px_10px] min-h-[var(--control-height,34px)] [border-bottom:1px_solid_var(--line)] [&>*]:min-w-0 [&_input[type=number]]:w-full max-sm:[&_input:nth-of-type(3)]:col-span-full max-sm:grid-cols-[minmax(0,1fr)_56px]"
-          >
-            <PaperInput
-              aria-label={`Nome do ataque ${index + 1}`}
-              placeholder="Garras"
-              value={attack.name}
-              onChange={(event) => changeAttack(index, { name: event.currentTarget.value })}
-            />
-            <PaperNumber
-              live
-              stepLabel={`bônus do ataque ${index + 1}`}
-              aria-label={`Bônus do ataque ${index + 1}`}
-              value={attack.bonus}
-              onCommit={(bonus) => changeAttack(index, { bonus })}
-            />
-            <PaperInput
-              aria-label={`Dano do ataque ${index + 1}`}
-              placeholder="2d6+4 corte"
-              value={attack.damage}
-              onChange={(event) => changeAttack(index, { damage: event.currentTarget.value })}
-            />
-            <span className="flex gap-1 max-sm:col-span-full">
-              <SmallButton
-                onClick={() =>
-                  toss({ sides: 20, count: 1, modifier: attack.bonus, label: attack.name })
-                }
-              >
-                Teste
-              </SmallButton>
-              <SmallButton
-                disabled={!parseDiceExpression(attack.damage)}
-                onClick={() => {
-                  const damage = parseDiceExpression(attack.damage);
-                  if (damage) {
-                    toss({
-                      ...damage,
-                      mode: "sum",
-                      label: `${attack.name} · ${formatExpression(damage)}${ignoredDiceNote(attack.damage)}`,
-                    });
-                  }
-                }}
-              >
-                Dano
-              </SmallButton>
-              <IconButton
-                label={`Tirar o ataque ${attack.name}`}
-                onClick={() =>
-                  onData(
-                    writeAttacks(
-                      data,
-                      attacks.filter((_, at) => at !== index),
-                    ),
-                  )
-                }
-              >
-                <IconX aria-hidden="true" />
-              </IconButton>
-            </span>
-          </div>
-        ))}
-        {parsed && parsed.attacks.length > 0 && (
-          <PanelNote>
-            Achei {plural(parsed.attacks.length, "ataque", "ataques")} no texto de ações.{" "}
-            <button
-              type="button"
-              className={textButtonClass()}
-              onClick={() =>
-                onData(
-                  writeAttacks(
-                    data,
-                    parsed.attacks.map((attack) => ({ ...attack, id: newAttack().id })),
-                  ),
-                )
-              }
-            >
-              Transformar em ataques roláveis
-            </button>
-          </PanelNote>
-        )}
-        <div>
-          <Button
-            tone="primary"
-            onClick={() => onData(writeAttacks(data, [...attacks, newAttack()]))}
-          >
-            <IconPlus aria-hidden="true" />
-            Criar ataque
-          </Button>
-        </div>
-      </section>
+      <CreatureAttacks data={data} onData={onData} />
 
       <section className="grid gap-1.5 mt-4" aria-label="Perícias">
         <ArchiveSectionTitle>Perícias</ArchiveSectionTitle>
+        {roll && <RollReadout roll={roll} className="py-2 px-3" />}
         {active.length === 0 && <PanelNote>Nenhuma perícia anotada.</PanelNote>}
         {active.map((skill) => (
           <div

@@ -6,14 +6,39 @@ import { list, looseInteger, optionalText, text } from "@/utils/schema";
 import type { CreatureAttack, ResourceMode } from "@/types/archive";
 
 export const MAX_ATTACKS = 20;
+export const MAX_ATTACK_DICE = 20;
+export const MAX_ATTACK_NOTES = 600;
 
 const storedAttack = z.object({
   id: optionalText,
   name: text("", 120),
   bonus: looseInteger(0, -99, 99),
   damage: text("", 120),
-  notes: text("", 120),
+  notes: text("", MAX_ATTACK_NOTES),
+  dice: looseInteger(1, 0, MAX_ATTACK_DICE),
+  critical: looseInteger(20, 2, 20),
+  multiplier: looseInteger(2, 2, 10),
+  damageType: text("", 40),
+  range: text("", 40),
+  extraDamage: text("", 120),
 });
+
+const typedText = (max: number) =>
+  z
+    .string()
+    .catch("")
+    .transform((value) => value.slice(0, max));
+
+const typedAttack = storedAttack.extend({
+  name: typedText(120),
+  damage: typedText(120),
+  notes: typedText(MAX_ATTACK_NOTES),
+  extraDamage: typedText(120),
+});
+
+export function attackTitle(name: string, index: number): string {
+  return name.trim() || `Ataque ${index + 1}`;
+}
 
 export function readAttacks(data: Record<string, unknown>): CreatureAttack[] {
   return list(storedAttack, MAX_ATTACKS)
@@ -22,8 +47,14 @@ export function readAttacks(data: Record<string, unknown>): CreatureAttack[] {
     .map((attack, index) => ({
       ...attack,
       id: attack.id ?? `atk-${index + 1}`,
-      name: attack.name || `Ataque ${index + 1}`,
+      name: attackTitle(attack.name, index),
     }));
+}
+
+export function readTypedAttacks(data: Record<string, unknown>): CreatureAttack[] {
+  return list(typedAttack, MAX_ATTACKS)
+    .parse(data.attacks)
+    .map((attack, index) => ({ ...attack, id: attack.id ?? `atk-${index + 1}` }));
 }
 
 export function writeAttacks(
@@ -45,6 +76,21 @@ export function newAttack(): CreatureAttack {
 
 const SENTENCE_SPLIT = /\n+|(?<=[.;])\s+(?=[A-ZÀ-Ú])/;
 const BONUS = /([+-])\s*(\d{1,2})(?!\s*d)/i;
+const TEST = /(\d{1,2})\s*d20(?:\s*([+-])\s*(\d{1,2})(?!\s*d))?/i;
+const CRITICAL = /\b(\d{1,2})\s*\/\s*x\s*(\d)/i;
+
+const signed = (sign: string | undefined, amount: string | undefined) =>
+  Number(amount ?? 0) * (sign === "-" ? -1 : 1);
+
+function parseTest(chunk: string) {
+  const test = TEST.exec(chunk);
+  const rest = test ? chunk.replace(test[0], " ") : chunk;
+  if (test && (test[2] || parseDiceExpression(rest))) {
+    return { dice: Number(test[1]), bonus: signed(test[2], test[3]), at: test.index, rest };
+  }
+  const bonus = BONUS.exec(chunk);
+  return bonus && { dice: 1, bonus: signed(bonus[1], bonus[2]), at: bonus.index, rest: chunk };
+}
 
 function parseActionsText(text: string): CreatureAttack[] {
   if (!text.trim()) return [];
@@ -55,26 +101,29 @@ function parseActionsText(text: string): CreatureAttack[] {
     .filter(Boolean)
     .slice(0, MAX_ATTACKS)
     .flatMap((chunk, index) => {
-      const damage = parseDiceExpression(chunk);
-      const bonusMatch = BONUS.exec(chunk);
-      if (!damage && !bonusMatch) return [];
+      const test = parseTest(chunk);
+      const damage = parseDiceExpression(test?.rest ?? chunk);
+      if (!damage && !test) return [];
 
+      const critical = CRITICAL.exec(chunk);
       const cutAt = Math.min(
-        bonusMatch ? chunk.indexOf(bonusMatch[0]) : chunk.length,
+        test ? test.at : chunk.length,
         damage ? damageIndex(chunk) : chunk.length,
       );
       const name = chunk
         .slice(0, cutAt)
-        .replace(/[.:,;–—-]+\s*$/, "")
+        .replace(/[\s.:,;–—-]*(?:\b(?:teste|dano))?[\s.:,;–—-]*$/i, "")
         .trim();
 
       return [
         {
+          ...newAttack(),
           id: `parsed-${index}`,
           name: name || `Ação ${index + 1}`,
-          bonus: bonusMatch ? Number(bonusMatch[2]) * (bonusMatch[1] === "-" ? -1 : 1) : 0,
+          dice: test?.dice ?? 1,
+          bonus: test?.bonus ?? 0,
           damage: damage ? formatExpression(damage, "-") : "",
-          notes: chunk,
+          ...(critical && { critical: Number(critical[1]), multiplier: Number(critical[2]) }),
         },
       ];
     });

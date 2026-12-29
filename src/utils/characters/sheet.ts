@@ -1,4 +1,10 @@
-import { formatExpression, ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
+import { creatureAttributeTest } from "@/utils/archive/creatureRolls";
+import {
+  formatExpression,
+  ignoredDiceNote,
+  parseDiceExpression,
+  rollDice,
+} from "@/utils/dice/dice";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
@@ -285,7 +291,7 @@ export function readCritical(text: string): { critical: number; multiplier: numb
   };
 }
 
-const threatOf = (attack: SheetAttack) => attack.critical ?? DEFAULT_THREAT;
+export const threatOf = (attack: SheetAttack) => attack.critical ?? DEFAULT_THREAT;
 
 const multiplierOf = (attack: SheetAttack) => attack.multiplier ?? DEFAULT_MULTIPLIER;
 
@@ -299,8 +305,18 @@ export function isCritical(test: RollResult, threat: number): boolean {
 }
 
 export function attackTest(attack: CreatureAttack): RollRequest {
-  return { sides: 20, count: 1, modifier: attack.bonus, mode: "keep-highest", label: attack.name };
+  return creatureAttributeTest(attack.dice ?? 1, attack.name, attack.bonus);
 }
+
+export function threatRoll(request: RollRequest): RollResult {
+  const result = rollDice(request);
+  return request.threat !== undefined && isCritical(result, request.threat)
+    ? { ...result, label: [request.label, "crítico"].filter(Boolean).join(" · ") }
+    : result;
+}
+
+export const attackDamageText = (attack: SheetAttack) =>
+  [attack.damage, attack.damageType].filter(Boolean).join(" ");
 
 export function sheetAttackTest(data: CharacterData, attack: SheetAttack): RollRequest {
   const skill = skills.find((entry) => entry.key === attack.skill);

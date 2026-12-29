@@ -21,7 +21,8 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import { elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
 import { CreatureSheet } from "@/screens/Archive/components/CreatureSheet";
-import { LIBRARY_LINK_KEY, readNumber, entryPath } from "@/utils/archive/entries";
+import { mergeCreature, receiveCreature, type CreatureFields } from "@/utils/archive/creatureMerge";
+import { readNumber, entryPath } from "@/utils/archive/entries";
 import {
   useCreateCreature,
   useCreateTokenFor,
@@ -34,14 +35,19 @@ import { Portrait } from "@/screens/Archive/components/Portrait";
 import { archiveKeys, uploadImage, useAssetUrls } from "@/hooks/archive/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { writeCreature } from "@/utils/transfer/bestiary";
-import { readArchiveVariants } from "@/utils/tabletop/model/tokenVariants";
+import {
+  assetVariant,
+  portraitAfter,
+  readArchiveVariants,
+  withPortraitVariant,
+} from "@/utils/tabletop/model/tokenVariants";
 import { ArchiveVariants } from "@/components/TokenVariants";
 import { createCharacter } from "@/api/characters";
 import { characterKeys } from "@/hooks/characters/queries";
 import { useAction } from "@/hooks/campaigns/queries";
 import { characterFromCreature } from "@/utils/characters/fromCreature";
 import { textButtonClass } from "@/components/TextButton";
-import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { EDITING, NOT_SAVED, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { FieldInput } from "@/components/FieldInput";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { PanelError } from "@/components/PanelText";
@@ -57,11 +63,13 @@ interface CreaturePageProps {
   tables: readonly Campaign[];
 }
 
-interface CreatureDraftState {
-  name: string;
-  data: Record<string, unknown>;
-  notes: string;
-}
+const versionOf = ({ updatedAt }: { updatedAt: string }) => Date.parse(updatedAt);
+
+const fieldsOf = (creature: Creature, token: TokenItem | null): CreatureFields => ({
+  name: token?.name ?? creature.name,
+  data: creature.data,
+  notes: creature.notes ?? "",
+});
 
 const CELL = 50;
 const SIZES = [0.5, 1, 2, 3, 4].map((size) => ({
@@ -85,11 +93,13 @@ function TokenAppearance({
   token,
   imageUrl,
   previewUrl,
+  onPortrait,
   children,
 }: {
   token: TokenItem;
   imageUrl: string | undefined;
   previewUrl?: string;
+  onPortrait?: (assetId: string) => void;
   children?: ReactNode;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -106,6 +116,7 @@ function TokenAppearance({
     try {
       const image = await uploadImage(file, TOKEN_IMAGE_SIZE);
       save.mutate({ id: token.id, draft: { imageAssetId: image.assetId } });
+      onPortrait?.(image.assetId);
       setError(null);
     } catch (failure) {
       setError(failure instanceof ImageFileError ? failure.message : describeError(failure));
@@ -203,6 +214,8 @@ function CreatureEditor({
   tables,
   startEditing,
   options,
+  previewId,
+  onPreview,
   children,
 }: {
   creature: Creature;
@@ -211,77 +224,90 @@ function CreatureEditor({
   tables: readonly Campaign[];
   startEditing: boolean;
   options: readonly MenuOption[];
+  previewId: string | null;
+  onPreview: (assetId: string | null) => void;
   children: ReactNode;
 }) {
   const [editing, setEditing] = useState(startEditing);
   const saveCreature = useSaveCreature();
   const saveToken = useSaveToken();
   const client = useQueryClient();
-  const initial: CreatureDraftState = {
-    name: token?.name ?? creature.name,
-    data: creature.data,
-    notes: creature.notes ?? "",
-  };
-  const [draft, setDraft] = useState(initial);
-  const [saved, setSaved] = useState(initial);
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const server = fieldsOf(creature, token);
+  const version = versionOf(creature) + (token ? versionOf(token) : 0);
+  const [draft, setDraft] = useState(server);
+  const [saved, setSaved] = useState(server);
+  const [base, setBase] = useState({ fields: server, version });
+  if (version > base.version) {
+    const next = receiveCreature(base.fields, saved, draft, server);
+    setBase({ fields: server, version });
+    setDraft(next.draft);
+    setSaved(next.saved);
+  }
   const baseId = token?.imageAssetId ?? creature.imageAssetId;
   const legacyIds = [...new Set([baseId, ...(token?.variantAssetIds ?? [])])].filter(
     (id): id is string => id !== null,
   );
-  const poseIdsOf = (data: CreatureDraftState["data"]) => {
-    const ids = readArchiveVariants(data).map((entry) => entry.assetId);
-    return ids.length ? ids : legacyIds;
+  const variantsOf = (data: CreatureFields["data"]) => {
+    const own = readArchiveVariants(data);
+    return own.length ? own : legacyIds.map(assetVariant);
   };
-  const poseIds = poseIdsOf(draft.data);
+  const poseIds = variantsOf(draft.data).map((entry) => entry.assetId);
   const urls = useAssetUrls(poseIds);
   const selected = previewId && poseIds.includes(previewId) ? previewId : null;
   const active = selected ?? baseId ?? poseIds[0] ?? null;
   useDebouncedSave(draft, saved, (value) => {
     setSaved(value);
     const name = value.name.trim() || creature.name;
-    const variantsChanged =
-      JSON.stringify(readArchiveVariants(value.data)) !==
-      JSON.stringify(readArchiveVariants(creature.data));
-    const current =
-      client
-        .getQueryData<Creature[]>(archiveKeys.creatures)
-        ?.find((other) => other.id === creature.id) ?? creature;
-    const link = current.data[LIBRARY_LINK_KEY];
-    const data = link ? { ...value.data, [LIBRARY_LINK_KEY]: link } : value.data;
-    saveCreature.mutate(
-      { id: creature.id, draft: { name, data, notes: value.notes || null } },
-      {
-        onSuccess: (next) => {
-          if (variantsChanged && !next.campaignId) {
-            void client.invalidateQueries({ queryKey: ["archive", "campaign"] });
-          }
-        },
-      },
-    );
+    const cached = client
+      .getQueryData<Creature[]>(archiveKeys.creatures)
+      ?.find((other) => other.id === creature.id);
+    const latest = cached && versionOf(cached) >= versionOf(creature) ? cached : creature;
+    const { data, notes } = mergeCreature(base.fields, value, fieldsOf(latest, token));
+    saveCreature.mutate({ id: creature.id, draft: { name, data, notes: notes || null } });
     if (token && token.name !== name) {
       saveToken.mutate({ id: token.id, draft: { name } });
     }
   });
 
-  const status = saveCreature.isPending
+  const saving = saveCreature.isPending || saveToken.isPending;
+  const saveError = saveCreature.error ?? saveToken.error;
+  const status = saving
     ? SAVING
-    : saveCreature.isError
-      ? describeError(saveCreature.error)
+    : saveError
+      ? describeError(saveError)
       : draft === saved
         ? SAVED_ON_ACCOUNT
         : EDITING;
+  const changeVariants = (data: CreatureFields["data"]) => {
+    const { tokenVariants, tokenVariantAssetIds } = data;
+    setDraft((current) => ({
+      ...current,
+      data: { ...current.data, tokenVariants, tokenVariantAssetIds },
+    }));
+    const next = readArchiveVariants(data);
+    if (previewId && !next.some((entry) => entry.assetId === previewId)) onPreview(null);
+    const portrait = portraitAfter(variantsOf(draft.data), next, baseId);
+    if (token && portrait !== baseId) {
+      saveToken.mutate({ id: token.id, draft: { imageAssetId: portrait } });
+    }
+  };
+  const changePortrait = (assetId: string) => {
+    onPreview(null);
+    setDraft((current) => {
+      const data = withPortraitVariant(current.data, baseId, assetId);
+      return data === current.data ? current : { ...current, data };
+    });
+  };
   const variants = (
-    <details className="mt-3 [&_summary]:w-fit [&_summary]:min-h-[var(--control-height,32px)] [&_summary]:py-[5px] [&_summary]:px-0 [&_summary]:cursor-pointer [&_summary]:font-bold [&>div]:max-w-[360px]">
-      <summary>Variantes</summary>
+    <section aria-label="Variantes do token">
       <ArchiveVariants
         data={draft.data}
         fallbackAssetIds={legacyIds}
         previewAssetId={active}
-        onPreview={setPreviewId}
-        onChange={(data) => setDraft((current) => ({ ...current, data }))}
+        onPreview={onPreview}
+        onChange={changeVariants}
       />
-    </details>
+    </section>
   );
 
   const name = draft.name.trim() || creature.name;
@@ -312,7 +338,7 @@ function CreatureEditor({
         <CreatureReading
           name={name}
           note={
-            (saveCreature.isError || draft !== saved || saveCreature.isPending) && (
+            (saveError || draft !== saved || saving) && (
               <ArchiveMeta>
                 <span role="status">{status}</span>
               </ArchiveMeta>
@@ -321,6 +347,7 @@ function CreatureEditor({
           data={draft.data}
           notes={draft.notes}
           size={token ? cellsOf(token) : undefined}
+          variants={variants}
         />
         {children}
         {actions}
@@ -339,7 +366,12 @@ function CreatureEditor({
       <CreatureSheet
         data={draft.data}
         notes={draft.notes}
-        onData={(data) => setDraft((current) => ({ ...current, data }))}
+        onData={(next) =>
+          setDraft((current) => ({
+            ...current,
+            data: typeof next === "function" ? next(current.data) : next,
+          }))
+        }
         onNotes={(notes) => setDraft((current) => ({ ...current, notes }))}
       />
       <CreatureTags
@@ -351,6 +383,7 @@ function CreatureEditor({
           token={token}
           imageUrl={imageUrl}
           previewUrl={urls.get(selected ?? (baseId ? "" : (active ?? "")))}
+          onPortrait={changePortrait}
         >
           {variants}
         </TokenAppearance>
@@ -479,7 +512,15 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
     <NameLine
       name={name}
       meta="token sem ficha"
-      status={saveToken.isPending ? SAVING : name === saved ? SAVED_ON_ACCOUNT : EDITING}
+      status={
+        saveToken.isPending
+          ? SAVING
+          : saveToken.isError
+            ? NOT_SAVED
+            : name === saved
+              ? SAVED_ON_ACCOUNT
+              : EDITING
+      }
       onChange={setName}
     />
   );
@@ -530,6 +571,8 @@ export function CreaturePage({
   const remove = useDeleteEntry();
   const [confirming, setConfirming] = useState(false);
   const [turning, setTurning] = useState(false);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const previews = useAssetUrls([previewId]);
   const { creature } = entry;
   const removal: MenuOption = {
     label: onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário",
@@ -543,7 +586,8 @@ export function CreaturePage({
             label: "Criar o token desta criatura",
             onSelect: () =>
               createToken.mutate(creature, {
-                onSuccess: (token) => void navigate(entryPath(token.id)),
+                onSuccess: (token) =>
+                  void navigate(withCampaign(entryPath(token.id), creature.campaignId)),
               }),
           },
         ]
@@ -553,12 +597,25 @@ export function CreaturePage({
       : []),
     removal,
   ];
-  const join = halves.length > 0 && <JoinToken entry={entry} halves={halves} />;
+  const createError = createSheet.error ?? createToken.error;
+  const extras = (
+    <>
+      {halves.length > 0 && <JoinToken entry={entry} halves={halves} />}
+      {createError && <PanelError role="alert">{describeError(createError)}</PanelError>}
+    </>
+  );
 
   return (
     <ArchiveDetail
       name={entry.name}
-      art={<Portrait name={entry.name} url={imageUrl} element={entry.element} size="page" />}
+      art={
+        <Portrait
+          name={entry.name}
+          url={previews.get(previewId ?? "") ?? imageUrl}
+          element={entry.element}
+          size="page"
+        />
+      }
     >
       {entry.creature ? (
         <CreatureEditor
@@ -569,14 +626,16 @@ export function CreaturePage({
           tables={tables}
           startEditing={justCreated || createSheet.isSuccess}
           options={options}
+          previewId={previewId}
+          onPreview={setPreviewId}
         >
-          {join}
+          {extras}
         </CreatureEditor>
       ) : entry.token ? (
         <>
           <TokenOnlyEditor key={entry.token.id} token={entry.token} />
           <TokenAppearance token={entry.token} imageUrl={imageUrl} />
-          {join}
+          {extras}
           <ArchiveActions>
             <Button
               tone="primary"
@@ -592,7 +651,7 @@ export function CreaturePage({
 
       {creature && masterCampaignId && (
         <TurnIntoSheet
-          creature={creature}
+          creature={{ ...creature, imageAssetId: entry.imageAssetId }}
           campaignId={masterCampaignId}
           open={turning}
           onOpenChange={setTurning}
