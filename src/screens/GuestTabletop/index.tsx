@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ConditionEffects } from "@/hooks/characters/conditionEffects";
-import { usePeerSession } from "@/hooks/live/usePeerSession";
+import { usePeerSession, usePeerSounding } from "@/hooks/live/usePeerSession";
 import { createPeerSession } from "@/utils/live/peerSession";
 import { useLoaderData, useNavigate } from "react-router";
 import {
@@ -59,7 +59,8 @@ function GuestTabletop({ loaded }: { loaded: LoadedTabletop }) {
   );
   useLeaveWarning(saveStatus !== "ok");
   const leading = usePeerSession(peers, store, GUEST_SCOPE, null);
-  const live = useMemo(() => ({ ...GUEST_LIVE, leading }), [leading]);
+  const sounding = usePeerSounding(peers);
+  const live = useMemo(() => ({ ...GUEST_LIVE, leading, sounding }), [leading, sounding]);
   const session = useSession();
   const navigate = useNavigate();
   const signedIn = env.remoteEnabled && session !== null;

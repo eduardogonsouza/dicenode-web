@@ -10,28 +10,32 @@ interface Seen {
 
 export function useTriggerZones(
   scene: TabletopScene,
-  onEnter: (token: TokenEntity, zone: AreaTemplate) => void,
+  onFire: (token: TokenEntity, zone: AreaTemplate) => void,
 ) {
   const seen = useRef<Seen | null>(null);
-  const enter = useEffectEvent(onEnter);
+  const fire = useEffectEvent(onFire);
   useEffect(() => {
     const zones = scene.templates.filter((template) => template.trigger);
     const before = seen.current?.sceneId === scene.id ? seen.current : null;
     const inside = new Set<string>();
-    const entered: Array<[TokenEntity, AreaTemplate]> = [];
+    const fired: Array<[TokenEntity, AreaTemplate]> = [];
     for (const zone of zones) {
-      for (const token of scene.tokens) {
-        if (!pointInTemplate(zone, token)) {
-          continue;
-        }
+      const crossed = scene.tokens.filter((token) => {
         const key = `${zone.id}:${token.id}`;
-        inside.add(key);
-        if (before?.zones.has(zone.id) && !before.inside.has(key)) {
-          entered.push([token, zone]);
+        const isInside = pointInTemplate(zone, token);
+        if (isInside) {
+          inside.add(key);
         }
+        const wasInside = before?.inside.has(key) ?? isInside;
+        return isInside !== wasInside && isInside !== (zone.onLeave === true);
+      });
+      const [first] = crossed;
+      if (!before?.zones.has(zone.id) || !first || (zone.once && zone.spent)) {
+        continue;
       }
+      (zone.once ? [first] : crossed).forEach((token) => fired.push([token, zone]));
     }
     seen.current = { sceneId: scene.id, zones: new Set(zones.map((zone) => zone.id)), inside };
-    entered.forEach(([token, zone]) => enter(token, zone));
+    fired.forEach(([token, zone]) => fire(token, zone));
   }, [scene]);
 }

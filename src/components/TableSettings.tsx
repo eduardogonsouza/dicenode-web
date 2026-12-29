@@ -113,7 +113,7 @@ export function TableSettings({
           />
           <ToggleOption
             name="Avisos de gatilho"
-            hint="Avisa e toca o som quando um token entra numa zona de gatilho."
+            hint="Avisa quando um token entra ou sai de uma zona de gatilho. O som toca mesmo sem o aviso."
             checked={options.triggerAlerts}
             onChange={(triggerAlerts) => onOptions({ triggerAlerts })}
           />

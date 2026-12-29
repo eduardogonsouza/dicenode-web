@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API, mockApi, ok, profile, storeSession, tokens, type MockHandler } from "./support";
-import { airControl, at, dragBetween, openBlankTable, pngOf, tokenNode } from "./table";
+import { airControl, at, dragBetween, openBlankTable, pngOf, silentWav, tokenNode } from "./table";
 
-const LIVE_PROTOCOL = 4;
+const LIVE_PROTOCOL = 5;
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
 const CAMPAIGN_ID = "11111111-1111-4111-8111-111111111111";
 const OLD_ASSET_ID = "aaaa1111-1111-4111-8111-111111111111";
@@ -502,6 +502,12 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
         }
         return play.call(this);
       };
+      const createGain = AudioContext.prototype.createGain;
+      AudioContext.prototype.createGain = function () {
+        const testGain = createGain.call(this);
+        Object.assign(window, { testGain });
+        return testGain;
+      };
     });
   }
   const position = (session: Page) =>
@@ -509,7 +515,24 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
       () => (window as Window & { testAudio?: HTMLAudioElement }).testAudio?.currentTime ?? 0,
     );
   await storeSession(page, tokens("master-audio"));
-  await mockApi(page, baseMasterRoutes(), [room.masterHandler]);
+  const masterCalls = await mockApi(
+    page,
+    baseMasterRoutes({
+      "GET /library/sounds": ok({ items: [], usedBytes: 0, quotaBytes: 1 }),
+      "POST /assets/upload": () => ({
+        status: 201,
+        body: { id: NEW_ASSET_ID, contentType: "audio/webm", sizeBytes: 1 },
+      }),
+      "POST /library/sounds": ok({
+        id: "som-1",
+        assetId: NEW_ASSET_ID,
+        name: "Chuva",
+        kind: "music",
+        sizeBytes: 1,
+      }),
+    }),
+    [room.masterHandler],
+  );
   await storeSession(player, tokens("player-audio", playerProfile));
   await mockApi(player, basePlayerRoutes(), [room.playerHandler]);
   await player.addInitScript(() => {
@@ -536,23 +559,11 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
   await page.goto(`/mesa/${TABLETOP_ID}`);
   await expect(page.getByText("Salvo na conta").filter({ visible: true })).toBeVisible();
   await page.getByRole("button", { name: /Áudio/ }).click();
-  const wav = Buffer.alloc(1100044, 128);
-  wav.write("RIFF");
-  wav.writeUInt32LE(wav.length - 8, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(22050, 24);
-  wav.writeUInt32LE(22050, 28);
-  wav.writeUInt16LE(1, 32);
-  wav.writeUInt16LE(8, 34);
-  wav.write("data", 36);
-  wav.writeUInt32LE(wav.length - 44, 40);
+  const wav = silentWav(50);
   await page
-    .locator('input[accept="audio/*"]')
+    .locator('input[type="file"][accept*="audio"]')
     .setInputFiles({ name: "Chuva.wav", mimeType: "audio/wav", buffer: wav });
-  await page.getByRole("button", { name: /Usar Chuva/ }).click();
+  await page.getByRole("button", { name: "Tocar Chuva" }).click();
   await expect.poll(() => position(page)).toBeGreaterThan(0);
   const seek = (session: Page, seconds: number) =>
     session.evaluate((time) => {
@@ -566,18 +577,26 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
     .click();
   await page.getByRole("button", { name: /Áudio/ }).click();
   await player.goto(`/mesa/${TABLETOP_ID}/jogadores`);
-  await player.getByTitle("Ligar o som").click();
+  await player.getByTitle("Ligar o som", { exact: true }).click();
   await expect(player.locator("body")).toHaveAttribute("data-audio", "music", { timeout: 10000 });
   const drift = async () => Math.abs((await position(page)) - (await position(player)));
   await expect.poll(drift, { timeout: 3000 }).toBeLessThan(0.5);
+  const paused = (session: Page) =>
+    session.evaluate(
+      () => (window as Window & { testAudio?: HTMLAudioElement }).testAudio?.paused ?? true,
+    );
+  const volume = (session: Page) =>
+    session.evaluate(() => {
+      const level = (window as Window & { testGain?: GainNode }).testGain?.gain.value ?? -1;
+      return Math.round(level * 100) / 100;
+    });
+  await expect.poll(() => volume(player)).toBe(1);
   await player.getByTitle("Desligar o som").click();
-  await expect(player.locator("body")).toHaveAttribute("data-audio", "paused");
-  await player.getByTitle("Ligar o som").click();
-  await expect(player.locator("body")).toHaveAttribute("data-audio", "music");
+  await expect.poll(() => volume(player)).toBe(0);
+  await player.getByTitle("Ligar o som", { exact: true }).click();
+  await expect.poll(() => volume(player)).toBe(1);
   await expect.poll(drift).toBeLessThan(0.5);
   await listener.goto(`/mesa/${TABLETOP_ID}/jogadores`);
-  const volume = (session: Page) =>
-    session.evaluate(() => (window as Window & { testAudio?: HTMLAudioElement }).testAudio?.volume);
   await expect.poll(() => volume(listener)).toBe(1);
   const masterVolume = await volume(page);
   await player.getByTitle("Ajustar volumes").click();
@@ -594,7 +613,7 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
   await listener.getByTitle("Ajustar volumes").click();
   await expect(listener.getByRole("dialog", { name: "Meu volume" })).toBeInViewport({ ratio: 1 });
   await listener.getByRole("slider", { name: "Música" }).press("ArrowLeft");
-  await listener.getByRole("slider", { name: "Efeitos sonoros" }).press("Home");
+  await listener.getByRole("slider", { name: "Efeitos" }).press("Home");
 
   await expect.poll(() => volume(listener)).toBe(0.99);
   await listener.reload();
@@ -602,18 +621,18 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
   await expect.poll(() => volume(player)).toBe(0.01);
   await seek(player, 2);
   await expect.poll(drift, { timeout: 7000 }).toBeLessThan(0.5);
-  await page.getByRole("button", { name: "Tirar Chuva da cena" }).click();
-  await expect(player.locator("body")).toHaveAttribute("data-audio", "paused");
-  await page.getByRole("button", { name: "Efeito", exact: true }).click();
+  await page.getByRole("button", { name: "Parar tudo" }).click();
+  await expect.poll(() => paused(player)).toBe(true);
+  await page.getByRole("button", { name: "Efeitos", exact: true }).click();
   await page
-    .locator('input[accept="audio/*"]')
+    .locator('input[type="file"][accept*="audio"]')
     .setInputFiles({ name: "Trovao.wav", mimeType: "audio/wav", buffer: wav });
   await page.getByRole("button", { name: /Tocar Trovao/ }).click();
   await expect(player.locator("body")).toHaveAttribute("data-audio", "effect");
   expect(await volume(player)).toBe(1);
   await expect.poll(() => volume(listener)).toBe(0);
   await player.getByTitle("Ajustar volumes").click();
-  const effects = player.getByRole("slider", { name: "Efeitos sonoros" });
+  const effects = player.getByRole("slider", { name: "Efeitos" });
   await effects.press("ArrowLeft");
   await expect.poll(() => volume(player)).toBe(0.99);
   await expect(slider).toHaveValue("1");
@@ -623,6 +642,7 @@ test("jogador entra e reativa o som em sincronia com o mestre", async ({ browser
   await effects.press("End");
   await expect.poll(() => volume(player)).toBe(1);
   expect(await volume(listener)).toBe(0);
+  expect(masterCalls.filter((call) => call.path === "POST /assets/upload")).toHaveLength(2);
   await listener.close();
   await player.close();
 });

@@ -1,10 +1,17 @@
-import { IconEraser, IconLoader2 } from "@tabler/icons-react";
+import {
+  IconEraser,
+  IconLoader2,
+  IconVolume,
+  IconVolumeOff,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { PollControl, LiveNote } from "@/components/PollControl";
 import { useState } from "react";
 import { SwitchRow, PaperInput } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import type { TokenOwner } from "@/types/editor";
 import type { LiveConnection, LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
+import type { SoundHealth } from "@/types/sound";
 import { PanelError } from "@/components/PanelText";
 import { RetryConnection } from "@/components/RetryConnection";
 import { TextButton } from "@/components/TextButton";
@@ -61,6 +68,30 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
   denied: "Esta conta não é mais a mestre desta mesa, ou a mesa foi apagada.",
 };
 
+const HEALTH: Record<SoundHealth, { text: string; icon: TablerIcon }> = {
+  ok: { text: "Ouvindo", icon: IconVolume },
+  loading: { text: "Carregando o som", icon: IconVolume },
+  muted: { text: "Som desligado", icon: IconVolumeOff },
+  blocked: { text: "Falta tocar na tela", icon: IconVolumeOff },
+  error: { text: "O som não abriu", icon: IconVolumeOff },
+};
+
+function SoundState({ health }: { health?: SoundHealth }) {
+  if (!health) {
+    return null;
+  }
+  const { text, icon: Icon } = HEALTH[health];
+  return (
+    <span
+      className="inline-flex items-center gap-[5px] flex-none ml-auto [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted data-failing:text-text whitespace-nowrap [&_svg]:size-3.5"
+      data-failing={["muted", "blocked", "error"].includes(health) || undefined}
+    >
+      <Icon aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
+
 export function LiveConsole({
   connection,
   onRetry,
@@ -107,6 +138,7 @@ export function LiveConsole({
                   player.name
                 )}
               </span>
+              <SoundState health={player.sound} />
               {(player.pendingImages ?? 0) > 0 && (
                 <span
                   className="inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap [&_svg]:size-3.5 [&_svg]:text-muted"
@@ -136,11 +168,6 @@ export function LiveConsole({
             label="Jogadores movem os próprios tokens"
             checked={settings.ownTokensMovable}
             onChange={(ownTokensMovable) => onSettings({ ownTokensMovable })}
-          />
-          <SwitchRow
-            label="Tocar músicas e efeitos para os jogadores"
-            checked={settings.playerSound}
-            onChange={(playerSound) => onSettings({ playerSound })}
           />
           <SwitchRow
             label="Jogadores desenham no mapa"

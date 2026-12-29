@@ -9,9 +9,12 @@ import {
   openBlankTable,
   panelButton,
   placeToken,
+  silentWav,
   tokenCard,
   tokenNode,
 } from "./table";
+
+const JOIN_MS = 2_500;
 
 test.use({ viewport: { width: 1680, height: 1000 } });
 
@@ -527,4 +530,39 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
   await expect(fogGrain).toHaveCount(1);
   await expect(board(page).locator('filter[id*="grain"]')).toHaveCount(0);
   await expect(board(page).locator('pattern[id*="grain"]')).toHaveCount(1);
+});
+
+test("zona de gatilho toca o som uma vez e a tecla K para tudo", async ({ page }) => {
+  await openBlankTable(page);
+  await panelButton(page, "Áudio").click();
+  await page.getByRole("button", { name: "Efeitos", exact: true }).click();
+  await page
+    .locator('input[type="file"][accept*="audio"]')
+    .setInputFiles({ name: "Alarme.wav", mimeType: "audio/wav", buffer: silentWav(20) });
+  await expect(page.getByRole("button", { name: "Tocar Alarme" })).toBeVisible();
+
+  await placeToken(page, 500, 400);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("e");
+  const options = page.getByRole("region", { name: "Opções de Área de efeito" });
+  await options.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("button", { name: "Zona de gatilho" }).click();
+  await options.getByLabel("Som que toca").selectOption({ label: "Alarme (efeito)" });
+  await options.getByRole("switch", { name: "Disparar uma vez só" }).click();
+  await options.getByRole("button", { name: "Recolher opções" }).click();
+  await page.getByRole("button", { name: "Círculo" }).click();
+  await dragBetween(page, [900, 400], [1000, 400]);
+  await page.getByRole("button", { name: "Selecionar" }).click();
+
+  const sounding = page.getByRole("group", { name: "Som tocando" });
+  await expect(sounding).toHaveCount(0);
+  await page.waitForTimeout(JOIN_MS);
+  await dragBetween(page, [500, 400], [900, 400]);
+  await expect(sounding).toContainText("Alarme");
+  await page.keyboard.press("k");
+  await expect(sounding).toHaveCount(0);
+  await dragBetween(page, [900, 400], [500, 400]);
+  await dragBetween(page, [500, 400], [900, 400]);
+  await page.waitForTimeout(500);
+  await expect(sounding).toHaveCount(0);
 });

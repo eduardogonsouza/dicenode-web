@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { useDraft } from "@/hooks/useDraft";
 import { isConfirmingEnter } from "@/utils/keys";
 import { NumberField } from "./NumberField";
 
@@ -169,6 +170,7 @@ export function Range({ label, value, min, max, step, onChange, onCommit, valueT
   return (
     <Slider.Root
       className="flex-[1_1_110px] min-w-[90px]"
+      thumbAlignment="edge-client-only"
       value={value}
       min={min}
       max={max}
@@ -275,13 +277,7 @@ export function SwitchRow({ label, checked, onChange }: SwitchRowProps) {
 
 function ColorField({ id, value, onCommit }: { id: string } & Omit<ColorRowProps, "label">) {
   const ref = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(value);
-  const [shown, setShown] = useState(value);
-
-  if (value !== shown) {
-    setShown(value);
-    setDraft(value);
-  }
+  const [draft, setDraft] = useDraft(value);
 
   useEffect(() => {
     const input = ref.current;
@@ -315,8 +311,8 @@ export function ColorRow({ label, value, onCommit }: ColorRowProps) {
   );
 }
 
-function LiveRange({ label, value, min, max, step, format, onCommit }: RangeRowProps) {
-  const [draft, setDraft] = useState(value);
+export function RangeRow({ label, value, min, max, step, format, onCommit }: RangeRowProps) {
+  const [draft, setDraft] = useDraft(value);
   return (
     <RowBox data-stack>
       <span className="[font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted">{label}</span>
@@ -336,10 +332,6 @@ function LiveRange({ label, value, min, max, step, format, onCommit }: RangeRowP
       </div>
     </RowBox>
   );
-}
-
-export function RangeRow(props: RangeRowProps) {
-  return <LiveRange key={props.value} {...props} />;
 }
 
 function RowBox({ children, ...props }: ComponentProps<"div">) {
