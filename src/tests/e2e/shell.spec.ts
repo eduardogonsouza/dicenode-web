@@ -275,6 +275,10 @@ test("a pergunta de jogar ou mestrar marca a escolha em tom suave", async ({ pag
     (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
   );
   expect(columns).toBe(3);
+  const labels = ["Vou jogar", "Vou mestrar", "Os dois"].map((name) =>
+    group.getByText(name, { exact: true }).boundingBox(),
+  );
+  expect(new Set((await Promise.all(labels)).map((box) => Math.round(box!.y))).size).toBe(1);
   const option = group.getByRole("button").nth(1);
   await option.click();
   await expect(option).toHaveAttribute("aria-pressed", "true");
