@@ -42,6 +42,7 @@ export interface CreatureEntry {
   name: string;
   image: string | null;
   data: Record<string, unknown>;
+  outside: boolean;
 }
 
 export interface DrawerSource {
@@ -71,7 +72,7 @@ function sheetCard(sheet: SheetEntry): DrawerEntry {
   };
 }
 
-function creatureCard({ id, name, image, data }: CreatureEntry): DrawerEntry {
+function creatureCard({ id, name, image, data, outside }: CreatureEntry): DrawerEntry {
   return {
     id,
     kind: "token",
@@ -82,7 +83,7 @@ function creatureCard({ id, name, image, data }: CreatureEntry): DrawerEntry {
       { label: "VD", value: numberText(readNumber(data, "vd")) },
       { label: "PV", value: numberText(readNumber(data, "pv")) },
     ],
-    badge: data.origin ? "da mesa" : null,
+    badge: outside ? "pessoal" : data.origin ? "da mesa" : null,
   };
 }
 

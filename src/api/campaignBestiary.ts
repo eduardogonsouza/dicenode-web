@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { campaignBestiarySchema, campaignEntryCopySchema } from "@/utils/archive/schema";
 import { apiFetch } from "@/api/client";
+import { writeArchive } from "@/api/writeArchive";
 
 export type CampaignEntryKind = "creatures" | "objects";
 
@@ -21,22 +22,25 @@ export function createCampaignEntry(
   kind: CampaignEntryKind,
   entry: NewCampaignEntry,
 ) {
-  return apiFetch(`${base(campaignId)}/${kind}`, campaignEntryCopySchema, {
+  return writeArchive(`${base(campaignId)}/${kind}`, campaignEntryCopySchema, {
     method: "POST",
     body: entry,
   });
 }
 
 export async function linkCampaignEntry(campaignId: string, kind: CampaignEntryKind, id: string) {
-  await apiFetch(`${base(campaignId)}/${kind}/links`, nothing, { method: "POST", body: { id } });
+  await writeArchive(`${base(campaignId)}/${kind}/links`, nothing, {
+    method: "POST",
+    body: { id },
+  });
 }
 
 export async function unlinkCampaignEntry(campaignId: string, kind: CampaignEntryKind, id: string) {
-  await apiFetch(`${base(campaignId)}/${kind}/links/${id}`, nothing, { method: "DELETE" });
+  await writeArchive(`${base(campaignId)}/${kind}/links/${id}`, nothing, { method: "DELETE" });
 }
 
 export function detachCampaignEntry(campaignId: string, kind: CampaignEntryKind, id: string) {
-  return apiFetch(`${base(campaignId)}/${kind}/${id}/detach`, campaignEntryCopySchema, {
+  return writeArchive(`${base(campaignId)}/${kind}/${id}/detach`, campaignEntryCopySchema, {
     method: "POST",
   });
 }

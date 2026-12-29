@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "@/api/client";
+import { writeArchive } from "@/api/writeArchive";
 import type { CreatureDraft, ObjectItemDraft, TokenItemDraft } from "@/types/archive";
 import {
   assetSchema,
@@ -19,15 +20,15 @@ export async function listTokenItems() {
 }
 
 export function createTokenItem(draft: TokenItemDraft & { name: string }) {
-  return apiFetch("/library/tokens", tokenItemSchema, { method: "POST", body: draft });
+  return writeArchive("/library/tokens", tokenItemSchema, { method: "POST", body: draft });
 }
 
 export function updateTokenItem(id: string, draft: TokenItemDraft) {
-  return apiFetch(`/library/tokens/${id}`, tokenItemSchema, { method: "PATCH", body: draft });
+  return writeArchive(`/library/tokens/${id}`, tokenItemSchema, { method: "PATCH", body: draft });
 }
 
 export async function deleteTokenItem(id: string) {
-  await apiFetch(`/library/tokens/${id}`, nothing, { method: "DELETE" });
+  await writeArchive(`/library/tokens/${id}`, nothing, { method: "DELETE" });
 }
 
 export async function listObjectItems() {
@@ -35,15 +36,15 @@ export async function listObjectItems() {
 }
 
 export function createObjectItem(draft: ObjectItemDraft & { name: string }) {
-  return apiFetch("/library/objects", objectItemSchema, { method: "POST", body: draft });
+  return writeArchive("/library/objects", objectItemSchema, { method: "POST", body: draft });
 }
 
 export function updateObjectItem(id: string, draft: ObjectItemDraft) {
-  return apiFetch(`/library/objects/${id}`, objectItemSchema, { method: "PATCH", body: draft });
+  return writeArchive(`/library/objects/${id}`, objectItemSchema, { method: "PATCH", body: draft });
 }
 
 export async function deleteObjectItem(id: string) {
-  await apiFetch(`/library/objects/${id}`, nothing, { method: "DELETE" });
+  await writeArchive(`/library/objects/${id}`, nothing, { method: "DELETE" });
 }
 
 export async function listCreatures() {
@@ -55,15 +56,15 @@ export function getCreature(id: string) {
 }
 
 export function createCreature(draft: CreatureDraft & { name: string }) {
-  return apiFetch("/bestiary", creatureSchema, { method: "POST", body: draft });
+  return writeArchive("/bestiary", creatureSchema, { method: "POST", body: draft });
 }
 
 export function updateCreature(id: string, draft: CreatureDraft) {
-  return apiFetch(`/bestiary/${id}`, creatureSchema, { method: "PATCH", body: draft });
+  return writeArchive(`/bestiary/${id}`, creatureSchema, { method: "PATCH", body: draft });
 }
 
 export async function deleteCreature(id: string) {
-  await apiFetch(`/bestiary/${id}`, nothing, { method: "DELETE" });
+  await writeArchive(`/bestiary/${id}`, nothing, { method: "DELETE" });
 }
 
 export function uploadAsset(blob: Blob, fileName: string) {

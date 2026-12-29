@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ConditionName } from "@/components/ConditionName";
 import { Tags } from "@/components/Tags";
 import { textButtonClass } from "@/components/TextButton";
+import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { entryPath } from "@/utils/archive/entries";
 import { archiveKeyOf, readNumber, readText } from "@/utils/archive/entries";
 import { campaignVitals } from "@/utils/campaigns/resource";
@@ -182,9 +183,11 @@ function OpenCreatureLink({
   creature: Creature;
   campaignId: string | null;
 }) {
+  const bestiary = useCampaignBestiary(campaignId);
+  const inCampaign = bestiary.data?.creatures.some(({ id }) => id === creature.id);
   return (
     <Link
-      to={withCampaign(entryPath(archiveKeyOf(creature)), campaignId)}
+      to={withCampaign(entryPath(archiveKeyOf(creature)), inCampaign ? campaignId : null)}
       target="_blank"
       rel="noreferrer"
       className={textButtonClass()}

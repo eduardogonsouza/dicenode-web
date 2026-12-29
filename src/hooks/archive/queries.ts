@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { encodeImageFile, extensionOf } from "@/utils/tabletop/editor/imageFiles";
 import {
   listCreatures,
@@ -51,6 +51,7 @@ function useSignedAssets(assetIds: (string | null)[]) {
             };
           }
         : skipToken,
+    placeholderData: keepPreviousData,
     staleTime: (query) => query.state.data?.freshFor ?? 0,
     refetchInterval: (query) => query.state.data?.freshFor ?? false,
   });
