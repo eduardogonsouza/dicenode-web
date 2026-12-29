@@ -704,8 +704,7 @@ function placeTemplate(context: GestureContext, start: PointerSample): Gesture {
     context.template.select(borderHit.id);
     return dragTemplate(context, start, borderHit, context.template);
   }
-  const { templateShape, templateColor, templateLabel, templateKind, triggerSoundId } =
-    context.settings;
+  const { templateShape, templateColor, templateLabel, templateKind } = context.settings;
   const trigger = templateKind === "trigger";
   const template = (target: Point) => ({
     shape: templateShape,
@@ -713,7 +712,7 @@ function placeTemplate(context: GestureContext, start: PointerSample): Gesture {
     color: trigger ? canvasTheme.trigger : templateColor,
     size: context.scene.grid.size,
     points: [start.world, target] as [Point, Point],
-    ...(trigger && { trigger: true as const, soundId: triggerSoundId || undefined }),
+    ...(trigger && { trigger: true as const, ...context.settings.trigger }),
   });
   return {
     move: (sample) => context.setDraft({ kind: "template", template: template(sample.world) }),

@@ -1,13 +1,23 @@
 import { z } from "zod";
-import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import { createId } from "@/utils/id";
+import type { FetchSoundFile } from "@/utils/sound/files";
+import { MAX_AUDIO_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
+import { audioLibraryItem, normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import { findScene } from "@/utils/tabletop/model/document";
 import { loadAudio, storeAudio } from "./persistence";
 import { toDataUrl } from "./imageFiles";
-import type { TabletopDocument } from "@/types/tabletop";
+import type { AudioLibraryItem, TabletopDocument } from "@/types/tabletop";
 
 const MAX_IMPORT_BYTES = 200 * 1024 * 1024;
 const SCENE_KIND = "dicenode-scene";
+const SOUNDS_KIND = "dicenode-sounds";
 const audioFiles = z.record(z.string(), z.string().regex(/^data:audio\/[\w.+-]+;base64,/));
+
+const soundsPack = z.object({
+  kind: z.literal(SOUNDS_KIND),
+  sounds: z.array(z.unknown()).max(MAX_AUDIO_LIBRARY_ITEMS),
+  audioFiles: z.unknown(),
+});
 
 export class DocumentFileError extends Error {}
 
@@ -41,18 +51,41 @@ export function downloadDocument(document: TabletopDocument): void {
   download(jsonBlob(document), `${slugOf(document.title, "mesa")}.dicenode.json`);
 }
 
-export async function downloadPackage(document: TabletopDocument): Promise<void> {
+async function packedAudio(sounds: readonly AudioLibraryItem[], fetchFile?: FetchSoundFile) {
   const files: Record<string, string> = {};
-  for (const item of document.audioLibrary) {
-    const blob = item.blobId ? await loadAudio(item.blobId) : null;
-    if (item.blobId && blob) {
-      files[item.blobId] = await toDataUrl(blob);
+  for (const { blobId, assetId = null } of sounds) {
+    const blob = blobId && ((await loadAudio(blobId)) ?? (await fetchFile?.(blobId, assetId)));
+    if (blobId && blob) {
+      files[blobId] = await toDataUrl(blob);
     }
   }
-  const packed = jsonBlob({ ...document, audioFiles: files })
-    .stream()
-    .pipeThrough(new CompressionStream("gzip"));
-  download(await new Response(packed).blob(), `${slugOf(document.title, "mesa")}.dicenode`);
+  return files;
+}
+
+async function zipped(value: unknown): Promise<Blob> {
+  return new Response(jsonBlob(value).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+}
+
+export async function downloadPackage(
+  document: TabletopDocument,
+  fetchFile?: FetchSoundFile,
+): Promise<void> {
+  const files = await packedAudio(document.audioLibrary, fetchFile);
+  download(
+    await zipped({ ...document, audioFiles: files }),
+    `${slugOf(document.title, "mesa")}.dicenode`,
+  );
+}
+
+export async function downloadSounds(
+  { title, audioLibrary }: Pick<TabletopDocument, "title" | "audioLibrary">,
+  fetchFile?: FetchSoundFile,
+): Promise<void> {
+  const files = await packedAudio(audioLibrary, fetchFile);
+  download(
+    await zipped({ kind: SOUNDS_KIND, sounds: audioLibrary, audioFiles: files }),
+    `${slugOf(title, "mesa")}.sons.dicenode`,
+  );
 }
 
 export function downloadScene(document: TabletopDocument, sceneId: string): void {
@@ -62,7 +95,8 @@ export function downloadScene(document: TabletopDocument, sceneId: string): void
   }
   const tokenIds = new Set(scene.tokens.map((token) => token.libraryId));
   const objectIds = new Set(scene.objects.map((object) => object.libraryId));
-  const audioIds = new Set([scene.audio.trackId, ...scene.audio.playlist]);
+  const { trackId, playlist, ambience } = scene.audio;
+  const audioIds = new Set([trackId, ...playlist, ...ambience]);
   download(
     jsonBlob({
       kind: SCENE_KIND,
@@ -84,25 +118,25 @@ async function textOf(file: File): Promise<string> {
   return new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text();
 }
 
-async function restoreAudio(files: unknown, document: TabletopDocument) {
+async function withRestoredFiles(
+  files: unknown,
+  sounds: AudioLibraryItem[],
+): Promise<AudioLibraryItem[]> {
   const parsed = audioFiles.safeParse(files);
   if (!parsed.success) {
-    return document;
+    return sounds;
   }
   const ids = new Map<string, string>();
   for (const [oldId, dataUrl] of Object.entries(parsed.data)) {
     ids.set(oldId, await storeAudio(await (await fetch(dataUrl)).blob()));
   }
-  return {
-    ...document,
-    audioLibrary: document.audioLibrary.map((item) => ({
-      ...item,
-      blobId: (item.blobId && ids.get(item.blobId)) ?? item.blobId,
-    })),
-  };
+  return sounds.map(({ assetId, ...item }) => {
+    const restored = item.blobId && ids.get(item.blobId);
+    return restored ? { ...item, blobId: restored } : { ...item, ...(assetId && { assetId }) };
+  });
 }
 
-export async function readDocumentFile(file: File): Promise<ImportedFile> {
+async function readPacked(file: File): Promise<object> {
   if (file.size > MAX_IMPORT_BYTES) {
     throw new DocumentFileError("O arquivo passa de 200 MB.");
   }
@@ -110,15 +144,39 @@ export async function readDocumentFile(file: File): Promise<ImportedFile> {
   try {
     parsed = JSON.parse(await textOf(file));
   } catch {
-    throw new DocumentFileError(`${file.name} não é um arquivo de mesa.`);
+    parsed = null;
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    throw new DocumentFileError(`${file.name} não é um arquivo de mesa.`);
+    throw new DocumentFileError(`${file.name} não é um arquivo do DiceNode.`);
+  }
+  return parsed;
+}
+
+function filesIn(parsed: object): unknown {
+  return "audioFiles" in parsed ? parsed.audioFiles : undefined;
+}
+
+export async function readSoundsFile(file: File): Promise<AudioLibraryItem[]> {
+  const pack = soundsPack.safeParse(await readPacked(file));
+  if (!pack.success) {
+    throw new DocumentFileError(`${file.name} não é um pacote de sons.`);
+  }
+  const sounds = pack.data.sounds.flatMap((entry) => {
+    const item = audioLibraryItem.safeParse(entry);
+    return item.success ? [{ ...item.data, id: createId("audio") }] : [];
+  });
+  return withRestoredFiles(pack.data.audioFiles, sounds);
+}
+
+export async function readDocumentFile(file: File): Promise<ImportedFile> {
+  const parsed = await readPacked(file);
+  if ("kind" in parsed && parsed.kind === SOUNDS_KIND) {
+    throw new DocumentFileError("Este é um pacote de sons. Abra pelo painel Áudio.");
   }
   const document = normalizeTabletopDocument(parsed);
   if ("kind" in parsed && parsed.kind === SCENE_KIND) {
     return { kind: "scene", document };
   }
-  const audio = "audioFiles" in parsed ? parsed.audioFiles : undefined;
-  return { kind: "table", document: await restoreAudio(audio, document) };
+  const audioLibrary = await withRestoredFiles(filesIn(parsed), document.audioLibrary);
+  return { kind: "table", document: { ...document, audioLibrary } };
 }

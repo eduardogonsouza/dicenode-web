@@ -6,6 +6,7 @@ import {
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
 import { overflowNotice } from "@/utils/tabletop/model/overflow";
+import { keepingSound } from "@/utils/tabletop/model/sounds";
 import type {
   ChangeOrigin,
   DocumentChangeListener,
@@ -111,7 +112,10 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
       }
       past = past.slice(0, -1);
       future = [...future, command];
-      const reverted = applyDocumentCommand(snapshot.document, command, "backward");
+      const reverted = keepingSound(
+        snapshot.document,
+        applyDocumentCommand(snapshot.document, command, "backward"),
+      );
       publish(focusCommandScene(reverted, command), command);
     },
     redo() {
@@ -121,7 +125,10 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
       }
       future = future.slice(0, -1);
       past = [...past, command];
-      const reapplied = applyDocumentCommand(snapshot.document, command, "forward");
+      const reapplied = keepingSound(
+        snapshot.document,
+        applyDocumentCommand(snapshot.document, command, "forward"),
+      );
       publish(focusCommandScene(reapplied, command), command);
     },
   };
