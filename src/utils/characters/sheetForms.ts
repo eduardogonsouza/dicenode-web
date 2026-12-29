@@ -3,11 +3,7 @@ import {
   CATEGORIES,
   CIRCLES,
   DAMAGE_TYPES,
-  DICE,
   ELEMENTS,
-  EXECUTIONS,
-  MULTIPLIERS,
-  RITUAL_RANGES,
   VARIANT_KEY,
 } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import { WEAPON_OPTIONS } from "@/utils/catalog/details";
@@ -27,8 +23,13 @@ import {
   type CreateField,
   type CreateVariant,
 } from "@/components/CreateForm";
-import { MIN_ITEM_SLOTS } from "./normalize";
+import { leastQuantity, MIN_ITEM_SLOTS } from "./normalize";
 import { ATTACK_SKILLS } from "./sheet";
+
+const DICE = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6", "2d8", "2d10"];
+const MULTIPLIERS = ["2", "3", "4"];
+const EXECUTIONS = ["Padrão", "Movimento", "Completa", "Reação", "Livre"];
+const RITUAL_RANGES = ["Pessoal", "Toque", "Curto", "Médio", "Longo", "Extremo"];
 
 const SKILL_OPTIONS = [
   { value: "", label: "Nenhuma" },
@@ -44,8 +45,6 @@ const ATTRIBUTE_OPTIONS = [
 
 const isAttribute = (value: string | undefined): value is AttributeKey =>
   attributes.some((attribute) => attribute.key === value);
-
-const valuesOf = (options: readonly { value: string }[]) => options.map(({ value }) => value);
 
 const name: CreateField = { name: "name", label: "Nome", required: true };
 const category: CreateField = {
@@ -174,8 +173,8 @@ export const RITUAL_VARIANTS: CreateVariant[] = [
       name,
       element,
       { name: "circle", label: "Círculo", initial: "1", choices: CIRCLES },
-      { name: "execution", label: "Execução", initial: "Padrão", helpers: valuesOf(EXECUTIONS) },
-      { name: "range", label: "Alcance", initial: "Pessoal", helpers: valuesOf(RITUAL_RANGES) },
+      { name: "execution", label: "Execução", initial: "Padrão", helpers: EXECUTIONS },
+      { name: "range", label: "Alcance", initial: "Pessoal", helpers: RITUAL_RANGES },
       { name: "dice", label: "Dados", placeholder: "2d6" },
       { name: "description", label: "Efeito e descrição", long: true },
       { name: "area", label: "Área", more: true },
@@ -231,7 +230,7 @@ export function fromRitual(ritual: RitualRef, element: string | null): CreatedVa
   };
 }
 
-const ITEM_KIND_LABEL: Record<ItemKind, string> = {
+export const ITEM_KIND_LABEL: Record<ItemKind, string> = {
   geral: "Item",
   arma: "Arma",
   protecao: "Proteção",
@@ -277,7 +276,15 @@ export const ITEM_VARIANTS: CreateVariant[] = [
   {
     value: "municao",
     label: "Munição",
-    fields: [name, category, slots, quantity, notes, upgradesFor("municao"), IMAGE_FIELD],
+    fields: [
+      name,
+      category,
+      slots,
+      { ...quantity, count: { min: 0, max: 999 } },
+      notes,
+      upgradesFor("municao"),
+      IMAGE_FIELD,
+    ],
   },
   {
     value: "amaldicoado",
@@ -304,7 +311,7 @@ export function toItem(values: CreatedValues, base?: InventoryItem): InventoryIt
     source: base?.source ?? { kind: "free" },
     name: values.name ?? "",
     slots: Math.max(MIN_ITEM_SLOTS, readCount(values.slots, 1)),
-    quantity: Math.max(1, readCount(values.quantity, base?.quantity ?? 1)),
+    quantity: Math.max(leastQuantity(kind), readCount(values.quantity, base?.quantity ?? 1)),
     category: values.category ?? "0",
     notes: values.notes ?? "",
     equipped: base?.equipped ?? kind === "protecao",

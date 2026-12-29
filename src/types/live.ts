@@ -22,7 +22,12 @@ export type DrawRequestMessage = z.output<typeof schema.drawRequestMessageSchema
 
 export type LiveRole = "master" | "player" | "peer";
 
-export type LiveStatus = "local" | "connecting" | "online" | "offline" | "unauthorized";
+export type LiveStatus = "local" | "connecting" | "online" | "offline" | "unauthorized" | "denied";
+
+export interface LiveConnection {
+  status: LiveStatus;
+  retryAt: number | null;
+}
 
 export interface LiveTarget {
   scope: string;
@@ -87,6 +92,7 @@ export interface LiveView {
   clocks: LiveClock[];
   resources: LiveResource[];
   poll: LivePoll | null;
+  highlight: string | null;
   playersDraw: boolean;
   soundtrack: LiveSoundtrack | null;
   display: TokenDisplay;

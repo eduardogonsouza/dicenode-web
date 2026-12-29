@@ -1,8 +1,38 @@
 import { createId } from "@/utils/id";
+import { createBlankScene, playerScene } from "./document";
 import { uniqueName } from "./geometry";
-import { MAX_SCENES } from "./limits";
 import { updateDocument } from "./operations";
-import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
+import type { ReversibleDocumentCommand, TabletopDocument, TabletopScene } from "@/types/tabletop";
+
+export function sceneNumber(scenes: readonly TabletopScene[], sceneId: string): string {
+  return String(scenes.findIndex((scene) => scene.id === sceneId) + 1).padStart(2, "0");
+}
+
+function withFreshIds(scene: TabletopScene): TabletopScene {
+  const groups = new Map<string, string>();
+  const groupOf = (groupId: string | undefined) => {
+    if (groupId === undefined) {
+      return undefined;
+    }
+    const fresh = groups.get(groupId) ?? createId("group");
+    groups.set(groupId, fresh);
+    return fresh;
+  };
+  return {
+    ...structuredClone(scene),
+    id: createId("scene"),
+    tokens: scene.tokens.map((token) => ({
+      ...token,
+      id: createId("token"),
+      groupId: groupOf(token.groupId),
+    })),
+    objects: scene.objects.map((object) => ({
+      ...object,
+      id: createId("object"),
+      groupId: groupOf(object.groupId),
+    })),
+  };
+}
 
 export function duplicateScene(
   document: TabletopDocument,
@@ -15,8 +45,7 @@ export function duplicateScene(
       return current;
     }
     const copy = {
-      ...structuredClone(source),
-      id: createId("scene"),
+      ...withFreshIds(source),
       name: uniqueName(
         `${source.name} (cópia)`,
         current.scenes.map((scene) => scene.name),
@@ -37,13 +66,12 @@ export function importScene(
   source: TabletopDocument,
 ): ReversibleDocumentCommand | null {
   const [scene] = source.scenes;
-  if (!scene || document.scenes.length >= MAX_SCENES) {
+  if (!scene) {
     return null;
   }
   return updateDocument(document, (current) => {
     const copy = {
-      ...scene,
-      id: createId("scene"),
+      ...withFreshIds(scene),
       name: uniqueName(
         scene.name,
         current.scenes.map((entry) => entry.name),
@@ -75,16 +103,19 @@ export function deleteScene(
 ): ReversibleDocumentCommand | null {
   return updateDocument(document, (current) => {
     const index = current.scenes.findIndex((scene) => scene.id === sceneId);
-    if (index < 0 || current.scenes.length === 1) {
+    if (index < 0) {
       return current;
     }
-    const scenes = current.scenes.filter((scene) => scene.id !== sceneId);
+    const remaining = current.scenes.filter((scene) => scene.id !== sceneId);
+    const scenes = remaining.length > 0 ? remaining : [createBlankScene("Cena 1")];
     const fallback = scenes[Math.min(index, scenes.length - 1)]?.id ?? current.activeSceneId;
+    const wasLive = playerScene(current).id === sceneId;
     return {
       ...current,
       scenes,
       activeSceneId: current.activeSceneId === sceneId ? fallback : current.activeSceneId,
-      playerSceneId: current.playerSceneId === sceneId ? fallback : current.playerSceneId,
+      playerSceneId: wasLive ? fallback : current.playerSceneId,
+      shownToPlayers: current.shownToPlayers && !wasLive,
     };
   });
 }

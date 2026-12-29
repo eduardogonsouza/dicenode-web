@@ -5,6 +5,7 @@ import {
   clamp,
   color,
   flag,
+  freeText,
   integer,
   list,
   number,
@@ -184,6 +185,7 @@ export const tabletopObject = z.object({
   text: z.string().trim().min(1).max(MAX_MAP_TEXT).nullable().catch(null),
   shape: z.enum(SHAPE_KINDS).nullable().catch(null),
   fill: flag(false),
+  groupId: optionalId,
 });
 
 export const fogStroke = z
@@ -251,10 +253,6 @@ const grid = z.object({
 export const fog = z.object({
   baseHidden: flag(false),
   strokes: entities(fogStroke, limits.MAX_FOG_STROKES),
-  exploration: flag(false),
-  explored: entities(fogStroke, limits.MAX_FOG_STROKES).transform((strokes) =>
-    strokes.filter((stroke) => stroke.mode === "reveal"),
-  ),
 });
 
 const lighting = z.object({
@@ -287,7 +285,7 @@ export const scene = z.object({
   doors: entities(door, limits.MAX_DOORS),
   lighting: withDefaults(lighting),
   audio: withDefaults(sceneAudio),
-  notes: z.string().max(4_000).catch(""),
+  notes: freeText(limits.MAX_SCENE_NOTES),
 });
 
 export const tokenLibraryItem = z
@@ -357,6 +355,7 @@ export const initiative = z
   .object({
     combatants: entities(initiativeItem, limits.MAX_INITIATIVE_COMBATANTS),
     round: integer(1, 1, limits.MAX_INITIATIVE_ROUND),
+    reachedRound: z.number().int().min(1).optional().catch(undefined),
     announceHiddenTurns: z.boolean().optional(),
     currentTurnIndex: integer(0, 0, Number.MAX_SAFE_INTEGER),
   })

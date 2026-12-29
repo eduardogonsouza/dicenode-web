@@ -1,5 +1,6 @@
-import { useRef, useState, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import { IconDots } from "@tabler/icons-react";
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, NumberInput, SwitchRow } from "@/components/PaperControls";
 import {
@@ -12,49 +13,16 @@ import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import type { ObjectItem } from "@/types/archive";
 import { useDeleteObject, useSaveObject } from "@/hooks/archive/mutations";
 import { uploadImage } from "@/hooks/archive/queries";
-import { textButtonClass } from "@/components/TextButton";
-import {
-  ARCHIVE_WALL,
-  ARCHIVE_GROUP,
-  ARCHIVE_GROUP_TITLE,
-  ARCHIVE_COUNT,
-  ARCHIVE_OBJECT_ART,
-  ARCHIVE_PAGE,
-  ARCHIVE_NAME_LINE,
-  ARCHIVE_NAME_INPUT,
-  ARCHIVE_META,
-  ARCHIVE_STATUS,
-  ARCHIVE_SECTION,
-  ARCHIVE_SECTION_TITLE,
-  ARCHIVE_PAGE_FOOT,
-} from "@/components/archiveClasses";
-import { PANEL_FILE_INPUT, PANEL_ERROR } from "@/components/panelClasses";
-
-const ARCHIVE_PINS = "flex flex-wrap gap-3.5 m-0 p-0 list-none";
-
-const ARCHIVE_PIN = [
-  "relative grid gap-[3px] w-[116px] p-[7px_7px_6px] no-underline text-text bg-surface border border-solid border-line",
-  "rounded-md [box-shadow:var(--shadow-md)] [transform:rotate(var(--tilt,0deg))]",
-  "[transition:transform_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)]",
-  "hover:not-aria-[current=page]:[transform:rotate(0deg)_translateY(-3px)] hover:border-line-strong",
-  "hover:[box-shadow:var(--shadow-lg)] [&:focus-visible:not([aria-current=page])]:[outline:2px_solid_var(--brand)]",
-  "[&:focus-visible:not([aria-current=page])]:[outline-offset:4px] aria-[current=page]:[transform:rotate(0deg)]",
-  "aria-[current=page]:[outline:3px_solid_var(--brand)] aria-[current=page]:[outline-offset:3px] max-sm:w-[100px]",
-].join(" ");
-
-const ARCHIVE_PIN_NAME =
-  "[display:-webkit-box] overflow-hidden [font:800_var(--text-xs)/1.2_var(--font-sans)] wrap-anywhere [-webkit-box-orient:vertical] [-webkit-line-clamp:2]";
-
-const ARCHIVE_PIN_META = "[font:400_var(--text-xs)/1_var(--font-stencil)] text-muted";
-
-const ARCHIVE_OBJECT_PLATE = [
-  "grid place-items-center h-[200px] p-3 bg-bg",
-  "[background-image:linear-gradient(color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_srgb,var(--line-strong)_20%,transparent)_1px,transparent_1px)]",
-  "[background-size:44px_44px] [&_img]:max-w-full [&_img]:max-h-[176px] [&_img]:object-contain",
-].join(" ");
-
-const PAGE_LAYOUT = `${ARCHIVE_PAGE} max-sm:p-[18px_16px_22px]`;
-const NAME_INPUT = `${ARCHIVE_NAME_INPUT} pointer-coarse:text-[length:var(--text-nav-title)]!`;
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
+import { writeObject } from "@/utils/transfer/bestiary";
+import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { PanelError } from "@/components/PanelText";
+import { ArchiveSectionTitle, ArchiveMeta } from "@/components/ArchiveParts";
+import { Button } from "@/components/Button";
+import { FieldInput } from "@/components/FieldInput";
+import { OptionsMenu } from "@/components/OptionsMenu";
+import { ArchiveActions, ArchiveDetail } from "@/screens/Archive/components/ArchiveSplit";
+import { ArchiveCard, ArchiveCards } from "@/screens/Archive/components/CreatureWall";
 
 interface ObjectWallProps {
   items: ObjectItem[];
@@ -70,7 +38,6 @@ interface ObjectPageProps {
 }
 
 const CELL = 50;
-const TILTS = [-1, 0.7, -0.3, 1.2, -0.8, 0.4];
 
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo dos tokens" },
@@ -81,39 +48,29 @@ export function objectPath(id: string) {
   return `/arquivo/objetos/${encodeURIComponent(id)}`;
 }
 
+export function ObjectArt({ url }: { url: string | undefined }) {
+  return (
+    url && (
+      <img className="max-w-[90%] max-h-[90px] object-contain" src={url} alt="" loading="lazy" />
+    )
+  );
+}
+
 export function ObjectWall({ items, selectedId, urls, pathOf = objectPath }: ObjectWallProps) {
   return (
-    <div className={ARCHIVE_WALL}>
-      <section className={ARCHIVE_GROUP} aria-labelledby="grupo-objetos">
-        <h2 id="grupo-objetos" className={ARCHIVE_GROUP_TITLE}>
-          Objetos
-          <span className={ARCHIVE_COUNT}>{items.length}</span>
-        </h2>
-        <ul className={ARCHIVE_PINS}>
-          {items.map((item, index) => {
-            const url = item.imageAssetId ? urls.get(item.imageAssetId) : undefined;
-            return (
-              <li key={item.id}>
-                <Link
-                  to={pathOf(item.id)}
-                  className={ARCHIVE_PIN}
-                  style={{ "--tilt": `${TILTS[index % TILTS.length]}deg` } as CSSProperties}
-                  aria-current={item.id === selectedId ? "page" : undefined}
-                >
-                  <span className={ARCHIVE_OBJECT_ART}>
-                    {url && <img src={url} alt="" loading="lazy" />}
-                  </span>
-                  <span className={ARCHIVE_PIN_NAME}>{item.name}</span>
-                  <span className={ARCHIVE_PIN_META}>
-                    {Math.round(item.defaultWidth / CELL)}×{Math.round(item.defaultHeight / CELL)} q
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    </div>
+    <ArchiveCards>
+      {items.map((item) => (
+        <ArchiveCard
+          key={item.id}
+          to={pathOf(item.id)}
+          name={item.name}
+          line={`${Math.round(item.defaultWidth / CELL)}×${Math.round(item.defaultHeight / CELL)} quadros`}
+          current={item.id === selectedId}
+        >
+          <ObjectArt url={item.imageAssetId ? urls.get(item.imageAssetId) : undefined} />
+        </ArchiveCard>
+      ))}
+    </ArchiveCards>
   );
 }
 
@@ -126,6 +83,11 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   const [savedName, setSavedName] = useState(item.name);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const json = useJsonDownload("objetos", [item.campaignId, null])(
+    "Baixar JSON",
+    () => [writeObject({ ...item, name: name.trim() || item.name })],
+    item.name,
+  );
 
   useDebouncedSave(name, savedName, (value) => {
     setSavedName(value);
@@ -164,26 +126,25 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
   };
 
   return (
-    <article className={PAGE_LAYOUT} aria-label={`Página de ${item.name}`}>
-      <div className={ARCHIVE_OBJECT_PLATE}>{imageUrl && <img src={imageUrl} alt="" />}</div>
-      <div className={ARCHIVE_NAME_LINE}>
-        <input
-          className={NAME_INPUT}
+    <ArchiveDetail name={item.name} art={<ObjectArt url={imageUrl} />}>
+      <div className="grid gap-0.5">
+        <FieldInput
+          className="w-full min-w-0 h-11 px-3"
           aria-label="Nome"
           value={name}
           maxLength={160}
           onChange={(event) => setName(event.currentTarget.value)}
         />
-        <p className={ARCHIVE_META}>
+        <ArchiveMeta>
           objeto · {Math.round((item.defaultWidth / CELL) * 10) / 10}×
           {Math.round((item.defaultHeight / CELL) * 10) / 10} quadros
-          <span className={ARCHIVE_STATUS} role="status">
-            {save.isPending ? "salvando…" : name === savedName ? "salvo" : "editando…"}
+          <span className="ml-auto font-bold" role="status">
+            {save.isPending ? SAVING : name === savedName ? SAVED_ON_ACCOUNT : EDITING}
           </span>
-        </p>
+        </ArchiveMeta>
       </div>
-      <section className={ARCHIVE_SECTION} aria-label="Na mesa">
-        <h3 className={ARCHIVE_SECTION_TITLE}>Na mesa</h3>
+      <section className="grid gap-1.5" aria-label="Na mesa">
+        <ArchiveSectionTitle>Na mesa</ArchiveSectionTitle>
         <NumberInput
           label="Largura em quadros"
           value={Math.round((item.defaultWidth / CELL) * 10) / 10}
@@ -211,27 +172,22 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
         />
       </section>
       {(error || save.isError) && (
-        <p className={PANEL_ERROR} role="alert">
-          {error ?? describeError(save.error)}
-        </p>
+        <PanelError role="alert">{error ?? describeError(save.error)}</PanelError>
       )}
-      <div className={ARCHIVE_PAGE_FOOT}>
-        <button
-          type="button"
-          className={textButtonClass()}
-          onClick={() => fileRef.current?.click()}
-        >
-          Trocar a imagem
-        </button>
-        <button type="button" className={textButtonClass()} onClick={() => setConfirming(true)}>
-          {onCampaignRemoved ? "Tirar da campanha" : "Apagar do bestiário"}
-        </button>
-      </div>
+      <ArchiveActions>
+        <Button onClick={() => fileRef.current?.click()}>Trocar a imagem</Button>
+        <Button tone="danger" onClick={() => setConfirming(true)}>
+          {onCampaignRemoved ? "Tirar da campanha" : "Apagar"}
+        </Button>
+        <OptionsMenu trigger={<Button />} label={`Mais opções de ${item.name}`} options={[json]}>
+          <IconDots aria-hidden="true" />
+        </OptionsMenu>
+      </ArchiveActions>
       <input
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={PANEL_FILE_INPUT}
+        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -264,6 +220,6 @@ export function ObjectPage({ item, imageUrl, onCampaignRemoved }: ObjectPageProp
           }
         }}
       />
-    </article>
+    </ArchiveDetail>
   );
 }

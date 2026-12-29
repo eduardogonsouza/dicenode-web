@@ -1,15 +1,14 @@
-import { IconBook, IconListNumbers } from "@tabler/icons-react";
+import { IconBook } from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
-import { AttackList } from "@/components/AttackList";
-import { NumberField } from "@/components/NumberField";
-import { inputClass } from "@/components/PaperControls";
+import { ConditionName } from "@/components/ConditionName";
 import { Tags } from "@/components/Tags";
-import { TextButton, textButtonClass } from "@/components/TextButton";
+import { textButtonClass } from "@/components/TextButton";
 import { entryPath } from "@/utils/archive/entries";
 import { archiveKeyOf, readNumber, readText } from "@/utils/archive/entries";
-import { creatureAttacks } from "@/utils/archive/creatureRolls";
+import { campaignVitals } from "@/utils/campaigns/resource";
 import { withCampaign } from "@/utils/campaigns/scope";
+import { vitalNames, type VitalKey } from "@/utils/characters/sheet";
 import { elementLabel } from "@/utils/ordem/skills";
 import {
   MAX_CONDITION_ROUNDS,
@@ -17,30 +16,25 @@ import {
   MAX_TOKEN_HP,
 } from "@/utils/tabletop/model/limits";
 import { plural } from "@/utils/format";
-import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
+import { NO_SHEETS, poolOf, poolsFor } from "@/utils/tabletop/model/linkedVitals";
+import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { Creature } from "@/types/archive";
 import type { CreatureLinks, ResourcePool, SheetLinks } from "@/types/editor";
 import type { TabletopScene, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
-import { LinkedSheetView, OpenSheetLink } from "./LinkedSheetPanel";
+import { LinkedSheetView } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
-import {
-  PANEL_ACTIONS,
-  PANEL_INK,
-  PANEL_INK_SIZE,
-  PANEL_INLINE,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
+import { PanelButton } from "@/components/PanelButton";
+import { PanelTitle } from "@/components/PanelText";
+import { PaperInput, PaperNumber } from "@/components/PaperControls";
 
 interface TokenSheetTabProps {
   scene: TabletopScene;
   token: TokenEntity;
   edit: EditDocument;
   patch: (values: Partial<TokenEntity>) => void;
-  onAddToInitiative: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
   creatureLinks?: CreatureLinks;
   image?: string | null;
@@ -52,23 +46,9 @@ interface PoolRowProps {
   onCommit: (pool: TokenEntity["hp"]) => void;
 }
 
-const POOL_ROW_CLASS = [
-  "grid grid-cols-[38px_1fr_auto_1fr] items-center gap-1.5 [font:700_var(--text-sm)/1_var(--font-sans)]",
-  "[&_span]:text-muted [&_span]:text-center",
-].join(" ");
+const POOL_LABEL: Record<ResourcePool, string> = { hp: "PV", pe: "PE", san: "SAN", pd: "PD" };
 
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
-
-const ADD_CONDITION_CLASS = `${PANEL_INK} ${PANEL_INK_SIZE} pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-[-8px] pointer-coarse:after:content-['']`;
-
-const POOLS: readonly { key: ResourcePool; label: string }[] = [
-  { key: "hp", label: "PV" },
-  { key: "pe", label: "PE" },
-  { key: "san", label: "SAN" },
-  { key: "pd", label: "PD" },
-];
-
-const CREATURE_POOLS = POOLS.filter(({ key }) => key === "hp");
+const CREATURE_VITALS: readonly VitalKey[] = ["pv"];
 
 const CREATURE_NOTE = "Criatura do bestiário: mudar a vida aqui vale só para este token.";
 const TOKEN_NOTE = "Token sem ficha: a vida e as condições ficam salvas só nesta mesa.";
@@ -85,18 +65,16 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
         : { current: bounded(current), max: Math.max(0, bounded(max)) },
     );
   return (
-    <div className={POOL_ROW_CLASS}>
+    <div className="grid grid-cols-[38px_1fr_auto_1fr] items-center gap-1.5 [font:700_var(--text-sm)/1_var(--font-sans)] [&_span]:text-muted [&_span]:text-center">
       {label}
-      <NumberField
+      <PaperNumber
         aria-label={`${label} atual`}
-        className={inputClass}
         value={pool?.current ?? 0}
         onCommit={(current) => commit(current, pool?.max ?? 0)}
       />
       <span>/</span>
-      <NumberField
+      <PaperNumber
         aria-label={`${label} máximo`}
-        className={inputClass}
         value={pool?.max ?? 0}
         onCommit={(max) => commit(pool?.current ?? 0, max)}
       />
@@ -119,26 +97,22 @@ function creatureFacts(creature: Creature | undefined): DrawerFact[] {
 function OwnPools({
   token,
   patch,
-  pools,
-}: Pick<TokenSheetTabProps, "token" | "patch"> & { pools: typeof POOLS }) {
+  vitals,
+}: Pick<TokenSheetTabProps, "token" | "patch"> & { vitals: readonly VitalKey[] }) {
+  const title = `Pontos (${vitalNames(vitals)})`;
   return (
-    <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
-      <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
-      {pools.map(({ key, label }) => (
+    <section className="grid gap-1 mt-2.5" aria-label={title}>
+      <PanelTitle>{title}</PanelTitle>
+      {poolsFor(vitals).map((key) => (
         <PoolRow
           key={key}
-          label={label}
+          label={POOL_LABEL[key]}
           pool={token[key]}
           onCommit={(pool) => patch({ [key]: pool })}
         />
       ))}
     </section>
   );
-}
-
-function withoutKey(rounds: TokenEntity["conditionRounds"], key: string) {
-  const rest = Object.fromEntries(Object.entries(rounds ?? {}).filter(([name]) => name !== key));
-  return Object.keys(rest).length > 0 ? rest : undefined;
 }
 
 function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "patch">) {
@@ -163,33 +137,30 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
     }
   };
   return (
-    <section className={PANEL_SECTION} aria-label="Condições">
-      <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
+    <section className="grid gap-1 mt-2.5" aria-label="Condições">
+      <PanelTitle>Condições</PanelTitle>
       {conditions.length > 0 && (
         <Tags
           label="Condições do token"
           items={conditions.map((condition) => {
             const left = rounds?.[condition];
+            const label = left ? `${condition} · ${plural(left, "rodada", "rodadas")}` : condition;
             return {
-              label: left ? `${condition} · ${plural(left, "rodada", "rodadas")}` : condition,
-              onRemove: () =>
-                patch({
-                  conditions: conditions.filter((entry) => entry !== condition),
-                  conditionRounds: withoutKey(rounds, condition),
-                }),
+              label,
+              content: <ConditionName name={condition}>{label}</ConditionName>,
+              onRemove: () => patch(withoutCondition(token, condition)),
             };
           })}
         />
       )}
-      <form className={PANEL_INLINE} onSubmit={add}>
-        <input
+      <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={add}>
+        <PaperInput
           name="condition"
           aria-label="Nova condição"
           placeholder="Abalado, caído…"
-          className={inputClass}
           maxLength={40}
         />
-        <input
+        <PaperInput
           name="rounds"
           type="number"
           inputMode="numeric"
@@ -197,11 +168,8 @@ function OwnConditions({ token, patch }: Pick<TokenSheetTabProps, "token" | "pat
           max={MAX_CONDITION_ROUNDS}
           aria-label="Rodadas que a condição dura, ou vazio para não acabar sozinha"
           placeholder="Rodadas"
-          className={inputClass}
         />
-        <button type="submit" className={ADD_CONDITION_CLASS}>
-          Pôr
-        </button>
+        <PanelButton type="submit">Pôr</PanelButton>
       </form>
     </section>
   );
@@ -232,7 +200,6 @@ export function TokenSheetTab({
   token,
   edit,
   patch,
-  onAddToInitiative,
   links,
   creatureLinks,
   image = null,
@@ -240,8 +207,8 @@ export function TokenSheetTab({
   const hp = poolOf(token, links?.sheets ?? NO_SHEETS, "hp");
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const damage = hp && (
-    <section className={PANEL_SECTION} aria-label="Dano ou cura">
-      <h3 className={PANEL_SECTION_TITLE}>Dano ou cura</h3>
+    <section className="grid gap-1 mt-2.5" aria-label="Dano ou cura">
+      <PanelTitle>Dano ou cura</PanelTitle>
       <AmountForm sceneId={scene.id} tokens={[token]} edit={edit} links={links} />
     </section>
   );
@@ -265,24 +232,18 @@ export function TokenSheetTab({
             facts={creatureFacts(creature)}
             note={token.creatureId ? CREATURE_NOTE : TOKEN_NOTE}
           />
-          <OwnPools token={token} patch={patch} pools={token.creatureId ? CREATURE_POOLS : POOLS} />
+          <OwnPools
+            token={token}
+            patch={patch}
+            vitals={token.creatureId ? CREATURE_VITALS : campaignVitals(links?.resource ?? null)}
+          />
           {damage}
-          {creature && creatureLinks && (
-            <AttackList attacks={creatureAttacks(creature.data)} onRoll={creatureLinks.onRoll} />
-          )}
           <OwnConditions token={token} patch={patch} />
         </>
       )}
-      <div className={ACTIONS_SECTION_CLASS}>
-        {token.characterId && <OpenSheetLink characterId={token.characterId} />}
-        {creature && creatureLinks && (
-          <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />
-        )}
-        <TextButton onClick={() => onAddToInitiative([token])}>
-          <IconListNumbers aria-hidden="true" />
-          Pôr na ordem de ação
-        </TextButton>
-      </div>
+      {creature && creatureLinks && (
+        <OpenCreatureLink creature={creature} campaignId={creatureLinks.campaignId} />
+      )}
     </>
   );
 }

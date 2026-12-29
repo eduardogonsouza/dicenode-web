@@ -4,7 +4,7 @@ import { SceneCanvas } from "@/components/SceneCanvas";
 import { liveTokenImages } from "@/utils/live/projection";
 import { COVER_HEIGHT, COVER_WIDTH } from "@/utils/campaigns/cover";
 import { encodeCanvas } from "@/utils/tabletop/editor/imageFiles";
-import { loadIconSets } from "@/utils/tabletop/stamps/iconSet";
+import { loadIcons } from "@/utils/tabletop/stamps/iconSet";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import type { TabletopScene } from "@/types/tabletop";
 
@@ -37,7 +37,7 @@ export async function coverMarkup(
   scene: TabletopScene,
   objectImages: ReadonlyMap<string, string | null>,
 ) {
-  await loadIconSets(scene.objects.flatMap((object) => (object.icon ? [object.icon] : [])));
+  await loadIcons(scene.objects.flatMap((object) => (object.icon ? [object.icon] : [])));
   return sceneMarkup(scene, objectImages);
 }
 

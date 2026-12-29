@@ -1,0 +1,296 @@
+import { IconX } from "@tabler/icons-react";
+import type { ReactNode } from "react";
+import { AttackList } from "@/components/AttackList";
+import { Button } from "@/components/Button";
+import { damageTokens } from "@/components/damageTokens";
+import { IconButton } from "@/components/IconButton";
+import { Choice } from "@/components/PaperControls";
+import { TokenActions } from "@/components/TokenActions";
+import { TokenSettingsTab } from "@/components/TokenSettingsTab";
+import { TokenSheetTab } from "@/components/TokenSheetTab";
+import type { Creature } from "@/types/archive";
+import type {
+  CreatureLinks,
+  EditorAction,
+  LinkedSheet,
+  SheetLinks,
+  TokenOwner,
+} from "@/types/editor";
+import type { TabletopScene, TokenEntity } from "@/types/tabletop";
+import { creatureAttacks } from "@/utils/archive/creatureRolls";
+import { readNumber } from "@/utils/archive/entries";
+import { defense } from "@/utils/characters/defenses";
+import { createId } from "@/utils/id";
+import { sameText } from "@/utils/search";
+import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
+import { duplicateToken } from "@/utils/tabletop/model/entities";
+import { MAX_TOKEN_CONDITIONS } from "@/utils/tabletop/model/limits";
+import { poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
+import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
+import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
+
+export type TokenTab = "quick" | "sheet" | "settings";
+
+interface TokenQuickCardProps {
+  scene: TabletopScene;
+  token: TokenEntity;
+  edit: EditDocument;
+  links: SheetLinks;
+  creatureLinks?: CreatureLinks;
+  owners?: TokenOwner[];
+  image: string | null;
+  variants: ReactNode;
+  tab: TokenTab;
+  onTabChange: (tab: TokenTab) => void;
+  onRoll: CreatureLinks["onRoll"];
+  onAction: (action: EditorAction) => void;
+  onAddToInitiative: (tokens: TokenEntity[]) => void;
+  onClose: () => void;
+}
+
+const TABS = [
+  { value: "quick", label: "Rápido" },
+  { value: "sheet", label: "Ficha" },
+  { value: "settings", label: "Ajustes" },
+] as const;
+
+const COMMON_CONDITIONS = ["Abalado", "Caído", "Sangrando", "Agarrado"];
+
+function factsOf(sheet: LinkedSheet | undefined, creature: Creature | undefined) {
+  if (sheet) {
+    return [`Defesa ${defense(sheet.data)}`, sheet.player].filter(Boolean).join(" · ");
+  }
+  const defesa = creature ? readNumber(creature.data, "defesa") : null;
+  const vd = creature ? readNumber(creature.data, "vd") : null;
+  return [defesa !== null && `Defesa ${defesa}`, vd !== null && `VD ${vd}`]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function HitPoints({
+  pool,
+  onStep,
+}: {
+  pool: NonNullable<TokenEntity["hp"]>;
+  onStep: (step: number) => void;
+}) {
+  const step = (amount: number) => (
+    <Button
+      className="px-2.5 tabular-nums"
+      aria-label={
+        amount < 0
+          ? `Tirar ${-amount} ${amount === -1 ? "ponto" : "pontos"} de vida`
+          : `Pôr ${amount} ${amount === 1 ? "ponto" : "pontos"} de vida`
+      }
+      disabled={amount < 0 ? pool.current <= 0 : pool.current >= pool.max}
+      onClick={() => onStep(amount)}
+    >
+      {amount < 0 ? `−${-amount}` : `+${amount}`}
+    </Button>
+  );
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center gap-1.5" role="group" aria-label="Pontos de vida">
+        {step(-5)}
+        {step(-1)}
+        <span className="flex-1 min-w-0 text-center whitespace-nowrap">
+          <b className="[font-family:var(--font-stencil)] text-[length:var(--text-2xl)] font-normal leading-none tabular-nums">
+            {pool.current}
+          </b>
+          <span className="text-[length:var(--text-sm)] text-muted">/{pool.max} PV</span>
+        </span>
+        {step(1)}
+        {step(5)}
+      </div>
+      <span
+        className="block h-2 p-px overflow-hidden bg-bg border border-line-strong rounded-full"
+        aria-hidden="true"
+      >
+        <span
+          className="block h-full bg-text rounded-full"
+          style={{
+            width: `${pool.max > 0 ? Math.max(0, Math.min(100, (pool.current / pool.max) * 100)) : 0}%`,
+          }}
+        />
+      </span>
+    </div>
+  );
+}
+
+function ConditionChips({
+  options,
+  onToggle,
+}: {
+  options: readonly { id: string; label: string; active: boolean }[];
+  onToggle: (id: string, active: boolean) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Condições">
+      {options.map(({ id, label, active }) => (
+        <button
+          key={id}
+          type="button"
+          className="min-h-8 px-[11px] pointer-coarse:min-h-11 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-muted bg-bg border border-line-strong rounded-full cursor-pointer hover:border-muted hover:text-text aria-pressed:text-text aria-pressed:bg-brand-soft aria-pressed:border-brand focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+          aria-pressed={active}
+          onClick={() => onToggle(id, active)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function sheetConditions(sheet: LinkedSheet, links: SheetLinks) {
+  const common = COMMON_CONDITIONS.flatMap(
+    (name) => links.catalog.conditions.find((entry) => sameText(entry.name, name))?.id ?? [],
+  );
+  return [...new Set([...common, ...sheet.data.conditions])].map((id) => ({
+    id,
+    label: links.catalog.findCondition(id)?.name ?? id,
+    active: sheet.data.conditions.includes(id),
+  }));
+}
+
+function ownConditions(token: TokenEntity) {
+  const active = token.conditions ?? [];
+  const common = COMMON_CONDITIONS.filter((name) => !active.some((entry) => sameText(entry, name)));
+  return [
+    ...active.map((name) => ({ id: name, label: name, active: true })),
+    ...common.map((name) => ({ id: name, label: name, active: false })),
+  ];
+}
+
+export function TokenQuickCard({
+  scene,
+  token,
+  edit,
+  links,
+  creatureLinks,
+  owners,
+  image,
+  variants,
+  tab,
+  onTabChange,
+  onRoll,
+  onAction,
+  onAddToInitiative,
+  onClose,
+}: TokenQuickCardProps) {
+  const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
+  const sheet = sheetOf(token, links.sheets);
+  const pool = poolOf(token, links.sheets, "hp");
+  const facts = factsOf(sheet, creature);
+  const patch = (values: Partial<TokenEntity>) =>
+    edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
+
+  const toggleCondition = (id: string, active: boolean) => {
+    if (token.characterId) {
+      links.vitals.push(
+        token.characterId,
+        active ? { removeConditions: [id] } : { addConditions: [id] },
+      );
+      return;
+    }
+    const conditions = token.conditions ?? [];
+    if (active) {
+      patch(withoutCondition(token, id));
+    } else if (conditions.length < MAX_TOKEN_CONDITIONS) {
+      patch({ conditions: [...conditions, id] });
+    }
+  };
+
+  const panels: Record<TokenTab, () => ReactNode> = {
+    quick: () => (
+      <>
+        {pool && (
+          <HitPoints
+            pool={pool}
+            onStep={(step) =>
+              damageTokens(
+                { sceneId: scene.id, tokens: [token], edit, links },
+                step < 0 ? Math.min(-step, pool.current) : -step,
+              )
+            }
+          />
+        )}
+        <TokenActions
+          token={token}
+          onAction={onAction}
+          onAddToInitiative={() => onAddToInitiative([token])}
+          onDuplicate={() =>
+            edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
+          }
+        />
+        {sheet ? (
+          <AttackList attacks={sheet.data.attacks} data={sheet.data} onRoll={onRoll} />
+        ) : (
+          creature && <AttackList attacks={creatureAttacks(creature.data)} onRoll={onRoll} />
+        )}
+        {(sheet || !token.characterId) && (
+          <ConditionChips
+            options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}
+            onToggle={toggleCondition}
+          />
+        )}
+      </>
+    ),
+    sheet: () => (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        <TokenSheetTab
+          scene={scene}
+          token={token}
+          edit={edit}
+          patch={patch}
+          links={links}
+          creatureLinks={creatureLinks}
+          image={image}
+        />
+      </div>
+    ),
+    settings: () => (
+      <TokenSettingsTab
+        scene={scene}
+        token={token}
+        edit={edit}
+        patch={patch}
+        owners={owners}
+        variants={variants}
+      />
+    ),
+  };
+
+  return (
+    <section
+      className="flex flex-col max-h-[min(600px,calc(100dvh-164px))] in-data-compact:max-h-[min(46dvh,420px)] landscape:in-data-compact:max-h-[calc(100dvh-210px)] landscape:in-data-compact:min-h-32 overflow-hidden landscape:in-data-compact:overflow-y-auto overscroll-contain text-text bg-surface border border-line-strong rounded-lg shadow-lg"
+      aria-label={`Cartão de ${token.name}`}
+    >
+      <header className="flex flex-none items-start gap-1.5 pt-3.5 px-3.5">
+        <div className="flex-1 min-w-0">
+          <h2 className="m-0 truncate [font:700_var(--text-lg)/1.3_var(--font-sans)]">
+            {token.name}
+          </h2>
+          {facts && <p className="m-0 truncate text-[length:var(--text-sm)] text-muted">{facts}</p>}
+        </div>
+        <IconButton label="Fechar o cartão" onClick={onClose}>
+          <IconX aria-hidden="true" />
+        </IconButton>
+      </header>
+      <div className="flex-none py-3 px-3.5">
+        <Choice
+          label="O que mostrar do token"
+          value={tab}
+          options={TABS}
+          onChange={onTabChange}
+          wide
+        />
+      </div>
+      <div
+        key={tab}
+        className="grid grid-cols-[minmax(0,1fr)] content-start gap-3 min-h-0 pb-3.5 px-3.5 landscape:in-data-compact:flex-none not-landscape:overflow-y-auto not-in-data-compact:overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+      >
+        {panels[tab]()}
+      </div>
+    </section>
+  );
+}

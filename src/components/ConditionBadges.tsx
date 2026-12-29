@@ -18,6 +18,7 @@ import {
   IconZzz,
   type Icon,
 } from "@tabler/icons-react";
+import { useConditionEffect } from "@/hooks/characters/useConditionEffect";
 import { sameText } from "@/utils/search";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 
@@ -51,6 +52,7 @@ function iconOf(condition: string): Icon {
 }
 
 export function ConditionBadges({ conditions, radius }: { conditions: string[]; radius: number }) {
+  const effectOf = useConditionEffect();
   return conditions.slice(0, MAX_SHOWN).map((condition, index) => {
     const angle = ((-60 + index * 32) * Math.PI) / 180;
     const x = Math.cos(angle) * (radius + 6);
@@ -58,6 +60,7 @@ export function ConditionBadges({ conditions, radius }: { conditions: string[]; 
     const Glyph = iconOf(condition);
     return (
       <g key={condition} transform={`translate(${x} ${y})`}>
+        <title>{[condition, effectOf(condition)].filter(Boolean).join(": ")}</title>
         <circle
           r={BADGE}
           fill={canvasTheme.tokenFill}

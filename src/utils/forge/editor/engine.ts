@@ -72,6 +72,9 @@ export interface EditorEngine {
   open(source: EditorSource, templateId?: string | null): Promise<{ missing: number }>;
   command(id: EditorCommand): void;
   setTool(id: ToolId): void;
+  setWriteOnClick(on: boolean): void;
+  addShape(): void;
+  addStamp(): Promise<void>;
   setInk(key: InkKey, value: string | number, record?: boolean): void;
   selectLayer(uid: string): void;
   toggleLayer(uid: string, flag: "visible" | "lockedLayer"): void;
@@ -109,6 +112,8 @@ const ZOOM_MAX = 16;
 const FIT_MAX = 8;
 const NUDGE_DELAY = 400;
 const IMAGE_SHARE = 0.6;
+const WRITE_HINT = "Clique num texto para escrever nele.";
+const STAMP = { text: "CONFIDENCIAL", font: "Special Elite", color: "#8c2b22", angle: -8 };
 const LOCKED_HINT =
   "Camada travada: dá para ajustar a imagem, mas não mover nem apagar. Destrave no cadeado para editar.";
 
@@ -219,6 +224,7 @@ export function createEditorEngine(
   let drawing: { x: number; y: number; object: FabricObject } | null = null;
   let panning: { x: number; y: number } | null = null;
   let spaceDown = false;
+  let writeOnClick = false;
   let hint = "";
   let dirtyTick = 0;
   let counters: Record<string, number> = {};
@@ -561,9 +567,61 @@ export function createEditorEngine(
       if (id === "crop") object.evented = false;
     }
     if (id === "crop") startCrop();
-    hint = toolDef(id).hint;
+    hint = id === "select" && writeOnClick ? WRITE_HINT : toolDef(id).hint;
     canvas.requestRenderAll();
     emit();
+  }
+
+  function setWriteOnClick(on: boolean) {
+    if (writeOnClick === on) return;
+    writeOnClick = on;
+    if (tool === "select") setHint(on ? WRITE_HINT : toolDef("select").hint);
+  }
+
+  function writeOn(info: TPointerEventInfo) {
+    const { target } = info;
+    if (!writeOnClick || tool !== "select" || spaceDown || transforming) return;
+    if (!isText(target) || target.isEditing || target.lockedLayer) return;
+    if (canvas.getActiveObject() !== target) return;
+    target.enterEditing(info.e);
+    target.setCursorByClick(info.e);
+    emit();
+  }
+
+  function addAtCenter(object: FabricObject, name: string, label: string) {
+    named(object, counted(name));
+    object.setPositionByOrigin(new Point(doc.w / 2, doc.h / 2), "center", "center");
+    canvas.add(object);
+    setTool("select");
+    canvas.setActiveObject(object);
+    canvas.requestRenderAll();
+    snapshot(label);
+  }
+
+  function addShape() {
+    const shape = new Rect({
+      width: doc.w * 0.3,
+      height: doc.h * 0.16,
+      fill: ink.color,
+      stroke: ink.stroke,
+      strokeWidth: ink.strokeWidth,
+      strokeUniform: true,
+    });
+    addAtCenter(shape, "Forma", "Adicionar forma");
+  }
+
+  async function addStamp() {
+    await loadFonts([fontSpec(STAMP.font)]);
+    if (disposed || !ready) return;
+    const stamp = new Textbox(STAMP.text, {
+      width: doc.w * 0.6,
+      fontFamily: STAMP.font,
+      fontSize: Math.round(doc.w * 0.07),
+      fill: STAMP.color,
+      textAlign: "center",
+      angle: STAMP.angle,
+    });
+    addAtCenter(stamp, "Carimbo", "Adicionar carimbo");
   }
 
   function setFont(object: Textbox, family: string) {
@@ -1028,7 +1086,9 @@ export function createEditorEngine(
     setTool("select");
     hint = missing
       ? `${missing} imagem(ns) não carregaram; o resto do documento está pronto.`
-      : "Clique num texto para escolher e clique de novo para editar.";
+      : writeOnClick
+        ? WRITE_HINT
+        : "Clique num texto para escolher e clique de novo para editar.";
     emit();
     return { missing };
   }
@@ -1113,7 +1173,10 @@ export function createEditorEngine(
       emit();
     });
   }
-  canvas.on("mouse:up", () => setTransforming(false));
+  canvas.on("mouse:up", (info) => {
+    writeOn(info);
+    setTransforming(false);
+  });
   canvas.on("text:editing:exited", ({ target }) => {
     if (target.text.trim()) return;
     queueMicrotask(() => {
@@ -1147,6 +1210,9 @@ export function createEditorEngine(
       emit();
     },
     setTool,
+    setWriteOnClick,
+    addShape,
+    addStamp,
     setInk,
     selectLayer(uid) {
       const object = layers().find((item) => item.uid === uid);

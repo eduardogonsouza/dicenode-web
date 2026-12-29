@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { createId } from "@/utils/id";
 import { clampToWorld } from "@/utils/tabletop/model/geometry";
 import { playerScene } from "@/utils/tabletop/model/document";
-import { moveEntities } from "@/utils/tabletop/model/entities";
+import { moveToken } from "@/utils/tabletop/model/operations";
 import { acceptMoveRequest, liveMoveTarget } from "@/utils/live/projection";
 import type { EditorStore } from "@/types/editor";
 import type { DragDeniedMessage, DragMessage } from "@/types/live";
@@ -78,7 +78,9 @@ export function expire(
   holds: Holds,
   now: number,
 ): { holds: Holds; expired: Array<[string, Holder]> } {
-  const expired = [...holds].filter(([, holder]) => now - holder.lastSeen > HOLD_TIMEOUT_MS);
+  const expired = [...holds].filter(
+    ([, holder]) => !holder.master && now - holder.lastSeen > HOLD_TIMEOUT_MS,
+  );
   if (expired.length === 0) {
     return { holds, expired };
   }
@@ -148,6 +150,8 @@ export function usePlayerMovePreviews(store: EditorStore) {
 
   return {
     previews,
+    holderNames: () =>
+      Object.fromEntries([...holdsRef.current].map(([tokenId, { name }]) => [tokenId, name])),
     drag(
       request: DragMessage,
       from: string | null,
@@ -202,7 +206,7 @@ export function usePlayerMovePreviews(store: EditorStore) {
         };
       }
       commit(release(holdsRef.current, request.tokenId, request.dragId).holds);
-      store.execute(acceptMoveRequest(document, { ...request, ...at }, from, allowed));
+      store.executeForPlayer(acceptMoveRequest(document, { ...request, ...at }, from, allowed));
       return { tokenId: request.tokenId, hold: null, move: { ...at, dragId: request.dragId } };
     },
     masterGrab(tokenId: string, at: Point): DragOutcome | null {
@@ -249,15 +253,8 @@ export function usePlayerMovePreviews(store: EditorStore) {
       }
       commit(result.holds);
       return result.expired.map(([tokenId, holder]) => {
-        if (holder.master) {
-          return { tokenId, hold: null };
-        }
         const document = store.getSnapshot().document;
-        store.execute(
-          moveEntities(document, playerScene(document).id, [
-            { kind: "token", id: tokenId, ...holder.at },
-          ]),
-        );
+        store.executeForPlayer(moveToken(document, playerScene(document).id, tokenId, holder.at));
         return { tokenId, hold: null, move: holder.at };
       });
     },

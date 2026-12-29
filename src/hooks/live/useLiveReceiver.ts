@@ -6,8 +6,8 @@ import { parseScene } from "@/utils/tabletop/model/schema";
 import type {
   DragDeniedMessage,
   DragMessage,
+  LiveConnection,
   LiveImageKeys,
-  LiveStatus,
   LiveTarget,
   LiveView,
   MoveMessage,
@@ -144,6 +144,7 @@ function buildLiveView(
     clocks: message.clocks,
     resources: message.resources,
     poll: message.poll,
+    highlight: message.highlight,
     playersDraw: message.playersDraw,
     soundtrack: message.soundtrack,
     display: message.display,
@@ -193,8 +194,10 @@ export function useLiveReceiver(
   const [receiveAudio] = useState(audioReceiver);
   const [musicStart, setMusicStart] = useState<number | null>(null);
   const [musicFile, setMusicFile] = useState<{ id: string; url: string } | null>(null);
-  const [status, setStatus] = useState<LiveStatus>("local");
+  const [waiting, setWaiting] = useState<{ pause: string | null } | null>(null);
+  const [connection, setConnection] = useState<LiveConnection>({ status: "local", retryAt: null });
   const [holds, setHolds] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [roster, setRoster] = useState<readonly string[] | null>(null);
   const [outdated, setOutdated] = useState(false);
   const channelRef = useRef<LiveChannel | null>(null);
   const latest = useRef(0);
@@ -212,7 +215,7 @@ export function useLiveReceiver(
     sceneId.current = view?.scene.id ?? null;
   }, [view]);
 
-  const sendUp = useCallback((message: unknown) => channelRef.current?.send(message), []);
+  const sendUp = useCallback((message: unknown) => channelRef.current?.sendLossy(message), []);
 
   const greet = useEffectEvent(() =>
     sendUp({ type: "hello", clientId: identity.clientId, name: identity.name }),
@@ -370,6 +373,8 @@ export function useLiveReceiver(
     }
     latest.current = message.revision;
     latestSnapshot.current = message;
+    setWaiting(null);
+    setHolds(new Map(Object.entries(message.holds)));
     setMusicStart(
       message.musicPosition === undefined ? null : performance.now() - message.musicPosition * 1000,
     );
@@ -406,7 +411,7 @@ export function useLiveReceiver(
         if (assetId) {
           toFetch.push(key);
         }
-      } else if (existing.assetId !== assetId) {
+      } else if (existing.assetId !== assetId || existing.state.status === "unavailable") {
         clearTimeout(existing.timer);
         tracked.current.set(key, {
           assetId,
@@ -425,12 +430,45 @@ export function useLiveReceiver(
     }
   });
 
+  const [retries, setRetries] = useState(0);
+  const retryImages = useCallback(() => setRetries((count) => count + 1), []);
+  const retryMissing = useEffectEvent(() => {
+    const missing = [...tracked.current].filter(
+      ([, entry]) => entry.state.status === "unavailable",
+    );
+    missing.forEach(([, entry]) => {
+      entry.state = INITIAL_IMAGE_STATE;
+    });
+    publishView();
+    fetchKeys(missing.map(([key]) => key));
+  });
+  useEffect(() => {
+    if (retries > 0) {
+      retryMissing();
+    }
+  }, [retries]);
+
+  const waitForMaster = useEffectEvent((pause: string | null) => {
+    setWaiting({ pause });
+    setHolds(new Map());
+    if (pause === null) {
+      latestSnapshot.current = null;
+      setView(null);
+    } else {
+      setView((current) => current && { ...current, pause });
+    }
+  });
+
   const receive = useEffectEvent((data: unknown) => {
     const parsed = downMessageSchema.safeParse(data);
     if (!parsed.success) {
       return;
     }
     const message = parsed.data;
+    if (message.type === "roster") {
+      setRoster(message.users);
+      return;
+    }
     if (message.type === "music-position") {
       if (message.id === latestSnapshot.current?.soundtrack?.id) {
         setMusicStart(performance.now() - message.position * 1000);
@@ -443,13 +481,17 @@ export function useLiveReceiver(
       else if (audio) setMusicFile(audio);
       return;
     }
-    if (message.type === "snapshot") {
+    if (message.type === "snapshot" || message.type === "waiting") {
       if (message.protocol !== LIVE_PROTOCOL) {
         setOutdated(true);
         return;
       }
       setOutdated(false);
-      apply(message);
+      if (message.type === "snapshot") {
+        apply(message);
+      } else {
+        waitForMaster(message.pause);
+      }
       return;
     }
     if (message.type === "hold") {
@@ -500,10 +542,10 @@ export function useLiveReceiver(
       switch (message.type) {
         case "camera":
           return { ...current, camera: message.camera };
-        case "pause":
-          return { ...current, pause: message.pause };
         case "poll":
           return { ...current, poll: message.poll };
+        case "highlight":
+          return { ...current, highlight: message.highlight };
         case "ruler":
           return message.sceneId === current.scene.id
             ? { ...current, ruler: message.ruler }
@@ -520,7 +562,7 @@ export function useLiveReceiver(
       target,
       role: "player",
       onMessage: receive,
-      onStatus: setStatus,
+      onConnection: setConnection,
       onRemoteReady: greet,
     });
     channelRef.current = channel;
@@ -547,13 +589,16 @@ export function useLiveReceiver(
     }
   }, [hasView]);
 
+  const answered = hasView || waiting !== null;
   useEffect(() => {
-    if (view) {
+    if (answered) {
       return;
     }
     const timer = setInterval(() => greet(), HELLO_MS);
     return () => clearInterval(timer);
-  }, [view]);
+  }, [answered]);
+
+  const retry = useCallback(() => channelRef.current?.retry(), []);
 
   const point = useCallback(
     (at: Point | null) => {
@@ -602,8 +647,11 @@ export function useLiveReceiver(
     view,
     musicFile,
     musicStart,
-    status,
+    waiting,
+    connection,
+    retry,
     holds,
+    roster: connection.status === "online" ? roster : null,
     outdated,
     point,
     drag,
@@ -612,5 +660,6 @@ export function useLiveReceiver(
     draw,
     pings,
     sketches,
+    retryImages,
   };
 }

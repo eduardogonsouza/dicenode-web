@@ -1,14 +1,18 @@
 import { IconEraser, IconLoader2 } from "@tabler/icons-react";
-import { LIVE_STATUS, PollControl } from "@/components/PollControl";
+import { PollControl, LiveNote } from "@/components/PollControl";
 import { useState } from "react";
-import { SwitchRow, inputClass } from "@/components/PaperControls";
+import { SwitchRow, PaperInput } from "@/components/PaperControls";
 import { ProfileLink } from "@/components/ProfileLink";
 import type { TokenOwner } from "@/types/editor";
-import type { LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
+import type { LiveConnection, LivePlayer, LivePoll, LiveSettings, LiveStatus } from "@/types/live";
+import { PanelError } from "@/components/PanelText";
+import { RetryConnection } from "@/components/RetryConnection";
 import { TextButton } from "@/components/TextButton";
 
 interface LiveConsoleProps {
-  status: LiveStatus;
+  connection: LiveConnection;
+  onRetry: () => void;
+  oversized: string | null;
   players: LivePlayer[];
   settings: LiveSettings;
   remote: boolean;
@@ -21,19 +25,6 @@ interface LiveConsoleProps {
   onPoll: (poll: LivePoll | null) => void;
   onClearPlayerDrawings: () => void;
 }
-
-const PLAYERS = [
-  "grid mt-1.5 mb-1 mx-0 p-0 list-none",
-  "[&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0",
-  "[&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line",
-].join(" ");
-
-const LOADING = [
-  "inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap",
-  "[&_svg]:size-3.5 [&_svg]:text-muted",
-].join(" ");
-
-const SPINNER = "animate-spin motion-reduce:animate-none in-data-reduce-motion:animate-none";
 
 const DEFAULT_PAUSE = "Intervalo, voltamos em 10 minutos";
 
@@ -48,8 +39,7 @@ function PauseControl({ pause, onPause }: Pick<LiveConsoleProps, "pause" | "onPa
         onChange={(on) => onPause(on ? message : null)}
       />
       {pause !== null && (
-        <input
-          className={inputClass}
+        <PaperInput
           aria-label="Mensagem que aparece na pausa"
           maxLength={120}
           value={text}
@@ -66,12 +56,15 @@ const STATUS_TEXT: Record<LiveStatus, string> = {
     "Só funciona neste computador. Para mostrar numa TV, clique em Abrir a tela dos jogadores e arraste a janela para a TV.",
   connecting: "Conectando à internet…",
   online: "Quem joga online e as janelas abertas neste computador já veem a mesa.",
-  offline: "Sem internet. Agora só as janelas deste computador veem a mesa.",
+  offline: "Sem conexão. Agora só as janelas deste computador veem a mesa.",
   unauthorized: "Sua sessão expirou. Entre de novo para quem joga online voltar a ver a mesa.",
+  denied: "Esta conta não é mais a mestre desta mesa, ou a mesa foi apagada.",
 };
 
 export function LiveConsole({
-  status,
+  connection,
+  onRetry,
+  oversized,
   players,
   settings,
   remote,
@@ -86,11 +79,21 @@ export function LiveConsole({
 }: LiveConsoleProps) {
   return (
     <>
-      <p className={LIVE_STATUS} role="status">
-        {STATUS_TEXT[status]}
-      </p>
+      <LiveNote role="status">{STATUS_TEXT[connection.status]}</LiveNote>
+      <RetryConnection connection={connection} onRetry={onRetry} />
+      {oversized && (
+        <PanelError role="alert">
+          <span>
+            A cena passou do limite de envio, e quem joga online parou de receber as mudanças. O que
+            mais pesa: {oversized}. Apague uma parte ou divida em duas cenas.
+          </span>
+        </PanelError>
+      )}
       {players.length > 0 ? (
-        <ul className={PLAYERS} aria-label="Jogadores conectados">
+        <ul
+          className="grid mt-1.5 mb-1 mx-0 p-0 list-none [&>li]:flex [&>li]:items-center [&>li]:justify-between [&>li]:gap-2 [&>li]:py-[3px] [&>li]:px-0 [&>li]:[font:700_var(--text-sm)/1.4_var(--font-sans)] [&>li]:border-b [&>li]:border-line"
+          aria-label="Jogadores conectados"
+        >
           {players.map((player) => (
             <li key={player.clientId}>
               <span>
@@ -105,8 +108,14 @@ export function LiveConsole({
                 )}
               </span>
               {(player.pendingImages ?? 0) > 0 && (
-                <span className={LOADING} role="status">
-                  <IconLoader2 className={SPINNER} aria-hidden="true" />
+                <span
+                  className="inline-flex items-center gap-[5px] flex-none [font:500_var(--text-xs)/1.2_var(--font-sans)] text-muted whitespace-nowrap [&_svg]:size-3.5 [&_svg]:text-muted"
+                  role="status"
+                >
+                  <IconLoader2
+                    className="animate-spin motion-reduce:animate-none in-data-reduce-motion:animate-none"
+                    aria-hidden="true"
+                  />
                   <span>carregando imagens</span>
                 </span>
               )}
@@ -114,7 +123,7 @@ export function LiveConsole({
           ))}
         </ul>
       ) : (
-        <p className={LIVE_STATUS}>Nenhum jogador conectado ainda.</p>
+        <LiveNote>Nenhum jogador conectado ainda.</LiveNote>
       )}
       <SwitchRow
         label="Mostrar só a parte do mapa que estou vendo"

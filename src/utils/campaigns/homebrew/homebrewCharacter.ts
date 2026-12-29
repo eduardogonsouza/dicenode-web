@@ -1,5 +1,4 @@
 import type { CreatedValues } from "@/types/character";
-import type { HomebrewDraft } from "@/types/ordem";
 import { readAbilities, readNexTable, readObject, readWords, writeList } from "./homebrewLists";
 
 type Data = Record<string, unknown>;
@@ -71,19 +70,43 @@ function classData(values: CreatedValues): Data {
   };
 }
 
+const isPower = (grant: Data) => grant.kind === "power";
+
+const isTrainedSkill = (grant: Data) => grant.kind === "skill-trained";
+
 function originData(values: CreatedValues): Data {
   const power = values.powerId ? [{ kind: "power", powerId: values.powerId }] : [];
+  const grants = asList(readObject(values.base).grants).map(asObject);
+  const editedPower = grants.find(isPower);
   return {
     description: values.description ?? "",
     grants: [
       ...readWords(values.trained).map((skill) => ({ kind: "skill-trained", skill })),
       ...power,
+      ...grants.filter((grant) => !isTrainedSkill(grant) && grant !== editedPower),
     ],
   };
 }
 
+function trailData(values: CreatedValues): Data {
+  const baseAbilities = asList(readObject(values.base).abilities).map(asObject);
+  return {
+    classId: values.classId || null,
+    description: values.description ?? "",
+    abilities: readAbilities(values.abilities).map((ability) => ({
+      rules: [],
+      ...baseAbilities.find(({ name }) => name === ability.name),
+      ...ability,
+    })),
+  };
+}
+
 const DATA_OF: Record<RuleVariant, (values: CreatedValues) => Data> = {
-  condition: (values) => ({ group: values.group ?? "", description: values.description ?? "" }),
+  condition: (values) => ({
+    group: values.group ?? "",
+    description: values.description ?? "",
+    ...(values.duration ? { duration: values.duration } : {}),
+  }),
   upgrade: (values) => {
     const type = values.upgradeType === "maldicao" ? "maldicao" : "modificacao";
     return {
@@ -94,16 +117,12 @@ const DATA_OF: Record<RuleVariant, (values: CreatedValues) => Data> = {
     };
   },
   origin: originData,
-  trail: (values) => ({
-    classId: values.classId || null,
-    description: values.description ?? "",
-    abilities: readAbilities(values.abilities).map((ability) => ({ ...ability, rules: [] })),
-  }),
+  trail: trailData,
   class: classData,
 };
 
-export function ruleDraft(variant: RuleVariant, values: CreatedValues): HomebrewDraft {
-  return { kind: variant, name: (values.name ?? "").trim(), data: DATA_OF[variant](values) };
+export function ruleData(variant: RuleVariant, values: CreatedValues): Data {
+  return DATA_OF[variant](values);
 }
 
 function classValues(data: Data): CreatedValues {
@@ -151,15 +170,17 @@ function originValues(data: Data): CreatedValues {
   const grants = asList(data.grants).map(asObject);
   return {
     description: text(data.description),
-    trained: writeList(
-      grants.filter((grant) => grant.kind === "skill-trained").map((grant) => text(grant.skill)),
-    ),
-    powerId: text(grants.find((grant) => grant.kind === "power")?.powerId),
+    trained: writeList(grants.filter(isTrainedSkill).map((grant) => text(grant.skill))),
+    powerId: text(grants.find(isPower)?.powerId),
   };
 }
 
 const VALUES_OF: Record<RuleVariant, (data: Data) => CreatedValues> = {
-  condition: (data) => ({ group: text(data.group), description: text(data.description) }),
+  condition: (data) => ({
+    group: text(data.group),
+    description: text(data.description),
+    duration: text(data.duration),
+  }),
   upgrade: (data) => ({
     upgradeType: text(data.type) || "modificacao",
     target: text(data.target) || "arma",

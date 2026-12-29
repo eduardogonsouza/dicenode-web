@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ConditionEffects } from "@/hooks/characters/conditionEffects";
 import { usePeerSession } from "@/hooks/live/usePeerSession";
 import { createPeerSession } from "@/utils/live/peerSession";
 import { useLoaderData, useNavigate } from "react-router";
@@ -9,6 +10,9 @@ import {
 } from "@/utils/auth/returnPath";
 import { useAccountLibrary } from "@/utils/cloud/accountLibrary";
 import { GuestUploadDialog } from "./components/GuestUploadDialog";
+import { UnsavedTableNotice } from "./components/UnsavedTableNotice";
+import { useLeaveWarning } from "@/hooks/browser";
+import type { LoadedTabletop } from "@/types/editor";
 import { env } from "@/utils/env";
 import { useSession } from "@/utils/session/store";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
@@ -39,12 +43,21 @@ export function loadGuestTabletop() {
 
 export function GuestTabletopPage() {
   const loaded = useLoaderData<typeof loadGuestTabletop>();
+  const [unsavedAccepted, setUnsavedAccepted] = useState(false);
+  if (loaded.storage === "unavailable" && !unsavedAccepted) {
+    return <UnsavedTableNotice onContinue={() => setUnsavedAccepted(true)} />;
+  }
+  return <GuestTabletop loaded={loaded} />;
+}
+
+function GuestTabletop({ loaded }: { loaded: LoadedTabletop }) {
   const [peers] = useState(() => createPeerSession());
   const { store, saveStatus } = useTabletopSession(
     GUEST_SCOPE,
     loaded,
     (before, after, _command, origin) => peers.local(before, after, origin),
   );
+  useLeaveWarning(saveStatus !== "ok");
   const leading = usePeerSession(peers, store, GUEST_SCOPE, null);
   const live = useMemo(() => ({ ...GUEST_LIVE, leading }), [leading]);
   const session = useSession();
@@ -67,7 +80,7 @@ export function GuestTabletopPage() {
       ? [{ label: "Criar conta e levar para uma campanha…", run: signUpToSave }]
       : [];
   return (
-    <>
+    <ConditionEffects campaignId={null}>
       <TabletopEditor
         store={store}
         saveStatus={saveStatus}
@@ -84,6 +97,6 @@ export function GuestTabletopPage() {
           document={() => store.getSnapshot().document}
         />
       )}
-    </>
+    </ConditionEffects>
   );
 }

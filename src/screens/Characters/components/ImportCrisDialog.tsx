@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button, buttonClass } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
+import { StepActions, StepBody, StepFoot } from "@/components/DialogSteps";
 import { Notice } from "@/components/Notice";
-import { PANEL_ERROR } from "@/components/panelClasses";
 import { TextField } from "@/components/TextField";
 import { useCrisImport, type CrisFailure, type SavedAgent } from "@/hooks/characters/useCrisImport";
 import { crisLinks, MAX_CRIS_LINKS } from "@/utils/characters/crisLinks";
@@ -19,23 +19,7 @@ import {
   LoadingCard,
 } from "./ImportCrisGallery";
 import { AgentRow } from "./ImportCrisRow";
-
-const BODY =
-  "grid flex-1 content-start gap-3.5 min-h-0 overflow-y-auto pt-0.5 px-6 pb-5 max-sm:px-4 wrap-anywhere";
-const FOOT =
-  "flex flex-none items-center gap-4 py-3.5 px-6 border-t border-line [&>:first-child]:flex-1 [&>:first-child]:min-w-0 max-sm:flex-col max-sm:items-stretch max-sm:gap-3 max-sm:px-4 max-sm:pb-[calc(18px+env(safe-area-inset-bottom))]";
-const FOOT_ACTIONS =
-  "flex flex-none gap-2 max-sm:[&>:last-child]:flex-1 max-sm:[&>[data-text-button]]:min-h-11";
-const LINKS =
-  "grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-7 max-md:grid-cols-1 max-md:gap-5";
-const LINKS_FORM = "grid content-start gap-3.5";
-const ROWS = "grid gap-2 m-0 p-0 list-none";
-const NOTE = "m-0 [font:400_var(--text-version)/1.5_var(--font-sans)] text-muted";
-const CONSENT_ROW =
-  "flex items-start gap-2.5 cursor-pointer [font:400_var(--text-md)/1.4_var(--font-sans)]";
-const CHECKBOX = "flex-none size-[18px] m-0 mt-0.5 accent-brand";
-const FAILURE_LINE = "block";
-const CARD_ACTION = "w-full mt-2";
+import { PanelError } from "@/components/PanelText";
 
 const NOTICE =
   "Importação não oficial, sem vínculo com o C.R.I.S., usa somente os dados públicos da ficha.";
@@ -68,7 +52,7 @@ function FailureNotice({
   return (
     <Notice tone="alert" actions={children}>
       <b>{title}</b>
-      <span className={FAILURE_LINE}>{failure.reason}</span>
+      <span className="block">{failure.reason}</span>
     </Notice>
   );
 }
@@ -173,7 +157,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
         title="Procurando seus agentes"
         framedHead={<ImportSteps current={1} />}
       >
-        <div className={BODY} key="searching">
+        <StepBody key="searching">
           <Gallery>
             {entries.map(({ link, status }) => {
               const agent = agents.find((found) => found.link === link);
@@ -187,17 +171,17 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
               );
             })}
           </Gallery>
-        </div>
-        <div className={FOOT}>
+        </StepBody>
+        <StepFoot>
           <ImportProgress
             label="Fichas verificadas:"
             done={settled.length}
             total={entries.length}
           />
-          <div className={FOOT_ACTIONS}>
+          <StepActions>
             <Button onClick={cris.stop}>Parar a busca</Button>
-          </div>
-        </div>
+          </StepActions>
+        </StepFoot>
       </Dialog>
     );
   }
@@ -210,9 +194,9 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
         title="Importar do C.R.I.S."
         framedHead={<ImportSteps current={0} />}
       >
-        <div className={BODY} key="links">
-          <div className={LINKS}>
-            <form id={formId} className={LINKS_FORM} onSubmit={search}>
+        <StepBody key="links">
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-7 max-md:grid-cols-1 max-md:gap-5">
+            <form id={formId} className="grid content-start gap-3.5" onSubmit={search}>
               <TextField
                 label="Links das fichas"
                 name="links"
@@ -224,9 +208,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
                 hint={LINK_HINT}
               />
               {(tooMany || cris.catalogFailed) && (
-                <p className={PANEL_ERROR} role="alert">
-                  {tooMany ? TOO_MANY : CATALOG_FAILED}
-                </p>
+                <PanelError role="alert">{tooMany ? TOO_MANY : CATALOG_FAILED}</PanelError>
               )}
               {!adding &&
                 failures.map((failure) => (
@@ -235,16 +217,18 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             </form>
             <LinkGuide />
           </div>
-        </div>
-        <div className={FOOT}>
-          <p className={NOTE}>{NOTICE}</p>
-          <div className={FOOT_ACTIONS}>
+        </StepBody>
+        <StepFoot>
+          <p className="m-0 [font:400_var(--text-version)/1.5_var(--font-sans)] text-muted">
+            {NOTICE}
+          </p>
+          <StepActions>
             {adding && <Button onClick={() => setAdding(false)}>Voltar</Button>}
             <Button type="submit" form={formId} tone="primary">
               {links.length > 1 ? "Buscar fichas" : "Buscar ficha"}
             </Button>
-          </div>
-        </div>
+          </StepActions>
+        </StepFoot>
       </Dialog>
     );
   }
@@ -258,13 +242,13 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
         title={plural(agents.length, "agente criado", "agentes criados")}
         framedHead={<ImportSteps current={2} />}
       >
-        <div className={BODY} key="done">
+        <StepBody key="done">
           <Gallery>
             {agents.map((agent) => (
               <AgentCard key={agent.link} agent={agent}>
                 <Link
                   to={`/fichas/${saved.get(agent.link)?.record.id}`}
-                  className={buttonClass("secondary", CARD_ACTION)}
+                  className={buttonClass("secondary", "w-full mt-2")}
                   aria-label={`Abrir ficha de ${agent.result.name}`}
                 >
                   Abrir ficha
@@ -274,16 +258,18 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
           </Gallery>
           {lostImages && <Notice>{lostImages}</Notice>}
           {failureNotices}
-        </div>
-        <div className={FOOT}>
-          <p className={NOTE}>As fichas já estão em Agentes.</p>
-          <div className={FOOT_ACTIONS}>
+        </StepBody>
+        <StepFoot>
+          <p className="m-0 [font:400_var(--text-version)/1.5_var(--font-sans)] text-muted">
+            As fichas já estão em Agentes.
+          </p>
+          <StepActions>
             {moreLinks}
             <Button tone="primary" onClick={leave}>
               Concluir
             </Button>
-          </div>
-        </div>
+          </StepActions>
+        </StepFoot>
       </Dialog>
     );
   }
@@ -299,7 +285,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
       title="Confira antes de criar"
       framedHead={<ImportSteps current={1} />}
     >
-      <div className={BODY} key="review">
+      <StepBody key="review">
         {failureNotices}
         {cris.createFailures.map((failure) => (
           <FailureNotice
@@ -308,7 +294,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             failure={failure}
           />
         ))}
-        <ul className={ROWS}>
+        <ul className="grid gap-2 m-0 p-0 list-none">
           {agents.map((agent) => (
             <AgentRow
               key={agent.link}
@@ -320,8 +306,8 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
           ))}
         </ul>
         {foundWithoutPhoto && <Notice>{foundWithoutPhoto}</Notice>}
-      </div>
-      <div className={FOOT}>
+      </StepBody>
+      <StepFoot>
         {cris.isCreating ? (
           <ImportProgress
             label={savesPictures ? "Imagens salvas:" : "Agentes criados:"}
@@ -329,9 +315,9 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             total={savesPictures ? cris.pictures.total : agents.length}
           />
         ) : (
-          <label className={CONSENT_ROW}>
+          <label className="flex items-start gap-2.5 cursor-pointer [font:400_var(--text-md)/1.4_var(--font-sans)]">
             <input
-              className={CHECKBOX}
+              className="flex-none size-[18px] m-0 mt-0.5 accent-brand"
               type="checkbox"
               checked={agreed}
               onChange={(event) => setAgreed(event.target.checked)}
@@ -339,7 +325,7 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
             {missing.length === 1 ? CONSENT : CONSENT_MANY}
           </label>
         )}
-        <div className={FOOT_ACTIONS}>
+        <StepActions>
           {moreLinks}
           <Button
             tone="primary"
@@ -352,8 +338,8 @@ export function ImportCrisDialog({ open, onOpenChange, campaignId }: ImportCrisD
                 ? "Criar agente"
                 : `Criar ${missing.length} agentes`}
           </Button>
-        </div>
-      </div>
+        </StepActions>
+      </StepFoot>
     </Dialog>
   );
 }

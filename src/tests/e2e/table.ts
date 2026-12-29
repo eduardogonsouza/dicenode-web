@@ -41,10 +41,6 @@ export function at(x: number, y: number) {
 }
 
 export async function openBlankTable(page: Page) {
-  await page.addInitScript(() => {
-    localStorage.setItem("dicenode-button-labels", "false");
-    localStorage.setItem("dicenode-dock-labels", "false");
-  });
   await page.goto("/guest");
   await expect(page.getByRole("navigation", { name: "Ferramentas" })).toBeVisible();
 }
@@ -54,6 +50,19 @@ export function panelButton(page: Page, label: string) {
     name: label,
     exact: true,
   });
+}
+
+export function tokenCard(page: Page, name: string) {
+  return page.getByRole("region", { name: `Cartão de ${name}` });
+}
+
+export function airControl(page: Page) {
+  return page.getByRole("group", { name: "No ar" });
+}
+
+export async function placeToken(page: Page, x: number, y: number) {
+  await page.keyboard.press("t");
+  await clickAt(page, x, y);
 }
 
 export async function pngOf(page: Page, svg: string, width: number, height: number) {

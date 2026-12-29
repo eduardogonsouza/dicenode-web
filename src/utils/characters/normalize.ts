@@ -13,7 +13,7 @@ import {
   text,
   withDefaults,
 } from "@/utils/schema";
-import type { CharacterData, NormalizedCharacter } from "@/types/character";
+import type { CharacterData, ItemKind, NormalizedCharacter } from "@/types/character";
 import { archiveVariantList, legacyAssetIds } from "@/utils/tabletop/model/tokenVariants";
 
 const CHARACTER_DATA_VERSION = 1;
@@ -135,13 +135,15 @@ const inventorySource = z
   ])
   .catch({ kind: "free" });
 
+export const leastQuantity = (kind: ItemKind | undefined) => (kind === "municao" ? 0 : 1);
+
 const inventoryItem = z
   .object({
     uid: text("", 60).transform((value) => value || createId("item")),
     source: inventorySource,
     name: requiredText(),
     slots: looseNumber(0, MIN_ITEM_SLOTS, 999),
-    quantity: looseInteger(1, 1, 9_999),
+    quantity: looseInteger(1, 0, 9_999),
     category: text("", 60),
     notes: freeText(DESCRIPTION_LIMIT),
     equipped: flag(false),
@@ -151,7 +153,11 @@ const inventoryItem = z
     upgrades: list(itemUpgrade, 20),
     imageAssetId: optionalText,
   })
-  .transform(({ imageAssetId, ...item }) => ({ ...item, ...imageOf(imageAssetId) }));
+  .transform(({ imageAssetId, ...item }) => ({
+    ...item,
+    quantity: Math.max(leastQuantity(item.kind), item.quantity),
+    ...imageOf(imageAssetId),
+  }));
 
 const characterData = z.object({
   identity: withDefaults(

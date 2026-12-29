@@ -80,7 +80,7 @@ export const audioMessageSchema = z.object({
     .max(100),
 });
 
-export const LIVE_PROTOCOL = 3;
+export const LIVE_PROTOCOL = 4;
 
 const dragId = z.string().min(1).max(80);
 
@@ -101,7 +101,9 @@ export const snapshotMessageSchema = z.object({
   clocks: z.array(liveClockSchema).max(20).catch([]),
   resources: z.array(liveResourceSchema).max(20).catch([]),
   poll: pollSchema.nullable().catch(null),
+  highlight: clientId.nullable().catch(null),
   playersDraw: z.boolean().catch(false),
+  holds: z.record(z.string(), text).catch({}),
   soundtrack: soundtrackSchema.nullable().catch(null),
   musicPosition: finite.nonnegative().optional(),
   display: z
@@ -168,11 +170,26 @@ const rulerMessageSchema = z.object({
 
 export const pauseSchema = z.string().max(120).nullable();
 
-const pauseMessageSchema = z.object({ type: z.literal("pause"), pause: pauseSchema });
+const waitingMessageSchema = z.object({
+  type: z.literal("waiting"),
+  protocol: z.number(),
+  pause: pauseSchema,
+});
 
 const pollMessageSchema = z.object({ type: z.literal("poll"), poll: pollSchema.nullable() });
 
+const highlightMessageSchema = z.object({
+  type: z.literal("highlight"),
+  highlight: clientId.nullable(),
+});
+
+const rosterMessageSchema = z.object({
+  type: z.literal("roster"),
+  users: z.array(z.string().max(80)).max(1_000),
+});
+
 export const downMessageSchema = z.discriminatedUnion("type", [
+  rosterMessageSchema,
   snapshotMessageSchema,
   audioMessageSchema,
   z.object({
@@ -186,8 +203,9 @@ export const downMessageSchema = z.discriminatedUnion("type", [
   pingMessageSchema,
   sketchMessageSchema,
   rulerMessageSchema,
-  pauseMessageSchema,
+  waitingMessageSchema,
   pollMessageSchema,
+  highlightMessageSchema,
   holdMessageSchema,
   dragDeniedMessageSchema,
 ]);
@@ -278,6 +296,8 @@ const peerHeader = {
   active: peerClock,
   joining: z.boolean(),
 };
+
+export const anyPeerMessage = z.object({ type: peerHeader.type });
 
 export const peerMessageSchema = z.discriminatedUnion("kind", [
   z.object({ ...peerHeader, kind: z.literal("hello") }),

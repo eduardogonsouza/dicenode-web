@@ -6,10 +6,12 @@ import {
   IconSparkles,
   IconSwords,
 } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import type { CharacterData } from "@/types/character";
 import type { AttackPlan, RollRequest } from "@/types/dice";
 import type { OrdemCatalog } from "@/types/ordem";
 import { progression } from "@/utils/characters/progression";
+import type { ResourceUse } from "@/utils/characters/spending";
 import { AbilitiesCard } from "./SheetAbilities";
 import { AttacksCard } from "./SheetAttacks";
 import { IdentityCard, type SheetUpdate } from "./SheetCards";
@@ -17,33 +19,14 @@ import { ProficienciesCard } from "./SheetProficiencies";
 import { InventoryCard } from "./SheetInventory";
 import { RitualsCard } from "./SheetRituals";
 
-const TAB_ROOT = "grid content-start min-w-0 @min-[721px]/sheet:@max-[1281px]/sheet:col-span-full";
-
-const PART_LIST =
-  "flex items-end gap-[3px] px-3.5 overflow-x-auto [scrollbar-width:none] in-data-sections:hidden";
-
-const PART = [
-  "inline-flex flex-none items-baseline gap-1.5 pt-[9px] px-3.5 pb-2",
-  "[font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-surface border border-line-strong",
-  "border-b-0 rounded-t-md",
-  "[transition:color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)]",
-  "not-aria-selected:hover:bg-hover aria-selected:bg-brand-soft aria-selected:border-brand",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2",
-].join(" ");
-
-const PART_COUNT = "[font:400_var(--text-xs)/1_var(--font-stencil)] tracking-normal";
-
-const PART_PANEL = [
-  "not-[[hidden]]:grid gap-[18px] min-w-0",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2",
-].join(" ");
-
 export interface PartProps {
   data: CharacterData;
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
+  onUse: (use: ResourceUse) => void;
+  momentBonus?: ReactNode;
 }
 
 interface SheetTabsProps extends PartProps {
@@ -53,8 +36,8 @@ interface SheetTabsProps extends PartProps {
 
 export const PARTS = [
   { value: "combate", label: "Combate", icon: IconSwords },
-  { value: "habilidades", label: "Habilidades", icon: IconSparkles },
   { value: "rituais", label: "Rituais", icon: IconPentagram },
+  { value: "habilidades", label: "Habilidades", icon: IconSparkles },
   { value: "inventario", label: "Inventário", icon: IconBackpack },
   { value: "descricao", label: "Descrição", icon: IconNotes },
 ] as const;
@@ -69,10 +52,9 @@ export function SheetTabs({
   data,
   catalog,
   onChange,
-  onRoll,
-  onAttack,
   part,
   onPartChange,
+  ...actions
 }: SheetTabsProps) {
   const counts: Record<Part, number> = {
     combate: data.attacks.length,
@@ -81,44 +63,72 @@ export function SheetTabs({
     inventario: data.inventory.items.length,
     descricao: 0,
   };
-  const cardProps = { data, catalog, onChange };
+  const cardProps = { data, catalog, onChange, ...actions };
 
   return (
     <Tabs.Root
-      className={TAB_ROOT}
+      className="grid content-start min-w-0"
       value={part}
       onValueChange={(value) => onPartChange(value as Part)}
     >
-      <Tabs.List data-sheet-parts className={PART_LIST} aria-label="Partes da ficha">
+      <Tabs.List
+        data-sheet-parts
+        className="flex items-end gap-[3px] px-2 overflow-x-auto [scrollbar-width:none] in-data-sections:hidden"
+        aria-label="Partes da ficha"
+      >
         {PARTS.map((entry) => (
-          <Tabs.Tab key={entry.value} value={entry.value} className={PART}>
+          <Tabs.Tab
+            key={entry.value}
+            value={entry.value}
+            className="inline-flex flex-none items-baseline gap-1.5 pt-[9px] px-2.5 pb-2 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-text bg-surface border border-line-strong border-b-0 rounded-t-md [transition:color_var(--duration-state)_var(--ease-out),background-color_var(--duration-state)_var(--ease-out)] not-aria-selected:hover:bg-hover aria-selected:bg-brand-soft aria-selected:border-brand focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+          >
             {entry.label}
-            {counts[entry.value] > 0 && <span className={PART_COUNT}>{counts[entry.value]}</span>}
+            {counts[entry.value] > 0 && (
+              <span className="[font:400_var(--text-xs)/1_var(--font-stencil)] tracking-normal">
+                {counts[entry.value]}
+              </span>
+            )}
           </Tabs.Tab>
         ))}
       </Tabs.List>
       {PARTS.map((entry) => (
-        <Tabs.Panel key={entry.value} value={entry.value} className={PART_PANEL}>
-          <PartContent part={entry.value} {...cardProps} onRoll={onRoll} onAttack={onAttack} />
+        <Tabs.Panel
+          key={entry.value}
+          value={entry.value}
+          className="not-[[hidden]]:grid gap-[18px] min-w-0 focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+        >
+          <PartContent part={entry.value} {...cardProps} />
         </Tabs.Panel>
       ))}
     </Tabs.Root>
   );
 }
 
-export function PartContent({ part, onRoll, onAttack, ...cardProps }: PartProps & { part: Part }) {
+export function PartContent({
+  part,
+  onRoll,
+  onAttack,
+  onUse,
+  momentBonus,
+  ...cardProps
+}: PartProps & { part: Part }) {
   switch (part) {
     case "combate":
       return (
         <>
-          <AttacksCard {...cardProps} onRoll={onRoll} onAttack={onAttack} />
+          <AttacksCard
+            {...cardProps}
+            onRoll={onRoll}
+            onAttack={onAttack}
+            momentBonus={momentBonus}
+          />
           <ProficienciesCard {...cardProps} />
         </>
       );
     case "habilidades":
-      return <AbilitiesCard {...cardProps} />;
+      return <AbilitiesCard {...cardProps} onUse={onUse} />;
     case "rituais":
-      return <RitualsCard {...cardProps} onRoll={onRoll} />;
+      return <RitualsCard {...cardProps} onRoll={onRoll} onUse={onUse} />;
     case "inventario":
       return <InventoryCard {...cardProps} />;
     case "descricao":

@@ -4,6 +4,31 @@ export function isConfirmingEnter(event: KeyboardEvent): boolean {
   return event.key === "Enter" && !event.nativeEvent.isComposing && event.keyCode !== 229;
 }
 
+const UNTYPED_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+interface TypingTarget {
+  tagName: string;
+  type?: string;
+  isContentEditable?: boolean;
+}
+
+export function takesTyping({ tagName, type, isContentEditable }: TypingTarget): boolean {
+  if (isContentEditable || tagName === "TEXTAREA" || tagName === "SELECT") {
+    return true;
+  }
+  return tagName === "INPUT" && !UNTYPED_INPUTS.has(type ?? "text");
+}
+
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 export function keyLabel(keys: string, mac = IS_MAC) {

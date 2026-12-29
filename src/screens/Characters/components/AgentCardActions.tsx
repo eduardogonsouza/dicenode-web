@@ -2,24 +2,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { createCharacter, deleteCharacter, deliverCharacter } from "@/api/characters";
+import { deleteCharacter, deliverCharacter } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Select } from "@/components/FormControls";
-import { buttonClass } from "@/components/Button";
 import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { useMembers } from "@/hooks/campaigns/queries";
-import { characterKeys, refreshCharacters, restoreFromTrash } from "@/hooks/characters/queries";
+import {
+  characterKeys,
+  refreshCharacters,
+  restoreFromTrash,
+  useDuplicateCharacter,
+} from "@/hooks/characters/queries";
+import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { toastUndo } from "@/components/Toaster";
 import { normalizeCharacter } from "@/utils/characters/normalize";
+import { writeAgent } from "@/utils/transfer/agents";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { BrowseView } from "@/types/browse";
-import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
-
-const DELIVERY_FIELDS =
-  "grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0";
-const DELIVERY_SELECT = "[--field-height:auto] min-h-10 py-1 wrap-anywhere";
 
 function DeliveryDialog({
   record,
@@ -61,12 +62,12 @@ function DeliveryDialog({
       error={delivery.isError ? describeError(delivery.error) : null}
       onConfirm={() => delivery.mutate()}
     >
-      <div className={DELIVERY_FIELDS}>
+      <div className="grid grid-cols-1 gap-3 my-3.5 [&_label]:grid [&_label]:grid-cols-1 [&_label]:gap-1 [&_p]:m-0">
         {!record.campaignId && (
           <label>
             Campanha
             <Select
-              className={DELIVERY_SELECT}
+              className="[--field-height:auto] min-h-10 py-1 wrap-anywhere"
               value={campaignId}
               disabled={delivery.isPending}
               options={[
@@ -83,7 +84,7 @@ function DeliveryDialog({
         <label>
           Jogador da campanha
           <Select
-            className={DELIVERY_SELECT}
+            className="[--field-height:auto] min-h-10 py-1 wrap-anywhere"
             value={playerId}
             disabled={!players.length || delivery.isPending}
             options={[
@@ -130,32 +131,28 @@ export function AgentCardActions({
       setAction(null);
     },
   });
-  const duplicate = useMutation({
-    mutationFn: () =>
-      createCharacter({
-        name: `${record.name} (cópia)`,
-        campaignId: record.campaignId,
-        playerName: record.playerName,
-        system: record.system,
-        imageAssetId: record.imageAssetId,
-        data: normalizeCharacter(record.data).data,
-      }),
-    onSuccess: (copy) => {
-      void client.invalidateQueries({ queryKey: characterKeys.list });
-      toast.success(`Cópia criada: ${copy.name}.`);
-    },
-    onError: (error) => toast.error(describeError(error)),
-  });
+  const duplicate = useDuplicateCharacter();
+  const download = useJsonDownload("agentes", [record.campaignId, null]);
+  const { readOnly } = normalizeCharacter(record.data);
   const menuOptions: MenuOption[] = [
     ...(campaigns.length > 0
       ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
       : []),
-    ...(canArchive && !normalizeCharacter(record.data).readOnly
+    ...(readOnly ? [] : [download("Baixar JSON", () => [writeAgent(record)], record.name)]),
+    ...(canArchive && !readOnly
       ? [
           {
             label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",
             onSelect: () => {
-              if (!duplicate.isPending) duplicate.mutate();
+              if (!duplicate.isPending)
+                duplicate.mutate({
+                  name: record.name,
+                  campaignId: record.campaignId,
+                  playerName: record.playerName,
+                  system: record.system,
+                  imageAssetId: record.imageAssetId,
+                  data: normalizeCharacter(record.data).data,
+                });
             },
           },
         ]
@@ -178,22 +175,22 @@ export function AgentCardActions({
     <>
       <Link
         to={`/fichas/${record.id}`}
-        className={BROWSE_SURFACE}
+        className="absolute inset-0"
         data-browse-surface=""
         tabIndex={-1}
         aria-hidden="true"
       />
-      <span
-        className={BROWSE_ACTIONS}
-        data-view={view}
-        role="group"
-        aria-label={`Ações de ${record.name}`}
-      >
-        <Link to={`/fichas/${record.id}`} className={buttonClass("secondary")}>
-          Abrir ficha
-        </Link>
-        <OptionsMenu label="Mais" options={menuOptions} />
-      </span>
+      {menuOptions.length > 0 && (
+        <span
+          className={view === "grid" ? "absolute z-1 top-1.5 right-1.5" : "relative z-1 ml-auto"}
+        >
+          <OptionsMenu
+            label={`Opções de ${record.name}`}
+            triggerClassName="grid place-items-center size-9 pointer-coarse:size-11 p-0 text-text bg-bg/70 border-0 rounded-sm cursor-pointer hover:bg-bg focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1 [&_svg]:size-[18px]"
+            options={menuOptions}
+          />
+        </span>
+      )}
       {action === "deliver" && (
         <DeliveryDialog record={record} campaigns={campaigns} onClose={() => setAction(null)} />
       )}

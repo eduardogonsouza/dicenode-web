@@ -1,5 +1,6 @@
 import { createId } from "@/utils/id";
 import { clamp } from "@/utils/schema";
+import { playerScene } from "./document";
 import { MAX_INITIATIVE_COMBATANTS, MAX_INITIATIVE_ROUND, MAX_INITIATIVE_SCORE } from "./limits";
 import { updateDocument } from "./operations";
 import type {
@@ -28,11 +29,11 @@ export function updateInitiative(
   }));
 }
 
-export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]): InitiativeState {
+function newcomers(state: InitiativeState, drafts: CombatantDraft[]): CombatantDraft[] {
   const present = new Set(
     state.combatants.flatMap((entry) => (entry.tokenId ? [entry.tokenId] : [])),
   );
-  const fresh = drafts.filter((draft) => {
+  return drafts.filter((draft) => {
     if (!draft.tokenId) {
       return true;
     }
@@ -40,7 +41,15 @@ export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]):
     present.add(draft.tokenId);
     return !seen;
   });
-  const added: Combatant[] = fresh.map((draft) => ({
+}
+
+export function combatantsLeftOut(state: InitiativeState, drafts: CombatantDraft[]): number {
+  const room = Math.max(0, MAX_INITIATIVE_COMBATANTS - state.combatants.length);
+  return Math.max(0, newcomers(state, drafts).length - room);
+}
+
+export function addCombatants(state: InitiativeState, drafts: CombatantDraft[]): InitiativeState {
+  const added: Combatant[] = newcomers(state, drafts).map((draft) => ({
     id: createId("initiative"),
     tokenId: draft.tokenId,
     conditions: undefined,
@@ -72,9 +81,8 @@ export function setScore(
   };
 }
 
-export function sortByScore(state: InitiativeState): InitiativeState {
+function reordered(state: InitiativeState, combatants: Combatant[]): InitiativeState {
   const current = state.combatants[state.currentTurnIndex];
-  const combatants = state.combatants.toSorted((left, right) => right.score - left.score);
   return {
     ...state,
     combatants,
@@ -83,6 +91,29 @@ export function sortByScore(state: InitiativeState): InitiativeState {
       combatants.findIndex((entry) => entry === current),
     ),
   };
+}
+
+export function sortByScore(state: InitiativeState): InitiativeState {
+  const sorted = reordered(
+    state,
+    state.combatants.toSorted((left, right) => right.score - left.score),
+  );
+  const notStarted = state.round === 1 && state.currentTurnIndex === 0;
+  return notStarted ? { ...sorted, currentTurnIndex: 0 } : sorted;
+}
+
+export function moveCombatant(
+  state: InitiativeState,
+  combatantId: string,
+  to: number,
+): InitiativeState {
+  const from = state.combatants.findIndex((entry) => entry.id === combatantId);
+  const moving = state.combatants[from];
+  const target = clamp(to, 0, state.combatants.length - 1);
+  if (!moving || target === from) {
+    return state;
+  }
+  return reordered(state, state.combatants.toSpliced(from, 1).toSpliced(target, 0, moving));
 }
 
 export function rollScores(
@@ -109,12 +140,22 @@ export function removeCombatant(state: InitiativeState, combatantId: string): In
     return state;
   }
   const combatants = state.combatants.toSpliced(index, 1);
+  const lastWasActing = index === state.currentTurnIndex && index === combatants.length;
+  if (lastWasActing) {
+    const opensRound = combatants.length > 0;
+    return {
+      ...state,
+      combatants,
+      currentTurnIndex: 0,
+      round: opensRound ? nextRound(state.round) : state.round,
+    };
+  }
   const shift = index < state.currentTurnIndex ? 1 : 0;
-  return {
-    ...state,
-    combatants,
-    currentTurnIndex: clamp(state.currentTurnIndex - shift, 0, Math.max(0, combatants.length - 1)),
-  };
+  return { ...state, combatants, currentTurnIndex: state.currentTurnIndex - shift };
+}
+
+function nextRound(round: number): number {
+  return Math.min(MAX_INITIATIVE_ROUND, round + 1);
 }
 
 function advanceTurn(state: InitiativeState, step: 1 | -1): InitiativeState {
@@ -124,11 +165,7 @@ function advanceTurn(state: InitiativeState, step: 1 | -1): InitiativeState {
   }
   const next = state.currentTurnIndex + step;
   if (next >= total) {
-    return {
-      ...state,
-      currentTurnIndex: 0,
-      round: Math.min(MAX_INITIATIVE_ROUND, state.round + 1),
-    };
+    return { ...state, currentTurnIndex: 0, round: nextRound(state.round) };
   }
   if (next < 0) {
     return state.round > 1
@@ -161,21 +198,62 @@ function tickScene(scene: TabletopScene): TabletopScene {
     : scene;
 }
 
+function combatSceneIds(document: TabletopDocument): Set<string> {
+  const fighting = new Set(document.initiative.combatants.flatMap(({ tokenId }) => tokenId ?? []));
+  const scenes = document.scenes.filter((scene) =>
+    scene.tokens.some((token) => fighting.has(token.id)),
+  );
+  return new Set((scenes.length > 0 ? scenes : [playerScene(document)]).map((scene) => scene.id));
+}
+
+function withInitiative(document: TabletopDocument, initiative: InitiativeState): TabletopDocument {
+  const before = document.initiative;
+  if (initiative === before) {
+    return document;
+  }
+  const reachedRound = Math.max(before.reachedRound ?? 1, before.round);
+  const roundEnded = initiative.round > reachedRound;
+  const fought = roundEnded ? combatSceneIds(document) : new Set<string>();
+  return {
+    ...document,
+    initiative: { ...initiative, reachedRound: Math.max(reachedRound, initiative.round) },
+    scenes: roundEnded
+      ? document.scenes.map((scene) => (fought.has(scene.id) ? tickScene(scene) : scene))
+      : document.scenes,
+  };
+}
+
 export function advanceCombat(
   document: TabletopDocument,
   step: 1 | -1,
 ): ReversibleDocumentCommand | null {
-  return updateDocument(document, (current) => {
-    const initiative = advanceTurn(current.initiative, step);
-    const roundEnded = initiative.round > current.initiative.round;
-    return {
-      ...current,
-      initiative,
-      scenes: roundEnded ? current.scenes.map(tickScene) : current.scenes,
-    };
-  });
+  return updateDocument(document, (current) =>
+    withInitiative(current, advanceTurn(current.initiative, step)),
+  );
+}
+
+export function leaveCombat(
+  document: TabletopDocument,
+  combatantId: string,
+): ReversibleDocumentCommand | null {
+  return updateDocument(document, (current) =>
+    withInitiative(current, removeCombatant(current.initiative, combatantId)),
+  );
 }
 
 export function endCombat(state: InitiativeState): InitiativeState {
-  return { ...state, combatants: [], round: 1, currentTurnIndex: 0 };
+  return { ...state, combatants: [], round: 1, reachedRound: undefined, currentTurnIndex: 0 };
+}
+
+export function withTokenNames(document: TabletopDocument): InitiativeState {
+  const names = new Map(
+    document.scenes.flatMap((scene) => scene.tokens.map(({ id, name }) => [id, name] as const)),
+  );
+  return {
+    ...document.initiative,
+    combatants: document.initiative.combatants.map((entry) => ({
+      ...entry,
+      name: (entry.tokenId && names.get(entry.tokenId)) || entry.name,
+    })),
+  };
 }

@@ -1,11 +1,8 @@
-import { searchBy } from "@/utils/search";
-
 export const GAME_ICON_PREFIX = "gi-";
-const STAMP_RESULTS_LIMIT = 60;
 export const RECENT_LIMIT = 5;
 export const DEFAULT_RECENT = ["x", "check", "skull", "bomb", "file-text"] as const;
 
-const PORTUGUESE: Record<string, string> = {
+export const PORTUGUESE: Record<string, string> = {
   x: "xis marcar cancelar destruído quebrado",
   check: "certo feito concluído ok",
   "circle-check": "concluído feito resolvido",
@@ -119,35 +116,11 @@ const PORTUGUESE: Record<string, string> = {
   "gi-hole": "buraco",
 };
 
-interface StampIcon {
-  name: string;
-  terms: string;
-}
-
-const spokenName = (name: string) =>
+export const spokenName = (name: string) =>
   (name.startsWith(GAME_ICON_PREFIX) ? name.slice(GAME_ICON_PREFIX.length) : name).replaceAll(
     "-",
     " ",
   );
-
-export function stampIcons(names: Iterable<string>): StampIcon[] {
-  return [...names].map((name) => ({
-    name,
-    terms: `${spokenName(name)} ${PORTUGUESE[name] ?? ""}`,
-  }));
-}
-
-export function searchStamps(icons: readonly StampIcon[], query: string): string[] {
-  if (!query.trim()) {
-    const known = new Set(icons.map((icon) => icon.name));
-    return Object.keys(PORTUGUESE)
-      .filter((name) => known.has(name))
-      .slice(0, STAMP_RESULTS_LIMIT);
-  }
-  return searchBy(icons, query, ["terms"])
-    .slice(0, STAMP_RESULTS_LIMIT)
-    .map((icon) => icon.name);
-}
 
 export function stampLabel(name: string): string {
   const word = PORTUGUESE[name]?.split(" ")[0] ?? spokenName(name);

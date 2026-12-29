@@ -5,13 +5,12 @@ import {
   IconMoon,
   IconPhoto,
   IconPhotoOff,
-  IconRestore,
   type Icon,
 } from "@tabler/icons-react";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Card } from "@/components/Card";
-import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
 import { IMAGE_ACCEPT, readMapFile } from "@/utils/tabletop/editor/imageFiles";
+import { MAX_SCENE_NOTES } from "@/utils/tabletop/model/limits";
 import { patchScene, patchSceneSection } from "@/utils/tabletop/model/operations";
 import { duplicateScene, moveScene } from "@/utils/tabletop/model/scenes";
 import { darknessAt } from "@/utils/tabletop/model/worldHour";
@@ -19,27 +18,22 @@ import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import {
   Choice,
   ColorRow,
-  inputClass,
   NumberInput,
   RangeRow,
   SwitchRow,
-  TextInput,
+  PaperTextarea,
 } from "@/components/PaperControls";
 import { OptionRow } from "@/components/ToolPanel";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_FILE_INPUT,
-  PANEL_SECTION_TITLE,
-  PANEL_ERROR,
-} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
+import { Button } from "@/components/Button";
+import { PanelError } from "@/components/PanelText";
 
 interface ScenePanelProps {
   document: TabletopDocument;
   scene: TabletopScene;
   edit: EditDocument;
-  onDelete: () => void;
+  onCoverFog: (hidden: boolean) => void;
 }
 
 type SceneTab = "mapa" | "grade" | "luz";
@@ -53,33 +47,6 @@ interface TabProps {
   scene: TabletopScene;
   section: Section;
 }
-
-const META = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap";
-
-const MENU_TRIGGER = [
-  "grid place-items-center size-9 p-0 text-text bg-transparent border-none rounded-sm cursor-pointer",
-  "[&_svg]:size-5 hover:bg-hover",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-1",
-].join(" ");
-
-const TAB_LIST = "grid grid-cols-3 gap-0.5 mt-0 mx-0 mb-3 border-b border-line";
-
-const TAB = [
-  "grid justify-items-center gap-1 min-w-0 min-h-[52px] px-0.5 py-1.5 [font:600_var(--text-xs)/1.1_var(--font-sans)] text-center",
-  "text-muted bg-transparent border-b-2 border-b-transparent cursor-pointer [&_svg]:size-[18px]",
-  "hover:not-aria-selected:text-text hover:not-aria-selected:bg-hover",
-  "aria-selected:text-text aria-selected:border-b-brand aria-selected:[&_svg]:text-brand-ink",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
-
-const TAB_BODY = "grid gap-3";
-
-const MAP_THUMB = "w-full aspect-[16/10] object-cover bg-bg border border-line-strong rounded-sm";
-
-const LIGHT_PREVIEW = [
-  "block w-full h-[34px] rounded-sm shadow-[inset_0_0_0_1px_var(--line)]",
-  "[background:linear-gradient(rgb(0_0_0/var(--darkness))_0_0),var(--color-carbon)]",
-].join(" ");
 
 const TABS: readonly { value: SceneTab; label: string; icon: Icon }[] = [
   { value: "mapa", label: "Mapa", icon: IconMap },
@@ -114,7 +81,7 @@ const LIGHT_OPTIONS = LIGHTS.map(({ value, label, darkness }) => ({
   label: (
     <>
       <i
-        className={LIGHT_PREVIEW}
+        className="block w-full h-[34px] rounded-sm shadow-[inset_0_0_0_1px_var(--line)] [background:linear-gradient(rgb(0_0_0/var(--darkness))_0_0),var(--color-carbon)]"
         style={{ "--darkness": darkness } as CSSProperties}
         aria-hidden="true"
       />
@@ -132,24 +99,31 @@ function lightOf(scene: TabletopScene) {
 function SceneNotes({ notes, onCommit }: { notes: string; onCommit: (notes: string) => void }) {
   const [draft, setDraft] = useState(notes);
   return (
-    <textarea
-      className={inputClass}
-      aria-label="Notas do mestre nesta cena"
-      placeholder="Notas só para você: o NPC mente sobre a chave…"
-      rows={3}
-      maxLength={4_000}
-      value={draft}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => draft !== notes && onCommit(draft)}
-    />
+    <>
+      <PaperTextarea
+        aria-label="Notas do mestre nesta cena"
+        placeholder="Notas só para você: o NPC mente sobre a chave…"
+        rows={3}
+        maxLength={MAX_SCENE_NOTES}
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => draft !== notes && onCommit(draft)}
+      />
+      {draft.length >= MAX_SCENE_NOTES && (
+        <PanelError role="status">
+          A nota chegou ao limite de {MAX_SCENE_NOTES.toLocaleString("pt-BR")} letras. O que passar
+          disso não entra.
+        </PanelError>
+      )}
+    </>
   );
 }
 
-function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
+function MapPicture({ scene, section }: TabProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const hasMap = Boolean(scene.background.imageDataUrl);
+  const map = scene.background.imageDataUrl;
 
   const chooseMap = async (file: File | undefined) => {
     if (!file) {
@@ -169,43 +143,24 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
 
   return (
     <>
-      <TextInput
-        label="Nome"
-        value={scene.name}
-        onCommit={(name) => edit((current) => patchScene(current, scene.id, () => ({ name })))}
-      />
-      <SceneNotes
-        key={`${scene.id}:${scene.notes}`}
-        notes={scene.notes}
-        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
-      />
-      {scene.background.imageDataUrl && (
-        <img className={MAP_THUMB} src={scene.background.imageDataUrl} alt="" />
-      )}
-      <div className={PANEL_ACTIONS}>
-        <TextButton onClick={() => fileRef.current?.click()} disabled={loading}>
-          <IconPhoto aria-hidden="true" />
-          {loading ? "Abrindo a imagem…" : hasMap ? "Trocar o mapa" : "Escolher imagem do mapa"}
-        </TextButton>
-        {hasMap && (
-          <TextButton
-            onClick={() => section("background", { imageDataUrl: null, imageName: null })}
-          >
-            <IconPhotoOff aria-hidden="true" />
-            Tirar o mapa
-          </TextButton>
-        )}
-      </div>
-      {mapError && (
-        <p className={PANEL_ERROR} role="alert">
-          {mapError}
-        </p>
-      )}
+      <button
+        type="button"
+        className="relative block w-full aspect-video p-0 overflow-hidden text-text bg-bg border border-line-strong rounded-md cursor-pointer hover:border-muted disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2"
+        onClick={() => fileRef.current?.click()}
+        disabled={loading}
+      >
+        {map && <img className="size-full object-cover" src={map} alt="" />}
+        <span className="absolute left-2 bottom-2 flex items-center gap-2 py-1.5 px-2.5 [font:600_var(--text-sm)/1.35_var(--font-sans)] bg-raised border border-line-strong rounded-sm [&_svg]:size-[18px]">
+          <IconPhoto aria-hidden="true" stroke={1.8} />
+          {loading ? "Abrindo a imagem…" : map ? "Trocar o mapa" : "Escolher imagem do mapa"}
+        </span>
+      </button>
+      {mapError && <PanelError role="alert">{mapError}</PanelError>}
       <input
         ref={fileRef}
         type="file"
         accept={IMAGE_ACCEPT}
-        className={PANEL_FILE_INPUT}
+        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         onChange={(event) => {
@@ -213,6 +168,15 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
           event.currentTarget.value = "";
         }}
       />
+    </>
+  );
+}
+
+function MapTab({ scene, section }: TabProps) {
+  const hasMap = Boolean(scene.background.imageDataUrl);
+  return (
+    <>
+      <MapPicture scene={scene} section={section} />
       {hasMap && (
         <OptionRow label="Como o mapa ocupa a cena">
           <Choice
@@ -229,6 +193,12 @@ function MapTab({ scene, section, edit }: TabProps & { edit: EditDocument }) {
         value={scene.background.color}
         onCommit={(color) => section("background", { color })}
       />
+      {hasMap && (
+        <TextButton onClick={() => section("background", { imageDataUrl: null, imageName: null })}>
+          <IconPhotoOff aria-hidden="true" />
+          Tirar o mapa
+        </TextButton>
+      )}
     </>
   );
 }
@@ -247,14 +217,14 @@ function GridTab({ scene, section }: TabProps) {
         />
       </OptionRow>
       <SwitchRow
-        label="Mostrar a grade para mim"
-        checked={scene.grid.visible}
-        onChange={(visible) => section("grid", { visible })}
-      />
-      <SwitchRow
         label="Mostrar a grade para os jogadores"
         checked={scene.grid.playersVisible ?? scene.grid.visible}
         onChange={(playersVisible) => section("grid", { playersVisible })}
+      />
+      <SwitchRow
+        label="Mostrar a grade para mim"
+        checked={scene.grid.visible}
+        onChange={(visible) => section("grid", { visible })}
       />
       <NumberInput
         label={square ? "Tamanho do quadrado (pixels)" : "Tamanho do hexágono (pixels)"}
@@ -288,27 +258,27 @@ function GridTab({ scene, section }: TabProps) {
   );
 }
 
-function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number }) {
+function LightTab({
+  scene,
+  section,
+  worldHour,
+  onCoverFog,
+}: TabProps & { worldHour: number; onCoverFog: (hidden: boolean) => void }) {
   return (
     <>
-      <h3 className={PANEL_SECTION_TITLE}>Névoa</h3>
       <SwitchRow
         label="Começar a cena toda escondida"
         checked={scene.fog.baseHidden}
         onChange={(baseHidden) => section("fog", { baseHidden })}
       />
-      <SwitchRow
-        label="Lembrar o que os jogadores já viram"
-        checked={scene.fog.exploration}
-        onChange={(exploration) => section("fog", { exploration })}
-      />
-      {scene.fog.explored.length > 0 && (
-        <TextButton onClick={() => section("fog", { explored: [] })}>
-          <IconRestore aria-hidden="true" />
-          Esquecer o que os jogadores já viram
-        </TextButton>
-      )}
-      <h3 className={PANEL_SECTION_TITLE}>Luz</h3>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="px-2" onClick={() => onCoverFog(false)}>
+          Revelar tudo
+        </Button>
+        <Button className="px-2" onClick={() => onCoverFog(true)}>
+          Cobrir tudo
+        </Button>
+      </div>
       <OptionRow label="Luz da cena">
         <Choice<Light | "">
           label="Luz da cena"
@@ -353,49 +323,23 @@ function LightTab({ scene, section, worldHour }: TabProps & { worldHour: number 
   );
 }
 
-function sceneMenu(
-  document: TabletopDocument,
-  scene: TabletopScene,
-  edit: EditDocument,
-  onDelete: () => void,
-): MenuOption[] {
-  const index = document.scenes.findIndex((entry) => entry.id === scene.id);
-  const last = document.scenes.length - 1;
-  return [
-    {
-      label: "Duplicar cena",
-      onSelect: () => edit((current) => duplicateScene(current, scene.id)),
-    },
-    ...(index > 0
-      ? [
-          {
-            label: "Mover para a esquerda",
-            onSelect: () => edit((current) => moveScene(current, scene.id, -1)),
-          },
-        ]
-      : []),
-    ...(index < last
-      ? [
-          {
-            label: "Mover para a direita",
-            onSelect: () => edit((current) => moveScene(current, scene.id, 1)),
-          },
-        ]
-      : []),
-    ...(last > 0 ? [{ label: "Apagar cena", onSelect: onDelete, danger: true }] : []),
-  ];
-}
-
-export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps) {
+export function ScenePanel({ document, scene, edit, onCoverFog }: ScenePanelProps) {
   const [tab, setTab] = useState<SceneTab>("mapa");
   const index = document.scenes.findIndex((entry) => entry.id === scene.id);
   const section: Section = (key, values) =>
     edit((current) => patchSceneSection(current, scene.id, key, values));
 
   const panels: Record<SceneTab, ReactNode> = {
-    mapa: <MapTab scene={scene} section={section} edit={edit} />,
+    mapa: <MapTab scene={scene} section={section} />,
     grade: <GridTab scene={scene} section={section} />,
-    luz: <LightTab scene={scene} section={section} worldHour={document.worldHour} />,
+    luz: (
+      <LightTab
+        scene={scene}
+        section={section}
+        worldHour={document.worldHour}
+        onCoverFog={onCoverFog}
+      />
+    ),
   };
 
   return (
@@ -403,26 +347,66 @@ export function ScenePanel({ document, scene, edit, onDelete }: ScenePanelProps)
       label="Cena"
       title={scene.name}
       meta={
-        <span className={META}>
+        <span className="shrink-0 whitespace-nowrap">
           {index + 1} de {document.scenes.length}
-          <OptionsMenu
-            label={`Ações de ${scene.name}`}
-            triggerClassName={MENU_TRIGGER}
-            options={sceneMenu(document, scene, edit, onDelete)}
-          />
         </span>
       }
     >
-      <Tabs.Root value={tab} onValueChange={(value) => setTab(value as SceneTab)}>
-        <Tabs.List className={TAB_LIST} aria-label="Partes da cena">
+      <div className="grid grid-flow-col auto-cols-fr gap-2">
+        <Button
+          className="px-2"
+          aria-label="Duplicar cena"
+          onClick={() => edit((current) => duplicateScene(current, scene.id))}
+        >
+          Duplicar
+        </Button>
+        {document.scenes.length > 1 && (
+          <>
+            <Button
+              className="px-2"
+              aria-label="Subir cena na lista"
+              disabled={index === 0}
+              onClick={() => edit((current) => moveScene(current, scene.id, -1))}
+            >
+              Subir
+            </Button>
+            <Button
+              className="px-2"
+              aria-label="Descer cena na lista"
+              disabled={index === document.scenes.length - 1}
+              onClick={() => edit((current) => moveScene(current, scene.id, 1))}
+            >
+              Descer
+            </Button>
+          </>
+        )}
+      </div>
+      <SceneNotes
+        key={`${scene.id}:${scene.notes}`}
+        notes={scene.notes}
+        onCommit={(notes) => edit((current) => patchScene(current, scene.id, () => ({ notes })))}
+      />
+      <Tabs.Root
+        className="pt-1.5 border-t border-line"
+        value={tab}
+        onValueChange={(value) => setTab(value as SceneTab)}
+      >
+        <Tabs.List
+          className="grid grid-cols-3 gap-0.5 mt-0 mx-0 mb-3 border-b border-line"
+          aria-label="Partes da cena"
+        >
           {TABS.map(({ value, label, icon: TabIcon }) => (
-            <Tabs.Tab key={value} value={value} className={TAB}>
+            <Tabs.Tab
+              key={value}
+              value={value}
+              className="grid justify-items-center gap-1 min-w-0 min-h-[52px] px-0.5 py-1.5 [font:600_var(--text-xs)/1.1_var(--font-sans)] text-center text-muted bg-transparent border-b-2 border-b-transparent cursor-pointer [&_svg]:size-[18px] hover:not-aria-selected:text-text hover:not-aria-selected:bg-hover aria-selected:text-text aria-selected:border-b-brand aria-selected:[&_svg]:text-brand-ink focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
+            >
               <TabIcon aria-hidden="true" />
               {label}
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Panel value={tab} className={TAB_BODY}>
+        <Tabs.Panel value={tab} className="grid gap-3">
           {panels[tab]}
         </Tabs.Panel>
       </Tabs.Root>

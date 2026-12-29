@@ -1,6 +1,6 @@
 export const CONTACT_EMAIL: string = "dicenode.app@gmail.com";
 
-export const LEGAL_UPDATED_AT = "12 de novembro de 2026";
+export const LEGAL_UPDATED_AT = "22 de dezembro de 2026";
 
 export const ORDEM_RIGHTS =
   "Ordem Paranormal é um universo criado por Rafael Lange, com o RPG de mesa publicado pela Jambô Editora, todos os direitos reservados.";

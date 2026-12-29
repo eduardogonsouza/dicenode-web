@@ -1,39 +1,35 @@
-import { entryPath } from "@/utils/archive/entries";
-import type { CSSProperties } from "react";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { ArchiveTile } from "@/components/ArchiveParts";
 import { BrowseCard, BrowseCards, BrowseDot, type BrowseFact } from "@/components/BrowseCard";
-import { readNumber } from "@/utils/archive/entries";
+import { Portrait } from "@/screens/Archive/components/Portrait";
+import { entryPath, readNumber } from "@/utils/archive/entries";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
-import type { ArchiveEntry, ArchiveGroup } from "@/types/archive";
+import type { ArchiveEntry } from "@/types/archive";
 import type { BrowseView } from "@/types/browse";
-import {
-  ARCHIVE_WALL,
-  ARCHIVE_GROUP,
-  ARCHIVE_GROUP_TITLE,
-  ARCHIVE_COUNT,
-} from "@/components/archiveClasses";
-const ARCHIVE_DOT = "w-[9px] h-[9px] rounded-full";
+
 interface CreatureWallProps {
-  groups: ArchiveGroup[];
+  entries: readonly ArchiveEntry[];
   selectedKey: string | null;
   urls: ReadonlyMap<string, string>;
   view: BrowseView;
   pathOf?: (key: string) => string;
   badgeOf?: (entry: ArchiveEntry) => string | undefined;
 }
-const shown = (value: number | null) => (value === null ? "—" : String(value));
-interface CreatureCardProps {
+
+interface CreatureRowProps {
   entry: ArchiveEntry;
-  view: BrowseView;
   to: string;
   imageUrl: string | undefined;
   badge: string | undefined;
   current: boolean;
 }
-const NO_SHEET: BrowseFact = {
-  label: "Ficha",
-  value: "Ainda sem ficha",
-  dim: true,
-};
+
+const NO_SHEET: BrowseFact = { label: "Ficha", value: "Ainda sem ficha", dim: true };
+
+const numberFact = (label: string, value: number | null): BrowseFact[] =>
+  value === null ? [] : [{ label, value }];
+
 function elementFact(element: string | null): BrowseFact {
   const label = elementLabel(element);
   return {
@@ -49,21 +45,18 @@ function elementFact(element: string | null): BrowseFact {
     dim: !label,
   };
 }
-function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCardProps) {
-  const data = entry.creature?.data ?? {};
-  const pv: BrowseFact = {
-    label: "PV",
-    value: shown(readNumber(data, "pv")),
-  };
-  const defense: BrowseFact = {
-    label: "Defesa",
-    value: shown(readNumber(data, "defesa")),
-  };
-  const element = elementFact(entry.element);
+
+function pointsOf({ creature }: ArchiveEntry) {
+  const data = creature?.data ?? {};
+  return { pv: readNumber(data, "pv"), defense: readNumber(data, "defesa") };
+}
+
+function CreatureRow({ entry, to, imageUrl, badge, current }: CreatureRowProps) {
+  const { pv, defense } = pointsOf(entry);
   return (
     <BrowseCard
       to={to}
-      view={view}
+      view="list"
       name={entry.name}
       openLabel="Abrir criatura"
       imageUrl={imageUrl}
@@ -71,87 +64,120 @@ function CreatureCard({ entry, view, to, imageUrl, badge, current }: CreatureCar
       facts={
         entry.creature
           ? [
-              element,
-              {
-                label: "VD",
-                value: shown(entry.vd),
-              },
-              pv,
-              defense,
+              elementFact(entry.element),
+              ...numberFact("VD", entry.vd),
+              ...numberFact("PV", pv),
+              ...numberFact("Defesa", defense),
             ]
           : [NO_SHEET]
       }
-      gridFacts={
-        entry.creature
-          ? [
-              {
-                label: "PV",
-                value: (
-                  <>
-                    {pv.value} · Defesa {defense.value}
-                  </>
-                ),
-              },
-            ]
-          : [NO_SHEET]
-      }
-      seal={entry.vd === null ? undefined : `VD ${entry.vd}`}
-      badge={badge ?? (!entry.creature ? "Só token" : undefined)}
+      gridFacts={[]}
+      badge={badge}
       current={current}
     />
   );
 }
+
+function pointsLine(entry: ArchiveEntry) {
+  if (!entry.creature) return "Token sem ficha";
+  const { pv, defense } = pointsOf(entry);
+  const points = [pv !== null && `${pv} PV`, defense !== null && `Defesa ${defense}`];
+  return points.filter(Boolean).join(" · ") || "Ficha em branco";
+}
+
+export function ArchiveCards({ children }: { children: ReactNode }) {
+  return (
+    <ul className="grid grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3 md:gap-4 m-0 p-0 list-none">
+      {children}
+    </ul>
+  );
+}
+
+interface ArchiveCardProps {
+  to: string;
+  name: string;
+  line: string;
+  seal?: string;
+  badge?: string;
+  current: boolean;
+  children: ReactNode;
+}
+
+export function ArchiveCard({ to, name, line, seal, badge, current, children }: ArchiveCardProps) {
+  return (
+    <li className="min-w-0">
+      <Link
+        to={to}
+        aria-label={name}
+        aria-current={current ? "page" : undefined}
+        className="grid content-start h-full overflow-hidden text-text no-underline bg-surface border border-line rounded-lg [transition:border-color_var(--duration-state)_var(--ease-out)] not-aria-[current=page]:hover:border-line-strong aria-[current=page]:bg-brand-soft aria-[current=page]:border-brand focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+      >
+        <span className="relative block h-[120px] border-b border-line in-aria-[current=page]:border-brand">
+          <ArchiveTile>{children}</ArchiveTile>
+          {seal && (
+            <span className="absolute top-2 right-2 py-1 px-[7px] [font:400_var(--text-sm)/1_var(--font-stencil)] bg-raised border border-line-strong rounded-sm">
+              {seal}
+            </span>
+          )}
+        </span>
+        <span className="grid gap-1 pt-2.5 px-3 pb-3">
+          <span className="[font:700_var(--text-lg)/1.25_var(--font-sans)] wrap-anywhere">
+            {name}
+          </span>
+          <span className="[font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted">{line}</span>
+          {badge && (
+            <span className="[font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted">
+              {badge}
+            </span>
+          )}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 export function CreatureWall({
-  groups,
+  entries,
   selectedKey,
   urls,
   view,
   pathOf = entryPath,
   badgeOf,
 }: CreatureWallProps) {
+  const imageOf = ({ imageAssetId }: ArchiveEntry) =>
+    imageAssetId ? urls.get(imageAssetId) : undefined;
+  if (view === "list") {
+    return (
+      <BrowseCards view="list">
+        {entries.map((entry) => (
+          <li key={entry.key}>
+            <CreatureRow
+              entry={entry}
+              to={pathOf(entry.key)}
+              imageUrl={imageOf(entry)}
+              badge={badgeOf?.(entry)}
+              current={entry.key === selectedKey}
+            />
+          </li>
+        ))}
+      </BrowseCards>
+    );
+  }
   return (
-    <div className={ARCHIVE_WALL}>
-      {groups.map((group) => (
-        <section key={group.key} className={ARCHIVE_GROUP} aria-labelledby={`grupo-${group.key}`}>
-          <h2
-            id={`grupo-${group.key}`}
-            className={ARCHIVE_GROUP_TITLE}
-            data-element={group.color ? "" : undefined}
-            style={
-              group.color
-                ? ({
-                    "--element": group.color,
-                  } as CSSProperties)
-                : undefined
-            }
-          >
-            {group.color && (
-              <span
-                className={ARCHIVE_DOT}
-                style={{
-                  background: group.color,
-                }}
-              />
-            )}
-            {group.label}
-            <span className={ARCHIVE_COUNT}>{group.entries.length}</span>
-          </h2>
-          <BrowseCards view={view}>
-            {group.entries.map((entry) => (
-              <li key={entry.key}>
-                <CreatureCard
-                  entry={entry}
-                  view={view}
-                  to={pathOf(entry.key)}
-                  imageUrl={entry.imageAssetId ? urls.get(entry.imageAssetId) : undefined}
-                  badge={badgeOf?.(entry)}
-                  current={entry.key === selectedKey}
-                />
-              </li>
-            ))}
-          </BrowseCards>
-        </section>
+    <ArchiveCards>
+      {entries.map((entry) => (
+        <ArchiveCard
+          key={entry.key}
+          to={pathOf(entry.key)}
+          name={entry.name}
+          line={pointsLine(entry)}
+          seal={entry.vd === null ? undefined : `VD ${entry.vd}`}
+          badge={badgeOf?.(entry)}
+          current={entry.key === selectedKey}
+        >
+          <Portrait name={entry.name} url={imageOf(entry)} element={entry.element} size="wall" />
+        </ArchiveCard>
       ))}
-    </div>
+    </ArchiveCards>
   );
 }

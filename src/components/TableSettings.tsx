@@ -1,7 +1,7 @@
-import { Switch } from "@base-ui/react/switch";
 import { useId, type ReactNode } from "react";
 import { ArrangeSettings } from "@/components/ArrangeSettings";
 import { Dialog } from "@/components/Dialog";
+import { PaperSwitch } from "@/components/PaperControls";
 import {
   setAutoPanels,
   setFollowTurn,
@@ -14,25 +14,6 @@ import {
 } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 import type { TableOptions } from "@/types/tabletop";
-import {
-  PAPER_CONTROLS_SWITCH,
-  PAPER_CONTROLS_SWITCH_THUMB,
-  TABLE_SETTINGS_GROUP,
-  TABLE_SETTINGS_HEAD,
-  TABLE_SETTINGS_TITLE,
-  TABLE_SETTINGS_NOTE,
-  TABLE_SETTINGS_LIST,
-} from "./settingsClasses";
-
-const TABLE_SETTINGS_OPTION =
-  "flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0";
-const TABLE_SETTINGS_TEXT = "grid gap-0.5 min-w-0";
-const TABLE_SETTINGS_NAME =
-  "[font:600_var(--text-lg)/1.35_var(--font-sans)] text-text cursor-pointer";
-const TABLE_SETTINGS_HINT =
-  "[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted max-w-[52ch]";
-const TABLE_SETTINGS_BODY =
-  "grid content-start gap-7 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(28px+env(safe-area-inset-bottom))] border-t-2 border-line-strong mt-4";
 
 interface TableSettingsProps {
   open: boolean;
@@ -59,36 +40,39 @@ interface SettingsGroupProps {
 function ToggleOption({ name, hint, checked, onChange }: ToggleOptionProps) {
   const id = useId();
   return (
-    <li className={TABLE_SETTINGS_OPTION}>
-      <span className={TABLE_SETTINGS_TEXT}>
-        <label htmlFor={id} className={TABLE_SETTINGS_NAME}>
+    <li className="flex items-center justify-between gap-5 py-3 border-b border-line last:border-b-0">
+      <span className="grid gap-0.5 min-w-0">
+        <label
+          htmlFor={id}
+          className="[font:600_var(--text-lg)/1.35_var(--font-sans)] text-text cursor-pointer"
+        >
           {name}
         </label>
-        <span id={`${id}-hint`} className={TABLE_SETTINGS_HINT}>
+        <span
+          id={`${id}-hint`}
+          className="[font:400_var(--text-md)/1.4_var(--font-sans)] text-muted max-w-[52ch]"
+        >
           {hint}
         </span>
       </span>
-      <Switch.Root
+      <PaperSwitch
         id={id}
         aria-describedby={`${id}-hint`}
-        className={PAPER_CONTROLS_SWITCH}
         checked={checked}
         onCheckedChange={onChange}
-      >
-        <Switch.Thumb className={PAPER_CONTROLS_SWITCH_THUMB} />
-      </Switch.Root>
+      />
     </li>
   );
 }
 
 function SettingsGroup({ title, note, children }: SettingsGroupProps) {
   return (
-    <section className={TABLE_SETTINGS_GROUP} aria-label={title}>
-      <header className={TABLE_SETTINGS_HEAD}>
-        <h3 className={TABLE_SETTINGS_TITLE}>{title}</h3>
-        <p className={TABLE_SETTINGS_NOTE}>{note}</p>
+    <section className="grid gap-1" aria-label={title}>
+      <header className="grid gap-1 pb-2 border-b border-line-strong">
+        <h3 className="m-0 [font:700_var(--text-xl)/1.25_var(--font-sans)] text-text">{title}</h3>
+        <p className="m-0 [font:400_var(--text-md)/1.4_var(--font-sans)] text-muted">{note}</p>
       </header>
-      <ul className={TABLE_SETTINGS_LIST}>{children}</ul>
+      <ul className="grid m-0 p-0 list-none">{children}</ul>
     </section>
   );
 }
@@ -107,7 +91,7 @@ export function TableSettings({
   const playerRollAlerts = usePlayerRollAlerts();
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Configurações da mesa" side>
-      <div className={TABLE_SETTINGS_BODY}>
+      <div className="grid content-start gap-7 flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(28px+env(safe-area-inset-bottom))] border-t-2 border-line-strong mt-4">
         <SettingsGroup title="Regras da mesa" note="Ficam salvas com esta mesa.">
           <ToggleOption
             name="Marcar Morrendo quando o PV zerar"

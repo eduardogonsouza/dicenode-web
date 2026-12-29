@@ -40,7 +40,9 @@ export function entryHtml(html: string) {
    .join("")}</nav>
  <h2 id="duvidas">Dúvidas sobre a mesa virtual</h2>${questions.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}
  <p>${notice}</p></main>`;
-  const head = `<noscript><link rel="stylesheet" href="/reading.css"></noscript><title>${title}</title>
+  const head = `<noscript><link rel="stylesheet" href="/reading.css"></noscript>
+ <style>@media screen and (scripting:enabled){html{background:#080808}.public-intro{display:none}}</style>
+ <title>${title}</title>
  <link rel="canonical" href="${url}">
  <meta property="og:locale" content="pt_BR">
  <meta name="twitter:title" content="${title}">
@@ -133,15 +135,41 @@ const serve: Connect.NextHandleFunction = (req, res, next) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.end(html ?? missing);
 };
-export function publicPages(): Plugin {
+
+function securityPolicy(apiBaseUrl: string) {
+  const api = apiBaseUrl && new URL(apiBaseUrl).origin;
+  const storage = "https://*.r2.cloudflarestorage.com";
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
+    `img-src 'self' data: blob: ${api} ${storage}`,
+    `connect-src 'self' data: blob: ${api} ${api.replace(/^http/, "ws")} ${storage}`,
+    "media-src 'self' data: blob: https: http:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join("; ");
+}
+
+export function publicPages(apiBaseUrl: string): Plugin {
   return {
     name: "dicenode-public-pages",
     transformIndexHtml: {
       order: "pre",
       handler(html, ctx) {
-        return ctx.server?.config.plugins.some((p) => p.name === "comparador-local")
-          ? html
-          : entryHtml(html);
+        if (ctx.server) {
+          return ctx.server.config.plugins.some((p) => p.name === "comparador-local")
+            ? html
+            : entryHtml(html);
+        }
+        return entryHtml(html).replace(
+          /<meta charset="UTF-8" \/>/i,
+          (charset) =>
+            `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${securityPolicy(apiBaseUrl)}" />`,
+        );
       },
     },
     configureServer(server) {

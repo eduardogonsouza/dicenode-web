@@ -1,12 +1,10 @@
-import { IconBook2, IconFileUpload } from "@tabler/icons-react";
+import { IconBook2, IconDeviceTv, IconFileUpload } from "@tabler/icons-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
-import { EmptyState } from "@/components/EmptyState";
 import { Card } from "@/components/Card";
 import type { MenuOption } from "@/components/OptionsMenu";
-import { inputClass } from "@/components/PaperControls";
 import { TextButton } from "@/components/TextButton";
 import { toastUndo } from "@/components/Toaster";
 import { describeError } from "@/api/describeError";
@@ -17,15 +15,13 @@ import { plural } from "@/utils/format";
 import { forgeEditorPath } from "@/utils/forge/templates";
 import type { ForgeDocument } from "@/types/forge";
 import { ForgeCreateButton } from "@/components/ForgeCreateButton";
-import { ForgeDropZone } from "@/components/ForgeDropZone";
+import { FileDropZone } from "@/components/FileDropZone";
 import { ForgeGrid } from "@/components/ForgeGrid";
 import { ForgeShelf } from "@/screens/Players/components/ForgeShelf";
-import { FORGE_STATUS, FORGE_EMPTY } from "@/components/forgeClasses";
-import { PANEL_ERROR } from "@/components/panelClasses";
-
-const FORGE_MANAGER = "grid gap-3";
-
-const FORGE_PANEL = "grid gap-3.5 mt-2.5";
+import { PanelError } from "@/components/PanelText";
+import { PaperInput } from "@/components/PaperControls";
+import { ForgeStatus, ForgeEmpty } from "@/components/ForgeParts";
+import { ForgeViewer } from "./ForgeViewer";
 
 function RenameDialog({
   document,
@@ -53,9 +49,8 @@ function RenameDialog({
       title="Renomear documento"
     >
       <form onSubmit={save}>
-        <input
+        <PaperInput
           name="title"
-          className={inputClass}
           aria-label="Novo nome"
           key={document?.id}
           defaultValue={document?.title}
@@ -88,7 +83,8 @@ export function useForgeManager(
   const list = useForge(path);
   const actions = useForgeActions(path, onChanged);
   const upload = useForgeUpload(path, onChanged);
-  const [reading, setReading] = useState<string | null | false>(false);
+  const [reading, setReading] = useState<string | null>(null);
+  const [shelfOpen, setShelfOpen] = useState(false);
   const [removing, setRemoving] = useState<ForgeDocument | null>(null);
   const [renaming, setRenaming] = useState<ForgeDocument | null>(null);
   const documents = list.data?.documents ?? [];
@@ -110,7 +106,7 @@ export function useForgeManager(
     ...(document.editable ? [{ label: "Editar", onSelect: () => edit(document) }] : []),
     ...extra,
     { label: "Renomear", onSelect: () => setRenaming(document) },
-    { label: "Tirar da forja", onSelect: () => setRemoving(document), danger: true },
+    { label: "Excluir", onSelect: () => setRemoving(document), danger: true },
   ];
 
   return {
@@ -121,6 +117,10 @@ export function useForgeManager(
     reading,
     removing,
     renaming,
+    shelfOpen,
+    openShelf: () => setShelfOpen(true),
+    closeShelf: () => setShelfOpen(false),
+    edit,
     setReading,
     setRemoving,
     setRenaming,
@@ -135,38 +135,43 @@ export type ForgeManagerState = ReturnType<typeof useForgeManager>;
 
 export function ForgeManagerSection({
   manager,
+  screenAction,
   children,
 }: {
   manager: ForgeManagerState;
+  screenAction: (document: ForgeDocument) => ReactNode;
   children: ReactNode;
 }) {
-  const { list, documents, actions, reading, removing, renaming } = manager;
+  const { list, documents, actions, removing, renaming } = manager;
+  const reading = documents.find(({ id }) => id === manager.reading);
 
   if (list.isPending) {
-    return <p className={FORGE_STATUS}>Abrindo a forja…</p>;
+    return <ForgeStatus>Abrindo a forja…</ForgeStatus>;
   }
   if (list.isError) {
-    return (
-      <p className={PANEL_ERROR} role="alert">
-        {describeError(list.error)}
-      </p>
-    );
+    return <PanelError role="alert">{describeError(list.error)}</PanelError>;
   }
 
   return (
-    <section data-forge-manager="" className={FORGE_MANAGER} aria-label="Documentos da forja">
+    <section data-forge-manager="" className="grid gap-3" aria-label="Documentos da forja">
       {children}
-      {manager.error && (
-        <p className={PANEL_ERROR} role="alert">
-          {manager.error}
-        </p>
-      )}
-      {reading !== false && (
+      {manager.error && <PanelError role="alert">{manager.error}</PanelError>}
+      {manager.shelfOpen && (
         <ForgeShelf
-          documents={reading === null ? documents.filter((document) => document.shared) : documents}
-          initialId={reading}
-          onClose={() => manager.setReading(false)}
+          documents={documents.filter((document) => document.shared)}
+          onClose={manager.closeShelf}
         />
+      )}
+      {reading && !renaming && !removing && (
+        <ForgeViewer
+          document={reading}
+          onClose={() => manager.setReading(null)}
+          onEdit={() => manager.edit(reading)}
+          onRename={() => manager.setRenaming(reading)}
+          onRemove={() => manager.setRemoving(reading)}
+        >
+          {screenAction(reading)}
+        </ForgeViewer>
       )}
       <RenameDialog
         document={renaming}
@@ -178,9 +183,10 @@ export function ForgeManagerSection({
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => !open && manager.setRemoving(null)}
-        title="Tirar o documento da forja?"
+        title="Excluir o documento?"
         description={`“${removing?.title ?? ""}” some da forja e do celular dos jogadores. O arquivo é apagado.`}
-        confirmLabel="Tirar da forja"
+        confirmLabel="Excluir"
+        tone="danger"
         pending={actions.remove.isPending}
         error={actions.remove.isError ? describeError(actions.remove.error) : null}
         onConfirm={() =>
@@ -194,31 +200,81 @@ export function ForgeManagerSection({
   );
 }
 
-function ForgeContents({ manager }: { manager: ForgeManagerState }) {
+interface ScreenProps {
+  highlight: string | null;
+  onHighlight: (documentId: string | null) => void;
+}
+
+function useScreenOption(
+  manager: ForgeManagerState,
+  { highlight, onHighlight }: ScreenProps,
+): (document: ForgeDocument) => MenuOption {
+  return (document) => {
+    if (document.id === highlight) {
+      return { label: "Tirar da tela", onSelect: () => onHighlight(null) };
+    }
+    if (document.shared) {
+      return { label: "Mostrar na tela agora", onSelect: () => onHighlight(document.id) };
+    }
+    return {
+      label: "Revelar e mostrar na tela",
+      onSelect: () =>
+        manager.actions.update.mutate(
+          { id: document.id, patch: { shared: true } },
+          { onSuccess: () => onHighlight(document.id) },
+        ),
+    };
+  };
+}
+
+function ForgeContents({
+  manager,
+  highlight,
+  onHighlight,
+  screenOption,
+}: ScreenProps & {
+  manager: ForgeManagerState;
+  screenOption: (document: ForgeDocument) => MenuOption;
+}) {
   const { documents, upload } = manager;
+  const shown = documents.find((document) => document.id === highlight);
   const drop = (files: File[]) => void upload.send(files);
   if (documents.length === 0) {
     return (
-      <EmptyState
+      <ForgeEmpty
         bare
         icon={IconFileUpload}
         title="A forja está vazia"
-        className={FORGE_EMPTY}
-        actions={<ForgeDropZone shape="full" pending={upload.pending} onFiles={drop} />}
+        actions={<FileDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
         Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
         jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
         abaixo.
-      </EmptyState>
+      </ForgeEmpty>
     );
   }
   return (
     <>
+      {shown && (
+        <div
+          className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 p-2.5 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-text bg-brand-soft border border-brand rounded-md wrap-anywhere [&>svg]:size-5 [&>svg]:text-brand-ink [&>button]:col-span-2"
+          role="status"
+        >
+          <IconDeviceTv aria-hidden="true" />
+          <span>
+            Os jogadores estão vendo <b>{shown.title}</b>
+          </span>
+          <Button tone="secondary" onClick={() => onHighlight(null)}>
+            Tirar da tela
+          </Button>
+        </div>
+      )}
       <ForgeGrid
         documents={documents}
         onOpen={(document) => manager.setReading(document.id)}
         optionsOf={(document) =>
           manager.menuOf(document, [
+            screenOption(document),
             {
               label: document.shared ? "Esconder dos jogadores" : "Mostrar aos jogadores",
               onSelect: () => manager.toggleShared(document),
@@ -226,9 +282,9 @@ function ForgeContents({ manager }: { manager: ForgeManagerState }) {
           ])
         }
       />
-      <ForgeDropZone shape="strip" pending={upload.pending} onFiles={drop} />
+      <FileDropZone shape="strip" pending={upload.pending} onFiles={drop} />
       {documents.some((document) => document.shared) && (
-        <TextButton tone="ink" onClick={() => manager.setReading(null)}>
+        <TextButton tone="ink" onClick={manager.openShelf}>
           <IconBook2 aria-hidden="true" />
           Ver como os jogadores
         </TextButton>
@@ -241,19 +297,37 @@ export function ForgePanel({
   tabletopId,
   campaignId,
   onChanged,
-}: {
+  highlight,
+  onHighlight,
+}: ScreenProps & {
   tabletopId: string;
   campaignId: string | null;
   onChanged?: () => void;
 }) {
   const manager = useForgeManager(forgePath({ tabletopId }), { onChanged, editInNewTab: true });
   const count = manager.documents.length;
+  const screenOption = useScreenOption(manager, { highlight, onHighlight });
+  const screenAction = (document: ForgeDocument) => {
+    const { label, onSelect } = screenOption(document);
+    const onScreen = document.id === highlight;
+    return (
+      <Button tone={onScreen ? "secondary" : "primary"} onClick={onSelect}>
+        <IconDeviceTv aria-hidden="true" />
+        {label}
+      </Button>
+    );
+  };
   return (
     <Card label="Forja" meta={count > 0 ? plural(count, "documento", "documentos") : undefined}>
-      <div className={FORGE_PANEL}>
+      <div className="grid gap-3.5 mt-2.5">
         {campaignId && <ForgeCreateButton campaignId={campaignId} newTab />}
-        <ForgeManagerSection manager={manager}>
-          <ForgeContents manager={manager} />
+        <ForgeManagerSection manager={manager} screenAction={screenAction}>
+          <ForgeContents
+            manager={manager}
+            highlight={highlight}
+            onHighlight={onHighlight}
+            screenOption={screenOption}
+          />
         </ForgeManagerSection>
       </div>
     </Card>

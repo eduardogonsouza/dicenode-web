@@ -1,5 +1,11 @@
 import { clamp } from "@/utils/schema";
-import { clampToWorld, normalizeRotation, tokenHeight, uniqueName } from "./geometry";
+import {
+  clampGroupDelta,
+  clampToWorld,
+  normalizeRotation,
+  tokenHeight,
+  uniqueName,
+} from "./geometry";
 import { patchScene } from "./operations";
 import {
   MAX_MAP_TEXT,
@@ -28,7 +34,7 @@ type SharedFlags = Partial<Pick<TokenEntity, "visible" | "locked" | "mirrorX" | 
 
 export type EntityMove = EntityRef & Point;
 
-function idsOf(refs: EntityRef[], kind: EntityRef["kind"]) {
+function idsOf(refs: readonly EntityRef[], kind: EntityRef["kind"]) {
   return new Set(refs.filter((ref) => ref.kind === kind).map((ref) => ref.id));
 }
 
@@ -52,6 +58,43 @@ export function moveEntities(
       objects.some((entity, index) => entity !== scene.objects[index]);
     return changed ? { tokens, objects } : {};
   });
+}
+
+function entitiesOf(scene: TabletopScene, refs: readonly EntityRef[]): CopiedEntity[] {
+  const tokenIds = idsOf(refs, "token");
+  const objectIds = idsOf(refs, "object");
+  return [
+    ...scene.tokens
+      .filter((entity) => tokenIds.has(entity.id))
+      .map((entity) => ({ kind: "token" as const, entity })),
+    ...scene.objects
+      .filter((entity) => objectIds.has(entity.id))
+      .map((entity) => ({ kind: "object" as const, entity })),
+  ];
+}
+
+export function shiftEntities(
+  document: TabletopDocument,
+  sceneId: string,
+  refs: readonly EntityRef[],
+  delta: Point,
+): ReversibleDocumentCommand | null {
+  const scene = document.scenes.find((entry) => entry.id === sceneId);
+  const moving = scene ? entitiesOf(scene, refs).filter(({ entity }) => !entity.locked) : [];
+  const shift = clampGroupDelta(
+    moving.map(({ entity }) => entity),
+    delta,
+  );
+  return moveEntities(
+    document,
+    sceneId,
+    moving.map(({ kind, entity }) => ({
+      kind,
+      id: entity.id,
+      x: entity.x + shift.x,
+      y: entity.y + shift.y,
+    })),
+  );
 }
 
 export function setEntityFlags(
@@ -86,25 +129,39 @@ export function pasteEntities(
     x: copied.reduce((sum, item) => sum + item.entity.x, 0) / Math.max(1, copied.length),
     y: copied.reduce((sum, item) => sum + item.entity.y, 0) / Math.max(1, copied.length),
   };
-  const shifted = (entity: Point) =>
-    clampToWorld({ x: entity.x - center.x + at.x, y: entity.y - center.y + at.y });
+  const shift = clampGroupDelta(
+    copied.map((item) => item.entity),
+    { x: at.x - center.x, y: at.y - center.y },
+  );
+  const shifted = (entity: Point) => ({ x: entity.x + shift.x, y: entity.y + shift.y });
+  const oldGroups = copied.map((item) => item.entity.groupId);
+  const newGroup = (groupId: string | undefined) => {
+    const first = oldGroups.indexOf(groupId);
+    const shared = groupId !== undefined && oldGroups.lastIndexOf(groupId) !== first;
+    return shared ? `group-${newIds[first] ?? ""}` : undefined;
+  };
   return patchScene(document, sceneId, (scene) => {
     const tokens = [...scene.tokens];
     const objects = [...scene.objects];
     copied.forEach((item, index) => {
-      const id = newIds[index] ?? "";
+      const placed = {
+        id: newIds[index] ?? "",
+        groupId: newGroup(item.entity.groupId),
+        stackOrder: undefined,
+        ...shifted(item.entity),
+      };
       if (item.kind === "token") {
         const name = uniqueName(
           item.entity.name,
           tokens.map((entity) => entity.name),
         );
-        tokens.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+        tokens.push({ ...item.entity, ...placed, name });
       } else {
         const name = uniqueName(
           item.entity.name,
           objects.map((entity) => entity.name),
         );
-        objects.push({ ...item.entity, id, name, stackOrder: undefined, ...shifted(item.entity) });
+        objects.push({ ...item.entity, ...placed, name });
       }
     });
     return { tokens, objects };
@@ -231,16 +288,22 @@ export function distributeEntities(
   return moveEntities(document, sceneId, moves);
 }
 
+export function lockedAmong(scene: TabletopScene, refs: readonly EntityRef[]): EntityRef[] {
+  return entitiesOf(scene, refs)
+    .filter(({ entity }) => entity.locked)
+    .map(({ kind, entity }) => ({ kind, id: entity.id }));
+}
+
 export function removeEntities(
   document: TabletopDocument,
   sceneId: string,
-  refs: EntityRef[],
+  refs: readonly EntityRef[],
 ): ReversibleDocumentCommand | null {
   const tokenIds = idsOf(refs, "token");
   const objectIds = idsOf(refs, "object");
   return patchScene(document, sceneId, (scene) => {
-    const tokens = scene.tokens.filter((entity) => !tokenIds.has(entity.id));
-    const objects = scene.objects.filter((entity) => !objectIds.has(entity.id));
+    const tokens = scene.tokens.filter((entity) => entity.locked || !tokenIds.has(entity.id));
+    const objects = scene.objects.filter((entity) => entity.locked || !objectIds.has(entity.id));
     return tokens.length === scene.tokens.length && objects.length === scene.objects.length
       ? {}
       : { tokens, objects };
@@ -263,16 +326,21 @@ export function applyDamage(
   tokenIds: string[],
   amount: number,
 ): ReversibleDocumentCommand | null {
-  const targets = new Set(tokenIds);
+  return applyDamages(document, sceneId, new Map(tokenIds.map((id) => [id, amount])));
+}
+
+export function applyDamages(
+  document: TabletopDocument,
+  sceneId: string,
+  amounts: ReadonlyMap<string, number>,
+): ReversibleDocumentCommand | null {
   return patchScene(document, sceneId, (scene) => ({
-    tokens: scene.tokens.map((entity) =>
-      targets.has(entity.id) && entity.hp && !entity.characterId
-        ? {
-            ...entity,
-            ...damaged(entity, entity.hp, amount, document.options.autoDying),
-          }
-        : entity,
-    ),
+    tokens: scene.tokens.map((entity) => {
+      const amount = amounts.get(entity.id);
+      return amount !== undefined && entity.hp && !entity.characterId
+        ? { ...entity, ...damaged(entity, entity.hp, amount, document.options.autoDying) }
+        : entity;
+    }),
   }));
 }
 
@@ -295,6 +363,7 @@ export function duplicateToken(
         scene.tokens.map((entity) => entity.name),
       ),
       stackOrder: undefined,
+      groupId: undefined,
       ...clampToWorld({ x: source.x + scene.grid.size, y: source.y }),
     };
     return { tokens: [...scene.tokens, copy] };

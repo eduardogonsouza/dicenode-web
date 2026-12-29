@@ -1,44 +1,41 @@
-import { IconPencil } from "@tabler/icons-react";
-import { Link } from "react-router";
-import { buttonClass } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
+import { CampaignArt } from "@/components/CampaignArt";
 import type { UserProfile } from "@/types/profile";
+import { rolesLine } from "@/utils/profile/display";
 import { CoverEdit } from "./CoverEdit";
+import { EditLink } from "./EditLink";
 
-const PROFILE_COVER =
-  "relative w-full [aspect-ratio:5/1] min-h-[110px] overflow-hidden bg-surface [&_img]:w-full [&_img]:h-full [&_img]:object-cover";
+interface ProfileHeaderProps {
+  profile: UserProfile;
+  editing?: boolean;
+}
 
-const PROFILE_IDENTITY =
-  "relative z-1 flex flex-wrap gap-[8px_20px] items-end p-[22px_22px_0] md:data-covered:mt-[-60px] max-md:flex-col max-md:items-start max-md:p-[22px_16px_0] max-md:data-covered:-mt-14";
-
-const PROFILE_IDENTITY_TEXT =
-  "flex-1 min-w-0 pb-1.5 [&_h1]:[font:700_var(--text-2xl)/1.1_var(--font-sans)] [&_h1]:wrap-anywhere [&_p]:[font:400_var(--text-lg)/1.4_var(--font-sans)] [&_p]:text-muted max-md:w-full max-md:pt-1";
-
-export function ProfileHeader({ profile }: { profile: UserProfile }) {
-  const { relation, coverUrl, avatarUrl, pronouns, discord } = profile;
-  const covered = relation !== "stranger";
+export function ProfileHeader({ profile, editing = false }: ProfileHeaderProps) {
+  const { relation, coverUrl, avatarUrl, pronouns, discord, campaigns } = profile;
   const name = profile.displayName ?? "Sem nome";
-  const line = [pronouns, discord].filter(Boolean).join(" · ");
+  const line = [rolesLine(campaigns ?? []), pronouns, discord].filter(Boolean).join(" · ");
   return (
     <header>
-      {covered && (
-        <div className={PROFILE_COVER}>
-          {coverUrl && <img src={coverUrl} alt="" />}
-          {relation === "self" && <CoverEdit profile={profile} />}
-        </div>
-      )}
-      <div className={PROFILE_IDENTITY} data-covered={covered || undefined}>
+      <div className="relative h-[150px] md:h-[210px] overflow-hidden border border-line rounded-lg">
+        <CampaignArt
+          campaign={{ name: "", coverUrl: coverUrl ?? undefined }}
+          className="size-full"
+        />
+        {relation === "self" && !editing && <CoverEdit profile={profile} />}
+      </div>
+      <div className="relative z-1 flex flex-wrap md:flex-nowrap items-end justify-between gap-3 md:gap-4.5 mt-[-42px] md:mt-[-46px] mx-1 md:mx-6 mb-6 md:mb-7">
         <Avatar name={name} url={avatarUrl} size="xl" />
-        <div className={PROFILE_IDENTITY_TEXT}>
-          <h1>{name}</h1>
-          {line && <p>{line}</p>}
+        <div className="order-2 md:order-0 flex-[1_0_100%] md:flex-1 min-w-0">
+          <h1 className="m-0 [font:700_var(--text-2xl)/1.15_var(--font-sans)] max-md:text-[length:var(--text-nav-title-sm)] tracking-[-0.01em] wrap-anywhere">
+            {name}
+          </h1>
+          {line && (
+            <p className="m-0 [font:400_var(--text-md)/1.45_var(--font-sans)] text-muted wrap-anywhere">
+              {line}
+            </p>
+          )}
         </div>
-        {relation === "self" && (
-          <Link to="/perfil/editar" className={buttonClass("primary")}>
-            <IconPencil aria-hidden="true" />
-            Editar perfil
-          </Link>
-        )}
+        {relation === "self" && !editing && <EditLink section="identidade" />}
       </div>
     </header>
   );

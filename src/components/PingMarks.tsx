@@ -1,9 +1,6 @@
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 import type { LivePing } from "@/types/live";
 
-const STAGE_PING =
-  "[transform-box:fill-box] origin-center animate-stage-ping data-echo:animate-stage-echo";
-
 const RADIUS = 70;
 
 export function PingMarks({ pings }: { pings: readonly LivePing[] }) {
@@ -12,7 +9,7 @@ export function PingMarks({ pings }: { pings: readonly LivePing[] }) {
       {pings.map((ping) => (
         <g key={ping.id} transform={`translate(${ping.x} ${ping.y})`}>
           <circle
-            className={STAGE_PING}
+            className="[transform-box:fill-box] origin-center animate-stage-ping data-echo:animate-stage-echo"
             opacity={0.5}
             r={RADIUS}
             fill="none"
@@ -20,7 +17,7 @@ export function PingMarks({ pings }: { pings: readonly LivePing[] }) {
             strokeWidth={6}
           />
           <circle
-            className={STAGE_PING}
+            className="[transform-box:fill-box] origin-center animate-stage-ping data-echo:animate-stage-echo"
             opacity={0}
             data-echo
             r={RADIUS}

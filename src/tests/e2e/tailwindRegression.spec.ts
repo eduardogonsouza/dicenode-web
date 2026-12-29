@@ -124,7 +124,7 @@ test("filtro de agentes no histórico exibe todos os agentes sem rolagem interna
   expect(metrics).toEqual({ overflowY: 0, overflowX: 0, truncated: 0 });
 });
 
-test("menu de criar agente mantém ícones e respiro sem mudar os outros menus", async ({ page }) => {
+test("menu da conta mantém ícones e respiro", async ({ page }) => {
   await storeSession(page, tokens("menu-icons"));
   await mockApi(page, {
     "GET /profile": ok(profile),
@@ -133,12 +133,6 @@ test("menu de criar agente mantém ícones e respiro sem mudar os outros menus",
     "GET /catalog": ok({ entries: [] }),
   });
   await page.goto("/fichas");
-  await page.getByRole("button", { name: "Outras formas de criar o agente" }).click();
-  const option = page.getByRole("menuitem", { name: /Importar do C\.R\.I\.S\./ });
-  await expect(option).toHaveCSS("padding", "12px");
-  await expect(option.locator("svg")).toHaveCSS("width", "36px");
-  await expect(option.locator("svg")).toHaveCSS("height", "36px");
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /^Conta de/ }).click();
   const signOut = page.getByRole("menuitem", { name: "Sair da conta" });
   await expect(signOut).toHaveCSS("padding", "0px 12px");
@@ -187,7 +181,7 @@ test("impressão redefine zoom da ficha para 1 mesmo com escala aumentada", asyn
   });
   await openSheet(page);
 
-  const sheetRoot = page.locator("[data-floating-history]").first();
+  const sheetRoot = page.locator("[data-sheet-body]").first();
   const rollHistory = page.locator("[data-roll-history]").first();
   await expect(sheetRoot).toHaveCSS("zoom", "1.3");
   await expect(rollHistory).toHaveCSS("zoom", "1");
@@ -233,9 +227,7 @@ test("foco nos vitais mantém borda inferior e ficha não estoura a 320px", asyn
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("edição do perfil mantém coluna do formulário legível e prévia estilizada em tablet", async ({
-  page,
-}) => {
+test("edição do perfil mantém o formulário legível em tablet", async ({ page }) => {
   await storeSession(page, tokens("profile-edit-regression"));
   await mockApi(page, {
     "GET /profile": ok(profile),
@@ -264,7 +256,7 @@ test("edição do perfil mantém coluna do formulário legível e prévia estili
 
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/perfil/editar");
-  await expect(page.getByRole("heading", { level: 1, name: "Editar perfil" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Salvar" })).toBeVisible();
 
   for (const width of [1100, 768]) {
     await page.setViewportSize({ width, height: 900 });
@@ -275,11 +267,6 @@ test("edição do perfil mantém coluna do formulário legível e prévia estili
     const formBox = await page.locator("form").first().boundingBox();
     expect(formBox?.width ?? 0).toBeGreaterThanOrEqual(220);
   }
-
-  await expect(page.getByRole("group", { name: "Ver como" })).toHaveCSS(
-    "background-color",
-    "rgb(18, 18, 18)",
-  );
 });
 
 test.describe("fontes de campo no toque em celular", () => {
@@ -287,7 +274,7 @@ test.describe("fontes de campo no toque em celular", () => {
 
   test("paleta de comandos mantém 18px e campos da ficha preservam escala", async ({ page }) => {
     await openBlankTable(page);
-    await page.getByRole("button", { name: "Menu da mesa" }).click();
+    await page.getByRole("button", { name: "Mesa", exact: true }).click();
     await page.getByRole("menuitem", { name: /Buscar ações/ }).click();
     const paletteInput = page.getByRole("combobox", { name: "Buscar ações" });
     await expect(paletteInput).toBeVisible();
@@ -295,7 +282,7 @@ test.describe("fontes de campo no toque em celular", () => {
 
     await openSheet(page);
     await expect(page.getByLabel("Nome do agente")).toHaveCSS("font-size", "22px");
-    await expect(page.getByLabel("Pontos de vida atual")).toHaveCSS("font-size", "24px");
+    await expect(page.getByLabel("Pontos de vida atual")).toHaveCSS("font-size", "26px");
     await page
       .getByRole("region", { name: "Atributos" })
       .getByRole("button", { name: "Editar" })

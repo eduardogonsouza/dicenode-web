@@ -71,7 +71,12 @@ interface SceneLayersProps {
 
 type PointerHandlers = Pick<
   DOMAttributes<SVGSVGElement>,
-  "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave"
+  | "onPointerDown"
+  | "onPointerMove"
+  | "onPointerUp"
+  | "onPointerCancel"
+  | "onPointerLeave"
+  | "onKeyDown"
 >;
 
 interface SceneCanvasProps extends Partial<SceneLayersProps>, PointerHandlers {
@@ -157,7 +162,6 @@ const SceneLayers = memo(function SceneLayers({
     wax: `${prefix}-wax`,
     grain: `${prefix}-grain`,
     fog: `${prefix}-fog`,
-    explored: `${prefix}-explored`,
     circle: `${prefix}-circle`,
     light: `${prefix}-light`,
     lit: `${prefix}-lit`,
@@ -313,13 +317,7 @@ const SceneLayers = memo(function SceneLayers({
           pointerEvents="none"
         />
       )}
-      <FogLayer
-        fog={scene.fog}
-        audience={audience}
-        maskId={ids.fog}
-        exploredMaskId={ids.explored}
-        grainId={ids.grain}
-      />
+      <FogLayer fog={scene.fog} audience={audience} maskId={ids.fog} grainId={ids.grain} />
       {entries.filter((entry) => !entry.entity.visible).map(renderEntry)}
     </>
   );

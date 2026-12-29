@@ -18,6 +18,7 @@ import type {
   AreaTemplate,
   DrawStroke,
   FogStroke,
+  PlayerCommand,
   Point,
   ReversibleDocumentCommand,
   SceneSection,
@@ -107,15 +108,20 @@ export function moveToken(
   sceneId: string,
   tokenId: string,
   point: Point,
-): ReversibleDocumentCommand | null {
-  return createPatchTokenCommand(document, sceneId, tokenId, { x: point.x, y: point.y });
+): PlayerCommand | null {
+  return createPatchTokenCommand(document, sceneId, tokenId, clampToWorld(point));
 }
 
 export function addScene(document: TabletopDocument): {
   command: ReversibleDocumentCommand | null;
   sceneId: string;
 } {
-  const created = createBlankScene(`Cena ${document.scenes.length + 1}`);
+  const created = createBlankScene(
+    uniqueName(
+      `Cena ${document.scenes.length + 1}`,
+      document.scenes.map((scene) => scene.name),
+    ),
+  );
   const next = { ...document, scenes: [...document.scenes, created], activeSceneId: created.id };
   return { command: createStructuralCommand(document, next), sceneId: created.id };
 }
@@ -125,17 +131,7 @@ export function addFogStroke(
   sceneId: string,
   stroke: FogStroke,
 ): ReversibleDocumentCommand | null {
-  const remembers = stroke.mode === "reveal" && findScene(document, sceneId)?.fog.exploration;
-  if (!remembers) {
-    return createAppendFogStrokeCommand(document, sceneId, stroke);
-  }
-  return patchScene(document, sceneId, (scene) => ({
-    fog: {
-      ...scene.fog,
-      strokes: [...scene.fog.strokes, stroke],
-      explored: [...scene.fog.explored, stroke],
-    },
-  }));
+  return createAppendFogStrokeCommand(document, sceneId, stroke);
 }
 
 export function coverFog(document: TabletopDocument, sceneId: string, hidden: boolean) {
@@ -148,7 +144,7 @@ export function addDrawStroke(
   document: TabletopDocument,
   sceneId: string,
   stroke: DrawStroke,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   return createAppendDrawStrokeCommand(document, sceneId, stroke);
 }
 
@@ -311,7 +307,6 @@ export function toggleDoor(
     const open = !door.open;
     const strokeId = doorFogStrokeId(doorId);
     const strokes = scene.fog.strokes.filter((stroke) => stroke.id !== strokeId);
-    const reveal = revealStroke(doorId, door.points);
     return {
       doors: scene.doors.map((candidate) =>
         candidate.id === doorId
@@ -320,11 +315,7 @@ export function toggleDoor(
       ),
       fog: {
         ...scene.fog,
-        strokes: open ? [...strokes, reveal] : strokes,
-        explored:
-          open && scene.fog.exploration
-            ? [...scene.fog.explored.filter((stroke) => stroke.id !== strokeId), reveal]
-            : scene.fog.explored,
+        strokes: open ? [...strokes, revealStroke(doorId, door.points)] : strokes,
       },
     };
   });

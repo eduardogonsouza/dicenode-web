@@ -1,8 +1,10 @@
 import { useQueries, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getCharacter } from "@/api/characters";
+import { useCampaignResource } from "@/hooks/campaigns/queries";
 import { characterKeys, useOrdemCatalog } from "@/hooks/characters/queries";
 import { createVitalsPatch, useBatchedSend } from "@/hooks/characters/useVitalsPatch";
+import { withCampaignResource, type CampaignResource } from "@/utils/campaigns/resource";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
 import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
@@ -33,8 +35,10 @@ export function linkedSheetQuery(characterId: string) {
 function linkedSheetOf(
   record: CharacterRecord,
   catalog: OrdemCatalog,
+  resource: CampaignResource,
 ): LinkedSheet | "unavailable" {
-  const { data, readOnly } = normalizeCharacter(record.data);
+  const { data: stored, readOnly } = normalizeCharacter(record.data);
+  const data = withCampaignResource(stored, resource);
   return readOnly
     ? "unavailable"
     : {
@@ -51,6 +55,7 @@ export function useLinkedSheets(
   campaignId: string | null,
 ): LinkedSheets {
   const { catalog } = useOrdemCatalog(campaignId);
+  const { resource, isLoading } = useCampaignResource(campaignId);
   const results = useQueries({
     queries: characterIds.map(linkedSheetQuery),
     combine: (queries) =>
@@ -64,13 +69,17 @@ export function useLinkedSheets(
     () =>
       new Map(
         results.flatMap(({ id, record, failed }) => {
+          if (isLoading) {
+            return [];
+          }
           if (record) {
-            return [[id, linkedSheetOf(record, catalog)] as const];
+            const chosen = record.campaignId === campaignId ? resource : null;
+            return [[id, linkedSheetOf(record, catalog, chosen)] as const];
           }
           return failed ? [[id, "unavailable"] as const] : [];
         }),
       ),
-    [results, catalog],
+    [results, catalog, campaignId, resource, isLoading],
   );
 }
 
@@ -152,6 +161,10 @@ export function useSheetLinks(
 ): SheetLinks {
   const sheets = useLinkedSheets(characterIds, campaignId);
   const { catalog } = useOrdemCatalog(campaignId);
+  const { resource } = useCampaignResource(campaignId);
   const vitals = useLinkedVitals(sheets);
-  return useMemo(() => ({ sheets, catalog, vitals }), [sheets, catalog, vitals]);
+  return useMemo(
+    () => ({ sheets, catalog, resource, vitals }),
+    [sheets, catalog, resource, vitals],
+  );
 }

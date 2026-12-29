@@ -1,9 +1,9 @@
 import {
+  IconAdjustmentsHorizontal,
   IconEye,
   IconEyeOff,
   IconFlipHorizontal,
   IconFlipVertical,
-  IconId,
   IconLock,
   IconLockOpen,
   IconRotateClockwise,
@@ -15,17 +15,11 @@ import type { ObjectEntity, TokenEntity } from "@/types/tabletop";
 
 interface SelectionActionsProps {
   entities: readonly (TokenEntity | ObjectEntity)[];
-  sheetId?: string;
+  onMore?: () => void;
   onAction: (action: EditorAction) => void;
-  onOpenSheet: (characterId: string) => void;
 }
 
-export function SelectionActions({
-  entities,
-  sheetId,
-  onAction,
-  onOpenSheet,
-}: SelectionActionsProps) {
+export function SelectionActions({ entities, onMore, onAction }: SelectionActionsProps) {
   const anyHidden = entities.some((entity) => !entity.visible);
   const anyUnlocked = entities.some((entity) => !entity.locked);
 
@@ -51,10 +45,10 @@ export function SelectionActions({
         <IconRotateClockwise aria-hidden="true" />
         Girar
       </TextButton>
-      {sheetId && (
-        <TextButton onClick={() => onOpenSheet(sheetId)}>
-          <IconId aria-hidden="true" />
-          Abrir ficha
+      {onMore && (
+        <TextButton onClick={onMore}>
+          <IconAdjustmentsHorizontal aria-hidden="true" />
+          Mais opções
         </TextButton>
       )}
       <TextButton onClick={() => onAction({ type: "delete" })}>

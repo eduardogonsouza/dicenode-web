@@ -3,23 +3,23 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { describeError } from "@/api/describeError";
 import { signOutEverywhere } from "@/api/settings";
-import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
-import { DIALOG_FORM } from "@/components/formClasses";
-import { PANEL_MUTED } from "@/components/panelClasses";
+import { SmallButton } from "@/components/SmallButton";
+import { SettingRow } from "./SettingRow";
 
 export function DevicesSection() {
   const [confirming, setConfirming] = useState(false);
   const signOutAll = useMutation({ mutationFn: signOutEverywhere });
   return (
-    <div className={DIALOG_FORM}>
-      <p className={PANEL_MUTED}>
-        Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta.
-      </p>
-      <Button tone="secondary" onClick={() => setConfirming(true)}>
-        <IconDevices aria-hidden="true" />
-        Sair de todos os aparelhos
-      </Button>
+    <ul className="grid grid-cols-[minmax(0,1fr)] m-0 p-0 list-none">
+      <SettingRow
+        name="Todos os aparelhos"
+        icon={<IconDevices className="flex-none size-[1.3em]" aria-hidden="true" />}
+        detail="Encerra a sessão neste aparelho e em todos os outros onde a conta estiver aberta."
+        action={
+          <SmallButton onClick={() => setConfirming(true)}>Sair de todos os aparelhos</SmallButton>
+        }
+      />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -30,6 +30,6 @@ export function DevicesSection() {
         error={signOutAll.isError ? describeError(signOutAll.error) : null}
         onConfirm={() => signOutAll.mutate()}
       />
-    </div>
+    </ul>
   );
 }

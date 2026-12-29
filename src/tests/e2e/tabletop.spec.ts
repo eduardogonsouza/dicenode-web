@@ -1,6 +1,165 @@
 import { expect, test } from "@playwright/test";
 import v2Table from "./fixtures/tabletop-v2.json" with { type: "json" };
-import { at, board, clickAt, dragBetween, openBlankTable, panelButton, tokenNode } from "./table";
+import {
+  airControl,
+  at,
+  board,
+  clickAt,
+  dragBetween,
+  openBlankTable,
+  panelButton,
+  placeToken,
+  tokenCard,
+  tokenNode,
+} from "./table";
+
+test.use({ viewport: { width: 1680, height: 1000 } });
+
+test("todos os painéis ficam à vista na barra", async ({ page }) => {
+  await openBlankTable(page);
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "true");
+  for (const name of [
+    "Ordem de ação",
+    "Dados",
+    "Relógios e recursos",
+    "Camadas",
+    "Jogadores veem",
+    "Cena",
+  ]) {
+    await expect(panelButton(page, name)).toBeVisible();
+  }
+
+  const dock = page.getByRole("complementary").filter({ has: panelButton(page, "Dados") });
+  await panelButton(page, "Recolher painéis").click();
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "false");
+  await expect(panelButton(page, "Dados")).toBeVisible();
+  expect((await dock.boundingBox())!.width).toBeLessThan(100);
+  await page.reload();
+  await expect(panelButton(page, "Biblioteca")).toHaveAttribute("aria-expanded", "false");
+  await panelButton(page, "Dados").click();
+  expect((await dock.boundingBox())!.width).toBeGreaterThan(300);
+});
+
+test("o total de uma rolagem comprida fica numa linha só", async ({ page }) => {
+  await openBlankTable(page);
+  await panelButton(page, "Dados").click();
+  const field = page.getByLabel("Quais dados rolar");
+  await field.fill("20d6+30");
+  await field.press("Enter");
+  const total = page.getByRole("list", { name: "Últimas rolagens" }).locator("b");
+  await expect(total).toHaveText(/^\d{2,3}$/);
+  expect((await total.boundingBox())!.height).toBeLessThan(30);
+});
+
+test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  await openBlankTable(page);
+  const air = airControl(page);
+  await expect(air).toContainText("Jogadores não veem nada");
+  const first = await air.getByRole("button", { name: /^Mostrar / }).textContent();
+  await air.getByRole("button", { name: /^Mostrar / }).click();
+  await expect(air).not.toContainText("Jogadores não veem nada");
+  await expect(air.getByRole("button", { name: /^Jogadores veem / })).toBeVisible();
+
+  await page.getByRole("button", { name: "Nova cena" }).first().click();
+  await expect(air.getByRole("button", { name: /^Mostrar / })).not.toHaveText(first!);
+  await expect(air.getByRole("button", { name: /^Jogadores veem / })).toBeVisible();
+
+  await page.getByRole("tab", { name: /no ar/ }).click();
+  await air.getByRole("button", { name: /^No ar/ }).click();
+  await page.getByRole("menuitem", { name: "Tirar do ar" }).click();
+  await expect(air).toContainText("Jogadores não veem nada");
+  await page.getByRole("button", { name: "Desfazer" }).last().click();
+  await expect(air).not.toContainText("Jogadores não veem nada");
+});
+
+test("a lixeira da cena apaga direto e dá para desfazer", async ({ page }) => {
+  await openBlankTable(page);
+  const scenes = page.getByRole("tablist", { name: "Cenas" }).getByRole("tab");
+  await page.getByRole("button", { name: "Nova cena" }).first().click();
+  await expect(scenes).toHaveCount(2);
+  await page.getByRole("button", { name: /^Apagar Cena/ }).click();
+  await expect(scenes).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await expect(scenes).toHaveCount(2);
+});
+
+test("apagar a única cena deixa uma cena vazia no lugar", async ({ page }) => {
+  await openBlankTable(page);
+  await placeToken(page, 660, 340);
+  const pieces = board(page).locator("[data-token-id]");
+  await expect(pieces).toHaveCount(1);
+  await page
+    .getByRole("button", { name: /^Apagar / })
+    .first()
+    .click();
+  await expect(page.getByRole("tablist", { name: "Cenas" }).getByRole("tab")).toHaveCount(1);
+  await expect(pieces).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(pieces).toHaveCount(1);
+});
+
+test("o cartão do token muda PV, esconde, gira, trava e troca de aba no lugar", async ({
+  page,
+}) => {
+  await openBlankTable(page);
+  await placeToken(page, 660, 340);
+  const card = tokenCard(page, "Criatura 1");
+  await expect(card).toBeVisible();
+
+  await card.getByRole("button", { name: "Travar no lugar" }).click();
+  await card.getByRole("button", { name: "Destravar" }).click();
+  await card.getByRole("button", { name: "Duplicar" }).click();
+  await expect(board(page).locator("[data-token-id]")).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(board(page).locator("[data-token-id]")).toHaveCount(1);
+
+  await card.getByRole("button", { name: "Ficha", exact: true }).click();
+  await card.getByLabel("PV máximo").fill("20");
+  await card.getByLabel("PV atual").fill("20");
+  await card.getByLabel("PV atual").press("Enter");
+  await card.getByRole("button", { name: "Rápido", exact: true }).click();
+  await card.getByRole("button", { name: "Tirar 5 pontos de vida" }).click();
+  await expect(card).toContainText("15/20");
+  await page.locator(":focus").blur();
+  await page.keyboard.press("Control+z");
+  await expect(card).toContainText("20/20");
+
+  await card.getByRole("button", { name: "Esconder dos jogadores" }).click();
+  await expect(card.getByRole("button", { name: "Mostrar aos jogadores" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [844, 390],
+] as const) {
+  test(`a mesa cabe em ${width}×${height} com o cartão aberto`, async ({ page }) => {
+    await openBlankTable(page);
+    await placeToken(page, 660, 340);
+    await page.setViewportSize({ width, height });
+    await page.keyboard.press("v");
+    const card = tokenCard(page, "Criatura 1");
+    await expect(card).toBeInViewport({ ratio: 1 });
+    const tools = page.getByRole("navigation", { name: "Ferramentas" });
+    const [cardBox, toolsBox, airBox] = await Promise.all([
+      card.boundingBox(),
+      tools.boundingBox(),
+      airControl(page).boundingBox(),
+    ]);
+    expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(toolsBox!.y);
+    expect(cardBox!.y).toBeGreaterThanOrEqual(airBox!.y + airBox!.height);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Painel", exact: true }).click();
+    await panelButton(page, "Ordem de ação").click();
+    await expect(page.getByRole("region", { name: "Ordem de ação", exact: true })).toBeVisible();
+  });
+}
 
 test("painéis no desktop se sobrepõem sem deslocar a cena nem alterar o zoom", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1000 });
@@ -56,10 +215,11 @@ test("os interruptores da transmissão cabem no painel com rótulos longos", asy
 
 test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
   await openBlankTable(page);
-  const menu = page.getByRole("button", { name: "Menu da mesa" });
+  const menu = page.getByRole("button", { name: "Mais opções da mesa" });
+  const phoneMenu = page.getByRole("button", { name: "Mesa", exact: true });
   for (const width of [1366, 1025, 768, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(width > 760 ? menu : phoneMenu).toBeInViewport({ ratio: 1 });
   }
   for (const key of ["s", "e"]) {
     await page.keyboard.press(key);
@@ -77,11 +237,50 @@ test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => 
   }
 });
 
-test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {
-  await page.setViewportSize({ width: 1150, height: 900 });
+test("no celular a barra de cenas troca, cria e renomeia, e o painel para abaixo dela", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
+  await page.getByRole("button", { name: /1 de 1 cena/ }).click();
+  await page.getByRole("button", { name: "Nova cena" }).click();
+  const switcher = page.getByRole("button", { name: /Trocar cena/ });
+  await expect(switcher).toContainText("2 de 2 cenas");
+  await switcher.click();
+  await page
+    .getByRole("button", { name: /Cena 1$/ })
+    .last()
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(switcher).toContainText("1 de 2 cenas");
+  await switcher.click();
+  await page.getByRole("button", { name: /^Renomear / }).click();
+  await page.getByLabel("Nome da cena").fill("Porão");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(switcher).toContainText("Porão");
+
+  await page.getByRole("button", { name: /^Painel/ }).click();
+  const dock = page.locator("aside[data-open]");
+  const grip = page.getByRole("button", { name: /altura dos painéis/ });
+  const heightOf = async () => (await dock.boundingBox())!.height;
+  await expect(grip).toBeInViewport({ ratio: 1 });
+  const before = await heightOf();
+  await grip.press("ArrowUp");
+  await expect.poll(heightOf).toBeGreaterThan(before);
+  for (let step = 0; step < 14; step++) await grip.press("ArrowUp");
+  const strip = (await switcher.boundingBox())!;
+  expect((await dock.boundingBox())!.y).toBeGreaterThan(strip.y + strip.height);
+});
+
+test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {
+  await openBlankTable(page);
+  await placeToken(page, 660, 340);
+  await page.keyboard.press("Escape");
+  await placeToken(page, 760, 340);
+  await page.keyboard.press("v");
+  await page.keyboard.press("Control+a");
+  await expect(page.getByRole("region", { name: /^Cartão de / })).toHaveCount(0);
   const bar = page.getByRole("toolbar", { name: "Ações da seleção" });
   await expect(bar).toBeVisible();
   for (const width of [1150, 1366, 1600]) {
@@ -119,10 +318,8 @@ test("a barra da seleção não fica sob os painéis nem sobrepõe ações", asy
 test("places, drags and undoes a token", async ({ page }) => {
   await openBlankTable(page);
 
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
-  const sheet = page.getByRole("region", { name: "Token" });
-  await expect(sheet.getByRole("heading", { name: "Criatura 1" })).toBeVisible();
+  await placeToken(page, 660, 340);
+  await expect(tokenCard(page, "Criatura 1")).toBeVisible();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
 
   await page.keyboard.press("v");
@@ -131,7 +328,8 @@ test("places, drags and undoes a token", async ({ page }) => {
 
   await page.keyboard.press("Control+z");
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(675, 325));
-  await page.getByRole("button", { name: "Refazer" }).click();
+  await page.getByRole("button", { name: "Mais opções da mesa" }).click();
+  await page.getByRole("menuitem", { name: /^Refazer/ }).click();
   await expect(tokenNode(page, "Criatura 1")).toHaveCSS("transform", at(825, 475));
 
   await page.locator(":focus").blur();
@@ -174,8 +372,8 @@ test("opens a saved v2 table with every token image, served as blob URLs", async
 
 test("ícones de condição no token não animam ao passar o mouse", async ({ page }) => {
   await openBlankTable(page);
-  await page.keyboard.press("t");
-  await clickAt(page, 660, 340);
+  await placeToken(page, 660, 340);
+  await tokenCard(page, "Criatura 1").getByRole("button", { name: "Ficha", exact: true }).click();
   await page.getByLabel("Nova condição").fill("Morrendo");
   await page.getByRole("button", { name: "Pôr", exact: true }).click();
   await page.keyboard.press("Escape");
@@ -203,9 +401,17 @@ test("ícones de condição no token não animam ao passar o mouse", async ({ pa
 test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page }) => {
   await openBlankTable(page);
 
+  const areaOptions = page.getByRole("region", { name: "Opções de Área de efeito" });
+  const clearAreas = async () => {
+    await areaOptions.getByRole("button", { name: "Mais opções" }).click();
+    await areaOptions.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+    await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
+  };
+
   await page.keyboard.press("e");
-  const clearEmpty = page.getByRole("button", { name: "Apagar todas as áreas" });
-  await expect(clearEmpty).toBeDisabled();
+  await areaOptions.getByRole("button", { name: "Mais opções" }).click();
+  await expect(page.getByRole("button", { name: "Apagar todas as áreas" })).toBeDisabled();
+  await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
 
   await dragBetween(page, [600, 400], [720, 400]);
 
@@ -247,7 +453,7 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
   await expect(board(page).locator("[data-template-id] circle")).toHaveCount(1);
 
   await page.keyboard.press("e");
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
   await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
 
   await dragBetween(page, [600, 400], [720, 400]);
@@ -272,11 +478,11 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
     .toBeCloseTo(700, -1);
 
   await page.keyboard.press("e");
-  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
+  await expect(areaOptions).toBeVisible();
   await clickAt(page, 700, 400);
   await clickAt(page, 700, 400);
   await expect(board(page).locator("g[data-template-id] > g[filter]")).toHaveCount(1);
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
   await expect(board(page).locator("[data-template-id]")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Quadrado" }).click();
@@ -290,10 +496,11 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
     )
     .toBeCloseTo(880, -1);
   await page.keyboard.press("e");
-  await expect(page.getByRole("button", { name: "Apagar todas as áreas (1)" })).toBeVisible();
-  await page.getByRole("button", { name: "Apagar todas as áreas (1)" }).click();
+  await clearAreas();
 
+  await areaOptions.getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("button", { name: "Zona de gatilho" }).click();
+  await areaOptions.getByRole("button", { name: "Recolher opções" }).click();
   await page.getByRole("button", { name: "Círculo" }).click();
   await dragBetween(page, [900, 540], [1140, 540]);
   await dragBetween(page, [900, 460], [1000, 460]);
@@ -313,7 +520,9 @@ test("seleciona, arrasta, redimensiona e apaga áreas de efeito", async ({ page 
   expect(lineBox?.height ?? 0).toBeGreaterThan(10);
 
   await page.keyboard.press("f");
-  await page.getByRole("button", { name: "Cobrir o mapa todo" }).click();
+  const fogOptions = page.getByRole("region", { name: "Opções de Névoa" });
+  await fogOptions.getByRole("button", { name: "Mais opções" }).click();
+  await fogOptions.getByRole("button", { name: "Cobrir o mapa todo" }).click();
   const fogGrain = board(page).locator('rect[fill*="grain"]');
   await expect(fogGrain).toHaveCount(1);
   await expect(board(page).locator('filter[id*="grain"]')).toHaveCount(0);

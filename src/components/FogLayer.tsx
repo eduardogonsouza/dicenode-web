@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { isFogged } from "@/utils/tabletop/model/fog";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import type { Audience } from "@/types/editor";
 import type { FogStroke, SceneFog } from "@/types/tabletop";
@@ -9,7 +10,6 @@ interface FogLayerProps {
   fog: SceneFog;
   audience: Audience;
   maskId: string;
-  exploredMaskId: string;
   grainId: string;
 }
 
@@ -49,8 +49,27 @@ export function FogShape({ stroke, color }: { stroke: FogStroke; color: string }
   return <rect {...bounds} fill={color} />;
 }
 
-function HiddenAreaEdges({ strokes }: { strokes: FogStroke[] }) {
-  const edges = strokes.filter((stroke) => stroke.mode === "hide" && stroke.shape === "rectangle");
+const COVER_SAMPLES = [0.02, 0.26, 0.5, 0.74, 0.98];
+
+function stillCovers(fog: SceneFog, stroke: FogStroke) {
+  const bounds = strokeBounds(stroke.points);
+  return (
+    bounds !== null &&
+    COVER_SAMPLES.some((across) =>
+      COVER_SAMPLES.some((down) =>
+        isFogged(fog, {
+          x: bounds.x + bounds.width * across,
+          y: bounds.y + bounds.height * down,
+        }),
+      ),
+    )
+  );
+}
+
+function HiddenAreaEdges({ fog }: { fog: SceneFog }) {
+  const edges = fog.strokes.filter(
+    (stroke) => stroke.mode === "hide" && stroke.shape === "rectangle" && stillCovers(fog, stroke),
+  );
   return (
     <g fill="none" stroke={canvasTheme.chalkDim} strokeWidth={3} strokeDasharray="10 9">
       {edges.map((stroke) => {
@@ -97,39 +116,16 @@ function fogMaskKey(baseHidden: boolean, strokes: readonly FogStroke[]) {
   return `${baseHidden ? 1 : 0}|${strokes.map(fogStrokeKey).join(";")}`;
 }
 
-export const FogLayer = memo(function FogLayer({
-  fog,
-  audience,
-  maskId,
-  exploredMaskId,
-  grainId,
-}: FogLayerProps) {
+export const FogLayer = memo(function FogLayer({ fog, audience, maskId, grainId }: FogLayerProps) {
   if (!fog.baseHidden && fog.strokes.length === 0) {
     return null;
   }
   const forPlayers = audience === "players";
   const world = { width: WORLD_WIDTH, height: WORLD_HEIGHT };
-  const remembers = fog.exploration && fog.explored.length > 0;
   const activeKey = fogMaskKey(fog.baseHidden, fog.strokes);
-  const exploredKey = remembers ? fogMaskKey(false, fog.explored) : "none";
 
   return (
     <g aria-hidden="true" pointerEvents="none">
-      {remembers && (
-        <mask
-          key={exploredKey}
-          id={exploredMaskId}
-          maskUnits="userSpaceOnUse"
-          x={0}
-          y={0}
-          {...world}
-        >
-          <rect {...world} fill="white" />
-          {fog.explored.map((stroke) => (
-            <FogShape key={stroke.id} stroke={stroke} color={canvasTheme.exploredVeil} />
-          ))}
-        </mask>
-      )}
       <mask key={activeKey} id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} {...world}>
         <rect {...world} fill={fog.baseHidden ? "white" : "black"} />
         {fog.strokes.map((stroke) => (
@@ -140,17 +136,15 @@ export const FogLayer = memo(function FogLayer({
           />
         ))}
       </mask>
-      <g key={exploredKey} mask={remembers ? `url(#${exploredMaskId})` : undefined}>
-        <g key={activeKey} mask={`url(#${maskId})`}>
-          <rect
-            {...world}
-            fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
-            opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
-          />
-          <rect {...world} fill={`url(#${grainId})`} />
-        </g>
+      <g key={`${activeKey}-veil`} mask={`url(#${maskId})`}>
+        <rect
+          {...world}
+          fill={forPlayers ? canvasTheme.fogPlayers : canvasTheme.fogMaster}
+          opacity={forPlayers ? 1 : canvasTheme.fogMasterOpacity}
+        />
+        <rect {...world} fill={`url(#${grainId})`} />
       </g>
-      {!forPlayers && <HiddenAreaEdges strokes={fog.strokes} />}
+      {!forPlayers && <HiddenAreaEdges fog={fog} />}
     </g>
   );
 });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const MAX_TEXT = 160;
+export const MAX_TEXT = 160;
 const HEX_COLOR = /^#[\da-f]{6}$/i;
 
 export function clamp(value: number, min: number, max: number): number {

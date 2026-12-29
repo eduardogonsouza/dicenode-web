@@ -24,11 +24,17 @@ const BY_VARIANT: Record<string, CreatedValues> = {
   protecao: { category: "0", slots: "2", defense: "5" },
   municao: { category: "0", slots: "1" },
   amaldicoado: { category: "2", slots: "1", element: "conhecimento" },
-  power: {},
-  ritual: { element: "conhecimento", circle: "1", execution: "Padrão", range: "Pessoal" },
-  condition: { group: "mental" },
+  power: { cost: "0" },
+  ritual: {
+    element: "sangue",
+    circle: "1",
+    execution: "Padrão",
+    range: "Pessoal",
+    duration: "Cena",
+  },
+  condition: { group: "mental", duration: "A cena" },
   upgrade: { upgradeType: "modificacao", target: "arma" },
-  origin: { trained: "[]" },
+  origin: { trained: JSON.stringify(["atletismo", "vontade"]) },
   trail: { abilities: "[]" },
   class: {
     classBase: "{}",
@@ -83,9 +89,34 @@ export function startingValues(kind: HomebrewKind, given: CreatedValues): Create
   return { ...BY_VARIANT[variant], ...given, [VARIANT_KEY]: variant };
 }
 
-export const DICE = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6", "2d8", "2d10"] as const;
+const KIND_NAME: Record<HomebrewKind, string> = {
+  weapon: "arma",
+  item: "item",
+  upgrade: "melhoria",
+  power: "poder",
+  ritual: "ritual",
+  condition: "condição",
+  origin: "origem",
+  class: "classe",
+  trail: "trilha",
+};
 
-export const MULTIPLIERS = ["2", "3", "4"] as const;
+const FEMININE: readonly HomebrewKind[] = [
+  "weapon",
+  "upgrade",
+  "condition",
+  "origin",
+  "class",
+  "trail",
+];
+
+export function newEntryName(kind: HomebrewKind) {
+  return `${FEMININE.includes(kind) ? "Nova" : "Novo"} ${KIND_NAME[kind]}`;
+}
+
+export function withArticle(kind: HomebrewKind) {
+  return `${FEMININE.includes(kind) ? "uma" : "um"} ${KIND_NAME[kind]}`;
+}
 
 export const DAMAGE_TYPES = [
   { value: "corte", label: "Corte" },
@@ -113,15 +144,6 @@ export const CIRCLES = [1, 2, 3, 4].map((circle) => ({
   value: String(circle),
   label: `${circle}º`,
 }));
-
-export const EXECUTIONS = ["Padrão", "Movimento", "Completa", "Reação", "Livre"].map((value) => ({
-  value,
-  label: value,
-}));
-
-export const RITUAL_RANGES = ["Pessoal", "Toque", "Curto", "Médio", "Longo", "Extremo"].map(
-  (value) => ({ value, label: value }),
-);
 
 export const ITEM_VARIANTS: { value: ItemVariant; label: string }[] = [
   { value: "geral", label: "Item" },

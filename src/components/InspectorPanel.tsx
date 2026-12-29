@@ -1,26 +1,30 @@
-import { useState, type ReactNode } from "react";
 import {
   IconEye,
   IconEyeOff,
+  IconLink,
   IconListNumbers,
+  IconShieldHalf,
   IconLock,
   IconLockOpen,
   IconTrash,
+  IconUnlink,
 } from "@tabler/icons-react";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { Card } from "@/components/Card";
+import { removeFromScene } from "@/hooks/tabletop/removeFromScene";
 import { createPatchObjectCommand } from "@/utils/tabletop/model/commands";
 import {
   alignEntities,
   distributeEntities,
-  removeEntities,
   setEntityFlags,
   type Alignment,
 } from "@/utils/tabletop/model/entities";
+import { groupIdsOf, setGroup } from "@/utils/tabletop/model/groups";
+import { createId } from "@/utils/id";
 import { NO_SHEETS, poolOf } from "@/utils/tabletop/model/linkedVitals";
 import { MAX_MAP_TEXT } from "@/utils/tabletop/model/schema";
 import { findEntity } from "@/utils/tabletop/stage/gestures";
-import type { CreatureLinks, SheetLinks, TokenOwner } from "@/types/editor";
+import type { SheetLinks } from "@/types/editor";
 import type { EntityRef, ObjectEntity, TabletopScene, TokenEntity } from "@/types/tabletop";
 import {
   Choice,
@@ -32,15 +36,9 @@ import {
 } from "@/components/PaperControls";
 import { WAX_OPTIONS } from "@/components/waxOptions";
 import { AmountForm } from "./AmountForm";
-import { TokenInspector, type TokenTab } from "./TokenInspector";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
 import { TextButton } from "@/components/TextButton";
+import { PanelTitle, PanelNote } from "@/components/PanelText";
 
 interface InspectorPanelProps {
   scene: TabletopScene;
@@ -48,11 +46,8 @@ interface InspectorPanelProps {
   edit: EditDocument;
   onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
-  owners?: TokenOwner[];
+  onDamage: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
-  creatureLinks?: CreatureLinks;
-  imageOf?: (token: TokenEntity) => string | null;
-  renderVariants?: (token: TokenEntity) => ReactNode;
 }
 
 interface ObjectInspectorProps {
@@ -66,12 +61,11 @@ interface GroupInspectorProps {
   scene: TabletopScene;
   selection: EntityRef[];
   edit: EditDocument;
-  onDeselect: () => void;
+  onSelect: (refs: EntityRef[]) => void;
   onAddToInitiative: (tokens: TokenEntity[]) => void;
+  onDamage: (tokens: TokenEntity[]) => void;
   links?: SheetLinks;
 }
-
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
 
 const LAYERS = [
   { value: "below-tokens", label: "Abaixo" },
@@ -119,19 +113,16 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
 
   return (
     <Card label="Ficha" title={object.name} meta={objectKind(object)}>
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <TextInput label="Nome" value={object.name} onCommit={(name) => patch({ name })} />
         {object.text && (
           <TextInput
             label="Texto"
             value={object.text}
+            maxLength={MAX_MAP_TEXT}
             onCommit={(text) => {
-              const trimmed = text.trim().slice(0, MAX_MAP_TEXT);
-              if (trimmed && object.text) {
-                patch({
-                  text: trimmed,
-                  width: (object.width / object.text.length) * trimmed.length,
-                });
+              if (object.text) {
+                patch({ text, width: (object.width / object.text.length) * text.length });
               }
             }}
           />
@@ -206,8 +197,8 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             />
           </>
         )}
-        <section className={PANEL_SECTION} aria-label="No mapa">
-          <h3 className={PANEL_SECTION_TITLE}>No mapa</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="No mapa">
+          <PanelTitle>No mapa</PanelTitle>
           <Choice
             label="Fica acima ou abaixo dos tokens"
             value={object.layer}
@@ -225,15 +216,12 @@ function ObjectInspector({ scene, object, edit, onDeselect }: ObjectInspectorPro
             onChange={(locked) => patch({ locked })}
           />
         </section>
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           <TextButton
             onClick={() => {
-              edit(
-                (document) =>
-                  removeEntities(document, scene.id, [{ kind: "object", id: object.id }]),
-                `${object.name} apagado.`,
-              );
-              onDeselect();
+              if (removeFromScene(edit, scene, [{ kind: "object", id: object.id }]).length === 0) {
+                onDeselect();
+              }
             }}
           >
             <IconTrash aria-hidden="true" />
@@ -249,8 +237,9 @@ function GroupInspector({
   scene,
   selection,
   edit,
-  onDeselect,
+  onSelect,
   onAddToInitiative,
+  onDamage,
   links,
 }: GroupInspectorProps) {
   const tokens = scene.tokens.filter((token) =>
@@ -258,11 +247,16 @@ function GroupInspector({
   );
   const flags = (values: { visible?: boolean; locked?: boolean }) =>
     edit((document) => setEntityFlags(document, scene.id, selection, values));
+  const groupIds = groupIdsOf(scene, selection);
+  const grouped = groupIds.some((id) => id !== null);
+  const oneGroup = grouped && groupIds.length === 1;
+  const regroup = (groupId: string | undefined) =>
+    edit((document) => setGroup(document, scene.id, selection, groupId));
 
   return (
     <Card label="Ficha" title={`${selection.length} itens selecionados`}>
-      <div className={PANEL_BODY}>
-        <div className={PANEL_ACTIONS}>
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
           <TextButton onClick={() => flags({ visible: true })}>
             <IconEye aria-hidden="true" />
             Mostrar aos jogadores
@@ -280,8 +274,26 @@ function GroupInspector({
             Destravar
           </TextButton>
         </div>
-        <section className={PANEL_SECTION} aria-label="Alinhar">
-          <h3 className={PANEL_SECTION_TITLE}>Alinhar e espaçar</h3>
+        <section className="grid gap-1 mt-2.5" aria-label="Grupo">
+          <PanelTitle>Grupo</PanelTitle>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
+            {!oneGroup && (
+              <TextButton onClick={() => regroup(createId("group"))}>
+                <IconLink aria-hidden="true" />
+                Agrupar
+              </TextButton>
+            )}
+            {grouped && (
+              <TextButton onClick={() => regroup(undefined)}>
+                <IconUnlink aria-hidden="true" />
+                Separar
+              </TextButton>
+            )}
+          </div>
+          {oneGroup && <PanelNote>Para mexer em um só, escolha pelo painel “Camadas”.</PanelNote>}
+        </section>
+        <section className="grid gap-1 mt-2.5" aria-label="Alinhar">
+          <PanelTitle>Alinhar e espaçar</PanelTitle>
           <OptionsMenu
             label="Alinhar"
             tone="secondary"
@@ -302,27 +314,23 @@ function GroupInspector({
           />
         </section>
         {tokens.some((token) => poolOf(token, links?.sheets ?? NO_SHEETS, "hp")) && (
-          <section className={PANEL_SECTION} aria-label="Dano ou cura em todos">
-            <h3 className={PANEL_SECTION_TITLE}>Dano ou cura em todos</h3>
+          <section className="grid gap-1 mt-2.5" aria-label="Dano ou cura em todos">
+            <PanelTitle>Dano ou cura em todos</PanelTitle>
             <AmountForm sceneId={scene.id} tokens={tokens} edit={edit} links={links} />
+            <TextButton onClick={() => onDamage(tokens)}>
+              <IconShieldHalf aria-hidden="true" />
+              Com metade e resistência
+            </TextButton>
           </section>
         )}
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           {tokens.length > 0 && (
             <TextButton onClick={() => onAddToInitiative(tokens)}>
               <IconListNumbers aria-hidden="true" />
               Pôr na ordem de ação
             </TextButton>
           )}
-          <TextButton
-            onClick={() => {
-              edit(
-                (document) => removeEntities(document, scene.id, selection),
-                `${selection.length} itens apagados.`,
-              );
-              onDeselect();
-            }}
-          >
+          <TextButton onClick={() => onSelect(removeFromScene(edit, scene, selection))}>
             <IconTrash aria-hidden="true" />
             Apagar todos
           </TextButton>
@@ -338,15 +346,10 @@ export function InspectorPanel({
   edit,
   onSelect,
   onAddToInitiative,
-  owners,
+  onDamage,
   links,
-  creatureLinks,
-  imageOf,
-  renderVariants,
 }: InspectorPanelProps) {
-  const [tab, setTab] = useState<TokenTab>("sheet");
   const present = selection.filter((ref) => findEntity(scene, ref));
-  const deselect = () => onSelect([]);
   const [only] = present;
 
   if (present.length > 1) {
@@ -355,39 +358,18 @@ export function InspectorPanel({
         scene={scene}
         selection={present}
         edit={edit}
-        onDeselect={deselect}
+        onSelect={onSelect}
         onAddToInitiative={onAddToInitiative}
+        onDamage={onDamage}
         links={links}
       />
     );
   }
-  if (only?.kind === "token") {
-    const index = scene.tokens.findIndex((token) => token.id === only.id);
-    const token = scene.tokens[index];
-    return (
-      token && (
-        <TokenInspector
-          key={token.id}
-          scene={scene}
-          token={token}
-          number={index + 1}
-          edit={edit}
-          tab={tab}
-          onTabChange={setTab}
-          onDeselect={deselect}
-          onAddToInitiative={onAddToInitiative}
-          owners={owners}
-          links={links}
-          creatureLinks={creatureLinks}
-          image={imageOf?.(token) ?? null}
-          variants={renderVariants?.(token)}
-        />
-      )
-    );
-  }
   const object = only && scene.objects.find((entry) => entry.id === only.id);
   if (object) {
-    return <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={deselect} />;
+    return (
+      <ObjectInspector scene={scene} object={object} edit={edit} onDeselect={() => onSelect([])} />
+    );
   }
   return null;
 }

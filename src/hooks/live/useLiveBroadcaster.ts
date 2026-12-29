@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { forgePath } from "@/api/forge";
+import { useForge } from "@/hooks/forge/queries";
 import { collectImages, imageKey } from "@/utils/tabletop/editor/images";
 import { sendAudio } from "@/utils/live/audio";
 import { soundtrackPosition } from "@/utils/tabletop/editor/audio";
@@ -6,54 +8,38 @@ import type { AudioLibraryItem } from "@/types/tabletop";
 import { playerScene } from "@/utils/tabletop/model/document";
 import { findEntity, type Sketch } from "@/utils/tabletop/stage/gestures";
 import { viewRectOf } from "@/utils/tabletop/stage/viewport";
-import { readStored, writeStored } from "@/utils/storage";
+import { useLiveMark } from "@/utils/shell/liveTable";
 import type { SheetLinks, Viewport } from "@/types/editor";
 import type {
   DrawRequestMessage,
   LiveCamera,
+  LiveConnection,
   LivePlayer,
   LivePoll,
   LivePointer,
   LiveRuler,
   LiveSettings,
-  LiveStatus,
   LiveTarget,
   TokenPatchMessage,
 } from "@/types/live";
 import type { EntityRef, Point, TabletopDocument } from "@/types/tabletop";
-import { z } from "zod";
 import { openLiveChannel, type LiveChannel } from "@/utils/live/channel";
 import {
-  liveClocks,
-  liveResources,
-  liveInitiative,
-  liveObjectImages,
-  liveScene,
-  liveSoundtrack,
+  heaviestPart,
+  isShownToPlayers,
   packImages,
+  playerPacket,
   presentPlayers,
   PRESENCE_TIMEOUT_MS,
   visibleWorld,
 } from "@/utils/live/projection";
 import { LIVE_PROTOCOL, upMessageSchema } from "@/utils/live/protocol";
+import { useLiveTableState } from "@/hooks/live/useLiveTableState";
 import type { DragArbiter, DragOutcome } from "@/hooks/live/usePlayerMovePreviews";
 
-const WAITING_PAUSE = "O mestre está preparando a mesa.";
-
-const settingsSchema = z.object({
-  followMaster: z.boolean(),
-  ownTokensMovable: z.boolean(),
-  playersDraw: z.boolean().catch(false),
-  playerSound: z.boolean().catch(true),
-});
-const DEFAULT_SETTINGS: LiveSettings = {
-  followMaster: true,
-  ownTokensMovable: true,
-  playersDraw: false,
-  playerSound: true,
-};
 const PRUNE_MS = 5_000;
 const SETTLE_MS = 80;
+const EDIT_BATCH_MS = 60;
 const ASSET_BATCH_MS = 300;
 const HOLD_TICK_MS = 1_000;
 
@@ -74,33 +60,13 @@ interface BroadcasterOptions {
   target: LiveTarget;
   document: TabletopDocument;
   viewport: Viewport;
-  links: Pick<SheetLinks, "sheets" | "catalog">;
+  links: Pick<SheetLinks, "sheets" | "catalog" | "resource">;
   assetIdOf?: (key: string) => string | undefined;
   assetVersion?: number;
   leading?: boolean;
   drags?: DragArbiter;
   onTokenPatch?: (request: TokenPatchMessage, from: string | null, allowed: boolean) => void;
   onDrawRequest?: (request: DrawRequestMessage, from: string | null, allowed: boolean) => void;
-}
-
-function settingsKey(scope: string) {
-  return `dicenode-live-v2:${scope}`;
-}
-
-function useLiveSettings(scope: string) {
-  const [settings, setSettings] = useState<LiveSettings>(
-    () => readStored(settingsKey(scope), settingsSchema) ?? DEFAULT_SETTINGS,
-  );
-  const update = useCallback(
-    (patch: Partial<LiveSettings>) =>
-      setSettings((current) => {
-        const next = { ...current, ...patch };
-        writeStored(settingsKey(scope), next);
-        return next;
-      }),
-    [scope],
-  );
-  return [settings, update] as const;
 }
 
 export function useLiveBroadcaster({
@@ -115,18 +81,38 @@ export function useLiveBroadcaster({
   onTokenPatch,
   onDrawRequest,
 }: BroadcasterOptions) {
-  const [settings, updateSettings] = useLiveSettings(target.scope);
-  const [status, setStatus] = useState<LiveStatus>("local");
+  const [settings, update] = useLiveTableState(target.scope);
+  const { pause, poll, highlight } = settings;
+  const votes = useMemo(() => new Map(settings.votes), [settings.votes]);
+  const setHighlight = useCallback(
+    (documentId: string | null) => update(() => ({ highlight: documentId })),
+    [update],
+  );
+  const [connection, setConnection] = useState<LiveConnection>({ status: "local", retryAt: null });
+  const { status } = connection;
+  const [oversized, setOversized] = useState<string | null>(null);
   const [players, setPlayers] = useState<LivePlayer[]>([]);
   const [pointers, setPointers] = useState<ReadonlyMap<string, LivePointer>>(new Map());
   const [greetings, setGreetings] = useState(0);
-  const [pause, setPause] = useState<string | null>(null);
-  const shownPause = pause ?? (document.shownToPlayers ? null : WAITING_PAUSE);
-  const [poll, setPoll] = useState<LivePoll | null>(null);
-  const [votes, setVotes] = useState<ReadonlyMap<string, number>>(new Map());
+  const onAir = document.shownToPlayers && pause === null;
+  useLiveMark(leading && document.shownToPlayers ? target.tabletopId : null);
+  const forge = useForge(
+    highlight !== null && target.tabletopId !== null
+      ? forgePath({ tabletopId: target.tabletopId })
+      : null,
+  );
+  if (
+    highlight !== null &&
+    forge.data &&
+    !forge.data.documents.some((entry) => entry.id === highlight && entry.shared)
+  ) {
+    setHighlight(null);
+  }
   const channelRef = useRef<LiveChannel | null>(null);
   const revision = useRef(0);
   const documentRef = useRef(document);
+  const onAirRef = useRef(onAir);
+  const sentAudio = useRef<string | null>(null);
   const sentImages = useRef(new Set<string>());
   const build = useRef(0);
   const pendingMoves = useRef(new Map<string, { ref: EntityRef; point: Point; dragId?: string }>());
@@ -135,7 +121,14 @@ export function useLiveBroadcaster({
   const pendingPointers = useRef(new Map<string, LivePointer | null>());
   const pointerFrame = useRef<number | null>(null);
   const assetSendTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const editSendTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastAssetVersion = useRef(assetVersion);
+
+  const sendOnAir = useCallback((message: unknown) => {
+    if (onAirRef.current) {
+      channelRef.current?.sendLossy(message);
+    }
+  }, []);
 
   const flushPointers = useCallback(() => {
     pointerFrame.current = null;
@@ -162,25 +155,28 @@ export function useLiveBroadcaster({
     ? visibleWorld(viewRectOf(viewport))
     : null;
 
-  const relayMove = useCallback((ref: EntityRef, point: Point, dragId?: string) => {
-    pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point, dragId });
-    frame.current ??= requestAnimationFrame(() => {
-      frame.current = null;
-      const sceneNow = playerScene(documentRef.current);
-      for (const move of pendingMoves.current.values()) {
-        channelRef.current?.send({
-          type: "move",
-          sceneId: sceneNow.id,
-          kind: move.ref.kind,
-          id: move.ref.id,
-          ...move.point,
-          revision: revision.current,
-          ...(move.dragId ? { dragId: move.dragId } : {}),
-        });
-      }
-      pendingMoves.current.clear();
-    });
-  }, []);
+  const relayMove = useCallback(
+    (ref: EntityRef, point: Point, dragId?: string) => {
+      pendingMoves.current.set(`${ref.kind}:${ref.id}`, { ref, point, dragId });
+      frame.current ??= requestAnimationFrame(() => {
+        frame.current = null;
+        const sceneNow = playerScene(documentRef.current);
+        for (const move of pendingMoves.current.values()) {
+          sendOnAir({
+            type: "move",
+            sceneId: sceneNow.id,
+            kind: move.ref.kind,
+            id: move.ref.id,
+            ...move.point,
+            revision: revision.current,
+            ...(move.dragId ? { dragId: move.dragId } : {}),
+          });
+        }
+        pendingMoves.current.clear();
+      });
+    },
+    [sendOnAir],
+  );
 
   const sendOutcome = useCallback(
     (outcome: DragOutcome | null) => {
@@ -189,16 +185,16 @@ export function useLiveBroadcaster({
       }
       const { tokenId, move, hold, denied } = outcome;
       if (denied) {
-        channelRef.current?.send({ type: "drag-denied", tokenId, ...denied });
+        sendOnAir({ type: "drag-denied", tokenId, ...denied });
       }
       if (hold !== undefined) {
-        channelRef.current?.send({ type: "hold", tokenId, name: hold });
+        sendOnAir({ type: "hold", tokenId, name: hold });
       }
       if (move) {
         relayMove({ kind: "token", id: tokenId }, { x: move.x, y: move.y }, move.dragId);
       }
     },
-    [relayMove],
+    [relayMove, sendOnAir],
   );
 
   const expireHolds = useEffectEvent(() => drags?.expire().forEach(sendOutcome));
@@ -229,7 +225,9 @@ export function useLiveBroadcaster({
     }
     if (message.type === "vote") {
       if (poll && message.pollId === poll.id && message.option < poll.options.length) {
-        setVotes((current) => new Map(current).set(from ?? message.clientId, message.option));
+        update((current) => ({
+          votes: [...new Map(current.votes).set(from ?? message.clientId, message.option)],
+        }));
       }
       return;
     }
@@ -290,7 +288,7 @@ export function useLiveBroadcaster({
       target,
       role: "master",
       onMessage: receive,
-      onStatus: setStatus,
+      onConnection: setConnection,
     });
     channelRef.current = channel;
     return () => {
@@ -331,15 +329,16 @@ export function useLiveBroadcaster({
     const timer = setInterval(() => {
       const position = soundtrackPosition(musicId);
       if (position !== undefined) {
-        channelRef.current?.send({ type: "music-position", id: musicId, position });
+        sendOnAir({ type: "music-position", id: musicId, position });
       }
     }, 5000);
     return () => clearInterval(timer);
-  }, [musicId, leading]);
+  }, [musicId, leading, sendOnAir]);
 
   useEffect(() => {
     const channel = channelRef.current;
-    if (!channel || !musicId || !blobId) return;
+    const delivery = [musicId, blobId, greetings, leading, target.scope, status].join(" ");
+    if (!channel || !musicId || !blobId || !onAir || sentAudio.current === delivery) return;
     const controller = new AbortController();
     void sendAudio(
       channel,
@@ -347,13 +346,17 @@ export function useLiveBroadcaster({
       blobId,
       false,
       controller.signal,
-    );
+    ).then(() => {
+      if (!controller.signal.aborted) {
+        sentAudio.current = delivery;
+      }
+    });
     return () => controller.abort();
-  }, [musicId, blobId, greetings, leading, target, status]);
+  }, [musicId, blobId, greetings, leading, target, status, onAir]);
 
   function shareEffect(item: AudioLibraryItem) {
     const channel = channelRef.current;
-    if (settings.playerSound && channel) {
+    if (onAir && settings.playerSound && channel) {
       void sendAudio(
         channel,
         { id: item.id, url: item.url, volume: item.volume, loop: false },
@@ -365,15 +368,23 @@ export function useLiveBroadcaster({
 
   const send = useEffectEvent(async () => {
     const id = ++build.current;
-    const raw = {
-      scene: liveScene(
-        scene,
-        links.sheets,
-        (id) => links.catalog.findCondition(id)?.name ?? id,
-        document,
-      ),
-      objectImages: liveObjectImages(document, scene),
-    };
+    if (!onAir) {
+      channelRef.current?.sendLossy({
+        type: "waiting",
+        protocol: LIVE_PROTOCOL,
+        pause: document.shownToPlayers ? pause : null,
+      });
+      return;
+    }
+    const raw = playerPacket(document, {
+      sheets: links.sheets,
+      resource: links.resource,
+      conditionName: (id) => links.catalog.findCondition(id)?.name ?? id,
+      settings,
+      camera,
+      poll,
+      highlight,
+    });
     const images = collectImages(raw);
     const keys = await keyAll(images);
     if (id !== build.current || !channelRef.current) {
@@ -397,41 +408,37 @@ export function useLiveBroadcaster({
         assets[key] = assetId;
       }
     }
-    const index = document.scenes.findIndex((entry) => entry.id === scene.id);
     revision.current = Math.max(revision.current + 1, Date.now());
     const message = {
+      ...packed,
       type: "snapshot",
       protocol: LIVE_PROTOCOL,
       revision: revision.current,
-      title: document.title,
-      sceneNumber: String(index + 1).padStart(2, "0"),
-      scene: packed.scene,
-      objectImages: packed.objectImages,
       images: fresh,
       assets: {},
-      initiative: liveInitiative(document, scene),
-      camera,
-      ownTokensMovable: settings.ownTokensMovable,
-      pause: shownPause,
-      clocks: liveClocks(document),
-      resources: liveResources(document),
-      poll,
-      playersDraw: settings.playersDraw,
-      soundtrack: settings.playerSound ? liveSoundtrack(document, scene) : null,
+      holds: drags?.holderNames() ?? {},
       musicPosition: musicId ? soundtrackPosition(musicId) : undefined,
-      display: { conditionIcons: document.options.conditionIcons, auras: document.options.auras },
     };
-    channelRef.current.send(message, { ...message, images: {}, assets });
+    const result = channelRef.current.send(message, { ...message, images: {}, assets });
+    setOversized(result === "too-big" ? heaviestPart(packed.scene) : null);
   });
 
   const sendNow = useEffectEvent(() => {
     clearTimeout(assetSendTimer.current);
+    clearTimeout(editSendTimer.current);
     assetSendTimer.current = undefined;
+    editSendTimer.current = undefined;
     void send();
   });
 
+  const sendSoon = useEffectEvent(() => {
+    if (onAir) {
+      editSendTimer.current ??= setTimeout(() => sendNow(), EDIT_BATCH_MS);
+    }
+  });
+
   useEffect(() => {
-    sendNow();
+    sendSoon();
   }, [
     scene,
     document.initiative,
@@ -445,12 +452,15 @@ export function useLiveBroadcaster({
     settings.followMaster,
     settings.playersDraw,
     settings.playerSound,
-    greetings,
-    status,
-    leading,
     links.sheets,
     links.catalog,
+    links.resource,
   ]);
+
+  useEffect(() => {
+    onAirRef.current = onAir;
+    sendNow();
+  }, [onAir, document.shownToPlayers, pause, greetings, status, leading]);
 
   useEffect(() => {
     if (assetVersion === lastAssetVersion.current) {
@@ -458,31 +468,32 @@ export function useLiveBroadcaster({
     }
     lastAssetVersion.current = assetVersion;
     clearTimeout(assetSendTimer.current);
-    assetSendTimer.current = setTimeout(() => {
-      assetSendTimer.current = undefined;
-      void send();
-    }, ASSET_BATCH_MS);
+    if (onAirRef.current) {
+      assetSendTimer.current = setTimeout(() => sendNow(), ASSET_BATCH_MS);
+    }
   }, [assetVersion]);
 
-  const sendPause = useEffectEvent(() =>
-    channelRef.current?.send({ type: "pause", pause: shownPause }),
-  );
-  useEffect(() => {
-    sendPause();
-  }, [shownPause]);
-
-  const sendPoll = useEffectEvent(() => channelRef.current?.send({ type: "poll", poll }));
+  const sendPoll = useEffectEvent(() => sendOnAir({ type: "poll", poll }));
   useEffect(() => {
     sendPoll();
   }, [poll]);
 
-  const openPoll = useCallback((next: LivePoll | null) => {
-    setPoll(next);
-    setVotes(new Map());
-  }, []);
+  const sendHighlight = useEffectEvent(() => {
+    if (document.shownToPlayers) {
+      channelRef.current?.sendLossy({ type: "highlight", highlight });
+    }
+  });
+  useEffect(() => {
+    sendHighlight();
+  }, [highlight]);
+
+  const openPoll = useCallback(
+    (next: LivePoll | null) => update(() => ({ poll: next, votes: [] })),
+    [update],
+  );
 
   const cameraKey = camera ? `${camera.x} ${camera.y} ${camera.width} ${camera.height}` : "";
-  const sendCamera = useEffectEvent(() => channelRef.current?.send({ type: "camera", camera }));
+  const sendCamera = useEffectEvent(() => sendOnAir({ type: "camera", camera }));
   useEffect(() => {
     sendCamera();
   }, [cameraKey]);
@@ -494,8 +505,7 @@ export function useLiveBroadcaster({
   const preview = useCallback(
     (sceneId: string, ref: EntityRef, point: Point | null) => {
       const live = playerScene(documentRef.current);
-      const entity = findEntity(live, ref);
-      if (sceneId !== live.id || !entity?.visible) {
+      if (sceneId !== live.id || (point && !isShownToPlayers(live, ref, point))) {
         return;
       }
       const key = `${ref.kind}:${ref.id}`;
@@ -515,8 +525,8 @@ export function useLiveBroadcaster({
             settleTimers.current.delete(key);
             const sceneNow = playerScene(documentRef.current);
             const settled = findEntity(sceneNow, ref);
-            if (settled?.visible) {
-              channelRef.current?.send({
+            if (settled && isShownToPlayers(sceneNow, ref)) {
+              sendOnAir({
                 type: "move",
                 sceneId: sceneNow.id,
                 kind: ref.kind,
@@ -532,7 +542,7 @@ export function useLiveBroadcaster({
       }
       relayMove(ref, point);
     },
-    [relayMove, sendOutcome, drags],
+    [relayMove, sendOnAir, sendOutcome, drags],
   );
 
   useEffect(
@@ -544,52 +554,66 @@ export function useLiveBroadcaster({
         cancelAnimationFrame(pointerFrame.current);
       }
       clearTimeout(assetSendTimer.current);
+      clearTimeout(editSendTimer.current);
+      editSendTimer.current = undefined;
       settleTimers.current.forEach((timer) => clearTimeout(timer));
     },
     [],
   );
 
-  const announceForge = useCallback(() => channelRef.current?.send({ type: "forge" }), []);
+  const announceForge = useCallback(() => channelRef.current?.sendLossy({ type: "forge" }), []);
 
   const ping = useCallback(
     (point: Point) =>
-      channelRef.current?.send({
+      sendOnAir({
         type: "ping",
         sceneId: playerScene(documentRef.current).id,
         x: point.x,
         y: point.y,
       }),
-    [],
+    [sendOnAir],
   );
 
   const sketch = useCallback(
     ({ points, color, size }: Sketch) =>
-      channelRef.current?.send({
+      sendOnAir({
         type: "sketch",
         sceneId: playerScene(documentRef.current).id,
         points,
         color,
         size,
       }),
-    [],
+    [sendOnAir],
   );
 
   const pendingRuler = useRef<LiveRuler | null>(null);
   const rulerFrame = useRef<number | null>(null);
-  const ruler = useCallback((shown: LiveRuler | null) => {
-    pendingRuler.current = shown;
-    rulerFrame.current ??= requestAnimationFrame(() => {
-      rulerFrame.current = null;
-      channelRef.current?.send({
-        type: "ruler",
-        sceneId: playerScene(documentRef.current).id,
-        ruler: pendingRuler.current,
+  const ruler = useCallback(
+    (shown: LiveRuler | null) => {
+      pendingRuler.current = shown;
+      rulerFrame.current ??= requestAnimationFrame(() => {
+        rulerFrame.current = null;
+        sendOnAir({
+          type: "ruler",
+          sceneId: playerScene(documentRef.current).id,
+          ruler: pendingRuler.current,
+        });
       });
-    });
-  }, []);
+    },
+    [sendOnAir],
+  );
+
+  const updateSettings = useCallback(
+    (patch: Partial<LiveSettings>) => update(() => patch),
+    [update],
+  );
+  const setPause = useCallback((text: string | null) => update(() => ({ pause: text })), [update]);
+  const retry = useCallback(() => channelRef.current?.retry(), []);
 
   return {
-    status,
+    connection,
+    retry,
+    oversized: onAir ? oversized : null,
     players,
     pointers,
     settings,
@@ -605,5 +629,7 @@ export function useLiveBroadcaster({
     poll,
     votes,
     openPoll,
+    highlight,
+    setHighlight,
   };
 }

@@ -1,76 +1,101 @@
-import { IconMaximize, IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconMinus, IconPlus } from "@tabler/icons-react";
+import type { ComponentProps, ReactNode } from "react";
 import { Tooltip } from "@/components/Tooltip";
-import type { EditorAction } from "@/types/editor";
-
-const ZOOM_CONTROLS_ZOOM =
-  "absolute z-3 bottom-(--edge) left-(--edge) flex flex-col items-center gap-1 p-[5px] bg-bg/92 border border-line shadow-md [&_svg]:size-4 in-data-compact:hidden [@media(max-height:760px)]:hidden";
-const ZOOM_BUTTON =
-  "grid place-items-center w-[var(--control-height,38px)] h-[var(--control-height,32px)] p-0 text-muted bg-raised border border-line-strong rounded-sm [transition:color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-hover-raised hover:border-muted";
-const ZOOM_CONTROLS_LEVEL =
-  "py-0.5 [font-family:var(--font-sans)] text-[length:var(--text-micro)] font-bold leading-none tabular-nums text-center text-text";
 
 interface ZoomControlsProps {
   zoom: number;
-  onAction: (action: EditorAction) => void;
+  named?: boolean;
+  onZoom: (factor: number) => void;
+  onReset: () => void;
 }
 
-export function ZoomControls({ zoom, onAction }: ZoomControlsProps) {
+export function ZoomControls({ zoom, named = false, onZoom, onReset }: ZoomControlsProps) {
+  const percent = `${Math.round(zoom * 100)}%`;
   return (
-    <div className={ZOOM_CONTROLS_ZOOM} role="group" aria-label="Zoom do mapa" data-board-chrome>
-      <Tooltip
-        label={
-          <>
-            Afastar <kbd>−</kbd>
-          </>
-        }
-        side="right"
+    <div
+      className="absolute not-data-named:z-3 data-named:z-1 not-data-named:bottom-3.5 not-data-named:max-xl:bottom-22 not-data-named:left-(--edge) data-named:bottom-3 data-named:left-2.5 flex items-center gap-1 p-1 bg-bg border border-line rounded-md [&_svg]:size-4.5 in-data-compact:hidden"
+      role="group"
+      aria-label="Zoom do mapa"
+      data-named={named || undefined}
+      data-board-chrome
+    >
+      <ZoomButton
+        name="Afastar"
+        shortcut="−"
+        captioned={named}
+        aria-label="Afastar"
+        onClick={() => onZoom(0.8)}
       >
-        <button
-          className={ZOOM_BUTTON}
-          type="button"
-          aria-label="Afastar"
-          onClick={() => onAction({ type: "zoom", factor: 0.8 })}
-        >
-          <IconMinus aria-hidden="true" />
-        </button>
-      </Tooltip>
-      <span className={ZOOM_CONTROLS_LEVEL} aria-live="polite">
-        {Math.round(zoom * 100)}%
-      </span>
-      <Tooltip
-        label={
-          <>
-            Aproximar <kbd>+</kbd>
-          </>
-        }
-        side="right"
+        <IconMinus aria-hidden="true" />
+      </ZoomButton>
+      <ZoomButton
+        name="Ver o mapa inteiro"
+        caption="Mapa inteiro"
+        shortcut="0"
+        captioned={named}
+        aria-label={`Ver o mapa inteiro, zoom de ${percent}`}
+        onClick={onReset}
       >
-        <button
-          className={ZOOM_BUTTON}
-          type="button"
-          aria-label="Aproximar"
-          onClick={() => onAction({ type: "zoom", factor: 1.25 })}
-        >
-          <IconPlus aria-hidden="true" />
-        </button>
-      </Tooltip>
-      <Tooltip
-        label={
-          <>
-            Ver o mapa inteiro <kbd>0</kbd>
-          </>
-        }
-        side="right"
+        <span className="tabular-nums" aria-live="polite">
+          {percent}
+        </span>
+      </ZoomButton>
+      <ZoomButton
+        name="Aproximar"
+        shortcut="+"
+        captioned={named}
+        aria-label="Aproximar"
+        onClick={() => onZoom(1.25)}
       >
-        <button
-          className={ZOOM_BUTTON}
-          type="button"
-          aria-label="Ver o mapa inteiro"
-          onClick={() => onAction({ type: "resetView" })}
-        >
-          <IconMaximize aria-hidden="true" />
-        </button>
-      </Tooltip>
+        <IconPlus aria-hidden="true" />
+      </ZoomButton>
     </div>
+  );
+}
+
+interface ZoomButtonProps extends ComponentProps<"button"> {
+  name: string;
+  caption?: string;
+  shortcut: string;
+  captioned: boolean;
+  children: ReactNode;
+}
+
+function ZoomButton({
+  name,
+  caption = name,
+  shortcut,
+  captioned,
+  children,
+  ...props
+}: ZoomButtonProps) {
+  const button = (
+    <button
+      type="button"
+      className="grid place-items-center not-data-captioned:min-w-[max(36px,var(--control-height,0px))] not-data-captioned:h-[max(36px,var(--control-height,0px))] data-captioned:min-w-14 data-captioned:h-12 data-captioned:content-center data-captioned:gap-1 py-0 px-1.5 [font:400_var(--text-sm)/1_var(--font-stencil)] text-text bg-raised border border-line-strong rounded-sm [transition:color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:text-text hover:bg-hover-raised hover:border-muted"
+      data-captioned={captioned || undefined}
+      {...props}
+    >
+      {children}
+      {captioned && (
+        <span className="[font:600_var(--text-xs)/1_var(--font-sans)] whitespace-nowrap">
+          {caption}
+        </span>
+      )}
+    </button>
+  );
+  return captioned ? (
+    button
+  ) : (
+    <Tooltip
+      label={
+        <>
+          {name} <kbd>{shortcut}</kbd>
+        </>
+      }
+      side="top"
+    >
+      {button}
+    </Tooltip>
   );
 }

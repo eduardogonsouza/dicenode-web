@@ -11,24 +11,17 @@ import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { StorageMeter } from "@/components/StorageMeter";
 import { NewPasswordFields } from "@/components/NewPasswordFields";
+import { SmallButton } from "@/components/SmallButton";
 import { useIdentities } from "@/hooks/settings/queries";
 import { describeOAuthError } from "@/utils/auth/errors";
 import { describePasswordProblem } from "@/utils/auth/password";
 import { useSession } from "@/utils/session/store";
 import type { OAuthProvider, PasswordChange } from "@/types/auth";
 import { needsReauthentication, ReauthenticateButton } from "./Reauthenticate";
+import { DeleteSection } from "./DeleteSection";
 import { SettingRow } from "./SettingRow";
 import { ProviderMark } from "./ProviderMark";
-import { DIALOG_FORM } from "@/components/formClasses";
-import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
-import { SETTINGS_ROWS } from "@/components/accountSettingsClasses";
-
-const SETTINGS_PROVIDER_LOGO = "w-4 h-4 object-contain";
-
-const SETTINGS_BADGE =
-  "py-0.5 px-1.5 [font:600_var(--text-xs)/1.3_var(--font-sans)] text-text border border-solid border-line-strong rounded-sm";
-
-const SETTINGS_GROUP = "m-[8px_0_0] [font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 const PASSWORD_MESSAGES = {
   invalid_credentials: "A senha atual não confere.",
@@ -74,11 +67,11 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   };
 
   return (
-    <form key={formKey} className={DIALOG_FORM} onSubmit={submit}>
+    <form key={formKey} className="grid gap-[13px]" onSubmit={submit}>
       {!hasPassword && (
-        <p className={PANEL_MUTED}>
+        <PanelNote>
           Você entra com Google ou Discord. Defina uma senha para entrar também com o e-mail.
-        </p>
+        </PanelNote>
       )}
       {hasPassword && (
         <TextField
@@ -97,9 +90,7 @@ function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
         </FormMessage>
       )}
       {save.isSuccess && (
-        <p className={PANEL_MUTED} role="status">
-          Senha salva. As outras sessões foram encerradas.
-        </p>
+        <PanelNote role="status">Senha salva. As outras sessões foram encerradas.</PanelNote>
       )}
       <Button type="submit" tone="primary" disabled={save.isPending}>
         {save.isPending ? "Salvando…" : hasPassword ? "Alterar senha" : "Definir senha"}
@@ -141,17 +132,11 @@ function LinkResult() {
   const failed = params.get("erro");
   const done = finishing ? "Concluindo o vínculo…" : linked && `${linked.label} vinculado.`;
   if (done) {
-    return (
-      <p className={PANEL_MUTED} role="status">
-        {done}
-      </p>
-    );
+    return <PanelNote role="status">{done}</PanelNote>;
   }
   return (
     failed && (
-      <p className={PANEL_ERROR} role="alert">
-        {LINK_MESSAGES[failed] ?? describeOAuthError(failed)}
-      </p>
+      <PanelError role="alert">{LINK_MESSAGES[failed] ?? describeOAuthError(failed)}</PanelError>
     )
   );
 }
@@ -179,36 +164,30 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
     if (!open) remove.reset();
   };
   const action = unknown ? undefined : email ? (
-    <Button tone="secondary" aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
+    <SmallButton aria-label={`Desvincular ${label}`} onClick={() => toggle(true)}>
       Desvincular
-    </Button>
+    </SmallButton>
   ) : (
-    <Button
-      tone="secondary"
+    <SmallButton
       aria-label={`Vincular ${label}`}
       disabled={link.isPending}
       onClick={() => link.mutate()}
     >
       Vincular
-    </Button>
+    </SmallButton>
   );
   return (
     <>
       <SettingRow
         name={label}
-        icon={<ProviderMark provider={provider} className={SETTINGS_PROVIDER_LOGO} />}
-        value={
-          <>
-            {unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
-            {link.isError && (
-              <span className={PANEL_ERROR} role="alert">
-                {describeError(link.error, LINK_MESSAGES)}
-              </span>
-            )}
-          </>
-        }
+        icon={<ProviderMark provider={provider} className="flex-none size-5 object-contain" />}
+        detail={unknown ?? (email ? `Vinculado · ${email}` : "Não vinculado")}
         action={action}
-      />
+      >
+        {link.isError && (
+          <PanelError role="alert">{describeError(link.error, LINK_MESSAGES)}</PanelError>
+        )}
+      </SettingRow>
       <ConfirmDialog
         open={confirming}
         onOpenChange={toggle}
@@ -223,9 +202,29 @@ function ProviderRow({ provider, label, email, unknown }: ProviderRowProps) {
   );
 }
 
+function PasswordRow({ hasPassword }: { hasPassword: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <SettingRow
+      name="Senha"
+      detail={hasPassword ? "Definida" : "Não definida"}
+      action={
+        <SmallButton
+          aria-expanded={open}
+          aria-label={hasPassword ? "Trocar a senha" : "Definir uma senha"}
+          onClick={() => setOpen(!open)}
+        >
+          {hasPassword ? "Trocar" : "Definir"}
+        </SmallButton>
+      }
+    >
+      {open && <PasswordForm hasPassword={hasPassword} />}
+    </SettingRow>
+  );
+}
+
 export function AccountSection() {
   const profile = useSession()?.profile;
-  const hasPassword = profile?.hasPassword ?? true;
   const identities = useIdentities();
   const unknown = identities.isError
     ? "Não foi possível carregar"
@@ -235,27 +234,9 @@ export function AccountSection() {
   return (
     <>
       <LinkResult />
-      <ul className={SETTINGS_ROWS}>
-        <SettingRow
-          name="E-mail"
-          value={
-            <>
-              {profile?.email}
-              <span className={SETTINGS_BADGE}>Confirmado</span>
-            </>
-          }
-        />
-        <SettingRow
-          name="Senha"
-          value={hasPassword ? "Definida" : "Não definida"}
-          action={hasPassword ? "Alterar senha" : "Definir senha"}
-        >
-          <PasswordForm hasPassword={hasPassword} />
-        </SettingRow>
-      </ul>
-      <StorageMeter variant="panel" />
-      <h3 className={SETTINGS_GROUP}>Entrar com</h3>
-      <ul className={SETTINGS_ROWS}>
+      <ul className="grid grid-cols-[minmax(0,1fr)] m-0 p-0 list-none">
+        <SettingRow name="E-mail" detail={`${profile?.email ?? ""} · Confirmado`} />
+        <PasswordRow hasPassword={profile?.hasPassword ?? true} />
         {PROVIDERS.map(({ provider, label }) => (
           <ProviderRow
             key={provider}
@@ -265,17 +246,17 @@ export function AccountSection() {
             email={identities.data?.find((identity) => identity.provider === provider)?.email}
           />
         ))}
+        {identities.isError && (
+          <li className="pb-3.5">
+            <SmallButton disabled={identities.isFetching} onClick={() => void identities.refetch()}>
+              <IconRefresh aria-hidden="true" />
+              Tentar de novo
+            </SmallButton>
+          </li>
+        )}
+        <DeleteSection />
       </ul>
-      {identities.isError && (
-        <Button
-          tone="secondary"
-          disabled={identities.isFetching}
-          onClick={() => void identities.refetch()}
-        >
-          <IconRefresh aria-hidden="true" />
-          Tentar de novo
-        </Button>
-      )}
+      <StorageMeter variant="panel" />
     </>
   );
 }

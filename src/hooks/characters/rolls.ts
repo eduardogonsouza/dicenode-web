@@ -1,8 +1,9 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
-import { rollDice, rollFromRecord } from "@/utils/dice/dice";
+import { mergeRolls, rollDice, rollFromRecord, splitRoll } from "@/utils/dice/dice";
 import { isCritical } from "@/utils/characters/sheet";
+import { isTest, planWithMomentBonus, withMomentBonus } from "@/utils/dice/momentBonus";
 import type { AttackPlan, AttackRoll, RollRecord, RollRequest, RollResult } from "@/types/dice";
 
 const rollKeys = {
@@ -61,27 +62,53 @@ function unrecorded(request: RollRequest): RollResult {
   return rollDice({ ...request, label });
 }
 
+export function useMomentBonus({
+  toss,
+  strike,
+}: Pick<ReturnType<typeof useSheetRoll>, "toss" | "strike">) {
+  const [bonus, setBonus] = useState(0);
+  return {
+    bonus,
+    setBonus,
+    toss: (request: RollRequest) => {
+      toss(request, bonus);
+      if (isTest(request)) setBonus(0);
+    },
+    strike: (plan: AttackPlan) => {
+      strike(plan, bonus);
+      setBonus(0);
+    },
+  };
+}
+
 export function useSheetRoll(characterId: string, recorded: boolean) {
   const client = useQueryClient();
   const [roll, setRoll] = useState<RollResult | null>(null);
   const [attack, setAttack] = useState<AttackRoll | null>(null);
   const [tossed, setTossed] = useState<string | null>(null);
+  const rollOnServer = async (request: RollRequest) => {
+    const saved = await Promise.all(
+      splitRoll(request).map((part) => rollForCharacter(characterId, part)),
+    );
+    return mergeRolls(request, saved.map(rollFromRecord));
+  };
   const record = useMutation({
-    mutationFn: (request: RollRequest) => rollForCharacter(characterId, request),
-    onSuccess: (saved) => {
-      setRoll(rollFromRecord(saved));
+    mutationFn: rollOnServer,
+    onSuccess: (result) => {
+      setRoll(result);
       void client.invalidateQueries({ queryKey: rollKeys.all });
     },
     onError: (_error, request) => setRoll(unrecorded(request)),
   });
   const settle = (request: RollRequest): Promise<RollResult> =>
     recorded
-      ? rollForCharacter(characterId, request).then(rollFromRecord, () => unrecorded(request))
+      ? rollOnServer(request).catch(() => unrecorded(request))
       : Promise.resolve(rollDice(request));
   const rolledTest = (plan: AttackPlan) =>
     roll && !record.isPending && tossed === plan.test.label ? roll : null;
-  const strike = async (plan: AttackPlan) => {
-    const test = rolledTest(plan) ?? (await settle(plan.test));
+  const strike = async (asked: AttackPlan, bonus: number) => {
+    const plan = planWithMomentBonus(asked, bonus);
+    const test = (bonus === 0 && rolledTest(asked)) || (await settle(plan.test));
     const critical = isCritical(test, plan.threat);
     const damage = critical ? plan.critical : plan.damage;
     const result = {
@@ -97,16 +124,17 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
   return {
     roll,
     attack,
-    toss: (request: RollRequest) => {
+    toss: (asked: RollRequest, bonus = 0) => {
+      const request = withMomentBonus(asked, bonus);
       setAttack(null);
-      setTossed(request.label ?? null);
+      setTossed(asked.label ?? null);
       if (recorded) {
         record.mutate(request);
       } else {
         setRoll(rollDice(request));
       }
     },
-    strike: (plan: AttackPlan) => void strike(plan),
+    strike: (plan: AttackPlan, bonus = 0) => void strike(plan, bonus),
     clear: () => {
       setRoll(null);
       setAttack(null);

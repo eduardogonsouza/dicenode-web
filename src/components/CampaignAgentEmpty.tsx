@@ -11,12 +11,7 @@ import { useSession } from "@/utils/session/store";
 import type { Campaign } from "@/types/campaigns";
 import { updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacters } from "@/hooks/characters/queries";
-import { PANEL_ERROR, PANEL_MUTED } from "@/components/panelClasses";
-import { DIALOG_FORM } from "@/components/formClasses";
-
-const PICK_LIST = "flex flex-wrap gap-2 m-0 p-0 list-none";
-
-const EMPTY = "wrap-anywhere";
+import { PanelNote, PanelError } from "@/components/PanelText";
 
 interface BringAgentDialogProps {
   campaign: Campaign;
@@ -37,15 +32,13 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Trazer um agente seu">
-      <div className={DIALOG_FORM}>
-        <p className={PANEL_MUTED}>
-          Só aparecem os agentes que ainda não estão em nenhuma campanha.
-        </p>
-        {characters.isPending && <p className={PANEL_MUTED}>Buscando seus agentes…</p>}
+      <div className="grid gap-[13px]">
+        <PanelNote>Só aparecem os agentes que ainda não estão em nenhuma campanha.</PanelNote>
+        {characters.isPending && <PanelNote>Buscando seus agentes…</PanelNote>}
         {characters.isSuccess && free.length === 0 && (
-          <p className={PANEL_MUTED}>Nenhum agente livre. Crie um novo para esta campanha.</p>
+          <PanelNote>Nenhum agente livre. Crie um novo para esta campanha.</PanelNote>
         )}
-        <ul className={PICK_LIST}>
+        <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
           {free.map((record) => (
             <li key={record.id}>
               <Button
@@ -58,11 +51,7 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
             </li>
           ))}
         </ul>
-        {bring.isError && (
-          <p className={PANEL_ERROR} role="alert">
-            {describeError(bring.error)}
-          </p>
-        )}
+        {bring.isError && <PanelError role="alert">{describeError(bring.error)}</PanelError>}
       </div>
     </Dialog>
   );
@@ -77,14 +66,10 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
       <EmptyState
         icon={IconUserPlus}
         title="Você ainda não tem agente nesta campanha"
-        className={EMPTY}
+        className="wrap-anywhere"
         actions={
           <>
-            <CreateAgentButton
-              campaignId={campaign.id}
-              label="Criar agente para a campanha"
-              onImport={() => setImporting(true)}
-            />
+            <CreateAgentButton campaignId={campaign.id} onImport={() => setImporting(true)} />
             <Button tone="secondary" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>

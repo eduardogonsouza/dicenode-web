@@ -20,7 +20,6 @@ export interface SectionBodies {
 }
 
 export type DraftSection = keyof SectionBodies;
-export type Drafts = { [S in DraftSection]?: SectionBodies[S] };
 export type VisibilityField = keyof ProfileVisibility;
 
 export interface SectionProps<S extends DraftSection> {
@@ -28,6 +27,15 @@ export interface SectionProps<S extends DraftSection> {
   value: SectionBodies[S];
   onChange: (value: SectionBodies[S]) => void;
   onSaved: () => void;
+  onCancel: () => void;
+}
+
+export const EDIT_PARAM = "editar";
+export const EDIT_KEYS = ["identidade", "sobre", "jogo", "limites", "vitrine"] as const;
+export type EditKey = (typeof EDIT_KEYS)[number];
+
+export function toEditKey(value: string | null): EditKey | null {
+  return EDIT_KEYS.find((key) => key === value) ?? null;
 }
 
 const READERS: { [S in DraftSection]: (profile: UserProfile) => SectionBodies[S] } = {
@@ -53,15 +61,10 @@ export function savedBody<S extends DraftSection>(section: S, profile: UserProfi
   return READERS[section](profile) as SectionBodies[S];
 }
 
-export function hasUnsavedDraft(profile: UserProfile, drafts: Drafts) {
-  return (Object.keys(drafts) as DraftSection[]).some(
-    (section) =>
-      drafts[section] !== undefined &&
-      JSON.stringify(drafts[section]) !== JSON.stringify(savedBody(section, profile)),
-  );
-}
-
-export function previewProfile(profile: UserProfile, drafts: Drafts): UserProfile {
-  const { displayName, pronouns, discord } = drafts.identity ?? profile;
-  return { ...profile, displayName, pronouns, discord, limits: drafts.limits ?? profile.limits };
+export function isChanged<S extends DraftSection>(
+  section: S,
+  profile: UserProfile,
+  draft: SectionBodies[S],
+) {
+  return JSON.stringify(draft) !== JSON.stringify(savedBody(section, profile));
 }

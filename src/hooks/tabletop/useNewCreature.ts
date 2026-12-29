@@ -41,8 +41,9 @@ interface PlacedCreature {
 }
 
 export interface NewCreature {
+  keepsSheet: boolean;
   tokenInit: () => Partial<TokenEntity>;
-  onTokenPlaced: (tokenId: string) => void;
+  onTokenPlaced: (tokenId: string, data?: Record<string, unknown>) => void;
   retry: (tokenId: string) => void;
 }
 
@@ -79,6 +80,7 @@ export function createNewCreature({
 }: NewCreatureOptions): NewCreature {
   const pending = new Set<string>();
   const settledNames: string[] = [];
+  const written = new Map<string, Record<string, unknown>>();
 
   const tokenInit = () =>
     startingToken(nextCreatureName([...knownNames(), ...settledNames], pending.size));
@@ -91,6 +93,7 @@ export function createNewCreature({
   const offerRetry = (name: string, tokenId: string) =>
     toast(`${name} não foi para o bestiário da campanha.`, {
       action: { label: "Tentar de novo", onClick: () => create(tokenId) },
+      ...(written.has(tokenId) ? { duration: Infinity } : {}),
     });
 
   function discard(creatureId: string, tokenItemId: string, libraryId: string | null) {
@@ -127,7 +130,7 @@ export function createNewCreature({
   async function send(tokenId: string, name: string, placedAt: number) {
     const copy = await createCampaignEntry(campaignId, "creatures", {
       name,
-      data: { pv: STARTING_HP, origin: { tabletopId, tabletopName } },
+      data: { pv: STARTING_HP, ...written.get(tokenId), origin: { tabletopId, tabletopName } },
     });
     if (!copy.creature || !copy.token) {
       throw new Error("missing creature");
@@ -164,7 +167,14 @@ export function createNewCreature({
       });
   }
 
-  return { tokenInit, onTokenPlaced: create, retry: create };
+  const onTokenPlaced = (tokenId: string, data?: Record<string, unknown>) => {
+    if (data) {
+      written.set(tokenId, data);
+    }
+    create(tokenId);
+  };
+
+  return { keepsSheet: true, tokenInit, onTokenPlaced, retry: create };
 }
 
 export function createGuestCreature(store: EditorStore): NewCreature {
@@ -189,7 +199,7 @@ export function createGuestCreature(store: EditorStore): NewCreature {
     store.navigate((document) => linkTokenToLibraryItem(document, tokenId, item));
   };
 
-  return { tokenInit, onTokenPlaced, retry: onTokenPlaced };
+  return { keepsSheet: false, tokenInit, onTokenPlaced, retry: onTokenPlaced };
 }
 
 export function useNewCreature({

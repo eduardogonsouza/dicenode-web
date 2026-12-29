@@ -1,14 +1,18 @@
-import { useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from "react";
 import type { LiveCamera } from "@/types/live";
 import type { Point, TokenEntity } from "@/types/tabletop";
-import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
-import { clamp } from "@/utils/schema";
+import { keepOnMap, zoomCamera } from "@/utils/tabletop/stage/viewport";
+import { wheelZoomFactor } from "@/utils/wheel";
 
 const TAP_SLOP = 8;
 const TOUCH_RADIUS = 26;
-const MIN_CAMERA_WIDTH = 160;
-const MAX_CAMERA_WIDTH = WORLD_WIDTH * 1.4;
 
 type Gesture =
   | {
@@ -31,6 +35,7 @@ type Gesture =
 
 interface GestureOptions {
   svgRef: RefObject<SVGSVGElement | null>;
+  active: boolean;
   tokens: readonly TokenEntity[];
   camera: LiveCamera;
   canGrab: (token: TokenEntity) => boolean;
@@ -68,16 +73,9 @@ function distanceOf(points: Point[]): number {
   return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
 }
 
-export function keepOnMap(camera: LiveCamera): LiveCamera {
-  return {
-    ...camera,
-    x: clamp(camera.x, -camera.width / 2, WORLD_WIDTH - camera.width / 2),
-    y: clamp(camera.y, -camera.height / 2, WORLD_HEIGHT - camera.height / 2),
-  };
-}
-
 export function usePlayerGestures({
   svgRef,
+  active,
   tokens,
   camera,
   canGrab,
@@ -91,6 +89,37 @@ export function usePlayerGestures({
   const pointers = useRef(new Map<number, Point>());
 
   const inverseMatrix = () => svgRef.current?.getScreenCTM()?.inverse() ?? null;
+
+  const abandon = useEffectEvent(() => {
+    const current = gesture.current;
+    gesture.current = null;
+    pointers.current.clear();
+    if (current?.kind === "drag") {
+      onDrag(current.tokenId, current.last, true);
+    } else if (current?.kind === "draw") {
+      pen?.onPreview(null);
+    }
+  });
+
+  const zoomWithWheel = useEffectEvent((event: WheelEvent) => {
+    event.preventDefault();
+    const inverse = inverseMatrix();
+    if (inverse && gesture.current === null) {
+      const focus = toWorld(inverse, { x: event.clientX, y: event.clientY });
+      onCamera(zoomCamera(camera, focus, wheelZoomFactor(event)));
+    }
+  });
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!active || !svg) return;
+    const zoom = (event: WheelEvent) => zoomWithWheel(event);
+    svg.addEventListener("wheel", zoom, { passive: false });
+    return () => {
+      svg.removeEventListener("wheel", zoom);
+      abandon();
+    };
+  }, [active, svgRef]);
 
   const hitToken = (screen: Point): TokenEntity | null => {
     const svg = svgRef.current;
@@ -188,18 +217,11 @@ export function usePlayerGestures({
     if (current.kind === "pinch") {
       const points = [...pointers.current.values()];
       if (points.length < 2) return;
-      const ratio = distanceOf(points) / current.distance;
-      const width = clamp(current.camera.width / ratio, MIN_CAMERA_WIDTH, MAX_CAMERA_WIDTH);
-      const height = width * (current.camera.height / current.camera.width);
       const under = toWorld(current.inverse, middleOf(points));
-      const u = (under.x - current.camera.x) / current.camera.width;
-      const v = (under.y - current.camera.y) / current.camera.height;
       onCamera(
-        keepOnMap({
-          x: current.middle.x - u * width,
-          y: current.middle.y - v * height,
-          width,
-          height,
+        zoomCamera(current.camera, under, distanceOf(points) / current.distance, {
+          x: current.middle.x - under.x,
+          y: current.middle.y - under.y,
         }),
       );
       return;
@@ -232,18 +254,18 @@ export function usePlayerGestures({
       }
     }
 
-    const active = gesture.current;
-    if (active?.kind === "drag" && inverse) {
-      active.last = toWorld(inverse, screen);
-      onDrag(active.tokenId, active.last, false);
-    } else if (active?.kind === "pan") {
-      const from = toWorld(active.inverse, active.start);
-      const to = toWorld(active.inverse, screen);
+    const moving = gesture.current;
+    if (moving?.kind === "drag" && inverse) {
+      moving.last = toWorld(inverse, screen);
+      onDrag(moving.tokenId, moving.last, false);
+    } else if (moving?.kind === "pan") {
+      const from = toWorld(moving.inverse, moving.start);
+      const to = toWorld(moving.inverse, screen);
       onCamera(
         keepOnMap({
-          ...active.camera,
-          x: active.camera.x - (to.x - from.x),
-          y: active.camera.y - (to.y - from.y),
+          ...moving.camera,
+          x: moving.camera.x - (to.x - from.x),
+          y: moving.camera.y - (to.y - from.y),
         }),
       );
     }

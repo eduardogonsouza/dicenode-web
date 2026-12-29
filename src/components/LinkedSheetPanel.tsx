@@ -7,17 +7,12 @@ import { Notice } from "@/components/Notice";
 import { Card } from "@/components/Card";
 import { textButtonClass } from "@/components/TextButton";
 import { defense } from "@/utils/characters/defenses";
-import { shownVitals } from "@/utils/characters/sheet";
+import { shownVitals, vitalNames } from "@/utils/characters/sheet";
 import { sheetById } from "@/utils/tabletop/model/linkedVitals";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { LinkedSheet, SheetLinks } from "@/types/editor";
 import { PanelBand } from "./PanelBand";
-import {
-  PANEL_ACTIONS,
-  PANEL_BODY,
-  PANEL_SECTION,
-  PANEL_SECTION_TITLE,
-} from "@/components/panelClasses";
+import { PanelTitle } from "@/components/PanelText";
 
 interface LinkedSheetViewProps {
   characterId: string;
@@ -26,8 +21,6 @@ interface LinkedSheetViewProps {
   image?: string | null;
   damage?: ReactNode;
 }
-
-const ACTIONS_SECTION_CLASS = `${PANEL_ACTIONS} mt-2.5`;
 
 const SYNC_NOTE = "O que você mudar aqui também muda na ficha.";
 
@@ -67,6 +60,8 @@ export function LinkedSheetView({
     return <Notice>Não foi possível abrir esta ficha.</Notice>;
   }
   const push = links.vitals.push.bind(null, characterId);
+  const vitals = shownVitals(sheet.data);
+  const pointsTitle = `Pontos (${vitalNames(vitals)})`;
   return (
     <>
       <PanelBand
@@ -76,9 +71,9 @@ export function LinkedSheetView({
         facts={sheetFacts(sheet, links)}
         note={SYNC_NOTE}
       />
-      <section className={PANEL_SECTION} aria-label="Pontos (PV, PE, SAN e PD)">
-        <h3 className={PANEL_SECTION_TITLE}>Pontos (PV, PE, SAN e PD)</h3>
-        {shownVitals(sheet.data).map((vital) => (
+      <section className="grid gap-1 mt-2.5" aria-label={pointsTitle}>
+        <PanelTitle>{pointsTitle}</PanelTitle>
+        {vitals.map((vital) => (
           <VitalMeter
             key={vital}
             vital={vital}
@@ -89,8 +84,8 @@ export function LinkedSheetView({
         ))}
       </section>
       {damage}
-      <section className={PANEL_SECTION} aria-label="Condições">
-        <h3 className={PANEL_SECTION_TITLE}>Condições</h3>
+      <section className="grid gap-1 mt-2.5" aria-label="Condições">
+        <PanelTitle>Condições</PanelTitle>
         <ConditionsEditor
           data={sheet.data}
           catalog={links.catalog}
@@ -105,13 +100,13 @@ export function LinkedSheetView({
 export function SheetPeekPanel({ characterId, links }: LinkedSheetViewProps) {
   return (
     <Card label="Ficha" title={sheetById(links.sheets, characterId)?.name}>
-      <div className={PANEL_BODY}>
+      <div className="grid gap-1">
         <LinkedSheetView
           characterId={characterId}
           links={links}
           shownName={sheetById(links.sheets, characterId)?.name}
         />
-        <div className={ACTIONS_SECTION_CLASS}>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-2.5">
           <OpenSheetLink characterId={characterId} />
         </div>
       </div>

@@ -1,22 +1,7 @@
-import { IconMenu2 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
+import { IconDots } from "@tabler/icons-react";
+import type { ReactNode, ComponentProps } from "react";
 import { Menu } from "@base-ui/react/menu";
 import { MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
-
-const FORGE_EDITOR_MENUS = "flex flex-none gap-0.5 max-[1321px]:hidden";
-
-const FORGE_EDITOR_MENU_TRIGGER = [
-  "h-8 py-0 px-2.5 [font:500_var(--text-md)/1_var(--font-sans)] text-text rounded-sm cursor-pointer hover:text-text",
-  "hover:bg-hover data-popup-open:text-text data-popup-open:bg-brand-soft",
-  "data-popup-open:[box-shadow:inset_0_0_0_1px_var(--brand)] focus-visible:[outline:2px_solid_var(--brand)]",
-  "focus-visible:[outline-offset:-2px]",
-].join(" ");
-
-const FORGE_EDITOR_COMPACT_MENU_TRIGGER =
-  "inline-flex items-center gap-1.5 min-w-[var(--control-height,34px)] min-h-[var(--control-height,32px)] justify-center [&_svg]:w-4.5 [&_svg]:h-4.5";
-
-const COMPACT_MENU = "min-[1322px]:hidden flex-none max-md:order-1";
-const MENU_LABEL = "max-md:hidden";
 
 export type MenuEntry =
   { label: string; shortcut?: string; onSelect: () => void; disabled?: boolean } | "separator";
@@ -43,28 +28,38 @@ function MenuItems({ entries }: { entries: readonly MenuEntry[] }) {
   );
 }
 
-export function MenuBar({ menus }: { menus: readonly MenuDef[] }) {
+export function MenuBar({
+  menus,
+  compact = false,
+}: {
+  menus: readonly MenuDef[];
+  compact?: boolean;
+}) {
   return (
     <>
-      <nav className={FORGE_EDITOR_MENUS} aria-label="Menus">
-        {menus.map((menu) => (
-          <Menu.Root key={menu.label}>
-            <Menu.Trigger className={FORGE_EDITOR_MENU_TRIGGER}>{menu.label}</Menu.Trigger>
-            <MenuPopup align="start">
-              <MenuItems entries={menu.entries} />
-            </MenuPopup>
-          </Menu.Root>
-        ))}
-      </nav>
-      <div className={COMPACT_MENU}>
+      {!compact && (
+        <nav className="flex flex-none gap-0.5 max-[1321px]:hidden" aria-label="Menus">
+          {menus.map((menu) => (
+            <Menu.Root key={menu.label}>
+              <ForgeEditorMenuTrigger>{menu.label}</ForgeEditorMenuTrigger>
+              <MenuPopup align="start">
+                <MenuItems entries={menu.entries} />
+              </MenuPopup>
+            </Menu.Root>
+          ))}
+        </nav>
+      )}
+      <div
+        className="min-[1322px]:not-data-compact:hidden flex-none"
+        data-compact={compact || undefined}
+      >
         <Menu.Root>
-          <Menu.Trigger
-            className={`${FORGE_EDITOR_MENU_TRIGGER} ${FORGE_EDITOR_COMPACT_MENU_TRIGGER}`}
+          <ForgeEditorMenuTrigger
+            className="inline-flex items-center justify-center min-w-[max(40px,var(--control-height,0px))] min-h-[max(40px,var(--control-height,0px))] [&_svg]:w-4.5 [&_svg]:h-4.5"
             aria-label="Menu do editor"
           >
-            <IconMenu2 aria-hidden="true" />
-            <span className={MENU_LABEL}>Menu</span>
-          </Menu.Trigger>
+            <IconDots aria-hidden="true" />
+          </ForgeEditorMenuTrigger>
           <MenuPopup align="start">
             {menus.map((menu, index) => (
               <Menu.Group key={menu.label}>
@@ -85,15 +80,28 @@ export function ActionMenu({
   icon,
   entries,
   className,
-}: MenuDef & { icon: ReactNode; className: string }) {
+  pressed,
+}: MenuDef & { icon: ReactNode; className: string; pressed: boolean }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={className} aria-label={label}>
+      <Menu.Trigger className={className} aria-label={label} aria-pressed={pressed}>
         {icon}
       </Menu.Trigger>
       <MenuPopup>
         <MenuItems entries={entries} />
       </MenuPopup>
     </Menu.Root>
+  );
+}
+
+function ForgeEditorMenuTrigger({
+  className,
+  ...props
+}: Omit<ComponentProps<typeof Menu.Trigger>, "className"> & { className?: string }) {
+  return (
+    <Menu.Trigger
+      className={`h-8 py-0 px-2.5 [font:500_var(--text-md)/1_var(--font-sans)] text-text rounded-sm cursor-pointer hover:text-text hover:bg-hover data-popup-open:text-text data-popup-open:bg-brand-soft data-popup-open:[box-shadow:inset_0_0_0_1px_var(--brand)] focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:-2px] ${className ?? ""}`}
+      {...props}
+    />
   );
 }

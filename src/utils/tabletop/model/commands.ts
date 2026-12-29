@@ -6,6 +6,7 @@ import type {
   DrawStroke,
   FogStroke,
   ObjectEntity,
+  PlayerCommand,
   ReversibleDocumentCommand,
   ScenePatch,
   StructuralCommand,
@@ -23,6 +24,7 @@ const METADATA_KEYS: Array<keyof DocumentMetadata> = [
   "objectLibrary",
   "audioLibrary",
   "playerSceneId",
+  "shownToPlayers",
   "initiative",
   "clocks",
   "resources",
@@ -53,7 +55,7 @@ export function createPatchTokenCommand(
   sceneId: string,
   tokenId: string,
   patch: Partial<TokenEntity>,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   const token = findScene(document, sceneId)?.tokens.find((candidate) => candidate.id === tokenId);
   const full = token && document.options.autoDying ? withDying(token, patch) : patch;
   const values = token ? patchValues(token, full) : null;
@@ -99,7 +101,7 @@ export function createAppendDrawStrokeCommand(
   document: TabletopDocument,
   sceneId: string,
   stroke: DrawStroke,
-): ReversibleDocumentCommand | null {
+): PlayerCommand | null {
   const scene = findScene(document, sceneId);
   if (!scene || scene.drawings.some((item) => item.id === stroke.id)) {
     return null;
@@ -263,6 +265,64 @@ export function applyDocumentCommand(
   }
 }
 
+function withPlayerChange<T extends ScenePatch>(scene: T, change: PlayerCommand): T {
+  if (change.kind === "patch-token") {
+    return scene.tokens
+      ? { ...scene, tokens: patchEntity(scene.tokens, change.tokenId, change.after) }
+      : scene;
+  }
+  return scene.drawings
+    ? { ...scene, drawings: insertStroke(scene.drawings, change.stroke, change.index) }
+    : scene;
+}
+
+function overlap<T extends object>(target: T, source: Partial<T>): T {
+  const shared = Object.entries(source).filter(([key]) => key in target);
+  return { ...target, ...Object.fromEntries(shared) };
+}
+
+export function rebaseOnPlayerChange(
+  command: ReversibleDocumentCommand,
+  change: PlayerCommand,
+): ReversibleDocumentCommand {
+  if (command.kind === "structural") {
+    return {
+      ...command,
+      scenes: command.scenes.map((entry) =>
+        entry.sceneId === change.sceneId
+          ? {
+              ...entry,
+              before: entry.before && withPlayerChange(entry.before, change),
+              after: entry.after && withPlayerChange(entry.after, change),
+            }
+          : entry,
+      ),
+    };
+  }
+  if (command.sceneId !== change.sceneId) {
+    return command;
+  }
+  if (command.kind === "patch-scene") {
+    return {
+      ...command,
+      before: withPlayerChange(command.before, change),
+      after: withPlayerChange(command.after, change),
+    };
+  }
+  if (
+    command.kind === "patch-token" &&
+    change.kind === "patch-token" &&
+    command.tokenId === change.tokenId
+  ) {
+    return {
+      ...command,
+      before: overlap(command.before, change.after),
+      after: overlap(command.after, change.after),
+    };
+  }
+  return command;
+}
+
 function sceneStructuralCost(scene: TabletopScene | null): number {
   if (!scene) {
     return 1;
@@ -273,7 +333,6 @@ function sceneStructuralCost(scene: TabletopScene | null): number {
     scene.tokens.length +
     scene.objects.length +
     scene.fog.strokes.length +
-    scene.fog.explored.length +
     scene.templates.length +
     scene.doors.length +
     fogPoints

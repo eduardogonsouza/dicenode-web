@@ -1,4 +1,5 @@
 import { IconSearch } from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
@@ -8,24 +9,16 @@ import {
   DEFAULT_RECENT,
   pushRecent,
   RECENT_LIMIT,
-  searchStamps,
-  stampIcons,
   stampLabel,
 } from "@/utils/tabletop/stamps/catalog";
+import { searchStamps, stampIcons } from "@/utils/tabletop/stamps/search";
 import { IconGlyph } from "@/components/IconGlyph";
-import { useIconSet } from "@/utils/tabletop/stamps/iconSet";
+import { loadStampNames } from "@/utils/tabletop/stamps/iconSet";
 import type { ToolSettings } from "@/types/editor";
 import { ColorPick, OptionRow, PanelHint } from "@/components/ToolPanel";
 import { z } from "zod";
 import { STAMP_ICON_PATTERN } from "@/utils/tabletop/model/schema";
 import { readStored, writeStored } from "@/utils/storage";
-
-const SEARCH_ROW = "flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0";
-const RESULT_GRID = "grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1";
-const RESULT = [
-  "grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover",
-  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2",
-].join(" ");
 
 interface StampOptionsProps {
   settings: ToolSettings;
@@ -36,13 +29,14 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const tabler = useIconSet("tabler", open);
-  const game = useIconSet("game", open);
-  const ready = tabler !== null && game !== null;
-  const icons = useMemo(
-    () => (tabler && game ? stampIcons([...tabler.keys(), ...game.keys()]) : []),
-    [tabler, game],
-  );
+  const names = useQuery({
+    queryKey: ["stamp-names"],
+    queryFn: loadStampNames,
+    enabled: open,
+    staleTime: Infinity,
+    refetchInterval: false,
+  });
+  const icons = useMemo(() => stampIcons(names.data ?? []), [names.data]);
   const results = searchStamps(icons, query);
 
   const close = () => {
@@ -82,7 +76,7 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
 
   return (
     <OptionRow label="Procurar outro ícone">
-      <div className={SEARCH_ROW}>
+      <div className="flex items-center gap-2 *:first:flex-1 *:first:min-w-0 *:last:me-0">
         <SearchField
           ref={inputRef}
           label="Procurar ícone"
@@ -93,15 +87,18 @@ function StampSearch({ onPick }: { onPick: (icon: string) => void }) {
         />
         <TextButton onClick={close}>Cancelar</TextButton>
       </div>
-      {!ready && <PanelHint>Abrindo os ícones…</PanelHint>}
-      {ready && results.length === 0 && <PanelHint>Nenhum ícone com esse nome.</PanelHint>}
+      {names.isPending && <PanelHint>Abrindo os ícones…</PanelHint>}
+      {names.isError && <PanelHint>Os ícones não abriram. Confira a sua conexão.</PanelHint>}
+      {names.isSuccess && results.length === 0 && (
+        <PanelHint>Nenhum ícone com esse nome.</PanelHint>
+      )}
       {results.length > 0 && (
-        <div className={RESULT_GRID}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1">
           {results.map((icon) => (
             <button
               key={icon}
               type="button"
-              className={RESULT}
+              className="grid place-items-center h-11 p-0 text-text bg-transparent border-0 rounded-sm cursor-pointer hover:bg-hover focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
               aria-label={stampLabel(icon)}
               title={stampLabel(icon)}
               onClick={() => pick(icon)}

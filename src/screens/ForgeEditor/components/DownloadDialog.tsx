@@ -76,8 +76,8 @@ export function DownloadDialog({
           style={{
             background:
               format === "png" || format === "forja"
-                ? "repeating-conic-gradient(#bbb 0 25%,#eee 0 50%) 0/18px 18px"
-                : "white",
+                ? "repeating-conic-gradient(var(--muted) 0 25%,var(--text) 0 50%) 0/18px 18px"
+                : "var(--print-paper)",
           }}
           alt={"Prévia de " + name}
         />

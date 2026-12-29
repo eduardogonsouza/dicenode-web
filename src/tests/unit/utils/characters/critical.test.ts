@@ -39,4 +39,14 @@ describe("crítico", () => {
     const roll = criticalDamageRoll(knife, { agi: 1, for: 2, int: 1, pre: 1, vig: 1 });
     expect(roll).toMatchObject({ count: 3, sides: 4, modifier: 3, mode: "sum" });
   });
+
+  it("multiplica todos os dados de um dano com dois tipos", () => {
+    const roll = criticalDamageRoll({ ...knife, damage: "1d4+2d6+1" });
+    expect(roll).toMatchObject({
+      count: 3,
+      extra: [{ count: 6, sides: 6 }],
+      modifier: 1,
+      label: "Faca · 3d4+6d6+1 (dados ×3)",
+    });
+  });
 });

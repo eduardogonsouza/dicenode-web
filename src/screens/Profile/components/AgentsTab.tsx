@@ -3,10 +3,7 @@ import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
 import { normalizeCharacter } from "@/utils/characters/normalize";
-
-const PROFILE_AGENT_GROUP = "mb-2";
-
-const PROFILE_HEADING = "mb-2 [font:600_var(--text-sm)/1.3_var(--font-sans)]";
+import { EditLink } from "./EditLink";
 
 type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
 
@@ -19,8 +16,8 @@ interface AgentGroupProps {
 function AgentGroup({ title, agents, linked }: AgentGroupProps) {
   if (agents.length === 0) return null;
   return (
-    <section className={PROFILE_AGENT_GROUP}>
-      <h2 className={PROFILE_HEADING}>{title}</h2>
+    <section className="mb-2">
+      <h2 className="mb-2 [font:600_var(--text-sm)/1.3_var(--font-sans)]">{title}</h2>
       <BrowseCards view="list">
         {agents.map((agent) => {
           const { klass, progression } = normalizeCharacter(agent.data).data;
@@ -57,6 +54,11 @@ export function AgentsTab({ profile }: { profile: UserProfile }) {
   }
   return (
     <>
+      {relation === "self" && (
+        <div className="flex justify-end">
+          <EditLink section="vitrine" label="Escolher a vitrine" />
+        </div>
+      )}
       <AgentGroup
         title="Vitrine"
         agents={agents.filter(({ showcased }) => showcased)}

@@ -7,7 +7,7 @@ import type { TokenEntity } from "@/types/tabletop";
 export const NO_SHEETS: LinkedSheets = new Map();
 
 const VITAL_OF: Record<ResourcePool, VitalKey> = { hp: "pv", pe: "pe", san: "san", pd: "pd" };
-const RESOURCE_POOLS = Object.keys(VITAL_OF) as ResourcePool[];
+export const RESOURCE_POOLS = Object.keys(VITAL_OF) as ResourcePool[];
 
 export function linkSheet(characterId: string | undefined, ownerId?: string): Partial<TokenEntity> {
   return characterId
@@ -55,9 +55,12 @@ export function poolOf(
   return sheetPool(sheet, VITAL_OF[key]);
 }
 
-export function shownPools(sheet: LinkedSheet): ResourcePool[] {
-  const shown = shownVitals(sheet.data);
+export function poolsFor(shown: readonly VitalKey[]): ResourcePool[] {
   return RESOURCE_POOLS.filter((key) => shown.includes(VITAL_OF[key]));
+}
+
+export function shownPools(sheet: LinkedSheet): ResourcePool[] {
+  return poolsFor(shownVitals(sheet.data));
 }
 
 export function linkedCharacterIds(tokens: readonly TokenEntity[]): string[] {

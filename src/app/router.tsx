@@ -1,8 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { ForgotPasswordPage } from "@/screens/ForgotPassword";
 import { OAuthCallbackPage } from "@/screens/OAuthCallback";
-import { SignUpPage } from "@/screens/SignUp";
 import { UpdatePasswordPage } from "@/screens/UpdatePassword";
 import { VerifyEmailPage } from "@/screens/VerifyEmail";
 import { ArchivePage } from "@/screens/Archive";
@@ -10,8 +8,7 @@ import { CampaignPage } from "@/screens/Campaign";
 import { CampaignsPage } from "@/screens/Campaigns";
 import { MembersPage } from "@/screens/Members";
 import { ForgePage } from "@/screens/Forge";
-import { ProfilePage } from "@/screens/Profile";
-import { ProfileEditPage } from "@/screens/ProfileEdit";
+import { ProfileEditRedirect, ProfilePage } from "@/screens/Profile";
 import { CatalogPage } from "@/screens/Catalog";
 import { HomebrewPage } from "@/screens/Homebrew";
 import { CharacterSheetPage } from "@/screens/CharacterSheet";
@@ -26,7 +23,6 @@ import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
-const BLEED = { bleed: true };
 
 function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage" | "CreditsPage") {
   return {
@@ -76,11 +72,11 @@ export const router = createBrowserRouter([
             path: "/auth/cadastro",
             element: (
               <RedirectIfSignedIn>
-                <SignUpPage />
+                <LandingPage initialForm="create" />
               </RedirectIfSignedIn>
             ),
           },
-          { path: "/auth/esqueci", element: <ForgotPasswordPage /> },
+          { path: "/auth/esqueci", element: <LandingPage initialForm="forgot" /> },
           { path: "/auth/update-password", element: <UpdatePasswordPage /> },
           { path: "/auth/verify", element: <VerifyEmailPage /> },
           { path: "/auth/callback", element: <OAuthCallbackPage /> },
@@ -132,7 +128,7 @@ export const router = createBrowserRouter([
               </RequireAuth>
             ),
             children: [
-              { path: "/campanhas", element: <CampaignsPage /> },
+              { path: "/campanhas", element: <CampaignsPage />, handle: WIDE },
               { path: "/campanhas/:campaignId", element: <CampaignPage />, handle: WIDE },
               { path: "/campanhas/:campaignId/membros", element: <MembersPage />, handle: WIDE },
               { path: "/campanhas/:campaignId/forja", element: <ForgePage />, handle: WIDE },
@@ -157,7 +153,7 @@ export const router = createBrowserRouter([
                 handle: WIDE,
               },
               { path: "/fichas", element: <CharactersPage />, handle: WIDE },
-              { path: "/fichas/nova", element: <WizardPage /> },
+              { path: "/fichas/nova", element: <WizardPage />, handle: WIDE },
               { path: "/fichas/:characterId", element: <CharacterSheetPage />, handle: WIDE },
               { path: "/catalogo", element: <CatalogPage />, handle: WIDE },
               { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
@@ -166,11 +162,11 @@ export const router = createBrowserRouter([
               { path: "/homebrew/:kindPath", element: <HomebrewPage />, handle: WIDE },
               { path: "/homebrew/:kindPath/:slug", element: <HomebrewPage />, handle: WIDE },
               { path: "/lixeira", element: <TrashPage /> },
-              { path: "/perfil", element: <ProfilePage />, handle: BLEED },
-              { path: "/perfil/editar", element: <ProfileEditPage />, handle: WIDE },
-              { path: "/perfil/:userId", element: <ProfilePage />, handle: BLEED },
-              { path: "/configuracoes", element: <SettingsPage /> },
-              { path: "/configuracoes/:secao", element: <SettingsPage /> },
+              { path: "/perfil", element: <ProfilePage />, handle: WIDE },
+              { path: "/perfil/editar", element: <ProfileEditRedirect /> },
+              { path: "/perfil/:userId", element: <ProfilePage />, handle: WIDE },
+              { path: "/configuracoes", element: <SettingsPage />, handle: WIDE },
+              { path: "/configuracoes/:secao", element: <SettingsPage />, handle: WIDE },
             ],
           },
         ],

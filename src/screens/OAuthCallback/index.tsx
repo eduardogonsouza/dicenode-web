@@ -6,7 +6,6 @@ import { FormMessage } from "@/components/FormMessage";
 import { describeAuthError, describeOAuthError } from "@/utils/auth/errors";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
-import { AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
 
 export function OAuthCallbackPage() {
   const [params] = useSearchParams();
@@ -36,7 +35,7 @@ export function OAuthCallbackPage() {
   return (
     <AuthSheet title="Entrando">
       {problem ? (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <FormMessage tone="error">
             <p>{problem}</p>
           </FormMessage>
@@ -45,7 +44,7 @@ export function OAuthCallbackPage() {
           </Link>
         </div>
       ) : (
-        <p className={AUTH_TEXT} role="status">
+        <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]" role="status">
           Terminando de entrar…
         </p>
       )}

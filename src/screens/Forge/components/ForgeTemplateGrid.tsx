@@ -1,31 +1,9 @@
+import { IconPencil } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useTemplateThumbnail } from "@/hooks/forge/useTemplateThumbnail";
 import { categoryLabel, describeTemplate, forgeEditorPath } from "@/utils/forge/templates";
 import type { ForgeTemplate } from "@/types/forge";
-
-const FORGE_MASONRY_ITEM = "mb-4 [break-inside:avoid]";
-
-const FORGE_TEMPLATE_CARD =
-  "block text-text no-underline focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:4px] hover:[&_b]:text-text";
-
-const FORGE_TEMPLATE_THUMB = [
-  "[@media(hover:hover)]:[[data-forge-template-card]:hover_&]:[transform:translateY(-2px)]",
-  "[@media(hover:hover)]:[[data-forge-template-card]:hover_&]:[box-shadow:var(--shadow-lg)] rounded-sm block overflow-hidden",
-  "bg-raised [box-shadow:var(--shadow-md)]",
-  "[transition:transform_var(--duration-state)_var(--ease-out),box-shadow_var(--duration-state)_var(--ease-out)] [&_img]:block",
-  "[&_img]:w-full [&_img]:h-full [&_img]:object-cover motion-safe:data-loading:animate-forge-template-shimmer",
-  "data-loading:[background:linear-gradient(100deg,transparent_30%,color-mix(in_srgb,var(--surface)_70%,transparent)_50%,transparent_70%)_0_0/200%_100%_var(--raised)]",
-  "motion-reduce:data-loading:animate-none",
-].join(" ");
-
-const FORGE_TEMPLATE_TEXT = [
-  "grid gap-0.5 p-[10px_2px_0] [&_b]:[font:700_var(--text-lg)/1.25_var(--font-sans)]",
-  "[&_b]:[transition:color_var(--duration-state)_var(--ease-out)] [&_small]:[font:400_var(--text-xs)/1.4_var(--font-sans)]",
-  "[&_small]:text-muted",
-].join(" ");
-
-const FORGE_MASONRY = "[columns:210px] gap-x-4 m-0 p-0 list-none max-md:columns-2 max-md:gap-x-3";
 
 function useSeen<T extends Element>() {
   const ref = useRef<T>(null);
@@ -45,24 +23,29 @@ function useSeen<T extends Element>() {
   return { ref, seen };
 }
 
+const isSheet = ({ w, h }: ForgeTemplate) => h / w >= 1 && h / w <= 1.6;
+
 function TemplateCard({ template, campaignId }: { template: ForgeTemplate; campaignId: string }) {
   const { ref, seen } = useSeen<HTMLLIElement>();
   const thumbnail = useTemplateThumbnail(template, seen);
   return (
-    <li ref={ref} className={FORGE_MASONRY_ITEM}>
+    <li ref={ref}>
       <Link
         to={forgeEditorPath(campaignId, { templateId: template.id })}
-        data-forge-template-card=""
-        className={FORGE_TEMPLATE_CARD}
+        className="group block text-text no-underline focus-visible:[outline:2px_solid_var(--brand)] focus-visible:[outline-offset:4px]"
       >
         <span
-          className={FORGE_TEMPLATE_THUMB}
-          style={{ aspectRatio: `${template.w} / ${template.h}` }}
+          className="relative block aspect-[4/4.6] overflow-hidden bg-surface rounded-xs [box-shadow:var(--shadow-md),0_0_0_1px_var(--line)] [transition:background-color_var(--duration-state)_var(--ease-out)] not-data-sheet:p-2.5 [&_img]:block [&_img]:size-full data-sheet:[&_img]:object-cover data-sheet:[&_img]:object-[center_25%] not-data-sheet:[&_img]:object-contain [@media(hover:hover)]:group-hover:not-data-loading:bg-bg motion-safe:data-loading:animate-forge-template-shimmer data-loading:[background:linear-gradient(100deg,transparent_30%,color-mix(in_srgb,var(--surface)_70%,transparent)_50%,transparent_70%)_0_0/200%_100%_var(--raised)] motion-reduce:data-loading:animate-none"
+          data-sheet={isSheet(template) || undefined}
           data-loading={thumbnail ? undefined : ""}
         >
           {thumbnail && <img src={thumbnail} alt="" />}
+          <span className="absolute bottom-3.5 left-1/2 hidden items-center gap-2 py-2.5 px-3.5 [font:600_var(--text-sm)/1_var(--font-sans)] text-on-brand whitespace-nowrap bg-brand rounded-md opacity-0 -translate-x-1/2 [transition:opacity_var(--duration-state)_var(--ease-out)] group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:flex [&_svg]:size-4">
+            <IconPencil aria-hidden="true" />
+            Usar este
+          </span>
         </span>
-        <span className={FORGE_TEMPLATE_TEXT}>
+        <span className="grid gap-[3px] pt-3 [&_b]:[font:600_var(--text-md)/1.35_var(--font-sans)] [&_b]:truncate [&_small]:[font:400_var(--text-sm)/1.35_var(--font-sans)] [&_small]:text-muted [&_small]:truncate">
           <b>{template.name}</b>
           <small>
             {categoryLabel(template.category)} · {describeTemplate(template)}
@@ -81,7 +64,10 @@ export function ForgeTemplateGrid({
   campaignId: string;
 }) {
   return (
-    <ul className={FORGE_MASONRY} aria-label="Modelos">
+    <ul
+      className="grid grid-cols-2 gap-x-3.5 gap-y-5 m-0 p-0 list-none md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-x-5 md:gap-y-7"
+      aria-label="Modelos"
+    >
       {templates.map((template) => (
         <TemplateCard key={template.id} template={template} campaignId={campaignId} />
       ))}

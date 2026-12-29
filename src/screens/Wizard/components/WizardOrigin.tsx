@@ -1,122 +1,98 @@
-import { IconCheck } from "@tabler/icons-react";
+import {
+  IconBarbell,
+  IconBooks,
+  IconEye,
+  IconHeart,
+  IconRun,
+  IconUser,
+  type Icon,
+} from "@tabler/icons-react";
 import { useState } from "react";
-import { Button } from "@/components/Button";
+import { PanelNote } from "@/components/PanelText";
 import { SearchField } from "@/components/SearchField";
-import { Tag, Tags } from "@/components/Tags";
 import { selectOrigin } from "@/utils/characters/draft";
-import { campaignFirst, isOnlyHere, ONLY_HERE } from "@/utils/ordem/catalog";
+import { campaignFirst } from "@/utils/ordem/catalog";
 import { skills } from "@/utils/ordem/skills";
-import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
-import type { OrdemCatalog, OriginDef } from "@/types/ordem";
-import type { ChoiceStepProps } from "@/screens/Wizard";
-import { CHOSEN, NOTE, OPTIONS, OPTION_LIST, OPTION_ROW, OPTION_NAME, OPTION_HINT } from "../wizardClasses";
+import type { Attribute, OrdemCatalog, OriginDef } from "@/types/ordem";
+import type { StepProps } from "@/screens/Wizard";
+import { OptionCard, OptionList } from "@/screens/Wizard/components/OptionList";
 
-const EMPTY = `${NOTE} p-3.5`;
-const ORIGIN_DETAIL =
-  "grid justify-items-start gap-2.5 px-3.5 pb-4 [&_p]:m-0 [&_p]:max-w-[62ch] [&_p]:[font:400_var(--text-md)/1.5_var(--font-sans)] [&_p]:whitespace-pre-line [&>[data-text-button]]:max-w-full [&>[data-text-button]]:whitespace-normal";
+const ATTRIBUTE_ICON: Record<Attribute, Icon> = {
+  AGI: IconRun,
+  FOR: IconBarbell,
+  INT: IconBooks,
+  PRE: IconEye,
+  VIG: IconHeart,
+};
 
-export const skillLabel = (key: string) => skills.find((skill) => skill.key === key)?.label ?? key;
+const findSkill = (key: string) => skills.find((skill) => skill.key === key);
 
-function trainedBy(origin: OriginDef) {
-  return origin.grants.flatMap((grant) =>
-    grant.kind === "skill-trained" ? [skillLabel(grant.skill)] : [],
-  );
+export const skillLabel = (key: string) => findSkill(key)?.label ?? key;
+
+function trainedKeys(origin: OriginDef) {
+  return origin.grants.flatMap((grant) => (grant.kind === "skill-trained" ? [grant.skill] : []));
 }
 
-function OriginDetail({
-  origin,
-  catalog,
-  chosen,
-  onChoose,
-}: {
-  origin: OriginDef;
-  catalog: OrdemCatalog;
-  chosen: boolean;
-  onChoose: () => void;
-}) {
-  const powers = origin.grants.flatMap((grant) =>
+function trainedLine(origin: OriginDef) {
+  return trainedKeys(origin).map(skillLabel).join(" e ") || "Perícias à escolha";
+}
+
+function originIcon(origin: OriginDef) {
+  const attribute = findSkill(trainedKeys(origin)[0] ?? "")?.attribute;
+  return attribute ? ATTRIBUTE_ICON[attribute] : IconUser;
+}
+
+function powersOf(origin: OriginDef, catalog: OrdemCatalog) {
+  return origin.grants.flatMap((grant) =>
     grant.kind === "power" ? (catalog.findPower(grant.powerId) ?? []) : [],
   );
-  return (
-    <div className={ORIGIN_DETAIL}>
-      <Tags label="Perícias treinadas" items={trainedBy(origin).map((label) => ({ label }))} />
-      <p>{origin.description}</p>
-      {powers.map((power) => (
-        <p key={power.id}>
-          <b>{power.name}.</b> {power.description}
-        </p>
-      ))}
-      {chosen ? (
-        <p className={CHOSEN}>
-          <IconCheck aria-hidden="true" />
-          Origem escolhida
-        </p>
-      ) : (
-        <Button tone="primary" onClick={onChoose}>
-          <IconCheck aria-hidden="true" />
-          Escolher {origin.name}
-        </Button>
-      )}
-    </div>
-  );
 }
 
-export function WizardOrigin({ draft, catalog, onChosen }: ChoiceStepProps) {
+export function WizardOrigin({ draft, catalog, onChange }: StepProps) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(draft.originId);
   const shown = searchBy(campaignFirst(catalog.origins), query, [
     (origin) => origin.name,
-    (origin) => trainedBy(origin).join(" "),
+    (origin) => trainedKeys(origin).map(skillLabel).join(" "),
   ]);
 
   return (
-    <div className={OPTIONS}>
+    <div className="grid grid-cols-1 gap-3">
       <SearchField
         label="Buscar origem"
-        placeholder="Nome ou perícia…"
+        placeholder="Nome ou perícia"
         tone="desk"
         value={query}
         onChange={setQuery}
       />
-      <ul className={OPTION_LIST} aria-label="Origens">
+      <OptionList label="Origens" columns>
         {shown.map((origin) => {
-          const expanded = open === origin.id;
           const chosen = draft.originId === origin.id;
+          const powers = powersOf(origin, catalog);
           return (
-            <li key={origin.id} data-open={expanded || undefined}>
-              <button
-                type="button"
-                className={OPTION_ROW}
-                aria-expanded={expanded}
-                aria-current={chosen || undefined}
-                onClick={() => setOpen(expanded ? null : origin.id)}
-              >
-                <span className={OPTION_NAME}>
-                  {origin.name}
-                  {isOnlyHere(origin.source) && <Tag>{ONLY_HERE}</Tag>}
-                  {chosen && <IconCheck aria-hidden="true" />}
-                </span>
-                <span className={OPTION_HINT}>
-                  {trainedBy(origin).join(" · ") || "perícias à escolha"}
-                </span>
-              </button>
-              {expanded && (
-                <OriginDetail
-                  origin={origin}
-                  catalog={catalog}
-                  chosen={chosen}
-                  onChoose={() => onChosen(selectOrigin(draft, origin.id))}
-                />
-              )}
-            </li>
+            <OptionCard
+              key={origin.id}
+              name={origin.name}
+              source={origin.source}
+              detail={trainedLine(origin)}
+              note={!chosen && powers.map(({ description }) => description).join(" ")}
+              icon={originIcon(origin)}
+              chosen={chosen}
+              onChoose={() => {
+                if (!chosen) onChange(selectOrigin(draft, origin.id));
+              }}
+            >
+              {powers.map((power) => (
+                <p key={power.id}>
+                  <b>{power.name}.</b> {power.description}
+                </p>
+              ))}
+              {origin.description && <p className="text-muted">{origin.description}</p>}
+            </OptionCard>
           );
         })}
-        {shown.length === 0 && <li className={EMPTY}>Nada com “{query.trim()}”.</li>}
-      </ul>
-      <p className={NOTE}>
-        {plural(catalog.origins.length, "origem", "origens")} no livro
-      </p>
+      </OptionList>
+      {shown.length === 0 && <PanelNote>Nada com “{query.trim()}”.</PanelNote>}
     </div>
   );
 }

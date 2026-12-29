@@ -33,7 +33,8 @@ export interface SheetEntry {
   player: string;
   master: boolean;
   pv: Pool;
-  pe: Pool;
+  effort: Pool;
+  effortUnit: string;
 }
 
 export interface CreatureEntry {
@@ -63,7 +64,7 @@ function sheetCard(sheet: SheetEntry): DrawerEntry {
     facts: [
       { label: "Jogador", value: sheet.player },
       { label: "PV", value: poolText(sheet.pv) },
-      { label: "PE", value: poolText(sheet.pe) },
+      { label: sheet.effortUnit, value: poolText(sheet.effort) },
     ],
     badge: sheet.master ? "NPC" : null,
     characterId: sheet.characterId,

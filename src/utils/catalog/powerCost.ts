@@ -3,6 +3,7 @@ import { plainText } from "@/utils/richDoc";
 export interface PowerCost {
   amount: number | null;
   unit: "PE" | "PD";
+  written?: string;
 }
 
 export type CostChoice = { kind: "any" } | { kind: "none" } | { kind: "max"; max: number };
@@ -26,7 +27,14 @@ function costIn(text: string): PowerCost | null {
   return null;
 }
 
-export function powerCost(texts: readonly string[]): PowerCost | null {
+export function powerCost(texts: readonly string[], written = ""): PowerCost | null {
+  const chosen = written.trim();
+  if (/^\d+$/.test(chosen)) {
+    return Number(chosen) > 0 ? { amount: Number(chosen), unit: "PE" } : null;
+  }
+  if (chosen) {
+    return { amount: null, unit: "PE", written: chosen };
+  }
   for (const text of texts) {
     const cost = costIn(plainText(text));
     if (cost) {
@@ -37,7 +45,10 @@ export function powerCost(texts: readonly string[]): PowerCost | null {
 }
 
 export function costLabel(cost: PowerCost): string {
-  return cost.amount === null ? `${cost.unit} variável` : `${cost.amount} ${cost.unit}`;
+  if (cost.amount !== null) {
+    return `${cost.amount} ${cost.unit}`;
+  }
+  return cost.written ?? `${cost.unit} variável`;
 }
 
 export function matchesCost(cost: PowerCost | null, choice: CostChoice): boolean {

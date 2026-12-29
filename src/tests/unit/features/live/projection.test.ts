@@ -3,7 +3,12 @@ import { emptyCharacterData } from "@/utils/characters/normalize";
 import { normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
 import type { LinkedSheet, LinkedSheets } from "@/types/editor";
 import { applyDocumentCommand } from "@/utils/tabletop/model/commands";
-import { acceptMoveRequest, liveInitiative, liveScene } from "@/utils/live/projection";
+import {
+  acceptMoveRequest,
+  isShownToPlayers,
+  liveInitiative,
+  liveScene,
+} from "@/utils/live/projection";
 
 const document = normalizeTabletopDocument({
   activeSceneId: "s1",
@@ -146,9 +151,32 @@ describe("live projection", () => {
       currentId: null,
       combatants: [
         { id: "i1", name: "Agatha", tokenId: "agatha", color: null },
-        { id: "i3", name: "Vulto", tokenId: "vulto", color: null },
+        { id: "i3", name: "Desconhecido", tokenId: "vulto", color: null },
       ],
     });
+  });
+
+  it("never sends the name of a token whose label is off", () => {
+    expect(JSON.stringify(liveScene(scene))).not.toContain("Vulto");
+    const labelled = {
+      ...scene,
+      tokens: scene.tokens.map((token) => ({ ...token, showLabel: true })),
+    };
+    expect(liveScene(labelled).tokens.map((token) => token.name)).toContain("Vulto");
+  });
+
+  it("keeps tokens under the fog at home, except the ones a player owns", () => {
+    const covered = { ...scene, fog: { ...scene.fog, baseHidden: true } };
+    expect(liveScene(covered).tokens.map((token) => token.id)).toEqual(["agatha", "porta"]);
+    expect(liveInitiative(document, covered)?.combatants.map((item) => item.id)).toEqual(["i1"]);
+    expect(isShownToPlayers(covered, { kind: "token", id: "vulto" })).toBe(false);
+    expect(isShownToPlayers(covered, { kind: "token", id: "agatha" })).toBe(true);
+  });
+
+  it("drops the combatant whose token was deleted", () => {
+    const without = { ...scene, tokens: scene.tokens.filter((token) => token.id !== "vulto") };
+    const order = liveInitiative({ ...document, scenes: [without] }, without);
+    expect(order?.combatants.map((item) => item.id)).toEqual(["i1"]);
   });
 
   it("moves a token only for its owner, when allowed and not locked", () => {

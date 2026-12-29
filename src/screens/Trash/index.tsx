@@ -1,11 +1,14 @@
 import { IconSearchOff, IconTrash } from "@tabler/icons-react";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
+import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/Dialog";
 import { EmptyState } from "@/components/EmptyState";
+import { FilterChips } from "@/components/FilterChips";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
-import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { deleteCampaign, deleteTabletop, restoreCampaign, restoreTabletop } from "@/api/campaigns";
 import { deleteCharacter, restoreCharacter } from "@/api/characters";
@@ -18,18 +21,11 @@ import {
   useTrashedTabletops,
 } from "@/hooks/campaigns/queries";
 import { characterKeys, useTrashedCharacters } from "@/hooks/characters/queries";
+import { plural } from "@/utils/format";
 import { searchBy } from "@/utils/search";
 import { TRASH_DAYS, trashEntries, type TrashEntry, type TrashKind } from "@/utils/trash/entries";
 import { TrashRow } from "./components/TrashRow";
-import { BROWSE_SEARCH } from "@/components/browseClasses";
-import { PANEL_MUTED } from "@/components/panelClasses";
-const TRASH_GROUP_TITLE =
-  "m-0 p-[14px_20px_8px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted max-md:px-0";
-const TRASH_LIST = "m-0 p-0 list-none";
-const TRASH_ERRORS = "grid gap-2.5 [&:not(:empty)]:mb-4";
-const TRASH_SHEET = `rounded-lg text-text bg-surface max-md:p-0 max-md:bg-transparent max-md:border-0 max-md:shadow-none grid gap-2 p-[0_0_8px] [box-shadow:var(--shadow-md)] [&>[role=status]]:py-4.5 [&>[role=status]]:px-5 [&>:not(section,[data-trash-filter])]:py-4.5 [&>:not(section,[data-trash-filter])]:px-5`;
-const TRASH_FILTER =
-  "p-[16px_20px_4px] max-md:overflow-x-auto max-md:px-0 max-md:*:w-max max-md:*:flex-nowrap";
+import { PanelNote } from "@/components/PanelText";
 type KindFilter = TrashKind | "all";
 const INVALIDATES = [
   queryKeys.campaigns,
@@ -52,16 +48,40 @@ const DESTROY: Record<TrashKind, (id: string) => Promise<unknown>> = {
   tabletop: (id) => deleteTabletop(id, true),
   character: (id) => deleteCharacter(id, true),
 };
+const TRASH: Record<TrashKind, (id: string) => Promise<unknown>> = {
+  campaign: (id) => deleteCampaign(id),
+  tabletop: (id) => deleteTabletop(id),
+  character: (id) => deleteCharacter(id),
+};
+const DESTROY_ORDER: readonly TrashKind[] = ["tabletop", "character", "campaign"];
 const PLURAL: Record<TrashKind, string> = {
   campaign: "Campanhas",
   tabletop: "Mesas",
-  character: "Fichas",
+  character: "Agentes",
 };
+const ENTRIES_WITHOUT_SEARCH = 6;
 async function restoreEntry(entry: TrashEntry) {
   if (entry.block?.reason === "campaign-trashed") {
     await restoreCampaign(entry.block.campaignId);
   }
   await RESTORE[entry.kind](entry.id);
+}
+async function trashAgain(entry: TrashEntry) {
+  await TRASH[entry.kind](entry.id);
+  if (entry.block?.reason === "campaign-trashed") {
+    await deleteCampaign(entry.block.campaignId);
+  }
+}
+async function destroyAll(entries: readonly TrashEntry[]) {
+  const errors: Record<string, string> = {};
+  for (const kind of DESTROY_ORDER) {
+    for (const { id } of entries.filter((entry) => entry.kind === kind)) {
+      await DESTROY[kind](id).catch((error: unknown) => {
+        errors[id] = `Não foi possível excluir. ${describeError(error)}`;
+      });
+    }
+  }
+  return errors;
 }
 function SourceError({ query, what }: { query: UseQueryResult; what: string }) {
   if (!query.isError) return null;
@@ -69,14 +89,6 @@ function SourceError({ query, what }: { query: UseQueryResult; what: string }) {
     <Notice tone="alert" onRetry={() => void query.refetch()}>
       Não foi possível abrir {what}. {describeError(query.error)}
     </Notice>
-  );
-}
-function TrashGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <h2 className={TRASH_GROUP_TITLE}>{title}</h2>
-      <ul className={TRASH_LIST}>{children}</ul>
-    </section>
   );
 }
 export function TrashPage() {
@@ -88,10 +100,13 @@ export function TrashPage() {
   const [restoredEntry, setRestoredEntry] = useState<TrashEntry | null>(null);
   const [kind, setKind] = useState<KindFilter>("all");
   const [destroying, setDestroying] = useState<TrashEntry | null>(null);
+  const [emptying, setEmptying] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [now] = useState(() => Date.now());
   const restore = useAction(restoreEntry, INVALIDATES);
+  const undoRestore = useAction(trashAgain, INVALIDATES);
   const destroy = useAction((entry: TrashEntry) => DESTROY[entry.kind](entry.id), INVALIDATES);
+  const empty = useAction(destroyAll, INVALIDATES);
   const all = trashEntries({
     campaigns: campaigns.data ?? [],
     tabletops: tabletops.data ?? [],
@@ -101,17 +116,17 @@ export function TrashPage() {
   });
   const found = searchBy(all, query, ["name", "detail"]);
   const shown = kind === "all" ? found : found.filter((entry) => entry.kind === kind);
-  const soon = shown.filter((entry) => entry.soon);
-  const later = shown.filter((entry) => !entry.soon);
   const loading = campaigns.isPending || tabletops.isPending || characters.isPending;
   const kindOptions = [
     {
       value: "all" as const,
-      label: `Tudo ${found.length}`,
+      label: "Tudo",
+      count: found.length,
     },
     ...(Object.keys(PLURAL) as TrashKind[]).map((value) => ({
       value,
-      label: `${PLURAL[value]} ${found.filter((entry) => entry.kind === value).length}`,
+      label: PLURAL[value],
+      count: found.filter((entry) => entry.kind === value).length,
     })),
   ];
   const runRestore = (entry: TrashEntry) => {
@@ -142,24 +157,40 @@ export function TrashPage() {
     />
   );
   return (
-    <>
+    <div className="w-full max-w-[820px] mx-auto">
       <PageHeader
         title="Lixeira"
-        hint={`Fica aqui por ${TRASH_DAYS} dias até você restaurar ou excluir de vez.`}
+        hint={`Tudo fica ${TRASH_DAYS} dias aqui. O que vence antes aparece primeiro.`}
+        beside
+        actions={
+          all.length > 0 && (
+            <Button tone="danger" disabled={loading} onClick={() => setEmptying(true)}>
+              Esvaziar
+            </Button>
+          )
+        }
       >
-        {all.length > 0 && (
-          <div className={BROWSE_SEARCH}>
-            <SearchField
-              tone="desk"
-              label="Buscar na lixeira"
-              placeholder="Buscar na lixeira…"
-              value={query}
-              onChange={setQuery}
+        {all.length > ENTRIES_WITHOUT_SEARCH && (
+          <BrowseTools>
+            <BrowseSearch>
+              <SearchField
+                tone="desk"
+                label="Buscar na lixeira"
+                placeholder="Buscar na lixeira…"
+                value={query}
+                onChange={setQuery}
+              />
+            </BrowseSearch>
+            <FilterChips
+              label="Mostrar na lixeira"
+              value={kind}
+              options={kindOptions}
+              onChange={setKind}
             />
-          </div>
+          </BrowseTools>
         )}
       </PageHeader>
-      <div className={TRASH_ERRORS}>
+      <div className="grid gap-2.5 [&:not(:empty)]:mb-4">
         <SourceError query={campaigns} what="as campanhas da lixeira" />
         <SourceError query={tabletops} what="as mesas da lixeira" />
         <SourceError query={characters} what="as fichas da lixeira" />
@@ -181,29 +212,26 @@ export function TrashPage() {
           >
             Abrir agora
           </a>
+          <button
+            disabled={undoRestore.isPending}
+            onClick={() =>
+              undoRestore.mutate(restoredEntry, {
+                onSuccess: () => setRestoredEntry(null),
+                onError: (error) => toast.error(describeError(error)),
+              })
+            }
+          >
+            {undoRestore.isPending ? "Desfazendo…" : "Desfazer"}
+          </button>
           <button onClick={() => setRestoredEntry(null)}>Fechar</button>
         </div>
       )}
-      <div className={TRASH_SHEET}>
-        {loading && (
-          <p className={PANEL_MUTED} role="status">
-            Abrindo a lixeira…
-          </p>
-        )}
+      <div className="p-4 text-text bg-surface border border-line rounded-lg">
+        {loading && <PanelNote role="status">Abrindo a lixeira…</PanelNote>}
         {!loading && all.length === 0 && !restoredEntry && (
           <EmptyState icon={IconTrash} title="A lixeira está vazia." bare>
             O que você mandar para a lixeira fica aqui por {TRASH_DAYS} dias.
           </EmptyState>
-        )}
-        {all.length > 0 && (kind !== "all" || new Set(all.map((e) => e.kind)).size > 1) && (
-          <div data-trash-filter="" className={TRASH_FILTER}>
-            <Choice
-              label="Mostrar na lixeira"
-              value={kind}
-              options={kindOptions}
-              onChange={setKind}
-            />
-          </div>
         )}
         {all.length > 0 && shown.length === 0 && (
           <EmptyState
@@ -211,25 +239,50 @@ export function TrashPage() {
             title="Nada na lixeira com essa busca."
             bare
             actions={
-              <button
-                className="compare-action"
+              <Button
                 onClick={() => {
                   setKind("all");
                   setQuery("");
                 }}
               >
                 Ver tudo na lixeira
-              </button>
+              </Button>
             }
           />
         )}
-        {soon.length > 0 && (
-          <TrashGroup title="Até 7 dias para restaurar">{soon.map(row)}</TrashGroup>
-        )}
-        {later.length > 0 && (
-          <TrashGroup title="Mais de 7 dias para restaurar">{later.map(row)}</TrashGroup>
+        {shown.length > 0 && (
+          <ul className="m-0 p-0 list-none" aria-label="Itens na lixeira">
+            {shown.map(row)}
+          </ul>
         )}
       </div>
+      <ConfirmDialog
+        open={emptying}
+        onOpenChange={(open) => !open && !empty.isPending && setEmptying(false)}
+        title={`Excluir ${plural(all.length, "item", "itens")} de vez?`}
+        description="Vai tudo o que está na lixeira, não só o que a busca mostra. Isso não tem volta."
+        confirmLabel="Excluir de vez"
+        tone="danger"
+        pending={empty.isPending}
+        onConfirm={() =>
+          empty.mutate(all, {
+            onSuccess: (failed) => {
+              setErrors(failed);
+              setQuery("");
+              setKind("all");
+              setEmptying(false);
+            },
+          })
+        }
+      >
+        <ul className="grid gap-1 max-h-[40dvh] m-0 pl-5 overflow-y-auto [font:500_var(--text-md)/1.45_var(--font-sans)] text-text">
+          {all.map((entry) => (
+            <li key={`${entry.kind}:${entry.id}`} className="wrap-anywhere">
+              {entry.name}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
       <ConfirmDialog
         open={destroying !== null}
         onOpenChange={(open) => !open && setDestroying(null)}
@@ -246,6 +299,6 @@ export function TrashPage() {
           })
         }
       />
-    </>
+    </div>
   );
 }

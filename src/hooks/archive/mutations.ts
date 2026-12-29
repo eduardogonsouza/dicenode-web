@@ -14,13 +14,17 @@ import {
   deleteCreature,
   deleteObjectItem,
   deleteTokenItem,
+  getCreature,
   updateCreature,
   updateObjectItem,
   updateTokenItem,
 } from "@/api/archive";
+import { createCampaignEntry } from "@/api/campaignBestiary";
+import { whenFree } from "@/api/whenFree";
 import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
 import { cacheKeyFor } from "@/utils/archive/cacheKey";
 import { LIBRARY_LINK_KEY } from "@/utils/archive/entries";
+import type { CreatureTransfer } from "@/utils/transfer/bestiary";
 import { archiveKeys } from "./queries";
 
 type Keyed = { id: string };
@@ -104,6 +108,102 @@ export function useCreateTokenFor() {
       cache.put(archiveKeys.creatures, linked);
       return token;
     },
+  });
+}
+
+interface CreatureCopy {
+  creature: Creature;
+  token: TokenItem | null;
+  name: string;
+  data: Record<string, unknown>;
+  notes: string | null;
+}
+
+function tokenLook(token: TokenItem | null, creature: Creature): TokenItemDraft {
+  if (!token) {
+    return { imageAssetId: creature.imageAssetId };
+  }
+  const { color, frame, opacity, defaultSize, rotation, mirrorX, mirrorY, showLabel } = token;
+  const { imageAssetId, variantAssetIds } = token;
+  return {
+    color,
+    frame,
+    opacity,
+    defaultSize,
+    rotation,
+    mirrorX,
+    mirrorY,
+    showLabel,
+    imageAssetId,
+    variantAssetIds,
+  };
+}
+
+async function saveInCampaign(campaignId: string, { name, data, notes, look }: CreatureTransfer) {
+  const made = await whenFree(() => createCampaignEntry(campaignId, "creatures", { name }));
+  if (!made.token || !made.creature) {
+    throw new Error("a criatura da campanha veio incompleta");
+  }
+  const { token, creature } = made;
+  try {
+    return {
+      token: await whenFree(() => updateTokenItem(token.id, look)),
+      creature: await whenFree(() =>
+        updateCreature(creature.id, {
+          data: { ...data, [LIBRARY_LINK_KEY]: token.id },
+          notes,
+        }),
+      ),
+    };
+  } catch (failure) {
+    await whenFree(() => deleteCreature(creature.id)).catch(() => undefined);
+    await whenFree(() => deleteTokenItem(token.id)).catch(() => undefined);
+    throw failure;
+  }
+}
+
+async function saveInBestiary({ name, data, notes, look }: CreatureTransfer) {
+  const token = await whenFree(() => createTokenItem({ ...look, name }));
+  try {
+    const creature = await whenFree(() =>
+      createCreature({
+        name,
+        system: "ordem-paranormal",
+        data: { ...data, [LIBRARY_LINK_KEY]: token.id },
+        notes,
+      }),
+    );
+    return { token, creature };
+  } catch (failure) {
+    await whenFree(() => deleteTokenItem(token.id)).catch(() => undefined);
+    throw failure;
+  }
+}
+
+export const saveCreature = (campaignId: string | null, creature: CreatureTransfer) =>
+  campaignId ? saveInCampaign(campaignId, creature) : saveInBestiary(creature);
+
+export function useDuplicateCreature() {
+  const cache = useCacheWriter();
+  return useMutation({
+    mutationFn: ({ creature, token, name, data, notes }: CreatureCopy) =>
+      saveCreature(creature.campaignId, { name, data, notes, look: tokenLook(token, creature) }),
+    onSuccess: ({ token, creature }) => {
+      cache.put(archiveKeys.tokens, token);
+      cache.put(archiveKeys.creatures, creature);
+    },
+  });
+}
+
+export function useAdoptToken() {
+  const cache = useCacheWriter();
+  return useMutation({
+    scope: { id: "save-creature" },
+    mutationFn: async ({ creatureId, tokenId }: { creatureId: string; tokenId: string }) => {
+      const { data } = await getCreature(creatureId);
+      return updateCreature(creatureId, { data: { ...data, [LIBRARY_LINK_KEY]: tokenId } });
+    },
+    onSuccess: (creature) => cache.put(archiveKeys.creatures, creature),
   });
 }
 

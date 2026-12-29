@@ -1,6 +1,4 @@
 import { TransferSummary } from "@/screens/GuestTabletop/components/TransferSummary";
-import { PANEL_MUTED, PANEL_ERROR } from "@/components/panelClasses";
-import { DIALOG_FORM, FORM_ACTIONS } from "@/components/formClasses";
 import { IconCloudUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
@@ -14,6 +12,7 @@ import { getSession } from "@/utils/session/store";
 import type { TabletopDocument } from "@/types/tabletop";
 import { uploadGuestCampaign } from "@/api/cloud";
 import { prepareSnapshot } from "@/utils/cloud/assets";
+import { PanelNote, PanelError } from "@/components/PanelText";
 interface GuestUploadDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -71,18 +70,14 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Copiar para uma campanha">
-      <form className={DIALOG_FORM} onSubmit={submit}>
+      <form className="grid gap-[13px]" onSubmit={submit}>
         <TransferSummary table={document()} />
         <TextField label="Nome da campanha" name="campaign" required defaultValue={title} />
-        {error && (
-          <p className={PANEL_ERROR} role="alert">
-            {error}
-          </p>
-        )}
-        <p className={PANEL_MUTED} role="status" hidden={!pending}>
+        {error && <PanelError role="alert">{error}</PanelError>}
+        <PanelNote role="status" hidden={!pending}>
           {pending ? progress : ""}
-        </p>
-        <div className={FORM_ACTIONS}>
+        </PanelNote>
+        <div className="flex flex-wrap justify-end gap-2.5 mt-[13px]">
           <Button tone="secondary" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>

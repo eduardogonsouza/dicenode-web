@@ -5,6 +5,8 @@ import { createId } from "@/utils/id";
 import { ApiError } from "@/api/http";
 import { getSession } from "@/utils/session/store";
 import type { LoadedCloudTabletop } from "@/types/cloud";
+import type { TabletopDocument } from "@/types/tabletop";
+import { SCENE_PARAM } from "@/utils/campaigns/scope";
 import { getSnapshot } from "@/api/cloud";
 import { bindAssetLinks } from "@/utils/cloud/assetLinks";
 import { resolveSnapshot } from "@/utils/cloud/assets";
@@ -22,9 +24,23 @@ export function blankTabletop(title: string) {
   });
 }
 
-export async function loadCloudTabletop({
-  params,
-}: LoaderFunctionArgs): Promise<LoadedCloudTabletop> {
+function atScene(document: TabletopDocument, sceneId: string | null): TabletopDocument {
+  if (!document.scenes.some(({ id }) => id === sceneId)) return document;
+  return {
+    ...document,
+    activeSceneId: sceneId ?? document.activeSceneId,
+    playerSceneId: document.playerSceneId ?? document.activeSceneId,
+  };
+}
+
+export async function loadCloudTabletop(args: LoaderFunctionArgs): Promise<LoadedCloudTabletop> {
+  const data = await openCloudTabletop(args);
+  const sceneId = new URL(args.request.url).searchParams.get(SCENE_PARAM);
+  const { loaded } = data;
+  return { ...data, loaded: { ...loaded, document: atScene(loaded.document, sceneId) } };
+}
+
+async function openCloudTabletop({ params }: LoaderFunctionArgs): Promise<LoadedCloudTabletop> {
   const session = getSession();
   if (!session) {
     throw redirect("/");

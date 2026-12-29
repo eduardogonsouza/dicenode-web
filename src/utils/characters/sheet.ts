@@ -1,4 +1,4 @@
-import { parseDiceExpression, formatExpression } from "@/utils/dice/dice";
+import { formatExpression, ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
@@ -18,6 +18,7 @@ import type {
 import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
 import type {
   AttributeKey,
+  ClassDef,
   OrdemCatalog,
   PatenteDef,
   PowerDef,
@@ -40,8 +41,14 @@ export const TRAINING_LEVELS = [0, TRAINED_BONUS, TRAINED_BONUS * 2, TRAINED_BON
 
 const MAX_VITAL = 9_999;
 
-export function shownVitals(data: CharacterData): VitalKey[] {
+export function shownVitals(data: Pick<CharacterData, "resource">): VitalKey[] {
   return data.resource === "pd" ? ["pv", "pd"] : ["pv", "pe", "san"];
+}
+
+const vitalList = new Intl.ListFormat("pt-BR");
+
+export function vitalNames(keys: readonly VitalKey[]): string {
+  return vitalList.format(VITALS.filter(({ key }) => keys.includes(key)).map(({ label }) => label));
 }
 
 const MAX_BONUS = 999;
@@ -155,6 +162,40 @@ export function setAttribute(
 export function setNex(data: CharacterData, nex: number, catalog: OrdemCatalog): CharacterData {
   const next = clamp(Math.round(nex), MIN_NEX, MAX_NEX);
   return followMaximums(data, { ...data, progression: { nex: next } }, catalog);
+}
+
+export function setClass(
+  data: CharacterData,
+  klass: ClassDef,
+  catalog: OrdemCatalog,
+): CharacterData {
+  const typed = maxVitals(data, catalog);
+  const chosen = { ...data, klass: { id: klass.id, label: klass.name } };
+  const base = maxVitals({ ...chosen, vitalBonus: NO_VITALS }, catalog) ?? NO_VITALS;
+  const settle = (key: VitalKey) => {
+    const keepsTyped = Boolean(typed?.[key]);
+    const max = keepsTyped ? (typed?.[key] ?? 0) : base[key];
+    return {
+      bonus: max - base[key],
+      current: keepsTyped || data.vitals[key] > 0 ? Math.min(data.vitals[key], max) : max,
+    };
+  };
+  const settled = { pv: settle("pv"), pe: settle("pe"), san: settle("san"), pd: settle("pd") };
+  return {
+    ...chosen,
+    vitalBonus: {
+      pv: settled.pv.bonus,
+      pe: settled.pe.bonus,
+      san: settled.san.bonus,
+      pd: settled.pd.bonus,
+    },
+    vitals: {
+      pv: settled.pv.current,
+      pe: settled.pe.current,
+      san: settled.san.current,
+      pd: settled.pd.current,
+    },
+  };
 }
 
 export function setTraining(data: CharacterData, skill: string, trained: number): CharacterData {
@@ -285,7 +326,11 @@ export function damageRoll(
   const bonus =
     attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
   const total = { ...expression, modifier: expression.modifier + bonus };
-  return { ...total, mode: "sum", label: `${attack.name} · ${formatExpression(total)}` };
+  return {
+    ...total,
+    mode: "sum",
+    label: `${attack.name} · ${formatExpression(total)}${ignoredDiceNote(attack.damage)}`,
+  };
 }
 
 export function criticalDamageRoll(
@@ -301,11 +346,12 @@ export function criticalDamageRoll(
     count: (normal.count ?? 1) * multiplier,
     sides: normal.sides,
     modifier: normal.modifier ?? 0,
+    extra: normal.extra?.map((group) => ({ ...group, count: group.count * multiplier })),
   };
   return {
     ...normal,
-    count: expression.count,
-    label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})`,
+    ...expression,
+    label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})${ignoredDiceNote(attack.damage)}`,
   };
 }
 
@@ -330,7 +376,7 @@ export function extraDamageRoll(attack: SheetAttack): RollRequest | null {
     ? {
         ...expression,
         mode: "sum",
-        label: `${attack.name} · extra ${formatExpression(expression)}`,
+        label: `${attack.name} · extra ${formatExpression(expression)}${ignoredDiceNote(attack.extraDamage ?? "")}`,
       }
     : null;
 }
@@ -442,15 +488,6 @@ export const RITUAL_CIRCLE_NEX: Record<number, number> = { 1: 0, 2: 25, 3: 55, 4
 
 export function isGeneralPower(power: PowerDef): boolean {
   return power.kind !== "origem" && (power.classId === null || power.classId === "todas");
-}
-
-export function powerChoices(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {
-  const owned = new Set(data.powers.map((power) => power.id));
-  return catalog.powers.filter(
-    (power) =>
-      (power.repeatable || !owned.has(power.id)) &&
-      (isGeneralPower(power) || (power.kind !== "origem" && power.classId === data.klass?.id)),
-  );
 }
 
 export function originPowers(data: CharacterData, catalog: OrdemCatalog): PowerDef[] {

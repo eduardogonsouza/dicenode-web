@@ -1,96 +1,121 @@
-import { IconPlayerPlay } from "@tabler/icons-react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { BrowseCard } from "@/components/BrowseCard";
-import { buttonClass } from "@/components/Button";
+import { BrowseActions } from "@/components/BrowseParts";
+import { CampaignArt } from "@/components/CampaignArt";
+import { CampaignOptions } from "@/components/CampaignOptions";
+import { RoleTag } from "@/components/RoleTag";
+import { TableLink } from "@/components/TableLink";
 import { formatDate, formatRelative } from "@/utils/format";
-import { ROLE_LABEL, tableFact } from "@/utils/campaigns/campaignBrowse";
+import { lastActivity, ROLE_LINE, tableFact } from "@/utils/campaigns/campaignBrowse";
+import { sessionLabel, upcomingSession } from "@/utils/campaigns/session";
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
-import { BROWSE_ACTIONS, BROWSE_SURFACE } from "@/components/browseClasses";
+
 interface CampaignCardProps {
   campaign: Campaign;
   view: BrowseView;
 }
-function TableAction({ campaign }: { campaign: Campaign }) {
-  const page = `/campanhas/${campaign.id}`;
-  if (!campaign.tabletopId) {
-    return campaign.role === "master" ? (
-      <Link to={page} className={buttonClass("secondary")}>
-        Criar a mesa
-      </Link>
-    ) : null;
-  }
-  const master = campaign.role === "master";
-  return (
-    <Link
-      to={master ? `/mesa/${campaign.tabletopId}` : `/mesa/${campaign.tabletopId}/jogadores`}
-      className={buttonClass("secondary")}
-    >
-      <IconPlayerPlay aria-hidden="true" />
-      {master ? "Abrir a mesa" : "Entrar na mesa"}
-    </Link>
-  );
-}
+
 export function CampaignCard({ campaign, view }: CampaignCardProps) {
-  const role = ROLE_LABEL[campaign.role];
-  const table = {
-    label: "Mesa",
-    value: tableFact(campaign),
-    dim: !campaign.tabletopUpdatedAt,
-  };
-  const touched = {
+  const navigate = useNavigate();
+  const page = `/campanhas/${campaign.id}`;
+  const role = ROLE_LINE[campaign.role];
+  const activity = {
     label: "Última atividade",
-    value: formatRelative(campaign.updatedAt),
+    value: formatRelative(new Date(lastActivity(campaign)).toISOString()),
   };
+  const sessionAt = upcomingSession(campaign.nextSessionAt);
+  const session = sessionAt && { label: "Próxima sessão", value: sessionLabel(sessionAt) };
+  const options = (
+    <CampaignOptions
+      campaign={campaign}
+      canLeave={campaign.role === "player"}
+      before={[{ label: "Ver membros", onSelect: () => void navigate(`${page}/membros`) }]}
+    />
+  );
+
+  if (view === "grid") {
+    const fact = session || activity;
+    return (
+      <li className="relative grid grid-rows-[auto_1fr] min-w-0 overflow-hidden bg-surface border border-line rounded-lg [transition:border-color_var(--duration-state)_var(--ease-out)] hover:border-line-strong">
+        <Link
+          to={page}
+          className="block focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:-outline-offset-2"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <CampaignArt
+            campaign={campaign}
+            className="w-full aspect-[16/8] border-b border-line [--art-letters:var(--text-empty)]"
+          />
+        </Link>
+        <RoleTag role={campaign.role} className="absolute top-2 right-2 shadow-sm" />
+        <div className="grid content-between gap-3 min-w-0 p-3">
+          <div className="min-w-0">
+            <h3 className="m-0 mb-[3px] [font:700_var(--text-control)/1.3_var(--font-sans)] wrap-anywhere">
+              <Link
+                to={page}
+                className="text-text no-underline rounded-xs hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2"
+              >
+                {campaign.name}
+              </Link>
+            </h3>
+            {campaign.description && (
+              <p className="m-0 line-clamp-2 [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted wrap-anywhere">
+                {campaign.description}
+              </p>
+            )}
+          </div>
+          <p className="grid gap-px m-0 [font:600_var(--text-md)/1.35_var(--font-sans)]">
+            <small className="text-[length:var(--text-xs)] text-muted">{fact.label}</small>
+            {fact.value}
+          </p>
+          <div
+            className="flex items-center gap-2 [&>a]:flex-1"
+            role="group"
+            aria-label={`Ações de ${campaign.name}`}
+          >
+            <TableLink campaign={campaign} />
+            {options}
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li>
       <BrowseCard
         view={view}
         wide
         name={campaign.name}
+        nameTo={page}
         description={campaign.description}
         imageUrl={campaign.coverUrl}
         seal={role}
         facts={[
-          {
-            label: "Papel",
-            value: role,
-          },
-          table,
-          touched,
-          {
-            label: "Criada",
-            value: formatDate(campaign.createdAt),
-          },
+          ...(session ? [session] : []),
+          { label: "Papel", value: role },
+          { label: "Mesa", value: tableFact(campaign), dim: !campaign.tabletopUpdatedAt },
+          activity,
+          { label: "Criada", value: formatDate(campaign.createdAt) },
         ]}
-        gridFacts={[table, touched]}
+        gridFacts={[]}
         actions={
           <>
             <Link
-              to={`/campanhas/${campaign.id}`}
-              className={BROWSE_SURFACE}
+              to={page}
+              className="absolute inset-0"
               data-browse-surface=""
               tabIndex={-1}
               aria-hidden="true"
             />
-            <span
-              className={BROWSE_ACTIONS}
-              data-view={view}
-              role="group"
-              aria-label={`Ações de ${campaign.name}`}
-            >
-              <TableAction campaign={campaign} />
-              <Link
-                data-members-link=""
-                to={"/campanhas/" + campaign.id + "/membros"}
-                className={buttonClass("ghost")}
-              >
-                Membros
-              </Link>
-              <Link to={`/campanhas/${campaign.id}`} className={buttonClass("ghost")}>
-                Ver campanha
-              </Link>
-            </span>
+            <BrowseActions data-view={view} role="group" aria-label={`Ações de ${campaign.name}`}>
+              <span className="flex items-center gap-2 [&>a]:min-h-11">
+                <TableLink campaign={campaign} />
+                {options}
+              </span>
+            </BrowseActions>
           </>
         }
       />

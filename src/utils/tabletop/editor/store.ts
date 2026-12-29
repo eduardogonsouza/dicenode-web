@@ -2,15 +2,17 @@ import { useSyncExternalStore } from "react";
 import {
   applyDocumentCommand,
   createStructuralCommand,
+  rebaseOnPlayerChange,
   trimDocumentCommandHistory,
 } from "@/utils/tabletop/model/commands";
+import { overflowNotice } from "@/utils/tabletop/model/overflow";
 import type {
   ChangeOrigin,
   DocumentChangeListener,
   EditorSnapshot,
   EditorStore,
 } from "@/types/editor";
-import type { ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
+import type { PlayerCommand, ReversibleDocumentCommand, TabletopDocument } from "@/types/tabletop";
 
 const MAX_HISTORY_ENTRIES = 200;
 const MAX_HISTORY_COST = 400_000;
@@ -29,6 +31,7 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
   let future: ReversibleDocumentCommand[] = [];
   let snapshot: EditorSnapshot = { document: initial, canUndo: false, canRedo: false };
   const listeners = new Set<() => void>();
+  const refusalListeners = new Set<(notice: string) => void>();
 
   const publish = (
     document: TabletopDocument,
@@ -51,13 +54,38 @@ export function createEditorStore(initial: TabletopDocument, onChange: DocumentC
         listeners.delete(listener);
       };
     },
-    execute(command: ReversibleDocumentCommand | null) {
+    onRefusal(listener: (notice: string) => void) {
+      refusalListeners.add(listener);
+      return () => {
+        refusalListeners.delete(listener);
+      };
+    },
+    execute(command: ReversibleDocumentCommand | null): boolean {
       if (!command) {
-        return;
+        return false;
+      }
+      const next = applyDocumentCommand(snapshot.document, command);
+      const refusal = overflowNotice(snapshot.document, next);
+      if (refusal) {
+        refusalListeners.forEach((listener) => listener(refusal));
+        return false;
       }
       past = trimDocumentCommandHistory([...past, command], MAX_HISTORY_ENTRIES, MAX_HISTORY_COST);
       future = [];
-      publish(applyDocumentCommand(snapshot.document, command), command);
+      publish(next, command);
+      return true;
+    },
+    executeForPlayer(command: PlayerCommand | null) {
+      if (!command) {
+        return;
+      }
+      const next = applyDocumentCommand(snapshot.document, command);
+      if (overflowNotice(snapshot.document, next)) {
+        return;
+      }
+      past = past.map((entry) => rebaseOnPlayerChange(entry, command));
+      future = future.map((entry) => rebaseOnPlayerChange(entry, command));
+      publish(next, command);
     },
     replace(next: TabletopDocument, origin: ChangeOrigin = "local") {
       const command = createStructuralCommand(snapshot.document, next);

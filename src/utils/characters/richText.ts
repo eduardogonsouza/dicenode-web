@@ -70,12 +70,12 @@ function liftPrerequisite(text: string) {
   return { text: rest.trim(), prerequisite: (match[1] ?? "").trim() };
 }
 
-export function powerReading(description: string, prerequisites = "") {
+export function powerReading(description: string, prerequisites = "", written = "") {
   const lifted =
     prerequisites || readDoc(description)
       ? { text: description, prerequisite: prerequisites }
       : liftPrerequisite(description);
-  const cost = powerCost([description]);
+  const cost = powerCost([description], written);
   return {
     text: lifted.text,
     facts: [

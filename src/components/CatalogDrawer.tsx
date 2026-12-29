@@ -1,22 +1,12 @@
 import type { KeyOption } from "match-sorter";
 import { useState, type ReactNode } from "react";
+import { ClearSearch } from "@/components/ClearSearch";
 import { Dialog } from "@/components/Dialog";
 import { Choice } from "@/components/PaperControls";
 import { SearchField } from "@/components/SearchField";
 import { searchBy } from "@/utils/search";
 import { EntryList } from "./EntryCard";
-import { PANEL_MUTED } from "@/components/panelClasses";
-
-const DRAWER_TOOLS = "grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line";
-
-const DRAWER_COUNT = "m-0 [font:400_var(--text-sm)/1_var(--font-stencil)] text-muted";
-
-const DRAWER_RESULTS = [
-  "grid content-start gap-[18px] flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px]",
-  "pb-[calc(26px+env(safe-area-inset-bottom))] bg-raised",
-].join(" ");
-
-const DRAWER_EMPTY = "m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text";
+import { PanelNote } from "@/components/PanelText";
 
 const EVERY = "todos";
 
@@ -64,8 +54,8 @@ function DrawerBody<T>({
 
   return (
     <>
-      <div className={DRAWER_TOOLS}>
-        <p className={PANEL_MUTED}>{hint}</p>
+      <div className="grid gap-2.5 pt-3 px-[22px] pb-3.5 border-b border-line">
+        <PanelNote>{hint}</PanelNote>
         <SearchField label="Procurar no catálogo" value={query} onChange={setQuery} />
         {filter && (
           <Choice
@@ -75,13 +65,26 @@ function DrawerBody<T>({
             onChange={setGroup}
           />
         )}
-        <p className={DRAWER_COUNT} aria-live="polite">
+        <p
+          className="m-0 [font:400_var(--text-sm)/1_var(--font-stencil)] text-muted"
+          aria-live="polite"
+        >
           {shown.length} de {items.length}
         </p>
       </div>
-      <div className={DRAWER_RESULTS}>
+      <div className="grid content-start gap-[18px] flex-1 min-h-0 overflow-y-auto overscroll-contain pt-[18px] px-[22px] pb-[calc(26px+env(safe-area-inset-bottom))] bg-raised">
         {shown.length === 0 ? (
-          <p className={DRAWER_EMPTY}>Nada com esse nome aqui.</p>
+          <div className="grid gap-2">
+            <p className="m-0 max-w-[64ch] [font:500_var(--text-lg)/1.5_var(--font-sans)] text-text">
+              {query.trim() ? "Nada com esse nome aqui." : "Nada com esse filtro."}
+            </p>
+            <ClearSearch
+              query={query}
+              filtered={group !== EVERY}
+              onClearQuery={() => setQuery("")}
+              onClearFilter={() => setGroup(EVERY)}
+            />
+          </div>
         ) : (
           <EntryList label="Opções do catálogo">
             {shown.map((item) => (

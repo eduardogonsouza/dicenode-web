@@ -1,19 +1,26 @@
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { CampaignMember } from "@/types/campaigns";
-import type { CharacterRecord } from "@/types/character";
+import type { CharacterData, CharacterRecord } from "@/types/character";
 
 export interface MemberAgent {
+  id: string;
   name: string;
   nex: number;
+  imageAssetId: string | null;
+  data: CharacterData;
 }
 
 export function agentsByOwner(records: readonly CharacterRecord[]) {
   const agents = new Map<string, MemberAgent>();
   for (const record of records) {
     if (!agents.has(record.ownerId)) {
+      const { data } = normalizeCharacter(record.data);
       agents.set(record.ownerId, {
+        id: record.id,
         name: record.name,
-        nex: normalizeCharacter(record.data).data.progression.nex,
+        nex: data.progression.nex,
+        imageAssetId: record.imageAssetId,
+        data,
       });
     }
   }

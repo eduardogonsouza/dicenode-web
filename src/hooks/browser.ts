@@ -16,6 +16,29 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
+const KEYBOARD_MIN = 120;
+
+function subscribeViewport(onChange: () => void) {
+  const viewport = window.visualViewport;
+  viewport?.addEventListener("resize", onChange);
+  viewport?.addEventListener("scroll", onChange);
+  return () => {
+    viewport?.removeEventListener("resize", onChange);
+    viewport?.removeEventListener("scroll", onChange);
+  };
+}
+
+function keyboardInset() {
+  const viewport = window.visualViewport;
+  if (!viewport || viewport.scale > 1.01) return 0;
+  const covered = Math.round(window.innerHeight - viewport.height - viewport.offsetTop);
+  return covered >= KEYBOARD_MIN ? covered : 0;
+}
+
+export function useKeyboardInset() {
+  return useSyncExternalStore(subscribeViewport, keyboardInset, () => 0);
+}
+
 function subscribeOnline(onChange: () => void) {
   window.addEventListener("online", onChange);
   window.addEventListener("offline", onChange);

@@ -1,9 +1,8 @@
 import type { TabletopScene } from "@/types/tabletop";
 import type { Audience } from "@/types/editor";
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { IconChevronRight } from "@tabler/icons-react";
 import { Link as RouterLink } from "react-router";
-import { buttonClass } from "@/components/Button";
 import { questions, guides, notice } from "@/publicContent/entry";
 import { articles, systems, pathFor } from "@/publicContent/guides";
 import { OptionTabs } from "@/components/OptionTabs";
@@ -52,36 +51,6 @@ export function SessionGuides() {
         ))}
       </nav>
     </section>
-  );
-}
-
-export function AccessOptions({ form, invite }: { form: React.ReactNode; invite: boolean }) {
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function enter() {
-      requestAnimationFrame(() => {
-        panel.current?.scrollIntoView({ block: "start" });
-        panel.current?.querySelector("input")?.focus({ preventScroll: true });
-      });
-    }
-    const links = document.querySelectorAll('a[href="#entrar"]');
-    links.forEach((link) => link.addEventListener("click", enter));
-    if (invite || location.hash === "#entrar") enter();
-    return () => links.forEach((link) => link.removeEventListener("click", enter));
-  }, [invite]);
-  return (
-    <div ref={panel} className="ux-pad access">
-      {invite && <p>Entre ou crie uma conta para aceitar o convite da campanha.</p>}
-      {form}
-      {!invite && (
-        <div className="grid gap-2 border-t border-line pt-4">
-          <RouterLink className={buttonClass("secondary")} to="/guest">
-            Abrir mesa sem conta
-          </RouterLink>
-          <small>Seu progresso fica neste navegador.</small>
-        </div>
-      )}
-    </div>
   );
 }
 

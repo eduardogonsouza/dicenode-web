@@ -1,15 +1,14 @@
 import { useActionState } from "react";
-import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { signIn } from "@/api/auth";
 import { describeAuthError, isUnconfirmedEmail } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { FormMessage } from "@/components/FormMessage";
-import { OAuthButtons } from "@/components/OAuthButtons";
+import { AccountTerms, OAuthButtons } from "@/components/OAuthButtons";
 import { ResendVerification } from "@/components/ResendVerification";
-import { textButtonClass } from "@/components/TextButton";
-import { AUTH_FORM, AUTH_DIVIDER, AUTH_TEXT } from "@/components/authClasses";
+import { TextButton } from "@/components/TextButton";
+import { AuthDivider } from "@/components/AuthParts";
 
 async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> {
   const email = String(form.get("email") ?? "").trim();
@@ -26,12 +25,20 @@ async function submit(_: AuthFormState, form: FormData): Promise<AuthFormState> 
   }
 }
 
-export function SignInForm({ returnTo }: { returnTo: string }) {
+interface SignInFormProps {
+  returnTo: string;
+  onCreate: () => void;
+  onForgot: () => void;
+}
+
+export function SignInForm({ returnTo, onCreate, onForgot }: SignInFormProps) {
   const [state, action, pending] = useActionState(submit, { status: "idle" });
 
   return (
-    <div className={AUTH_FORM}>
-      <form action={action} className={AUTH_FORM}>
+    <div className="grid gap-4">
+      <OAuthButtons returnTo={returnTo} />
+      <AuthDivider>ou com e-mail</AuthDivider>
+      <form action={action} className="grid gap-3.5">
         <TextField
           label="E-mail"
           name="email"
@@ -53,21 +60,26 @@ export function SignInForm({ returnTo }: { returnTo: string }) {
             {state.unconfirmed && state.email && <ResendVerification email={state.email} />}
           </FormMessage>
         )}
-        <Button type="submit" tone="primary" disabled={pending}>
+        <Button
+          type="submit"
+          tone="primary"
+          className="min-h-11 text-[length:var(--text-lg)]"
+          disabled={pending}
+        >
           {pending ? "Entrando…" : "Entrar"}
         </Button>
-        <Link to="/auth/esqueci" className={textButtonClass()}>
+        <Button
+          tone="ghost"
+          className="min-h-8 pointer-coarse:min-h-11 text-[length:var(--text-sm)]"
+          onClick={onForgot}
+        >
           Esqueci a senha
-        </Link>
+        </Button>
       </form>
-      <p className={AUTH_DIVIDER}>ou entre com</p>
-      <OAuthButtons returnTo={returnTo} />
-      <p className={AUTH_TEXT}>
-        Ainda não tem conta?{" "}
-        <Link to="/auth/cadastro" className={textButtonClass()}>
-          Criar conta
-        </Link>
+      <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
+        Ainda não tem conta? <TextButton onClick={onCreate}>Criar conta</TextButton>
       </p>
+      <AccountTerms />
     </div>
   );
 }

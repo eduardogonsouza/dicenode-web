@@ -1,5 +1,5 @@
 import type { CSSProperties, SVGProps } from "react";
-import { iconSetOf, useIconSet } from "@/utils/tabletop/stamps/iconSet";
+import { useIcon } from "@/utils/tabletop/stamps/iconSet";
 
 const BASE_SIZE = 24;
 
@@ -8,7 +8,7 @@ interface IconGlyphProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 }
 
 export function IconGlyph({ name, style, ...svg }: IconGlyphProps) {
-  const shape = useIconSet(iconSetOf(name))?.get(name);
+  const shape = useIcon(name);
   const size = shape?.size ?? BASE_SIZE;
   return (
     <svg

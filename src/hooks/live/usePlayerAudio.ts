@@ -119,5 +119,5 @@ export function usePlayerAudio(
     setEnabled(!enabled);
   }
 
-  return { soundOn: enabled && !blocked, toggle, playEffect };
+  return { soundOn: enabled && !blocked, blocked: enabled && blocked, toggle, playEffect };
 }

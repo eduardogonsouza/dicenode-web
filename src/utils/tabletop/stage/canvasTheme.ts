@@ -14,7 +14,6 @@ export const canvasTheme = {
   fogPlayers: "#05080a",
   fogMasterOpacity: 0.78,
   fogGrain: "#bfbdad",
-  exploredVeil: "#6b6b6b",
   template: "#9fb4cc",
   trigger: "#e0b04a",
   measure: "#e9e3cf",

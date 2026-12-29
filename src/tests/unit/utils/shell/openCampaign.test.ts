@@ -8,6 +8,7 @@ const campaigns: Campaign[] = [
     id: "c1",
     name: "Sangue nas Trilhas",
     description: null,
+    resource: null,
     deletedAt: null,
     tabletopId: null,
     tabletopUpdatedAt: null,

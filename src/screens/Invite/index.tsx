@@ -1,39 +1,25 @@
-import { IconCheck } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
 import { Button, buttonClass } from "@/components/Button";
 import { signOut } from "@/api/auth";
-import { Avatar } from "@/components/Avatar";
-import { AuthSheet } from "@/components/AuthSheet";
 import { FormMessage } from "@/components/FormMessage";
-import { OAuthButtons } from "@/components/OAuthButtons";
+import { TextButton } from "@/components/TextButton";
+import { AccountTerms, OAuthButtons } from "@/components/OAuthButtons";
 import { forgetPendingInvite, invitePath, rememberPendingInvite } from "@/utils/auth/returnPath";
 import { acceptInvite, previewInvite } from "@/api/campaigns";
 import { queryKeys } from "@/hooks/campaigns/queries";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { describeError } from "@/api/describeError";
-import { formatDate } from "@/utils/format";
 import { useSession } from "@/utils/session/store";
 import type { InvitePreview } from "@/types/campaigns";
-import { AUTH_DIVIDER, AUTH_FORM, AUTH_TEXT } from "@/components/authClasses";
-
-const DETAILS = "grid gap-1.5 m-0";
-
-const DETAIL = "grid grid-cols-[120px_minmax(0,1fr)] items-baseline gap-3";
-
-const TERM = "[font:600_var(--text-xs)/26px_var(--font-sans)] text-muted";
-
-const VALUE = "m-0 [font:400_var(--text-md)/26px_var(--font-sans)]";
-
-const CAMPAIGN = "m-0 [font:800_var(--text-touch)/26px_var(--font-sans)]";
-
-const INVITER = `${VALUE} flex items-center gap-2.5`;
-
-const SWITCH = [
-  "justify-self-start p-0 [font:700_var(--text-sm)/1.4_var(--font-sans)] text-text [background:none] border-0",
-  "underline underline-offset-[3px] focus-visible:outline-brand",
-].join(" ");
+import type { CharacterRecord } from "@/types/character";
+import { AuthDivider } from "@/components/AuthParts";
+import { updateCharacter } from "@/api/characters";
+import { refreshCharacters, useCharacters } from "@/hooks/characters/queries";
+import { AgentChoice, type InviteChoice } from "./components/AgentChoice";
+import { InviteCard } from "./components/InviteCard";
 
 const CLOSED_MESSAGES: Record<Exclude<InvitePreview["status"], "pending">, string> = {
   accepted: "Este convite já foi usado. Cada link serve para uma pessoa só.",
@@ -53,50 +39,19 @@ const LOOKUP_MESSAGES = {
   validation_error: "Este convite não existe. Confira se o link chegou inteiro.",
 };
 
-function InviteDetails({ preview }: { preview: InvitePreview }) {
-  return (
-    <dl className={DETAILS}>
-      <div className={DETAIL}>
-        <dt className={TERM}>Campanha</dt>
-        <dd className={CAMPAIGN}>{preview.campaignName}</dd>
-      </div>
-      {preview.invitedBy && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Quem convidou</dt>
-          <dd className={INVITER}>
-            <Avatar name={preview.invitedBy} url={preview.invitedByAvatarUrl} size="md" />
-            {preview.invitedBy}
-          </dd>
-        </div>
-      )}
-      {preview.expiresAt && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Vale até</dt>
-          <dd className={VALUE}>{formatDate(preview.expiresAt)}</dd>
-        </div>
-      )}
-      {preview.emailHint && (
-        <div className={DETAIL}>
-          <dt className={TERM}>Enviado para</dt>
-          <dd className={VALUE}>{preview.emailHint}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
-
 function SignedOutActions({ token }: { token: string }) {
   const path = invitePath(token);
   return (
-    <div className={AUTH_FORM}>
+    <div className="grid gap-3.5">
       <Link to="/" state={{ from: path }} className={buttonClass("primary")}>
         Entrar para aceitar
       </Link>
       <Link to="/auth/cadastro" className={buttonClass("secondary")}>
         Criar conta
       </Link>
-      <p className={AUTH_DIVIDER}>ou entre com</p>
+      <AuthDivider>ou entre com</AuthDivider>
       <OAuthButtons returnTo={path} />
+      <AccountTerms />
     </div>
   );
 }
@@ -107,21 +62,52 @@ interface SignedInActionsProps {
   emailHint: string | null;
 }
 
+function bringAgent(client: QueryClient, agent: CharacterRecord, campaignId: string) {
+  void updateCharacter(agent.id, { campaignId }).then(
+    () => {
+      refreshCharacters(client);
+      toast(`${agent.name} entrou na campanha.`);
+    },
+    (error: unknown) =>
+      toast.error("Você entrou, mas o agente não foi junto.", {
+        description: describeError(error),
+        duration: Infinity,
+        action: {
+          label: "Tentar de novo",
+          onClick: () => bringAgent(client, agent, campaignId),
+        },
+      }),
+  );
+}
+
 function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
   const navigate = useNavigate();
   const client = useQueryClient();
+  const myId = useSession()?.profile.id;
+  const loose = (useCharacters().data ?? []).filter(
+    (agent) => agent.ownerId === myId && agent.campaignId === null,
+  );
+  const [choice, setChoice] = useState<InviteChoice>({ kind: "new" });
   const accept = useMutation({
     mutationFn: () => acceptInvite(token),
     onSuccess: ({ campaignId }) => {
       forgetPendingInvite();
       client.removeQueries({ queryKey: queryKeys.campaigns });
-      void navigate(withCampaign("/fichas", campaignId));
+      const agent = choice.kind === "agent" && loose.find(({ id }) => id === choice.characterId);
+      if (agent) {
+        bringAgent(client, agent, campaignId);
+      }
+      void navigate(
+        choice.kind === "new"
+          ? withCampaign("/fichas/nova", campaignId)
+          : `/campanhas/${campaignId}`,
+      );
     },
   });
+  const action = choice.kind === "new" ? "Entrar e criar agente" : "Entrar na campanha";
 
   return (
-    <div className={AUTH_FORM}>
-      <p className={AUTH_TEXT}>Você está entrando como {email}.</p>
+    <div className="grid grid-cols-1 gap-3.5">
       {emailHint && !matchesEmailHint(email, emailHint) && (
         <FormMessage tone="info">
           <p>
@@ -129,18 +115,29 @@ function SignedInActions({ token, email, emailHint }: SignedInActionsProps) {
           </p>
         </FormMessage>
       )}
+      <AgentChoice agents={loose} value={choice} disabled={accept.isPending} onChange={setChoice} />
       {accept.isError && (
         <FormMessage tone="error">
           <p>{describeError(accept.error, ACCEPT_MESSAGES)}</p>
         </FormMessage>
       )}
-      <Button tone="primary" disabled={accept.isPending} onClick={() => accept.mutate()}>
-        <IconCheck aria-hidden="true" />
-        {accept.isPending ? "Aceitando…" : "Aceitar convite"}
-      </Button>
-      <button type="button" className={SWITCH} onClick={() => void signOut()}>
-        Usar outra conta
-      </button>
+      <div className="flex items-center gap-2.5">
+        <Link to="/campanhas" className={buttonClass("ghost")} onClick={forgetPendingInvite}>
+          Recusar
+        </Link>
+        <Button
+          tone="primary"
+          className="flex-1 min-h-11 px-5 text-[length:var(--text-lg)]"
+          disabled={accept.isPending}
+          onClick={() => accept.mutate()}
+        >
+          {accept.isPending ? "Entrando…" : action}
+        </Button>
+      </div>
+      <p className="flex flex-wrap items-center gap-x-2 m-0 [font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted wrap-anywhere">
+        Você está entrando como {email}.
+        <TextButton onClick={() => void signOut()}>Usar outra conta</TextButton>
+      </p>
     </div>
   );
 }
@@ -176,14 +173,14 @@ export function InvitePage() {
   }, [pending, session, token]);
 
   return (
-    <AuthSheet title="Convite para campanha">
+    <InviteCard preview={preview.data} branded={!session}>
       {preview.isPending && (
-        <p className={AUTH_TEXT} role="status">
+        <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]" role="status">
           Abrindo o convite…
         </p>
       )}
       {preview.isError && (
-        <div className={AUTH_FORM}>
+        <div className="grid gap-4">
           <FormMessage tone="error">
             <p>{describeError(preview.error, LOOKUP_MESSAGES)}</p>
           </FormMessage>
@@ -199,31 +196,27 @@ export function InvitePage() {
           </Link>
         </div>
       )}
-      {preview.data && (
-        <div className={AUTH_FORM}>
-          <InviteDetails preview={preview.data} />
-          {preview.data.status === "pending" ? (
-            session ? (
-              <SignedInActions
-                token={token}
-                email={session.profile.email}
-                emailHint={preview.data.emailHint ?? null}
-              />
-            ) : (
-              <SignedOutActions token={token} />
-            )
+      {preview.data &&
+        (preview.data.status === "pending" ? (
+          session ? (
+            <SignedInActions
+              token={token}
+              email={session.profile.email}
+              emailHint={preview.data.emailHint ?? null}
+            />
           ) : (
-            <>
-              <FormMessage tone="error">
-                <p>{CLOSED_MESSAGES[preview.data.status]}</p>
-              </FormMessage>
-              <Link to={session ? "/campanhas" : "/"} className={buttonClass("secondary")}>
-                {session ? "Ir para as suas campanhas" : "Ir para a entrada"}
-              </Link>
-            </>
-          )}
-        </div>
-      )}
-    </AuthSheet>
+            <SignedOutActions token={token} />
+          )
+        ) : (
+          <>
+            <FormMessage tone="error">
+              <p>{CLOSED_MESSAGES[preview.data.status]}</p>
+            </FormMessage>
+            <Link to={session ? "/campanhas" : "/"} className={buttonClass("secondary")}>
+              {session ? "Ir para as suas campanhas" : "Ir para a entrada"}
+            </Link>
+          </>
+        ))}
+    </InviteCard>
   );
 }

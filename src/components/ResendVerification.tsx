@@ -3,7 +3,6 @@ import { resendVerification } from "@/api/auth";
 import { describeAuthError } from "@/utils/auth/errors";
 import type { AuthFormState } from "@/types/auth";
 import { textButtonClass } from "@/components/TextButton";
-import { AUTH_TEXT } from "@/components/authClasses";
 
 async function resend(_: AuthFormState, email: string): Promise<AuthFormState> {
   try {
@@ -18,10 +17,14 @@ export function ResendVerification({ email }: { email: string }) {
   const [state, send, pending] = useActionState(resend, { status: "idle" });
 
   if (state.status === "done") {
-    return <p className={AUTH_TEXT}>Mandamos outro link para {email}.</p>;
+    return (
+      <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
+        Mandamos outro link para {email}.
+      </p>
+    );
   }
   return (
-    <p className={AUTH_TEXT}>
+    <p className="m-0 [font:400_var(--text-md)/1.55_var(--font-sans)]">
       <button
         type="button"
         className={textButtonClass()}

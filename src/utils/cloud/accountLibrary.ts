@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { linkedTokenId } from "@/utils/archive/entries";
+import type { Creature } from "@/types/archive";
+import { linkedTokenId, readNumber } from "@/utils/archive/entries";
 import { useAssetUrls, useCreatures, useObjectItems, useTokenItems } from "@/hooks/archive/queries";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useCampaignCharacters, useCharacters } from "@/hooks/characters/queries";
@@ -49,6 +50,12 @@ async function loadVariants(variants: readonly ArchiveVariant[], campaignId: str
   return { images, loaded };
 }
 
+function creatureFacts(creature: Creature | undefined) {
+  const vd = creature ? readNumber(creature.data, "vd") : null;
+  const pv = creature ? readNumber(creature.data, "pv") : null;
+  return [vd !== null && `VD ${vd}`, pv !== null && `${pv} PV`].filter(Boolean).join(" · ");
+}
+
 const onlyInCampaign = <T extends { campaignId: string | null }>(items: T[] | undefined) =>
   (items ?? []).filter((item) => item.campaignId !== null);
 
@@ -62,6 +69,7 @@ export function useAccountLibrary(
   const ownCharacters = useCharacters(enabled);
   const campaignCharacters = useCampaignCharacters(enabled ? campaignId : null);
   const campaign = useCampaignBestiary(campaignId, enabled);
+  const ready = !tokens.isLoading && !creatures.isLoading && !campaign.isLoading;
   const { campaignTokens, campaignObjects } = useMemo(
     () => ({
       campaignTokens: onlyInCampaign(campaign.data?.tokens),
@@ -145,7 +153,7 @@ export function useAccountLibrary(
         kind: "token" as const,
         name: item.name,
         image: signed(item.imageAssetId),
-        source: item.source,
+        source: creatureFacts(creatureById.get(creatureByToken.get(item.id) ?? "")) || item.source,
       })),
       ...objectItems.map((item) => ({
         id: accountId(item.id),
@@ -158,6 +166,7 @@ export function useAccountLibrary(
 
     return {
       entries,
+      ready,
       campaignId,
       creatures: creatureById,
       sourceVariants,
@@ -203,6 +212,7 @@ export function useAccountLibrary(
     };
   }, [
     campaignId,
+    ready,
     tokens.data,
     objects.data,
     creatures.data,

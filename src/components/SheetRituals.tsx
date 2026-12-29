@@ -1,14 +1,31 @@
-import { IconDice5 } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Card } from "@/components/Card";
-import { parseDiceExpression } from "@/utils/dice/dice";
+import { EffortLeft, MagicCard, MagicList, SpendFoot } from "@/components/MagicCard";
+import type { MenuOption } from "@/components/OptionsMenu";
+import { RichValue } from "@/components/RichValue";
+import { RitualVersions } from "@/components/RichText";
+import { circleLabel } from "@/utils/catalog/details";
+import { elementColor, elementLabel } from "@/utils/ordem/skills";
+import { ignoredDiceNote, parseDiceExpression } from "@/utils/dice/dice";
 import type { CharacterData, RitualRef } from "@/types/character";
 import type { RollRequest } from "@/types/dice";
 import type { OrdemCatalog, RitualDef } from "@/types/ordem";
 import type { CreatedValues } from "@/types/character";
 import { CreateForm } from "./CreateForm";
-import { EntryList } from "./EntryCard";
-import { pickedRef, ritualElement } from "@/utils/characters/sheet";
+import { ritualElement } from "@/utils/characters/sheet";
+import { withRitual } from "@/utils/catalog/give";
+import {
+  castRitual,
+  effortLeft,
+  effortLimit,
+  effortUnit,
+  inEffortUnit,
+  ritualDifficulty,
+  ritualVersions,
+  type ResourceUse,
+  type RitualVersion,
+} from "@/utils/characters/spending";
+import { CastRitual } from "./CastRitual";
 import {
   CATALOG_RITUAL_VARIANTS,
   fromRitual,
@@ -23,14 +40,14 @@ import {
   type EntryLens,
   type SheetUpdate,
 } from "./SheetCards";
-import { RitualEntry, RitualPicker, ritualOf, type RitualView } from "./SheetPickers";
-import { ROLL_CELL } from "@/components/sheetClasses";
+import { RitualPicker, ritualOf, type RitualView } from "./SheetPickers";
 
 interface RitualsProps {
   data: CharacterData;
   catalog: OrdemCatalog;
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
+  onUse: (use: ResourceUse) => void;
 }
 
 const VERSIONS = [
@@ -97,40 +114,66 @@ function viewOf(ritual: RitualRef, catalog: OrdemCatalog): RitualView {
   return known ? { ...ritualOf(known), ...filled(own) } : own;
 }
 
-function DiceButtons({
-  ritual,
-  onRoll,
-}: {
-  ritual: RitualRef;
-  onRoll: (request: RollRequest) => void;
-}) {
-  const versions = VERSIONS.flatMap(([key, label]) => {
-    const expression = parseDiceExpression(ritual[key] ?? "");
-    return expression ? [{ key, label, expression }] : [];
-  });
-  return versions.map(({ key, label, expression }) => {
-    const caption = versions.length === 1 ? "Dados" : label;
-    return (
-      <button
-        key={key}
-        type="button"
-        className={ROLL_CELL}
-        aria-label={`${caption} ${ritual[key]} de ${ritual.label}`}
-        onClick={() => onRoll({ ...expression, mode: "sum", label: `${ritual.label} · ${label}` })}
-      >
-        <small>{caption}</small>{" "}
-        <span>
-          <IconDice5 aria-hidden="true" />
-          {ritual[key]}
-        </span>
-      </button>
-    );
+function diceOptions(ritual: RitualRef, onRoll: (request: RollRequest) => void): MenuOption[] {
+  return VERSIONS.flatMap(([key, label]) => {
+    const dice = ritual[key] ?? "";
+    const expression = parseDiceExpression(dice);
+    return expression
+      ? [
+          {
+            label: `Rolar ${dice} (${label})`,
+            onSelect: () =>
+              onRoll({
+                ...expression,
+                mode: "sum",
+                label: `${ritual.label} · ${label}${ignoredDiceNote(dice)}`,
+              }),
+          },
+        ]
+      : [];
   });
 }
 
-export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
+function RitualDetail({ element, circle, tag }: RitualView) {
+  return (
+    <>
+      {element && (
+        <i
+          className="flex-none size-2 rounded-full bg-(--element)"
+          style={{ "--element": elementColor(element) } as CSSProperties}
+          aria-hidden="true"
+        />
+      )}
+      {[element && elementLabel(element), circle && circleLabel(circle), tag && "da campanha"]
+        .filter(Boolean)
+        .join(" · ") || "Ritual"}
+    </>
+  );
+}
+
+function RitualText({ data, ritual }: { data: CharacterData; ritual: RitualView }) {
+  const versions = ritual.versions ?? [];
+  return (
+    <>
+      {ritual.description && <RichValue value={inEffortUnit(data, ritual.description)} />}
+      {versions.length > 0 && (
+        <RitualVersions lines={versions.map((line) => inEffortUnit(data, line))} />
+      )}
+    </>
+  );
+}
+
+export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsProps) {
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
+  const [castingId, setCastingId] = useState<string | null>(null);
+  const casting = data.rituals.find((ritual) => ritual.id === castingId);
+  const difficulty = ritualDifficulty(data, catalog);
+  const resistanceOf = (ritual: RitualRef) => viewOf(ritual, catalog).resistance;
+  const cast = (ritual: RitualRef, version: RitualVersion) => {
+    onUse(castRitual(ritual.label, resistanceOf(ritual), version, difficulty));
+    setCastingId(null);
+  };
   const edited = editing === null ? undefined : data.rituals[editing];
   const editedKnown = catalog.findRitual(edited?.id);
   const editedBase = edited && editedKnown ? catalogRef(editedKnown, edited.id) : undefined;
@@ -140,10 +183,36 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
   };
   const setRituals = (rituals: RitualRef[]) => onChange({ ...data, rituals });
   const learn = (ritual: RitualDef) => {
-    setRituals([...data.rituals, pickedRef(ritual)]);
+    onChange(withRitual(data, ritual));
     adding.stop();
   };
-  const editor = adding.creating ? (
+  const castFoot = (ritual: RitualRef) => {
+    const versions = ritualVersions(ritual, catalog);
+    const [normal] = versions;
+    return (
+      normal && (
+        <SpendFoot
+          cost={normal.cost}
+          unit={effortUnit(data)}
+          available={effortLeft(data)}
+          verb="Conjurar"
+          onSpend={() => (versions.length > 1 ? setCastingId(ritual.id) : cast(ritual, normal))}
+        />
+      )
+    );
+  };
+  const editor = casting ? (
+    <CastRitual
+      data={data}
+      name={casting.label}
+      resistance={resistanceOf(casting)}
+      versions={ritualVersions(casting, catalog)}
+      difficulty={difficulty}
+      limit={effortLimit(data, catalog)}
+      onCast={(version) => cast(casting, version)}
+      onClose={() => setCastingId(null)}
+    />
+  ) : adding.creating ? (
     <CreateForm
       title="Criar ritual"
       variants={RITUAL_VARIANTS}
@@ -166,23 +235,48 @@ export function RitualsCard({ data, catalog, onChange, onRoll }: RitualsProps) {
     )
   );
   return (
-    <Card label="Rituais" meta={data.rituals.length || undefined} editor={editor}>
+    <Card label="Rituais" meta={<EffortLeft data={data} />} editor={editor}>
       <AddBar catalogLabel="Ritual do livro" createLabel="Criar ritual" onAdd={adding.start} />
       {data.rituals.length === 0 ? (
         <Empty>Nenhum ritual conhecido.</Empty>
       ) : (
-        <EntryList label="Rituais conhecidos">
-          {data.rituals.map((ritual, index) => (
-            <li key={ritual.id}>
-              <RitualEntry
-                ritual={viewOf(ritual, catalog)}
-                quick={<DiceButtons ritual={ritual} onRoll={onRoll} />}
-                onEdit={() => setEditing(index)}
-                onRemove={() => removeWithUndo(onChange, RITUALS, index, ritual.label)}
-              />
-            </li>
-          ))}
-        </EntryList>
+        <MagicList label="Rituais conhecidos">
+          {data.rituals.map((ritual, index) => {
+            const view = viewOf(ritual, catalog);
+            return (
+              <li key={ritual.id}>
+                <MagicCard
+                  name={view.name}
+                  detail={<RitualDetail {...view} />}
+                  text={
+                    (view.description || view.versions?.length) && (
+                      <RitualText data={data} ritual={view} />
+                    )
+                  }
+                  facts={[
+                    ["Execução", view.execution],
+                    ["Alcance", view.range],
+                    ["Duração", view.duration],
+                    ["Alvo", view.target],
+                    ["Área", view.area],
+                    ["Resistência", view.resistance && `DT ${difficulty}, ${view.resistance}`],
+                  ]}
+                  image={view.imageAssetId}
+                  menu={[
+                    ...diceOptions(ritual, onRoll),
+                    { label: "Editar", onSelect: () => setEditing(index) },
+                    {
+                      label: "Remover",
+                      danger: true,
+                      onSelect: () => removeWithUndo(onChange, RITUALS, index, ritual.label),
+                    },
+                  ]}
+                  foot={castFoot(ritual)}
+                />
+              </li>
+            );
+          })}
+        </MagicList>
       )}
       <RitualPicker {...adding.control("catalog")} data={data} catalog={catalog} onPick={learn} />
     </Card>

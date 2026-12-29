@@ -1,44 +1,18 @@
-import { IconDeviceFloppy, IconEye, IconEyeOff } from "@tabler/icons-react";
+import { IconBroadcast, IconDeviceFloppy, IconEyeOff } from "@tabler/icons-react";
 import { Button } from "@/components/Button";
 import type { SaveStatus } from "@/types/forge";
-
-const FORGE_EDITOR_SAVE = "flex flex-none items-center gap-2.5 max-md:order-1";
-
-const SAVE_LABEL = "max-md:not-in-data-save-error:sr-only";
-const FORGE_EDITOR_SAVE_STATUS = [
-  "max-md:sr-only md:max-lg:not-data-[status=error]:not-data-[status=conflict]:sr-only py-[3px] px-[7px] whitespace-nowrap",
-  "[font:400_var(--text-xs)/1.2_var(--font-sans)] text-muted [border:1px_dashed_var(--line-strong)] rounded-sm",
-  "data-[status=dirty]:text-text data-[status=dirty]:border-solid data-[status=dirty]:border-muted data-[status=new]:text-text",
-  "data-[status=new]:border-solid data-[status=new]:border-muted data-[status=saving]:text-text",
-  "data-[status=saving]:border-solid data-[status=saving]:border-muted data-[status=error]:text-text",
-  "data-[status=error]:bg-raised data-[status=error]:border-solid data-[status=error]:border-danger",
-  "data-[status=conflict]:text-text data-[status=conflict]:bg-raised data-[status=conflict]:border-solid",
-  "data-[status=conflict]:border-danger",
-].join(" ");
-
-const FORGE_EDITOR_SHARE_BUTTON = "whitespace-nowrap max-md:hidden";
-
-const FORGE_EDITOR_SHARE_LABEL = "max-[1501px]:sr-only";
-
-interface SaveControlProps {
-  status: SaveStatus;
-  shared: boolean;
-  canShare: boolean;
-  sharing: boolean;
-  onSave: () => void;
-  onShare: (shared: boolean) => void;
-}
+import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 
 function statusLabel(status: SaveStatus, shared: boolean): string {
   switch (status) {
     case "new":
       return "Ainda não salvo";
     case "saved":
-      return shared ? "Salvo" : "Rascunho salvo";
+      return shared ? SAVED_ON_ACCOUNT : "Rascunho salvo na conta";
     case "dirty":
       return "Alterações não salvas";
     case "saving":
-      return "Salvando…";
+      return SAVING;
     case "error":
       return "Não foi possível salvar";
     case "conflict":
@@ -46,37 +20,50 @@ function statusLabel(status: SaveStatus, shared: boolean): string {
   }
 }
 
-export function SaveControl({
-  status,
-  shared,
-  canShare,
-  sharing,
-  onSave,
-  onShare,
-}: SaveControlProps) {
+export function SaveStatusText({ status, shared }: { status: SaveStatus; shared: boolean }) {
   return (
-    <div className={FORGE_EDITOR_SAVE} data-save-error={status === "error" || undefined}>
-      <span className={FORGE_EDITOR_SAVE_STATUS} data-status={status} role="status">
-        {statusLabel(status, shared)}
-      </span>
-      {canShare && (
-        <Button
-          tone="secondary"
-          className={FORGE_EDITOR_SHARE_BUTTON}
-          disabled={sharing}
-          title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
-          onClick={() => onShare(!shared)}
-        >
-          {shared ? <IconEyeOff aria-hidden="true" /> : <IconEye aria-hidden="true" />}
-          <span className={FORGE_EDITOR_SHARE_LABEL}>
-            {shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
-          </span>
-        </Button>
-      )}
-      <Button tone="secondary" disabled={status === "saving"} onClick={onSave}>
+    <span
+      className="overflow-hidden px-1.5 text-ellipsis whitespace-nowrap [font:400_var(--text-sm)/1.3_var(--font-sans)] text-muted data-[status=error]:text-danger data-[status=conflict]:text-danger"
+      data-status={status}
+      role="status"
+    >
+      {statusLabel(status, shared)}
+    </span>
+  );
+}
+
+interface SaveControlProps {
+  status: SaveStatus;
+  shared: boolean;
+  sharing: boolean;
+  onSave: () => void;
+  onShare: (shared: boolean) => void;
+}
+
+export function SaveControl({ status, shared, sharing, onSave, onShare }: SaveControlProps) {
+  if (status !== "saved") {
+    return (
+      <Button
+        tone="secondary"
+        className="flex-none max-md:px-[11px]"
+        disabled={status === "saving"}
+        onClick={onSave}
+      >
         <IconDeviceFloppy aria-hidden="true" />
-        <span className={SAVE_LABEL}>{status === "error" ? "Tentar de novo" : "Salvar"}</span>
+        {status === "error" ? "Tentar de novo" : "Salvar"}
       </Button>
-    </div>
+    );
+  }
+  return (
+    <Button
+      tone={shared ? "secondary" : "live"}
+      className="flex-none max-md:px-[11px]"
+      disabled={sharing}
+      title={shared ? "Esconder dos jogadores" : "Mostrar aos jogadores"}
+      onClick={() => onShare(!shared)}
+    >
+      {shared ? <IconEyeOff aria-hidden="true" /> : <IconBroadcast aria-hidden="true" />}
+      {shared ? "Esconder" : "Mostrar"}
+    </Button>
   );
 }

@@ -8,6 +8,8 @@ import "@fontsource/saira-stencil-one/400.css";
 import "@/styles/tailwind.css";
 import "@/styles/flows.css";
 import { syncProfile } from "@/api/auth";
+import { watchCrashes } from "@/api/clientErrors";
+import { keepAppOffline } from "@/serviceWorker/register";
 import { App } from "./App";
 
 const root = document.getElementById("root");
@@ -15,6 +17,8 @@ if (!root) {
   throw new Error("elemento #root ausente no index.html");
 }
 
+watchCrashes();
+keepAppOffline();
 void syncProfile();
 
 createRoot(root).render(

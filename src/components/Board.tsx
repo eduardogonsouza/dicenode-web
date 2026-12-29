@@ -19,7 +19,7 @@ import { Button } from "@/components/Button";
 import { WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/model/limits";
 import { clamp } from "@/utils/schema";
 import { parseJson } from "@/utils/storage";
-import { wheelPixels } from "@/utils/wheel";
+import { wheelZoomFactor } from "@/utils/wheel";
 import type { Audience, Draft, LibraryDrop, ToolId, ToolSettings, Viewport } from "@/types/editor";
 import type { EntityRef, Point, TabletopScene, TokenDisplay } from "@/types/tabletop";
 import { DraftLayer } from "@/components/DraftLayer";
@@ -35,7 +35,7 @@ import {
 import { objectTransform } from "@/components/ObjectMark";
 import { SceneCanvas } from "@/components/SceneCanvas";
 import { tokenTransform, type SelectEntity } from "@/components/TokenMark";
-import { SelectionBar } from "@/components/SelectionBar";
+import { SelectionBar, SelectionCard } from "@/components/SelectionBar";
 import { TransformHandles } from "@/components/TransformHandles";
 import {
   boundsOf,
@@ -45,14 +45,6 @@ import {
   type Handle,
 } from "@/utils/tabletop/stage/transform";
 import { panBy, viewBoxOf, zoomAt } from "@/utils/tabletop/stage/viewport";
-
-const STAGE_FOLDER = "h-full";
-const STAGE_BOARD =
-  "relative h-full touch-none @container bg-bg data-[tool=pan]:cursor-grab [&:is([data-tool=token],[data-tool=fog],[data-tool=draw],[data-tool=erase],[data-tool=measure],[data-tool=door],[data-tool=template],[data-tool=stamp],[data-tool=text],[data-tool=shape])]:cursor-crosshair data-dropping:[outline:3px_dashed_var(--brand)] data-dropping:outline-offset-[-12px]";
-const STAGE_CANVAS = "block size-full select-none";
-const STAGE_EMPTY =
-  "absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+24px)] pr-[calc(var(--tray-space)+16px)] pb-6 pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none in-data-compact:pt-[calc(var(--bar)+56px)] in-data-compact:pb-[88px] md:in-data-compact:pl-[calc(var(--edge)+16px)] md:in-[[data-compact]:not([data-dock-open])]:pr-[calc(var(--edge)+16px)] md:in-[[data-compact][data-dock-open]]:pr-[calc(var(--edge)+var(--dock-card-width)+20px)] [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 max-md:in-data-dock-open:hidden";
-const STAGE_EMPTY_ACTIONS = "flex flex-wrap justify-center gap-x-(--space-2)";
 
 const DRAG_THRESHOLD = 4;
 const HANDLE_LIFT = 44;
@@ -77,6 +69,7 @@ interface BoardProps {
   options?: ReactNode;
   marks?: ReactNode;
   selectionActions?: ReactNode;
+  selectionCard?: ReactNode;
   onPing?: (point: Point) => void;
   onSketch?: GestureContext["sketch"];
   onHover?: (point: Point) => void;
@@ -166,21 +159,30 @@ function useSpaceHeld() {
   const held = useRef(false);
   const [active, setActive] = useState(false);
   useEffect(() => {
-    const update = (event: KeyboardEvent, down: boolean) => {
-      if (event.code !== "Space" || (down && isControl(event.target))) {
-        return;
-      }
-      event.preventDefault();
+    const hold = (down: boolean) => {
       held.current = down;
       setActive(down);
     };
-    const press = (event: KeyboardEvent) => update(event, true);
-    const release = (event: KeyboardEvent) => update(event, false);
+    const press = (event: KeyboardEvent) => {
+      if (event.code === "Space" && !isControl(event.target)) {
+        event.preventDefault();
+        hold(true);
+      }
+    };
+    const release = (event: KeyboardEvent) => {
+      if (event.code === "Space" && held.current) {
+        event.preventDefault();
+        hold(false);
+      }
+    };
+    const leave = () => hold(false);
     window.addEventListener("keydown", press);
     window.addEventListener("keyup", release);
+    window.addEventListener("blur", leave);
     return () => {
       window.removeEventListener("keydown", press);
       window.removeEventListener("keyup", release);
+      window.removeEventListener("blur", leave);
     };
   }, []);
   return { held, active };
@@ -200,6 +202,7 @@ export function Board({
   options,
   marks,
   selectionActions,
+  selectionCard,
   onPing,
   onSketch,
   onHover,
@@ -371,8 +374,7 @@ export function Board({
       if (!focus) {
         return;
       }
-      const { y: delta } = wheelPixels(event);
-      const factor = Math.exp(-delta * (event.ctrlKey && event.deltaMode === 0 ? 0.01 : 0.0015));
+      const factor = wheelZoomFactor(event);
       onViewportChange((current) => zoomAt(current, focus, factor));
     };
     surface.addEventListener("wheel", zoom, { passive: false });
@@ -452,7 +454,9 @@ export function Board({
   };
 
   const startGesture = (event: PointerEvent<HTMLDivElement>) => {
-    if (startPinch(event)) {
+    const fromOpenMenu =
+      event.target instanceof Node && !event.currentTarget.contains(event.target);
+    if (fromOpenMenu || startPinch(event)) {
       return;
     }
     const pan = event.button === 1 || event.button === 2 || space.held.current;
@@ -571,10 +575,10 @@ export function Board({
   };
 
   return (
-    <div className={STAGE_FOLDER}>
+    <div className="h-full">
       <div
         ref={surfaceRef}
-        className={STAGE_BOARD}
+        className="relative h-full touch-none @container bg-bg data-[tool=pan]:cursor-grab [&:is([data-tool=token],[data-tool=fog],[data-tool=draw],[data-tool=erase],[data-tool=measure],[data-tool=door],[data-tool=template],[data-tool=stamp],[data-tool=text],[data-tool=shape])]:cursor-crosshair data-dropping:[outline:3px_dashed_var(--brand)] data-dropping:outline-offset-[-12px]"
         data-tool={tool}
         data-space={space.active || undefined}
         data-panning={panning || undefined}
@@ -612,7 +616,7 @@ export function Board({
       >
         <SceneCanvas
           ref={svgRef}
-          className={STAGE_CANVAS}
+          className="block size-full select-none"
           scene={displayScene}
           audience={audience}
           display={display}
@@ -635,11 +639,11 @@ export function Board({
             </>
           }
         />
-        {isEmpty(scene) && (
-          <div className={STAGE_EMPTY}>
+        {isEmpty(scene) && (tool === "select" || tool === "pan") && (
+          <div className="absolute inset-0 grid grid-cols-[minmax(0,44ch)] place-content-center pt-[calc(var(--bar)+var(--strip,0px)+24px)] pr-[calc(var(--tray-space)+16px)] pb-(--dock-space) pl-[calc(var(--rail-space)+16px)] gap-1.5 justify-items-center text-center pointer-events-none [&_[data-text-button]]:mt-2.5 [&_[data-text-button]]:pointer-events-auto [&_h2]:m-0 [&_h2]:[font:800_var(--text-xl)/1.2_var(--font-sans)] [&_h2]:text-text [&_p]:m-0 [&_p]:text-balance [&_p]:[font:400_var(--text-md)/1.4_var(--font-sans)] [&_p]:text-muted max-md:px-4 in-[[data-compact][data-dock-open]]:hidden">
             <h2>Cena em branco</h2>
             <p>Comece escolhendo a imagem do mapa ou pondo um token.</p>
-            <div className={STAGE_EMPTY_ACTIONS}>
+            <div className="flex flex-wrap justify-center gap-x-(--space-2)">
               <Button tone="primary" data-board-chrome onClick={onChooseMap}>
                 <IconPhoto aria-hidden="true" />
                 Escolher imagem do mapa
@@ -653,7 +657,7 @@ export function Board({
             {!live && (
               <Button tone="live" data-board-chrome onClick={onGoLive}>
                 <IconBroadcast aria-hidden="true" />
-                Pôr esta cena no ar
+                Mostrar esta cena aos jogadores
               </Button>
             )}
           </div>
@@ -666,6 +670,11 @@ export function Board({
           >
             {selectionActions}
           </SelectionBar>
+        )}
+        {selectionCard && selectedBoxes.length > 0 && !panning && (
+          <SelectionCard canvas={svgRef} box={boundsOf(selectedBoxes)}>
+            {selectionCard}
+          </SelectionCard>
         )}
         {options}
       </div>

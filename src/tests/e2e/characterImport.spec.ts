@@ -172,3 +172,111 @@ test("várias fichas vêm de uma vez, com foto, e as que falham podem ser tentad
     ["privada", assetId],
   ]);
 });
+
+const longStory = "Passou anos catalogando sussurros da capela submersa. ".repeat(400).trim();
+const longName = "Ritual das Sete Lanternas Afogadas de Santo Berço";
+
+const entry = (kind: string, slug: string, name: string, data: Record<string, unknown>) => ({
+  id: `${kind}-${slug}`,
+  kind,
+  slug,
+  name,
+  source: "livro",
+  ownerId: null,
+  campaignId: null,
+  data,
+});
+
+const hardSheet = {
+  name: "Agente Sem Registro",
+  className: "Ocultista",
+  description: { history: longStory },
+  powers: [{ name: "Criar Selo" }, { name: "Olhar do Afogado", description: "Enxerga no escuro." }],
+  rituals: [
+    { name: "Decadência" },
+    {
+      name: longName,
+      description: longStory,
+      effect: "Apaga as luzes",
+      element: "Morte",
+      circle: "3",
+    },
+  ],
+  attacks: [{ name: "Lâmina Ritual", damage: "2d6+1d8" }],
+  inventory: [{ name: "Espelho Partido", itemType: "cursedItem", element: "Sangue" }],
+};
+
+test("uma ficha difícil chega inteira da prévia ao agente criado", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 });
+  await storeSession(page, tokens("import"));
+  const calls = await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /characters": ok({ characters: [] }),
+    "GET /catalog": ok({
+      entries: [
+        entry("power", "criar-selo", "Criar Selo", { classId: "ocultista" }),
+        entry("ritual", "decadencia", "Decadência", { circle: 1, element: "morte" }),
+      ],
+    }),
+    "POST /imports/cris": ok(hardSheet),
+    "POST /characters": ({ body }) => ({
+      status: 201,
+      body: {
+        ...(body as object),
+        id: "11111111-1111-4111-8111-111111111111",
+        ownerId: profile.id,
+        revision: 0,
+        vitalsRevision: 0,
+        notes: null,
+        deliveredUnseen: false,
+        deletedAt: null,
+        createdAt: "2026-12-22T12:00:00Z",
+        updatedAt: "2026-12-22T12:00:00Z",
+      },
+    }),
+  });
+  await page.goto("/fichas");
+  await page.getByRole("button", { name: "Importar do C.R.I.S." }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("https://crisordemparanormal.com/agente/exemplo");
+  await dialog.getByRole("button", { name: "Buscar ficha" }).click();
+  const origin = (region: RegExp, name: string) =>
+    dialog.getByRole("region", { name: region }).getByRole("listitem").filter({ hasText: name });
+  for (const name of [longName, "Olhar do Afogado", "Lâmina Ritual"]) {
+    await expect(origin(/^Poderes/, name)).toContainText("Jogador");
+  }
+  await expect(origin(/^Poderes/, "Decadência")).toContainText("Livro");
+  await expect(origin(/^Inventário/, "Espelho Partido")).toContainText("Jogador");
+  expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "Criar agente" }).click();
+  await expect
+    .poll(() => calls.find((call) => call.path === "POST /characters")?.body)
+    .toMatchObject({
+      name: hardSheet.name,
+      playerName: null,
+      data: {
+        attributes: { agi: 1, for: 1, int: 1, pre: 1, vig: 1 },
+        progression: { nex: 5 },
+        identity: { background: longStory },
+        powers: [
+          { id: "criar-selo" },
+          { label: "Olhar do Afogado", description: "Enxerga no escuro." },
+        ],
+        rituals: [
+          { id: "decadencia" },
+          {
+            id: expect.stringMatching(/^morte:/),
+            label: longName,
+            description: `${longStory}\nEfeito: Apaga as luzes`,
+            circle: 3,
+          },
+        ],
+        attacks: [{ name: "Lâmina Ritual", damage: "2d6", extraDamage: "1d8" }],
+        inventory: {
+          items: [{ name: "Espelho Partido", kind: "amaldicoado", element: "sangue" }],
+        },
+      },
+    });
+});

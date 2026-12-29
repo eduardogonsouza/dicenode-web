@@ -4,18 +4,10 @@ import type { LiveImageStatus } from "@/types/live";
 import type { EntityRef, Framing, Point, TokenEntity } from "@/types/tabletop";
 import { DEFAULT_FRAMING } from "@/utils/tabletop/model/schema";
 import { canvasFonts, canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
-import { initials } from "@/utils/format";
+import { firstLetter } from "@/utils/format";
 import { isDown } from "@/utils/tabletop/model/dying";
 import { tokenHeight } from "@/utils/tabletop/model/geometry";
 import { ConditionBadges } from "@/components/ConditionBadges";
-import {
-  STAGE_TOKEN,
-  STAGE_FOCUS_RING,
-  STAGE_SELECTION,
-  STAGE_IMAGE_LOADING,
-} from "./stageClasses";
-
-const STAGE_TOKEN_DOWN = "data-down:[filter:grayscale(1)_brightness(0.7)]";
 
 export type SelectEntity = (ref: EntityRef, additive: boolean) => void;
 
@@ -90,11 +82,11 @@ function Face({ token, half, circleClip, imageHref, framing }: FaceProps) {
           fill={token.color}
           fontFamily={canvasFonts.type}
           fontWeight={700}
-          fontSize={Math.min(half.x, half.y) * 0.66}
+          fontSize={Math.min(half.x, half.y) * 1.05}
           textAnchor="middle"
           dominantBaseline="central"
         >
-          {initials(token.name)}
+          {firstLetter(token.name)}
         </text>
       </>
     );
@@ -157,7 +149,7 @@ export const TokenMark = memo(function TokenMark({
 
   return (
     <g
-      className={STAGE_TOKEN}
+      className="group/mark data-interactive:cursor-pointer data-interactive:outline-none data-glide:[transition:transform_120ms_linear]"
       data-interactive={interactive || undefined}
       data-glide={glide || undefined}
       data-token-id={token.id}
@@ -192,9 +184,17 @@ export const TokenMark = memo(function TokenMark({
             pointerEvents="none"
           />
         )}
-        {interactive && <circle className={STAGE_FOCUS_RING} r={radius + 5} />}
-        {selected && <circle className={STAGE_SELECTION} r={radius + 7} />}
-        <g className={STAGE_TOKEN_DOWN} data-down={down || undefined}>
+        {(interactive || selected) && (
+          <circle
+            className="fill-none stroke-brand [stroke-width:5] opacity-0 data-selected:opacity-100 group-focus-visible/mark:opacity-100"
+            data-selected={selected || undefined}
+            r={radius + 8}
+          />
+        )}
+        <g
+          className="data-down:[filter:grayscale(1)_brightness(0.7)]"
+          data-down={down || undefined}
+        >
           <Face
             token={token}
             half={half}
@@ -207,7 +207,7 @@ export const TokenMark = memo(function TokenMark({
           (token.frame === "square" ? (
             <rect
               data-loading
-              className={STAGE_IMAGE_LOADING}
+              className="data-loading:motion-reduce:opacity-75 data-loading:motion-safe:in-data-reduce-motion:opacity-75 data-loading:motion-safe:not-in-data-reduce-motion:animate-stage-image"
               x={-half.x - 6}
               y={-half.y - 6}
               width={(half.x + 6) * 2}
@@ -221,7 +221,7 @@ export const TokenMark = memo(function TokenMark({
           ) : (
             <ellipse
               data-loading
-              className={STAGE_IMAGE_LOADING}
+              className="data-loading:motion-reduce:opacity-75 data-loading:motion-safe:in-data-reduce-motion:opacity-75 data-loading:motion-safe:not-in-data-reduce-motion:animate-stage-image"
               rx={half.x + 6}
               ry={half.y + 6}
               fill="none"

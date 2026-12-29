@@ -1,77 +1,34 @@
 import {
-  IconBox,
-  IconClockHour4,
+  IconAdjustments,
+  IconClock,
   IconDeviceTv,
   IconDice5,
-  IconLayoutSidebarRight,
+  IconHammer,
+  IconLayoutSidebarRightCollapse,
   IconListNumbers,
-  IconMap,
   IconMusic,
+  IconSkull,
   IconStack2,
-  IconX,
   type TablerIcon,
 } from "@tabler/icons-react";
-import { Menu } from "@base-ui/react/menu";
-import { buttonClass } from "@/components/Button";
-import { IconButton } from "@/components/IconButton";
-import { MenuGroupLabel, MenuItem, MenuPopup, MenuSeparator } from "@/components/Menu";
-import { useCompactLayout } from "@/utils/tabletop/editor/layout";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
-import { IconForge } from "@/screens/Players/components/IconForge";
+import { useSortable } from "@dnd-kit/react/sortable";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { PointerSortableArea } from "@/components/SortableArea";
-import { SideTray, SortableTrayButton, TrayGroup, TrayRule } from "@/components/SideTray";
-import { localArrangement, moveWithin, setDockLabels } from "@/utils/tabletop/editor/preferences";
+import { PanelGrip, usePanelCap } from "@/components/ToolPanel";
+import { localArrangement, moveWithin } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 
-type PanelGroup = "prep" | "session";
-
-const COLUMN = [
-  "absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--tray-space) bottom-(--edge) flex flex-col gap-2.5",
-  "w-(--dock-card-width) overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:none] pointer-events-none",
-  "in-data-compact:top-[calc(var(--bar)+var(--control-height,40px)+16px)] in-data-compact:right-(--edge)",
-  "in-data-compact:bottom-[calc(var(--edge)+76px)] in-data-compact:in-data-blocked:hidden",
-].join(" ");
-
-const PANEL = [
-  "relative flex-none min-w-0 max-w-full [overflow-wrap:anywhere] pointer-events-auto *:min-w-0",
-  "[&_p]:text-[length:var(--text-md)] in-data-compact:[&>section>header]:pr-12",
-  "[&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal",
-  "[&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2",
-].join(" ");
-
 export const PANELS = {
-  library: { label: "Biblioteca", icon: IconBox, group: "prep" },
-  scene: { label: "Cena", icon: IconMap, group: "prep" },
-  layers: { label: "Camadas", icon: IconStack2, group: "prep" },
-  initiative: { label: "Ordem de ação", icon: IconListNumbers, group: "session" },
-  clocks: { label: "Relógios e recursos", icon: IconClockHour4, group: "session" },
-  dice: { label: "Dados", icon: IconDice5, group: "session" },
-  audio: { label: "Áudio", icon: IconMusic, group: "session" },
-  monitor: { label: "Jogadores veem", icon: IconDeviceTv, group: "session" },
-  forge: { label: "Forja", icon: IconForge, group: "session" },
-} as const satisfies Record<DockPanelId, { label: string; icon: TablerIcon; group: PanelGroup }>;
-
-const PANEL_GROUPS: readonly { id: PanelGroup; label: string }[] = [
-  { id: "prep", label: "Preparação" },
-  { id: "session", label: "Sessão" },
-];
-
-function groupSplitIndex(entries: readonly DockEntry[]): number {
-  let seenSession = false;
-  let boundary = -1;
-  for (let index = 0; index < entries.length; index++) {
-    const entry = entries[index];
-    if (!entry) continue;
-    const isSession = PANELS[entry.id].group === "session";
-    if (isSession && !seenSession) {
-      seenSession = true;
-      boundary = index;
-    } else if (!isSession && seenSession) {
-      return -1;
-    }
-  }
-  return boundary > 0 ? boundary : -1;
-}
+  library: { label: "Biblioteca", tab: "Biblioteca", icon: IconSkull },
+  scene: { label: "Cena", tab: "Cena", icon: IconAdjustments },
+  layers: { label: "Camadas", tab: "Camadas", icon: IconStack2 },
+  initiative: { label: "Ordem de ação", tab: "Ação", icon: IconListNumbers },
+  dice: { label: "Dados", tab: "Dados", icon: IconDice5 },
+  clocks: { label: "Relógios e recursos", tab: "Relógios", icon: IconClock },
+  audio: { label: "Áudio", tab: "Áudio", icon: IconMusic },
+  monitor: { label: "Jogadores veem", tab: "Jogadores", icon: IconDeviceTv },
+  forge: { label: "Forja", tab: "Forja", icon: IconHammer },
+} as const satisfies Record<DockPanelId, { label: string; tab: string; icon: TablerIcon }>;
 
 export const dockArrangement = localArrangement<DockPanelId>(
   "dicenode-dock",
@@ -82,6 +39,7 @@ export const dockArrangement = localArrangement<DockPanelId>(
 export interface DockEntry {
   id: DockPanelId;
   label: string;
+  tab: string;
   icon: TablerIcon;
   content: ReactNode;
 }
@@ -90,59 +48,61 @@ interface PanelDockProps {
   entries: DockEntry[];
   isOpen: (panel: DockPanelId) => boolean;
   onToggle: (panel: DockPanelId) => void;
+  onCollapse: () => void;
 }
+
+const DOCK_HEIGHT_KEY = "dicenode-dock-height";
 
 function panelId(panel: DockPanelId) {
   return `painel-${panel}`;
 }
 
-function CompactPanels({ entries, isOpen, onToggle }: PanelDockProps) {
-  const sections = PANEL_GROUPS.map((group) => ({
-    ...group,
-    items: entries.filter(({ id }) => PANELS[id].group === group.id),
-  })).filter(({ items }) => items.length > 0);
-
+function PanelTab({
+  tab,
+  label,
+  icon: Icon,
+  open,
+  controls,
+  dragging,
+  ...props
+}: Omit<ComponentProps<"button">, "id"> &
+  Omit<DockEntry, "id" | "content"> & { open: boolean; controls: string; dragging?: boolean }) {
   return (
-    <Menu.Root>
-      <Menu.Trigger className={buttonClass("secondary")}>
-        <IconLayoutSidebarRight aria-hidden="true" />
-        Painéis
-      </Menu.Trigger>
-      <MenuPopup>
-        {sections.map((section, index) => (
-          <Menu.Group key={section.id}>
-            {index > 0 && <MenuSeparator />}
-            <MenuGroupLabel>{section.label}</MenuGroupLabel>
-            {section.items.map(({ id, label, icon: Icon }) => (
-              <MenuItem key={id} onClick={() => onToggle(id)}>
-                <Icon aria-hidden="true" stroke={1.6} />
-                {isOpen(id) ? `Fechar ${label}` : label}
-              </MenuItem>
-            ))}
-          </Menu.Group>
-        ))}
-      </MenuPopup>
-    </Menu.Root>
+    <button
+      type="button"
+      className="grid justify-items-center gap-1 min-w-0 min-h-[54px] py-2 px-0 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted bg-transparent border-0 rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),color_var(--duration-state)_var(--ease-out)] [&_svg]:size-5 not-aria-expanded:hover:text-text not-aria-expanded:hover:bg-hover aria-expanded:text-text aria-expanded:bg-brand-soft aria-expanded:shadow-[inset_0_0_0_1px_var(--brand)] aria-expanded:[&_svg]:text-brand-ink data-dragging:z-1 data-dragging:cursor-grabbing data-dragging:shadow-lg focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+      aria-label={label}
+      aria-expanded={open}
+      aria-controls={open ? controls : undefined}
+      data-dragging={dragging || undefined}
+      {...props}
+    >
+      <Icon aria-hidden="true" stroke={1.8} />
+      <span className="max-w-full truncate" aria-hidden="true">
+        {tab}
+      </span>
+    </button>
   );
 }
 
-export function PanelDock({
-  entries,
-  named,
-  isOpen,
-  onToggle,
-}: PanelDockProps & { named: boolean }) {
+function SortablePanelTab({
+  sortId,
+  index,
+  ...props
+}: ComponentProps<typeof PanelTab> & { sortId: string; index: number }) {
+  const { ref, isDragging } = useSortable({ id: sortId, index });
+  return <PanelTab {...props} ref={ref} dragging={isDragging} />;
+}
+
+export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockProps) {
   const arrangement = dockArrangement.useArrangement();
-  const ordered = arrangement.order.flatMap((id) => entries.filter((entry) => entry.id === id));
-  const ears = ordered.filter(({ id }) => isOpen(id) || !arrangement.hidden.includes(id));
-  const earIds = ears.map(({ id }) => id);
-  const splitAt = groupSplitIndex(ears);
-  const compact = useCompactLayout();
-  const openKey = ordered
-    .filter(({ id }) => isOpen(id))
-    .map(({ id }) => id)
-    .join(" ");
+  const shown = arrangement.order
+    .filter((id) => isOpen(id) || !arrangement.hidden.includes(id))
+    .flatMap((id) => entries.filter((entry) => entry.id === id));
+  const openEntries = shown.filter(({ id }) => isOpen(id));
+  const openKey = openEntries.map(({ id }) => id).join(" ");
   const previousOpenKey = useRef(openKey);
+  const { panelRef, style, grip } = usePanelCap(DOCK_HEIGHT_KEY);
 
   useEffect(() => {
     const before = previousOpenKey.current.split(" ");
@@ -151,69 +111,79 @@ export function PanelDock({
     if (opened) document.getElementById(`painel-${opened}`)?.scrollIntoView({ block: "nearest" });
   }, [openKey]);
 
+  const tabProps = ({ id, label, tab, icon }: DockEntry) => ({
+    label,
+    tab,
+    icon,
+    open: isOpen(id),
+    controls: panelId(id),
+    onClick: () => onToggle(id),
+  });
+
   return (
-    <>
-      <SideTray
-        label="Painéis"
-        namesOf="dos painéis"
-        side="right"
-        named={named}
-        onNamedChange={setDockLabels}
-        className={`${named ? "w-[var(--tray-width)]" : ""} in-data-compact:top-[calc(var(--bar)+8px)] in-data-compact:p-0 in-data-compact:border-0 in-data-compact:bg-transparent in-data-compact:shadow-none`}
+    <aside
+      ref={panelRef}
+      style={style}
+      data-capped={style ? "" : undefined}
+      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) not-in-data-compact:overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:not-data-capped:h-[min(56dvh,460px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[calc(100%-var(--bar)-var(--strip)-var(--dock-space)-8px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
+      data-open={openEntries.length > 0 || undefined}
+      data-stage-cover
+    >
+      <PanelGrip {...grip} label="dos painéis" floating />
+      <nav
+        className="grid flex-none grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-1 p-1.5 in-data-compact:pt-4 border-b border-line"
+        aria-label="Painéis"
       >
-        {compact ? (
-          <CompactPanels entries={ears} isOpen={isOpen} onToggle={onToggle} />
-        ) : (
-          <PointerSortableArea
-            onMove={(from, to) =>
-              dockArrangement.setArrangement({
-                ...arrangement,
-                order: moveWithin(arrangement.order, earIds, from, to),
-              })
-            }
+        <PointerSortableArea
+          onMove={(from, to) =>
+            dockArrangement.setArrangement({
+              ...arrangement,
+              order: moveWithin(
+                arrangement.order,
+                shown.map(({ id }) => id),
+                from,
+                to,
+              ),
+            })
+          }
+        >
+          {shown.map((entry, index) => (
+            <SortablePanelTab key={entry.id} sortId={entry.id} index={index} {...tabProps(entry)} />
+          ))}
+        </PointerSortableArea>
+        {openEntries.length > 0 && (
+          <button
+            type="button"
+            className="grid justify-items-center gap-1 in-data-compact:hidden min-w-0 min-h-[54px] py-2 px-0 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted bg-transparent border-0 rounded-md cursor-pointer [&_svg]:size-5 hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
+            aria-label="Recolher painéis"
+            onClick={(event) => {
+              event.currentTarget.parentElement
+                ?.querySelector<HTMLElement>("[aria-expanded=true]")
+                ?.focus();
+              onCollapse();
+            }}
           >
-            {ears.map(({ id, label, icon }, index) => (
-              <Fragment key={id}>
-                {splitAt > 0 && index === 0 && <TrayGroup>Preparação</TrayGroup>}
-                {splitAt === index && (
-                  <>
-                    <TrayRule />
-                    <TrayGroup>Sessão</TrayGroup>
-                  </>
-                )}
-                <SortableTrayButton
-                  sortId={id}
-                  index={index}
-                  side="right"
-                  icon={icon}
-                  label={label}
-                  expanded={isOpen(id)}
-                  controls={isOpen(id) ? panelId(id) : undefined}
-                  onClick={() => onToggle(id)}
-                />
-              </Fragment>
-            ))}
-          </PointerSortableArea>
+            <IconLayoutSidebarRightCollapse aria-hidden="true" stroke={1.8} />
+            <span aria-hidden="true">Recolher</span>
+          </button>
         )}
-      </SideTray>
-      <div className={COLUMN}>
-        {ordered
-          .filter(({ id }) => isOpen(id))
-          .map(({ id, label, content }) => (
-            <div key={id} id={panelId(id)} className={PANEL} data-stage-cover>
-              {compact && (
-                <IconButton
-                  label={`Fechar ${label}`}
-                  className="absolute top-1 right-1 z-1"
-                  onClick={() => onToggle(id)}
-                >
-                  <IconX aria-hidden="true" />
-                </IconButton>
-              )}
+      </nav>
+      {openEntries.length > 0 && (
+        <div
+          className="flex flex-col flex-1 gap-5 min-h-0 p-3.5 rounded-b-lg overflow-y-auto landscape:in-data-compact:flex-none landscape:in-data-compact:overflow-visible overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+          data-shrink
+        >
+          {openEntries.map(({ id, content }) => (
+            <div
+              key={id}
+              id={panelId(id)}
+              className="group/panel flex-none scroll-mt-3.5 min-w-0 max-w-full [overflow-wrap:anywhere] only:has-[[data-fill]]:h-full *:min-w-0 [&>section]:p-0 [&>section]:bg-transparent [&>section]:border-0 [&>section]:rounded-none [&>section>header]:items-center [&>section>header]:pb-0 [&>section>header]:border-b-0 [&>section>header>h2]:text-[length:var(--text-lg)] [&>section>header>h2]:font-bold [&>section:has([data-fill])]:h-full [&>section:has([data-fill])]:grid-rows-[auto_minmax(0,1fr)] [&_p]:text-[length:var(--text-sm)] [&_[data-text-button]]:max-w-full [&_[data-text-button]]:h-auto [&_[data-text-button]]:whitespace-normal [&_[data-text-button]]:text-balance [&_[data-text-button]]:leading-[1.25] [&_[data-text-button]]:py-2"
+            >
               {content}
             </div>
           ))}
-      </div>
-    </>
+        </div>
+      )}
+    </aside>
   );
 }

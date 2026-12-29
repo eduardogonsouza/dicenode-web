@@ -1,9 +1,10 @@
 import { AnimatePresence } from "motion/react";
-import { IconCloudDownload, IconX } from "@tabler/icons-react";
+import { IconCloudDownload, IconSchool, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { useSheetRoll } from "@/hooks/characters/rolls";
-import { RollHistory, RollHistoryPanel } from "./RollHistory";
+import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
+import { MomentBonus } from "./MomentBonus";
+import { RollHistory } from "./RollHistory";
 import { updateCharacter } from "@/api/characters";
 import { AgentHeader } from "./Portrait";
 import { characterKeys } from "@/hooks/characters/queries";
@@ -11,12 +12,19 @@ import { MAX_NEX, MIN_NEX } from "@/utils/characters/normalize";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import { AttackReadout } from "./AttackReadout";
 import type { SaveState } from "@/types/character";
-import { patente, setNex } from "@/utils/characters/sheet";
+import { patente, setClass, setNex } from "@/utils/characters/sheet";
+import { effortKey, effortUnit, type ResourceUse } from "@/utils/characters/spending";
+import { applyVitalsDiff } from "@/utils/characters/vitalsDiff";
+import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
+import { toastUndo } from "@/components/Toaster";
+import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { Button } from "@/components/Button";
+import { ClassPicker } from "./SheetPickers";
 import { AttributesCard, SkillsCard } from "./SheetCards";
 import { ConditionsCard } from "./SheetConditions";
 import { DefensesCard } from "./SheetDefenses";
 import { VitalsCard } from "@/screens/Players/components/SheetVitals";
-import { SheetBar, SheetMore, type SheetSection } from "./SheetBar";
+import { SheetBar, SheetMore, VitalStrip, type SheetSection } from "./SheetBar";
 import { isPart, SheetTabs, type Part } from "./SheetTabs";
 import type { CharacterSheetSession } from "@/hooks/characters/useCharacterSheet";
 import { Notice } from "@/components/Notice";
@@ -25,74 +33,10 @@ import { Stepper } from "@/components/Stepper";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 import { PrintSheet } from "./PrintSheet";
-const CLOSE_ROLL = [
-  "grid flex-none place-items-center size-8 text-text bg-transparent border border-line",
-  "focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]",
-].join(" ");
-const SHEET_PAGE = [
-  "data-rolling:[&_[data-roll-history]]:[--history-bottom:calc(var(--roll-dock)+env(safe-area-inset-bottom))]",
-  "grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px]",
-  "data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--sheet-bar:var(--bottom-bar)]",
-  "data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-16",
-  "[@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)]",
-  "[@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)]",
-  "[@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))]",
-  "print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden",
-].join(" ");
-const SHEET_SCALED = "@container/sheet grid gap-5 min-w-0 print:[zoom:1]!";
-const AGENT_NAME = [
-  "min-w-0 in-data-sections:[grid-area:name] [&_input]:w-full [&_input]:min-w-0 [&_input]:p-0",
-  "[&_input]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_input]:tracking-[-0.015em]",
-  "[&_input]:text-text [&_input]:bg-transparent [&_input]:border-0 [&_input]:border-b-2",
-  "[&_input]:border-transparent [&_input:not(:focus-visible)]:hover:border-line-strong",
-  "[&_input]:focus-visible:outline-none [&_input]:focus-visible:border-line-strong",
-  "in-data-sections:[&_input]:text-[length:var(--text-time)]!",
-  "pointer-coarse:not-in-data-sections:min-[602px]:[&_input]:text-[length:var(--text-agent)]!",
-  "not-in-data-sections:max-[601px]:[&_input]:text-[length:var(--text-vital)]! [&_p]:flex [&_p]:flex-wrap",
-  "[&_p]:items-center [&_p]:gap-x-3 [&_p]:gap-y-1 [&_p]:m-0 [&_p]:mt-0.5",
-  "[&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0",
-  "in-data-sections:[&_p]:text-[length:var(--text-xs)]",
-].join(" ");
-const NEX = [
-  "flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex]",
-  "in-data-sections:justify-self-start in-data-sections:gap-1.5",
-].join(" ");
-const NEX_LABEL = "[font:600_var(--text-xs)/1_var(--font-sans)]";
-const NEX_VALUE = [
-  "min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center",
-  "not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14",
-  "in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]",
-].join(" ");
-const AGENT_FACTS = [
-  "m-0 flex flex-wrap gap-[18px] not-in-data-sections:max-[1361px]:col-span-2",
-  "not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts]",
-  "in-data-sections:grid in-data-sections:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] in-data-sections:gap-3",
-  "in-data-sections:pt-2 in-data-sections:border-t in-data-sections:border-line-strong",
-  "[&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:max-w-[26ch] [&_dd]:m-0 [&_dd]:mt-0.5",
-  "[&_dd]:wrap-anywhere [&_:is(dd,input)]:[font:400_var(--text-md)/1.3_var(--font-sans)] [&_input]:w-[140px]",
-  "[&_input]:min-w-0 [&_input]:p-0 [&_input]:text-text [&_input]:bg-transparent [&_input]:border-0",
-  "[&_input]:border-b [&_input]:border-line-strong [&_input]:focus-visible:outline-none",
-  "in-data-sections:[&_:is(dd,input)]:text-[length:var(--text-sm)] in-data-sections:[&_input]:w-full",
-].join(" ");
-const SAVE_STATE = [
-  "m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed",
-  "border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold",
-  "not-data-[state=saved]:not-data-[state=saving]:border-solid",
-  "not-data-[state=saved]:not-data-[state=saving]:border-line-strong",
-  "not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start",
-  "in-data-sections:[grid-area:nex] in-data-sections:self-center",
-].join(" ");
-const BOARD = [
-  "grid grid-cols-[minmax(280px,320px)_minmax(0,1fr)_minmax(0,1.15fr)]",
-  "@min-[721px]/sheet:@max-[1281px]/sheet:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]",
-  "@max-[721px]/sheet:grid-cols-1 items-start gap-[18px] min-w-0 m-0 p-0 border-0",
-  "[&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85",
-].join(" ");
-const STATUS = "grid gap-[18px] min-w-0";
-const ROLL_HISTORY_INLINE = "grid pb-2 bg-surface border border-line rounded-md";
+import { WrappingLine } from "./WrappingLine";
 export const SAVE_LABELS: Record<SaveState, string> = {
-  saved: "salva",
-  saving: "salvando…",
+  saved: SAVED_ON_ACCOUNT,
+  saving: SAVING,
   conflict: "alguém mudou esta ficha",
   readonly: "só leitura",
   failed: "não salvou",
@@ -101,15 +45,18 @@ const NEX_STEP = 5;
 interface CharacterSheetProps {
   sheet: CharacterSheetSession;
   onReload: () => void;
-  children?: ReactNode;
+  back?: ReactNode;
+  actions?: ReactNode;
 }
-export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProps) {
+export function CharacterSheet({ sheet, onReload, back, actions }: CharacterSheetProps) {
   const { record, catalog, data, setData, changeVitals, header, setHeader, state, locked, max } =
     sheet;
   const rank = patente(data, catalog);
   const role = [data.klass?.label, data.origin?.label].filter(Boolean).join(" · ");
   const recorded = state !== "readonly";
-  const { roll, attack, toss, strike, clear } = useSheetRoll(record.id, recorded);
+  const rolling = useSheetRoll(record.id, recorded);
+  const { roll, attack, clear } = rolling;
+  const { bonus, setBonus, toss, strike } = useMomentBonus(rolling);
   const shown =
     attack ??
     (roll && {
@@ -137,11 +84,11 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
     savePortrait.mutate(imageAssetId);
   };
   const narrow = useMediaQuery("(max-width: 760px)");
-  const floatingHistory = recorded && !narrow;
+  const stacked = useMediaQuery("(max-width: 1100px)");
   const scale = useSheetScale();
+  const [choosingClass, setChoosingClass] = useState(false);
   const [part, setPart] = useState<Part>("combate");
   const [section, setSection] = useState<SheetSection>("status");
-  const shows = (target: SheetSection) => !narrow || target === section;
   const pickSection = (next: SheetSection) => {
     setSection(next);
     if (isPart(next)) setPart(next);
@@ -149,9 +96,58 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       top: 0,
     });
   };
+  const spend = ({ title, cost, bonus: gained, roll: request, note }: ResourceUse) => {
+    const diff = { [effortKey(data)]: -cost };
+    const undo = undoDiff(data, applyVitalsDiff(data, diff));
+    changeVitals(diff);
+    if (request) toss(request);
+    if (gained > 0) setBonus((current) => current + gained);
+    const summary = [`−${cost} ${effortUnit(data)}`, note].filter(Boolean).join(". ");
+    toastUndo(`${title}: ${summary}.`, () => {
+      changeVitals(undo);
+      setBonus((current) => (current >= gained ? current - gained : current));
+    });
+  };
+  const attributes = (
+    <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} tip={!locked} />
+  );
+  const vitals = (
+    <VitalsCard
+      data={data}
+      catalog={catalog}
+      max={max}
+      onChange={setData}
+      onVitals={changeVitals}
+      picksResource={!sheet.resource}
+    />
+  );
+  const conditions = (
+    <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
+  );
+  const defenses = <DefensesCard data={data} onChange={setData} />;
+  const momentBonus = !locked && <MomentBonus value={bonus} onChange={setBonus} />;
+  const skills = (
+    <SkillsCard
+      data={data}
+      onChange={setData}
+      onRoll={toss}
+      bonus={bonus}
+      momentBonus={momentBonus}
+    />
+  );
+  const partProps = {
+    data,
+    catalog,
+    onChange: setData,
+    onRoll: toss,
+    onAttack: strike,
+    onUse: spend,
+    momentBonus,
+  };
+  const tabs = <SheetTabs {...partProps} part={part} onPartChange={setPart} />;
   return (
     <div
-      className={SHEET_PAGE}
+      className="grid gap-5 [--roll-min:88px] [--roll-dock:max(var(--roll-min),var(--roll-height,0px))] not-data-sections:data-[rolling=attack]:[--roll-min:130px] data-sections:data-[rolling=attack]:[--roll-min:180px] data-sections:[--vital-strip:32px] data-sections:[--sheet-bar:calc(var(--bottom-bar)+var(--vital-strip))] data-sections:content-start [@media_screen]:not-data-sections:not-data-rolling:pb-6 [@media_screen]:not-data-sections:data-rolling:pb-[calc(var(--roll-dock)+64px)] [@media_screen]:data-sections:not-data-rolling:pb-[calc(var(--sheet-bar)+16px)] [@media_screen]:data-sections:data-rolling:pb-[calc(var(--sheet-bar)+var(--roll-dock))] print:p-0 print:bg-none print:[&>:not([data-print-sheet])]:hidden"
       data-rolling={attack ? "attack" : roll ? "" : undefined}
       data-sections={narrow || undefined}
     >
@@ -165,161 +161,169 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
       />
 
       <div
-        className={SHEET_SCALED}
-        data-floating-history={floatingHistory || undefined}
+        className="@container/sheet grid gap-5 min-w-0 print:[zoom:1]!"
+        data-sheet-body
         style={{
           zoom: scale,
         }}
       >
-        {children}
-
-        <AgentHeader
-          name={header.name}
-          portraitId={portraitId}
-          tokenId={data.tokenAssetId}
-          variantData={data}
-          locked={locked}
-          onPortrait={changePortrait}
-          onToken={(tokenAssetId) =>
-            setData((current) => ({
-              ...current,
-              tokenAssetId,
-            }))
-          }
-          onVariants={(next) =>
-            setData((current) => ({
-              ...current,
-              ...next,
-            }))
-          }
-        >
-          <div className={AGENT_NAME}>
-            <input
-              aria-label="Nome do agente"
-              value={header.name}
-              maxLength={160}
-              disabled={locked}
-              onChange={(event) =>
-                setHeader({
-                  ...header,
-                  name: event.currentTarget.value,
-                })
-              }
-            />
-            <p>{[role || "sem classe", data.trail?.label].filter(Boolean).join(" · ")}</p>
-          </div>
-          <div className={NEX}>
-            <span className={NEX_LABEL}>NEX</span>
-            <Stepper
-              label="o NEX"
-              canLower={!locked && data.progression.nex > MIN_NEX}
-              canRaise={!locked && data.progression.nex < MAX_NEX}
-              onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
-              onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
-            >
-              <span className={NEX_VALUE}>{data.progression.nex}%</span>
-            </Stepper>
-          </div>
-          <dl className={AGENT_FACTS}>
-            <div>
-              <dt>Patente</dt>
-              <dd>{rank?.name ?? "—"}</dd>
-            </div>
-            <div>
-              <dt>Campanha</dt>
-              <dd>{campaignName}</dd>
-            </div>
-            <div>
-              <dt>
-                <label htmlFor="player-name">Jogador</label>
-              </dt>
-              <dd>
-                <input
-                  id="player-name"
-                  value={header.player}
-                  maxLength={120}
-                  disabled={locked}
-                  onChange={(event) =>
-                    setHeader({
-                      ...header,
-                      player: event.currentTarget.value,
-                    })
-                  }
+        <div className="flex items-start gap-2 empty:hidden" data-tools-start={!back || undefined}>
+          {back}
+          {(recorded || actions) && (
+            <div className="flex items-start gap-2 not-first:ml-auto">
+              {recorded && (
+                <RollHistory
+                  characterId={record.id}
+                  campaignId={record.campaignId}
+                  master={campaign?.role === "master"}
+                  onRepeat={toss}
                 />
-              </dd>
+              )}
+              {actions}
             </div>
-          </dl>
-          <p className={SAVE_STATE} data-state={state} role="status">
-            {SAVE_LABELS[state]}
-          </p>
-        </AgentHeader>
+          )}
+        </div>
+
+        <div className="min-w-0" data-sections={stacked || undefined}>
+          <AgentHeader
+            name={header.name}
+            portraitId={portraitId}
+            tokenId={data.tokenAssetId}
+            variantData={data}
+            locked={locked}
+            onPortrait={changePortrait}
+            onToken={(tokenAssetId) =>
+              setData((current) => ({
+                ...current,
+                tokenAssetId,
+              }))
+            }
+            onVariants={(next) =>
+              setData((current) => ({
+                ...current,
+                ...next,
+              }))
+            }
+          >
+            <div className="min-w-0 in-data-sections:[grid-area:name] [&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:p-0 [&_textarea]:[font:800_var(--text-agent)/1.15_var(--font-sans)] [&_textarea]:tracking-[-0.015em] [&_textarea]:text-text [&_textarea]:bg-transparent [&_textarea]:border-0 [&_textarea]:border-b-2 [&_textarea]:border-transparent [&_textarea:not(:focus-visible)]:hover:border-line-strong [&_textarea]:focus-visible:outline-none [&_textarea]:focus-visible:border-line-strong max-md:in-data-sections:[&_textarea]:text-[length:var(--text-time)]! md:pointer-coarse:[&_textarea]:text-[length:var(--text-agent)]! not-in-data-sections:max-[601px]:[&_textarea]:text-[length:var(--text-vital)]! [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-x-3 [&_p]:gap-y-1 [&_p]:m-0 [&_p]:mt-0.5 [&_p]:[font:700_var(--text-sm)/1.4_var(--font-sans)] in-data-sections:[&_p]:mt-0 in-data-sections:[&_p]:text-[length:var(--text-xs)]">
+              <WrappingLine
+                aria-label="Nome do agente"
+                value={header.name}
+                maxLength={160}
+                disabled={locked}
+                onText={(name) => setHeader({ ...header, name })}
+              />
+              <p>
+                {[role || (locked && "sem classe"), data.trail?.label].filter(Boolean).join(" · ")}
+                {!data.klass && !locked && (
+                  <Button
+                    className="in-data-sections:min-h-11 max-md:my-1 md:max-[900px]:px-2.5 md:max-[900px]:leading-[1.2] md:max-[900px]:whitespace-normal md:max-[900px]:[&_svg]:hidden"
+                    onClick={() => setChoosingClass(true)}
+                  >
+                    <IconSchool aria-hidden="true" />
+                    Escolher classe
+                  </Button>
+                )}
+              </p>
+              <ClassPicker
+                open={choosingClass}
+                onOpenChange={setChoosingClass}
+                data={data}
+                catalog={catalog}
+                onPick={(klass) => {
+                  setData((current) => setClass(current, klass, catalog));
+                  setChoosingClass(false);
+                }}
+              />
+            </div>
+            <div className="flex items-center gap-2 not-in-data-sections:max-[601px]:col-span-full in-data-sections:[grid-area:nex] in-data-sections:justify-self-start in-data-sections:gap-1.5">
+              <span className="[font:600_var(--text-xs)/1_var(--font-sans)]">NEX</span>
+              <Stepper
+                label="o NEX"
+                canLower={!locked && data.progression.nex > MIN_NEX}
+                canRaise={!locked && data.progression.nex < MAX_NEX}
+                onLower={() => setData(setNex(data, data.progression.nex - NEX_STEP, catalog))}
+                onRaise={() => setData(setNex(data, data.progression.nex + NEX_STEP, catalog))}
+              >
+                <span className="min-w-18 [font:400_var(--text-nex)/1_var(--font-stencil)] text-center not-in-data-sections:max-[601px]:text-[length:var(--text-agent)] not-in-data-sections:max-[601px]:min-w-14 in-data-sections:min-w-[50px] in-data-sections:text-[length:var(--text-vital)]">
+                  {data.progression.nex}%
+                </span>
+              </Stepper>
+            </div>
+            <dl className="m-0 flex max-[1361px]:flex-wrap gap-[18px] [&>div:not(:first-child)]:min-w-0 [&>div:first-child]:shrink-0 not-in-data-sections:max-[1361px]:col-span-2 not-in-data-sections:max-[1361px]:justify-self-start in-data-sections:[grid-area:facts] in-data-sections:grid in-data-sections:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] in-data-sections:gap-3 in-data-sections:pt-2 in-data-sections:border-t in-data-sections:border-line-strong [&_dt]:[font:600_var(--text-xs)/1.2_var(--font-sans)] [&_dd]:max-w-[26ch] [&_dd]:m-0 [&_dd]:mt-0.5 [&_dd]:wrap-anywhere [&_:is(dd,textarea)]:[font:400_var(--text-md)/1.3_var(--font-sans)] [&_textarea]:w-[140px] [&_textarea]:min-w-0 [&_textarea]:p-0 [&_textarea]:text-text [&_textarea]:bg-transparent [&_textarea]:border-0 [&_textarea]:border-b [&_textarea]:border-line-strong [&_textarea]:focus-visible:outline-none in-data-sections:[&_:is(dd,textarea)]:text-[length:var(--text-sm)] in-data-sections:[&_textarea]:w-full">
+              <div>
+                <dt>Patente</dt>
+                <dd>{rank?.name ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Campanha</dt>
+                <dd>{campaignName}</dd>
+              </div>
+              <div>
+                <dt>
+                  <label htmlFor="player-name">Jogador</label>
+                </dt>
+                <dd>
+                  <WrappingLine
+                    id="player-name"
+                    value={header.player}
+                    maxLength={120}
+                    disabled={locked}
+                    onText={(player) => setHeader({ ...header, player })}
+                  />
+                </dd>
+              </div>
+            </dl>
+            <p
+              className="m-0 justify-self-end px-1.5 py-0.5 [font:400_var(--text-xs)/1.2_var(--font-sans)] border border-dashed border-line rounded-sm not-data-[state=saved]:not-data-[state=saving]:font-bold not-data-[state=saved]:not-data-[state=saving]:border-solid not-data-[state=saved]:not-data-[state=saving]:border-line-strong not-in-data-sections:max-[601px]:col-span-full not-in-data-sections:max-[601px]:justify-self-start in-data-sections:[grid-area:nex] in-data-sections:self-center"
+              data-state={state}
+              role="status"
+            >
+              {SAVE_LABELS[state]}
+            </p>
+          </AgentHeader>
+        </div>
 
         <SheetNotice state={state} onReload={onReload} />
 
-        <fieldset className={BOARD} disabled={locked}>
+        <fieldset
+          className="grid grid-cols-1 @min-[721px]/sheet:grid-cols-[300px_minmax(0,1fr)] items-start gap-[18px] min-w-0 m-0 p-0 border-0 [&_section>header]:items-center [&_section>header]:min-h-[38px] [&_section>header]:pb-3 [&_section>header>h2]:[font:700_var(--text-xl)/1.2_var(--font-sans)] [&_section>header>h2]:tracking-[-0.01em] disabled:[&_section:not(section_section)]:opacity-85"
+          disabled={locked}
+        >
           <legend className="sr-only">Ficha de {header.name}</legend>
-          {shows("status") && (
-            <div className={STATUS}>
-              {!narrow && (
-                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-              )}
-              <VitalsCard data={data} max={max} onChange={setData} onVitals={changeVitals} />
-              {narrow && (
-                <AttributesCard data={data} catalog={catalog} onChange={setData} onRoll={toss} />
-              )}
-              <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
-              <DefensesCard data={data} onChange={setData} />
-            </div>
-          )}
-          {shows("pericias") && (
+          {narrow ? (
             <>
-              <SkillsCard data={data} onChange={setData} onRoll={toss} />
+              {section === "status" && (
+                <div className="grid gap-[18px] min-w-0">
+                  {attributes}
+                  {vitals}
+                  {defenses}
+                  {conditions}
+                </div>
+              )}
+              {section === "pericias" && skills}
+              {section === "mais" && <SheetMore {...partProps} />}
+              {section === part && tabs}
             </>
-          )}
-          {narrow && section === "mais" && (
-            <SheetMore
-              data={data}
-              catalog={catalog}
-              onChange={setData}
-              onRoll={toss}
-              onAttack={strike}
-              rolls={
-                recorded && (
-                  <RollHistoryPanel
-                    className={ROLL_HISTORY_INLINE}
-                    characterId={record.id}
-                    campaignId={record.campaignId}
-                    master={campaign?.role === "master"}
-                  />
-                )
-              }
-            />
-          )}
-          {shows(part) && (
+          ) : (
             <>
-              <SheetTabs
-                data={data}
-                catalog={catalog}
-                onChange={setData}
-                onRoll={toss}
-                onAttack={strike}
-                part={part}
-                onPartChange={setPart}
-              />
+              <div className="contents @min-[721px]/sheet:grid gap-[18px] min-w-0 @max-[720px]/sheet:[&>:last-child]:order-1">
+                {attributes}
+                {vitals}
+                {conditions}
+              </div>
+              <div className="contents @min-[721px]/sheet:grid grid-cols-1 items-start gap-[18px] min-w-0 [&>:first-child]:col-span-full @min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @max-[720px]/sheet:[&>:not(:first-child)]:order-2">
+                {defenses}
+                {skills}
+                {tabs}
+              </div>
             </>
           )}
         </fieldset>
       </div>
 
+      {narrow && <VitalStrip data={data} max={max} />}
       {narrow && <SheetBar data={data} section={section} onPick={pickSection} />}
-
-      {floatingHistory && (
-        <RollHistory
-          characterId={record.id}
-          campaignId={record.campaignId}
-          master={campaign?.role === "master"}
-        />
-      )}
 
       <AnimatePresence>
         {shown && (
@@ -333,7 +337,12 @@ export function CharacterSheet({ sheet, onReload, children }: CharacterSheetProp
 }
 function CloseRoll({ onClick }: { onClick: () => void }) {
   return (
-    <button className={CLOSE_ROLL} type="button" aria-label="Fechar a rolagem" onClick={onClick}>
+    <button
+      className="grid flex-none place-items-center size-8 text-text bg-transparent border border-line focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2 [&_svg]:size-[18px]"
+      type="button"
+      aria-label="Fechar a rolagem"
+      onClick={onClick}
+    >
       <IconX aria-hidden="true" />
     </button>
   );
