@@ -40,6 +40,17 @@ test("todos os painéis ficam à vista na barra", async ({ page }) => {
   expect((await dock.boundingBox())!.width).toBeGreaterThan(300);
 });
 
+test("o total de uma rolagem comprida fica numa linha só", async ({ page }) => {
+  await openBlankTable(page);
+  await panelButton(page, "Dados").click();
+  const field = page.getByLabel("Quais dados rolar");
+  await field.fill("20d6+30");
+  await field.press("Enter");
+  const total = page.getByRole("list", { name: "Últimas rolagens" }).locator("b");
+  await expect(total).toHaveText(/^\d{2,3}$/);
+  expect((await total.boundingBox())!.height).toBeLessThan(30);
+});
+
 test("a barra diz o que está no ar e deixa desfazer", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 1000 });
   await openBlankTable(page);
@@ -205,7 +216,7 @@ test("os interruptores da transmissão cabem no painel com rótulos longos", asy
 test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => {
   await openBlankTable(page);
   const menu = page.getByRole("button", { name: "Mais opções da mesa" });
-  const phoneMenu = page.getByRole("button", { name: /^Cenas: / });
+  const phoneMenu = page.getByRole("button", { name: "Mesa", exact: true });
   for (const width of [1366, 1025, 768, 360, 320]) {
     await page.setViewportSize({ width, height: 740 });
     await expect(width > 760 ? menu : phoneMenu).toBeInViewport({ ratio: 1 });
@@ -224,6 +235,42 @@ test("o menu da mesa e as formas cabem em telas estreitas", async ({ page }) => 
         ),
     ).toEqual([]);
   }
+});
+
+test("no celular a barra de cenas troca, cria e renomeia, e o painel para abaixo dela", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openBlankTable(page);
+  await page.getByRole("button", { name: /1 de 1 cena/ }).click();
+  await page.getByRole("button", { name: "Nova cena" }).click();
+  const switcher = page.getByRole("button", { name: /Trocar cena/ });
+  await expect(switcher).toContainText("2 de 2 cenas");
+  await switcher.click();
+  await page
+    .getByRole("button", { name: /Cena 1$/ })
+    .last()
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(switcher).toContainText("1 de 2 cenas");
+  await switcher.click();
+  await page.getByRole("button", { name: /^Renomear / }).click();
+  await page.getByLabel("Nome da cena").fill("Porão");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Fechar" }).click();
+  await expect(switcher).toContainText("Porão");
+
+  await page.getByRole("button", { name: /^Painel/ }).click();
+  const dock = page.locator("aside[data-open]");
+  const grip = page.getByRole("button", { name: /altura dos painéis/ });
+  const heightOf = async () => (await dock.boundingBox())!.height;
+  await expect(grip).toBeInViewport({ ratio: 1 });
+  const before = await heightOf();
+  await grip.press("ArrowUp");
+  await expect.poll(heightOf).toBeGreaterThan(before);
+  for (let step = 0; step < 14; step++) await grip.press("ArrowUp");
+  const strip = (await switcher.boundingBox())!;
+  expect((await dock.boundingBox())!.y).toBeGreaterThan(strip.y + strip.height);
 });
 
 test("a barra da seleção não fica sob os painéis nem sobrepõe ações", async ({ page }) => {

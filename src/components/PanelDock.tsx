@@ -14,6 +14,7 @@ import {
 import { useSortable } from "@dnd-kit/react/sortable";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { PointerSortableArea } from "@/components/SortableArea";
+import { PanelGrip, usePanelCap } from "@/components/ToolPanel";
 import { localArrangement, moveWithin } from "@/utils/tabletop/editor/preferences";
 import type { DockPanelId } from "@/types/editor";
 
@@ -49,6 +50,8 @@ interface PanelDockProps {
   onToggle: (panel: DockPanelId) => void;
   onCollapse: () => void;
 }
+
+const DOCK_HEIGHT_KEY = "dicenode-dock-height";
 
 function panelId(panel: DockPanelId) {
   return `painel-${panel}`;
@@ -99,6 +102,7 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
   const openEntries = shown.filter(({ id }) => isOpen(id));
   const openKey = openEntries.map(({ id }) => id).join(" ");
   const previousOpenKey = useRef(openKey);
+  const { panelRef, style, grip } = usePanelCap(DOCK_HEIGHT_KEY);
 
   useEffect(() => {
     const before = previousOpenKey.current.split(" ");
@@ -118,12 +122,16 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
 
   return (
     <aside
-      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:h-[min(56dvh,460px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
+      ref={panelRef}
+      style={style}
+      data-capped={style ? "" : undefined}
+      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) not-in-data-compact:overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:not-data-capped:h-[min(56dvh,460px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[calc(100%-var(--bar)-var(--strip)-var(--dock-space)-8px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
       data-open={openEntries.length > 0 || undefined}
       data-stage-cover
     >
+      <PanelGrip {...grip} label="dos painéis" floating />
       <nav
-        className="grid flex-none grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-1 p-1.5 border-b border-line"
+        className="grid flex-none grid-cols-[repeat(auto-fit,minmax(62px,1fr))] gap-1 p-1.5 in-data-compact:pt-4 border-b border-line"
         aria-label="Painéis"
       >
         <PointerSortableArea
@@ -161,7 +169,10 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
         )}
       </nav>
       {openEntries.length > 0 && (
-        <div className="flex flex-col flex-1 gap-5 min-h-0 p-3.5 overflow-y-auto landscape:in-data-compact:flex-none landscape:in-data-compact:overflow-visible overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
+        <div
+          className="flex flex-col flex-1 gap-5 min-h-0 p-3.5 rounded-b-lg overflow-y-auto landscape:in-data-compact:flex-none landscape:in-data-compact:overflow-visible overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]"
+          data-shrink
+        >
           {openEntries.map(({ id, content }) => (
             <div
               key={id}
