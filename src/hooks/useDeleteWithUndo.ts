@@ -1,4 +1,4 @@
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { matchQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
 import { toastUndoable } from "@/components/Toaster";
@@ -17,7 +17,15 @@ export function useDeleteWithUndo() {
     for (const queryKey of keys) {
       client.setQueriesData({ queryKey }, (data: unknown) => withoutIds(data, ids));
     }
+    const stopHiding = client.getQueryCache().subscribe((event) => {
+      if (event.type !== "updated" || event.action.type !== "success") return;
+      const { query } = event;
+      if (!keys.some((queryKey) => matchQuery({ queryKey }, query))) return;
+      const kept = withoutIds(query.state.data, ids);
+      if (kept !== query.state.data) client.setQueryData(query.queryKey, kept);
+    });
     const refresh = () => {
+      stopHiding();
       for (const queryKey of keys) void client.invalidateQueries({ queryKey });
     };
     toastUndoable(message, {

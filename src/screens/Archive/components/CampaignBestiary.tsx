@@ -1,4 +1,4 @@
-import { IconBox, IconFolderDown, IconPlus, IconSkull } from "@tabler/icons-react";
+import { IconBox, IconFolderDown, IconPlus, IconSearchOff, IconSkull } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
@@ -11,8 +11,7 @@ import { CreaturePage } from "./CreaturePage";
 import { CreatureReading } from "./CreatureReading";
 import { PlaceOnTable } from "./PlaceOnTable";
 import { CreatureWall } from "./CreatureWall";
-import { entryPath } from "@/utils/archive/entries";
-import { buildEntries } from "@/utils/archive/entries";
+import { archiveKeyOf, buildEntries, entryPath } from "@/utils/archive/entries";
 import { ObjectArt, ObjectPage, ObjectWall, objectPath } from "./ObjectsView";
 import { Portrait } from "./Portrait";
 import {
@@ -184,8 +183,8 @@ export function CampaignBestiary({
   const wallPath = scoped(kind === "objects" ? "/arquivo/objetos" : "/arquivo");
   const openCopy = (copy: CampaignEntryCopy) => {
     if (copy.object) void navigate(objectHere(copy.object.id));
-    else if (copy.token)
-      void navigate(creaturePath(copy.token.id), { state: { justCreated: true } });
+    else if (copy.creature)
+      void navigate(creaturePath(archiveKeyOf(copy.creature)), { state: { justCreated: true } });
   };
   const removed = () => void navigate(wallPath);
   const detach = (id: string) => actions.detach.mutate({ kind, id }, { onSuccess: openCopy });
@@ -326,6 +325,12 @@ export function CampaignBestiary({
                 kind === "creatures" ? (
                   <>
                     {resultLine}
+                    {entries.length === 0 && (
+                      <EmptyState
+                        icon={IconSearchOff}
+                        title="Nada com essa busca ou esses filtros"
+                      />
+                    )}
                     <CreatureWall
                       entries={entries}
                       selectedKey={shownEntry?.key ?? null}

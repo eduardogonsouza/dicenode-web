@@ -30,7 +30,10 @@ import {
   resolveTokenImage,
   setTokenImage,
   appendArchiveAsset,
+  assetVariant,
+  portraitAfter,
   readArchiveVariants,
+  withPortraitVariant,
   writeArchiveVariants,
 } from "@/utils/tabletop/model/tokenVariants";
 import { normalizeCharacter } from "@/utils/characters/normalize";
@@ -539,6 +542,26 @@ describe("archive", () => {
         })),
       );
       expect(appendArchiveAsset(full, [], uuid(99))).toBeNull();
+    });
+
+    it("troca o retrato dentro das variantes, porque é delas que a mesa lê a imagem", () => {
+      const legacy = { tokenVariantAssetIds: [uuid(1), uuid(2)] };
+      const assets = (data: Record<string, unknown>) =>
+        readArchiveVariants(data).map((entry) => entry.assetId);
+      expect(assets(withPortraitVariant(legacy, uuid(1), uuid(3)))).toEqual([uuid(3), uuid(2)]);
+      expect(assets(withPortraitVariant(legacy, null, uuid(3)))).toEqual([1, 2, 3].map(uuid));
+      const lonely = { vd: 40 };
+      expect(withPortraitVariant(lonely, uuid(1), uuid(3))).toBe(lonely);
+    });
+
+    it("o retrato acompanha a variante que foi trocada ou tirada", () => {
+      const [first, second] = [1, 2].map((index) => assetVariant(uuid(index)));
+      const replaced = { ...first!, assetId: uuid(3) };
+      expect(portraitAfter([first!, second!], [replaced, second!], uuid(1))).toBe(uuid(3));
+      expect(portraitAfter([first!, second!], [second!], uuid(1))).toBe(uuid(2));
+      expect(portraitAfter([first!, second!], [second!, first!], uuid(1))).toBe(uuid(1));
+      expect(portraitAfter([], [first!], null)).toBe(uuid(1));
+      expect(portraitAfter([first!], [first!, second!], null)).toBeNull();
     });
   });
 });
