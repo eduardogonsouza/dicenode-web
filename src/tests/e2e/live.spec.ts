@@ -101,6 +101,7 @@ function basePlayerRoutes(extra: Record<string, MockHandler> = {}): Record<strin
 
 interface WsClient {
   send: (data: string) => void;
+  close: (code?: number, reason?: string) => void;
 }
 
 function createRoomHandlers() {
