@@ -17,6 +17,7 @@ import { ImageFileError, TOKEN_IMAGE_SIZE, IMAGE_ACCEPT } from "@/utils/tabletop
 import { waxColors } from "@/utils/tabletop/stage/canvasTheme";
 import { describeError } from "@/api/describeError";
 import { plural } from "@/utils/format";
+import { useLeaveWarning } from "@/hooks/browser";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import { elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
@@ -271,6 +272,7 @@ function CreatureEditor({
 
   const saving = saveCreature.isPending || saveToken.isPending;
   const saveError = saveCreature.error ?? saveToken.error;
+  useLeaveWarning(saving || saveError !== null || draft !== saved);
   const status = saving
     ? SAVING
     : saveError
@@ -359,6 +361,7 @@ function CreatureEditor({
     <>
       <NameLine
         name={draft.name}
+        known={server.name}
         meta={metaFor(draft.data, token)}
         status={status}
         onChange={(next) => setDraft((current) => ({ ...current, name: next }))}
@@ -470,11 +473,13 @@ function metaFor(data: Record<string, unknown>, token: TokenItem | null) {
 
 function NameLine({
   name,
+  known,
   meta,
   status,
   onChange,
 }: {
   name: string;
+  known: string;
   meta: string;
   status: string;
   onChange: (name: string) => void;
@@ -487,6 +492,9 @@ function NameLine({
         value={name}
         maxLength={160}
         onChange={(event) => onChange(event.currentTarget.value)}
+        onBlur={() => {
+          if (!name.trim()) onChange(known);
+        }}
       />
       <ArchiveMeta>
         {meta}
@@ -511,6 +519,7 @@ function TokenOnlyEditor({ token }: { token: TokenItem }) {
   return (
     <NameLine
       name={name}
+      known={token.name}
       meta="token sem ficha"
       status={
         saveToken.isPending
