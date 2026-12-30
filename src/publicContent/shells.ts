@@ -7,13 +7,6 @@ export const shells = [
       "Abra uma mesa virtual de RPG no navegador, com mapa, tokens, névoa de guerra e uma tela só para os jogadores. A mesa fica salva no aparelho.",
   },
   {
-    path: "/sobre",
-    title: "Sobre o DiceNode",
-    heading: "Sobre o DiceNode",
-    description:
-      "Conheça o DiceNode, a mesa virtual de RPG em português feita primeiro para Ordem Paranormal, e quem trabalha no projeto.",
-  },
-  {
     path: "/termos",
     title: "Termos de uso | DiceNode",
     heading: "Termos de uso",

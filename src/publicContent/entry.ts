@@ -1,53 +1,40 @@
-import { systems } from "./guides";
-export const title = "Ficha de Ordem Paranormal e mesa virtual de RPG | DiceNode";
-export const heading = "Mesa virtual de RPG, pronta em um clique";
-export const description =
-  "Crie fichas de Ordem Paranormal, organize campanhas e conduza sessões de RPG online ou presenciais com mapas, tokens e névoa de guerra.";
+export { heads } from "./guides";
+
+export const features = [
+  "Mapas com tokens e névoa de guerra",
+  "Tela separada para os jogadores",
+  "Ficha de Ordem Paranormal",
+  "Cartas, jornais e outras pistas",
+  "Música e sons por cena",
+];
+
 export const questions = [
   [
-    "Onde fica salva a mesa rápida?",
-    "A mesa fica no navegador em que você a criou. Antes de limpar os dados do navegador ou mudar de aparelho, faça uma cópia para uma campanha na sua conta.",
+    "Posso jogar sem criar uma conta?",
+    "Sim. Abra a mesa rápida e jogue presencialmente. Para convidar pessoas pela internet, você precisa entrar na sua conta.",
   ],
   [
-    "Posso preparar outra cena sem mudar a tela dos jogadores?",
-    "Sim. Abra a próxima cena para ajustar o mapa e os tokens. Os jogadores continuam na cena transmitida até você mostrar a próxima.",
+    "Onde a mesa rápida fica salva?",
+    "No navegador em que você a criou. Se for limpar os dados do navegador ou trocar de aparelho, faça antes uma cópia para uma campanha na sua conta.",
   ],
   [
-    "O DiceNode inclui chamada de voz?",
-    "Use uma chamada de voz à parte para conversar com o grupo durante a sessão online.",
+    "Como funciona uma sessão online?",
+    "Crie uma campanha e convide o grupo. Cada jogador abre a mesa no próprio navegador.",
   ],
   [
-    "Posso jogar RPG sem criar uma conta?",
-    "Sim. Abra a mesa rápida para jogar presencialmente. A mesa fica salva neste navegador. Para convidar pessoas pela internet, entre na sua conta.",
+    "O DiceNode tem chamada de voz?",
+    "Não. Para conversar durante a sessão online, use outro aplicativo de voz junto com a mesa.",
   ],
   [
-    "Como mostrar o mapa na TV sem revelar as pistas?",
-    "Abra a tela dos jogadores em outra janela, leve essa janela para a TV e escolha a cena que vai ao ar. O que estiver sob a névoa continua escondido.",
+    "Como mostro o mapa na TV sem revelar as pistas?",
+    "Abra a tela dos jogadores em outra janela, leve essa janela para a TV e escolha a cena. O que está sob a névoa continua escondido.",
   ],
   [
-    "Como funciona uma sessão de RPG online?",
-    "Crie uma campanha e convide o grupo. Cada jogador abre a mesa no navegador. Para conversar, use uma chamada de voz à parte.",
+    "Posso preparar outra cena enquanto o grupo joga?",
+    "Sim. Abra a próxima cena e ajuste o mapa e os tokens. Os jogadores continuam na cena atual até você mostrar a nova.",
   ],
   [
-    "O DiceNode tem ficha de Ordem Paranormal?",
-    "Sim. Em Agentes, escolha a origem e a classe, distribua atributos e perícias e acompanhe os recursos durante a sessão.",
+    "Tem ficha de Ordem Paranormal?",
+    "Sim. Em Agentes, você escolhe origem e classe, distribui atributos e perícias e depois usa a ficha durante a sessão.",
   ],
 ];
-export const guides = [
-  [
-    "mesa-ao-vivo",
-    "Como preparar o mapa da sessão",
-    "Monte uma cena por ambiente. Posicione os tokens e cubra as pistas com a névoa de guerra. Abra o próximo mapa em privado e só coloque a cena no ar quando o grupo chegar lá.",
-  ],
-  [
-    "presencial-e-online",
-    "Como jogar presencialmente ou online",
-    "Na mesa presencial, mantenha os controles no computador e mostre a visão dos jogadores na TV. Para reunir o grupo pela internet, crie uma campanha, convide os jogadores e abra a mesa no navegador.",
-  ],
-  [
-    "ordem-paranormal",
-    "Como criar uma ficha de Ordem Paranormal",
-    "Em Agentes, escolha a origem e a classe do personagem. Distribua os atributos, confira as perícias treinadas e dê um nome ao agente. Durante o combate, ajuste vida, esforço e sanidade na ficha.",
-  ],
-];
-export const notice = systems[0]!.notice;

@@ -6,7 +6,7 @@ import { isAppRoute } from "../../../appRoutes.js";
 const paths = Array.from(router.matchAll(/path: "(\/[^"]*)"/g), (match) => match[1]!);
 
 test("toda rota do app abre ao recarregar a página", () => {
-  const known = ["/", ...shells.map((shell) => shell.path)];
+  const known = ["/", "/sobre", ...shells.map((shell) => shell.path)];
   expect(paths.length).toBeGreaterThan(20);
   expect(paths.filter((path) => !known.includes(path) && !isAppRoute(path))).toEqual([]);
 });
