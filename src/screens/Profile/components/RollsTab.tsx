@@ -64,8 +64,15 @@ function RollRow({ roll }: { roll: RollRecord }) {
 
 function RollList({ userId }: { userId: string }) {
   const rolls = useUserRolls(userId);
-  if (rolls.isError) return <Notice tone="alert">{describeError(rolls.error)}</Notice>;
-  if (!rolls.data) return <p role="status">Carregando…</p>;
+  if (!rolls.data) {
+    return rolls.isError ? (
+      <Notice tone="alert" onRetry={() => void rolls.refetch()}>
+        {describeError(rolls.error)}
+      </Notice>
+    ) : (
+      <p role="status">Carregando…</p>
+    );
+  }
   const records = rolls.data.pages.flat();
   if (records.length === 0) {
     return <EmptyState bare icon={IconDice5} title="Nenhuma rolagem ainda" />;
@@ -77,6 +84,7 @@ function RollList({ userId }: { userId: string }) {
           <RollRow key={roll.id} roll={roll} />
         ))}
       </ol>
+      {rolls.isFetchNextPageError && <Notice tone="alert">{describeError(rolls.error)}</Notice>}
       {rolls.hasNextPage && (
         <Button
           tone="secondary"

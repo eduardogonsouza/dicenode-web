@@ -113,10 +113,13 @@ export function useCreateTokenFor() {
         name: creature.name,
         imageAssetId: creature.imageAssetId,
       });
-      cache.put(archiveKeys.tokens, token);
       const linked = await updateCreature(creature.id, {
         data: { ...creature.data, [LIBRARY_LINK_KEY]: token.id },
+      }).catch(async (failure: unknown) => {
+        await deleteTokenItem(token.id).catch(() => undefined);
+        throw failure;
       });
+      cache.put(archiveKeys.tokens, token);
       cache.put(archiveKeys.creatures, linked);
       return token;
     },

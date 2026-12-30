@@ -13,6 +13,7 @@ import {
   tokenItemSchema,
 } from "@/utils/archive/schema";
 
+const MAX_SIGNED_ASSETS = 500;
 const nothing = z.unknown();
 
 export async function listTokenItems() {
@@ -73,7 +74,17 @@ export function uploadAsset(blob: Blob, fileName: string) {
   return apiFetch("/assets/upload", assetSchema, { method: "POST", body: form });
 }
 
-export function signAssets(assetIds: string[], campaignId: string | null = null) {
+export async function signAssets(
+  assetIds: string[],
+  campaignId: string | null = null,
+): Promise<z.output<typeof signedAssetsSchema>> {
+  if (assetIds.length > MAX_SIGNED_ASSETS) {
+    const [first, rest] = await Promise.all([
+      signAssets(assetIds.slice(0, MAX_SIGNED_ASSETS), campaignId),
+      signAssets(assetIds.slice(MAX_SIGNED_ASSETS), campaignId),
+    ]);
+    return { ...first, assets: [...first.assets, ...rest.assets] };
+  }
   const path = campaignId ? `/campaigns/${campaignId}/assets/sign` : "/assets/sign";
   return apiFetch(path, signedAssetsSchema, { method: "POST", body: { assetIds } });
 }

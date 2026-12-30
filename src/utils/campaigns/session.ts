@@ -2,6 +2,7 @@ import { plural } from "@/utils/format";
 import type { Campaign, CampaignMember, CampaignSession } from "@/types/campaigns";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
+const SESSION_LENGTH_MS = 6 * 60 * 60 * 1_000;
 const WEEK_DAYS = 7;
 const NAMED_LIMIT = 2;
 
@@ -21,6 +22,7 @@ function hour(date: Date) {
 
 function dayName(date: Date, now: Date) {
   const ahead = daysAhead(date, now);
+  if (ahead === -1) return "Ontem";
   if (ahead === 0) return "Hoje";
   if (ahead === 1) return "Amanhã";
   if (ahead >= WEEK_DAYS) return dayAndMonth.format(date);
@@ -33,7 +35,7 @@ export function knowsSessions(campaign: Campaign) {
 }
 
 export function upcomingSession(at: string | null | undefined, now = new Date()) {
-  return at && Date.parse(at) > now.getTime() ? at : null;
+  return at && Date.parse(at) + SESSION_LENGTH_MS > now.getTime() ? at : null;
 }
 
 export function sessionLabel(at: string, now = new Date()) {

@@ -1,17 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /auth/
-Disallow: /campanhas
-Disallow: /arquivo
-Disallow: /fichas
-Disallow: /catalogo
-Disallow: /homebrew
-Disallow: /lixeira
-Disallow: /perfil
-Disallow: /configuracoes
-Disallow: /mesa
-Disallow: /convite
-Disallow: /carregando
-Disallow: /guest/jogadores
 
 Sitemap: https://dicenode.app/sitemap.xml

@@ -1,35 +1,24 @@
-import { createBrowserRouter } from "react-router";
+import type { ReactElement } from "react";
+import { createBrowserRouter, redirectDocument } from "react-router";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { OAuthCallbackPage } from "@/screens/OAuthCallback";
-import { UpdatePasswordPage } from "@/screens/UpdatePassword";
-import { VerifyEmailPage } from "@/screens/VerifyEmail";
-import { ArchivePage } from "@/screens/Archive";
-import { CampaignPage } from "@/screens/Campaign";
-import { CampaignsPage } from "@/screens/Campaigns";
-import { MembersPage } from "@/screens/Members";
-import { ForgePage } from "@/screens/Forge";
-import { ProfileEditRedirect, ProfilePage } from "@/screens/Profile";
-import { CatalogPage } from "@/screens/Catalog";
-import { HomebrewPage } from "@/screens/Homebrew";
-import { CharacterSheetPage } from "@/screens/CharacterSheet";
-import { CharactersPage } from "@/screens/Characters";
-import { WizardPage } from "@/screens/Wizard";
-import { InvitePage } from "@/screens/Invite";
 import { LandingPage } from "@/screens/Landing";
-import { SettingsPage } from "@/screens/Settings";
-import { AppShell } from "@/screens/AppShell";
-import { TrashPage } from "@/screens/Trash";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
 import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
 
-function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage" | "CreditsPage") {
+function legalRoute(path: string, page: "TermsPage" | "PrivacyPage" | "CreditsPage") {
   return {
     path,
     HydrateFallback: () => <RouteFallback label="Abrindo…" />,
     lazy: async () => ({ Component: (await import("@/screens/Legal"))[page] }),
   };
+}
+
+type SignedInScreens = typeof import("./signedInScreens");
+
+function signedIn(render: (screens: SignedInScreens) => ReactElement) {
+  return async () => ({ element: render(await import("./signedInScreens")) });
 }
 
 export const router = createBrowserRouter([
@@ -61,7 +50,7 @@ export const router = createBrowserRouter([
         },
       },
       { path: "/carregando", element: <LoadingScreen /> },
-      legalRoute("/sobre", "AboutPage"),
+      { path: "/sobre", loader: () => redirectDocument("/sobre") },
       legalRoute("/termos", "TermsPage"),
       legalRoute("/privacidade", "PrivacyPage"),
       legalRoute("/creditos", "CreditsPage"),
@@ -77,10 +66,32 @@ export const router = createBrowserRouter([
             ),
           },
           { path: "/auth/esqueci", element: <LandingPage initialForm="forgot" /> },
-          { path: "/auth/update-password", element: <UpdatePasswordPage /> },
-          { path: "/auth/verify", element: <VerifyEmailPage /> },
-          { path: "/auth/callback", element: <OAuthCallbackPage /> },
-          { path: "/convite/:token", element: <InvitePage /> },
+          {
+            path: "/auth/update-password",
+            HydrateFallback: () => <RouteFallback label="Abrindo…" />,
+            lazy: async () => ({
+              Component: (await import("@/screens/UpdatePassword")).UpdatePasswordPage,
+            }),
+          },
+          {
+            path: "/auth/verify",
+            HydrateFallback: () => <RouteFallback label="Abrindo…" />,
+            lazy: async () => ({
+              Component: (await import("@/screens/VerifyEmail")).VerifyEmailPage,
+            }),
+          },
+          {
+            path: "/auth/callback",
+            HydrateFallback: () => <RouteFallback label="Abrindo…" />,
+            lazy: async () => ({
+              Component: (await import("@/screens/OAuthCallback")).OAuthCallbackPage,
+            }),
+          },
+          {
+            path: "/convite/:token",
+            HydrateFallback: () => <RouteFallback label="Abrindo o convite…" />,
+            lazy: async () => ({ Component: (await import("@/screens/Invite")).InvitePage }),
+          },
           {
             path: "/mesa/:tabletopId",
             HydrateFallback: () => <RouteFallback label="Abrindo a mesa…" />,
@@ -122,16 +133,33 @@ export const router = createBrowserRouter([
             },
           },
           {
-            element: (
+            HydrateFallback: () => <RouteFallback label="Abrindo…" />,
+            lazy: signedIn(({ AppShell }) => (
               <RequireAuth>
                 <AppShell />
               </RequireAuth>
-            ),
+            )),
             children: [
-              { path: "/campanhas", element: <CampaignsPage />, handle: WIDE },
-              { path: "/campanhas/:campaignId", element: <CampaignPage />, handle: WIDE },
-              { path: "/campanhas/:campaignId/membros", element: <MembersPage />, handle: WIDE },
-              { path: "/campanhas/:campaignId/forja", element: <ForgePage />, handle: WIDE },
+              {
+                path: "/campanhas",
+                lazy: signedIn(({ CampaignsPage }) => <CampaignsPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/campanhas/:campaignId",
+                lazy: signedIn(({ CampaignPage }) => <CampaignPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/campanhas/:campaignId/membros",
+                lazy: signedIn(({ MembersPage }) => <MembersPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/campanhas/:campaignId/forja",
+                lazy: signedIn(({ ForgePage }) => <ForgePage />),
+                handle: WIDE,
+              },
               {
                 path: "/campanhas/:campaignId/forja/modelos",
                 handle: WIDE,
@@ -140,33 +168,96 @@ export const router = createBrowserRouter([
                   Component: (await import("@/screens/Forge/Templates")).ForgeTemplatesPage,
                 }),
               },
-              { path: "/arquivo", element: <ArchivePage view="creatures" />, handle: WIDE },
-              { path: "/arquivo/objetos", element: <ArchivePage view="objects" />, handle: WIDE },
+              {
+                path: "/arquivo",
+                lazy: signedIn(({ ArchivePage }) => <ArchivePage view="creatures" />),
+                handle: WIDE,
+              },
+              {
+                path: "/arquivo/objetos",
+                lazy: signedIn(({ ArchivePage }) => <ArchivePage view="objects" />),
+                handle: WIDE,
+              },
               {
                 path: "/arquivo/objetos/:entryKey",
-                element: <ArchivePage view="objects" />,
+                lazy: signedIn(({ ArchivePage }) => <ArchivePage view="objects" />),
                 handle: WIDE,
               },
               {
                 path: "/arquivo/:entryKey",
-                element: <ArchivePage view="creatures" />,
+                lazy: signedIn(({ ArchivePage }) => <ArchivePage view="creatures" />),
                 handle: WIDE,
               },
-              { path: "/fichas", element: <CharactersPage />, handle: WIDE },
-              { path: "/fichas/nova", element: <WizardPage />, handle: WIDE },
-              { path: "/fichas/:characterId", element: <CharacterSheetPage />, handle: WIDE },
-              { path: "/catalogo", element: <CatalogPage />, handle: WIDE },
-              { path: "/catalogo/:kindPath", element: <CatalogPage />, handle: WIDE },
-              { path: "/catalogo/:kindPath/:slug", element: <CatalogPage />, handle: WIDE },
-              { path: "/homebrew", element: <HomebrewPage />, handle: WIDE },
-              { path: "/homebrew/:kindPath", element: <HomebrewPage />, handle: WIDE },
-              { path: "/homebrew/:kindPath/:slug", element: <HomebrewPage />, handle: WIDE },
-              { path: "/lixeira", element: <TrashPage /> },
-              { path: "/perfil", element: <ProfilePage />, handle: WIDE },
-              { path: "/perfil/editar", element: <ProfileEditRedirect /> },
-              { path: "/perfil/:userId", element: <ProfilePage />, handle: WIDE },
-              { path: "/configuracoes", element: <SettingsPage />, handle: WIDE },
-              { path: "/configuracoes/:secao", element: <SettingsPage />, handle: WIDE },
+              {
+                path: "/fichas",
+                lazy: signedIn(({ CharactersPage }) => <CharactersPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/fichas/nova",
+                lazy: signedIn(({ WizardPage }) => <WizardPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/fichas/:characterId",
+                lazy: signedIn(({ CharacterSheetPage }) => <CharacterSheetPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/catalogo",
+                lazy: signedIn(({ CatalogPage }) => <CatalogPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/catalogo/:kindPath",
+                lazy: signedIn(({ CatalogPage }) => <CatalogPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/catalogo/:kindPath/:slug",
+                lazy: signedIn(({ CatalogPage }) => <CatalogPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/homebrew",
+                lazy: signedIn(({ HomebrewPage }) => <HomebrewPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/homebrew/:kindPath",
+                lazy: signedIn(({ HomebrewPage }) => <HomebrewPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/homebrew/:kindPath/:slug",
+                lazy: signedIn(({ HomebrewPage }) => <HomebrewPage />),
+                handle: WIDE,
+              },
+              { path: "/lixeira", lazy: signedIn(({ TrashPage }) => <TrashPage />) },
+              {
+                path: "/perfil",
+                lazy: signedIn(({ ProfilePage }) => <ProfilePage />),
+                handle: WIDE,
+              },
+              {
+                path: "/perfil/editar",
+                lazy: signedIn(({ ProfileEditRedirect }) => <ProfileEditRedirect />),
+              },
+              {
+                path: "/perfil/:userId",
+                lazy: signedIn(({ ProfilePage }) => <ProfilePage />),
+                handle: WIDE,
+              },
+              {
+                path: "/configuracoes",
+                lazy: signedIn(({ SettingsPage }) => <SettingsPage />),
+                handle: WIDE,
+              },
+              {
+                path: "/configuracoes/:secao",
+                lazy: signedIn(({ SettingsPage }) => <SettingsPage />),
+                handle: WIDE,
+              },
             ],
           },
         ],

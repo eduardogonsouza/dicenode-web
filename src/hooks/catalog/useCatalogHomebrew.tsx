@@ -134,6 +134,7 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
     listKind: master ? listKind : null,
     creating: actions.create.isPending,
     createError: actions.create.isError ? describeError(actions.create.error) : null,
+    forgetError: actions.create.reset,
     create,
     add,
     remove: (entry: CatalogEntry, listPath: string) =>

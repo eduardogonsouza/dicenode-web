@@ -78,7 +78,10 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
           tone="primary"
           className="min-h-[60px] px-7 text-[length:19px] rounded-lg max-md:w-full"
           aria-haspopup="dialog"
-          onClick={() => setChoosing(true)}
+          onClick={() => {
+            homebrew.forgetError();
+            setChoosing(true);
+          }}
         >
           <IconPlus aria-hidden="true" />
           Criar homebrew
@@ -98,6 +101,7 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
       <KindWindow
         open={choosing}
         creating={homebrew.creating}
+        error={homebrew.createError}
         onClose={() => setChoosing(false)}
         onPick={homebrew.create}
       />

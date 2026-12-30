@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { describeError } from "@/api/describeError";
 import { PanelError } from "@/components/PanelText";
-import { useMediaQuery } from "@/hooks/browser";
+import { useLeaveWarning, useMediaQuery } from "@/hooks/browser";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
@@ -22,7 +22,7 @@ import {
 import { homebrewSpec } from "@/utils/catalog/source";
 import { writeHomebrew } from "@/utils/transfer/homebrew";
 import { plainText } from "@/utils/richDoc";
-import { EDITING, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
+import { EDITING, NOT_SAVED, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { BrewButton, BrewIconButton, BrewWideButton } from "./BrewButton";
 import { BrewNote, BrewTitle } from "./BrewText";
 import { BrewWindow } from "./BrewWindow";
@@ -108,6 +108,7 @@ export function HomebrewGuide({
   }, [open, draft, phone]);
 
   const isClean = values === saved && !update.isPending && !update.isError;
+  useLeaveWarning(!isClean);
   const leave = (next: CreatedValues, after: () => void) => {
     if (next === values && isClean) return after();
     setValues(next);
@@ -226,7 +227,8 @@ export function HomebrewGuide({
   );
 
   const step = draft ? { current: index + 1, count: keys.length } : undefined;
-  const status = update.isPending ? SAVING : values === saved ? SAVED_ON_ACCOUNT : EDITING;
+  const settled = update.isError ? NOT_SAVED : SAVED_ON_ACCOUNT;
+  const status = update.isPending ? SAVING : values === saved ? settled : EDITING;
   const hasText = plainText(values[GUIDES[kind].textKey] ?? "").trim() !== "";
   const phoneSteps = phone && draft;
 

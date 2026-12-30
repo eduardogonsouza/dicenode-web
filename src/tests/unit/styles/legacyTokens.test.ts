@@ -33,6 +33,8 @@ const LEGACY = [
 const ALLOWED: Record<string, { file: string; reason: string }[]> = {
   "border-radius: 0;": [
     { file: "/src/styles/base.css", reason: "reset dos controles de formulário" },
+    { file: "/src/styles/public.css", reason: "vídeo de ponta a ponta no celular" },
+    { file: "/src/styles/reading.css", reason: "vídeo de ponta a ponta no celular" },
   ],
 };
 

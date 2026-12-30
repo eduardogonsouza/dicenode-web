@@ -9,6 +9,7 @@ const UPLOAD_ERRORS = {
   unsupported_file: UNSUPPORTED_FILE,
   payload_too_large: "Esse arquivo passa do limite de tamanho.",
   conflict: "A forja ou o armazenamento da conta está cheio.",
+  limit_reached: "A forja está cheia. Apague documentos que não usa e tente de novo.",
   forbidden: "Só o mestre manda documentos para a forja.",
 };
 

@@ -27,7 +27,7 @@ function PlayStyleRow() {
       action={
         <Choice
           label="Jogar ou mestrar"
-          value={save.variables ?? current}
+          value={save.isPending ? save.variables : current}
           options={PLAY_OPTIONS}
           onChange={save.mutate}
         />

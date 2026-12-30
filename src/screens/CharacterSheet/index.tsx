@@ -147,7 +147,7 @@ export function CharacterSheetPage() {
   if (character.isPending || rulesPending) {
     return <Notice tone="status">Abrindo a ficha…</Notice>;
   }
-  if (character.isError) {
+  if (!character.data) {
     return (
       <Notice
         tone="alert"

@@ -81,6 +81,7 @@ export function importScene(
       ...current,
       scenes: [...current.scenes, copy],
       activeSceneId: copy.id,
+      images: { ...source.images, ...current.images },
       tokenLibrary: [
         ...current.tokenLibrary,
         ...missingFrom(current.tokenLibrary, source.tokenLibrary),

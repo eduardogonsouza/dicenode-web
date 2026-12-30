@@ -272,7 +272,7 @@ export function WizardPage() {
             onGo={revisit}
           />
         </div>
-        <footer className="sticky bottom-[calc(10px+env(safe-area-inset-bottom))] md:bottom-[18px] z-5 flex items-center gap-2 p-2 md:py-2.5 md:pr-2.5 md:pl-3.5 bg-surface border border-line-strong rounded-lg shadow-lg">
+        <footer className="sticky bottom-[calc(10px+env(safe-area-inset-bottom))] md:bottom-[18px] z-5 flex max-md:flex-wrap items-center gap-2 p-2 md:py-2.5 md:pr-2.5 md:pl-3.5 bg-surface border border-line-strong rounded-lg shadow-lg">
           {step === 0 ? (
             <Link to="/fichas" className={buttonClass("ghost")}>
               Cancelar
@@ -290,7 +290,7 @@ export function WizardPage() {
             </Button>
           )}
           <p
-            className="max-md:sr-only flex-1 m-0 md:text-right [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted"
+            className="flex-1 m-0 max-md:order-first max-md:basis-full max-md:px-2.5 max-md:pt-1 max-md:empty:sr-only md:text-right [font:500_var(--text-sm)/1.35_var(--font-sans)] text-muted"
             role="status"
           >
             {ready && pending && (canWait(step) ? `${pending}, agora ou depois na ficha` : pending)}

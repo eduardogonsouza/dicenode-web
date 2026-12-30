@@ -22,8 +22,9 @@ describe("sessionLabel", () => {
 });
 
 describe("upcomingSession", () => {
-  it("some com a data que passou", () => {
-    expect(upcomingSession(at(22, 9), now)).toBeNull();
+  it("fica à vista enquanto a sessão acontece e some depois", () => {
+    expect(upcomingSession(at(22, 5), now)).toBe(at(22, 5));
+    expect(upcomingSession(at(22, 4), now)).toBeNull();
     expect(upcomingSession(at(22, 11), now)).toBe(at(22, 11));
     expect(upcomingSession(undefined, now)).toBeNull();
   });

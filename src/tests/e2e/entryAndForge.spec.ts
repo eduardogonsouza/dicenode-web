@@ -19,7 +19,7 @@ test("a entrada abre a mesa num clique e o painel de login fecha com Esc devolve
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const enter = page.getByRole("banner").getByRole("button", { name: "Entrar" });
+  const enter = page.getByRole("banner").getByRole("link", { name: "Entrar" });
   await enter.click();
   const panel = page.getByRole("dialog", { name: "Entrar" });
   await expect(panel).toBeFocused();
@@ -28,6 +28,65 @@ test("a entrada abre a mesa num clique e o painel de login fecha com Esc devolve
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(enter).toBeFocused();
+});
+
+const storedSession = (page: Page) => page.evaluate(() => localStorage.getItem("dicenode-session"));
+
+test("login social de outro navegador pergunta antes de entrar na conta", async ({ page }) => {
+  const calls = await mockApi(page, {
+    "POST /auth/oauth/exchange": ({ body }) => ({
+      status: 200,
+      body: { ...tokens("social"), sameBrowser: (body as { browser: string }).browser !== "" },
+    }),
+    "POST /auth/logout": () => ({ status: 204 }),
+    "GET /profile": ok(profile),
+  });
+  await page.goto("/auth/callback?code=de-outra-pessoa&redirect=%2Fperfil");
+  await expect(page.getByText(profile.email)).toBeVisible();
+  expect(await storedSession(page)).toBeNull();
+  await page.getByRole("button", { name: "Não é a minha conta" }).click();
+  await expect(page).toHaveURL("/");
+  expect(await storedSession(page)).toBeNull();
+  expect(calls.map(({ body }) => body)).toEqual([
+    { code: "de-outra-pessoa", browser: "" },
+    { refreshToken: "refresh-social" },
+  ]);
+  calls.length = 0;
+
+  await page.getByRole("banner").getByRole("link", { name: "Entrar" }).click();
+  const href = await page
+    .getByRole("link", { name: "Continuar com o Google" })
+    .getAttribute("href");
+  const browser = new URL(href ?? "").searchParams.get("browser");
+  expect(browser).toMatch(/^login-[0-9a-f]{32}$/);
+  await page.goto("/auth/callback?code=meu&redirect=%2Fperfil");
+  await expect(page).toHaveURL(/\/perfil/);
+  expect(calls[0]?.body).toEqual({ code: "meu", browser });
+});
+
+test("o link do e-mail entra direto só no navegador do cadastro", async ({ page }) => {
+  await mockApi(page, {
+    "POST /auth/register": ok({ emailVerificationRequired: true }),
+    "POST /auth/verify": ok(tokens("verify")),
+    "GET /profile": ok(profile),
+  });
+  await page.goto("/auth/verify?token=aberto-no-celular");
+  await expect(page.getByRole("heading", { name: "E-mail confirmado" })).toBeVisible();
+  expect(await storedSession(page)).toBeNull();
+  await page.getByRole("button", { name: "Entrar nesta conta" }).click();
+  await expect(page).toHaveURL(/\/campanhas/);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/auth/cadastro");
+  const create = page.getByRole("dialog", { name: "Criar conta" });
+  await create.getByLabel("E-mail").fill("Mestre@Example.com");
+  await create.getByLabel("Senha", { exact: true }).fill("senha-bem-longa-1");
+  await create.getByLabel("Repita a senha").fill("senha-bem-longa-1");
+  await create.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByText("Confira seu e-mail")).toBeVisible();
+  await page.goto("/auth/verify?token=aberto-no-mesmo-navegador");
+  await expect(page).toHaveURL(/\/campanhas/);
+  expect(await page.evaluate(() => localStorage.getItem("dicenode-signup-email"))).toBeNull();
 });
 
 test("cadastro, senha esquecida e convite pendente abrem a entrada no painel certo", async ({
@@ -65,27 +124,27 @@ test("cadastro, senha esquecida e convite pendente abrem a entrada no painel cer
   await expect(page).toHaveURL(new RegExp(`/convite/${token}$`));
 });
 
-test("arrastar um token ou usar as setas ilumina o mapa da entrada", async ({ page }) => {
+test("a lanterna da entrada anda com as setas e com o arraste", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  const map = page.getByRole("group", { name: /Mapa de demonstração/ });
-  const guilhermina = map.getByRole("button", { name: /^Guilhermina/ });
-  const lights = map.locator('mask circle[fill="black"]');
-  const tip = page.getByText("Arraste a Guilhermina para iluminar o mapa");
+  const lantern = page.getByRole("button", { name: /^Guilhermina/ });
+  const tip = page.getByText("Arraste a Guilhermina para iluminar");
   await expect(tip).toBeVisible();
-  await expect(lights).toHaveCount(3);
+  const start = (await lantern.boundingBox())!;
 
-  await guilhermina.focus();
+  await lantern.focus();
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect(lights).toHaveCount(5);
-  await expect(tip).toHaveCount(0);
+  await expect(tip).toBeHidden();
+  const walked = (await lantern.boundingBox())!;
+  expect(walked.x).toBeGreaterThan(start.x + 10);
 
-  const box = (await guilhermina.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 20);
+  await page.mouse.move(walked.x + walked.width / 2, walked.y + walked.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 10, box.y + 90, { steps: 6 });
+  await page.mouse.move(walked.x + walked.width / 2, walked.y + walked.height / 2 + 90, {
+    steps: 6,
+  });
   await page.mouse.up();
-  expect(await lights.count()).toBeGreaterThan(5);
+  expect((await lantern.boundingBox())!.y).toBeCloseTo(walked.y + 90, 0);
 });
 
 async function prepareForge(page: Page, { role = "master", handlers = {} }: ForgeSetup = {}) {
