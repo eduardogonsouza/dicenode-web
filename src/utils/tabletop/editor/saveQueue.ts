@@ -31,6 +31,7 @@ export function createSaveQueue(
 ) {
   let latest = document;
   let unsaved = pending;
+  let writing = false;
   let status = initialStatus;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let queue = Promise.resolve();
@@ -54,13 +55,16 @@ export function createSaveQueue(
     const changes = unsaved;
     const snapshot = latest;
     unsaved = null;
+    writing = true;
     try {
       await write(snapshot, changes);
+      writing = false;
       setStatus("ok");
       if (!unsaved) {
         onCaughtUp();
       }
     } catch {
+      writing = false;
       unsaved = mergeTabletopChangeSets(changes, unsaved ?? emptyTabletopChangeSet());
       setStatus("failed");
       schedule();
@@ -77,7 +81,7 @@ export function createSaveQueue(
   return {
     flush,
     getStatus: () => status,
-    unsavedDocument: () => (unsaved && status !== "unavailable" ? latest : null),
+    unsavedDocument: () => ((unsaved || writing) && status !== "unavailable" ? latest : null),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
