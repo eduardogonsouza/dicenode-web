@@ -31,7 +31,7 @@ export function CastRitual({
 }: CastRitualProps) {
   const unit = effortUnit(data);
   return (
-    <InlineEditor title={`Conjurar ${name}`} onCancel={onClose}>
+    <InlineEditor title={`Conjurar ${name}`} closeLabel="Cancelar" onCancel={onClose}>
       <p className="m-0 [font:400_var(--text-xs)/1.5_var(--font-sans)] text-muted">
         Você tem {effortLeft(data)} {unit}. Seu limite é {limit} {unit} por turno.
         {resistance && ` Resistência: DT ${difficulty}, ${resistance}.`}

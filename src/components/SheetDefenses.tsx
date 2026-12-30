@@ -4,6 +4,8 @@ import { Card } from "@/components/Card";
 import { TextButton } from "@/components/TextButton";
 import { IconButton } from "@/components/IconButton";
 import type { CharacterData } from "@/types/character";
+import type { OrdemCatalog } from "@/types/ordem";
+import { effortUnit, turnLimit } from "@/utils/characters/spending";
 import {
   block,
   defense,
@@ -16,16 +18,9 @@ import {
 import { CreateForm, readCount, type CreateVariant } from "./CreateForm";
 import { Empty } from "./SheetCards";
 
-interface DefensesProps {
-  data: CharacterData;
-  onChange: (data: CharacterData) => void;
-}
-
-const signed = (value: number) => (value >= 0 ? `+ ${value}` : `− ${Math.abs(value)}`);
-
 function LedgerRow({ label, value, parts }: { label: string; value: string; parts: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-line @max-[861px]/sheet:py-2.5 @max-[861px]/sheet:border-dashed @max-[861px]/sheet:not-first:border-t @min-[861px]/sheet:not-first:border-l @min-[861px]/sheet:not-first:pl-[22px]">
+    <div className="flex items-center justify-between gap-3 border-line @max-[861px]/sheet:py-2.5 @max-[861px]/sheet:border-dashed @max-[861px]/sheet:not-first:border-t">
       <dt className="min-w-0 [font-family:var(--font-sans)] text-[length:var(--text-md)] leading-[1.35]">
         <strong className="block font-bold">{label}</strong>
         <span className="text-[length:var(--text-sm)] font-medium text-muted wrap-anywhere">
@@ -36,6 +31,14 @@ function LedgerRow({ label, value, parts }: { label: string; value: string; part
     </div>
   );
 }
+
+interface DefensesProps {
+  data: CharacterData;
+  catalog: OrdemCatalog;
+  onChange: (data: CharacterData) => void;
+}
+
+const signed = (value: number) => (value >= 0 ? `+ ${value}` : `− ${Math.abs(value)}`);
 
 interface ResistanceTagProps {
   type: string;
@@ -91,13 +94,14 @@ const BONUS_VARIANTS: CreateVariant[] = [
   },
 ];
 
-export function DefensesCard({ data, onChange }: DefensesProps) {
+export function DefensesCard({ data, catalog, onChange }: DefensesProps) {
   const [editing, setEditing] = useState<"resistance" | "bonus" | null>(null);
   const fromItems = itemResistances(data);
   const written = data.defenses.resistances;
   const setWritten = (resistances: CharacterData["defenses"]["resistances"]) =>
     onChange({ ...data, defenses: { ...data.defenses, resistances } });
   const total = defense(data);
+  const limit = turnLimit(data, catalog);
   const defenseText = defenseParts(data)
     .map((part, index) =>
       index === 0 ? `${part.value} ${part.label}` : `${signed(part.value)} ${part.label}`,
@@ -133,7 +137,7 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
     ) : null;
   return (
     <Card label="Defesas" hideHead="wide" editor={editor}>
-      <dl className="grid m-0 @min-[861px]/sheet:grid-cols-3 @min-[861px]/sheet:gap-x-[22px]">
+      <dl className="grid m-0 @min-[861px]/sheet:grid-cols-2 @min-[861px]/sheet:*:odd:pr-[22px] @min-[861px]/sheet:*:even:pl-[22px] @min-[861px]/sheet:*:even:border-l @min-[861px]/sheet:*:nth-[-n+2]:pb-3 @min-[861px]/sheet:*:nth-[n+3]:pt-3 @min-[861px]/sheet:*:nth-[n+3]:border-t">
         <LedgerRow label="Defesa" value={String(total)} parts={defenseText} />
         <LedgerRow
           label="Esquiva"
@@ -144,6 +148,11 @@ export function DefensesCard({ data, onChange }: DefensesProps) {
           label="Bloqueio"
           value={`RD ${block(data)}`}
           parts="Reação: igual ao bônus de Fortitude"
+        />
+        <LedgerRow
+          label={`Limite de ${effortUnit(data)}`}
+          value={String(limit.total)}
+          parts={`Por turno: ${limit.text}`}
         />
       </dl>
       <section className="flex flex-wrap items-center gap-2" aria-label="Resistências">
