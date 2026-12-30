@@ -21,6 +21,7 @@ interface GuestUploadDialogProps {
 interface UploadRequest {
   campaign: string;
   tabletop: string;
+  attempt: number;
 }
 const UPLOAD_MESSAGES = {
   conflict: "Você já tem uma campanha com esse nome. Escolha outro.",
@@ -33,6 +34,7 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
   const client = useQueryClient();
   const title = document().title;
   const keys = useRef(new Map<string, string>());
+  const attempt = useRef(0);
   const [progress, setProgress] = useState("");
   const keyFor = ({ campaign, tabletop }: UploadRequest) => {
     const names = JSON.stringify([campaign, tabletop]);
@@ -45,12 +47,15 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
       const snapshot = await prepareSnapshot(document(), (done, total) =>
         setProgress(progressText(done, total)),
       );
+      if (request.attempt !== attempt.current) return null;
       return uploadGuestCampaign(request.campaign, request.tabletop, snapshot, keyFor(request));
     },
-    onSuccess: async (created) => {
+    onSuccess: async (created, request) => {
+      if (!created) return;
       await client.invalidateQueries({
         queryKey: queryKeys.campaigns,
       });
+      if (request.attempt !== attempt.current) return;
       const target = created.tabletops[0];
       void navigate(target ? `/mesa/${target.id}` : "/campanhas");
     },
@@ -62,14 +67,21 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
     const form = new FormData(event.currentTarget);
     const campaign = String(form.get("campaign") ?? "").trim();
     if (getSession() && campaign) {
+      attempt.current += 1;
       upload.mutate({
         campaign,
         tabletop: campaign,
+        attempt: attempt.current,
       });
     }
   };
+  const cancel = () => {
+    attempt.current += 1;
+    upload.reset();
+    onOpenChange(false);
+  };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Copiar para uma campanha">
+    <Dialog open={open} onOpenChange={(next) => !next && cancel()} title="Copiar para uma campanha">
       <form className="grid gap-[13px]" onSubmit={submit}>
         <TransferSummary table={document()} />
         <TextField label="Nome da campanha" name="campaign" required defaultValue={title} />
@@ -78,7 +90,7 @@ export function GuestUploadDialog({ open, onOpenChange, document }: GuestUploadD
           {pending ? progress : ""}
         </PanelNote>
         <div className="flex flex-wrap justify-end gap-2.5 mt-[13px]">
-          <Button tone="secondary" onClick={() => onOpenChange(false)}>
+          <Button tone="secondary" onClick={cancel}>
             Cancelar
           </Button>
           <Button type="submit" tone="primary" disabled={pending}>
