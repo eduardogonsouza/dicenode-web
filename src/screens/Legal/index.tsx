@@ -175,7 +175,7 @@ export function TermsPage() {
         Há limite de tamanho por arquivo e de espaço por conta. O DiceNode é um projeto
         independente: fazemos o possível para mantê-lo no ar e guardar bem os seus dados, mas podem
         acontecer pausas para manutenção e falhas. Guarde uma cópia das mesas importantes com
-        “Exportar em JSON”, no menu Mesa.
+        “Baixar uma cópia da mesa”, no menu Mesa.
       </p>
 
       <h2>Ordem Paranormal</h2>
@@ -260,8 +260,9 @@ export function PrivacyPage() {
       <h2>No seu navegador</h2>
       <p>
         O DiceNode não usa cookies. O navegador guarda neste aparelho a sua sessão, a mesa rápida,
-        as preferências e uma cópia das mesas da nuvem, para a mesa abrir mesmo sem rede. Apagar os
-        dados do site no navegador remove tudo isso, inclusive mudanças que ainda não subiram.
+        as preferências, um código que protege o login com Google ou Discord, o e-mail do cadastro
+        até você confirmar e uma cópia das mesas da nuvem, para a mesa abrir mesmo sem rede. Apagar
+        os dados do site no navegador remove tudo isso, inclusive mudanças que ainda não subiram.
       </p>
 
       <h2>Com quem compartilhamos</h2>

@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { exchangeOAuthCode } from "@/api/auth";
 import { AuthSheet } from "@/components/AuthSheet";
+import { ConfirmAccount } from "@/components/ConfirmAccount";
 import { FormMessage } from "@/components/FormMessage";
-import { describeAuthError, describeOAuthError } from "@/utils/auth/errors";
+import type { Session } from "@/types/auth";
+import { describeExchangeError, describeOAuthError } from "@/utils/auth/errors";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
 
@@ -14,14 +16,18 @@ export function OAuthCallbackPage() {
   const redirect = params.get("redirect");
   const providerError = params.get("error");
   const [failure, setFailure] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<Session | null>(null);
 
   useEffect(() => {
     if (!code || providerError) {
       return;
     }
     exchangeOAuthCode(code).then(
-      () => navigate(returnPathAfterSignIn(redirect), { replace: true }),
-      (error: unknown) => setFailure(describeAuthError(error)),
+      (session) =>
+        session
+          ? setUnconfirmed(session)
+          : navigate(returnPathAfterSignIn(redirect), { replace: true }),
+      (error: unknown) => setFailure(describeExchangeError(error)),
     );
   }, [code, redirect, providerError, navigate]);
 
@@ -31,6 +37,14 @@ export function OAuthCallbackPage() {
       : code
         ? failure
         : describeOAuthError("invalid_request");
+
+  if (unconfirmed) {
+    return (
+      <AuthSheet title="Confirme a sua conta">
+        <ConfirmAccount session={unconfirmed} returnTo={redirect} />
+      </AuthSheet>
+    );
+  }
 
   return (
     <AuthSheet title="Entrando">

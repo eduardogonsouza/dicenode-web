@@ -30,6 +30,65 @@ test("a entrada abre a mesa num clique e o painel de login fecha com Esc devolve
   await expect(enter).toBeFocused();
 });
 
+const storedSession = (page: Page) => page.evaluate(() => localStorage.getItem("dicenode-session"));
+
+test("login social de outro navegador pergunta antes de entrar na conta", async ({ page }) => {
+  const calls = await mockApi(page, {
+    "POST /auth/oauth/exchange": ({ body }) => ({
+      status: 200,
+      body: { ...tokens("social"), sameBrowser: (body as { browser: string }).browser !== "" },
+    }),
+    "POST /auth/logout": () => ({ status: 204 }),
+    "GET /profile": ok(profile),
+  });
+  await page.goto("/auth/callback?code=de-outra-pessoa&redirect=%2Fperfil");
+  await expect(page.getByText(profile.email)).toBeVisible();
+  expect(await storedSession(page)).toBeNull();
+  await page.getByRole("button", { name: "Não é a minha conta" }).click();
+  await expect(page).toHaveURL("/");
+  expect(await storedSession(page)).toBeNull();
+  expect(calls.map(({ body }) => body)).toEqual([
+    { code: "de-outra-pessoa", browser: "" },
+    { refreshToken: "refresh-social" },
+  ]);
+  calls.length = 0;
+
+  await page.getByRole("banner").getByRole("button", { name: "Entrar" }).click();
+  const href = await page
+    .getByRole("link", { name: "Continuar com o Google" })
+    .getAttribute("href");
+  const browser = new URL(href ?? "").searchParams.get("browser");
+  expect(browser).toMatch(/^login-[0-9a-f]{32}$/);
+  await page.goto("/auth/callback?code=meu&redirect=%2Fperfil");
+  await expect(page).toHaveURL(/\/perfil/);
+  expect(calls[0]?.body).toEqual({ code: "meu", browser });
+});
+
+test("o link do e-mail entra direto só no navegador do cadastro", async ({ page }) => {
+  await mockApi(page, {
+    "POST /auth/register": ok({ emailVerificationRequired: true }),
+    "POST /auth/verify": ok(tokens("verify")),
+    "GET /profile": ok(profile),
+  });
+  await page.goto("/auth/verify?token=aberto-no-celular");
+  await expect(page.getByRole("heading", { name: "E-mail confirmado" })).toBeVisible();
+  expect(await storedSession(page)).toBeNull();
+  await page.getByRole("button", { name: "Entrar nesta conta" }).click();
+  await expect(page).toHaveURL(/\/campanhas/);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto("/auth/cadastro");
+  const create = page.getByRole("dialog", { name: "Criar conta" });
+  await create.getByLabel("E-mail").fill("Mestre@Example.com");
+  await create.getByLabel("Senha", { exact: true }).fill("senha-bem-longa-1");
+  await create.getByLabel("Repita a senha").fill("senha-bem-longa-1");
+  await create.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByText("Confira seu e-mail")).toBeVisible();
+  await page.goto("/auth/verify?token=aberto-no-mesmo-navegador");
+  await expect(page).toHaveURL(/\/campanhas/);
+  expect(await page.evaluate(() => localStorage.getItem("dicenode-signup-email"))).toBeNull();
+});
+
 test("cadastro, senha esquecida e convite pendente abrem a entrada no painel certo", async ({
   page,
 }) => {

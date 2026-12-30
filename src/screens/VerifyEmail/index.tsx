@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { verifyEmail } from "@/api/auth";
 import { AuthSheet } from "@/components/AuthSheet";
+import { ConfirmAccount } from "@/components/ConfirmAccount";
 import { FormMessage } from "@/components/FormMessage";
+import type { Session } from "@/types/auth";
 import { describeAuthError } from "@/utils/auth/errors";
 import { returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { textButtonClass } from "@/components/TextButton";
@@ -14,18 +16,30 @@ export function VerifyEmailPage() {
   const navigate = useNavigate();
   const token = params.get("token");
   const [failure, setFailure] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState<Session | null>(null);
 
   useEffect(() => {
     if (!token) {
       return;
     }
     verifyEmail(token).then(
-      () => navigate(returnPathAfterSignIn(undefined), { replace: true }),
+      (session) =>
+        session
+          ? setUnconfirmed(session)
+          : navigate(returnPathAfterSignIn(undefined), { replace: true }),
       (error: unknown) => setFailure(describeAuthError(error)),
     );
   }, [token, navigate]);
 
   const problem = token ? failure : MISSING_TOKEN;
+
+  if (unconfirmed) {
+    return (
+      <AuthSheet title="E-mail confirmado">
+        <ConfirmAccount session={unconfirmed} />
+      </AuthSheet>
+    );
+  }
 
   return (
     <AuthSheet title="Confirmar e-mail">
