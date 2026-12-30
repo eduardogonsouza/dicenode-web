@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Libre Franklin";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/libre-franklin-latin.woff2") format("woff2");
+}
 * {
   box-sizing: border-box;
 }
@@ -34,7 +40,7 @@ a {
 }
 a:focus-visible,
 select:focus-visible {
-  outline: 2px solid #871abf;
+  outline: 2px solid #ffffff;
   outline-offset: 4px;
 }
 header a {
@@ -83,6 +89,21 @@ nav {
   border-top: 1px solid #474747;
   margin-top: 32px;
   padding-top: 16px;
+}
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+  font-size: 14px;
+}
+.trail a {
+  border: 0;
+}
+footer {
+  font-size: 14px;
 }
 .primary {
   margin-top: 20px;

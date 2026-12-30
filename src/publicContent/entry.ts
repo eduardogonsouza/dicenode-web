@@ -1,6 +1,6 @@
 import { systems } from "./guides";
-export const title = "Fichas de personagem e mesa virtual de RPG | DiceNode";
-export const heading = "Fichas e mesa virtual de RPG";
+export const title = "Ficha de Ordem Paranormal e mesa virtual de RPG | DiceNode";
+export const heading = "Mesa virtual de RPG, pronta em um clique";
 export const description =
   "Crie fichas de Ordem Paranormal, organize campanhas e conduza sessões de RPG online ou presenciais com mapas, tokens e névoa de guerra.";
 export const questions = [

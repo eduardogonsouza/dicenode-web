@@ -55,13 +55,13 @@ export async function changePassword({ currentPassword, newPassword }: PasswordC
 
 export async function signOutEverywhere() {
   const session = getSession();
-  clearSession();
   if (session) {
     await sendRequest("/auth/logout", nothing, {
       method: "POST",
       body: { refreshToken: session.refreshToken, all: true },
-    }).catch(() => undefined);
+    });
   }
+  clearSession();
 }
 
 export async function deleteAccount(confirmEmail: string) {

@@ -5,6 +5,7 @@ import { Button, buttonClass } from "@/components/Button";
 import { Logo } from "@/components/Logo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Faq, SessionGuides } from "@/screens/Landing/components/PublicSections";
+import { heading } from "@/publicContent/entry";
 import { hasPendingInvite, readFromState, returnPathAfterSignIn } from "@/utils/auth/returnPath";
 import { env } from "@/utils/env";
 import { createDemoDocument, DEMO_MANSION_SCENE_ID } from "@/utils/tabletop/demo/demoTable";
@@ -50,6 +51,10 @@ export function LandingPage({ initialForm }: { initialForm?: AccessForm }) {
   const returnTo = returnPathAfterSignIn(readFromState(location.state));
   const [form, setForm] = useState(() => initialForm ?? formOnArrival(location));
   const { scene, initiative } = useDemoTable();
+
+  useEffect(() => {
+    if (form) import("@/app/signedInScreens").catch(() => undefined);
+  }, [form]);
 
   useEffect(() => {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({
@@ -98,7 +103,7 @@ export function LandingPage({ initialForm }: { initialForm?: AccessForm }) {
               id="titulo"
               className="m-0 [font-family:var(--font-sans)] font-extrabold text-[length:clamp(40px,4.4vw,60px)] max-md:text-[length:clamp(30px,8.8vw,34px)] leading-[1.05] tracking-[-0.02em] text-balance text-text"
             >
-              Sua mesa de RPG, pronta em um clique
+              {heading}
             </h1>
             <p className="m-0 max-w-[38ch] [font:400_var(--text-touch)/1.5_var(--font-sans)] max-md:text-[length:var(--text-control)] text-text">
               Mapa, névoa, fichas de Ordem Paranormal e uma tela só para os jogadores.

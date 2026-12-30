@@ -153,6 +153,21 @@ function buildLiveView(
   };
 }
 
+function withArrivedImages(current: LiveView | null, rebuilt: LiveView): LiveView {
+  if (current?.revision !== rebuilt.revision) {
+    return rebuilt;
+  }
+  const { objectImages, tokenImages, pendingImages, unavailableImages } = rebuilt;
+  return {
+    ...current,
+    scene: { ...current.scene, background: rebuilt.scene.background },
+    objectImages,
+    tokenImages,
+    pendingImages,
+    unavailableImages,
+  };
+}
+
 function withMove(view: LiveView, move: MoveMessage): LiveView {
   if (move.sceneId !== view.scene.id) {
     return view;
@@ -247,7 +262,9 @@ export function useLiveReceiver(
     }
     const changed = pendingCount.current !== pending.size;
     pendingCount.current = pending.size;
-    setView((current) => buildLiveView(message, current, pending, unavailable));
+    setView((current) =>
+      withArrivedImages(current, buildLiveView(message, current, pending, unavailable)),
+    );
     if (changed) {
       announce();
     }

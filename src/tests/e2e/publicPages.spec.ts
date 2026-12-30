@@ -8,7 +8,7 @@ test("entrada e guias entregam conteúdo e navegação sem JavaScript", async ({
   for (const path of ["/guest", "/sobre", "/termos", "/privacidade", "/creditos"])
     expect(sitemap).toContain(host + path + "<");
   await page.goto("/");
-  await expect(page.locator("h1")).toContainText("Fichas e mesa virtual");
+  await expect(page.locator("h1")).toContainText("Mesa virtual de RPG");
   await expect(page.locator("h1")).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveCount(1);
   const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
@@ -25,14 +25,33 @@ test("entrada e guias entregam conteúdo e navegação sem JavaScript", async ({
     expect((await page.goto(path))?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText(entry.title);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", host + path);
-    expect(
-      JSON.parse(await page.locator('script[type="application/ld+json"]').innerText())["@type"],
-    ).toBe("edition" in entry ? "CollectionPage" : "Article");
+    const schemas = await page.locator('script[type="application/ld+json"]').allInnerTexts();
+    expect(schemas.map((text) => JSON.parse(text)["@type"])).toEqual([
+      "edition" in entry ? "CollectionPage" : "Article",
+      "BreadcrumbList",
+    ]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
   expect((await page.goto("/guias/exemplo-inexistente"))?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Ver guias disponíveis" })).toHaveAttribute(
     "href",
-    "/#guias",
+    "/guias",
   );
+});
+
+test("cada endereço do sitemap tem título e canonical próprios", async ({ page, request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  const paths = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) =>
+    match[1]!.replace(host, ""),
+  );
+  const titles = new Set<string>();
+  for (const path of paths) {
+    expect((await page.goto(path))?.status()).toBe(200);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", host + path);
+    titles.add(await page.title());
+  }
+  expect(titles.size).toBe(paths.length);
+  await page.goto("/campanhas");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
 });

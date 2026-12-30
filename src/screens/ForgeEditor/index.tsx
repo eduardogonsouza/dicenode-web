@@ -316,6 +316,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
     async (target: EditorEngine, documentId: string) => {
       const refreshed = await list.refetch();
       const document = refreshed.data?.documents.find((item) => item.id === documentId);
+      if (!document && refreshed.isError) {
+        setPhase({
+          kind: "error",
+          title: "O documento não carregou",
+          detail: describeError(refreshed.error),
+          retry: true,
+        });
+        return;
+      }
       if (!document) {
         setPhase({
           kind: "error",
@@ -484,7 +493,15 @@ function EditorSession({ campaign, source, onCreated }: EditorSessionProps) {
       return;
     }
     if (save.documentId && savedDocument && title !== savedDocument.title) {
-      actions.update.mutate({ id: save.documentId, patch: { title } });
+      actions.update.mutate(
+        { id: save.documentId, patch: { title } },
+        {
+          onError: (error) => {
+            setDocName(savedDocument.title);
+            engine?.setHint(`O nome não mudou. ${describeError(error)}`);
+          },
+        },
+      );
     }
   };
 

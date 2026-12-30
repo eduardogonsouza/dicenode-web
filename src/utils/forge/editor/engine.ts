@@ -1085,7 +1085,7 @@ export function createEditorEngine(
     history.push({ objects: serializeObjects(), w: doc.w, h: doc.h, label: openLabel });
     setTool("select");
     hint = missing
-      ? `${missing} imagem(ns) não carregaram; o resto do documento está pronto.`
+      ? `${missing} ${missing === 1 ? "imagem não carregou" : "imagens não carregaram"}; o resto do documento está pronto.`
       : writeOnClick
         ? WRITE_HINT
         : "Clique num texto para escolher e clique de novo para editar.";
@@ -1185,7 +1185,10 @@ export function createEditorEngine(
       snapshot("Apagar texto vazio");
     });
   });
-  canvas.on("text:changed", emit);
+  canvas.on("text:changed", () => {
+    dirtyTick += 1;
+    emit();
+  });
   canvas.on("selection:created", emit);
   canvas.on("selection:updated", emit);
   canvas.on("selection:cleared", emit);

@@ -18,7 +18,6 @@ import {
   sessionLabel,
   sessionReminder,
   toLocalInput,
-  upcomingSession,
 } from "@/utils/campaigns/session";
 import { useSession } from "@/utils/session/store";
 import type { Campaign } from "@/types/campaigns";
@@ -58,10 +57,10 @@ function ScheduleForm({ at, answered, schedule, onClose }: ScheduleFormProps) {
   const save = (next: string | null) => schedule.mutate(next, { onSuccess: onClose });
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const typed = new Date(String(new FormData(event.currentTarget).get("at"))).toISOString();
-    const valid = upcomingSession(typed) !== null;
+    const typed = new Date(String(new FormData(event.currentTarget).get("at")));
+    const valid = typed > new Date();
     setPast(!valid);
-    if (valid) save(typed);
+    if (valid) save(typed.toISOString());
   };
   return (
     <form className="grid gap-3" onSubmit={submit}>
@@ -136,7 +135,10 @@ export function NextSession({ campaign }: { campaign: Campaign }) {
           at={at}
           answered={goingOf.size > 0}
           schedule={schedule}
-          onClose={() => setEditing(false)}
+          onClose={() => {
+            schedule.reset();
+            setEditing(false);
+          }}
         />
       ) : (
         <div className="grid gap-1">

@@ -1,6 +1,7 @@
 import { IconSearchOff, IconTrash } from "@tabler/icons-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { BrowseSearch, BrowseTools } from "@/components/BrowseTools";
 import { Button } from "@/components/Button";
@@ -114,8 +115,10 @@ export function TrashPage() {
     activeCampaigns: active.data ?? [],
     now,
   });
-  const found = searchBy(all, query, ["name", "detail"]);
-  const shown = kind === "all" ? found : found.filter((entry) => entry.kind === kind);
+  const filterable = all.length > ENTRIES_WITHOUT_SEARCH;
+  const found = filterable ? searchBy(all, query, ["name", "detail"]) : all;
+  const shown =
+    !filterable || kind === "all" ? found : found.filter((entry) => entry.kind === kind);
   const loading = campaigns.isPending || tabletops.isPending || characters.isPending;
   const kindOptions = [
     {
@@ -170,7 +173,7 @@ export function TrashPage() {
           )
         }
       >
-        {all.length > ENTRIES_WITHOUT_SEARCH && (
+        {filterable && (
           <BrowseTools>
             <BrowseSearch>
               <SearchField
@@ -201,8 +204,8 @@ export function TrashPage() {
             {restoredEntry.name} voltou para{" "}
             {restoredEntry.kind === "character" ? "Agentes" : "Campanhas"}.
           </b>{" "}
-          <a
-            href={
+          <Link
+            to={
               restoredEntry.kind === "campaign"
                 ? "/campanhas/" + restoredEntry.id
                 : restoredEntry.kind === "character"
@@ -211,7 +214,7 @@ export function TrashPage() {
             }
           >
             Abrir agora
-          </a>
+          </Link>
           <button
             disabled={undoRestore.isPending}
             onClick={() =>

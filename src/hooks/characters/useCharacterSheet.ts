@@ -140,7 +140,11 @@ export function useCharacterSheet(record: CharacterRecord, catalog: OrdemCatalog
     locked,
     max,
     unsaved:
-      state === "saving" || local !== saved || header !== savedHeader || saveHeader.isPending,
+      state === "saving" ||
+      state === "failed" ||
+      local !== saved ||
+      header !== savedHeader ||
+      saveHeader.isPending,
   };
 }
 

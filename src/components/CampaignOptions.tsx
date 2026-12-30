@@ -41,13 +41,20 @@ export function CampaignOptions({
   const navigate = useNavigate();
   const myId = useSession()?.profile.id ?? "";
   const [editing, setEditing] = useState(false);
-  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const [leaving, setLeaving] = useState<Leaving>("trash");
+  const [confirming, setConfirming] = useState(false);
   const trash = useAction(
     () => deleteCampaign(campaign.id),
     [queryKeys.campaigns, queryKeys.trashedCampaigns],
   );
   const leave = useAction(() => removeMember(campaign.id, myId), [queryKeys.campaigns]);
   const action = leaving === "trash" ? trash : leave;
+  const ask = (next: Leaving) => {
+    trash.reset();
+    leave.reset();
+    setLeaving(next);
+    setConfirming(true);
+  };
   const all: MenuOption[] = [
     ...before,
     ...(campaign.role === "master"
@@ -55,17 +62,17 @@ export function CampaignOptions({
           { label: "Editar campanha", onSelect: () => setEditing(true) },
           {
             label: "Mover a campanha para a lixeira",
-            onSelect: () => setLeaving("trash"),
+            onSelect: () => ask("trash"),
             danger: true,
           },
         ]
       : []),
     ...(canLeave
-      ? [{ label: "Deixar a campanha", onSelect: () => setLeaving("leave"), danger: true }]
+      ? [{ label: "Deixar a campanha", onSelect: () => ask("leave"), danger: true }]
       : []),
   ];
   const options = [...all.filter(({ danger }) => !danger), ...all.filter(({ danger }) => danger)];
-  const text = LEAVING_TEXT[leaving ?? "trash"];
+  const text = LEAVING_TEXT[leaving];
 
   return (
     <>
@@ -79,8 +86,8 @@ export function CampaignOptions({
         <CampaignForm campaign={campaign} onDone={() => setEditing(false)} />
       </Dialog>
       <ConfirmDialog
-        open={leaving !== null}
-        onOpenChange={(open) => !open && setLeaving(null)}
+        open={confirming}
+        onOpenChange={setConfirming}
         title={text.title}
         description={text.description}
         confirmLabel={text.confirm}
@@ -90,7 +97,7 @@ export function CampaignOptions({
         onConfirm={() =>
           action.mutate(undefined, {
             onSuccess: () => {
-              setLeaving(null);
+              setConfirming(false);
               void navigate("/campanhas");
             },
           })

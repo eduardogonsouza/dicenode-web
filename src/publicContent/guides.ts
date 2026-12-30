@@ -1,10 +1,48 @@
 export const systems = [
   {
     slug: "ordem-paranormal",
-    title: "Fichas de Ordem Paranormal",
+    title: "Ficha de Ordem Paranormal online",
     edition: "1ª edição",
+    published: "2026-12-18",
+    updated: "2026-12-29",
     intro:
       "Crie um agente ou importe uma ficha pública do C.R.I.S. Durante a sessão, acompanhe vida, esforço e sanidade pelo celular.",
+    sections: [
+      [
+        "Crie o agente em cinco etapas",
+        "O assistente segue a ordem Origem, Classe, Atributos, Perícias e Identidade. A ficha aparece montada ao lado enquanto você escolhe, e cada etapa avisa o que ainda falta: pontos de atributo para distribuir, perícias para marcar ou o nome do agente.",
+      ],
+      [
+        "Use a ficha durante a sessão",
+        "Abra a ficha no celular ou no computador. Ajuste PV, PE e Sanidade quando o agente levar dano, usar um poder ou perder a calma. Role perícias e ataques direto da ficha, consulte rituais e poderes e confira o peso do inventário antes de pegar mais um item. Quando o grupo parar, use Descansar para recuperar os recursos.",
+      ],
+      [
+        "Consulte as regras no Catálogo",
+        "O Catálogo reúne origens, classes, trilhas, poderes, patentes, armas, itens, melhorias, rituais e condições. Dá para filtrar rituais por elemento e círculo, ou armas por proficiência e categoria. O que você criar em Homebrew entra na mesma busca.",
+      ],
+      [
+        "Leve a ficha para a mesa",
+        "Coloque o agente em uma campanha para jogar com o grupo. O mestre prepara as cenas com mapa, tokens e névoa de guerra, e cada jogador acompanha a cena no próprio aparelho. Se preferir papel, use Imprimir na própria ficha.",
+      ],
+    ],
+    questions: [
+      [
+        "Preciso instalar alguma coisa?",
+        "Não. A ficha abre no navegador do celular, do tablet ou do computador.",
+      ],
+      [
+        "Preciso de uma conta para criar a ficha?",
+        "Sim. A ficha fica guardada na sua conta, para você abrir em qualquer aparelho. Só a mesa rápida, com mapa e tokens, funciona sem conta.",
+      ],
+      [
+        "Posso trazer uma ficha do C.R.I.S.?",
+        "Sim. Em Agentes, use a importação do C.R.I.S. com uma ficha pública. Confira os valores depois de importar.",
+      ],
+      [
+        "O DiceNode substitui o livro de regras?",
+        "Não. O site ajuda a montar e a usar a ficha, mas o livro continua sendo a referência para as regras.",
+      ],
+    ],
     notice:
       "Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal",
   },
@@ -12,6 +50,8 @@ export const systems = [
 export const articles = [
   {
     slug: "mapa-rpg-nevoa-de-guerra",
+    published: "2026-12-18",
+    updated: "2026-12-29",
     title: "Como usar névoa de guerra no mapa de RPG",
     intro:
       "Prepare um mapa com pistas escondidas e revele cada sala quando o grupo entrar. O mestre pode trabalhar na próxima cena enquanto os jogadores acompanham a atual.",
@@ -38,6 +78,8 @@ export const articles = [
   },
   {
     slug: "rpg-presencial-na-tv",
+    published: "2026-12-18",
+    updated: "2026-12-29",
     title: "Como jogar RPG presencial com o mapa na TV",
     intro:
       "Use o computador para controlar a sessão e uma segunda tela para mostrar o mapa ao grupo. A mesa rápida funciona sem criar uma conta.",
@@ -65,6 +107,8 @@ export const articles = [
   {
     slug: "ficha-ordem-paranormal",
     system: "ordem-paranormal",
+    published: "2026-12-18",
+    updated: "2026-12-29",
     title: "Como criar uma ficha de Ordem Paranormal",
     intro:
       "Monte um agente no DiceNode, confira as perícias que vieram da origem e acompanhe vida, esforço e sanidade durante a sessão.",
@@ -88,6 +132,70 @@ export const articles = [
     ],
     tip: "Uma perícia já aparece como treinada? Veja o que a origem e a classe concederam antes de gastar uma escolha.",
     action: ["Entrar para criar um agente", "/#entrar"],
+  },
+  {
+    slug: "musica-e-sons-para-rpg",
+    published: "2026-12-29",
+    updated: "2026-12-29",
+    title: "Como usar música e sons na sessão de RPG",
+    intro:
+      "Separe a música do ambiente e dos efeitos, deixe cada cena com a própria trilha e faça um som tocar quando o grupo entra em uma sala.",
+    steps: [
+      [
+        "Separe os sons por tipo",
+        "No painel Áudio, cada som entra como Música, Ambiente, Efeito, Voz ou Narração. A música toca uma por vez. Os ambientes tocam juntos, então chuva e vento podem ficar por baixo da trilha. Os efeitos servem para o susto: uma porta batendo, um tiro, um vidro quebrando.",
+      ],
+      [
+        "Monte a fila de cada cena",
+        "Escolha as músicas da mansão na cena da mansão e as do porão na cena do porão. Quando você põe a próxima cena no ar, a trilha troca de forma suave, sem corte seco.",
+      ],
+      [
+        "Ajuste os volumes antes do grupo chegar",
+        "Em Volumes e saída, deixe a música mais baixa do que a sua voz. Quando uma fala toca, a música abaixa sozinha e volta depois.",
+      ],
+      [
+        "Ligue um som a um lugar do mapa",
+        "Crie uma zona de gatilho no corredor e escolha o som. Ele pode tocar quando um token entra ou quando sai, só na primeira vez ou sempre. Assim o rangido acontece na hora certa mesmo que você esteja narrando.",
+      ],
+      [
+        "Saiba como parar tudo",
+        "Enquanto algo toca, o botão Parar tudo fica sobre o mapa. A tecla K faz o mesmo. Use o silêncio também: cortar a trilha antes de uma revelação costuma funcionar melhor do que aumentar o volume.",
+      ],
+    ],
+    tip: "O jogador não ouve nada no celular? O navegador só libera o som depois de um toque. Peça para ele tocar no botão de ligar o som na tela dos jogadores.",
+    action: ["Abrir mesa sem conta", "/guest"],
+  },
+  {
+    slug: "pistas-e-documentos-para-rpg",
+    published: "2026-12-29",
+    updated: "2026-12-29",
+    title: "Como criar pistas e documentos para RPG",
+    intro:
+      "Monte cartas, jornais, laudos e conversas de celular na Forja, guarde cada pista até a hora certa e mostre na tela dos jogadores.",
+    steps: [
+      [
+        "Comece pela informação",
+        "Escreva em uma frase o que o grupo precisa descobrir com a pista. Uma carta pode revelar um nome, e um recorte de jornal pode revelar uma data. Se a pista não muda a próxima decisão do grupo, ela é só decoração.",
+      ],
+      [
+        "Escolha um modelo",
+        "Na campanha, abra a Forja e entre em Modelos. Há cartas, jornais, páginas de livro, fichas, crachás, placas e telas de celular. Escolha o formato que combina com quem deixou a pista para trás.",
+      ],
+      [
+        "Escreva como o personagem escreveria",
+        "Clique no texto para editar. Troque a letra, o tamanho e a tinta, e acrescente imagens ou carimbos. Frases curtas funcionam melhor, porque alguém vai ler em voz alta na mesa.",
+      ],
+      [
+        "Deixe a pista guardada",
+        "Um documento guardado aparece só para você. Confira em Só você vê se tudo o que ainda é segredo está lá antes de começar a sessão.",
+      ],
+      [
+        "Revele na hora certa",
+        "Quando o grupo encontrar o documento, abra-o na mesa e use Revelar e mostrar na tela. Depois disso ele fica na Forja dos jogadores, para quem quiser reler.",
+      ],
+    ],
+    tip: "O grupo travou na investigação? Prepare duas pistas que levem à mesma conclusão. Se uma passar despercebida, a outra ainda resolve.",
+    action: ["Entrar para criar uma pista", "/#entrar"],
   },
 ];
 export const pages = [...articles, ...systems];

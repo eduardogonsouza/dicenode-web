@@ -17,17 +17,23 @@ const AUTH_MESSAGES: Record<string, string> = {
   bad_request: "Este link expirou ou já foi usado. Peça um novo.",
 };
 
+const LOGIN_EXPIRED = "Este login expirou ou já foi usado. Comece de novo pela tela de entrada.";
+
 const OAUTH_MESSAGES: Record<string, string> = {
   access_denied: "O login foi cancelado no provedor.",
   email_not_verified:
     "O provedor não confirmou o seu e-mail. Confirme o e-mail lá e tente de novo.",
-  oauth_state_invalid: "Este login expirou. Comece de novo pela tela de entrada.",
+  oauth_state_invalid: LOGIN_EXPIRED,
   oauth_failed: "O provedor não respondeu como esperado. Tente de novo.",
   invalid_request: "O retorno do provedor veio incompleto. Tente de novo.",
 };
 
 export function describeAuthError(error: unknown): string {
   return describeError(error, AUTH_MESSAGES);
+}
+
+export function describeExchangeError(error: unknown): string {
+  return describeError(error, { bad_request: LOGIN_EXPIRED });
 }
 
 export function describeOAuthError(code: string): string {

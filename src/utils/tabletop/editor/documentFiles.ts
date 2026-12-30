@@ -2,7 +2,11 @@ import { z } from "zod";
 import { createId } from "@/utils/id";
 import type { FetchSoundFile } from "@/utils/sound/files";
 import { MAX_AUDIO_LIBRARY_ITEMS } from "@/utils/tabletop/model/limits";
-import { audioLibraryItem, normalizeTabletopDocument } from "@/utils/tabletop/model/schema";
+import {
+  audioLibraryItem,
+  normalizeTabletopDocument,
+  pruneImages,
+} from "@/utils/tabletop/model/schema";
 import { findScene } from "@/utils/tabletop/model/document";
 import { loadAudio, storeAudio } from "./persistence";
 import { toDataUrl } from "./imageFiles";
@@ -88,7 +92,11 @@ export async function downloadSounds(
   );
 }
 
-export function downloadScene(document: TabletopDocument, sceneId: string): void {
+export async function downloadScene(
+  document: TabletopDocument,
+  sceneId: string,
+  fetchFile?: FetchSoundFile,
+): Promise<void> {
   const scene = findScene(document, sceneId);
   if (!scene) {
     return;
@@ -96,17 +104,27 @@ export function downloadScene(document: TabletopDocument, sceneId: string): void
   const tokenIds = new Set(scene.tokens.map((token) => token.libraryId));
   const objectIds = new Set(scene.objects.map((object) => object.libraryId));
   const { trackId, playlist, ambience } = scene.audio;
-  const audioIds = new Set([trackId, ...playlist, ...ambience]);
+  const triggerIds = scene.templates.flatMap(({ soundId }) => soundId ?? []);
+  const audioIds = new Set([trackId, ...playlist, ...ambience, ...triggerIds]);
+  const audioLibrary = document.audioLibrary.filter((item) => audioIds.has(item.id));
+  const { images, tokenLibrary } = pruneImages({
+    images: document.images,
+    tokenLibrary: document.tokenLibrary.filter((item) => tokenIds.has(item.id)),
+  });
+  const files = await packedAudio(audioLibrary, fetchFile);
   download(
-    jsonBlob({
+    await zipped({
       kind: SCENE_KIND,
+      version: document.version,
       title: scene.name,
+      images,
       scenes: [scene],
-      tokenLibrary: document.tokenLibrary.filter((item) => tokenIds.has(item.id)),
+      tokenLibrary,
       objectLibrary: document.objectLibrary.filter((item) => objectIds.has(item.id)),
-      audioLibrary: document.audioLibrary.filter((item) => item.url && audioIds.has(item.id)),
+      audioLibrary: audioLibrary.filter(({ url, blobId }) => url || (blobId && files[blobId])),
+      audioFiles: files,
     }),
-    `${slugOf(scene.name, "cena")}.cena.dicenode.json`,
+    `${slugOf(scene.name, "cena")}.cena.dicenode`,
   );
 }
 
@@ -174,9 +192,7 @@ export async function readDocumentFile(file: File): Promise<ImportedFile> {
     throw new DocumentFileError("Este é um pacote de sons. Abra pelo painel Áudio.");
   }
   const document = normalizeTabletopDocument(parsed);
-  if ("kind" in parsed && parsed.kind === SCENE_KIND) {
-    return { kind: "scene", document };
-  }
   const audioLibrary = await withRestoredFiles(filesIn(parsed), document.audioLibrary);
-  return { kind: "table", document: { ...document, audioLibrary } };
+  const kind = "kind" in parsed && parsed.kind === SCENE_KIND ? "scene" : "table";
+  return { kind, document: { ...document, audioLibrary } };
 }

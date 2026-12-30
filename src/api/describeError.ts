@@ -9,6 +9,8 @@ const DEFAULT_MESSAGES: Record<string, string> = {
   rate_limited: "Muitas tentativas seguidas. Espere um instante e tente de novo.",
   unauthorized: "A sua sessão terminou. Entre de novo.",
   network_error: "Não foi possível falar com o servidor. Confira a sua conexão.",
+  limit_reached: "Você chegou ao limite de itens aqui. Apague o que não usa e tente de novo.",
+  storage_full: "O armazenamento da conta está cheio. Apague imagens que não usa e tente de novo.",
   offline: "Este app está configurado só para a mesa local, sem conta.",
 };
 

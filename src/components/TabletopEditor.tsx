@@ -716,7 +716,10 @@ export function TabletopEditor({
     },
     {
       label: "Baixar uma cópia desta cena",
-      run: () => downloadScene(store.getSnapshot().document, scene.id),
+      run: () =>
+        void downloadScene(store.getSnapshot().document, scene.id, fetchSound).catch(() =>
+          toast("Não deu para baixar a cena. Tente de novo."),
+        ),
     },
   ];
 
