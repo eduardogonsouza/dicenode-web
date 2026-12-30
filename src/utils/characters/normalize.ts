@@ -23,6 +23,7 @@ export const MAX_ATTRIBUTE = 10;
 export const MIN_NEX = 5;
 export const MAX_NEX = 99;
 export const MIN_ITEM_SLOTS = -10;
+export const MAX_BOOST = 18;
 const MAX_SHEET_ENTRIES = 500;
 const STORY_LIMIT = 100_000;
 const DESCRIPTION_LIMIT = 40_000;
@@ -42,12 +43,14 @@ const contentRef = z
     id: requiredText(80),
     label: text("", 160),
     description: freeText(DESCRIPTION_LIMIT),
+    cost: text("", 60),
     imageAssetId: optionalText,
   })
-  .transform(({ id, label, description, imageAssetId }) => ({
+  .transform(({ id, label, description, cost, imageAssetId }) => ({
     id,
     label: label || id,
     ...(description ? { description } : {}),
+    ...(cost ? { cost } : {}),
     ...imageOf(imageAssetId),
   }));
 
@@ -81,6 +84,15 @@ const ritualRef = z
     ...imageOf(imageAssetId),
   }));
 
+const attackBoost = z.object({
+  name: requiredText(160),
+  threat: looseInteger(0, -MAX_BOOST, MAX_BOOST),
+  multiplier: looseInteger(0, -MAX_BOOST, MAX_BOOST),
+  bonus: looseInteger(0, -99, 99),
+  damage: text("", DETAIL_LIMIT),
+  once: z.boolean().optional().catch(undefined),
+});
+
 const sheetAttack = z
   .object({
     id: optionalText,
@@ -96,11 +108,13 @@ const sheetAttack = z
     damageAttribute: z.enum(ATTRIBUTE_KEYS).optional().catch(undefined),
     extraDamage: text("", DETAIL_LIMIT),
     imageAssetId: optionalText,
+    boosts: list(attackBoost, 20),
   })
-  .transform(({ id, imageAssetId, ...attack }) => ({
+  .transform(({ id, imageAssetId, boosts, ...attack }) => ({
     ...attack,
     id: id ?? createId("atk"),
     ...imageOf(imageAssetId),
+    ...(boosts.length > 0 ? { boosts } : {}),
   }));
 
 const itemUpgrade = z.object({

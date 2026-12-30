@@ -51,7 +51,13 @@ const vital = z.object({
   attributeInGain: flag(false),
 });
 
-const ability = z.object({ name: words, description: prose, rules: wordList, stage: count });
+const ability = z.object({
+  name: words,
+  description: prose,
+  rules: wordList,
+  stage: count,
+  extra: z.object({ custo_pe: count }).catch({ custo_pe: 0 }),
+});
 
 const nexStep = z
   .object({ habilidades: wordList, nex_percentual: count })

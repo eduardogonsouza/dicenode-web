@@ -25,6 +25,7 @@ export interface PartProps {
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
+  testTotal: (plan: AttackPlan) => number | undefined;
   onUse: (use: ResourceUse) => void;
   momentBonus?: ReactNode;
 }
@@ -108,6 +109,7 @@ export function PartContent({
   part,
   onRoll,
   onAttack,
+  testTotal,
   onUse,
   momentBonus,
   ...cardProps
@@ -120,6 +122,7 @@ export function PartContent({
             {...cardProps}
             onRoll={onRoll}
             onAttack={onAttack}
+            testTotal={testTotal}
             momentBonus={momentBonus}
           />
           <ProficienciesCard {...cardProps} />

@@ -3,7 +3,12 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
 import { mergeRolls, rollDice, rollFromRecord, splitRoll } from "@/utils/dice/dice";
 import { isCritical } from "@/utils/characters/sheet";
-import { isTest, planWithMomentBonus, withMomentBonus } from "@/utils/dice/momentBonus";
+import {
+  isTest,
+  planWithMomentBonus,
+  resultWithMomentBonus,
+  withMomentBonus,
+} from "@/utils/dice/momentBonus";
 import type { AttackPlan, AttackRoll, RollRecord, RollRequest, RollResult } from "@/types/dice";
 
 const rollKeys = {
@@ -62,6 +67,36 @@ function unrecorded(request: RollRequest): RollResult {
   return rollDice({ ...request, label });
 }
 
+interface Thrown {
+  request: RollRequest;
+  label: string | undefined;
+}
+
+interface KeptTest {
+  result: Promise<RollResult>;
+  total?: number;
+}
+
+function useKeptTests() {
+  const [tests, setTests] = useState<Partial<Record<string, KeptTest>>>({});
+  const drop = (label: string) => setTests((current) => ({ ...current, [label]: undefined }));
+  return {
+    keep: (label: string, result: Promise<RollResult>) => {
+      setTests((current) => ({ ...current, [label]: { result } }));
+      void result.then(({ total }) =>
+        setTests((current) =>
+          current[label]?.result === result ? { ...current, [label]: { result, total } } : current,
+        ),
+      );
+    },
+    take: (label: string) => {
+      drop(label);
+      return tests[label]?.result;
+    },
+    totalOf: (label: string) => tests[label]?.total,
+  };
+}
+
 export function useMomentBonus({
   toss,
   strike,
@@ -85,7 +120,7 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
   const client = useQueryClient();
   const [roll, setRoll] = useState<RollResult | null>(null);
   const [attack, setAttack] = useState<AttackRoll | null>(null);
-  const [tossed, setTossed] = useState<string | null>(null);
+  const kept = useKeptTests();
   const rollOnServer = async (request: RollRequest) => {
     const saved = await Promise.all(
       splitRoll(request).map((part) => rollForCharacter(characterId, part)),
@@ -93,22 +128,24 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     return mergeRolls(request, saved.map(rollFromRecord));
   };
   const record = useMutation({
-    mutationFn: rollOnServer,
-    onSuccess: (result) => {
-      setRoll(result);
-      void client.invalidateQueries({ queryKey: rollKeys.all });
-    },
-    onError: (_error, request) => setRoll(unrecorded(request)),
+    mutationFn: ({ request }: Thrown) => rollOnServer(request),
+    onSuccess: () => void client.invalidateQueries({ queryKey: rollKeys.all }),
   });
+  const throwDice = ({ request, label }: Thrown) => {
+    const result = recorded
+      ? record.mutateAsync({ request, label }).catch(() => unrecorded(request))
+      : Promise.resolve(rollDice(request));
+    if (label && isTest(request)) kept.keep(label, result);
+    void result.then(setRoll);
+  };
   const settle = (request: RollRequest): Promise<RollResult> =>
     recorded
       ? rollOnServer(request).catch(() => unrecorded(request))
       : Promise.resolve(rollDice(request));
-  const rolledTest = (plan: AttackPlan) =>
-    roll && !record.isPending && tossed === plan.test.label ? roll : null;
   const strike = async (asked: AttackPlan, bonus: number) => {
     const plan = planWithMomentBonus(asked, bonus);
-    const test = (bonus === 0 && rolledTest(asked)) || (await settle(plan.test));
+    const rolled = kept.take(asked.test.label ?? "");
+    const test = rolled ? resultWithMomentBonus(await rolled, bonus) : await settle(plan.test);
     const critical = isCritical(test, plan.threat);
     const damage = critical ? plan.critical : plan.damage;
     const result = {
@@ -125,14 +162,8 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     roll,
     attack,
     toss: (asked: RollRequest, bonus = 0) => {
-      const request = withMomentBonus(asked, bonus);
       setAttack(null);
-      setTossed(asked.label ?? null);
-      if (recorded) {
-        record.mutate(request);
-      } else {
-        setRoll(rollDice(request));
-      }
+      throwDice({ request: withMomentBonus(asked, bonus), label: asked.label });
     },
     strike: (plan: AttackPlan, bonus = 0) => void strike(plan, bonus),
     clear: () => {
@@ -142,6 +173,7 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     pending: record.isPending,
     delivered: record.isSuccess,
     failed: record.isError,
-    retry: () => record.variables && record.mutate(record.variables),
+    testTotal: (plan: AttackPlan) => kept.totalOf(plan.test.label ?? ""),
+    retry: () => record.variables && throwDice(record.variables),
   };
 }

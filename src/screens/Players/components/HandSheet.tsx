@@ -17,6 +17,8 @@ import type { CharacterData, CharacterRecord } from "@/types/character";
 import { MomentBonus } from "@/components/MomentBonus";
 import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
 import { damageRoll, sheetAttackTest } from "@/utils/characters/sheet";
+import { effortUnit, turnLimit } from "@/utils/characters/spending";
+import { withoutSpentBoosts } from "@/utils/characters/weaponBoost";
 import { RollButton } from "@/components/SheetAttacks";
 import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { OrdemCatalog } from "@/types/ordem";
@@ -113,8 +115,9 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
         className="grid gap-2.5 min-w-0 m-0 p-0 border-none disabled:opacity-70"
         disabled={locked}
       >
-        <legend className="p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] [&_b]:[font:400_var(--text-control)/1_var(--font-stencil)]">
-          Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b>
+        <legend className="mb-2.5 p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] [&_b]:[font:400_var(--text-control)/1_var(--font-stencil)]">
+          Defesa <b>{defense(data)}</b> · NEX <b>{data.progression.nex}%</b> · Limite{" "}
+          <b>{turnLimit(data, catalog).total}</b> {effortUnit(data)} por turno
         </legend>
         <VitalMeters
           data={data}
@@ -124,7 +127,9 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
           onVitals={sheet.changeVitals}
         />
       </fieldset>
-      {state !== "readonly" && <QuickAttacks data={data} characterId={record.id} />}
+      {state !== "readonly" && (
+        <QuickAttacks data={data} characterId={record.id} onChange={sheet.setData} />
+      )}
       <Button tone="primary" onClick={() => setFull(true)}>
         Ficha completa
       </Button>
@@ -136,9 +141,10 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
 interface QuickAttacksProps {
   data: CharacterData;
   characterId: string;
+  onChange: (data: CharacterData) => void;
 }
 
-function QuickAttacks({ data, characterId }: QuickAttacksProps) {
+function QuickAttacks({ data, characterId, onChange }: QuickAttacksProps) {
   const rolling = useSheetRoll(characterId, true);
   const { bonus, setBonus, toss } = useMomentBonus(rolling);
   return (
@@ -168,7 +174,10 @@ function QuickAttacks({ data, characterId }: QuickAttacksProps) {
                 subject={attack.name}
                 request={damageRoll(attack, data.attributes)}
                 busy={rolling.pending}
-                onRoll={toss}
+                onRoll={(request) => {
+                  toss(request);
+                  onChange(withoutSpentBoosts(data, attack));
+                }}
               />
             </li>
           ))}

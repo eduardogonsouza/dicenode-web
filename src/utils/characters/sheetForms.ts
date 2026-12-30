@@ -23,7 +23,8 @@ import {
   type CreateField,
   type CreateVariant,
 } from "@/components/CreateForm";
-import { leastQuantity, MIN_ITEM_SLOTS } from "./normalize";
+import type { WeaponEffect } from "@/utils/characters/weaponBoost";
+import { leastQuantity, MAX_BOOST, MIN_ITEM_SLOTS } from "./normalize";
 import { ATTACK_SKILLS } from "./sheet";
 
 const DICE = ["1d4", "1d6", "1d8", "1d10", "1d12", "2d6", "2d8", "2d10"];
@@ -145,8 +146,47 @@ export function toAttack(values: CreatedValues, base: SheetAttack = newAttack())
     ...(isAttribute(attribute) ? { damageAttribute: attribute } : {}),
     extraDamage: values.extraDamage ?? "",
     ...imageOf(values),
+    ...(base.boosts ? { boosts: base.boosts } : {}),
   };
 }
+
+export const EVERY_ATTACK = "todas";
+
+const raise = (name: string, label: string): CreateField => ({
+  name,
+  label,
+  initial: "0",
+  count: { min: -MAX_BOOST, max: MAX_BOOST },
+});
+
+export const boostVariants = (attacks: readonly SheetAttack[]): CreateVariant[] => [
+  {
+    value: "arma",
+    label: "Arma",
+    fields: [
+      {
+        name: "attackId",
+        label: "Em qual arma",
+        initial: attacks[0]?.id,
+        options: [
+          ...attacks.map(({ id, name: label }) => ({ value: id, label })),
+          ...(attacks.length > 1 ? [{ value: EVERY_ATTACK, label: "Todas as armas" }] : []),
+        ],
+      },
+      raise("threat", "Somar na margem de ameaça"),
+      raise("multiplier", "Somar no multiplicador de crítico"),
+      raise("bonus", "Somar no teste de ataque"),
+      { name: "damage", label: "Somar no dano", helpers: DICE, placeholder: "1d6 ou 5" },
+    ],
+  },
+];
+
+export const toEffect = (values: CreatedValues): WeaponEffect => ({
+  threat: readCount(values.threat, 0),
+  multiplier: readCount(values.multiplier, 0),
+  bonus: readCount(values.bonus, 0),
+  damage: values.damage ?? "",
+});
 
 export function fromAttack(attack: SheetAttack): CreatedValues {
   return {
