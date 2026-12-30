@@ -116,6 +116,6 @@ export function useCatalogLoader() {
     buildOrdemCatalog(await client.fetchQuery(catalogQuery(campaignId)));
 }
 
-export function useCatalogEntries(campaignId: string | null = null) {
-  return useQuery(catalogQuery(campaignId));
+export function useCatalogEntries(campaignId: string | null = null, enabled = true) {
+  return useQuery(catalogQuery(campaignId, enabled));
 }

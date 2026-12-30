@@ -1,15 +1,16 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
-import { archiveKeys } from "@/hooks/archive/queries";
+import { useCreatures, useTokenItems } from "@/hooks/archive/queries";
+import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
 import { useCampaigns } from "@/hooks/campaigns/queries";
-import { characterKeys, useCharacters } from "@/hooks/characters/queries";
+import {
+  useCampaignCharacters,
+  useCatalogEntries,
+  useCharacters,
+} from "@/hooks/characters/queries";
 import { buildEntries } from "@/utils/archive/entries";
 import type { NavNote } from "@/utils/shell/campaignNav";
 import { shellCommands, type FoundCreature } from "@/utils/shell/shellCommands";
-import type { CampaignBestiary, Creature, TokenItem } from "@/types/archive";
-import type { CharacterRecord } from "@/types/character";
-import type { CatalogEntry } from "@/types/ordem";
 
 interface ShellPaletteProps {
   open: boolean;
@@ -22,16 +23,11 @@ function uniqueBy<T>(items: readonly T[], keyOf: (item: T) => string) {
   return [...new Map(items.map((item) => [keyOf(item), item])).values()];
 }
 
-function useCachedPlaces(campaignId: string | null) {
-  const client = useQueryClient();
-  const mine = buildEntries(
-    client.getQueryData<TokenItem[]>(archiveKeys.tokens) ?? [],
-    client.getQueryData<Creature[]>(archiveKeys.creatures) ?? [],
-  );
-  const shared =
-    campaignId === null
-      ? undefined
-      : client.getQueryData<CampaignBestiary>(archiveKeys.campaign(campaignId));
+function usePlaces(campaignId: string | null, open: boolean) {
+  const mine = buildEntries(useTokenItems(open).data ?? [], useCreatures(open).data ?? []);
+  const shared = useCampaignBestiary(campaignId, open).data;
+  const party = useCampaignCharacters(open ? campaignId : null).data ?? [];
+  const entries = useCatalogEntries(campaignId, open).data ?? [];
   const inCampaign = shared ? buildEntries(shared.tokens, shared.creatures) : [];
   const creatures: FoundCreature[] = [
     ...mine.map(({ key, name }) => ({ key, name })),
@@ -39,10 +35,8 @@ function useCachedPlaces(campaignId: string | null) {
   ];
   return {
     creatures: uniqueBy(creatures, ({ key }) => key),
-    party:
-      client.getQueryData<CharacterRecord[]>(characterKeys.campaign(campaignId)) ??
-      ([] as CharacterRecord[]),
-    entries: client.getQueryData<CatalogEntry[]>(characterKeys.catalog(campaignId)) ?? [],
+    party,
+    entries,
   };
 }
 
@@ -50,7 +44,7 @@ export function ShellPalette({ open, onOpenChange, notes, campaignId }: ShellPal
   const navigate = useNavigate();
   const campaigns = useCampaigns();
   const characters = useCharacters();
-  const { creatures, party, entries } = useCachedPlaces(campaignId);
+  const { creatures, party, entries } = usePlaces(campaignId, open);
   return (
     <CommandPalette
       open={open}
