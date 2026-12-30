@@ -43,6 +43,7 @@ function LimitList({ label, hint, items, onChange }: LimitListProps) {
         maxLength={60}
         value={text}
         onChange={(event) => setText(event.currentTarget.value)}
+        onBlur={add}
         onKeyDown={(event) => {
           if (isConfirmingEnter(event)) {
             event.preventDefault();
