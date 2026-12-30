@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirectDocument } from "react-router";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { LandingPage } from "@/screens/Landing";
 import { RedirectIfSignedIn, RequireAuth, RequireRemote } from "./guards";
@@ -7,7 +7,7 @@ import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
 
-function legalRoute(path: string, page: "AboutPage" | "TermsPage" | "PrivacyPage" | "CreditsPage") {
+function legalRoute(path: string, page: "TermsPage" | "PrivacyPage" | "CreditsPage") {
   return {
     path,
     HydrateFallback: () => <RouteFallback label="Abrindo…" />,
@@ -50,7 +50,7 @@ export const router = createBrowserRouter([
         },
       },
       { path: "/carregando", element: <LoadingScreen /> },
-      legalRoute("/sobre", "AboutPage"),
+      { path: "/sobre", loader: () => redirectDocument("/sobre") },
       legalRoute("/termos", "TermsPage"),
       legalRoute("/privacidade", "PrivacyPage"),
       legalRoute("/creditos", "CreditsPage"),

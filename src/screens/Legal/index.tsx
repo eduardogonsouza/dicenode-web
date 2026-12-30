@@ -82,15 +82,7 @@ const CREDITS = [
   },
 ];
 
-function LegalDocument({
-  title,
-  dated = true,
-  children,
-}: {
-  title: string;
-  dated?: boolean;
-  children: ReactNode;
-}) {
+function LegalDocument({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       <header className="flex items-center justify-between gap-4 h-18 py-0 px-8 [border-bottom:1px_solid_var(--line)] [&_a]:no-underline max-sm:px-4">
@@ -110,11 +102,9 @@ function LegalDocument({
           className="grid gap-3.5 [font:400_var(--text-lg)/1.65_var(--font-sans)] [&_h2]:m-[18px_0_0] [&_h2]:pb-1.5 [&_h2]:[font:700_var(--text-xl)/1.3_var(--font-sans)] [&_h2]:[letter-spacing:-0.01em] [&_h2]:[border-bottom:1px_solid_var(--line)] [&_h3]:[font:700_var(--text-lg)/1.4_var(--font-sans)] [&_section]:grid [&_section]:gap-3.5 [&_p]:max-w-[54ch] [&_p]:m-0 [&_ul]:max-w-[54ch] [&_ul]:m-0 [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5 [&_ul]:[list-style:square] [&_a]:text-inherit [&_a]:underline [&_a]:[text-underline-offset:3px] [@media(hover:hover)]:[&_a:hover]:text-text [@media(hover:hover)]:[&_a:hover]:[text-decoration-color:var(--brand-ink)] [@media(hover:hover)]:[&_a:hover]:[text-decoration-thickness:2px]"
           style={{ zoom: useSheetScale() }}
         >
-          {dated && (
-            <p className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-              Atualizado em {LEGAL_UPDATED_AT}
-            </p>
-          )}
+          <p className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+            Atualizado em {LEGAL_UPDATED_AT}
+          </p>
           {children}
         </div>
       </AuthSheet>
@@ -311,39 +301,6 @@ export function PrivacyPage() {
 
       <h2>Mudanças</h2>
       <p>Quando esta política mudar, a data no topo muda junto.</p>
-    </LegalDocument>
-  );
-}
-
-export function AboutPage() {
-  return (
-    <LegalDocument title="Sobre o DiceNode" dated={false}>
-      <p>
-        O DiceNode é uma mesa virtual de RPG. O mestre monta as cenas, conduz o combate e decide o
-        que aparece na tela dos jogadores, e o grupo encontra as fichas, os itens e as criaturas da
-        campanha num lugar só.
-      </p>
-      <p>
-        Hoje as regras prontas são as de Ordem Paranormal, e a mesa já serve a qualquer sistema. A
-        ideia é crescer para outros jogos, como Ordem Paranormal RPG II, D&D e Call of Cthulhu, e
-        deixar você criar o seu próprio sistema, do zero ou a partir de um que já existe.
-      </p>
-
-      <h2>Equipe</h2>
-      <h3>Eduardo “LesteOFF” Souza</h3>
-      <p>
-        Olá, eu sou o Eduardo e criei o DiceNode. Conheci o RPG por amigos que me incentivavam a ler
-        e estudar sobre ele. Com o tempo fui pegando cada vez mais gosto, até conhecer Ordem
-        Paranormal. Desde o primeiro momento achei incrível: um universo cheio de possibilidades e
-        ideias, de coisas para criar e simplesmente se divertir.
-      </p>
-      <p>
-        Juntei um grupo de amigos e virei mestre de uma campanha, mas sentia que faltava algo: uma
-        mesa virtual, um lugar para olharmos as fichas e os itens e para eu compartilhar os itens
-        que criava. Procurei bastante e não achei, então decidi criar este site. Ele já se chamou
-        “Things of the Master”, mas achei o nome um pouco longo e decidi mudar!
-      </p>
-      <p>Desde então, venho melhorando o DiceNode o máximo que posso.</p>
     </LegalDocument>
   );
 }

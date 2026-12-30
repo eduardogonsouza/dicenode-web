@@ -1,7 +1,7 @@
 const PREFIX = "dicenode-";
 const CACHE = PREFIX + "__VERSION__";
 const FILES = __FILES__;
-const PUBLIC_PAGES = /^\/(guias|sistemas)(\/|$)/;
+const PUBLIC_PAGES = /^\/(guias|sistemas|sobre)(\/|$)/;
 
 async function savePage() {
   const cache = await caches.open(CACHE);

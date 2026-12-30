@@ -19,7 +19,7 @@ test("a entrada abre a mesa num clique e o painel de login fecha com Esc devolve
   );
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  const enter = page.getByRole("banner").getByRole("button", { name: "Entrar" });
+  const enter = page.getByRole("banner").getByRole("link", { name: "Entrar" });
   await enter.click();
   const panel = page.getByRole("dialog", { name: "Entrar" });
   await expect(panel).toBeFocused();
@@ -53,7 +53,7 @@ test("login social de outro navegador pergunta antes de entrar na conta", async 
   ]);
   calls.length = 0;
 
-  await page.getByRole("banner").getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Entrar" }).click();
   const href = await page
     .getByRole("link", { name: "Continuar com o Google" })
     .getAttribute("href");
@@ -124,27 +124,27 @@ test("cadastro, senha esquecida e convite pendente abrem a entrada no painel cer
   await expect(page).toHaveURL(new RegExp(`/convite/${token}$`));
 });
 
-test("arrastar um token ou usar as setas ilumina o mapa da entrada", async ({ page }) => {
+test("a lanterna da entrada anda com as setas e com o arraste", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  const map = page.getByRole("group", { name: /Mapa de demonstração/ });
-  const guilhermina = map.getByRole("button", { name: /^Guilhermina/ });
-  const lights = map.locator('mask circle[fill="black"]');
-  const tip = page.getByText("Arraste a Guilhermina para iluminar o mapa");
+  const lantern = page.getByRole("button", { name: /^Guilhermina/ });
+  const tip = page.getByText("Arraste a Guilhermina para iluminar");
   await expect(tip).toBeVisible();
-  await expect(lights).toHaveCount(3);
+  const start = (await lantern.boundingBox())!;
 
-  await guilhermina.focus();
+  await lantern.focus();
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect(lights).toHaveCount(5);
-  await expect(tip).toHaveCount(0);
+  await expect(tip).toBeHidden();
+  const walked = (await lantern.boundingBox())!;
+  expect(walked.x).toBeGreaterThan(start.x + 10);
 
-  const box = (await guilhermina.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + 20);
+  await page.mouse.move(walked.x + walked.width / 2, walked.y + walked.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 10, box.y + 90, { steps: 6 });
+  await page.mouse.move(walked.x + walked.width / 2, walked.y + walked.height / 2 + 90, {
+    steps: 6,
+  });
   await page.mouse.up();
-  expect(await lights.count()).toBeGreaterThan(5);
+  expect((await lantern.boundingBox())!.y).toBeCloseTo(walked.y + 90, 0);
 });
 
 async function prepareForge(page: Page, { role = "master", handlers = {} }: ForgeSetup = {}) {

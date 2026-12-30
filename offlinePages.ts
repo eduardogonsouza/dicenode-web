@@ -12,7 +12,7 @@ const HEAVY_FONT = /\.woff$|\.woff2$/;
 const LATIN_FONT = /-latin(?!-ext)[\w-]*\.woff2$/;
 
 const isOffline = (chunk: Rolldown.OutputChunk) =>
-  chunk.isEntry ||
+  (chunk.isEntry && chunk.facadeModuleId?.endsWith("index.html")) ||
   chunk.moduleIds.some((id) =>
     OFFLINE_MODULES.some((pattern) => pattern.test(id.replaceAll("\\", "/"))),
   );
