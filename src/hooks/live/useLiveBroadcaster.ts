@@ -320,26 +320,27 @@ export function useLiveBroadcaster({
     };
   }, [target, leading]);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now();
-      setPlayers((current) => {
-        const present = presentPlayers(current, now);
-        return present.length === current.length ? current : present;
-      });
-      setPointers((current) => {
-        const present = new Map(
-          [...current].filter(([clientId]) =>
-            players.some(
-              (player) => player.clientId === clientId && now - player.seenAt < PRESENCE_TIMEOUT_MS,
-            ),
+  const pruneAbsent = useEffectEvent(() => {
+    const now = Date.now();
+    setPlayers((current) => {
+      const present = presentPlayers(current, now);
+      return present.length === current.length ? current : present;
+    });
+    setPointers((current) => {
+      const present = new Map(
+        [...current].filter(([clientId]) =>
+          players.some(
+            (player) => player.clientId === clientId && now - player.seenAt < PRESENCE_TIMEOUT_MS,
           ),
-        );
-        return present.size === current.size ? current : present;
-      });
-    }, PRUNE_MS);
+        ),
+      );
+      return present.size === current.size ? current : present;
+    });
+  });
+  useEffect(() => {
+    const timer = setInterval(() => pruneAbsent(), PRUNE_MS);
     return () => clearInterval(timer);
-  }, [players]);
+  }, []);
 
   const shareSound = useCallback(
     (local: SoundMessage, remote: SoundMessage, files: ReadonlySet<string>) => {
