@@ -19,13 +19,16 @@ import {
   effortLeft,
   effortUnit,
   inEffortUnit,
+  plainUse,
   powerUse,
   type ResourceUse,
 } from "@/utils/characters/spending";
 import { costLabel, powerCost } from "@/utils/catalog/powerCost";
+import { weaponEffect } from "@/utils/characters/weaponBoost";
 import { LevelUp } from "./LevelUp";
 import { EffortLeft, MagicCard, MagicList, SpendFoot } from "./MagicCard";
 import { Locked, PowerPicker, TrailPicker } from "./SheetPickers";
+import { WeaponBoostForm, type PendingBoost } from "./WeaponBoostForm";
 
 const GAIN_FROM: Record<Gain["kind"], string> = {
   origem: "Vem da origem",
@@ -53,6 +56,11 @@ const POWER_VARIANTS: CreateVariant[] = [
     fields: [
       { name: "name", label: "Nome", required: true },
       { name: "description", label: "O que o poder faz", long: true },
+      {
+        name: "cost",
+        label: "Custo para usar",
+        placeholder: "Um número. Vazio lê do texto, 0 é grátis",
+      },
       IMAGE_FIELD,
     ],
   },
@@ -64,6 +72,7 @@ function toPower(values: CreatedValues, id = createId("poder"), bookText = ""): 
     id,
     label: values.name ?? "",
     ...(description && description !== bookText ? { description } : {}),
+    ...(values.cost ? { cost: values.cost } : {}),
     ...imageOf(values),
   };
 }
@@ -72,6 +81,7 @@ function fromPower(power: ContentRef, bookText: string): CreatedValues {
   return {
     name: power.label,
     description: power.description ?? bookText,
+    cost: power.cost ?? "",
     imageAssetId: power.imageAssetId ?? "",
   };
 }
@@ -85,6 +95,7 @@ function abilityOf(gain: Gain, data: CharacterData) {
     name,
     detail,
     use: powerUse(name, detail, gain.cost),
+    effect: data.attacks.length > 0 ? weaponEffect(detail) : null,
     variable: written?.amount === null ? inEffortUnit(data, costLabel(written)) : null,
   };
 }
@@ -110,21 +121,31 @@ function AbilityGroup({
 }
 
 function AbilityCard({
-  ability: { gain, name, detail, use, variable },
+  ability: { gain, name, detail, use, variable, effect },
   data,
   onUse,
+  onBoost,
   onEdit,
   onRemove,
 }: {
   ability: Ability;
   data: CharacterData;
   onUse: (use: ResourceUse) => void;
+  onBoost: (pending: PendingBoost) => void;
   onEdit: (index: number) => void;
   onRemove: (index: number) => void;
 }) {
   const { powerIndex } = gain;
   const reading = powerReading(detail);
-  const cost = use?.cost ?? variable;
+  const cost = use?.cost ?? variable ?? (effect ? 0 : null);
+  const spend = (amount: number) => {
+    const spent = use ?? plainUse(name, amount);
+    if (effect) {
+      onBoost({ use: spent, effect });
+    } else {
+      onUse(spent);
+    }
+  };
   return (
     <li>
       <MagicCard
@@ -133,22 +154,30 @@ function AbilityCard({
         text={reading.text ? <RichValue value={reading.text} /> : "Sem descrição."}
         facts={reading.facts.filter(([label]) => label !== "Custo")}
         image={gain.imageAssetId}
-        menu={
-          powerIndex === undefined
+        menu={[
+          ...(data.attacks.length > 0 && cost !== 0
+            ? [
+                {
+                  label: "Aplicar numa arma",
+                  onSelect: () => onBoost({ use: plainUse(name, 0), effect }),
+                },
+              ]
+            : []),
+          ...(powerIndex === undefined
             ? []
             : [
                 { label: "Editar", onSelect: () => onEdit(powerIndex) },
                 { label: "Remover", danger: true, onSelect: () => onRemove(powerIndex) },
-              ]
-        }
+              ]),
+        ]}
         foot={
           cost !== null && (
             <SpendFoot
               cost={cost}
               unit={effortUnit(data)}
               available={effortLeft(data)}
-              verb="Usar"
-              onSpend={() => use && onUse(use)}
+              verb={cost === 0 ? "Aplicar" : "Usar"}
+              onSpend={spend}
             />
           )
         }
@@ -160,6 +189,7 @@ function AbilityCard({
 export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps) {
   const adding = useAdding();
   const [rising, setRising] = useState(false);
+  const [boosting, setBoosting] = useState<PendingBoost | null>(null);
   const plan = levelPlan(data, catalog);
   const [choosingTrail, setChoosingTrail] = useState(false);
   const [editing, setEditing] = useState<number | null>(null);
@@ -186,6 +216,13 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
         plan={plan}
         onRise={onChange}
         onClose={() => setRising(false)}
+      />
+    ) : boosting ? (
+      <WeaponBoostForm
+        data={data}
+        pending={boosting}
+        onUse={onUse}
+        onClose={() => setBoosting(null)}
       />
     ) : adding.creating ? (
       <CreateForm
@@ -218,6 +255,7 @@ export function AbilitiesCard({ data, catalog, onChange, onUse }: AbilitiesProps
       ability={ability}
       data={data}
       onUse={onUse}
+      onBoost={setBoosting}
       onEdit={setEditing}
       onRemove={(index) => removeWithUndo(onChange, POWERS, index, ability.name)}
     />

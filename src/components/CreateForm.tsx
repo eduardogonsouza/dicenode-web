@@ -51,7 +51,8 @@ interface CreateFormProps {
   variants: readonly CreateVariant[];
   values?: CreatedValues;
   catalog?: OrdemCatalog;
-  onSave: (values: CreatedValues) => void;
+  saveLabel?: string;
+  onSave: (values: CreatedValues) => unknown;
   onClose: () => void;
 }
 
@@ -181,7 +182,15 @@ function FieldGrid(props: {
   );
 }
 
-export function CreateForm({ title, variants, values, catalog, onSave, onClose }: CreateFormProps) {
+export function CreateForm({
+  title,
+  variants,
+  values,
+  catalog,
+  saveLabel,
+  onSave,
+  onClose,
+}: CreateFormProps) {
   const [current, setCurrent] = useState<FormValues>(() => {
     const variant = values?.[VARIANT_KEY] ?? variants[0]?.value ?? "";
     const given = { ...values, [VARIANT_KEY]: variant };
@@ -206,13 +215,14 @@ export function CreateForm({ title, variants, values, catalog, onSave, onClose }
     if (fields.some((entry) => entry.required && !read[entry.name])) {
       return;
     }
-    onSave({ ...read, [VARIANT_KEY]: variant });
-    onClose();
+    if (onSave({ ...read, [VARIANT_KEY]: variant }) !== false) {
+      onClose();
+    }
   };
 
   const grid = { values: current, catalog, onSet: set };
   return (
-    <InlineEditor title={title} onCancel={onClose} onSave={save}>
+    <InlineEditor title={title} onCancel={onClose} onSave={save} saveLabel={saveLabel}>
       {variants.length > 1 && (
         <Pick
           label="Tipo"

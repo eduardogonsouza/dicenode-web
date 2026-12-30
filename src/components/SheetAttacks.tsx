@@ -13,16 +13,18 @@ import {
   attackPlan,
   criticalText,
   extraDamageRoll,
+  rollText,
   sheetAttackTest,
 } from "@/utils/characters/sheet";
+import { effectText, withoutBoost, withoutSpentBoosts } from "@/utils/characters/weaponBoost";
 import { withWeapon } from "@/utils/catalog/give";
 import { ATTACK_VARIANTS, fromAttack, toAttack } from "@/utils/characters/sheetForms";
-import { formatExpression } from "@/utils/dice/dice";
 import { Empty, removeWithUndo, useAdding, type EntryLens, type SheetUpdate } from "./SheetCards";
 import { SheetEntries, SheetEntry } from "./SheetEntry";
 import { WeaponPicker } from "./SheetPickers";
 import { RollCell } from "@/components/RollCell";
 import { SmallButton } from "@/components/SmallButton";
+import { Tags } from "@/components/Tags";
 
 const ATTACKS: EntryLens<SheetAttack> = {
   read: (data) => data.attacks,
@@ -35,26 +37,31 @@ interface AttacksProps {
   onChange: SheetUpdate;
   onRoll: (request: RollRequest) => void;
   onAttack: (plan: AttackPlan) => void;
+  testTotal: (plan: AttackPlan) => number | undefined;
   momentBonus?: ReactNode;
-}
-
-function rollText(request: RollRequest) {
-  const worst = request.mode === "keep-lowest" ? " pior" : "";
-  return `${formatExpression({ count: 1, modifier: 0, ...request }, "-")}${worst}`;
 }
 
 function AttackButton({
   data,
   attack,
   onAttack,
-}: {
-  data: CharacterData;
-  attack: SheetAttack;
-  onAttack: (plan: AttackPlan) => void;
-}) {
+  testTotal,
+}: Pick<AttacksProps, "data" | "onAttack" | "testTotal"> & { attack: SheetAttack }) {
   const plan = attackPlan(data, attack);
-  const caption = `Atacar · crítico ${criticalText(attack)}`;
-  const dice = [rollText(plan.test), plan.damage ? rollText(plan.damage) : "sem dano"].join(" · ");
+  const rolled = testTotal(plan);
+  const caption = [
+    "Atacar",
+    rolled !== undefined && `teste ${rolled}`,
+    `crítico ${criticalText(attack)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const dice = [
+    rolled === undefined && rollText(plan.test),
+    plan.damage ? rollText(plan.damage) : "sem dano",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <RollCell
       icon={IconSword}
@@ -115,10 +122,13 @@ function AttackCard({
   data,
   onRoll,
   onAttack,
+  testTotal,
+  onDropBoost,
   onEdit,
   onRemove,
-}: Pick<AttacksProps, "data" | "onRoll" | "onAttack"> & {
+}: Pick<AttacksProps, "data" | "onRoll" | "onAttack" | "testTotal"> & {
   attack: SheetAttack;
+  onDropBoost: (name: string) => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -142,8 +152,20 @@ function AttackCard({
       ]}
       rolls={
         <>
+          {attack.boosts && attack.boosts.length > 0 && (
+            <div className="basis-full">
+              <Tags
+                label={`Efeitos em ${attack.name}`}
+                items={attack.boosts.map((boost) => ({
+                  label: boost.name,
+                  content: `${boost.name}: ${effectText(boost)}`,
+                  onRemove: () => onDropBoost(boost.name),
+                }))}
+              />
+            </div>
+          )}
           <RollButton caption="Teste" subject={attack.name} request={test} onRoll={onRoll} />
-          <AttackButton data={data} attack={attack} onAttack={onAttack} />
+          <AttackButton data={data} attack={attack} onAttack={onAttack} testTotal={testTotal} />
           {extra && (
             <RollButton caption="Extra" subject={attack.name} request={extra} onRoll={onRoll} />
           )}
@@ -175,6 +197,7 @@ export function AttacksCard({
   onChange,
   onRoll,
   onAttack,
+  testTotal,
   momentBonus,
 }: AttacksProps) {
   const adding = useAdding();
@@ -224,7 +247,12 @@ export function AttacksCard({
                 attack={attack}
                 data={data}
                 onRoll={onRoll}
-                onAttack={onAttack}
+                onAttack={(plan) => {
+                  onAttack(plan);
+                  onChange(withoutSpentBoosts(data, attack));
+                }}
+                testTotal={testTotal}
+                onDropBoost={(name) => onChange(withoutBoost(data, attack.id, name))}
                 onEdit={() => setEditing(index)}
                 onRemove={() => removeWithUndo(onChange, ATTACKS, index, attack.name)}
               />
