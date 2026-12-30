@@ -238,7 +238,7 @@ function ForgeContents({
 }) {
   const { documents, upload } = manager;
   const shown = documents.find((document) => document.id === highlight);
-  const drop = (files: File[]) => void upload.send(files);
+  const drop = (files: File[]) => void upload.send(files, { shared: false });
   if (documents.length === 0) {
     return (
       <ForgeEmpty
@@ -247,9 +247,8 @@ function ForgeContents({
         title="A forja está vazia"
         actions={<FileDropZone shape="full" pending={upload.pending} onFiles={drop} />}
       >
-        Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Os
-        jogadores leem tudo no celular, pelo botão da forja na tela dos jogadores. Solte os arquivos
-        abaixo.
+        Aqui ficam os papéis da campanha: mapas, cartas, pistas, fotos e regras da casa. Solte os
+        arquivos abaixo: eles chegam escondidos, e os jogadores leem no celular o que você mostrar.
       </ForgeEmpty>
     );
   }
