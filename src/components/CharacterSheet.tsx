@@ -2,6 +2,8 @@ import { AnimatePresence } from "motion/react";
 import { IconCloudDownload, IconSchool, IconX } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { describeError } from "@/api/describeError";
 import { useMomentBonus, useSheetRoll } from "@/hooks/characters/rolls";
 import { MomentBonus } from "./MomentBonus";
 import { DiceButton } from "./DiceButton";
@@ -82,7 +84,12 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   });
   const changePortrait = (imageAssetId: string | null) => {
     setPortraitId(imageAssetId);
-    savePortrait.mutate(imageAssetId);
+    savePortrait.mutate(imageAssetId, {
+      onError: (error) => {
+        setPortraitId(portraitId);
+        toast.error(`O retrato não foi salvo. ${describeError(error)}`);
+      },
+    });
   };
   const narrow = useMediaQuery("(max-width: 760px)");
   const stacked = useMediaQuery("(max-width: 1100px)");
@@ -223,6 +230,9 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
                 maxLength={160}
                 disabled={locked}
                 onText={(name) => setHeader({ ...header, name })}
+                onBlur={() => {
+                  if (!header.name.trim()) setHeader({ ...header, name: record.name });
+                }}
               />
               <p>
                 {[role || (locked && "sem classe"), data.trail?.label].filter(Boolean).join(" · ")}
