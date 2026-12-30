@@ -52,6 +52,11 @@ export function MembersPage() {
               {describeError(members.error)}
             </Notice>
           )}
+          {isMaster && invites.isError && (
+            <Notice tone="alert" onRetry={() => void invites.refetch()}>
+              Não foi possível abrir os convites. {describeError(invites.error)}
+            </Notice>
+          )}
           <MemberList>
             {ordered.map((member) => (
               <MemberCard

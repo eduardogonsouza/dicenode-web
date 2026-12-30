@@ -61,7 +61,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
   );
   const remove = useAction(
     () => removeMember(campaignId, member.userId),
-    [queryKeys.members(campaignId)],
+    [queryKeys.members(campaignId), queryKeys.invites(campaignId)],
   );
   const name = member.displayName ?? "Sem nome";
   const options: MenuOption[] = [
@@ -123,7 +123,7 @@ export function MemberCard({ campaignId, member, agent, isMe, editable }: Member
         open={confirming}
         onOpenChange={setConfirming}
         title="Remover da campanha?"
-        description={`${name} deixa de ver esta campanha. Dá para chamar de novo com outro convite.`}
+        description={`${name} deixa de ver esta campanha, e os convites abertos param de valer. Dá para chamar de novo com outro convite.`}
         confirmLabel="Remover"
         tone="danger"
         pending={remove.isPending}
