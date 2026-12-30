@@ -1,3 +1,4 @@
+import { PanelError } from "@/components/PanelText";
 import type { HomebrewKind } from "@/types/ordem";
 import { GUIDE_KINDS, GUIDES } from "@/utils/campaigns/homebrew/questions";
 import { homebrewSpec } from "@/utils/catalog/source";
@@ -9,11 +10,12 @@ import { KindIcon } from "./KindIcon";
 interface KindWindowProps {
   open: boolean;
   creating: boolean;
+  error: string | null;
   onClose: () => void;
   onPick: (kind: HomebrewKind) => void;
 }
 
-export function KindWindow({ open, creating, onClose, onPick }: KindWindowProps) {
+export function KindWindow({ open, creating, error, onClose, onPick }: KindWindowProps) {
   return (
     <BrewWindow
       wide
@@ -22,6 +24,11 @@ export function KindWindow({ open, creating, onClose, onPick }: KindWindowProps)
       firstFocus="li button"
       onClose={onClose}
     >
+      {error && (
+        <PanelError className="mb-3" role="alert">
+          {error}
+        </PanelError>
+      )}
       <ul className="grid gap-2 m-0 p-0 list-none md:grid-cols-3">
         {GUIDE_KINDS.map((kind) => (
           <li key={kind}>
