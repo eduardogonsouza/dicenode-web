@@ -40,6 +40,7 @@ export function createCloudSync<T>({
   let attempts = 0;
   let keepVersion = false;
   let leading = true;
+  let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   const listeners = new Set<() => void>();
@@ -58,6 +59,9 @@ export function createCloudSync<T>({
 
   const schedule = (delay: number) => {
     clearTimeout(timer);
+    if (stopped) {
+      return;
+    }
     timer = setTimeout(() => void sync(), delay);
   };
 
@@ -100,6 +104,7 @@ export function createCloudSync<T>({
   }
 
   function sync(): Promise<void> {
+    stopped = false;
     clearTimeout(timer);
     timer = undefined;
     if (!leading || status === "conflict" || !state.dirty) {
@@ -126,6 +131,7 @@ export function createCloudSync<T>({
       };
     },
     markDirty(next: T) {
+      stopped = false;
       latest = next;
       generation += 1;
       if (!state.dirty) {
@@ -165,6 +171,7 @@ export function createCloudSync<T>({
       }
     },
     stop() {
+      stopped = true;
       clearTimeout(timer);
       timer = undefined;
     },

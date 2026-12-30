@@ -62,7 +62,8 @@ async function openCloudTabletop({ params }: LoaderFunctionArgs): Promise<Loaded
   try {
     remote = await getSnapshot(tabletopId);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 0 && local.document && mine) {
+    const unreachable = error instanceof ApiError && (error.status === 0 || error.status >= 500);
+    if (unreachable && local.document && mine) {
       return {
         tabletopId,
         name: local.document.title,
