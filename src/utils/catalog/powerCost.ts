@@ -10,15 +10,23 @@ export type CostChoice = { kind: "any" } | { kind: "none" } | { kind: "max"; max
 
 export const COST_LIMITS = { min: 1, max: 10, start: 2 } as const;
 
-const SPENDING = /\b(?:[Gg]ast|[Pp]ag|[Cc]ust)\w*[^.;:]{0,40}?\bP[ED]\b/g;
-const FIXED = /(?:^|\s)\+?(\d+)\s*P[ED]$/;
+const VERB_COST = String.raw`(?<!sem (?:pagar o )?)\b(?:gast|pag|cust)\w*:?[^.;:]{0,40}?\bP[ED]\b`;
+const ACTION_COST = String.raw`\b(?:re)?aç(?:ão|ões)\b[^.;:,]{0,30}? e \d+\s*P[ED]\b`;
+const LEADING_COST = String.raw`(?<![^\n])\(?\d+\s*P[ED]\b(?! tempor)`;
+const SPENDING = new RegExp([VERB_COST, ACTION_COST, LEADING_COST].join("|"), "gi");
+const PER_TARGET = /^ por (?:alvo|aliado|pessoa|ser)\b/i;
+const FIXED = /(?:^|[\s:(])\+?(\d+)\s*P[ED]$/i;
+const WRITTEN_AMOUNT = /^(\d+)(?:\s*P[ED])?$/i;
 
 function costIn(text: string): PowerCost | null {
-  for (const [clause] of text.matchAll(SPENDING)) {
-    const unit = clause.endsWith("PD") ? "PD" : "PE";
+  for (const { 0: clause, index } of text.matchAll(SPENDING)) {
+    const unit = clause.toUpperCase().endsWith("PD") ? "PD" : "PE";
     const fixed = FIXED.exec(clause);
     if (fixed) {
-      return { amount: Number(fixed[1]), unit };
+      const [each] = PER_TARGET.exec(text.slice(index + clause.length)) ?? [];
+      return each
+        ? { amount: null, unit, written: `${fixed[1]} ${unit}${each}` }
+        : { amount: Number(fixed[1]), unit };
     }
     if (!/\d/.test(clause)) {
       return { amount: null, unit };
@@ -29,8 +37,9 @@ function costIn(text: string): PowerCost | null {
 
 export function powerCost(texts: readonly string[], written = ""): PowerCost | null {
   const chosen = written.trim();
-  if (/^\d+$/.test(chosen)) {
-    return Number(chosen) > 0 ? { amount: Number(chosen), unit: "PE" } : null;
+  const [, typed] = WRITTEN_AMOUNT.exec(chosen) ?? [];
+  if (typed) {
+    return Number(typed) > 0 ? { amount: Number(typed), unit: "PE" } : null;
   }
   if (chosen) {
     return { amount: null, unit: "PE", written: chosen };

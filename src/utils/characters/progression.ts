@@ -72,7 +72,14 @@ function trailGain(step: ClassStep, gain: string, trail: TrailDef | null): Omit<
 
 function classGain(step: ClassStep, gain: string, klass: ClassDef): Omit<Gain, "key"> {
   const ability = klass.abilities.find((entry) => leadWord(entry.name) === leadWord(gain));
-  return { nex: step.nex, kind: "classe", name: gain, detail: ability?.description ?? "" };
+  const cost = ability?.extra?.custo_pe;
+  return {
+    nex: step.nex,
+    kind: "classe",
+    name: gain,
+    detail: ability?.description ?? "",
+    ...(cost ? { cost: String(cost) } : {}),
+  };
 }
 
 function stepsOf(klass: ClassDef): ClassStep[] {
@@ -95,7 +102,7 @@ function powerGain(
         kind: "poder",
         name: owned.power.label,
         detail: describePower(owned.power, catalog),
-        cost: catalog.findPower(owned.power.id)?.cost,
+        cost: owned.power.cost ?? catalog.findPower(owned.power.id)?.cost,
         powerIndex: owned.index,
         imageAssetId: owned.power.imageAssetId,
       }
@@ -165,7 +172,7 @@ export function progression(data: CharacterData, catalog: OrdemCatalog): Progres
     kind: "poder",
     name: power.label,
     detail: describePower(power, catalog),
-    cost: catalog.findPower(power.id)?.cost,
+    cost: power.cost ?? catalog.findPower(power.id)?.cost,
     powerIndex: index,
     imageAssetId: power.imageAssetId,
   }));
