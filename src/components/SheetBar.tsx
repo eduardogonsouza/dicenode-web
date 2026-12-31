@@ -6,8 +6,8 @@ import {
   IconPentagon,
 } from "@tabler/icons-react";
 import { useShellMenu } from "@/hooks/shellMenu";
-import { BottomBar, BottomBarItem } from "@/components/BottomBar";
 import { Button } from "@/components/Button";
+import { PointsStrip, SectionBar } from "./SheetBarParts";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
 import { shownVitals, VITALS } from "@/utils/characters/sheet";
@@ -30,48 +30,23 @@ export function SheetBar({ data, section, onPick }: SheetBarProps) {
     ...mobileParts(data).bar.map(partEntry),
     { value: "mais", label: "Mais", icon: IconDots },
   ] as const;
-  return (
-    <BottomBar label="Partes da ficha">
-      {bar.map(({ value, label, icon: PartIcon }) => (
-        <BottomBarItem
-          key={value}
-          type="button"
-          aria-current={value === section || undefined}
-          onClick={() => onPick(value)}
-        >
-          <PartIcon aria-hidden="true" />
-          {label}
-        </BottomBarItem>
-      ))}
-    </BottomBar>
-  );
+  return <SectionBar items={bar} section={section} onPick={onPick} />;
 }
 
 export function VitalStrip({ data, max }: { data: CharacterData; max: CharacterVitals | null }) {
   return (
-    <div
-      className="fixed inset-x-0 bottom-(--bottom-bar) z-6 flex items-center justify-center gap-5 h-(--vital-strip) bg-raised border-t border-line print:hidden"
-      role="group"
-      aria-label="Vitais agora"
-    >
-      {shownVitals(data).map((key) => {
-        const current = data.vitals[key];
-        const limit = max?.[key] ?? null;
+    <PointsStrip
+      points={shownVitals(data).map((key) => {
         const spec = VITALS.find((entry) => entry.key === key);
-        return (
-          <span
-            key={key}
-            className="inline-flex items-baseline gap-1.5 text-text data-low:text-danger [&_abbr]:no-underline [&_abbr]:[font:600_var(--text-xs)/1_var(--font-sans)] not-data-low:[&_abbr]:text-muted [&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-touch)] [&_b]:font-normal [&_b]:leading-none [&_b]:tabular-nums"
-            data-low={(limit && current <= limit / 4) || undefined}
-          >
-            <abbr title={spec?.name}>{spec?.label}</abbr>
-            <b>
-              {current}/{limit ?? "—"}
-            </b>
-          </span>
-        );
+        return {
+          id: key,
+          label: spec?.label ?? key,
+          name: spec?.name,
+          current: data.vitals[key],
+          max: max?.[key] ?? null,
+        };
       })}
-    </div>
+    />
   );
 }
 

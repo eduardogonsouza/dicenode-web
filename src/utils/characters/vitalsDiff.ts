@@ -143,7 +143,13 @@ export function vitalsChange(before: CharacterData, after: CharacterData): Vital
   return change;
 }
 
-export function withVitalsFrom(local: CharacterData, source: CharacterData): CharacterData {
+export interface SheetVitals {
+  vitals: object;
+  tempVitals: object;
+  conditions: string[];
+}
+
+export function withVitalsFrom<T extends SheetVitals>(local: T, source: T): T {
   return {
     ...local,
     vitals: source.vitals,

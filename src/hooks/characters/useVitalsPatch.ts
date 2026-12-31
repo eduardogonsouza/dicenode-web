@@ -11,6 +11,7 @@ import {
   isEmptyVitalsDiff,
   mergeVitalsDiff,
   needsOwnRequest,
+  type SheetVitals,
   type VitalsDiff,
 } from "@/utils/characters/vitalsDiff";
 import { applyBarsDiff, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
@@ -19,19 +20,13 @@ import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/ch
 
 const VITALS_DELAY_MS = 300;
 
-interface SheetVitals {
-  vitals: object;
-  tempVitals: object;
-  conditions: string[];
-}
-
 export interface SheetReader<T extends SheetVitals, M> {
   read: (data: unknown) => { data: T; readOnly: boolean };
   apply: (sheet: T, diff: VitalsDiff) => T;
   cap: (sheet: T, diff: VitalsDiff, max: M | null) => VitalsDiff;
 }
 
-const ORDEM_READER: SheetReader<CharacterData, CharacterVitals> = {
+export const ORDEM_READER: SheetReader<CharacterData, CharacterVitals> = {
   read: normalizeCharacter,
   apply: applyVitalsDiff,
   cap: capHeals,
@@ -194,8 +189,4 @@ export function useSheetPatch<T extends SheetVitals, M>(
     }),
     [patch, queue],
   );
-}
-
-export function useVitalsPatch(characterId: string) {
-  return useSheetPatch(characterId, ORDEM_READER);
 }
