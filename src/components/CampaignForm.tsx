@@ -1,8 +1,7 @@
-import { useState, type FormEvent, type Ref } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
-import { SystemChoice } from "@/components/SystemChoice";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { describeError } from "@/api/describeError";
@@ -10,12 +9,13 @@ import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
 import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
-import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { systemOf } from "@/utils/systems/systems";
 
 interface CampaignFormProps {
   campaign?: Campaign;
-  formRef?: Ref<HTMLFormElement>;
-  onDone: () => void;
+  system: string;
+  closeLabel: string;
+  onClose: () => void;
 }
 
 const RESOURCE_TITLE = "Pontos dos agentes";
@@ -28,9 +28,8 @@ function readDraft(form: HTMLFormElement): CampaignDraft {
   return { name: String(data.get("name") ?? "").trim(), description: description || null };
 }
 
-export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
+export function CampaignForm({ campaign, system, closeLabel, onClose }: CampaignFormProps) {
   const navigate = useNavigate();
-  const [system, setSystem] = useState<string>(campaign?.system ?? DEFAULT_SYSTEM);
   const [resource, setResource] = useState(campaign?.resource ?? null);
   const save = useAction(
     (draft: CampaignDraft) =>
@@ -48,18 +47,26 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
       },
       {
         onSuccess: (saved) => {
-          onDone();
-          if (!campaign) {
-            void navigate(`/campanhas/${saved.id}`);
-          }
+          if (campaign) onClose();
+          else void navigate(`/campanhas/${saved.id}`, { replace: true });
         },
       },
     );
   };
 
   return (
-    <form ref={formRef} className="grid gap-[13px]" onSubmit={submit}>
-      <TextField label="Nome" name="name" required defaultValue={campaign?.name} />
+    <form
+      className="group/form grid gap-[13px] data-new:gap-4 data-new:p-5 data-new:bg-surface data-new:border data-new:border-line data-new:rounded-lg data-new:[&_label]:text-[length:var(--text-sm)] data-new:[&_p]:text-[length:var(--text-sm)] data-new:[&_input]:min-h-12 data-new:[&_textarea]:py-[11px]"
+      data-new={!campaign || undefined}
+      onSubmit={submit}
+    >
+      <TextField
+        label="Nome"
+        name="name"
+        required
+        defaultValue={campaign?.name}
+        placeholder={campaign ? undefined : "Vale do Moinho"}
+      />
       <TextField
         label="Descrição"
         name="description"
@@ -67,17 +74,15 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         defaultValue={campaign?.description ?? ""}
         hint="Opcional. Aparece na página da campanha."
       />
-      {campaign ? (
+      {campaign && (
         <p className="grid gap-[5px] m-0">
           <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">Sistema</span>
           <span className="[font:500_var(--text-lg)/1.4_var(--font-sans)]">
             {systemOf(system)?.name ?? system}
           </span>
         </p>
-      ) : (
-        <SystemChoice value={system} onChange={setSystem} />
       )}
-      {campaign && isOrdem(system) && (
+      {campaign && systemOf(system)?.resourceChoice && (
         <div className="grid gap-[5px]">
           <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
             {RESOURCE_TITLE}
@@ -101,9 +106,9 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
           <p>{describeError(save.error, MESSAGES)}</p>
         </FormMessage>
       )}
-      <div className="flex flex-wrap justify-end gap-2.5 mt-[13px]">
-        <Button tone="secondary" onClick={onDone}>
-          Cancelar
+      <div className="flex flex-wrap justify-end gap-2.5 mt-[13px] group-data-new/form:mt-0 group-data-new/form:*:min-h-11 group-data-new/form:*:font-bold max-md:group-data-new/form:*:flex-1">
+        <Button tone="secondary" onClick={onClose}>
+          {closeLabel}
         </Button>
         <Button type="submit" tone="primary" disabled={save.isPending}>
           {save.isPending ? "Salvando…" : campaign ? "Salvar" : "Criar campanha"}

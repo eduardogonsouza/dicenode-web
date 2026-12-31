@@ -60,4 +60,9 @@ describe("resolveOpenCampaign", () => {
   it("fecha a campanha na lista de campanhas", () => {
     expect(open("/campanhas")).toEqual({ campaign: null, remember: null, inUrl: false });
   });
+
+  it("não confunde a tela de criar com uma campanha", () => {
+    for (const path of ["/campanhas/nova", "/campanhas/nova/"])
+      expect(open(path)).toEqual({ campaign: null, remember: null, inUrl: false });
+  });
 });

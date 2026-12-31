@@ -3,8 +3,9 @@ import type { Campaign } from "@/types/campaigns";
 
 export const OPEN_CAMPAIGN_KEY = "dicenode:campanha-aberta";
 
-const CAMPAIGN_PATH = /^\/campanhas\/([^/]+)(?:\/(?:membros|forja(?:\/modelos)?))?\/?$/;
-const SCOPED_LIST_PATH = /^\/(?:fichas(?:\/nova)?\/?$|(?:arquivo|catalogo|homebrew)(?:\/|$))/;
+const CAMPAIGN_PATH = /^\/campanhas\/(?!nova\/?$)([^/]+)(?:\/(?:membros|forja(?:\/modelos)?))?\/?$/;
+const SCOPED_LIST_PATH =
+  /^\/(?:(?:fichas|campanhas)\/nova\/?$|fichas\/?$|(?:arquivo|catalogo|homebrew)(?:\/|$))/;
 
 interface OpenCampaignInput {
   pathname: string;

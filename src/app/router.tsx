@@ -149,6 +149,11 @@ export const router = createBrowserRouter([
                 handle: WIDE,
               },
               {
+                path: "/campanhas/nova",
+                lazy: signedIn(({ NewCampaignPage }) => <NewCampaignPage />),
+                handle: WIDE,
+              },
+              {
                 path: "/campanhas/:campaignId",
                 lazy: signedIn(({ CampaignPage }) => <CampaignPage />),
                 handle: WIDE,

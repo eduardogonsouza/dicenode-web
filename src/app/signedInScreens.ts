@@ -8,6 +8,7 @@ export { CharacterSheetPage } from "@/screens/CharacterSheet";
 export { ForgePage } from "@/screens/Forge";
 export { HomebrewPage } from "@/screens/Homebrew";
 export { MembersPage } from "@/screens/Members";
+export { NewCampaignPage } from "@/screens/NewCampaign";
 export { ProfileEditRedirect, ProfilePage } from "@/screens/Profile";
 export { SettingsPage } from "@/screens/Settings";
 export { TrashPage } from "@/screens/Trash";
