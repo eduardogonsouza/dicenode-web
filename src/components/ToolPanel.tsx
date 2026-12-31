@@ -327,6 +327,7 @@ function PanelBox({ title, className, ...props }: ComponentProps<"section">) {
       <section
         className={`flex flex-col max-h-[min(560px,calc(100dvh-var(--bar)-var(--strip,0px)-var(--dock-space)-24px))] text-text bg-surface border border-line rounded-lg pointer-events-auto ${className}`}
         aria-label={`Opções de ${title}`}
+        data-tour="options"
         data-board-chrome
         {...props}
       />

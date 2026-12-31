@@ -61,7 +61,11 @@ export function TableMenuItems({
 export function TableMenu(actions: TableMenuActions) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={buttonClass("ghost", "px-2.5")} aria-label="Mais opções da mesa">
+      <Menu.Trigger
+        className={buttonClass("ghost", "px-2.5")}
+        aria-label="Mais opções da mesa"
+        data-tour="menu"
+      >
         Mais
         <IconChevronDown aria-hidden="true" />
       </Menu.Trigger>

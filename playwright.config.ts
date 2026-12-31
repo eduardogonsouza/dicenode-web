@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const port = 4175;
+const baseURL = `http://localhost:${port}`;
 
 export const FAKE_API = "http://api.dicenode.test";
 
@@ -9,13 +10,19 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL,
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: baseURL, localStorage: [{ name: "dicenode-table-tour", value: "true" }] },
+      ],
+    },
     channel: "chrome",
     trace: "retain-on-failure",
   },
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     env: { VITE_API_BASE_URL: FAKE_API },
   },
