@@ -10,6 +10,7 @@ const campaign = (id: string, name: string, extra: Partial<Campaign> = {}): Camp
   id,
   name,
   description: null,
+  system: "ordem-paranormal",
   resource: null,
   deletedAt: null,
   tabletopId: null,

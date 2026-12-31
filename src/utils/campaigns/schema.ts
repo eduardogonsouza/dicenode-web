@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 
 export const memberRoleSchema = z.enum(["master", "player"]);
 
@@ -6,6 +7,7 @@ export const campaignSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  system: z.string().catch(DEFAULT_SYSTEM),
   resource: z.enum(["pe-san", "pd"]).nullable().catch(null),
   nextSessionAt: z.string().nullable().optional().catch(null),
   deletedAt: z.string().nullable(),

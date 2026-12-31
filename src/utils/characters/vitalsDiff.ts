@@ -10,6 +10,8 @@ export interface VitalsDiff {
   tempPe?: number;
   tempSan?: number;
   tempPd?: number;
+  bars?: Record<string, number>;
+  tempBars?: Record<string, number>;
   addConditions?: string[];
   removeConditions?: string[];
 }
@@ -36,8 +38,21 @@ function withConditions(diff: VitalsDiff, add: string[], remove: string[]): Vita
   };
 }
 
+function mergeBars(a: VitalsDiff, b: VitalsDiff): VitalsDiff {
+  const deltas = { ...a.bars };
+  for (const [id, delta] of Object.entries(b.bars ?? {})) {
+    deltas[id] = (deltas[id] ?? 0) + delta;
+  }
+  const bars = Object.entries(deltas).filter(([, delta]) => delta !== 0);
+  const tempBars = { ...a.tempBars, ...b.tempBars };
+  return {
+    ...(bars.length ? { bars: Object.fromEntries(bars) } : {}),
+    ...(Object.keys(tempBars).length ? { tempBars } : {}),
+  };
+}
+
 export function mergeVitalsDiff(a: VitalsDiff, b: VitalsDiff): VitalsDiff {
-  const merged: VitalsDiff = {};
+  const merged: VitalsDiff = mergeBars(a, b);
   for (const key of VITAL_KEYS) {
     const delta = (a[key] ?? 0) + (b[key] ?? 0);
     if (delta !== 0) {
@@ -61,22 +76,24 @@ export function mergeVitalsDiff(a: VitalsDiff, b: VitalsDiff): VitalsDiff {
   );
 }
 
+function clashes(delta = 0, next = 0, temp?: number): boolean {
+  return delta !== 0 && (temp !== undefined || Math.sign(next) === -Math.sign(delta));
+}
+
 export function needsOwnRequest(earlier: VitalsDiff, later: VitalsDiff): boolean {
-  return VITAL_KEYS.some((key) => {
-    const delta = earlier[key];
-    if (!delta) {
-      return false;
-    }
-    const next = later[key] ?? 0;
-    return later[TEMP_OF[key]] !== undefined || Math.sign(next) === -Math.sign(delta);
-  });
+  return (
+    VITAL_KEYS.some((key) => clashes(earlier[key], later[key], later[TEMP_OF[key]])) ||
+    Object.entries(earlier.bars ?? {}).some(([id, delta]) =>
+      clashes(delta, later.bars?.[id], later.tempBars?.[id]),
+    )
+  );
 }
 
 export function isEmptyVitalsDiff(diff: VitalsDiff): boolean {
   return Object.keys(diff).length === 0;
 }
 
-function applyConditions(conditions: string[], diff: VitalsDiff): string[] {
+export function applyConditions(conditions: string[], diff: VitalsDiff): string[] {
   if (!diff.addConditions && !diff.removeConditions) {
     return conditions;
   }

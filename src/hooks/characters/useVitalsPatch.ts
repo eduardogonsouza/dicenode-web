@@ -13,11 +13,37 @@ import {
   needsOwnRequest,
   type VitalsDiff,
 } from "@/utils/characters/vitalsDiff";
+import { applyBarsDiff, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import type { BlockSheet } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
 
 const VITALS_DELAY_MS = 300;
 
-export function withSheetVitals(record: CharacterRecord, data: CharacterData): CharacterRecord {
+interface SheetVitals {
+  vitals: object;
+  tempVitals: object;
+  conditions: string[];
+}
+
+export interface SheetReader<T extends SheetVitals, M> {
+  read: (data: unknown) => { data: T; readOnly: boolean };
+  apply: (sheet: T, diff: VitalsDiff) => T;
+  cap: (sheet: T, diff: VitalsDiff, max: M | null) => VitalsDiff;
+}
+
+const ORDEM_READER: SheetReader<CharacterData, CharacterVitals> = {
+  read: normalizeCharacter,
+  apply: applyVitalsDiff,
+  cap: capHeals,
+};
+
+export const BLOCK_READER: SheetReader<BlockSheet, null> = {
+  read: normalizeBlockSheet,
+  apply: applyBarsDiff,
+  cap: capBars,
+};
+
+export function withSheetVitals(record: CharacterRecord, data: SheetVitals): CharacterRecord {
   return {
     ...record,
     data: {
@@ -29,7 +55,11 @@ export function withSheetVitals(record: CharacterRecord, data: CharacterData): C
   };
 }
 
-export function createVitalsPatch(client: QueryClient, characterId: string) {
+export function createSheetPatch<T extends SheetVitals, M>(
+  client: QueryClient,
+  characterId: string,
+  reader: SheetReader<T, M>,
+) {
   const key = characterKeys.one(characterId);
   const inFlight: VitalsDiff[] = [];
   let unsent: VitalsDiff = {};
@@ -44,16 +74,16 @@ export function createVitalsPatch(client: QueryClient, characterId: string) {
   }
 
   function show(record: CharacterRecord, diffs: VitalsDiff[]) {
-    const sheet = normalizeCharacter(record.data);
+    const sheet = reader.read(record.data);
     write(
-      sheet.readOnly ? record : withSheetVitals(record, diffs.reduce(applyVitalsDiff, sheet.data)),
+      sheet.readOnly ? record : withSheetVitals(record, diffs.reduce(reader.apply, sheet.data)),
     );
   }
 
   function settle(next: CharacterRecord, known: CharacterRecord | undefined, diffs: VitalsDiff[]) {
     if (known && known.vitalsRevision > next.vitalsRevision) {
       write({
-        ...withSheetVitals(next, normalizeCharacter(known.data).data),
+        ...withSheetVitals(next, reader.read(known.data).data),
         vitalsRevision: known.vitalsRevision,
       });
       return;
@@ -100,15 +130,15 @@ export function createVitalsPatch(client: QueryClient, characterId: string) {
     return queue;
   }
 
-  function current(): CharacterData | undefined {
+  function current(): T | undefined {
     rebaseOnRefetch();
     const record = cached();
-    return record && normalizeCharacter(record.data).data;
+    return record && reader.read(record.data).data;
   }
 
-  function apply(diff: VitalsDiff, max: CharacterVitals | null) {
+  function apply(diff: VitalsDiff, max: M | null) {
     const data = current();
-    const capped = data ? capHeals(data, diff, max) : diff;
+    const capped = data ? reader.cap(data, diff, max) : diff;
     if (isEmptyVitalsDiff(capped)) {
       return;
     }
@@ -125,6 +155,10 @@ export function createVitalsPatch(client: QueryClient, characterId: string) {
   return { apply, send, receive, current };
 }
 
+export function createVitalsPatch(client: QueryClient, characterId: string) {
+  return createSheetPatch(client, characterId, ORDEM_READER);
+}
+
 export function useBatchedSend(send: () => unknown) {
   const [pushed, setPushed] = useState(0);
   const [sent, setSent] = useState(0);
@@ -139,14 +173,20 @@ export function useBatchedSend(send: () => unknown) {
   return useCallback(() => setPushed((count) => count + 1), []);
 }
 
-export function useVitalsPatch(characterId: string) {
+export function useSheetPatch<T extends SheetVitals, M>(
+  characterId: string,
+  reader: SheetReader<T, M>,
+) {
   const client = useQueryClient();
-  const patch = useMemo(() => createVitalsPatch(client, characterId), [client, characterId]);
+  const patch = useMemo(
+    () => createSheetPatch(client, characterId, reader),
+    [client, characterId, reader],
+  );
   const queue = useBatchedSend(patch.send);
 
   return useMemo(
     () => ({
-      push: (diff: VitalsDiff, max: CharacterVitals | null = null) => {
+      push: (diff: VitalsDiff, max: M | null = null) => {
         patch.apply(diff, max);
         queue();
       },
@@ -154,4 +194,8 @@ export function useVitalsPatch(characterId: string) {
     }),
     [patch, queue],
   );
+}
+
+export function useVitalsPatch(characterId: string) {
+  return useSheetPatch(characterId, ORDEM_READER);
 }

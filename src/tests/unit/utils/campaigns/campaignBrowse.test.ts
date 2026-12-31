@@ -6,6 +6,7 @@ const campaign = (id: string, updatedAt: string, tabletopUpdatedAt: string | nul
   id,
   name: id,
   description: null,
+  system: "ordem-paranormal",
   resource: null,
   deletedAt: null,
   tabletopId: "t1",

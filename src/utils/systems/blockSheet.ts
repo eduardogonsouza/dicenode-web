@@ -1,0 +1,159 @@
+import { z } from "zod";
+import type { BarValue, BlockSheet, SheetBar } from "@/types/blockSheet";
+import {
+  asObject,
+  clamp,
+  freeText,
+  list,
+  looseInteger,
+  looseNumber,
+  optionalText,
+  requiredText,
+} from "@/utils/schema";
+import { applyConditions, type VitalsDiff } from "@/utils/characters/vitalsDiff";
+import { archiveVariantList, legacyAssetIds } from "@/utils/tabletop/model/tokenVariants";
+
+const BLOCK_SHEET_VERSION = 1;
+
+export const MAX_BARS = 6;
+export const MAX_NUMBERS = 40;
+export const MAX_ROLLS = 40;
+export const MAX_SHEET_CONDITIONS = 40;
+export const NAME_LIMIT = 40;
+export const DICE_LIMIT = 60;
+export const NUMBER_LIMIT = 9_999;
+export const BAR_LIMIT = 9_999;
+const TEMP_LIMIT = 1_000;
+const NOTES_LIMIT = 100_000;
+
+const entryId = requiredText(NAME_LIMIT);
+const entryName = requiredText(NAME_LIMIT);
+const amount = looseInteger(0, 0, BAR_LIMIT);
+
+const barSchema = z.object({ id: entryId, name: entryName, max: amount });
+const numberSchema = z.object({
+  id: entryId,
+  name: entryName,
+  value: looseInteger(0, -NUMBER_LIMIT, NUMBER_LIMIT),
+});
+const rollSchema = z.object({ id: entryId, name: entryName, dice: requiredText(DICE_LIMIT) });
+
+export function uniqueEntries<T extends { id: string }>(entry: z.ZodType<T>, limit: number) {
+  return list(entry, Number.POSITIVE_INFINITY).transform((entries) => {
+    const seen = new Set<string>();
+    return entries.filter(({ id }) => !seen.has(id) && seen.add(id)).slice(0, limit);
+  });
+}
+
+const levels = z
+  .record(z.string(), z.unknown())
+  .catch({})
+  .transform((entries) =>
+    Object.fromEntries(
+      Object.entries(entries).flatMap(([id, value]) =>
+        typeof value === "number" && Number.isFinite(value)
+          ? [[id, clamp(Math.round(value), 0, BAR_LIMIT)]]
+          : [],
+      ),
+    ),
+  );
+
+export const blockSheetShape = {
+  bars: uniqueEntries(barSchema, MAX_BARS),
+  numbers: uniqueEntries(numberSchema, MAX_NUMBERS),
+  rolls: uniqueEntries(rollSchema, MAX_ROLLS),
+  notes: freeText(NOTES_LIMIT),
+  vitals: levels,
+  tempVitals: levels,
+  conditions: list(requiredText(80), MAX_SHEET_CONDITIONS),
+  tokenAssetId: optionalText,
+  tokenVariantAssetIds: legacyAssetIds,
+  tokenVariants: archiveVariantList,
+};
+
+const blockSheet = z.object(blockSheetShape);
+
+export function readVersioned<T extends object>(
+  schema: z.ZodType<T>,
+  raw: unknown,
+): { data: T & { v: number }; readOnly: boolean } {
+  const source = asObject(raw);
+  const version = looseNumber(1, 1, Number.MAX_SAFE_INTEGER)
+    .transform(Math.floor)
+    .parse("v" in source ? source.v : 1);
+  if (version > BLOCK_SHEET_VERSION) {
+    return { data: { ...schema.parse({}), v: version }, readOnly: true };
+  }
+  return { data: { ...schema.parse(source), v: BLOCK_SHEET_VERSION }, readOnly: false };
+}
+
+export function normalizeBlockSheet(raw: unknown): { data: BlockSheet; readOnly: boolean } {
+  return readVersioned(blockSheet, raw);
+}
+
+export function newBlockSheet(): BlockSheet {
+  return normalizeBlockSheet({
+    bars: [{ id: "vida", name: "Vida", max: 10 }],
+    vitals: { vida: 10 },
+  }).data;
+}
+
+type BarSource = Pick<BlockSheet, "bars" | "vitals" | "tempVitals">;
+
+function valueOf(sheet: BarSource, bar: SheetBar): BarValue {
+  return {
+    ...bar,
+    current: Math.min(bar.max, sheet.vitals[bar.id] ?? bar.max),
+    temp: sheet.tempVitals[bar.id] ?? 0,
+  };
+}
+
+export function barValues(sheet: BarSource): BarValue[] {
+  return sheet.bars.map((bar) => valueOf(sheet, bar));
+}
+
+export function applyBarsDiff<T extends BlockSheet>(sheet: T, diff: VitalsDiff): T {
+  const vitals = { ...sheet.vitals };
+  const tempVitals = { ...sheet.tempVitals };
+  for (const bar of sheet.bars) {
+    const asked = diff.tempBars?.[bar.id];
+    if (asked !== undefined) {
+      tempVitals[bar.id] = clamp(Math.round(asked), 0, TEMP_LIMIT);
+    }
+    const delta = diff.bars?.[bar.id];
+    if (delta) {
+      const { current, temp } = valueOf({ bars: sheet.bars, vitals, tempVitals }, bar);
+      const absorbed = Math.min(temp, Math.max(0, -delta));
+      vitals[bar.id] = clamp(current + delta + absorbed, 0, bar.max);
+      if (absorbed) {
+        tempVitals[bar.id] = temp - absorbed;
+      }
+    }
+  }
+  return { ...sheet, vitals, tempVitals, conditions: applyConditions(sheet.conditions, diff) };
+}
+
+export function capBars(sheet: BlockSheet, diff: VitalsDiff): VitalsDiff {
+  const { bars, ...rest } = diff;
+  const room = new Map(barValues(sheet).map(({ id, max, current }) => [id, max - current]));
+  const kept = Object.entries(bars ?? {}).flatMap(([id, delta]) => {
+    const allowed = delta > 0 ? Math.min(delta, room.get(id) ?? 0) : delta;
+    return allowed && room.has(id) ? [[id, allowed] as const] : [];
+  });
+  return kept.length ? { ...rest, bars: Object.fromEntries(kept) } : rest;
+}
+
+export function barsUndo(before: BlockSheet, after: BlockSheet): VitalsDiff {
+  const earlier = new Map(barValues(before).map((bar) => [bar.id, bar]));
+  const bars: Record<string, number> = {};
+  const tempBars: Record<string, number> = {};
+  for (const { id, current, temp } of barValues(after)) {
+    const known = earlier.get(id);
+    if (known && known.current !== current) bars[id] = known.current - current;
+    if (known && known.temp !== temp) tempBars[id] = known.temp;
+  }
+  return {
+    ...(Object.keys(bars).length ? { bars } : {}),
+    ...(Object.keys(tempBars).length ? { tempBars } : {}),
+  };
+}
