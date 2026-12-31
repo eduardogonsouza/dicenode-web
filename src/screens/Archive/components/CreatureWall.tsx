@@ -6,7 +6,9 @@ import { ElementMark } from "@/components/ElementMark";
 import { Portrait } from "@/screens/Archive/components/Portrait";
 import { entryPath, readNumber } from "@/utils/archive/entries";
 import { elementColor, elementLabel } from "@/utils/ordem/skills";
-import type { ArchiveEntry } from "@/types/archive";
+import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { isOrdem, systemOf } from "@/utils/systems/systems";
+import type { ArchiveEntry, Creature } from "@/types/archive";
 import type { BrowseView } from "@/types/browse";
 
 interface CreatureWallProps {
@@ -82,8 +84,18 @@ function CreatureRow({ entry, to, imageUrl, badge, current }: CreatureRowProps) 
   );
 }
 
+function blockLine({ system, data }: Creature) {
+  const { bars, numbers } = normalizeBlockSheet(data).data;
+  const points = [
+    ...bars.map(({ name, max }) => `${name} ${max}`),
+    ...numbers.map(({ name, value }) => `${name} ${value}`),
+  ];
+  return points.slice(0, 2).join(" · ") || `Ficha ${systemOf(system)?.name ?? system} em branco`;
+}
+
 function pointsLine(entry: ArchiveEntry) {
   if (!entry.creature) return "Token sem ficha";
+  if (!isOrdem(entry.creature.system)) return blockLine(entry.creature);
   const { pv, defense } = pointsOf(entry);
   const points = [pv !== null && `${pv} PV`, defense !== null && `Defesa ${defense}`];
   return points.filter(Boolean).join(" · ") || "Ficha em branco";

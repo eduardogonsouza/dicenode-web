@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { apiFetch } from "@/api/client";
-import type { CharacterData, CharacterDraft, CharacterPatch } from "@/types/character";
+import type { CharacterDraft, CharacterPatch } from "@/types/character";
 import { catalogListSchema, characterListSchema, characterSchema } from "@/utils/characters/schema";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
 
@@ -19,7 +19,7 @@ export function getCharacter(id: string) {
   return apiFetch(`/characters/${id}`, characterSchema);
 }
 
-export function createCharacter(draft: CharacterDraft) {
+export function createCharacter(draft: CharacterDraft<object>) {
   return apiFetch("/characters", characterSchema, { method: "POST", body: draft });
 }
 
@@ -34,7 +34,7 @@ export function deliverCharacter(id: string, campaignId: string, playerId: strin
   });
 }
 
-export function saveCharacterData(id: string, expectedRevision: number, data: CharacterData) {
+export function saveCharacterData(id: string, expectedRevision: number, data: object) {
   return apiFetch(`/characters/${id}/data`, characterSchema, {
     method: "PUT",
     body: { expectedRevision, data },
@@ -53,6 +53,11 @@ export async function deleteCharacter(id: string, permanent = false) {
   await apiFetch(`/characters/${id}${permanent ? "?permanent=true" : ""}`, nothing, {
     method: "DELETE",
   });
+}
+
+export async function listSystemCatalog(system: string, kind: string) {
+  const query = new URLSearchParams({ system, kind }).toString();
+  return (await apiFetch(`/catalog?${query}`, catalogListSchema)).entries;
 }
 
 export async function listCatalog(campaignId: string | null = null) {

@@ -3,9 +3,14 @@ import { kindsFor, type KindSpec } from "./kinds";
 
 export const HOMEBREW_ROOT = "/homebrew";
 
+export const SYSTEM_PARAM = "sistema";
+
 export function scopeSuffix(params: URLSearchParams) {
-  const campaignId = params.get(CAMPAIGN_PARAM);
-  return campaignId ? `?${new URLSearchParams({ [CAMPAIGN_PARAM]: campaignId }).toString()}` : "";
+  const kept = [CAMPAIGN_PARAM, SYSTEM_PARAM].flatMap((key) => {
+    const value = params.get(key);
+    return value ? [[key, value]] : [];
+  });
+  return kept.length > 0 ? `?${new URLSearchParams(kept).toString()}` : "";
 }
 
 export function homebrewSpec(kind: string): KindSpec {

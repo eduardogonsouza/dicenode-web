@@ -7,7 +7,8 @@ import { readCount } from "@/components/CreateForm";
 import { plural } from "@/utils/format";
 import { RESISTANCE_TYPES } from "@/utils/characters/defenses";
 import { applyDamages } from "@/utils/tabletop/model/entities";
-import { poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
+import { isOrdem } from "@/utils/systems/systems";
+import { barsOf, poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
 import {
   creatureDefenses,
   damageTaken,
@@ -65,6 +66,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       .map((token) => token.id)
       .sort((a, b) => Number(start.tokenIds.includes(b)) - Number(start.tokenIds.includes(a))),
   );
+  const ordem = isOrdem(links.system);
   const healing = values.kind === "cura";
   const amount = readCount(values.amount, 0);
   const type = values.type ?? "";
@@ -80,9 +82,12 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
 
   const read = (token: TokenEntity) => {
     const sheet = sheetOf(token, links.sheets);
-    const defenses = sheet
-      ? sheetDefenses(sheet.data)
-      : creatureDefenses(token.creatureId ? creatures?.get(token.creatureId) : undefined);
+    const defenses =
+      sheet && sheet.kind !== "blocks"
+        ? sheetDefenses(sheet.data)
+        : creatureDefenses(
+            ordem && token.creatureId ? creatures?.get(token.creatureId) : undefined,
+          );
     const against = defenseAgainst(defenses, type);
     const portion = changes[token.id]?.portion ?? (against.immune ? "nada" : "inteiro");
     const resistance = changes[token.id]?.resistance ?? against.resistance;
@@ -93,6 +98,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       resistance,
       taken: healing ? -amount : damageTaken(amount, portion, resistance),
       hp: poolOf(token, links.sheets, "hp"),
+      unit: barsOf(token, links.sheets)[0]?.name ?? "PV",
     };
   };
   const targets = candidates
@@ -102,7 +108,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
 
   const apply = () => {
     const word = healing ? "Cura" : "Dano";
-    const onTable = hit.filter(({ token }) => !token.characterId && token.hp);
+    const onTable = hit.filter(({ token }) => !token.characterId && (token.bars ?? token.hp));
     const onSheets = new Map(
       hit.flatMap(({ token, taken }) =>
         token.characterId ? [[token.characterId, taken] as const] : [],
@@ -137,7 +143,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       />
       <div className="grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1 [--control-height:40px] pointer-coarse:[--control-height:44px] pointer-coarse:[--field-height:44px]">
         <Count {...bound} label="Quantos pontos" field="amount" min={0} max={MAX_AMOUNT} />
-        {!healing && (
+        {!healing && ordem && (
           <Drop
             {...bound}
             label="Tipo do dano"
@@ -153,13 +159,17 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
         )}
       </div>
       {targets.length === 0 ? (
-        <PanelNote>Nenhum token desta cena tem PV anotado.</PanelNote>
+        <PanelNote>
+          {ordem
+            ? "Nenhum token desta cena tem PV anotado."
+            : "Nenhum token desta cena tem barra anotada."}
+        </PanelNote>
       ) : (
         <ul
           className="m-0 p-0 list-none grid gap-1.5 max-h-[42dvh] overflow-y-auto"
           aria-label="Alvos"
         >
-          {targets.map(({ token, against, portion, resistance, taken, hp }) => {
+          {targets.map(({ token, against, portion, resistance, taken, hp, unit }) => {
             const picked = chosen.includes(token.id);
             return (
               <li
@@ -178,7 +188,7 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
                     }
                   />
                   <span>{token.name}</span>
-                  <small>{hp && `${hp.current}/${hp.max} PV`}</small>
+                  <small>{hp && `${hp.current}/${hp.max} ${unit}`}</small>
                 </label>
                 {picked && !healing && (
                   <div className="flex flex-wrap items-center gap-2 pb-2 [&_select]:w-40 max-md:[&_:is(select,input)]:min-h-11 pointer-coarse:[&_:is(select,input)]:min-h-11 [font:500_var(--text-sm)/1.3_var(--font-sans)] [&>label]:inline-flex [&>label]:items-center [&>label]:gap-1.5 [&>b]:ml-auto [&>b]:[font:400_var(--text-touch)/1_var(--font-stencil)]">

@@ -24,6 +24,7 @@ import { whenFree } from "@/api/whenFree";
 import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
 import { cacheKeyFor } from "@/utils/archive/cacheKey";
 import { LIBRARY_LINK_KEY } from "@/utils/archive/entries";
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 import type { CreatureTransfer } from "@/utils/transfer/bestiary";
 import { archiveKeys } from "./queries";
 
@@ -87,13 +88,21 @@ export function useSaveObject() {
 export function useCreateCreature() {
   const cache = useCacheWriter();
   return useMutation({
-    mutationFn: async ({ name, token }: { name: string; token: TokenItem | null }) => {
+    mutationFn: async ({
+      name,
+      token,
+      system = DEFAULT_SYSTEM,
+    }: {
+      name: string;
+      token: TokenItem | null;
+      system?: string;
+    }) => {
       if (!token) {
         return saveInBestiary({ name, data: {}, notes: null, look: { color: "#e06a52" } });
       }
       const creature = await createCreature({
         name: token.name,
-        system: "ordem-paranormal",
+        system,
         data: { [LIBRARY_LINK_KEY]: token.id },
       });
       return { token, creature };
@@ -154,7 +163,10 @@ function tokenLook(token: TokenItem | null, creature: Creature): TokenItemDraft 
   };
 }
 
-async function saveInCampaign(campaignId: string, { name, data, notes, look }: CreatureTransfer) {
+async function saveInCampaign(
+  campaignId: string,
+  { system, name, data, notes, look }: CreatureTransfer,
+) {
   const made = await whenFree(() => createCampaignEntry(campaignId, "creatures", { name }));
   if (!made.token || !made.creature) {
     throw new Error("a criatura da campanha veio incompleta");
@@ -165,6 +177,7 @@ async function saveInCampaign(campaignId: string, { name, data, notes, look }: C
       token: await whenFree(() => updateTokenItem(token.id, look)),
       creature: await whenFree(() =>
         updateCreature(creature.id, {
+          ...(system && system !== creature.system && { system }),
           data: { ...data, [LIBRARY_LINK_KEY]: token.id },
           notes,
         }),
@@ -177,13 +190,19 @@ async function saveInCampaign(campaignId: string, { name, data, notes, look }: C
   }
 }
 
-async function saveInBestiary({ name, data, notes, look }: CreatureTransfer) {
+async function saveInBestiary({
+  system = DEFAULT_SYSTEM,
+  name,
+  data,
+  notes,
+  look,
+}: CreatureTransfer) {
   const token = await whenFree(() => createTokenItem({ ...look, name }));
   try {
     const creature = await whenFree(() =>
       createCreature({
         name,
-        system: "ordem-paranormal",
+        system,
         data: { ...data, [LIBRARY_LINK_KEY]: token.id },
         notes,
       }),
@@ -198,11 +217,28 @@ async function saveInBestiary({ name, data, notes, look }: CreatureTransfer) {
 export const saveCreature = (campaignId: string | null, creature: CreatureTransfer) =>
   campaignId ? saveInCampaign(campaignId, creature) : saveInBestiary(creature);
 
+export function useBringCreature(campaignId: string | null) {
+  const cache = useCacheWriter();
+  return useMutation({
+    mutationFn: (creature: CreatureTransfer) => saveCreature(campaignId, creature),
+    onSuccess: ({ token, creature }) => {
+      cache.put(archiveKeys.tokens, token);
+      cache.put(archiveKeys.creatures, creature);
+    },
+  });
+}
+
 export function useDuplicateCreature() {
   const cache = useCacheWriter();
   return useMutation({
     mutationFn: ({ creature, token, name, data, notes }: CreatureCopy) =>
-      saveCreature(creature.campaignId, { name, data, notes, look: tokenLook(token, creature) }),
+      saveCreature(creature.campaignId, {
+        system: creature.system,
+        name,
+        data,
+        notes,
+        look: tokenLook(token, creature),
+      }),
     onSuccess: ({ token, creature }) => {
       cache.put(archiveKeys.tokens, token);
       cache.put(archiveKeys.creatures, creature);

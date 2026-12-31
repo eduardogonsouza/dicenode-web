@@ -4,8 +4,9 @@ import type { TokenEntity } from "@/types/tabletop";
 
 export const DYING = "Morrendo";
 
-export function isDown(token: Pick<TokenEntity, "hp">): boolean {
-  return token.hp !== undefined && token.hp.max > 0 && token.hp.current <= 0;
+export function isDown({ hp, bars }: Pick<TokenEntity, "hp" | "bars">): boolean {
+  const life = bars?.[0] ?? hp;
+  return life !== undefined && life.max > 0 && life.current <= 0;
 }
 
 export function withDying(token: TokenEntity, patch: Partial<TokenEntity>): Partial<TokenEntity> {

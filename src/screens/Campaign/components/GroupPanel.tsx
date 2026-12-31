@@ -5,7 +5,8 @@ import { buttonClass } from "@/components/Button";
 import { CampaignPanel } from "@/components/CampaignPanel";
 import { Notice } from "@/components/Notice";
 import { PanelNote } from "@/components/PanelText";
-import { VitalBars } from "@/components/VitalBars";
+import { firstBars } from "@/utils/systems/blockSheet";
+import { PointBars, VitalBars } from "@/components/VitalBars";
 import { useThumbnailUrls } from "@/hooks/archive/queries";
 import { useInvites, useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignCharacters, useOrdemCatalog } from "@/hooks/characters/queries";
@@ -13,6 +14,7 @@ import { agentReadiness, agentsByOwner, type MemberAgent } from "@/utils/campaig
 import { withCampaignResource } from "@/utils/campaigns/resource";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { maxVitals } from "@/utils/characters/sheet";
+import { isOrdem } from "@/utils/systems/systems";
 import { plural } from "@/utils/format";
 import type { Campaign, CampaignMember } from "@/types/campaigns";
 
@@ -24,7 +26,7 @@ interface AgentRowProps {
 }
 
 function AgentRow({ agent, player, imageUrl, campaign }: AgentRowProps) {
-  const { catalog } = useOrdemCatalog(campaign.id);
+  const { catalog } = useOrdemCatalog(campaign.id, isOrdem(campaign.system));
   const data = withCampaignResource(agent.data, campaign.resource);
   return (
     <Link
@@ -32,12 +34,13 @@ function AgentRow({ agent, player, imageUrl, campaign }: AgentRowProps) {
       className="grid grid-cols-[auto_minmax(0,1fr)] @min-[520px]:grid-cols-[auto_minmax(150px,1fr)_minmax(250px,1.1fr)] items-center gap-x-3 gap-y-2.5 @min-[520px]:gap-4 py-3 @min-[520px]:py-2.5 @min-[520px]:px-2 no-underline text-text rounded-sm hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
     >
       <Avatar name={agent.name} url={imageUrl} size="md" />
-      <GroupName
-        name={agent.name}
-        detail={`${data.klass?.label ?? "Sem classe"} · NEX ${agent.nex}% · ${player}`}
-      />
+      <GroupName name={agent.name} detail={`${agent.summary} · ${player}`} />
       <span className="col-span-full @min-[520px]:col-span-1">
-        <VitalBars data={data} max={maxVitals(data, catalog)} />
+        {agent.bars ? (
+          <PointBars wrap points={firstBars(agent.bars)} />
+        ) : (
+          <VitalBars data={data} max={maxVitals(data, catalog)} />
+        )}
       </span>
     </Link>
   );

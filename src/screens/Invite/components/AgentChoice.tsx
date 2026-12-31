@@ -1,6 +1,6 @@
 import { IconCheck, IconClock, IconIdBadge2, IconPlus, type Icon } from "@tabler/icons-react";
 import type { CharacterRecord } from "@/types/character";
-import { normalizeCharacter } from "@/utils/characters/normalize";
+import { agentSummary } from "@/utils/characters/agentSummary";
 
 export type InviteChoice =
   { kind: "new" } | { kind: "agent"; characterId: string } | { kind: "later" };
@@ -18,11 +18,6 @@ interface OptionProps {
   icon: Icon;
   checked: boolean;
   onPick: () => void;
-}
-
-function agentDetail({ data }: CharacterRecord) {
-  const sheet = normalizeCharacter(data).data;
-  return `${sheet.klass?.label ?? "Sem classe"} · NEX ${sheet.progression.nex}%`;
 }
 
 function Option({ title, detail, icon: OptionIcon, checked, onPick }: OptionProps) {
@@ -68,7 +63,7 @@ export function AgentChoice({ agents, value, disabled, onChange }: AgentChoicePr
         <Option
           key={agent.id}
           title={agent.name}
-          detail={`${agentDetail(agent)} · já está na sua conta`}
+          detail={`${agentSummary(agent)} · já está na sua conta`}
           icon={IconIdBadge2}
           checked={value.kind === "agent" && value.characterId === agent.id}
           onPick={() => onChange({ kind: "agent", characterId: agent.id })}

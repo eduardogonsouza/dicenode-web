@@ -1,5 +1,5 @@
 import { IconArrowLeft, IconArrowsExchange, IconPlus, IconX } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { Button, buttonClass } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
@@ -13,154 +13,30 @@ import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
 import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
 import { describeError } from "@/api/describeError";
 import { plural } from "@/utils/format";
-import { findTerm, searchBy, searchTerms, snippetOf, type Piece } from "@/utils/search";
+import { searchBy } from "@/utils/search";
 import { campaignUnit } from "@/utils/campaigns/resource";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
-import { CatalogFilters, type CatalogFilterGroup } from "./components/CatalogFilters";
+import { CatalogFilters } from "./components/CatalogFilters";
 import { EntryLine } from "@/components/EntryLine";
 import { CatalogKinds } from "./components/CatalogKinds";
 import { EntryIndex } from "./components/EntryIndex";
+import { FantasyCatalog } from "./components/FantasyCatalog";
 import { GiveToSheet } from "./components/GiveToSheet";
 import { searchableText } from "@/utils/catalog/details";
 import { canGive } from "@/utils/catalog/give";
-import {
-  activeCount,
-  facetValues,
-  optionCounts,
-  passesFacets,
-  readSelection,
-  withoutFilters,
-  withToggled,
-  type Selection,
-} from "@/utils/catalog/facets";
-import { costOf, kindOf, kindsFor, type CatalogFacet, type KindSpec } from "@/utils/catalog/kinds";
-import {
-  costParam,
-  matchesCost,
-  parseCostChoice,
-  type CostChoice,
-} from "@/utils/catalog/powerCost";
+import { kindOf, kindsFor, type KindSpec } from "@/utils/catalog/kinds";
 import { HomebrewMark, Reading } from "@/components/Reading";
 import { SearchPick } from "@/components/SearchPick";
+import { Snippet } from "./components/Snippet";
 import { Comparison } from "./components/Comparison";
-import { scopeSuffix } from "@/utils/catalog/source";
+import { scopeSuffix, SYSTEM_PARAM } from "@/utils/catalog/source";
+import { SystemWithout } from "@/components/SystemWithout";
+import { FANTASY_SYSTEM, systemOf } from "@/utils/systems/systems";
+import { useCatalogBrowse } from "@/hooks/catalog/useCatalogBrowse";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
-const SEARCH = "q";
-const COST = "custo";
-function sortEntries(entries: CatalogEntry[], kind: KindSpec, catalog: OrdemCatalog) {
-  const order = kind.order;
-  return entries.toSorted(
-    (left, right) =>
-      (order ? order(left, catalog) - order(right, catalog) : 0) ||
-      left.name.localeCompare(right.name, "pt-BR"),
-  );
-}
-function withParam(params: URLSearchParams, key: string, value: string | null) {
-  const next = new URLSearchParams(params);
-  if (value) {
-    next.set(key, value);
-  } else {
-    next.delete(key);
-  }
-  return next;
-}
-function costName(cost: CostChoice | null, unit: string) {
-  if (cost?.kind === "none") {
-    return "Sem custo";
-  }
-  return cost?.kind === "max" ? `Até ${cost.max} ${unit}` : null;
-}
-function chosenLabels(facets: readonly CatalogFacet[], selection: Selection) {
-  return facets.flatMap((facet) => (selection[facet.key] ?? []).map(facet.labelOf));
-}
-function Snippet({ pieces }: { pieces: Piece[] }) {
-  return (
-    <span className="[font:400_var(--text-md)/1.45_var(--font-sans)] text-text [&_mark]:py-0 [&_mark]:px-[1px] [&_mark]:text-inherit [&_mark]:[background:color-mix(in_oklab,var(--brand)_75%,transparent)] [[aria-current=page]_&]:text-text [[aria-current=page]_&_mark]:[background:color-mix(in_oklab,var(--brand)_40%,transparent)]">
-      {pieces.map((piece, index) =>
-        piece.hit ? <mark key={index}>{piece.text}</mark> : piece.text,
-      )}
-    </span>
-  );
-}
-function useCatalogBrowse(
-  kind: KindSpec,
-  entries: CatalogEntry[],
-  catalog: OrdemCatalog,
-  unit: string,
-) {
-  const [params, setParams] = useSearchParams();
-  const ofKind = useMemo(
-    () =>
-      sortEntries(
-        entries.filter((entry) => entry.kind === kind.kind),
-        kind,
-        catalog,
-      ),
-    [entries, kind, catalog],
-  );
-  const facets = useMemo(() => kind.facets?.(catalog, unit) ?? [], [kind, catalog, unit]);
-  const known = useMemo(
-    () => Object.fromEntries(facets.map((facet) => [facet.key, facetValues(ofKind, facet)])),
-    [facets, ofKind],
-  );
-  const [query, setQueryText] = useState(() => params.get(SEARCH) ?? "");
-  const selection = readSelection(params, known);
-  const cost = kind.cost ? parseCostChoice(params.get(COST)) : null;
-  const found = ofKind.filter((entry) => !cost || matchesCost(costOf(entry, catalog), cost));
-  const visible = found.filter((entry) => passesFacets(entry, facets, selection));
-  const groups: CatalogFilterGroup[] = facets
-    .map((facet) => {
-      const counts = optionCounts(found, facets, selection, facet);
-      return {
-        facet,
-        options: (known[facet.key] ?? []).map((value) => ({
-          value,
-          label: facet.labelOf(value),
-          count: counts.get(value) ?? 0,
-        })),
-      };
-    })
-    .filter((group) => group.options.length > 1 || (selection[group.facet.key]?.length ?? 0) > 0);
-  const costLabel = costName(cost, unit);
-  const chosen = [...chosenLabels(facets, selection), ...(costLabel ? [costLabel] : [])];
-  const terms = searchTerms(query);
-  const update = (next: URLSearchParams) =>
-    setParams(next, {
-      replace: true,
-      flushSync: true,
-    });
-  const filterKeys = [...facets.map((facet) => facet.key), COST];
-  const suffix = params.toString() ? `?${params.toString()}` : "";
-  return {
-    ofKind,
-    visible,
-    groups,
-    selection,
-    cost,
-    query,
-    chosen,
-    suffix,
-    activeFilters: activeCount(selection) + (costLabel ? 1 : 0),
-    snippetFor: (entry: CatalogEntry, spec: KindSpec) => {
-      const missing = terms.filter((term) => findTerm(entry.name, term) < 0);
-      const texts = (spec.texts?.(entry, catalog) ?? []).map(plainText);
-      return missing.length > 0 ? snippetOf(texts, missing) : null;
-    },
-    setQuery: (value: string) => {
-      setQueryText(value);
-      update(withParam(params, SEARCH, value.trim() ? value : null));
-    },
-    toggle: (key: string, value: string) => update(withToggled(params, key, value)),
-    setCost: (choice: CostChoice) => update(withParam(params, COST, costParam(choice))),
-    clearFilters: () => update(withoutFilters(params, filterKeys)),
-    clearAll: () => {
-      setQueryText("");
-      update(withoutFilters(params, [...filterKeys, SEARCH]));
-    },
-  };
-}
+
 interface CatalogBrowserProps {
   kind: KindSpec;
   kindSuffix: string;
@@ -416,15 +292,28 @@ function CatalogBrowser({
   );
 }
 export function CatalogPage() {
-  const { kindPath, slug } = useParams();
   const [params] = useSearchParams();
   const scope = useCampaignScope();
   const scopePending = useScopePending();
+  const system = scope ? scope.system : params.get(SYSTEM_PARAM);
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  if (scope && !systemOf(scope.system)?.catalog) {
+    return <SystemWithout campaign={scope} part="catálogo" />;
+  }
+  return system === FANTASY_SYSTEM ? (
+    <FantasyCatalog campaign={scope} />
+  ) : (
+    <OrdemCatalogPage scope={scope} />
+  );
+}
+
+function OrdemCatalogPage({ scope }: { scope: Campaign | null }) {
+  const { kindPath, slug } = useParams();
+  const [params] = useSearchParams();
   const entries = useCatalogEntries(scope?.id ?? null);
   const { catalog } = useOrdemCatalog(scope?.id ?? null);
   const kind = kindOf(kindPath, Boolean(scope));
   const homebrew = useCatalogHomebrew(scope, kind);
-  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   return (
     <>
       <PageTitle title="Catálogo" />

@@ -1,3 +1,4 @@
+import type { BlockSheet } from "@/types/blockSheet";
 import type { ArchiveVariant } from "@/utils/tabletop/model/tokenVariants";
 import type { createEditorStore } from "@/utils/tabletop/editor/store";
 import type { Creature } from "@/types/archive";
@@ -140,13 +141,25 @@ export interface TokenSheet {
   loadImage?: () => Promise<string | null>;
 }
 
-export interface LinkedSheet {
+interface LinkedSheetBase {
   name: string;
   player?: string | null;
-  data: CharacterData;
-  max: CharacterVitals | null;
   revision: number;
 }
+
+export interface LinkedOrdemSheet extends LinkedSheetBase {
+  kind?: "ordem";
+  data: CharacterData;
+  max: CharacterVitals | null;
+}
+
+export interface LinkedBlockSheet extends LinkedSheetBase {
+  kind: "blocks";
+  system: string;
+  data: BlockSheet;
+}
+
+export type LinkedSheet = LinkedOrdemSheet | LinkedBlockSheet;
 
 export type LinkedSheets = ReadonlyMap<string, LinkedSheet | "unavailable">;
 
@@ -164,6 +177,7 @@ export interface SheetLinks {
   sheets: LinkedSheets;
   catalog: OrdemCatalog;
   resource: Campaign["resource"];
+  system: string;
   vitals: LinkedVitals;
 }
 

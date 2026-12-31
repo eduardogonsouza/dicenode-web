@@ -277,6 +277,7 @@ export const tokenPatchMessageSchema = z.object({
   sceneId: z.string(),
   tokenId: z.string(),
   pool: z.enum(TOKEN_POOLS).optional(),
+  bar: z.string().max(80).optional(),
   delta: z.number().int().min(-999).max(999).optional(),
   sizeDelta: finite.min(-600).max(600).optional(),
 });

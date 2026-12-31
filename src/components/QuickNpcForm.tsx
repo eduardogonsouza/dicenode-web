@@ -21,13 +21,15 @@ export interface QuickNpc {
 
 interface QuickNpcFormProps {
   keepsSheet: boolean;
+  ordem?: boolean;
   onCreate: (npc: QuickNpc) => void;
   onCancel: () => void;
 }
 
 const isBadDamage = (damage: string) => damage.trim() !== "" && !parseTypedDice(damage).expression;
 
-export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormProps) {
+export function QuickNpcForm({ keepsSheet, ordem = true, onCreate, onCancel }: QuickNpcFormProps) {
+  const writesAll = keepsSheet && ordem;
   const [name, setName] = useState("");
   const [hp, setHp] = useState(20);
   const [defense, setDefense] = useState<number | null>(null);
@@ -49,7 +51,9 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
     onCreate({
       name: name.trim(),
       hp,
-      data: writeAttacks({ pv: hp, ...(defense === null ? {} : { defesa: defense }) }, written),
+      data: ordem
+        ? writeAttacks({ pv: hp, ...(defense === null ? {} : { defesa: defense }) }, written)
+        : {},
     });
   };
 
@@ -69,7 +73,7 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
       {checked && !name.trim() && <PanelError role="alert">Dê um nome ao NPC.</PanelError>}
       <div className="grid grid-cols-2 gap-(--space-2)">
         <label className="grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-          PV
+          {ordem ? "PV" : "Vida"}
           <NumberField
             className="w-full min-h-[max(42px,var(--control-height,0px))] px-3 text-left"
             value={hp}
@@ -79,7 +83,7 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
             onCommit={setHp}
           />
         </label>
-        {keepsSheet && (
+        {writesAll && (
           <label className="grid gap-[5px] [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
             Defesa
             <NumberField
@@ -94,7 +98,7 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
           </label>
         )}
       </div>
-      {keepsSheet &&
+      {writesAll &&
         attacks.map((attack, index) => (
           <fieldset key={attack.id} className="grid gap-(--space-2) m-0 p-0 border-0 min-w-0">
             <legend className="mb-(--space-2) p-0 [font:700_var(--text-sm)/1.2_var(--font-sans)] text-text">
@@ -140,8 +144,13 @@ export function QuickNpcForm({ keepsSheet, onCreate, onCancel }: QuickNpcFormPro
           Nesta mesa só o nome e os PV ficam guardados. Defesa e ataques precisam de uma campanha.
         </PanelNote>
       )}
+      {keepsSheet && !ordem && (
+        <PanelNote>
+          As outras barras, os números e as rolagens você escreve na ficha da criatura.
+        </PanelNote>
+      )}
       <div className="grid gap-(--space-2)">
-        {keepsSheet && attacks.length < MAX_QUICK_ATTACKS && (
+        {writesAll && attacks.length < MAX_QUICK_ATTACKS && (
           <Button onClick={() => setAttacks((current) => [...current, newAttack()])}>
             <IconPlus aria-hidden="true" />
             Criar outro ataque

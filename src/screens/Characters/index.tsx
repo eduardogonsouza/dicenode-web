@@ -32,6 +32,7 @@ import {
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
+import { isOrdem } from "@/utils/systems/systems";
 import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { writeAgent } from "@/utils/transfer/agents";
@@ -122,7 +123,7 @@ export function CharactersPage() {
   const filters = useBrowseFilters({
     all: agents,
     found: searchBy(agents, query, AGENT_SEARCH_KEYS),
-    facets: agentFacets(list, myId),
+    facets: agentFacets(list, myId, agents),
     orders: AGENT_ORDERS,
     defaultOrder: "editado",
   });
@@ -158,7 +159,7 @@ export function CharactersPage() {
             {!emptyOffersCreate && (
               <CreateAgentButton
                 campaignId={scope?.id ?? null}
-                onImport={() => setImporting(true)}
+                onImport={scope && !isOrdem(scope.system) ? undefined : () => setImporting(true)}
               />
             )}
           </>

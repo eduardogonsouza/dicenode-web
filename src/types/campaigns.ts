@@ -14,6 +14,7 @@ export interface CampaignDraft {
   name: string;
   description: string | null;
   resource?: NonNullable<Campaign["resource"]>;
+  system?: string;
 }
 
 export interface TrashedItem {

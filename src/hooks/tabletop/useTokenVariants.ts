@@ -30,6 +30,8 @@ import { getCharacter, saveCharacterData } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { archiveKeys } from "@/hooks/archive/queries";
 import { characterKeys } from "@/hooks/characters/queries";
+import { readSystemSheet } from "@/utils/systems/sheets";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { createId } from "@/utils/id";
 import { readImageFile, TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
@@ -223,7 +225,9 @@ export function useSourceVariants({
   async function saveArchive(next: ArchiveVariant[]) {
     if (source?.characterId) {
       const record = await getCharacter(source.characterId);
-      const sheet = normalizeCharacter(record.data);
+      const sheet = isOrdem(record.system)
+        ? normalizeCharacter(record.data)
+        : readSystemSheet(record.system, record.data);
       if (sheet.readOnly) {
         throw new Error("Esta ficha está em uma versão mais recente.");
       }

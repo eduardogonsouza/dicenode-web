@@ -36,7 +36,7 @@ const ROLE_OPTIONS = [
 
 function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, isMe: boolean) {
   const agentLine = agent
-    ? `${agent.name} · ${agent.data.klass?.label ?? "Sem classe"} · NEX ${agent.nex}%`
+    ? `${agent.name} · ${agent.summary}`
     : member.role === "player" && "Ainda não criou o agente";
   return (
     [member.creator && "Criou a campanha", agentLine].filter(Boolean).join(" · ") ||
@@ -47,8 +47,7 @@ function memberDetails(member: CampaignMember, agent: MemberAgent | undefined, i
 function profileContext(member: CampaignMember, agent: MemberAgent | undefined): ProfileContext {
   return {
     campaignRole: member.role,
-    ...(member.role === "player" &&
-      agent && { agent: { name: agent.name, detail: `NEX ${agent.nex}%` } }),
+    ...(member.role === "player" && agent && { agent: { name: agent.name, detail: agent.badge } }),
   };
 }
 

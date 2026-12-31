@@ -3,15 +3,29 @@ import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Select } from "@/components/FormControls";
-import { CharacterSheet, SAVE_LABELS } from "@/components/CharacterSheet";
+import { BarMeters, RollPills } from "@/components/BlockPieces";
+import { BlockSheet } from "@/components/BlockSheet";
+import { CharacterSheet } from "@/components/CharacterSheet";
+import { SAVE_LABELS } from "@/components/SheetFrame";
 import { SheetSearchNote, StaleSheetNote, type SheetSearch } from "./SheetSearch";
 import { VitalMeters } from "./SheetVitals";
 import { defense } from "@/utils/characters/defenses";
 import {
   useCharacterSheet,
   useSheetSource,
-  type CharacterSheetSession,
+  type SheetSession,
 } from "@/hooks/characters/useCharacterSheet";
+import { RollOutcome, SurvivalSkills } from "@/components/SurvivalPieces";
+import { SurvivalSheet } from "@/components/SurvivalSheet";
+import { useSurvivalRoll } from "@/hooks/characters/useSurvivalRoll";
+import { totalText } from "@/utils/dice/dice";
+import { labelOf } from "@/utils/systems/survival/rules";
+import { AttackRolls } from "@/components/FantasyCards";
+import { StancePick, TrainedSkills } from "@/components/FantasyPieces";
+import { FantasySheet } from "@/components/FantasySheet";
+import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
+import { useBlockSheet, useFantasySheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
+import { FANTASY_SYSTEM, isOrdem, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 import { MomentBonus } from "@/components/MomentBonus";
@@ -77,13 +91,31 @@ export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   return (
     <>
       {character.isError && <StaleSheetNote />}
-      <QuickSheet
-        key={key}
-        record={character.data}
-        catalog={catalog}
-        switcher={switcher}
-        onReload={reload}
-      />
+      {isOrdem(character.data.system) ? (
+        <QuickSheet
+          key={key}
+          record={character.data}
+          catalog={catalog}
+          switcher={switcher}
+          onReload={reload}
+        />
+      ) : character.data.system === SURVIVAL_SYSTEM ? (
+        <QuickSurvivalSheet
+          key={key}
+          record={character.data}
+          switcher={switcher}
+          onReload={reload}
+        />
+      ) : character.data.system === FANTASY_SYSTEM ? (
+        <QuickFantasySheet
+          key={key}
+          record={character.data}
+          switcher={switcher}
+          onReload={reload}
+        />
+      ) : (
+        <QuickBlockSheet key={key} record={character.data} switcher={switcher} onReload={reload} />
+      )}
     </>
   );
 }
@@ -102,15 +134,7 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
 
   return (
     <>
-      <p className="flex flex-wrap items-baseline justify-between gap-y-1 gap-x-2.5 m-0 [&_b]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)] [&_select]:flex-1 [&_select]:min-w-0 [&_span]:[font:400_var(--text-xs)/1.2_var(--font-sans)] [&_span]:text-muted [&_span:not([data-state=saved],[data-state=saving])]:font-bold [&_span:not([data-state=saved],[data-state=saving])]:text-text">
-        {switcher || <b>{header.name}</b>}
-        <span data-state={state}>{SAVE_LABELS[state]}</span>
-      </p>
-      {state === "conflict" && (
-        <button type="button" className={textButtonClass()} onClick={onReload}>
-          Abrir a versão mais nova
-        </button>
-      )}
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
       <fieldset
         className="grid gap-2.5 min-w-0 m-0 p-0 border-none disabled:opacity-70"
         disabled={locked}
@@ -133,7 +157,158 @@ function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
       <Button tone="primary" onClick={() => setFull(true)}>
         Ficha completa
       </Button>
-      {full && <FullSheet sheet={sheet} onReload={onReload} onClose={() => setFull(false)} />}
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <CharacterSheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
+    </>
+  );
+}
+
+function QuickHead({
+  sheet: { header, state },
+  switcher,
+  onReload,
+}: {
+  sheet: SheetSession;
+  switcher: ReactNode;
+  onReload: () => void;
+}) {
+  return (
+    <>
+      <p className="flex flex-wrap items-baseline justify-between gap-y-1 gap-x-2.5 m-0 [&_b]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)] [&_select]:flex-1 [&_select]:min-w-0 [&_span]:[font:400_var(--text-xs)/1.2_var(--font-sans)] [&_span]:text-muted [&_span:not([data-state=saved],[data-state=saving])]:font-bold [&_span:not([data-state=saved],[data-state=saving])]:text-text">
+        {switcher || <b>{header.name}</b>}
+        <span data-state={state}>{SAVE_LABELS[state]}</span>
+      </p>
+      {state === "conflict" && (
+        <button type="button" className={textButtonClass()} onClick={onReload}>
+          Abrir a versão mais nova
+        </button>
+      )}
+    </>
+  );
+}
+
+function QuickBlockSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+  const sheet = useBlockSheet(record);
+  const rolling = useSheetRoll(record.id, true);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked, changeBars } = sheet;
+  return (
+    <>
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
+      <fieldset
+        className="grid gap-4 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="sr-only">Barras</legend>
+        {data.bars.length === 0 && (
+          <PanelNote>Esta ficha ainda não tem barras. Crie na ficha completa.</PanelNote>
+        )}
+        <BarMeters data={data} onBars={changeBars} />
+      </fieldset>
+      {state !== "readonly" && data.rolls.length > 0 && (
+        <section className="grid gap-1.5" aria-label="Rolagens da ficha">
+          <h4 className="m-0 p-0 [font:400_var(--text-sm)/1.4_var(--font-sans)]">Rolagens</h4>
+          <RollPills rolls={data.rolls} disabled={rolling.pending} onRoll={rolling.toss} />
+          {rolling.roll && (
+            <div aria-hidden="true">
+              <RollReadout roll={rolling.roll} className="py-2.5 px-3" />
+            </div>
+          )}
+          <RollDelivery rolling={rolling} />
+        </section>
+      )}
+      <Button tone="primary" onClick={() => setFull(true)}>
+        Ficha completa
+      </Button>
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <BlockSheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
+    </>
+  );
+}
+
+function QuickSurvivalSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+  const sheet = useSurvivalSheet(record);
+  const rolling = useSheetRoll(record.id, true);
+  const rolls = useSurvivalRoll(sheet, rolling);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked, changeBars } = sheet;
+  return (
+    <>
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
+      <fieldset
+        className="grid gap-4 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="sr-only">Status</legend>
+        <BarMeters data={data} onBars={changeBars} />
+      </fieldset>
+      {state !== "readonly" && (
+        <section className="grid gap-2" aria-label="Perícias">
+          {rolling.roll && (
+            <div className="grid gap-2 p-3 bg-raised rounded-md">
+              <RollReadout roll={rolling.roll} riskName={labelOf(data, "tensao")} />
+              <RollOutcome data={data} rolls={rolls} />
+            </div>
+          )}
+          <RollDelivery rolling={rolling} />
+          <SurvivalSkills data={data} rolls={rolls} />
+        </section>
+      )}
+      <Button tone="primary" onClick={() => setFull(true)}>
+        Ficha completa
+      </Button>
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <SurvivalSheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
+    </>
+  );
+}
+
+function QuickFantasySheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+  const sheet = useFantasySheet(record);
+  const rolling = useSheetRoll(record.id, true);
+  const play = useFantasyPlay(sheet, rolling);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked } = sheet;
+  return (
+    <>
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
+      <fieldset
+        className="grid gap-4 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="sr-only">Status</legend>
+        <BarMeters data={data} onBars={play.changeLife} />
+      </fieldset>
+      {state !== "readonly" && (
+        <section className="grid gap-2" aria-label="Rolagens">
+          {rolling.roll && (
+            <div className="grid gap-2 p-3 bg-raised rounded-md">
+              <RollReadout roll={rolling.roll} />
+            </div>
+          )}
+          <RollDelivery rolling={rolling} />
+          <StancePick play={play} />
+          <AttackRolls data={data} play={play} />
+          <TrainedSkills data={data} play={play} />
+        </section>
+      )}
+      <Button tone="primary" onClick={() => setFull(true)}>
+        Ficha completa
+      </Button>
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <FantasySheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
     </>
   );
 }
@@ -202,7 +377,7 @@ export function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetR
       aria-live="polite"
     >
       {roll && !pending && (
-        <span className="sr-only">{`${roll.label ?? "Rolagem"}: ${roll.total}. `}</span>
+        <span className="sr-only">{`${roll.label ?? "Rolagem"}: ${totalText(roll)}. `}</span>
       )}
       {pending && "Rolando…"}
       {rolling.delivered && "O mestre recebeu a rolagem."}
@@ -219,18 +394,18 @@ export function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetR
 }
 
 interface FullSheetProps {
-  sheet: CharacterSheetSession;
-  onReload: () => void;
+  name: string;
+  children: ReactNode;
   onClose: () => void;
 }
 
-function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
+function FullSheet({ name, children, onClose }: FullSheetProps) {
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Popup
           className="fixed inset-0 z-20 pt-16 px-[max(16px,calc((100vw-1392px)/2))] pb-6 overflow-y-auto text-text bg-bg [outline:none]"
-          aria-label={`Ficha de ${sheet.header.name}`}
+          aria-label={`Ficha de ${name}`}
         >
           <Dialog.Close
             className="fixed top-3 right-4 z-3 grid place-items-center size-10 pointer-coarse:size-11 text-on-brand bg-brand border-none rounded-md shadow-md cursor-pointer focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
@@ -238,7 +413,7 @@ function FullSheet({ sheet, onReload, onClose }: FullSheetProps) {
           >
             <IconX className="size-5" aria-hidden="true" />
           </Dialog.Close>
-          <CharacterSheet sheet={sheet} onReload={onReload} />
+          {children}
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

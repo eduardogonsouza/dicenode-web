@@ -127,7 +127,13 @@ import type {
   ToolSettings,
   Viewport,
 } from "@/types/editor";
-import type { EntityRef, Point, TabletopDocument, TokenEntity } from "@/types/tabletop";
+import type {
+  EntityRef,
+  Point,
+  ProgressClock,
+  TabletopDocument,
+  TokenEntity,
+} from "@/types/tabletop";
 import { masterSoundFetcher } from "@/utils/sound/remoteFile";
 import { SoundChip } from "@/components/SoundChip";
 import { YoutubeScreens } from "@/components/YoutubeScreens";
@@ -141,6 +147,10 @@ import { useLibraryPlacement } from "@/hooks/tabletop/useLibraryPlacement";
 import { useSceneClipboard } from "@/hooks/tabletop/useSceneClipboard";
 import { useTableFiles } from "@/hooks/tabletop/useTableFiles";
 import { useTableMarks } from "@/hooks/tabletop/useTableMarks";
+import { useCampaignSystem } from "@/hooks/campaigns/queries";
+import { patchClock } from "@/utils/tabletop/model/clocks";
+import { dangerCheck } from "@/utils/systems/survival/rules";
+import { SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { useTableRolls } from "@/hooks/tabletop/useTableRolls";
 import { useTriggerZones } from "@/hooks/tabletop/useTriggerZones";
 import {
@@ -162,9 +172,11 @@ import { tourSteps } from "@/utils/tabletop/editor/tour";
 import { useTableTour } from "@/hooks/tabletop/useTableTour";
 import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
+import { isOrdem } from "@/utils/systems/systems";
+import { startingLife } from "@/utils/tabletop/model/creatureToken";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
-import { linkedCharacterIds, poolOf } from "@/utils/tabletop/model/linkedVitals";
+import { barsOf, linkedCharacterIds, poolOf } from "@/utils/tabletop/model/linkedVitals";
 
 interface TabletopEditorProps {
   store: EditorStore;
@@ -311,6 +323,7 @@ export function TabletopEditor({
   } = useTableMarks({ scene, active: selection.length === 0, edit });
 
   const newCreature = useNewCreature({
+    system: links.system,
     campaignId: account?.campaignId ?? null,
     tabletopId: live.target.tabletopId,
     tabletopName: document.title,
@@ -449,6 +462,18 @@ export function TabletopEditor({
 
   const [damage, setDamage] = useState<DamageStart | null>(null);
   const { rolls, roll } = useTableRolls(account?.campaignId ?? null, () => revealPanel("dice"));
+
+  const system = useCampaignSystem(account?.campaignId ?? null);
+  const testDanger = (clock: ProgressClock) => {
+    const { total } = roll({ sides: 6, label: clock.name });
+    const { arrives, filled } = dangerCheck(clock.filled, total);
+    if (arrives) edit((current) => patchClock(current, clock.id, { filled }));
+    toast(
+      arrives
+        ? `Saiu ${total}: o perigo chega, e ${clock.name} volta para 1.`
+        : `Saiu ${total}: nada chega ainda.`,
+    );
+  };
 
   const closeFocus = () => {
     setInspectedKey(null);
@@ -659,7 +684,7 @@ export function TabletopEditor({
     edit((current) =>
       placeToken(current, scene.id, viewport, canvasTheme.chalk, tokenId, {
         name,
-        hp: { current: hp, max: hp },
+        ...startingLife(links.system, hp),
       }),
     );
     newCreature?.onTokenPlaced(tokenId, data);
@@ -931,6 +956,7 @@ export function TabletopEditor({
             return (
               token && {
                 hp: poolOf(token, links.sheets, "hp"),
+                hpName: barsOf(token, links.sheets)[0]?.name,
                 color: token.color,
                 imageUrl: tokenImageData(document, token) ?? undefined,
               }
@@ -949,6 +975,7 @@ export function TabletopEditor({
           resources={document.resources}
           worldHour={document.worldHour}
           edit={edit}
+          onTestDanger={system === SURVIVAL_SYSTEM ? testDanger : undefined}
         />
       ),
     },
@@ -1151,7 +1178,11 @@ export function TabletopEditor({
             onClose={() => setTool("select")}
             guest={!drawerSource}
             quickNpc={
-              newCreature && { keepsSheet: newCreature.keepsSheet, onCreate: createQuickNpc }
+              newCreature && {
+                keepsSheet: newCreature.keepsSheet,
+                ordem: isOrdem(links.system),
+                onCreate: createQuickNpc,
+              }
             }
           />
         )}

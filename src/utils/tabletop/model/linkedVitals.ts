@@ -1,8 +1,9 @@
 import { TEMP_OF, vitalsChange, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { shownVitals, VITALS, type VitalKey } from "@/utils/characters/sheet";
 import type { CharacterData } from "@/types/character";
-import type { LinkedSheet, LinkedSheets, ResourcePool } from "@/types/editor";
-import type { TokenEntity } from "@/types/tabletop";
+import type { LinkedOrdemSheet, LinkedSheet, LinkedSheets, ResourcePool } from "@/types/editor";
+import { barValues } from "@/utils/systems/blockSheet";
+import type { TokenBar, TokenEntity } from "@/types/tabletop";
 
 export const NO_SHEETS: LinkedSheets = new Map();
 
@@ -18,6 +19,7 @@ export function linkSheet(characterId: string | undefined, ownerId?: string): Pa
         pe: undefined,
         san: undefined,
         pd: undefined,
+        bars: undefined,
         conditions: undefined,
       }
     : { characterId };
@@ -35,7 +37,14 @@ export function sheetOf(token: TokenEntity, linked: LinkedSheets): LinkedSheet |
   return sheetById(linked, token.characterId);
 }
 
-function sheetPool(sheet: LinkedSheet, vital: VitalKey): NonNullable<TokenEntity["hp"]> {
+export function barsOf(token: TokenEntity, linked: LinkedSheets): TokenBar[] {
+  if (!token.characterId) return token.bars ?? [];
+  const sheet = sheetOf(token, linked);
+  if (sheet?.kind !== "blocks") return [];
+  return barValues(sheet.data).map(({ id, name, current, max }) => ({ id, name, current, max }));
+}
+
+function sheetPool(sheet: LinkedOrdemSheet, vital: VitalKey): NonNullable<TokenEntity["hp"]> {
   const current = sheet.data.vitals[vital];
   return { current, max: sheet.max?.[vital] ?? current };
 }
@@ -45,10 +54,14 @@ export function poolOf(
   linked: LinkedSheets,
   key: ResourcePool,
 ): TokenEntity["hp"] {
+  const sheet = sheetOf(token, linked);
+  if (sheet?.kind === "blocks" || (!token.characterId && token.bars)) {
+    const first = key === "hp" ? barsOf(token, linked)[0] : undefined;
+    return first && { current: first.current, max: first.max };
+  }
   if (!token.characterId) {
     return token[key];
   }
-  const sheet = sheetOf(token, linked);
   if (!sheet) {
     return undefined;
   }
@@ -60,7 +73,7 @@ export function poolsFor(shown: readonly VitalKey[]): ResourcePool[] {
 }
 
 export function shownPools(sheet: LinkedSheet): ResourcePool[] {
-  return poolsFor(shownVitals(sheet.data));
+  return sheet.kind === "blocks" ? [] : poolsFor(shownVitals(sheet.data));
 }
 
 export function linkedCharacterIds(tokens: readonly TokenEntity[]): string[] {

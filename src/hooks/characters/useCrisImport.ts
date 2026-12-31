@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { createCharacter } from "@/api/characters";
@@ -142,7 +143,7 @@ async function saveAgent(
       name: result.name,
       campaignId,
       playerName: result.playerName,
-      system: "ordem-paranormal",
+      system: DEFAULT_SYSTEM,
       imageAssetId,
       data: result.data,
       importedSheet: original,

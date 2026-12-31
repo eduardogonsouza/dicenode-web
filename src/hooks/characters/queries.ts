@@ -47,7 +47,7 @@ export function restoreFromTrash(client: QueryClient, id: string) {
 export function useDuplicateCharacter() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (draft: CharacterDraft) =>
+    mutationFn: (draft: CharacterDraft<object>) =>
       createCharacter({ ...draft, name: `${draft.name} (cópia)` }),
     onSuccess: (copy) => {
       void client.invalidateQueries({ queryKey: characterKeys.list });

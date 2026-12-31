@@ -29,6 +29,54 @@ function stepLabel(step: number) {
   return step > 0 ? `+${step}` : `−${Math.abs(step)}`;
 }
 
+function PoolLine({
+  label,
+  named,
+  pool,
+  least,
+  onStep,
+}: {
+  label: string;
+  named?: boolean;
+  pool: { current: number; max: number };
+  least: number;
+  onStep: false | ((delta: number) => void);
+}) {
+  return (
+    <li
+      className="grid not-data-named:grid-cols-[44px_auto_minmax(0,1fr)] data-named:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 min-h-11 border-b border-line"
+      data-named={named || undefined}
+    >
+      <span className="min-w-0 wrap-anywhere [font:600_var(--text-xs)/1_var(--font-sans)]">
+        {label}
+      </span>
+      <span
+        className="[font:400_var(--text-pool)/1_var(--font-stencil)] whitespace-nowrap [&_small]:text-[length:var(--text-lg)] [&_small]:text-muted"
+        aria-live="polite"
+      >
+        {pool.current}
+        <small>/{pool.max}</small>
+      </span>
+      {onStep && (
+        <span className="flex justify-end gap-1 in-data-named:col-span-full in-data-named:pb-2">
+          {STEPS.map((step) => (
+            <StepButton
+              key={step}
+              aria-label={`${stepLabel(step)} ${label}`}
+              disabled={
+                (step < 0 && pool.current <= least) || (step > 0 && pool.current >= pool.max)
+              }
+              onClick={() => onStep(step)}
+            >
+              {stepLabel(step)}
+            </StepButton>
+          ))}
+        </span>
+      )}
+    </li>
+  );
+}
+
 export function TokenCard({
   token,
   cellSize,
@@ -46,6 +94,7 @@ export function TokenCard({
     const pool = token[key];
     return pool ? [{ key, pool }] : [];
   });
+  const bars = token.bars ?? [];
   const poolsEditable = playable && !token.characterId;
   const sizeStep = Math.max(MIN_TOKEN_SIZE, cellSize / 2);
   const cells = token.size / Math.max(1, cellSize);
@@ -87,41 +136,26 @@ export function TokenCard({
       {sheet ? (
         <LoadedSheet characterId={sheet.id} switcher={null} />
       ) : (
-        pools.length > 0 && (
+        (pools.length > 0 || bars.length > 0) && (
           <ul className="grid gap-2 m-0 p-0 list-none">
             {pools.map(({ key, pool }) => (
-              <li
+              <PoolLine
                 key={key}
-                className="grid grid-cols-[44px_auto_minmax(0,1fr)] items-center gap-2 min-h-11 border-b border-line data-size:grid-cols-[auto_auto_minmax(0,1fr)]"
-              >
-                <span className="[font:600_var(--text-xs)/1_var(--font-sans)]">
-                  {POOL_LABEL[key]}
-                </span>
-                <span
-                  className="[font:400_var(--text-pool)/1_var(--font-stencil)] whitespace-nowrap [&_small]:text-[length:var(--text-lg)] [&_small]:text-muted"
-                  aria-live="polite"
-                >
-                  {pool.current}
-                  <small>/{pool.max}</small>
-                </span>
-                {poolsEditable && (
-                  <span className="flex justify-end gap-1">
-                    {STEPS.map((step) => (
-                      <StepButton
-                        key={step}
-                        aria-label={`${stepLabel(step)} ${POOL_LABEL[key]}`}
-                        disabled={
-                          (step < 0 && pool.current <= -pool.max) ||
-                          (step > 0 && pool.current >= pool.max)
-                        }
-                        onClick={() => onChange({ pool: key, delta: step })}
-                      >
-                        {stepLabel(step)}
-                      </StepButton>
-                    ))}
-                  </span>
-                )}
-              </li>
+                label={POOL_LABEL[key]}
+                pool={pool}
+                least={-pool.max}
+                onStep={poolsEditable && ((delta) => onChange({ pool: key, delta }))}
+              />
+            ))}
+            {bars.map((bar) => (
+              <PoolLine
+                key={bar.id}
+                named
+                label={bar.name}
+                pool={bar}
+                least={0}
+                onStep={poolsEditable && ((delta) => onChange({ bar: bar.id, delta }))}
+              />
             ))}
           </ul>
         )

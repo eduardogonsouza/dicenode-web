@@ -13,6 +13,8 @@ import { homebrewKindOf } from "@/utils/campaigns/homebrew/homebrew";
 import { kindOf } from "@/utils/catalog/kinds";
 import { HOMEBREW_ROOT, scopeSuffix } from "@/utils/catalog/source";
 import { writeHomebrew } from "@/utils/transfer/homebrew";
+import { SystemWithout } from "@/components/SystemWithout";
+import { systemOf } from "@/utils/systems/systems";
 import { HomebrewGuide } from "./components/HomebrewGuide";
 import { HomebrewHome } from "./components/HomebrewHome";
 
@@ -41,6 +43,9 @@ export function HomebrewPage() {
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   if (!scope) return <Navigate replace to="/catalogo" />;
+  if (!systemOf(scope.system)?.homebrew) {
+    return <SystemWithout campaign={scope} part="homebrew" />;
+  }
   if (kindPath && !slug) return <Navigate replace to={listPath} />;
 
   const own = entries.data?.filter(

@@ -5,7 +5,14 @@ import { Card } from "@/components/Card";
 import { DicePicker } from "@/components/DicePicker";
 import { PanelNote } from "@/components/PanelText";
 import { textButtonClass } from "@/components/TextButton";
-import { DIE_SIDES, formatExpression, formatModifier, MAX_ROLLS } from "@/utils/dice/dice";
+import {
+  DIE_SIDES,
+  formatExpression,
+  formatModifier,
+  MAX_ROLLS,
+  totalText,
+  totalUnit,
+} from "@/utils/dice/dice";
 import type { RollRequest, RollResult } from "@/types/dice";
 
 interface DicePanelProps {
@@ -26,7 +33,7 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
   return (
     <Card label="Dados" title="Rolar">
       <DicePicker onRoll={onRoll}>
-        {latest && latest.sides !== DIE_SIDES.d20 && latest.total > 0 && (
+        {latest && latest.sides !== DIE_SIDES.d20 && latest.total > 0 && !totalUnit(latest) && (
           <Button onClick={() => onApply(latest)}>
             <IconTargetArrow aria-hidden="true" />
             Aplicar {latest.total} em alguém
@@ -34,7 +41,7 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
         )}
         <h3 className="m-0 mt-1 [font:700_var(--text-lg)/1.2_var(--font-sans)]">Últimas</h3>
         <p className="sr-only" aria-live="polite">
-          {latest && `${describe(latest)}. Total ${latest.total}`}
+          {latest && `${describe(latest)}. Total ${totalText(latest)}`}
         </p>
         {latest ? (
           <ol className="m-0 p-0 list-none" aria-label="Últimas rolagens">
@@ -46,6 +53,11 @@ export function DicePanel({ rolls, campaignId, onRoll, onApply }: DicePanelProps
                 <span className="min-w-0">{describe(roll)}</span>
                 <b className="flex-none whitespace-nowrap [font:400_var(--text-xl)/1_var(--font-stencil)]">
                   {roll.total}
+                  {totalUnit(roll) && (
+                    <small className="ml-1 [font:600_var(--text-sm)/1.2_var(--font-sans)]">
+                      {totalUnit(roll)}
+                    </small>
+                  )}
                 </b>
               </li>
             ))}

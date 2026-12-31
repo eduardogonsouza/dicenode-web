@@ -23,3 +23,63 @@ export function CatalogFold({ children }: { children: ReactNode }) {
     </details>
   );
 }
+
+export type Stat = readonly [label: string, value: ReactNode];
+
+const isShown = (value: ReactNode) =>
+  value !== null && value !== undefined && value !== "" && value !== false;
+
+export function Stats({ items }: { items: readonly Stat[] }) {
+  const shown = items.filter(([, value]) => isShown(value));
+  if (shown.length === 0) {
+    return null;
+  }
+  return (
+    <dl className="grid [grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-[14px_22px] m-0 [&>div]:min-w-0 [&>div]:pt-2 [&>div]:[border-top:1px_solid_var(--line-strong)] [&_dt]:[font:600_var(--text-xs)/1.3_var(--font-sans)] [&_dt]:text-muted [&_dd]:m-[4px_0_0] [&_dd]:[font:700_var(--text-display-sm)/1.3_var(--font-sans)] [&_dd]:wrap-anywhere">
+      {shown.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3" aria-label={title}>
+      <CatalogSectionTitle>{title}</CatalogSectionTitle>
+      {children}
+    </section>
+  );
+}
+
+export function Prose({ children }: { children: ReactNode }) {
+  if (children === null || children === undefined || children === "" || children === false) {
+    return null;
+  }
+  return <CatalogProse>{children}</CatalogProse>;
+}
+
+export function Block({
+  title,
+  tag,
+  children,
+}: {
+  title: string;
+  tag?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid gap-1.5 p-[12px_14px_14px] bg-bg border border-solid border-line rounded-md [&_h4]:flex [&_h4]:flex-wrap [&_h4]:items-baseline [&_h4]:gap-[4px_10px] [&_h4]:m-0 [&_h4]:[font:800_var(--text-display-sm)/1.3_var(--font-sans)]">
+      <h4>
+        {tag && (
+          <span className="[font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">{tag}</span>
+        )}
+        {title}
+      </h4>
+      <Prose>{children}</Prose>
+    </div>
+  );
+}

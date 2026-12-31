@@ -5,6 +5,7 @@ import { readResourceMode, resolveAttacks } from "./creatureData";
 import { creatureSkillTest, skillIsActive } from "./creatureRolls";
 import { readNumber, readText } from "./entries";
 import { attackDamageText, criticalText } from "@/utils/characters/sheet";
+import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import type { CreatureAttack } from "@/types/archive";
 
 const COMMON_CRITICAL = "x2";
@@ -23,6 +24,20 @@ function attackLine(attack: CreatureAttack) {
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+export function blockText(name: string, raw: unknown): string {
+  const { bars, numbers, rolls } = normalizeBlockSheet(raw).data;
+  return [
+    name,
+    bars.map((bar) => `${bar.name} ${bar.max}`).join(" · "),
+    numbers.map((entry) => `${entry.name} ${entry.value}`).join(" · "),
+    rolls.length > 0
+      ? `Rolagens:\n${rolls.map((entry) => `- ${entry.name}: ${entry.dice}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function creatureText(name: string, data: Record<string, unknown>): string {

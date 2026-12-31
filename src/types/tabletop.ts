@@ -5,6 +5,7 @@ import type * as tokenSchema from "@/utils/tabletop/model/schema";
 export type Point = z.output<typeof schema.point>;
 export type Segment = z.output<typeof schema.segment>;
 export type TokenEntity = z.output<typeof schema.token>;
+export type TokenBar = NonNullable<TokenEntity["bars"]>[number];
 export type ObjectEntity = z.output<typeof schema.tabletopObject>;
 export type FogStroke = z.output<typeof schema.fogStroke>;
 export type DrawStroke = z.output<typeof schema.drawStroke>;

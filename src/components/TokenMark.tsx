@@ -26,7 +26,10 @@ interface TokenMarkProps {
   onSelect?: SelectEntity;
 }
 
+const MAP_BARS = 2;
+
 interface HpBarProps {
+  row?: number;
   current: number;
   max: number;
   half: Point;
@@ -45,11 +48,11 @@ export function tokenTransform({ x, y }: Point) {
   return `translate(${x}px, ${y}px)`;
 }
 
-function HpBar({ current, max, half, color }: HpBarProps) {
+function HpBar({ row = 0, current, max, half, color }: HpBarProps) {
   const width = half.x * 1.6;
   const ratio = max > 0 ? Math.min(Math.max(current / max, 0), 1) : 0;
   return (
-    <g transform={`translate(${-width / 2} ${half.y + 10})`}>
+    <g transform={`translate(${-width / 2} ${half.y + 10 + row * 9})`}>
       <rect width={width} height={7} fill={canvasTheme.track} />
       <rect width={width * ratio} height={7} fill={color} />
     </g>
@@ -145,7 +148,8 @@ export const TokenMark = memo(function TokenMark({
   const legible = { paintOrder: "stroke", stroke: canvasTheme.outline, strokeWidth: 6 } as const;
   const conditions = token.conditions ?? [];
   const down = isDown(token);
-  const unavailableY = half.y + (token.showLabel ? 64 : showHp && token.hp ? 38 : 28);
+  const unavailableY =
+    half.y + (token.showLabel ? 64 : showHp && (token.bars ?? token.hp) ? 38 : 28);
 
   return (
     <g
@@ -245,7 +249,20 @@ export const TokenMark = memo(function TokenMark({
           </text>
         )}
         {showConditions && <ConditionBadges conditions={conditions} radius={radius} />}
-        {showHp && token.hp && (
+        {showHp &&
+          token.bars
+            ?.slice(0, MAP_BARS)
+            .map(({ id, current, max }, row) => (
+              <HpBar
+                key={id}
+                row={row}
+                current={current}
+                max={max}
+                half={half}
+                color={token.color}
+              />
+            ))}
+        {showHp && token.hp && !token.bars && (
           <HpBar current={token.hp.current} max={token.hp.max} half={half} color={token.color} />
         )}
         {token.showLabel && (

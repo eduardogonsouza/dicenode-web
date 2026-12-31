@@ -9,7 +9,8 @@ import type { Campaign } from "@/types/campaigns";
 import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { JoinToken } from "./JoinToken";
-import { creatureText } from "@/utils/archive/creatureText";
+import { blockText, creatureText } from "@/utils/archive/creatureText";
+import { DEFAULT_SYSTEM, FREE_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
@@ -21,6 +22,7 @@ import { useLeaveWarning } from "@/hooks/browser";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
 import { elementLabel } from "@/utils/ordem/skills";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
+import { CreatureBlocks } from "@/screens/Archive/components/CreatureBlocks";
 import { CreatureSheet } from "@/screens/Archive/components/CreatureSheet";
 import { mergeCreature, receiveCreature, type CreatureFields } from "@/utils/archive/creatureMerge";
 import { readNumber, entryPath } from "@/utils/archive/entries";
@@ -230,6 +232,8 @@ function CreatureEditor({
   children: ReactNode;
 }) {
   const [editing, setEditing] = useState(startEditing);
+  const ordem = isOrdem(creature.system);
+  const Sheet = ordem ? CreatureSheet : CreatureBlocks;
   const saveCreature = useSaveCreature();
   const saveToken = useSaveToken();
   const client = useQueryClient();
@@ -338,6 +342,7 @@ function CreatureEditor({
     return (
       <>
         <CreatureReading
+          system={creature.system}
           name={name}
           note={
             (saveError || draft !== saved || saving) && (
@@ -362,11 +367,11 @@ function CreatureEditor({
       <NameLine
         name={draft.name}
         known={server.name}
-        meta={metaFor(draft.data, token)}
+        meta={ordem ? metaFor(draft.data, token) : blockMeta(creature.system, token)}
         status={status}
         onChange={(next) => setDraft((current) => ({ ...current, name: next }))}
       />
-      <CreatureSheet
+      <Sheet
         data={draft.data}
         notes={draft.notes}
         onData={(next) =>
@@ -429,10 +434,12 @@ function useCreatureCopies({
   const duplicate = useDuplicateCreature();
   const download = useJsonDownload("criaturas", [creature.campaignId, null]);
   const copyText = () =>
-    navigator.clipboard.writeText(creatureText(name, data)).then(
-      () => toast("Estatísticas copiadas."),
-      () => toast.error("Não deu para copiar. O navegador não deixou."),
-    );
+    navigator.clipboard
+      .writeText((isOrdem(creature.system) ? creatureText : blockText)(name, data))
+      .then(
+        () => toast("Estatísticas copiadas."),
+        () => toast.error("Não deu para copiar. O navegador não deixou."),
+      );
   const makeCopy = () =>
     duplicate
       .mutateAsync({ creature, token, name: `${name.slice(0, 152)} (cópia)`, data, notes })
@@ -469,6 +476,10 @@ function metaFor(data: Record<string, unknown>, token: TokenItem | null) {
   return [element ?? "sem elemento", vd !== null ? `VD ${vd}` : null, size]
     .filter(Boolean)
     .join(" · ");
+}
+
+function blockMeta(system: string, token: TokenItem | null) {
+  return [systemOf(system)?.name ?? system, token ? cellsOf(token) : "sem token"].join(" · ");
 }
 
 function NameLine({
@@ -577,6 +588,7 @@ export function CreaturePage({
   const justCreated = state?.justCreated === true;
   const createSheet = useCreateCreature();
   const createToken = useCreateTokenFor();
+  const switchSystem = useSaveCreature();
   const remove = useDeleteEntry();
   const [confirming, setConfirming] = useState(false);
   const [turning, setTurning] = useState(false);
@@ -588,6 +600,26 @@ export function CreaturePage({
     onSelect: () => setConfirming(true),
     danger: true,
   };
+  const systemOptions: MenuOption[] = !creature
+    ? [
+        {
+          label: "Criar ficha Livre",
+          onSelect: () =>
+            createSheet.mutate({ name: entry.name, token: entry.token, system: FREE_SYSTEM }),
+        },
+      ]
+    : creature.campaignId
+      ? []
+      : [
+          {
+            label: isOrdem(creature.system) ? "Usar ficha Livre" : "Usar ficha de Ordem",
+            onSelect: () =>
+              switchSystem.mutate({
+                id: creature.id,
+                draft: { system: isOrdem(creature.system) ? FREE_SYSTEM : DEFAULT_SYSTEM },
+              }),
+          },
+        ];
   const options: MenuOption[] = [
     ...(creature && !entry.token
       ? [
@@ -604,9 +636,10 @@ export function CreaturePage({
     ...(creature && masterCampaignId
       ? [{ label: "Transformar em ficha", onSelect: () => setTurning(true) }]
       : []),
+    ...systemOptions,
     removal,
   ];
-  const createError = createSheet.error ?? createToken.error;
+  const createError = createSheet.error ?? createToken.error ?? switchSystem.error;
   const extras = (
     <>
       {halves.length > 0 && <JoinToken entry={entry} halves={halves} />}

@@ -1,7 +1,8 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { listCampaignRolls, listCharacterRolls, rollForCharacter } from "@/api/rolls";
-import { mergeRolls, rollDice, rollFromRecord, splitRoll } from "@/utils/dice/dice";
+import { ApiError } from "@/api/http";
+import { mergeRolls, pushRoll, rollDice, rollFromRecord, splitRoll } from "@/utils/dice/dice";
 import { isCritical } from "@/utils/characters/sheet";
 import {
   isTest,
@@ -70,6 +71,20 @@ function unrecorded(request: RollRequest): RollResult {
 interface Thrown {
   request: RollRequest;
   label: string | undefined;
+  from?: RollResult;
+}
+
+const wasRefused = (error: unknown) => error instanceof ApiError && error.status === 409;
+
+function thrownHere({ request, from }: Thrown): RollResult {
+  if (!from) return rollDice(request);
+  return pushRoll(from, (request.riskDice ?? 0) > (from.riskDice ?? 0) ? 1 : 0);
+}
+
+function unsaved(thrown: Thrown): RollResult {
+  if (!thrown.from) return unrecorded(thrown.request);
+  const label = [thrown.request.label, "fora do histórico"].filter(Boolean).join(" · ");
+  return { ...thrownHere(thrown), label, recorded: false };
 }
 
 interface KeptTest {
@@ -131,12 +146,18 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     mutationFn: ({ request }: Thrown) => rollOnServer(request),
     onSuccess: () => void client.invalidateQueries({ queryKey: rollKeys.all }),
   });
-  const throwDice = ({ request, label }: Thrown) => {
-    const result = recorded
-      ? record.mutateAsync({ request, label }).catch(() => unrecorded(request))
-      : Promise.resolve(rollDice(request));
+  const throwDice = (thrown: Thrown): Promise<RollResult> => {
+    const { request, label, from } = thrown;
+    const result =
+      recorded && (!from || from.recorded)
+        ? record.mutateAsync(thrown).catch((error: unknown) => {
+            if (from && wasRefused(error)) throw error;
+            return unsaved(thrown);
+          })
+        : Promise.resolve(thrownHere(thrown));
     if (label && isTest(request)) kept.keep(label, result);
-    void result.then(setRoll);
+    result.then(setRoll, () => undefined);
+    return result;
   };
   const settle = (request: RollRequest): Promise<RollResult> =>
     recorded
@@ -163,7 +184,22 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     attack,
     toss: (asked: RollRequest, bonus = 0) => {
       setAttack(null);
-      throwDice({ request: withMomentBonus(asked, bonus), label: asked.label });
+      void throwDice({ request: withMomentBonus(asked, bonus), label: asked.label });
+    },
+    cast: (request: RollRequest) => {
+      setAttack(null);
+      return throwDice({ request, label: request.label });
+    },
+    push: (from: RollResult, extraRisk: 0 | 1) => {
+      const request: RollRequest = {
+        sides: from.sides,
+        count: from.rolls.length + extraRisk,
+        mode: "count-sixes",
+        riskDice: (from.riskDice ?? 0) + extraRisk,
+        pushedFrom: from.id,
+        label: from.label,
+      };
+      return throwDice({ request, label: from.label, from });
     },
     strike: (plan: AttackPlan, bonus = 0) => void strike(plan, bonus),
     clear: () => {
@@ -174,6 +210,6 @@ export function useSheetRoll(characterId: string, recorded: boolean) {
     delivered: record.isSuccess,
     failed: record.isError,
     testTotal: (plan: AttackPlan) => kept.totalOf(plan.test.label ?? ""),
-    retry: () => record.variables && throwDice(record.variables),
+    retry: () => record.variables && void throwDice(record.variables),
   };
 }

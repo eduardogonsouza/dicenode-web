@@ -16,6 +16,8 @@ import {
 } from "@/hooks/characters/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { toastUndo } from "@/components/Toaster";
+import { readSystemSheet } from "@/utils/systems/sheets";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { writeAgent } from "@/utils/transfer/agents";
 import type { Campaign } from "@/types/campaigns";
@@ -133,7 +135,9 @@ export function AgentCardActions({
   });
   const duplicate = useDuplicateCharacter();
   const download = useJsonDownload("agentes", [record.campaignId, null]);
-  const { readOnly } = normalizeCharacter(record.data);
+  const { data, readOnly } = isOrdem(record.system)
+    ? normalizeCharacter(record.data)
+    : readSystemSheet(record.system, record.data);
   const menuOptions: MenuOption[] = [
     ...(campaigns.length > 0
       ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]
@@ -151,7 +155,7 @@ export function AgentCardActions({
                   playerName: record.playerName,
                   system: record.system,
                   imageAssetId: record.imageAssetId,
-                  data: normalizeCharacter(record.data).data,
+                  data,
                 });
             },
           },

@@ -3,7 +3,7 @@ import type { rollRecordSchema } from "@/utils/dice/schema";
 
 export type DieType = "d4" | "d6" | "d8" | "d10" | "d12" | "d20" | "d100";
 
-export type RollMode = "keep-highest" | "keep-lowest" | "sum";
+export type RollMode = "keep-highest" | "keep-lowest" | "sum" | "count-sixes" | "count-ones";
 
 export interface DiceGroup {
   count: number;
@@ -22,6 +22,10 @@ export interface RollResult {
   timestamp: string;
   label?: string;
   damageText?: string;
+  mode?: RollMode;
+  riskDice?: number;
+  pushedFrom?: string;
+  recorded?: boolean;
 }
 
 export interface RollRequest {
@@ -32,6 +36,8 @@ export interface RollRequest {
   mode?: RollMode;
   label?: string;
   threat?: number;
+  riskDice?: number;
+  pushedFrom?: string;
 }
 
 export interface AttackPlan {

@@ -1,14 +1,22 @@
 import { useQueries, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getCharacter } from "@/api/characters";
-import { useCampaignResource } from "@/hooks/campaigns/queries";
+import { useCampaignResource, useCampaignSystem } from "@/hooks/campaigns/queries";
 import { characterKeys, useOrdemCatalog } from "@/hooks/characters/queries";
-import { createVitalsPatch, useBatchedSend } from "@/hooks/characters/useVitalsPatch";
+import {
+  BLOCK_READER,
+  createSheetPatch,
+  createVitalsPatch,
+  useBatchedSend,
+} from "@/hooks/characters/useVitalsPatch";
 import { withCampaignResource, type CampaignResource } from "@/utils/campaigns/resource";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
 import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
+import { barsUndo, firstBarDamage, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { isOrdem, systemOf } from "@/utils/systems/systems";
+import type { BlockSheet } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
 import type {
   LinkedSheet,
@@ -21,7 +29,32 @@ import type { OrdemCatalog } from "@/types/ordem";
 
 const LINKED_REFETCH_MS = 4000;
 
-type VitalsPatch = ReturnType<typeof createVitalsPatch>;
+type SheetData = CharacterData | BlockSheet;
+
+interface VitalsPatch {
+  current: () => SheetData | undefined;
+  apply: (diff: VitalsDiff, max: CharacterVitals | null) => void;
+  damage: (data: SheetData, amount: number) => VitalsDiff;
+  undo: (before: SheetData, after: SheetData) => VitalsDiff;
+  send: () => Promise<void>;
+}
+
+const isBlocks = (data: SheetData): data is BlockSheet => "bars" in data;
+
+function patchFor(client: QueryClient, characterId: string): VitalsPatch {
+  const record = client.getQueryData<CharacterRecord>(characterKeys.one(characterId));
+  const damage = (data: SheetData, amount: number) =>
+    isBlocks(data) ? firstBarDamage(data, amount) : { pv: -amount };
+  const undo = (before: SheetData, after: SheetData) => {
+    if (isBlocks(before)) return isBlocks(after) ? barsUndo(before, after) : {};
+    return isBlocks(after) ? {} : undoDiff(before, after);
+  };
+  if (record && !isOrdem(record.system)) {
+    const patch = createSheetPatch(client, characterId, BLOCK_READER);
+    return { ...patch, apply: (diff) => patch.apply(diff, null), damage, undo };
+  }
+  return { ...createVitalsPatch(client, characterId), damage, undo };
+}
 
 export function linkedSheetQuery(characterId: string) {
   return {
@@ -37,6 +70,19 @@ function linkedSheetOf(
   catalog: OrdemCatalog,
   resource: CampaignResource,
 ): LinkedSheet | "unavailable" {
+  if (!isOrdem(record.system)) {
+    const sheet = normalizeBlockSheet(record.data);
+    return sheet.readOnly || !systemOf(record.system)
+      ? "unavailable"
+      : {
+          kind: "blocks",
+          system: record.system,
+          name: record.name,
+          player: record.playerName,
+          data: sheet.data,
+          revision: record.vitalsRevision,
+        };
+  }
   const { data: stored, readOnly } = normalizeCharacter(record.data);
   const data = withCampaignResource(stored, resource);
   return readOnly
@@ -91,7 +137,7 @@ export function createLinkedVitals(client: QueryClient) {
     if (known) {
       return known;
     }
-    const created = createVitalsPatch(client, characterId);
+    const created = patchFor(client, characterId);
     patches.set(characterId, created);
     return created;
   };
@@ -102,7 +148,7 @@ export function createLinkedVitals(client: QueryClient) {
     patchOf(characterId).apply(diff, max);
 
   const damage = (targets: readonly LinkedTarget[], amount: number) => {
-    const before = new Map<string, { data: CharacterData; max: CharacterVitals | null }>();
+    const before = new Map<string, { data: SheetData; max: CharacterVitals | null }>();
     for (const { characterId, max } of targets) {
       const data = sheetData(characterId);
       if (!data) {
@@ -111,11 +157,11 @@ export function createLinkedVitals(client: QueryClient) {
       if (!before.has(characterId)) {
         before.set(characterId, { data, max });
       }
-      push(characterId, { pv: -amount }, max);
+      push(characterId, patchOf(characterId).damage(data, amount), max);
     }
     const undos = [...before].map(([characterId, { data, max }]) => {
       const after = sheetData(characterId);
-      return { characterId, max, diff: after ? undoDiff(data, after) : {} };
+      return { characterId, max, diff: after ? patchOf(characterId).undo(data, after) : {} };
     });
     return () => undos.forEach(({ characterId, diff, max }) => push(characterId, diff, max));
   };
@@ -133,7 +179,7 @@ function useLinkedVitals(sheets: LinkedSheets): LinkedVitals {
   return useMemo(() => {
     const maxOf = (characterId: string) => {
       const sheet = sheets.get(characterId);
-      return sheet && sheet !== "unavailable" ? sheet.max : null;
+      return sheet && sheet !== "unavailable" && sheet.kind !== "blocks" ? sheet.max : null;
     };
     return {
       push: (characterId, diff) => {
@@ -162,9 +208,10 @@ export function useSheetLinks(
   const sheets = useLinkedSheets(characterIds, campaignId);
   const { catalog } = useOrdemCatalog(campaignId);
   const { resource } = useCampaignResource(campaignId);
+  const system = useCampaignSystem(campaignId);
   const vitals = useLinkedVitals(sheets);
   return useMemo(
-    () => ({ sheets, catalog, resource, vitals }),
-    [sheets, catalog, resource, vitals],
+    () => ({ sheets, catalog, resource, system, vitals }),
+    [sheets, catalog, resource, system, vitals],
   );
 }

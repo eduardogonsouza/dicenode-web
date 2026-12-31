@@ -1,4 +1,8 @@
 import { normalizeCharacter } from "@/utils/characters/normalize";
+import { agentBadge, agentSummary } from "@/utils/characters/agentSummary";
+import { barValues, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { isOrdem } from "@/utils/systems/systems";
+import type { BarValue } from "@/types/blockSheet";
 import type { CampaignMember } from "@/types/campaigns";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 
@@ -8,6 +12,9 @@ export interface MemberAgent {
   nex: number;
   imageAssetId: string | null;
   data: CharacterData;
+  summary: string;
+  badge: string;
+  bars: BarValue[] | null;
 }
 
 export function agentsByOwner(records: readonly CharacterRecord[]) {
@@ -21,6 +28,9 @@ export function agentsByOwner(records: readonly CharacterRecord[]) {
         nex: data.progression.nex,
         imageAssetId: record.imageAssetId,
         data,
+        summary: agentSummary(record),
+        badge: agentBadge(record),
+        bars: isOrdem(record.system) ? null : barValues(normalizeBlockSheet(record.data).data),
       });
     }
   }

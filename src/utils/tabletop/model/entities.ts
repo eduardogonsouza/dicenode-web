@@ -26,6 +26,7 @@ import type {
   ShapeKind,
   TabletopDocument,
   TabletopScene,
+  TokenBar,
   TokenEntity,
   TokenLibraryItem,
 } from "@/types/tabletop";
@@ -320,6 +321,12 @@ function damaged(
   return autoDying ? withDying(entity, patch) : patch;
 }
 
+function damagedBars([first, ...others]: TokenBar[], amount: number): TokenBar[] {
+  return first
+    ? [{ ...first, current: clamp(first.current - amount, 0, first.max) }, ...others]
+    : [];
+}
+
 export function applyDamage(
   document: TabletopDocument,
   sceneId: string,
@@ -337,6 +344,9 @@ export function applyDamages(
   return patchScene(document, sceneId, (scene) => ({
     tokens: scene.tokens.map((entity) => {
       const amount = amounts.get(entity.id);
+      if (amount !== undefined && entity.bars && !entity.characterId) {
+        return { ...entity, bars: damagedBars(entity.bars, amount) };
+      }
       return amount !== undefined && entity.hp && !entity.characterId
         ? { ...entity, ...damaged(entity, entity.hp, amount, document.options.autoDying) }
         : entity;

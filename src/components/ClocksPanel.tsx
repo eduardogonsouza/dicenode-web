@@ -1,4 +1,4 @@
-import { IconMinus, IconPlus } from "@tabler/icons-react";
+import { IconDice5, IconMinus, IconPlus } from "@tabler/icons-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
@@ -7,6 +7,7 @@ import { IconButton } from "@/components/IconButton";
 import { OptionsMenu } from "@/components/OptionsMenu";
 import { Choice, PaperInput, PaperNumber } from "@/components/PaperControls";
 import { SceneNameField } from "@/components/SceneTabs";
+import { DANGER_CLOCK, isDangerClock } from "@/utils/systems/survival/rules";
 import { addClock, patchClock, removeClock } from "@/utils/tabletop/model/clocks";
 import { addResource, patchResource, removeResource } from "@/utils/tabletop/model/resources";
 import { setWorldHour } from "@/utils/tabletop/model/worldHour";
@@ -21,6 +22,7 @@ interface ClocksPanelProps {
   resources: PartyResource[];
   worldHour: number;
   edit: EditDocument;
+  onTestDanger?: (clock: ProgressClock) => void;
 }
 
 const SEGMENTS = [
@@ -81,12 +83,23 @@ function Counter({ name, detail, visible, onPatch, onDelete, children }: Counter
   );
 }
 
-function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument }) {
+function ClockRow({
+  clock,
+  edit,
+  onTest,
+}: {
+  clock: ProgressClock;
+  edit: EditDocument;
+  onTest?: () => void;
+}) {
   const patch = (values: Partial<ProgressClock>) =>
     edit((current) => patchClock(current, clock.id, values));
   const complete = clock.filled === clock.segments;
   return (
-    <li className="flex items-center gap-1">
+    <li
+      className="flex items-center gap-1 data-tested:flex-wrap"
+      data-tested={onTest ? "" : undefined}
+    >
       <button
         type="button"
         className="flex-none mr-2 p-0 bg-transparent border-0 rounded-(--radius-pill) cursor-pointer not-disabled:hover:[&_path:not([data-filled])]:fill-hover-raised disabled:cursor-default focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2"
@@ -114,6 +127,12 @@ function ClockRow({ clock, edit }: { clock: ProgressClock; edit: EditDocument })
           <IconMinus aria-hidden="true" />
         </IconButton>
       </Counter>
+      {onTest && (
+        <Button className="basis-full mt-1.5" disabled={clock.filled === 0} onClick={onTest}>
+          <IconDice5 aria-hidden="true" />
+          Testar {clock.name === DANGER_CLOCK.name ? "o Perigo" : clock.name}
+        </Button>
+      )}
     </li>
   );
 }
@@ -250,7 +269,13 @@ function WorldHour({ hour, edit }: { hour: number; edit: EditDocument }) {
   );
 }
 
-export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelProps) {
+export function ClocksPanel({
+  clocks,
+  resources,
+  worldHour,
+  edit,
+  onTestDanger,
+}: ClocksPanelProps) {
   const [segments, setSegments] = useState<Segments>("4");
   return (
     <Card label="Relógios e recursos" title="Relógios">
@@ -263,7 +288,14 @@ export function ClocksPanel({ clocks, resources, worldHour, edit }: ClocksPanelP
         ) : (
           <ul className="m-0 p-0 list-none grid gap-3">
             {clocks.map((clock) => (
-              <ClockRow key={clock.id} clock={clock} edit={edit} />
+              <ClockRow
+                key={clock.id}
+                clock={clock}
+                edit={edit}
+                onTest={
+                  onTestDanger && isDangerClock(clock) ? () => onTestDanger(clock) : undefined
+                }
+              />
             ))}
           </ul>
         )}

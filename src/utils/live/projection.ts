@@ -9,7 +9,13 @@ import { MAX_TOKEN_SIZE, WORLD_HEIGHT, WORLD_WIDTH } from "@/utils/tabletop/mode
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { addDrawStroke, moveToken } from "@/utils/tabletop/model/operations";
 import { clampToWorld } from "@/utils/tabletop/model/geometry";
-import { NO_SHEETS, poolOf, sheetOf, shownPools } from "@/utils/tabletop/model/linkedVitals";
+import {
+  barsOf,
+  NO_SHEETS,
+  poolOf,
+  sheetOf,
+  shownPools,
+} from "@/utils/tabletop/model/linkedVitals";
 import { type CampaignResource, withCampaignPools } from "@/utils/campaigns/resource";
 import { createId } from "@/utils/id";
 
@@ -48,7 +54,7 @@ export const HIDDEN_NAME = "Desconhecido";
 const IMAGE_PREFIX = "live-image:";
 export const PRESENCE_TIMEOUT_MS = 15_000;
 
-const HEALTH_FIELDS = ["hp", "pe", "san", "pd"];
+const HEALTH_FIELDS = ["hp", "pe", "san", "pd", "bars"];
 const LINKED_FIELDS = [...HEALTH_FIELDS, "conditions"];
 
 function sheetFields(
@@ -59,6 +65,12 @@ function sheetFields(
   const sheet = sheetOf(token, linked);
   if (!sheet) {
     return {};
+  }
+  if (sheet.kind === "blocks") {
+    return {
+      ...(token.hpHiddenFromPlayers !== true && { bars: barsOf(token, linked) }),
+      conditions: sheet.data.conditions,
+    };
   }
   const pools = token.hpHiddenFromPlayers === true ? [] : shownPools(sheet);
   return {
@@ -348,6 +360,11 @@ export function playerTokenPatch(
         current: Math.min(pool.max, Math.max(-pool.max, pool.current + request.delta)),
       };
     }
+  }
+  const bar = token.bars?.find(({ id }) => id === request.bar);
+  if (bar && request.delta && !token.characterId && token.hpHiddenFromPlayers !== true) {
+    const current = Math.min(bar.max, Math.max(0, bar.current + request.delta));
+    patch.bars = token.bars?.map((entry) => (entry === bar ? { ...bar, current } : entry));
   }
   if (request.sizeDelta && !token.locked) {
     patch.size = clampTokenSize(token.size + request.sizeDelta);

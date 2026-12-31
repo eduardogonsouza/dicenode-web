@@ -1,5 +1,7 @@
 import { readNumber, readText } from "@/utils/archive/entries";
 import { elementLabel } from "@/utils/ordem/skills";
+import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { isOrdem } from "@/utils/systems/systems";
 import { searchBy } from "@/utils/search";
 import type { LibraryEntry } from "@/utils/tabletop/model/library";
 
@@ -32,15 +34,14 @@ export interface SheetEntry {
   image: string | null;
   player: string;
   master: boolean;
-  pv: Pool;
-  effort: Pool;
-  effortUnit: string;
+  points: DrawerFact[];
 }
 
 export interface CreatureEntry {
   id: string;
   name: string;
   image: string | null;
+  system?: string;
   data: Record<string, unknown>;
   outside: boolean;
 }
@@ -51,8 +52,10 @@ export interface DrawerSource {
 }
 
 const UNKNOWN = "—";
+export const SHOWN_POINTS = 2;
 
-const poolText = ({ current, max }: Pool) => (max === null ? `${current}` : `${current}/${max}`);
+export const poolText = ({ current, max }: Pool) =>
+  max === null ? `${current}` : `${current}/${max}`;
 
 const numberText = (value: number | null) => (value === null ? UNKNOWN : `${value}`);
 
@@ -62,27 +65,33 @@ function sheetCard(sheet: SheetEntry): DrawerEntry {
     kind: "token",
     name: sheet.name,
     image: sheet.image,
-    facts: [
-      { label: "Jogador", value: sheet.player },
-      { label: "PV", value: poolText(sheet.pv) },
-      { label: sheet.effortUnit, value: poolText(sheet.effort) },
-    ],
+    facts: [{ label: "Jogador", value: sheet.player }, ...sheet.points],
     badge: sheet.master ? "NPC" : null,
     characterId: sheet.characterId,
   };
 }
 
-function creatureCard({ id, name, image, data, outside }: CreatureEntry): DrawerEntry {
+function creatureFacts({ system, data }: CreatureEntry): DrawerFact[] {
+  if (system && !isOrdem(system)) {
+    return normalizeBlockSheet(data)
+      .data.bars.slice(0, SHOWN_POINTS)
+      .map(({ name, max }) => ({ label: name, value: `${max}` }));
+  }
+  return [
+    { label: "Elemento", value: elementLabel(readText(data, "elemento")) ?? UNKNOWN },
+    { label: "VD", value: numberText(readNumber(data, "vd")) },
+    { label: "PV", value: numberText(readNumber(data, "pv")) },
+  ];
+}
+
+function creatureCard(entry: CreatureEntry): DrawerEntry {
+  const { id, name, image, data, outside } = entry;
   return {
     id,
     kind: "token",
     name,
     image,
-    facts: [
-      { label: "Elemento", value: elementLabel(readText(data, "elemento")) ?? UNKNOWN },
-      { label: "VD", value: numberText(readNumber(data, "vd")) },
-      { label: "PV", value: numberText(readNumber(data, "pv")) },
-    ],
+    facts: creatureFacts(entry),
     badge: outside ? "pessoal" : data.origin ? "da mesa" : null,
   };
 }

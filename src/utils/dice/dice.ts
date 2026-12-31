@@ -48,11 +48,17 @@ const UNREAD_TERM = new RegExp(
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
+const timesOf = (rolls: number[], face: number) => rolls.filter((value) => value === face).length;
+
 const KEPT_VALUE: Record<RollMode, (rolls: number[]) => number> = {
   sum,
   "keep-highest": (rolls) => Math.max(...rolls),
   "keep-lowest": (rolls) => Math.min(...rolls),
+  "count-sixes": (rolls) => timesOf(rolls, 6),
+  "count-ones": (rolls) => timesOf(rolls, 1),
 };
+
+const COUNTED_FACE: Partial<Record<RollMode, number>> = { "count-sixes": 6, "count-ones": 1 };
 
 function dieTypeForSides(sides: number): DieType {
   return DICE_TYPES.find((die) => DIE_SIDES[die] === sides) ?? "d20";
@@ -76,6 +82,7 @@ export function rollDice({
   extra,
   mode = "keep-highest",
   label,
+  riskDice,
 }: RollRequest): RollResult {
   const dice = Math.max(1, Math.min(MAX_THROWN_DICE, Math.round(count)));
   const faces = Math.max(2, Math.round(sides));
@@ -91,6 +98,27 @@ export function rollDice({
     timestamp: clockTime(new Date()),
     ...(extra ? { extra } : {}),
     ...(label ? { label } : {}),
+    ...(COUNTED_FACE[mode] ? { mode, riskDice: riskDice ?? 0 } : {}),
+  };
+}
+
+export function pushRoll(roll: RollResult, extraRisk: 0 | 1): RollResult {
+  const { riskDice = 0 } = roll;
+  const firstRisk = roll.rolls.length - riskDice;
+  const kept = (value: number, index: number) => value === 6 || (value === 1 && index >= firstRisk);
+  const rolls = [
+    ...roll.rolls.map((value, index) => (kept(value, index) ? value : randomFace(roll.sides))),
+    ...throwGroup({ count: extraRisk, sides: roll.sides }),
+  ];
+  return {
+    ...roll,
+    id: createId("roll"),
+    rolls,
+    count: rolls.length,
+    total: timesOf(rolls, 6),
+    riskDice: riskDice + extraRisk,
+    pushedFrom: roll.id,
+    timestamp: clockTime(new Date()),
   };
 }
 
@@ -142,6 +170,14 @@ export function rollFromRecord(record: RollRecord): RollResult {
     total: record.total,
     timestamp: clockTime(new Date(record.createdAt)),
     ...(record.label ? { label: record.label } : {}),
+    ...(COUNTED_FACE[record.mode]
+      ? {
+          mode: record.mode,
+          riskDice: record.riskDice ?? 0,
+          recorded: true,
+          ...(record.pushedFrom ? { pushedFrom: record.pushedFrom } : {}),
+        }
+      : {}),
   };
 }
 
@@ -246,7 +282,20 @@ function rolledGroups({ rolls, extra = [] }: RollResult): number[][] {
   });
 }
 
+export function totalUnit({ mode, total }: Pick<RollResult, "mode" | "total">): string {
+  if (mode === "count-sixes") return total === 1 ? "acerto" : "acertos";
+  if (mode === "count-ones") return total === 1 ? "gasto" : "gastos";
+  return "";
+}
+
+export const totalText = (roll: Pick<RollResult, "mode" | "total">): string =>
+  [roll.total, totalUnit(roll)].filter((part) => part !== "").join(" ");
+
 export function keptDice(roll: RollResult): boolean[] {
+  const face = roll.mode && COUNTED_FACE[roll.mode];
+  if (face) {
+    return roll.rolls.map((value) => value === face);
+  }
   const base = roll.total - roll.modifier;
   if (sum(roll.rolls) === base) {
     return roll.rolls.map(() => true);

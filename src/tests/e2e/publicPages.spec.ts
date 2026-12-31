@@ -6,7 +6,14 @@ test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
 test("entrada e guias entregam conteúdo e navegação sem JavaScript", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).not.toContain("importar-ficha-cris");
-  for (const path of ["/guest", "/sobre", "/termos", "/privacidade", "/creditos"])
+  for (const path of [
+    "/guest",
+    "/sobre",
+    "/termos",
+    "/privacidade",
+    "/creditos",
+    "/licencas/sobrevivencia-zumbi",
+  ])
     expect(sitemap).toContain(host + path + "<");
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("Mesa virtual de RPG");

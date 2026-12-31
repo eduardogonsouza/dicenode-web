@@ -63,5 +63,6 @@ export function repeatRequest(roll: RollRecord): RollRequest {
     modifier: roll.modifier - Number(amount) * (sign === "−" ? -1 : 1),
     mode: roll.mode,
     label: roll.label?.replace(MOMENT, "") || undefined,
+    ...(roll.riskDice ? { riskDice: roll.riskDice } : {}),
   };
 }

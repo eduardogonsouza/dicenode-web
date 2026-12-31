@@ -1,142 +1,32 @@
-import { AssetScope } from "@/hooks/archive/assetScope";
-import { IconArrowLeft, IconDots } from "@tabler/icons-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
-import { OptionsMenu, type MenuOption } from "@/components/OptionsMenu";
-import { ConfirmDialog } from "@/components/Dialog";
+import { Link, useParams } from "react-router";
 import { describeError } from "@/api/describeError";
+import { CharacterSheet } from "@/components/CharacterSheet";
+import { Notice } from "@/components/Notice";
+import { textButtonClass } from "@/components/TextButton";
+import { AssetScope } from "@/hooks/archive/assetScope";
+import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
 import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
-import { deleteCharacter } from "@/api/characters";
-import { CharacterSheet } from "@/components/CharacterSheet";
-import {
-  refreshCharacters,
-  restoreFromTrash,
-  useDuplicateCharacter,
-} from "@/hooks/characters/queries";
-import { toastUndo } from "@/components/Toaster";
-import { useCharacterSheet, useSheetSource } from "@/hooks/characters/useCharacterSheet";
-import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
-import { normalizeCharacter } from "@/utils/characters/normalize";
-import { writeAgent } from "@/utils/transfer/agents";
-import { textButtonClass } from "@/components/TextButton";
-import { Notice } from "@/components/Notice";
-import { PageTitle } from "@/components/PageHeader";
-import { useLeaveWarning } from "@/hooks/browser";
-import { rememberPlace } from "@/utils/shell/recentPlaces";
 import { withCampaign } from "@/utils/campaigns/scope";
-import { useSession } from "@/utils/session/store";
+import { normalizeCharacter } from "@/utils/characters/normalize";
+import { systemOf } from "@/utils/systems/systems";
+import { BlockSheetEditor } from "./components/BlockSheetEditor";
+import { SurvivalSheetEditor } from "./components/SurvivalSheetEditor";
+import { FantasySheetEditor } from "./components/FantasySheetEditor";
+import { SheetChrome } from "./components/SheetChrome";
 
-interface SheetEditorProps {
+interface OrdemSheetEditorProps {
   record: CharacterRecord;
   catalog: OrdemCatalog;
   onReload: () => void;
 }
 
-function SheetEditor({ record, catalog, onReload }: SheetEditorProps) {
-  const client = useQueryClient();
-  const navigate = useNavigate();
+function OrdemSheetEditor({ record, catalog, onReload }: OrdemSheetEditorProps) {
   const sheet = useCharacterSheet(record, catalog);
-  const [deleting, setDeleting] = useState(false);
-  useLeaveWarning(sheet.unsaved);
-  const userId = useSession()?.profile.id;
-  const name = sheet.header.name;
-  const agentsPath = withCampaign("/fichas", record.campaignId);
-  useEffect(() => {
-    if (userId) rememberPlace("ficha", { userId, to: `/fichas/${record.id}`, name });
-  }, [userId, record.id, name]);
-  const duplicate = useDuplicateCharacter();
-  const download = useJsonDownload("agentes", [record.campaignId, null]);
-  const archive = useMutation({
-    mutationFn: () => deleteCharacter(record.id),
-    onSuccess: () => {
-      refreshCharacters(client);
-      toastUndo(`${name} foi para a lixeira.`, () => restoreFromTrash(client, record.id));
-      void navigate(agentsPath);
-    },
-  });
-  const askToArchive = () => {
-    archive.reset();
-    setDeleting(true);
-  };
-  const options: MenuOption[] = [
-    { label: "Imprimir", onSelect: () => window.print() },
-    ...(normalizeCharacter(record.data).readOnly
-      ? []
-      : [
-          download(
-            "Baixar JSON",
-            () => [
-              writeAgent({ ...record, name, playerName: sheet.header.player, data: sheet.stored }),
-            ],
-            name,
-          ),
-        ]),
-    ...(sheet.locked
-      ? []
-      : [
-          {
-            label: duplicate.isPending ? "Duplicando…" : "Duplicar ficha",
-            onSelect: () => {
-              if (!duplicate.isPending)
-                duplicate.mutate({
-                  name,
-                  campaignId: record.campaignId,
-                  playerName: sheet.header.player,
-                  system: record.system,
-                  imageAssetId: record.imageAssetId,
-                  data: sheet.stored,
-                });
-            },
-          },
-          { label: "Mandar para a lixeira", danger: true, onSelect: askToArchive },
-        ]),
-  ];
-
   return (
-    <>
-      <PageTitle title={sheet.header.name} />
-      <CharacterSheet
-        sheet={sheet}
-        onReload={onReload}
-        back={
-          <Link
-            to={agentsPath}
-            className={buttonClass(
-              "secondary",
-              "max-md:min-h-11 max-xs:px-2 max-md:[&_svg]:size-[1.3em]",
-            )}
-          >
-            <IconArrowLeft aria-hidden="true" />
-            <span>Agentes</span>
-          </Link>
-        }
-        actions={
-          <OptionsMenu
-            label="Mais ações"
-            options={options}
-            trigger={<Button className="max-md:min-h-11 max-xs:px-2 max-md:[&_svg]:size-[1.3em]" />}
-          >
-            <IconDots aria-hidden="true" />
-            <span className="max-md:sr-only">Mais ações</span>
-          </OptionsMenu>
-        }
-      />
-
-      <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
-        title={`Mandar ${sheet.header.name} para a lixeira?`}
-        description="A ficha sai da lista e fica na lixeira, de onde dá para restaurar."
-        confirmLabel="Mandar para a lixeira"
-        tone="danger"
-        pending={archive.isPending}
-        error={archive.isError ? describeError(archive.error) : null}
-        onConfirm={() => archive.mutate()}
-      />
-    </>
+    <SheetChrome record={record} sheet={sheet} newer={normalizeCharacter(record.data).readOnly}>
+      {(slots) => <CharacterSheet sheet={sheet} onReload={onReload} {...slots} />}
+    </SheetChrome>
   );
 }
 
@@ -162,9 +52,33 @@ export function CharacterSheetPage() {
       </Notice>
     );
   }
+  const record = character.data;
+  const system = systemOf(record.system);
+  if (!system) {
+    return (
+      <Notice
+        tone="alert"
+        actions={
+          <Link to={withCampaign("/fichas", record.campaignId)} className={textButtonClass()}>
+            Voltar aos agentes
+          </Link>
+        }
+      >
+        Esta ficha é de um sistema que esta versão do site não conhece.
+      </Notice>
+    );
+  }
   return (
-    <AssetScope campaignId={character.data.campaignId}>
-      <SheetEditor key={key} record={character.data} catalog={catalog} onReload={reload} />
+    <AssetScope campaignId={record.campaignId}>
+      {system.slug === "livre" ? (
+        <BlockSheetEditor key={key} record={record} onReload={reload} />
+      ) : system.slug === "sobrevivencia-zumbi" ? (
+        <SurvivalSheetEditor key={key} record={record} onReload={reload} />
+      ) : system.slug === "fantasia-5e" ? (
+        <FantasySheetEditor key={key} record={record} onReload={reload} />
+      ) : (
+        <OrdemSheetEditor key={key} record={record} catalog={catalog} onReload={reload} />
+      )}
     </AssetScope>
   );
 }

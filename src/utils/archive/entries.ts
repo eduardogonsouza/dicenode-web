@@ -1,4 +1,5 @@
 import { elements } from "@/utils/ordem/skills";
+import { isOrdem } from "@/utils/systems/systems";
 import { plainText } from "@/utils/richDoc";
 import { sameText, searchBy } from "@/utils/search";
 import type { ArchiveEntry, Creature, TokenItem } from "@/types/archive";
@@ -40,7 +41,8 @@ export function archiveKeyOf(creature: Creature): string {
 }
 
 function entryOf(token: TokenItem | null, creature: Creature | null): ArchiveEntry {
-  const data = creature?.data ?? {};
+  const own = creature?.data ?? {};
+  const data = creature && isOrdem(creature.system) ? own : {};
   const element = readText(data, "elemento");
   return {
     key: token ? token.id : `${ORPHAN_PREFIX}${creature?.id ?? ""}`,
@@ -49,7 +51,7 @@ function entryOf(token: TokenItem | null, creature: Creature | null): ArchiveEnt
     creature,
     element: elements.some((entry) => entry.value === element) ? element : null,
     vd: readNumber(data, "vd"),
-    tags: creatureTags(data),
+    tags: creatureTags(own),
     imageAssetId: token?.imageAssetId ?? creature?.imageAssetId ?? null,
   };
 }

@@ -11,6 +11,8 @@ import { accountTokenItem } from "@/utils/cloud/accountLibrary";
 import { nextCreatureName } from "@/utils/tabletop/model/creatureNames";
 import { linkTokenToLibraryItem } from "@/utils/tabletop/model/library";
 import { tokenLibraryItem } from "@/utils/tabletop/model/schema";
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
+import { startingCreature, startingLife } from "@/utils/tabletop/model/creatureToken";
 import type { CampaignBestiary } from "@/types/archive";
 import type { EditorStore } from "@/types/editor";
 import type { TabletopDocument, TokenEntity } from "@/types/tabletop";
@@ -23,6 +25,7 @@ interface NewCreatureTarget {
   tabletopId: string;
   tabletopName: string;
   store: EditorStore;
+  system?: string;
 }
 
 interface NewCreatureOptions extends NewCreatureTarget {
@@ -47,9 +50,9 @@ export interface NewCreature {
   retry: (tokenId: string) => void;
 }
 
-const startingToken = (name: string) => ({
+const startingToken = (name: string, system: string = DEFAULT_SYSTEM) => ({
   name,
-  hp: { current: STARTING_HP, max: STARTING_HP },
+  ...startingLife(system, STARTING_HP),
 });
 
 function findToken(document: TabletopDocument, tokenId: string) {
@@ -77,13 +80,14 @@ export function createNewCreature({
   knownNames,
   onBestiaryChanged,
   removeCreature = removeCampaignCreature,
+  system = DEFAULT_SYSTEM,
 }: NewCreatureOptions): NewCreature {
   const pending = new Set<string>();
   const settledNames: string[] = [];
   const written = new Map<string, Record<string, unknown>>();
 
   const tokenInit = () =>
-    startingToken(nextCreatureName([...knownNames(), ...settledNames], pending.size));
+    startingToken(nextCreatureName([...knownNames(), ...settledNames], pending.size), system);
 
   const announce = (name: string, path: string) =>
     toast(`${name} foi para o bestiário da campanha.`, {
@@ -128,9 +132,15 @@ export function createNewCreature({
   }
 
   async function send(tokenId: string, name: string, placedAt: number) {
+    const placed = findToken(store.getSnapshot().document, tokenId);
+    const startingHp = placed?.bars?.[0]?.max ?? STARTING_HP;
     const copy = await createCampaignEntry(campaignId, "creatures", {
       name,
-      data: { pv: STARTING_HP, ...written.get(tokenId), origin: { tabletopId, tabletopName } },
+      data: {
+        ...startingCreature(system, startingHp),
+        ...written.get(tokenId),
+        origin: { tabletopId, tabletopName },
+      },
     });
     if (!copy.creature || !copy.token) {
       throw new Error("missing creature");
@@ -207,6 +217,7 @@ export function useNewCreature({
   tabletopId,
   tabletopName,
   store,
+  system,
   guest,
 }: Omit<NewCreatureTarget, "campaignId" | "tabletopId"> & {
   campaignId: string | null;
@@ -228,10 +239,11 @@ export function useNewCreature({
       tabletopId,
       tabletopName,
       store,
+      system,
       knownNames: () =>
         client.getQueryData<CampaignBestiary>(key)?.creatures.map((creature) => creature.name) ??
         [],
       onBestiaryChanged: () => void client.invalidateQueries({ queryKey: key }),
     });
-  }, [guest, campaignId, tabletopId, tabletopName, store, client]);
+  }, [guest, campaignId, tabletopId, tabletopName, store, system, client]);
 }

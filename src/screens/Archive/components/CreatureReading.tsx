@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
+import { RollPill } from "@/components/BlockPieces";
 import { ElementMark } from "@/components/ElementMark";
 import { PanelNote } from "@/components/PanelText";
 import { RichValue } from "@/components/RichValue";
@@ -15,13 +16,16 @@ import {
   creatureSkillTest,
   skillIsActive,
 } from "@/utils/archive/creatureRolls";
-import { creatureTags, readNumber, readText } from "@/utils/archive/entries";
+import { creatureTags, readNumber, readText, TAGS_KEY } from "@/utils/archive/entries";
 import { formatModifier, rollDice } from "@/utils/dice/dice";
+import { normalizeBlockSheet, rollRequest } from "@/utils/systems/blockSheet";
+import { isOrdem } from "@/utils/systems/systems";
 import { plainText } from "@/utils/richDoc";
 import { attributes, elementLabel, skills } from "@/utils/ordem/skills";
 import type { RollRequest, RollResult } from "@/types/dice";
 
 interface CreatureReadingProps {
+  system: string;
   name: string;
   note?: ReactNode;
   data: Record<string, unknown>;
@@ -52,7 +56,17 @@ function factsOf(data: Record<string, unknown>) {
   );
 }
 
-export function CreatureReading({ name, note, data, notes, size, variants }: CreatureReadingProps) {
+export function CreatureReading({
+  system,
+  name,
+  note,
+  data: own,
+  notes,
+  size,
+  variants,
+}: CreatureReadingProps) {
+  const block = isOrdem(system) ? null : normalizeBlockSheet(own).data;
+  const data = block ? { [TAGS_KEY]: own[TAGS_KEY] } : own;
   const [roll, setRoll] = useState<RollResult | null>(null);
   const [lastAttack, setLastAttack] = useState<LastAttackRoll | null>(null);
   const toss = (request: RollRequest) => {
@@ -61,7 +75,16 @@ export function CreatureReading({ name, note, data, notes, size, variants }: Cre
   };
   const element = elementLabel(data.elemento);
   const vd = readNumber(data, "vd");
-  const facts = factsOf(data);
+  const facts = block
+    ? [
+        ...block.bars.map(({ id, name: label, max }) => ({ id, label, value: max })),
+        ...block.numbers.map(({ id, name: label, value }) => ({ id, label, value })),
+      ]
+    : factsOf(data).map((fact) => ({ id: fact.label, ...fact }));
+  const rolls = (block?.rolls ?? []).flatMap((entry) => {
+    const request = rollRequest(entry);
+    return request ? [{ ...entry, request }] : [];
+  });
   const traits = attributes.flatMap(({ key, short, label }) => {
     const value = readNumber(data, key);
     return value === null ? [] : [{ short, label, value }];
@@ -71,7 +94,8 @@ export function CreatureReading({ name, note, data, notes, size, variants }: Cre
     ...TEXTS.map(([key, label]) => ({ label, value: readText(data, key) })),
     { label: "Notas do mestre", value: notes },
   ].filter(({ value }) => plainText(value).trim());
-  const bare = facts.length === 0 && traits.length === 0 && texts.length === 0;
+  const bare =
+    facts.length === 0 && traits.length === 0 && rolls.length === 0 && texts.length === 0;
 
   return (
     <div className="grid gap-4 min-w-0" data-creature-reading="">
@@ -101,15 +125,20 @@ export function CreatureReading({ name, note, data, notes, size, variants }: Cre
         {note}
         {bare && (
           <PanelNote>
-            A ficha ainda está em branco. Use “Editar” para pôr pontos, atributos e ataques.
+            {block
+              ? "A ficha ainda está em branco. Use “Editar” para pôr barras, números e rolagens."
+              : "A ficha ainda está em branco. Use “Editar” para pôr pontos, atributos e ataques."}
           </PanelNote>
         )}
       </header>
       {variants}
       {facts.length > 0 && (
         <dl className="grid grid-cols-3 gap-2 m-0">
-          {facts.map(({ label, value }) => (
-            <div key={label} className="flex flex-col-reverse justify-end gap-[3px]">
+          {facts.map(({ id, label, value }) => (
+            <div
+              key={id}
+              className="min-w-0 wrap-anywhere flex flex-col-reverse justify-end gap-[3px]"
+            >
               <dt className="[font:600_var(--text-xs)/1.35_var(--font-sans)] text-muted">
                 {label}
               </dt>
@@ -156,19 +185,24 @@ export function CreatureReading({ name, note, data, notes, size, variants }: Cre
             {trained.map((skill) => {
               const test = creatureSkillTest(data, skill);
               return (
-                <button
+                <RollPill
                   key={skill.key}
-                  type="button"
-                  className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-11 px-3 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-text bg-raised border border-line-strong rounded-(--radius-pill) cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
+                  label={skill.label}
+                  detail={formatModifier(test.modifier ?? 0)}
                   onClick={() => toss(test)}
-                >
-                  {skill.label}
-                  <span className="[font-family:var(--font-stencil)] text-[length:var(--text-md)] font-normal text-muted">
-                    {formatModifier(test.modifier ?? 0)}
-                  </span>
-                </button>
+                />
               );
             })}
+          </div>
+        </section>
+      )}
+      {rolls.length > 0 && (
+        <section className="grid gap-2" aria-label="Rolagens">
+          <ArchiveSectionTitle>Rolagens</ArchiveSectionTitle>
+          <div className="flex flex-wrap gap-1.5">
+            {rolls.map(({ id, name: label, dice, request }) => (
+              <RollPill key={id} label={label} detail={dice} onClick={() => toss(request)} />
+            ))}
           </div>
         </section>
       )}

@@ -7,6 +7,7 @@ const campaign = (role: Campaign["role"]): Campaign => ({
   id: "c1",
   name: "Sangue nas Trilhas",
   description: null,
+  system: "ordem-paranormal",
   resource: null,
   deletedAt: null,
   tabletopId: "t1",

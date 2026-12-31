@@ -1,6 +1,7 @@
 import { IconX } from "@tabler/icons-react";
 import { useState, type ReactNode } from "react";
 import { AttackList, type LastAttackRoll } from "@/components/AttackList";
+import { RollPills } from "@/components/BlockPieces";
 import { Button } from "@/components/Button";
 import { damageTokens } from "@/components/damageTokens";
 import { IconButton } from "@/components/IconButton";
@@ -8,6 +9,7 @@ import { Choice } from "@/components/PaperControls";
 import { TokenActions } from "@/components/TokenActions";
 import { TokenSettingsTab } from "@/components/TokenSettingsTab";
 import { TokenSheetTab } from "@/components/TokenSheetTab";
+import { RollReadout } from "@/screens/Archive/components/RollReadout";
 import type { Creature } from "@/types/archive";
 import type { RollRequest, RollResult } from "@/types/dice";
 import type {
@@ -17,16 +19,18 @@ import type {
   SheetLinks,
   TokenOwner,
 } from "@/types/editor";
-import type { TabletopScene, TokenEntity } from "@/types/tabletop";
+import type { TabletopScene, TokenBar, TokenEntity } from "@/types/tabletop";
 import { creatureAttacks } from "@/utils/archive/creatureRolls";
 import { readNumber } from "@/utils/archive/entries";
 import { defense } from "@/utils/characters/defenses";
 import { createId } from "@/utils/id";
 import { sameText } from "@/utils/search";
+import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { isOrdem } from "@/utils/systems/systems";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { duplicateToken } from "@/utils/tabletop/model/entities";
 import { MAX_TOKEN_CONDITIONS } from "@/utils/tabletop/model/limits";
-import { poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
+import { barsOf, poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
 import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 
@@ -58,6 +62,7 @@ const TABS = [
 const COMMON_CONDITIONS = ["Abalado", "Caído", "Sangrando", "Agarrado"];
 
 function factsOf(sheet: LinkedSheet | undefined, creature: Creature | undefined) {
+  if (sheet?.kind === "blocks") return sheet.player ?? "";
   if (sheet) {
     return [`Defesa ${defense(sheet.data)}`, sheet.player].filter(Boolean).join(" · ");
   }
@@ -70,18 +75,22 @@ function factsOf(sheet: LinkedSheet | undefined, creature: Creature | undefined)
 
 function HitPoints({
   pool,
+  name,
   onStep,
 }: {
   pool: NonNullable<TokenEntity["hp"]>;
+  name?: string;
   onStep: (step: number) => void;
 }) {
   const step = (amount: number) => (
     <Button
       className="px-2.5 tabular-nums"
       aria-label={
-        amount < 0
-          ? `Tirar ${-amount} ${amount === -1 ? "ponto" : "pontos"} de vida`
-          : `Pôr ${amount} ${amount === 1 ? "ponto" : "pontos"} de vida`
+        name
+          ? `${amount < 0 ? "Tirar" : "Pôr"} ${Math.abs(amount)} de ${name}`
+          : amount < 0
+            ? `Tirar ${-amount} ${amount === -1 ? "ponto" : "pontos"} de vida`
+            : `Pôr ${amount} ${amount === 1 ? "ponto" : "pontos"} de vida`
       }
       disabled={amount < 0 ? pool.current <= 0 : pool.current >= pool.max}
       onClick={() => onStep(amount)}
@@ -91,14 +100,20 @@ function HitPoints({
   );
   return (
     <div className="grid gap-2">
-      <div className="flex items-center gap-1.5" role="group" aria-label="Pontos de vida">
+      {name && (
+        <span className="[font:600_var(--text-sm)/1.2_var(--font-sans)] wrap-anywhere">{name}</span>
+      )}
+      <div className="flex items-center gap-1.5" role="group" aria-label={name ?? "Pontos de vida"}>
         {step(-5)}
         {step(-1)}
         <span className="flex-1 min-w-0 text-center whitespace-nowrap">
           <b className="[font-family:var(--font-stencil)] text-[length:var(--text-2xl)] font-normal leading-none tabular-nums">
             {pool.current}
           </b>
-          <span className="text-[length:var(--text-sm)] text-muted">/{pool.max} PV</span>
+          <span className="text-[length:var(--text-sm)] text-muted">
+            /{pool.max}
+            {!name && " PV"}
+          </span>
         </span>
         {step(1)}
         {step(5)}
@@ -125,6 +140,7 @@ function ConditionChips({
   options: readonly { id: string; label: string; active: boolean }[];
   onToggle: (id: string, active: boolean) => void;
 }) {
+  if (options.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Condições">
       {options.map(({ id, label, active }) => (
@@ -142,7 +158,11 @@ function ConditionChips({
   );
 }
 
+const activeConditions = (names: readonly string[]) =>
+  names.map((name) => ({ id: name, label: name, active: true }));
+
 function sheetConditions(sheet: LinkedSheet, links: SheetLinks) {
+  if (sheet.kind === "blocks") return activeConditions(sheet.data.conditions);
   const common = COMMON_CONDITIONS.flatMap(
     (name) => links.catalog.conditions.find((entry) => sameText(entry.name, name))?.id ?? [],
   );
@@ -153,8 +173,9 @@ function sheetConditions(sheet: LinkedSheet, links: SheetLinks) {
   }));
 }
 
-function ownConditions(token: TokenEntity) {
+function ownConditions(token: TokenEntity, ordem: boolean) {
   const active = token.conditions ?? [];
+  if (!ordem) return activeConditions(active);
   const common = COMMON_CONDITIONS.filter((name) => !active.some((entry) => sameText(entry, name)));
   return [
     ...active.map((name) => ({ id: name, label: name, active: true })),
@@ -184,9 +205,27 @@ export function TokenQuickCard({
   const creature = token.creatureId ? creatureLinks?.creatures.get(token.creatureId) : undefined;
   const sheet = sheetOf(token, links.sheets);
   const pool = poolOf(token, links.sheets, "hp");
+  const bars = barsOf(token, links.sheets);
   const facts = factsOf(sheet, creature);
+  const rolls =
+    sheet?.kind === "blocks"
+      ? sheet.data.rolls
+      : creature && !isOrdem(creature.system)
+        ? normalizeBlockSheet(creature.data).data.rolls
+        : null;
   const patch = (values: Partial<TokenEntity>) =>
     edit((document) => createPatchTokenCommand(document, scene.id, token.id, values));
+
+  const stepBar = (bar: TokenBar, step: number) => {
+    if (bar.id === bars[0]?.id) {
+      damageTokens({ sceneId: scene.id, tokens: [token], edit, links }, -step);
+    } else if (token.characterId) {
+      links.vitals.push(token.characterId, { bars: { [bar.id]: step } });
+    } else {
+      const current = Math.max(0, Math.min(bar.max, bar.current + step));
+      patch({ bars: bars.map((entry) => (entry.id === bar.id ? { ...bar, current } : entry)) });
+    }
+  };
 
   const toggleCondition = (id: string, active: boolean) => {
     if (token.characterId) {
@@ -207,7 +246,15 @@ export function TokenQuickCard({
   const panels: Record<TokenTab, () => ReactNode> = {
     quick: () => (
       <>
-        {pool && (
+        {bars.map((bar) => (
+          <HitPoints
+            key={bar.id}
+            pool={bar}
+            name={bar.name}
+            onStep={(step) => stepBar(bar, step)}
+          />
+        ))}
+        {pool && bars.length === 0 && (
           <HitPoints
             pool={pool}
             onStep={(step) =>
@@ -226,7 +273,12 @@ export function TokenQuickCard({
             edit((document) => duplicateToken(document, scene.id, token.id, createId("token")))
           }
         />
-        {sheet ? (
+        {rolls ? (
+          <>
+            <RollPills rolls={rolls} onRoll={rollAttack} />
+            {lastAttack && <RollReadout roll={lastAttack.roll} className="py-2 px-3 rounded-md" />}
+          </>
+        ) : sheet && sheet.kind !== "blocks" ? (
           <AttackList
             attacks={sheet.data.attacks}
             data={sheet.data}
@@ -244,7 +296,9 @@ export function TokenQuickCard({
         )}
         {(sheet || !token.characterId) && (
           <ConditionChips
-            options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}
+            options={
+              sheet ? sheetConditions(sheet, links) : ownConditions(token, isOrdem(links.system))
+            }
             onToggle={toggleCondition}
           />
         )}

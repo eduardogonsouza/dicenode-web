@@ -18,3 +18,5 @@ export const LEGAL_LINKS = [
   { to: "/privacidade", label: "Política de privacidade" },
   { to: "/creditos", label: "Créditos e licenças" },
 ];
+
+export const SURVIVAL_LICENSE_PATH = "/licencas/sobrevivencia-zumbi";

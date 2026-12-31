@@ -1,4 +1,4 @@
-import { normalizeCharacter } from "@/utils/characters/normalize";
+import { agentSummary } from "@/utils/characters/agentSummary";
 import type { Campaign, Tabletop } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 
@@ -37,10 +37,7 @@ export function daysLeft(deletedAt: string | null, now: number): number {
 }
 
 function characterDetail(record: CharacterRecord, campaignName: string | undefined) {
-  const { data } = normalizeCharacter(record.data);
-  return [data.klass?.label ?? "Sem classe", `NEX ${data.progression.nex}%`, campaignName]
-    .filter(Boolean)
-    .join(" · ");
+  return [agentSummary(record), campaignName].filter(Boolean).join(" · ");
 }
 
 function tabletopBlock(

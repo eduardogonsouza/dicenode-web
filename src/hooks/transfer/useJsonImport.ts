@@ -1,3 +1,5 @@
+import { useCampaignSystem } from "@/hooks/campaigns/queries";
+import { withFittingSystem } from "@/utils/transfer/systems";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { describeError } from "@/api/describeError";
@@ -6,7 +8,7 @@ import type { OrdemCatalog } from "@/types/ordem";
 import type { RawItem, Reading, TransferFile, TransferKind } from "@/types/transfer";
 import { sameText } from "@/utils/search";
 import { isImageFile } from "@/utils/tabletop/editor/imageFiles";
-import { readAgent } from "@/utils/transfer/agents";
+import { readAnyAgent } from "@/utils/transfer/agents";
 import { readCreature, readObject } from "@/utils/transfer/bestiary";
 import { imageIdOf, recordOf, textOf } from "@/utils/transfer/fields";
 import { MAX_TRANSFER_BYTES, parseTransfer, TransferFileError } from "@/utils/transfer/file";
@@ -73,9 +75,12 @@ function readItems(
   items: readonly RawItem[],
   catalog: OrdemCatalog,
   chosen: ReadonlySet<number>,
+  campaignSystem: string | null,
 ): Reading<unknown>[] {
-  if (kind === "agentes") return items.map((item) => readAgent(item, catalog));
-  if (kind === "criaturas") return items.map(readCreature);
+  if (kind === "agentes")
+    return items.map((item) => withFittingSystem(readAnyAgent(item, catalog), campaignSystem));
+  if (kind === "criaturas")
+    return items.map((item) => withFittingSystem(readCreature(item), campaignSystem));
   if (kind === "objetos") return items.map(readObject);
   const book = catalogRefs(catalog);
   const entering = items.filter((_, index) => chosen.has(index));
@@ -104,6 +109,8 @@ export function useJsonImport(
 ) {
   const { kind, campaignId } = target;
   const client = useQueryClient();
+  const system = useCampaignSystem(campaignId);
+  const campaignSystem = campaignId ? system : null;
   const usesCatalog = kind === "agentes" || kind === "homebrew";
   const { catalog, data, isError, refetch } = useOrdemCatalog(campaignId, open && usesCatalog);
   const [step, setStep] = useState<Step>("choose");
@@ -122,8 +129,8 @@ export function useJsonImport(
   });
 
   const readings = useMemo(
-    () => readItems(kind, source.items, catalog, chosen),
-    [kind, source, catalog, chosen],
+    () => readItems(kind, source.items, catalog, chosen, campaignSystem),
+    [kind, source, catalog, chosen, campaignSystem],
   );
 
   const rowsOf = (from: Source, read: readonly Reading<unknown>[]) =>
@@ -140,7 +147,11 @@ export function useJsonImport(
       const next = { ...file, pictures: files.filter(isImageFile) };
       setSource(next);
       setReplaced(new Map());
-      setChosen(startingChoice(rowsOf(next, readItems(kind, next.items, catalog, NOTHING_CHOSEN))));
+      setChosen(
+        startingChoice(
+          rowsOf(next, readItems(kind, next.items, catalog, NOTHING_CHOSEN, campaignSystem)),
+        ),
+      );
       setStep("review");
     } catch (failure) {
       setError(

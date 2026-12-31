@@ -2,6 +2,7 @@ import { useState, type FormEvent, type Ref } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { Choice } from "@/components/PaperControls";
+import { SystemChoice } from "@/components/SystemChoice";
 import { TextField } from "@/components/TextField";
 import { FormMessage } from "@/components/FormMessage";
 import { describeError } from "@/api/describeError";
@@ -9,6 +10,7 @@ import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
 import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 
 interface CampaignFormProps {
   campaign?: Campaign;
@@ -28,6 +30,7 @@ function readDraft(form: HTMLFormElement): CampaignDraft {
 
 export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
   const navigate = useNavigate();
+  const [system, setSystem] = useState<string>(campaign?.system ?? DEFAULT_SYSTEM);
   const [resource, setResource] = useState(campaign?.resource ?? null);
   const save = useAction(
     (draft: CampaignDraft) =>
@@ -38,7 +41,11 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     save.mutate(
-      { ...readDraft(event.currentTarget), ...(resource && { resource }) },
+      {
+        ...readDraft(event.currentTarget),
+        ...(resource && { resource }),
+        ...(!campaign && { system }),
+      },
       {
         onSuccess: (saved) => {
           onDone();
@@ -60,7 +67,17 @@ export function CampaignForm({ campaign, formRef, onDone }: CampaignFormProps) {
         defaultValue={campaign?.description ?? ""}
         hint="Opcional. Aparece na página da campanha."
       />
-      {campaign && (
+      {campaign ? (
+        <p className="grid gap-[5px] m-0">
+          <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">Sistema</span>
+          <span className="[font:500_var(--text-lg)/1.4_var(--font-sans)]">
+            {systemOf(system)?.name ?? system}
+          </span>
+        </p>
+      ) : (
+        <SystemChoice value={system} onChange={setSystem} />
+      )}
+      {campaign && isOrdem(system) && (
         <div className="grid gap-[5px]">
           <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
             {RESOURCE_TITLE}

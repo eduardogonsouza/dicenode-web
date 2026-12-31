@@ -42,7 +42,7 @@ export function shellCommands({
     notes.some(({ key }) => key === "bestiario") || campaigns.some(({ role }) => role === "master");
   const catalogNote = notes.find(({ key }) => key === "catalogo");
   const catalogSearch = catalogNote?.to.split("?")[1];
-  const entryCommands = entries.flatMap((entry) => {
+  const entryCommands = (catalogNote ? entries : []).flatMap((entry) => {
     const path = kinds.find(({ kind }) => kind === entry.kind)?.path;
     if (!path) return [];
     const to = `/catalogo/${path}/${entry.slug}`;

@@ -153,13 +153,13 @@ export interface NormalizedCharacter {
 
 export type CharacterRecord = z.output<typeof schema.characterSchema>;
 
-export interface CharacterDraft {
+export interface CharacterDraft<T extends object = CharacterData> {
   name: string;
   campaignId: string | null;
   playerName: string | null;
   system: string;
   imageAssetId?: string | null;
-  data: CharacterData;
+  data: T;
   importedSheet?: object;
 }
 
