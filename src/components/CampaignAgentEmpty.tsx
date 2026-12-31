@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { useAction } from "@/hooks/campaigns/queries";
 import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
-import { fitsCampaign, isOrdem } from "@/utils/systems/systems";
+import { fitsCampaign, systemOf } from "@/utils/systems/systems";
 import type { Campaign } from "@/types/campaigns";
 import { updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacters } from "@/hooks/characters/queries";
@@ -75,7 +75,9 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
           <>
             <CreateAgentButton
               campaignId={campaign.id}
-              onImport={isOrdem(campaign.system) ? () => setImporting(true) : undefined}
+              onImport={
+                systemOf(campaign.system)?.importsCris ? () => setImporting(true) : undefined
+              }
             />
             <Button tone="secondary" onClick={() => setBringing(true)}>
               Trazer um agente meu

@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import { Link, useParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { CharacterSheet } from "@/components/CharacterSheet";
@@ -9,17 +10,26 @@ import type { CharacterRecord } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { normalizeCharacter } from "@/utils/characters/normalize";
-import { systemOf } from "@/utils/systems/systems";
+import { blockSystemOf, isOrdem, systemOf, type BlockSystem } from "@/utils/systems/systems";
 import { BlockSheetEditor } from "./components/BlockSheetEditor";
 import { SurvivalSheetEditor } from "./components/SurvivalSheetEditor";
 import { FantasySheetEditor } from "./components/FantasySheetEditor";
 import { SheetChrome } from "./components/SheetChrome";
 
-interface OrdemSheetEditorProps {
+interface SheetEditorProps {
   record: CharacterRecord;
-  catalog: OrdemCatalog;
   onReload: () => void;
 }
+
+interface OrdemSheetEditorProps extends SheetEditorProps {
+  catalog: OrdemCatalog;
+}
+
+const EDITORS: Record<BlockSystem, ComponentType<SheetEditorProps>> = {
+  "fantasia-5e": FantasySheetEditor,
+  "sobrevivencia-zumbi": SurvivalSheetEditor,
+  livre: BlockSheetEditor,
+};
 
 function OrdemSheetEditor({ record, catalog, onReload }: OrdemSheetEditorProps) {
   const sheet = useCharacterSheet(record, catalog);
@@ -53,8 +63,8 @@ export function CharacterSheetPage() {
     );
   }
   const record = character.data;
-  const system = systemOf(record.system);
-  if (!system) {
+  const SheetEditor = EDITORS[blockSystemOf(record.system)];
+  if (!systemOf(record.system)) {
     return (
       <Notice
         tone="alert"
@@ -70,14 +80,10 @@ export function CharacterSheetPage() {
   }
   return (
     <AssetScope campaignId={record.campaignId}>
-      {system.slug === "livre" ? (
-        <BlockSheetEditor key={key} record={record} onReload={reload} />
-      ) : system.slug === "sobrevivencia-zumbi" ? (
-        <SurvivalSheetEditor key={key} record={record} onReload={reload} />
-      ) : system.slug === "fantasia-5e" ? (
-        <FantasySheetEditor key={key} record={record} onReload={reload} />
-      ) : (
+      {isOrdem(record.system) ? (
         <OrdemSheetEditor key={key} record={record} catalog={catalog} onReload={reload} />
+      ) : (
+        <SheetEditor key={key} record={record} onReload={reload} />
       )}
     </AssetScope>
   );
