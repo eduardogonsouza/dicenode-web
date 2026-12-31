@@ -8,7 +8,7 @@ function withNote(label: string, bonus: number) {
   return label ? `${label.slice(0, MAX_LABEL - note.length - 3)} · ${note}` : note;
 }
 
-export const isTest = (request: RollRequest) => request.mode !== "sum";
+export const isTest = (request: RollRequest) => !request.mode || request.mode.startsWith("keep");
 
 export function withMomentBonus(request: RollRequest, bonus: number): RollRequest {
   if (bonus === 0 || !isTest(request)) {

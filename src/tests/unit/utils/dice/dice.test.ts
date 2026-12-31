@@ -6,6 +6,7 @@ import {
   mergeRolls,
   parseDiceExpression,
   parseTypedDice,
+  pushRoll,
   rollDice,
   splitRoll,
 } from "@/utils/dice/dice";
@@ -119,5 +120,41 @@ describe("rolar dados de tipos diferentes", () => {
       total: 23,
     });
     expect(splitRoll({ sides: 20, count: 1 })).toEqual([{ sides: 20, count: 1 }]);
+  });
+});
+
+describe("dados que contam acertos", () => {
+  const counted = (rolls: number[], mode: "count-sixes" | "count-ones", riskDice = 0) => ({
+    id: "roll-1",
+    die: "d6" as const,
+    sides: 6,
+    count: rolls.length,
+    modifier: 0,
+    rolls,
+    total: rolls.filter((value) => value === (mode === "count-sixes" ? 6 : 1)).length,
+    timestamp: "20:00:00",
+    mode,
+    riskDice,
+  });
+
+  it("conta os 6 ou os 1 e marca só eles", () => {
+    const test = rollDice({ sides: 6, count: 20, mode: "count-sixes", riskDice: 7 });
+    expect(test.total).toBe(test.rolls.filter((value) => value === 6).length);
+    expect(test).toMatchObject({ mode: "count-sixes", riskDice: 7 });
+    expect(keptDice(counted([6, 1, 3, 6], "count-sixes"))).toEqual([true, false, false, true]);
+    expect(keptDice(counted([6, 1, 3, 1], "count-ones"))).toEqual([false, true, false, true]);
+    expect(keptDice(counted([2, 3], "count-sixes"))).toEqual([false, false]);
+  });
+
+  it("forçar não mexe nos 6 nem nos 1 de Tensão", () => {
+    const roll = counted([6, 1, 3, 1, 6, 2], "count-sixes", 3);
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const pushed = pushRoll(roll, 1);
+      expect(pushed.rolls).toHaveLength(7);
+      expect([pushed.rolls[0], pushed.rolls[3], pushed.rolls[4]]).toEqual([6, 1, 6]);
+      expect(pushed.total).toBe(pushed.rolls.filter((value) => value === 6).length);
+      expect(pushed).toMatchObject({ riskDice: 4, count: 7, pushedFrom: "roll-1" });
+    }
+    expect(pushRoll(roll, 0).rolls).toHaveLength(6);
   });
 });
