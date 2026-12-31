@@ -202,7 +202,7 @@ function MonsterAbilities({ monster }: { monster: BookMonster }) {
           >
             <dt className="[font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">{label}</dt>
             <dd className="grid justify-items-center gap-1 m-0">
-              <b className="[font:400_var(--text-pool)/1_var(--font-stencil)] tabular-nums">
+              <b className="[font-family:var(--font-stencil)] text-[length:var(--text-pool)] font-normal leading-none tabular-nums">
                 {score}
               </b>
               <span className="[font:500_var(--text-xs)/1.4_var(--font-sans)] text-muted">
