@@ -34,6 +34,7 @@ import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
 import { barValues } from "@/utils/systems/blockSheet";
 import { FANTASY_CONDITIONS } from "@/utils/systems/fantasy/labels";
 import { MAX_LEVEL } from "@/utils/systems/fantasy/schema";
+import { FANTASY_SYSTEM, systemOf } from "@/utils/systems/systems";
 
 interface FantasySheetProps {
   sheet: FantasySheetSession;
@@ -118,7 +119,7 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
       rolling={rolling}
       tokenData={data}
       narrow={narrow}
-      fact={{ label: "Sistema", value: "Fantasia 5E" }}
+      fact={{ label: "Sistema", value: systemOf(FANTASY_SYSTEM)?.name ?? "" }}
       back={back}
       actions={actions}
       subtitle={<p>{[data.klass, data.species].filter(Boolean).join(" · ") || "sem classe"}</p>}

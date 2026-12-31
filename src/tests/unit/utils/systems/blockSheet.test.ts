@@ -6,7 +6,7 @@ import {
   newBlockSheet,
   normalizeBlockSheet,
 } from "@/utils/systems/blockSheet";
-import { isOrdem, systemOf } from "@/utils/systems/systems";
+import { blockSystemOf, isOrdem, systemNamed, systemOf, SYSTEMS } from "@/utils/systems/systems";
 import { mergeVitalsDiff, needsOwnRequest } from "@/utils/characters/vitalsDiff";
 
 const bar = (id: string, max = 10) => ({ id, name: id, max });
@@ -95,5 +95,26 @@ describe("sistemas", () => {
     expect(isOrdem("livre")).toBe(false);
     expect(systemOf("livre")?.name).toBe("Livre");
     expect(systemOf("outro")).toBeUndefined();
+  });
+
+  it("lista os quatro na ordem da tela de escolha", () => {
+    expect(SYSTEMS.map(({ name }) => name)).toEqual([
+      "Ordem Paranormal",
+      "Fantasia medieval",
+      "Sobrevivência Zumbi",
+      "Livre",
+    ]);
+  });
+
+  it("acha pelo slug, pelo nome e pelo nome antigo", () => {
+    expect(systemNamed("fantasia-5e")?.slug).toBe("fantasia-5e");
+    expect(systemNamed("fantasia medieval")?.slug).toBe("fantasia-5e");
+    expect(systemNamed("Fantasia 5E")?.slug).toBe("fantasia-5e");
+    expect(systemNamed("outro")).toBeUndefined();
+  });
+
+  it("trata sistema desconhecido como ficha livre", () => {
+    expect(blockSystemOf("sobrevivencia-zumbi")).toBe("sobrevivencia-zumbi");
+    expect(blockSystemOf("outro")).toBe("livre");
   });
 });

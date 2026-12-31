@@ -32,7 +32,7 @@ import {
 import type { BrowseView } from "@/types/browse";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
-import { isOrdem } from "@/utils/systems/systems";
+import { systemOf } from "@/utils/systems/systems";
 import { AgentCards } from "./components/AgentCard";
 import { splitAgents } from "@/utils/characters/agentList";
 import { writeAgent } from "@/utils/transfer/agents";
@@ -138,6 +138,7 @@ export function CharactersPage() {
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
 
   const ready = characters.isSuccess;
+  const importsCris = !scope || systemOf(scope.system)?.importsCris;
   const emptyOffersCreate = ready && agents.length === 0 && (!scope || scope.role === "player");
 
   return (
@@ -159,7 +160,7 @@ export function CharactersPage() {
             {!emptyOffersCreate && (
               <CreateAgentButton
                 campaignId={scope?.id ?? null}
-                onImport={scope && !isOrdem(scope.system) ? undefined : () => setImporting(true)}
+                onImport={importsCris ? () => setImporting(true) : undefined}
               />
             )}
           </>

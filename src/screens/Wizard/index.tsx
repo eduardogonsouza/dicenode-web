@@ -32,7 +32,7 @@ import {
   useCampaignScope,
   useScopePending,
 } from "@/hooks/campaigns/queries";
-import { SystemPick } from "./components/SystemPick";
+import { SystemPick } from "@/components/SystemPick";
 import { WizardAgent } from "./components/WizardAgent";
 import { WizardAttributes } from "./components/WizardAttributes";
 import { WizardClass } from "./components/WizardClass";
@@ -365,7 +365,7 @@ function SystemQuestion() {
   const [search, setSearch] = useSearchParams();
   const { start, pending, error } = useQuickSheet(null);
   const pick = (system: string) => {
-    if (!isOrdem(system)) {
+    if (!systemOf(system)?.guidedCreation) {
       start(system);
       return;
     }
@@ -373,7 +373,19 @@ function SystemQuestion() {
     next.set(SYSTEM_PARAM, system);
     setSearch(next);
   };
-  return <SystemPick pending={pending} error={error ? describeError(error) : null} onPick={pick} />;
+  return (
+    <>
+      <PageTitle title="Novo agente" />
+      <SystemPick
+        title="O que você vai jogar?"
+        note="Escolha o sistema da ficha. Ele não muda depois."
+        back={{ to: "/fichas", label: "Voltar para os agentes" }}
+        pending={pending}
+        error={error ? describeError(error) : null}
+        onPick={pick}
+      />
+    </>
+  );
 }
 
 export function WizardPage() {
@@ -383,7 +395,7 @@ export function WizardPage() {
   const asked = search.get(SYSTEM_PARAM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   const system = scope ? scope.system : asked && systemOf(asked)?.slug;
-  if (system && !isOrdem(system)) {
+  if (system && !systemOf(system)?.guidedCreation) {
     return <QuickSheet campaignId={scope?.id ?? null} system={system} />;
   }
   if (!system && !search.has(CAMPAIGN_PARAM)) return <SystemQuestion />;

@@ -53,23 +53,38 @@ for (const [label, system, extras] of [
 ] as const) {
   test(`cria uma campanha de ${label}`, async ({ page }) => {
     const sent = await open(page, "/campanhas", []);
-    await page
-      .getByRole("button", { name: /campanha/i })
-      .first()
-      .click();
-    const form = page.getByRole("region", { name: "Nova campanha" });
-    await expect(form.getByRole("radio", { name: "Ordem Paranormal" })).toBeChecked();
-    await form.getByLabel("Nome").fill("Vale do Moinho");
-    await form.getByText(label, { exact: true }).click();
-    await expect(form.getByRole("radio", { name: label })).toBeChecked();
-    await form.getByRole("button", { name: "Criar campanha" }).click();
+    await page.getByRole("link", { name: "Criar campanha" }).click();
+    await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+    await expect(page.getByRole("heading", { name: "Nova campanha" })).toBeFocused();
+    await page.getByLabel("Nome").fill("Vale do Moinho");
+    await page.getByRole("button", { name: "Criar campanha" }).click();
     await expect(page).toHaveURL(/\/campanhas\/c1$/);
     expect(sent).toEqual([{ name: "Vale do Moinho", description: null, system }]);
     await expect(menuOf(page).getByRole("link", { name: "Agentes" })).toBeVisible();
     await expect(menuOf(page).getByRole("link", { name: "Homebrew" })).toHaveCount(extras);
     await expect(menuOf(page).getByRole("link", { name: "Catálogo" })).toHaveCount(extras);
+    await page.goBack();
+    await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nova campanha" })).toBeHidden();
   });
 }
+
+test("trocar de sistema não apaga o que foi digitado", async ({ page }) => {
+  const sent = await open(page, "/campanhas/nova?sistema=livre", []);
+  await page.getByLabel("Nome").fill("Vale do Moinho");
+  await page.getByRole("button", { name: "Trocar sistema" }).click();
+  await page.getByRole("button", { name: /^Sobrevivência Zumbi/ }).click();
+  await expect(page.getByLabel("Nome")).toHaveValue("Vale do Moinho");
+  await page.getByRole("button", { name: "Criar campanha" }).click();
+  await expect(page).toHaveURL(/\/campanhas\/c1$/);
+  expect(sent[0]).toMatchObject({ name: "Vale do Moinho", system: "sobrevivencia-zumbi" });
+});
+
+test("sistema que não existe no endereço volta para a escolha", async ({ page }) => {
+  await open(page, "/campanhas/nova?sistema=xyz", []);
+  await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
+});
 
 test("Catálogo e Homebrew de campanha Livre explicam por que estão vazios", async ({ page }) => {
   await open(page, "/catalogo?campanha=c1", [campaignOf("livre")]);
@@ -87,6 +102,9 @@ test("a ficha criada na campanha Livre não pergunta o sistema", async ({ page }
 
 test("fora de campanha, a ficha pergunta o sistema", async ({ page }) => {
   const sent = await open(page, "/fichas/nova", []);
+  await expect(page.getByRole("heading", { name: "O que você vai jogar?" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: /Para jogar D&D 5ª edição/ })).toBeVisible();
   await page.getByRole("button", { name: /^Ordem Paranormal/ }).click();
   await expect(page.getByRole("heading", { name: "De onde veio?" })).toBeVisible();
   await page.goBack();

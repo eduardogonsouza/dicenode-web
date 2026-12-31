@@ -26,7 +26,6 @@ import {
 } from "@/utils/campaigns/campaignBrowse";
 import { CampaignCard } from "./components/CampaignCard";
 import { LatestCampaign } from "./components/LatestCampaign";
-import { NewCampaignCard } from "./components/NewCampaignCard";
 import { plural } from "@/utils/format";
 
 const PLACEHOLDERS = [0, 1, 2];
@@ -39,7 +38,6 @@ const ROLES = [
 
 export function CampaignsPage() {
   const campaigns = useCampaigns();
-  const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
   const [view, setView] = useBrowseView("campaigns", "grid");
   const all = campaigns.data ?? [];
@@ -100,15 +98,10 @@ export function CampaignsPage() {
                 </div>
               </>
             )}
-            <Button
-              tone="primary"
-              className="ml-auto"
-              onClick={() => setCreating(true)}
-              disabled={creating}
-            >
+            <Link to="/campanhas/nova" className={buttonClass("primary", "ml-auto")}>
               <IconPlus aria-hidden="true" />
               Criar campanha
-            </Button>
+            </Link>
           </BrowseTools>
         )}
       </PageHeader>
@@ -123,7 +116,7 @@ export function CampaignsPage() {
             {plural(shown.length, "campanha", "campanhas")}
           </p>
         )}
-        {empty && !creating && (
+        {empty && (
           <EmptyState
             icon={IconFolderPlus}
             title="Nenhuma campanha ainda"
@@ -135,10 +128,10 @@ export function CampaignsPage() {
                     Criar meu agente
                   </Link>
                 )}
-                <Button tone="secondary" onClick={() => setCreating(true)}>
+                <Link to="/campanhas/nova" className={buttonClass("secondary")}>
                   <IconPlus aria-hidden="true" />
                   Criar campanha
-                </Button>
+                </Link>
               </>
             }
           >
@@ -147,7 +140,7 @@ export function CampaignsPage() {
               : "Uma campanha guarda a mesa, o grupo e o que você prepara para ela. Para jogar na campanha de outra pessoa, peça o link de convite ao mestre."}
           </EmptyState>
         )}
-        {campaigns.isSuccess && filtering && shown.length === 0 && !creating && (
+        {campaigns.isSuccess && filtering && shown.length === 0 && (
           <EmptyState
             icon={IconSearchOff}
             title={
@@ -160,9 +153,8 @@ export function CampaignsPage() {
             Confira a escrita ou veja todas de novo.
           </EmptyState>
         )}
-        {(creating || campaigns.isPending || shown.length > 0) && (
+        {(campaigns.isPending || shown.length > 0) && (
           <BrowseCards view={view} wide>
-            {creating && <NewCampaignCard onDone={() => setCreating(false)} />}
             {campaigns.isPending &&
               PLACEHOLDERS.map((slot) => (
                 <li key={slot} className="aspect-video rounded-lg bg-raised" aria-hidden="true" />

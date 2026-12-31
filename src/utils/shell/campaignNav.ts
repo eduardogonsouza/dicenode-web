@@ -12,7 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { HOMEBREW_ROOT } from "@/utils/catalog/source";
-import { isOrdem, systemOf } from "@/utils/systems/systems";
+import { systemOf } from "@/utils/systems/systems";
 import type { Campaign } from "@/types/campaigns";
 import type { Audience } from "./playStyle";
 
@@ -108,7 +108,8 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
 
 export function generalNotes(campaign: Campaign | null): NavNote[] {
   if (!campaign) return BASE_NOTES;
-  if (!systemOf(campaign.system)?.catalog) return [CAMPAIGNS, TRASH];
+  const hint = systemOf(campaign.system)?.catalogHint;
+  if (!hint) return [CAMPAIGNS, TRASH];
   return [
     CAMPAIGNS,
     {
@@ -116,9 +117,7 @@ export function generalNotes(campaign: Campaign | null): NavNote[] {
       to: withCampaign("/catalogo", campaign.id),
       label: "Catálogo",
       icon: IconBooks,
-      hint: isOrdem(campaign.system)
-        ? "As regras do livro e o homebrew desta campanha."
-        : "Classes, espécies e outras regras abertas para consultar.",
+      hint,
     },
     TRASH,
   ];

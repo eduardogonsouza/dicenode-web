@@ -3,7 +3,7 @@ import type { CharacterRecord } from "@/types/character";
 import { agentsUsing } from "@/utils/campaigns/homebrew/inUse";
 import { agentsByOwner } from "@/utils/campaigns/members";
 import { agentFacets, sortAgents } from "@/utils/characters/agentBrowse";
-import { agentSummary } from "@/utils/characters/agentSummary";
+import { agentSummary, agentSummaryLabel } from "@/utils/characters/agentSummary";
 import { emptyCharacterData } from "@/utils/characters/normalize";
 import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import { readAnyAgent, writeAgent } from "@/utils/transfer/agents";
@@ -52,6 +52,14 @@ describe("fichas de outro sistema fora da ficha", () => {
     expect(agentSummary(ordem)).toBe("Combatente · NEX 5%");
     expect(agentSummary({ system: "outro", data: {} })).toBe("Sistema desconhecido");
     expect(agentsByOwner([free]).get("bia")?.bars).toMatchObject([{ name: "Vida", current: 12 }]);
+  });
+
+  it("diz o que o resumo do agente mostra em cada sistema", () => {
+    expect(agentSummaryLabel("ordem-paranormal")).toBe("Classe");
+    expect(agentSummaryLabel("fantasia-5e")).toBe("Classe");
+    expect(agentSummaryLabel("sobrevivencia-zumbi")).toBe("Sistema");
+    expect(agentSummaryLabel("livre")).toBe("Sistema");
+    expect(agentSummaryLabel("outro")).toBe("Sistema");
   });
 
   it("ficam fora dos filtros de classe e de NEX", () => {

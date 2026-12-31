@@ -2,8 +2,8 @@ import { BrowseCard, BrowseCards, type BrowseFact } from "@/components/BrowseCar
 import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
-import { agentSummary } from "@/utils/characters/agentSummary";
-import { FANTASY_SYSTEM, isOrdem } from "@/utils/systems/systems";
+import { agentSummary, agentSummaryLabel } from "@/utils/characters/agentSummary";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { EditLink } from "./EditLink";
 
@@ -11,8 +11,7 @@ type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
 
 function agentFacts({ system, data }: ProfileAgent): BrowseFact[] {
   if (!isOrdem(system)) {
-    const label = system === FANTASY_SYSTEM ? "Classe" : "Sistema";
-    return [{ label, value: agentSummary({ system, data }) }];
+    return [{ label: agentSummaryLabel(system), value: agentSummary({ system, data }) }];
   }
   const { klass, progression } = normalizeCharacter(data).data;
   return [

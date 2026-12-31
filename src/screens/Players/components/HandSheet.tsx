@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { IconX } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Select } from "@/components/FormControls";
 import { BarMeters, RollPills } from "@/components/BlockPieces";
@@ -25,7 +25,7 @@ import { StancePick, TrainedSkills } from "@/components/FantasyPieces";
 import { FantasySheet } from "@/components/FantasySheet";
 import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
 import { useBlockSheet, useFantasySheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
-import { FANTASY_SYSTEM, isOrdem, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
+import { blockSystemOf, isOrdem, type BlockSystem } from "@/utils/systems/systems";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 import { MomentBonus } from "@/components/MomentBonus";
@@ -88,6 +88,7 @@ export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
   if (!character.data || rulesPending) {
     return <PanelNote>Abrindo a ficha…</PanelNote>;
   }
+  const SystemSheet = QUICK_SHEETS[blockSystemOf(character.data.system)];
   return (
     <>
       {character.isError && <StaleSheetNote />}
@@ -99,33 +100,28 @@ export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
           switcher={switcher}
           onReload={reload}
         />
-      ) : character.data.system === SURVIVAL_SYSTEM ? (
-        <QuickSurvivalSheet
-          key={key}
-          record={character.data}
-          switcher={switcher}
-          onReload={reload}
-        />
-      ) : character.data.system === FANTASY_SYSTEM ? (
-        <QuickFantasySheet
-          key={key}
-          record={character.data}
-          switcher={switcher}
-          onReload={reload}
-        />
       ) : (
-        <QuickBlockSheet key={key} record={character.data} switcher={switcher} onReload={reload} />
+        <SystemSheet key={key} record={character.data} switcher={switcher} onReload={reload} />
       )}
     </>
   );
 }
 
-interface QuickSheetProps {
+interface SystemSheetProps {
   record: CharacterRecord;
-  catalog: OrdemCatalog;
   switcher: ReactNode;
   onReload: () => void;
 }
+
+interface QuickSheetProps extends SystemSheetProps {
+  catalog: OrdemCatalog;
+}
+
+const QUICK_SHEETS: Record<BlockSystem, ComponentType<SystemSheetProps>> = {
+  "fantasia-5e": QuickFantasySheet,
+  "sobrevivencia-zumbi": QuickSurvivalSheet,
+  livre: QuickBlockSheet,
+};
 
 function QuickSheet({ record, catalog, switcher, onReload }: QuickSheetProps) {
   const sheet = useCharacterSheet(record, catalog);
@@ -190,7 +186,7 @@ function QuickHead({
   );
 }
 
-function QuickBlockSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+function QuickBlockSheet({ record, switcher, onReload }: SystemSheetProps) {
   const sheet = useBlockSheet(record);
   const rolling = useSheetRoll(record.id, true);
   const [full, setFull] = useState(false);
@@ -232,7 +228,7 @@ function QuickBlockSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "
   );
 }
 
-function QuickSurvivalSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+function QuickSurvivalSheet({ record, switcher, onReload }: SystemSheetProps) {
   const sheet = useSurvivalSheet(record);
   const rolling = useSheetRoll(record.id, true);
   const rolls = useSurvivalRoll(sheet, rolling);
@@ -272,7 +268,7 @@ function QuickSurvivalSheet({ record, switcher, onReload }: Omit<QuickSheetProps
   );
 }
 
-function QuickFantasySheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+function QuickFantasySheet({ record, switcher, onReload }: SystemSheetProps) {
   const sheet = useFantasySheet(record);
   const rolling = useSheetRoll(record.id, true);
   const play = useFantasyPlay(sheet, rolling);

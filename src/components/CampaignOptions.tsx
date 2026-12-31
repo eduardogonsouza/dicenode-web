@@ -83,7 +83,12 @@ export function CampaignOptions({
       />
       {dialogs}
       <Dialog open={editing} onOpenChange={setEditing} title="Editar campanha">
-        <CampaignForm campaign={campaign} onDone={() => setEditing(false)} />
+        <CampaignForm
+          campaign={campaign}
+          system={campaign.system}
+          closeLabel="Cancelar"
+          onClose={() => setEditing(false)}
+        />
       </Dialog>
       <ConfirmDialog
         open={confirming}
