@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
 import { useCampaignSystem } from "@/hooks/campaigns/queries";
 import { withFittingSystem } from "@/utils/transfer/systems";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,12 +13,8 @@ import { readAnyAgent } from "@/utils/transfer/agents";
 import { readCreature, readObject } from "@/utils/transfer/bestiary";
 import { imageIdOf, recordOf, textOf } from "@/utils/transfer/fields";
 import { MAX_TRANSFER_BYTES, parseTransfer, TransferFileError } from "@/utils/transfer/file";
-import {
-  catalogRefs,
-  homebrewKindOfItem,
-  homebrewOrder,
-  readHomebrew,
-} from "@/utils/transfer/homebrew";
+import { brewKindOfItem, brewOrder, readBrew } from "@/utils/transfer/brewJson";
+import { catalogRefs } from "@/utils/transfer/homebrew";
 import { findImage } from "@/utils/transfer/images";
 import { overLimit, reviewRows, startingChoice, type ReviewRow } from "@/utils/transfer/review";
 import { ImportItemError, saveItem, type ImportSession, type ImportTarget } from "./saveItem";
@@ -61,17 +58,18 @@ async function jsonText(text: string, files: readonly File[]): Promise<string> {
   return found;
 }
 
-const hasNamed = (items: readonly RawItem[], kind: string, name: string) =>
-  items.some((item) => homebrewKindOfItem(item) === kind && sameText(textOf(item.nome), name));
+const hasNamed = (system: string, items: readonly RawItem[], kind: string, name: string) =>
+  items.some((item) => brewKindOfItem(system, item) === kind && sameText(textOf(item.nome), name));
 
-const isTaken = (item: RawItem, taken: readonly TakenName[]) =>
+const isTaken = (system: string, item: RawItem, taken: readonly TakenName[]) =>
   taken.some(
     ({ name, kind }) =>
-      sameText(name, textOf(item.nome)) && (!kind || kind === homebrewKindOfItem(item)),
+      sameText(name, textOf(item.nome)) && (!kind || kind === brewKindOfItem(system, item)),
   );
 
 function readItems(
   kind: TransferKind,
+  system: string,
   items: readonly RawItem[],
   catalog: OrdemCatalog,
   chosen: ReadonlySet<number>,
@@ -85,10 +83,12 @@ function readItems(
   const book = catalogRefs(catalog);
   const entering = items.filter((_, index) => chosen.has(index));
   const refs = {
-    classId: (name: string) => (hasNamed(entering, "class", name) ? IN_FILE : book.classId(name)),
-    powerId: (name: string) => (hasNamed(entering, "power", name) ? IN_FILE : book.powerId(name)),
+    classId: (name: string) =>
+      hasNamed(system, entering, "class", name) ? IN_FILE : book.classId(name),
+    powerId: (name: string) =>
+      hasNamed(system, entering, "power", name) ? IN_FILE : book.powerId(name),
   };
-  return items.map((item) => readHomebrew(item, refs));
+  return items.map((item) => readBrew(system, item, refs));
 }
 
 const pictureOf = (item: RawItem, replaced: File | undefined, { pictures }: Source) =>
@@ -111,7 +111,8 @@ export function useJsonImport(
   const client = useQueryClient();
   const system = useCampaignSystem(campaignId);
   const campaignSystem = campaignId ? system : null;
-  const usesCatalog = kind === "agentes" || kind === "homebrew";
+  const homebrewSystem = target.kind === "homebrew" ? target.system : DEFAULT_SYSTEM;
+  const usesCatalog = kind === "agentes" || (kind === "homebrew" && isOrdem(homebrewSystem));
   const { catalog, data, isError, refetch } = useOrdemCatalog(campaignId, open && usesCatalog);
   const [step, setStep] = useState<Step>("choose");
   const [error, setError] = useState<string | null>(null);
@@ -129,14 +130,14 @@ export function useJsonImport(
   });
 
   const readings = useMemo(
-    () => readItems(kind, source.items, catalog, chosen, campaignSystem),
-    [kind, source, catalog, chosen, campaignSystem],
+    () => readItems(kind, homebrewSystem, source.items, catalog, chosen, campaignSystem),
+    [kind, homebrewSystem, source, catalog, chosen, campaignSystem],
   );
 
   const rowsOf = (from: Source, read: readonly Reading<unknown>[]) =>
     reviewRows(
       read,
-      (index) => isTaken(from.items[index] ?? {}, taken),
+      (index) => isTaken(homebrewSystem, from.items[index] ?? {}, taken),
       (index) => imageState(from.items[index] ?? {}, replaced.get(index), from),
     );
 
@@ -149,7 +150,10 @@ export function useJsonImport(
       setReplaced(new Map());
       setChosen(
         startingChoice(
-          rowsOf(next, readItems(kind, next.items, catalog, NOTHING_CHOSEN, campaignSystem)),
+          rowsOf(
+            next,
+            readItems(kind, homebrewSystem, next.items, catalog, NOTHING_CHOSEN, campaignSystem),
+          ),
         ),
       );
       setStep("review");
@@ -173,7 +177,7 @@ export function useJsonImport(
 
   async function start() {
     const { items, images } = source;
-    const ordered = kind === "homebrew" ? homebrewOrder(items) : items;
+    const ordered = kind === "homebrew" ? brewOrder(homebrewSystem, items) : items;
     const failed: Outcome[] = [];
     const lost = [...incomplete];
     stopping.current = false;
@@ -193,6 +197,7 @@ export function useJsonImport(
           images,
           awaited: (wanted, required) =>
             hasNamed(
+              homebrewSystem,
               items.filter((_, other) => isWaiting(other)),
               wanted,
               required,
