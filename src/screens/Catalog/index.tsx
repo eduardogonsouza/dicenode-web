@@ -300,7 +300,11 @@ export function CatalogPage() {
   if (scope && !systemOf(scope.system)?.catalog) {
     return <SystemWithout campaign={scope} part="catálogo" />;
   }
-  return system === FANTASY_SYSTEM ? <FantasyCatalog /> : <OrdemCatalogPage scope={scope} />;
+  return system === FANTASY_SYSTEM ? (
+    <FantasyCatalog campaign={scope} />
+  ) : (
+    <OrdemCatalogPage scope={scope} />
+  );
 }
 
 function OrdemCatalogPage({ scope }: { scope: Campaign | null }) {

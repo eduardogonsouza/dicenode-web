@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { buttonClass } from "@/components/Button";
 import { EntryLine } from "@/components/EntryLine";
+import { BringMonster } from "./BringMonster";
 import { FantasyReading } from "./FantasyReading";
 import { FilterPopover } from "@/components/FilterPopover";
 import { Notice } from "@/components/Notice";
@@ -12,6 +13,7 @@ import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
 import { useCatalogBrowse } from "@/hooks/catalog/useCatalogBrowse";
 import { useFantasyBook } from "@/hooks/catalog/useFantasyBook";
+import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry } from "@/types/ordem";
 import {
   FANTASY_GROUPS,
@@ -36,9 +38,10 @@ interface FantasyBrowserProps {
   kind: FantasySpec;
   slug: string | undefined;
   entries: CatalogEntry[];
+  campaign: Campaign | null;
 }
 
-function FantasyBrowser({ kind, slug, entries }: FantasyBrowserProps) {
+function FantasyBrowser({ kind, slug, entries, campaign }: FantasyBrowserProps) {
   const [params] = useSearchParams();
   const browse = useCatalogBrowse(kind, entries, EMPTY_CATALOG, "");
   const searching = Boolean(browse.query.trim());
@@ -143,6 +146,9 @@ function FantasyBrowser({ kind, slug, entries }: FantasyBrowserProps) {
               name={selected.name}
               category={kind.singular}
               line={<EntryLine line={lineOf(selected)} />}
+              mark={
+                selected.kind === "monster" && <BringMonster entry={selected} campaign={campaign} />
+              }
               source={`${selected.source} · em inglês, ${originalName(selected)}`}
             >
               <FantasyReading entry={selected} />
@@ -156,7 +162,7 @@ function FantasyBrowser({ kind, slug, entries }: FantasyBrowserProps) {
   );
 }
 
-export function FantasyCatalog() {
+export function FantasyCatalog({ campaign }: { campaign: Campaign | null }) {
   const { kindPath, slug } = useParams();
   const kind = fantasyKindOf(kindPath);
   const book = useFantasyBook(kind.kind);
@@ -170,7 +176,15 @@ export function FantasyCatalog() {
           {describeError(book.error)}
         </Notice>
       )}
-      {book.data && <FantasyBrowser key={kind.kind} kind={kind} slug={slug} entries={book.data} />}
+      {book.data && (
+        <FantasyBrowser
+          key={kind.kind}
+          kind={kind}
+          slug={slug}
+          entries={book.data}
+          campaign={campaign}
+        />
+      )}
     </>
   );
 }

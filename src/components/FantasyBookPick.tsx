@@ -39,7 +39,7 @@ import {
 import { MAX_FEATURES } from "@/utils/systems/fantasy/schema";
 import { FANTASY_SYSTEM } from "@/utils/systems/systems";
 
-type FantasyKind = Exclude<BookKind, "spell">;
+type FantasyKind = Exclude<BookKind, "spell" | "monster">;
 
 interface BookPickProps {
   kind: FantasyKind;

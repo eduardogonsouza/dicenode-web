@@ -217,6 +217,17 @@ async function saveInBestiary({
 export const saveCreature = (campaignId: string | null, creature: CreatureTransfer) =>
   campaignId ? saveInCampaign(campaignId, creature) : saveInBestiary(creature);
 
+export function useBringCreature(campaignId: string | null) {
+  const cache = useCacheWriter();
+  return useMutation({
+    mutationFn: (creature: CreatureTransfer) => saveCreature(campaignId, creature),
+    onSuccess: ({ token, creature }) => {
+      cache.put(archiveKeys.tokens, token);
+      cache.put(archiveKeys.creatures, creature);
+    },
+  });
+}
+
 export function useDuplicateCreature() {
   const cache = useCacheWriter();
   return useMutation({

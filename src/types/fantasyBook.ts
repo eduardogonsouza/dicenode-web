@@ -6,6 +6,7 @@ import type {
   bookSpeciesSchema,
   bookSpellSchema,
 } from "@/utils/systems/fantasy/book";
+import type { bookMonsterSchema } from "@/utils/systems/fantasy/monsters";
 
 export interface BookEntry<T> {
   id: string;
@@ -26,3 +27,6 @@ export type BookSpecies = z.output<typeof bookSpeciesSchema>;
 export type BookBackground = z.output<typeof bookBackgroundSchema>;
 export type BookSpell = z.output<typeof bookSpellSchema>;
 export type BookFeat = z.output<typeof bookFeatSchema>;
+export type BookMonster = z.output<typeof bookMonsterSchema>;
+export type MonsterAction = BookMonster["actions"][number];
+export type MonsterDamage = MonsterAction["damage"][number];

@@ -2,6 +2,7 @@ import {
   IconFeather,
   IconMasksTheater,
   IconMedal,
+  IconPaw,
   IconShield,
   IconWand,
 } from "@tabler/icons-react";
@@ -15,11 +16,19 @@ import {
   bookSpellSchema,
   spellParts,
 } from "@/utils/systems/fantasy/book";
+import {
+  bookMonsterSchema,
+  CHALLENGES,
+  MONSTER_SIZES,
+  monsterParts,
+  sizeLine,
+  typeLine,
+} from "@/utils/systems/fantasy/monsters";
 import { circleName } from "@/utils/systems/fantasy/labels";
 import { CIRCLES } from "@/utils/systems/fantasy/schema";
 import type { CatalogFacet, KindSpec, ResultLine } from "./kinds";
 
-export type FantasyKind = "class" | "species" | "background" | "feat" | "spell";
+export type FantasyKind = "class" | "species" | "background" | "feat" | "spell" | "monster";
 
 type FantasySpec = KindSpec & { kind: FantasyKind };
 
@@ -153,11 +162,47 @@ export const FANTASY_KINDS: readonly FantasySpec[] = [
       ),
     ],
   },
+  {
+    kind: "monster",
+    path: "monstros",
+    label: "Monstros",
+    singular: "Monstro",
+    icon: IconPaw,
+    line: reading(bookMonsterSchema, line(), (monster) =>
+      line(`Desafio ${monster.challenge}`, typeLine(monster), sizeLine(monster)),
+    ),
+    texts: reading(bookMonsterSchema, [], (monster) => [
+      typeLine(monster),
+      ...monsterParts(monster).flatMap(({ items }) =>
+        items.map(({ name, text }) => `${name}. ${text}`),
+      ),
+    ]),
+    facets: () => [
+      facetOf(
+        bookMonsterSchema,
+        "desafio",
+        "Nível de desafio",
+        ({ challenge }) => challenge,
+        undefined,
+        CHALLENGES,
+      ),
+      facetOf(bookMonsterSchema, "tipo", "Tipo", ({ type }) => type),
+      facetOf(
+        bookMonsterSchema,
+        "tamanho",
+        "Tamanho",
+        ({ sizes }) => sizes,
+        undefined,
+        MONSTER_SIZES,
+      ),
+    ],
+  },
 ];
 
 export const FANTASY_GROUPS = [
   { label: "Personagem", kinds: ["class", "species", "background", "feat"] },
   { label: "Magia", kinds: ["spell"] },
+  { label: "Bestiário", kinds: ["monster"] },
 ];
 
 export const fantasyKindOf = (path: string | undefined): FantasySpec =>

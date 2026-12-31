@@ -4,10 +4,12 @@ import type {
   BookClass,
   BookFeat,
   BookFeature,
+  BookMonster,
   BookSpecies,
   BookSpell,
 } from "@/types/fantasyBook";
 import type { CatalogEntry } from "@/types/ordem";
+import { formatModifier } from "@/utils/dice/dice";
 import {
   bookBackgroundSchema,
   bookClassSchema,
@@ -20,6 +22,18 @@ import {
   levelLine,
 } from "@/utils/systems/fantasy/book";
 import { ABILITIES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
+import {
+  abilityLine,
+  actionTitle,
+  bookMonsterSchema,
+  experienceLine,
+  hitPointsLine,
+  legendaryLine,
+  monsterFacts,
+  monsterParts,
+  withUnits,
+} from "@/utils/systems/fantasy/monsters";
+import { ABILITY_KEYS } from "@/utils/systems/fantasy/schema";
 
 const listed = (items: readonly string[]) => items.join(", ");
 
@@ -176,6 +190,70 @@ function SpellReading({ spell }: { spell: BookSpell }) {
   );
 }
 
+function MonsterAbilities({ monster }: { monster: BookMonster }) {
+  return (
+    <dl className="grid grid-cols-2 gap-2 m-0 @min-[300px]/reading:grid-cols-3 @min-[560px]/reading:grid-cols-6">
+      {ABILITY_KEYS.map((key) => {
+        const { label, score, modifier, save } = abilityLine(monster, key);
+        return (
+          <div
+            key={key}
+            className="grid content-start justify-items-center gap-1 min-w-0 px-1 py-2.5 text-center bg-bg border border-line rounded-md"
+          >
+            <dt className="[font:600_var(--text-xs)/1.3_var(--font-sans)] text-muted">{label}</dt>
+            <dd className="grid justify-items-center gap-1 m-0">
+              <b className="[font:400_var(--text-pool)/1_var(--font-stencil)] tabular-nums">
+                {score}
+              </b>
+              <span className="[font:500_var(--text-xs)/1.4_var(--font-sans)] text-muted">
+                Mod. {modifier}
+                <br />
+                Resist. {save}
+              </span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function MonsterReading({ monster }: { monster: BookMonster }) {
+  return (
+    <>
+      <Stats
+        items={[
+          ["Classe de Armadura", monster.armorClass],
+          ["Pontos de vida", hitPointsLine(monster)],
+          ["Iniciativa", formatModifier(monster.initiative)],
+          ["Deslocamento", withUnits(monster.speed)],
+          ["Bônus de proficiência", `+${monster.proficiency}`],
+          ["Experiência", experienceLine(monster)],
+        ]}
+      />
+      <MonsterAbilities monster={monster} />
+      <dl className="grid gap-2 m-0 [font:500_var(--text-control)/1.5_var(--font-sans)]">
+        {monsterFacts(monster).map(([label, value]) => (
+          <div key={label} className="wrap-anywhere">
+            <dt className="inline font-bold">{label}: </dt>
+            <dd className="inline m-0">{withUnits(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {monsterParts(monster).map(({ key, label, items }) => (
+        <Section key={key} title={label}>
+          {key === "legendaryActions" && <Prose>{legendaryLine(monster)}</Prose>}
+          {items.map((item) => (
+            <Block key={item.name} title={actionTitle(item)}>
+              {withUnits(item.text)}
+            </Block>
+          ))}
+        </Section>
+      ))}
+    </>
+  );
+}
+
 export function FantasyReading({ entry }: { entry: Pick<CatalogEntry, "kind" | "data"> }) {
   switch (entry.kind) {
     case "class": {
@@ -197,6 +275,10 @@ export function FantasyReading({ entry }: { entry: Pick<CatalogEntry, "kind" | "
     case "spell": {
       const { data } = bookSpellSchema.safeParse(entry.data);
       return data && <SpellReading spell={data} />;
+    }
+    case "monster": {
+      const { data } = bookMonsterSchema.safeParse(entry.data);
+      return data && <MonsterReading monster={data} />;
     }
     default:
       return null;
