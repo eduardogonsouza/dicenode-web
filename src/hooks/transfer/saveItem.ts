@@ -12,13 +12,14 @@ import { sameText } from "@/utils/search";
 import { OBJECT_IMAGE_SIZE, TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
 import { readAnyAgent } from "@/utils/transfer/agents";
 import { objectSide, objectSize, readCreature, readObject } from "@/utils/transfer/bestiary";
-import { catalogRefs, readHomebrew, type HomebrewRefs } from "@/utils/transfer/homebrew";
+import { readBrew } from "@/utils/transfer/brewJson";
+import { catalogRefs, type HomebrewRefs } from "@/utils/transfer/homebrew";
 import { fileFromDataUrl, imageIdsOf, swapImages } from "@/utils/transfer/images";
 
 export type ImportTarget =
   | { kind: "agentes"; campaignId: string | null }
   | { kind: "criaturas" | "objetos"; campaignId: string | null }
-  | { kind: "homebrew"; campaignId: string };
+  | { kind: "homebrew"; campaignId: string; system: string };
 
 interface Uploaded {
   assetId: string;
@@ -114,7 +115,7 @@ function measured(draft: ObjectItemDraft & { name: string }, picture: Uploaded |
 async function postItem(item: RawItem, picture: Uploaded | null, session: ImportSession) {
   const { target, catalog } = session;
   if (target.kind === "homebrew") {
-    const draft = draftOf(readHomebrew(item, sessionRefs(session)));
+    const draft = draftOf(readBrew(target.system, item, sessionRefs(session)));
     session.created.push(await whenFree(() => createHomebrew(target.campaignId, draft)));
   } else if (target.kind === "agentes") {
     const draft = draftOf(readAnyAgent(item, catalog));

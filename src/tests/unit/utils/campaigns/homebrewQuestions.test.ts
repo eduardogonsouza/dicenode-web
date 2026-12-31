@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homebrewData, homebrewValues } from "@/utils/campaigns/homebrew/homebrew";
 import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import { firstValues } from "@/utils/campaigns/homebrew/newEntry";
 import { partsOf, type Part } from "@/utils/campaigns/homebrew/questions";
 import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
 
@@ -151,7 +150,7 @@ describe("carta guiada do homebrew", () => {
     ["ritual", "Novo ritual"],
     ["class", "Nova classe"],
   ] as const)("guarda o passo de %s só enquanto é rascunho", (kind, name) => {
-    const started = { ...firstValues(kind), step: "2" };
+    const started = { ...startingValues(kind, {}), step: "2" };
     const draft = homebrewData(started);
     expect(draft).toMatchObject({ name, draft: true, data: { step: 2 } });
     const reopened = homebrewValues(entryOf(kind, { ...draft, draft: true }));

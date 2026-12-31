@@ -19,7 +19,12 @@ export interface Part {
   question: string;
   hint: string;
   options: readonly PartOption[];
-  typed?: { example: string; read: (text: string) => string | null };
+  typed?: {
+    example: string;
+    read: (text: string) => string | null;
+    label?: string;
+    limit?: number;
+  };
   more?: { label: string; options: readonly PartOption[] };
   taken?: (values: CreatedValues) => string | undefined;
   show?: (value: string) => string;
@@ -30,6 +35,7 @@ export interface Part {
 export interface PartContext {
   resource: CampaignResource;
   classes: readonly PartOption[];
+  ownTypes?: readonly string[];
 }
 
 interface Guide {
@@ -126,8 +132,8 @@ const NAME_ENDINGS = [
 
 const pickOne = (list: readonly string[]) => list[Math.floor(Math.random() * list.length)];
 
-export const drawName = (kind: HomebrewKind) =>
-  `${pickOne(GUIDES[kind].nameStarts)} ${pickOne(NAME_ENDINGS)}`;
+export const drawName = (nameStarts: readonly string[]) =>
+  `${pickOne(nameStarts)} ${pickOne(NAME_ENDINGS)}`;
 
 const DICE =
   /^(\d{0,2}d(100|20|12|10|8|6|4|3|2)|\d{1,3})([+-](\d{0,2}d(100|20|12|10|8|6|4|3|2)|\d{1,3}))*$/;
@@ -140,14 +146,17 @@ const matching = (pattern: RegExp) => (text: string) => {
   return pattern.test(tidy) ? tidy : null;
 };
 
-const free = (text: string) => text.trim() || null;
+export const readDamage = matching(DICE);
+export const readNumber = matching(NUMBER);
+
+export const free = (text: string) => text.trim() || null;
 
 const readCost = (text: string) => POINTS.exec(text.trim())?.[1] ?? free(text);
 
-const words = (...labels: string[]): PartOption[] =>
+export const words = (...labels: string[]): PartOption[] =>
   labels.map((label) => ({ value: label, label }));
 
-const field = (key: string): Pick<Part, "key" | "read" | "write"> => ({
+export const field = (key: string): Pick<Part, "key" | "read" | "write"> => ({
   key,
   read: (values) => values[key] ?? "",
   write: (values, value) => ({ ...values, [key]: value }),
@@ -166,7 +175,7 @@ const count = (
   question,
   hint,
   options: words(...options),
-  typed: { example, read: matching(NUMBER) },
+  typed: { example, read: readNumber },
 });
 
 const COMMON_SKILLS = [
@@ -183,18 +192,20 @@ const COMMON_SKILLS = [
 const SKILLS = skills.map(({ key, label }) => ({ value: key, label }));
 const COMMON_SKILL_OPTIONS = SKILLS.filter(({ value }) => COMMON_SKILLS.includes(value));
 
-const trainedSkill = (
+export const trainedSkill = (
   index: 0 | 1,
   text: Pick<Part, "label" | "question" | "hint" | "options">,
+  key = "trained",
+  skillOptions: readonly PartOption[] = SKILLS,
 ): Part => ({
   ...text,
-  key: `trained${index}`,
-  more: { label: "Outra perícia", options: SKILLS },
-  taken: (values) => readWords(values.trained)[1 - index],
-  read: (values) => readWords(values.trained)[index] ?? "",
+  key: `${key}${index}`,
+  more: { label: "Outra perícia", options: skillOptions },
+  taken: (values) => readWords(values[key])[1 - index],
+  read: (values) => readWords(values[key])[index] ?? "",
   write: (values, value) => {
-    const others = readWords(values.trained).filter((skill, at) => at !== index && skill !== value);
-    return { ...values, trained: writeList(others.toSpliced(index, 0, value)) };
+    const others = readWords(values[key]).filter((skill, at) => at !== index && skill !== value);
+    return { ...values, [key]: writeList(others.toSpliced(index, 0, value)) };
   },
 });
 
@@ -296,7 +307,7 @@ const PARTS: Record<HomebrewKind, (context: PartContext) => Part[]> = {
       question: "Quanto machuca?",
       hint: "São os dados que você rola quando acerta.",
       options: words("1d6", "1d4", "1d8", "1d10", "1d12", "2d6"),
-      typed: { example: "3d8+2", read: matching(DICE) },
+      typed: { example: "3d8+2", read: readDamage },
     },
     {
       key: "critical",

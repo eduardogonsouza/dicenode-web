@@ -233,7 +233,7 @@ export type HomebrewKind =
   "weapon" | "item" | "power" | "ritual" | "condition" | "upgrade" | "origin" | "class" | "trail";
 
 export interface HomebrewDraft {
-  kind: HomebrewKind;
+  kind: string;
   name: string;
   draft?: boolean;
   data: Record<string, unknown>;

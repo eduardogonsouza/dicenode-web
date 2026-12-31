@@ -2,42 +2,44 @@ import { IconChevronRight } from "@tabler/icons-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { SearchField } from "@/components/SearchField";
-import type { CatalogEntry, HomebrewKind } from "@/types/ordem";
-import { homebrewValues, isDraft, ownName } from "@/utils/campaigns/homebrew/homebrew";
-import { briefOf, GUIDES, partsOf, type PartContext } from "@/utils/campaigns/homebrew/questions";
-import { homebrewPath, homebrewSpec } from "@/utils/catalog/source";
+import type { Campaign } from "@/types/campaigns";
+import type { CatalogEntry } from "@/types/ordem";
+import { brewOf, homebrewPath } from "@/utils/campaigns/homebrew/brews";
+import { titleOf } from "@/utils/campaigns/homebrew/brews/brew";
+import { isDraft } from "@/utils/campaigns/homebrew/homebrew";
+import type { PartContext } from "@/utils/campaigns/homebrew/questions";
 import { plainText } from "@/utils/richDoc";
 import { searchBy } from "@/utils/search";
 import { BrewNote } from "./BrewText";
-import { KindIcon } from "./KindIcon";
 
 const SEARCH_FROM = 9;
 
-function rowOf(entry: CatalogEntry, context: PartContext) {
-  const kind = entry.kind as HomebrewKind;
-  const values = homebrewValues(entry);
-  const { singular } = homebrewSpec(kind);
-  const brief = briefOf(kind, partsOf(kind, context), values);
+function rowOf(entry: CatalogEntry, system: string, context: PartContext) {
+  const brew = brewOf(system, entry.kind);
+  if (!brew) return [];
+  const values = brew.read(entry);
+  const title = titleOf(brew, values);
+  const brief = brew.brief(values, brew.parts(context));
   return {
     entry,
-    kind,
-    name: ownName(entry) || `${singular} sem nome`,
-    brief: brief ? `${singular} · ${brief}` : singular,
-    unfinished: isDraft(entry) || !plainText(values[GUIDES[kind].textKey] ?? "").trim(),
+    Glyph: brew.icon,
+    name: values.name || `${title} sem nome`,
+    brief: brief ? `${title} · ${brief}` : title,
+    unfinished: isDraft(entry) || !plainText(values[brew.textKey] ?? "").trim(),
   };
 }
 
 interface HomebrewListProps {
   entries: readonly CatalogEntry[];
   context: PartContext;
-  campaignId: string;
+  campaign: Campaign;
   master: boolean;
 }
 
-export function HomebrewList({ entries, context, campaignId, master }: HomebrewListProps) {
+export function HomebrewList({ entries, context, campaign, master }: HomebrewListProps) {
   const [query, setQuery] = useState("");
   const rows = entries
-    .map((entry) => rowOf(entry, context))
+    .flatMap((entry) => rowOf(entry, campaign.system, context))
     .toSorted((left, right) => left.name.localeCompare(right.name, "pt-BR"));
   const shown = searchBy(rows, query, ["name", "brief"]);
 
@@ -51,7 +53,7 @@ export function HomebrewList({ entries, context, campaignId, master }: HomebrewL
       )}
       {shown.length > 0 ? (
         <ul className="m-0 p-0 list-none border-0 border-t border-solid border-line">
-          {shown.map(({ entry, kind, name, brief, unfinished }) => (
+          {shown.map(({ entry, Glyph, name, brief, unfinished }) => (
             <li key={entry.id}>
               <Link
                 className={`
@@ -63,9 +65,9 @@ export function HomebrewList({ entries, context, campaignId, master }: HomebrewL
                   [&_svg:last-child]:size-4.5 [&_svg:last-child]:col-start-4
                   focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]
                 `}
-                to={homebrewPath(kind, campaignId, entry.slug)}
+                to={homebrewPath(campaign.system, entry.kind, campaign.id, entry.slug)}
               >
-                <KindIcon kind={kind} />
+                <Glyph aria-hidden="true" />
                 <strong className="col-start-2 [font:700_var(--text-control)/1.35_var(--font-sans)] wrap-anywhere">
                   {name}
                 </strong>

@@ -2,11 +2,9 @@ import { IconChevronDown, IconPencil } from "@tabler/icons-react";
 import type { ComponentProps, ReactNode } from "react";
 import { ElementMark } from "@/components/ElementMark";
 import type { CreatedValues } from "@/types/character";
-import type { HomebrewKind } from "@/types/ordem";
-import { answerOf, GUIDES, type Part } from "@/utils/campaigns/homebrew/questions";
-import { homebrewSpec } from "@/utils/catalog/source";
+import { titleOf, type Brew } from "@/utils/campaigns/homebrew/brews/brew";
+import { answerOf, type Part } from "@/utils/campaigns/homebrew/questions";
 import { plainText } from "@/utils/richDoc";
-import { KindIcon } from "./KindIcon";
 import { StepBar } from "./StepBar";
 
 function PartButton({ className = "", ...props }: ComponentProps<"button">) {
@@ -48,7 +46,7 @@ function LineButton({ children, ...props }: Omit<ComponentProps<"button">, "clas
 }
 
 export interface GuidedCardProps {
-  kind: HomebrewKind;
+  brew: Brew;
   parts: readonly Part[];
   values: CreatedValues;
   open: string | null;
@@ -60,7 +58,7 @@ export interface GuidedCardProps {
 }
 
 export function GuidedCard({
-  kind,
+  brew,
   parts,
   values,
   open,
@@ -70,8 +68,8 @@ export function GuidedCard({
   symbol,
   onOpen,
 }: GuidedCardProps) {
-  const { singular } = homebrewSpec(kind);
-  const text = plainText(values[GUIDES[kind].textKey] ?? "").trim();
+  const title = titleOf(brew, values);
+  const text = plainText(values[brew.textKey] ?? "").trim();
   const buttonOf = (key: string, index: number) => ({
     "data-part": key,
     "data-ahead": index > reached || undefined,
@@ -87,8 +85,8 @@ export function GuidedCard({
       aria-label="Sua carta"
     >
       <header className="flex items-center gap-2 [font:700_var(--text-sm)/1.35_var(--font-sans)] [&_svg]:size-5 [&_svg]:text-brand-ink">
-        <KindIcon kind={kind} />
-        <span className="flex-1">{singular}</span>
+        <brew.icon aria-hidden="true" />
+        <span className="flex-1">{title}</span>
         {step && (
           <span className="text-muted" role="status">
             Passo {step.current} de {step.count}
@@ -101,13 +99,14 @@ export function GuidedCard({
       ) : (
         <LineButton {...buttonOf("name", 0)}>
           <h3 className="m-0 min-w-0 [font:700_var(--text-vital)/1.3_var(--font-sans)] text-balance wrap-anywhere max-md:text-[length:21px]">
-            {values.name?.trim() || `${singular} sem nome`}
+            {values.name?.trim() || `${title} sem nome`}
           </h3>
         </LineButton>
       )}
       {symbol}
       <div
-        className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2 max-md:grid-cols-2"
+        className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2 max-md:grid-cols-2 md:data-many:grid-cols-3"
+        data-many={parts.length > 4 || undefined}
         data-facts=""
       >
         {parts.map((part, index) => {
@@ -145,7 +144,7 @@ export function GuidedCard({
             className="m-0 min-w-0 [font:400_var(--text-lg)/1.5_var(--font-sans)] whitespace-pre-line wrap-anywhere data-empty:text-muted"
             data-empty={!text || undefined}
           >
-            {text || GUIDES[kind].question}
+            {text || brew.question}
           </p>
         </LineButton>
       )}

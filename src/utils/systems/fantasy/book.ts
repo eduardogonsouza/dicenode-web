@@ -19,7 +19,7 @@ import { ABILITY_KEYS, CIRCLES, MAX_FEATURES, MAX_LEVEL, SKILL_KEYS } from "./sc
 
 const text = z.string().default("");
 const count = z.number().int().nonnegative();
-const original = z.string().min(1);
+const original = z.string().default("");
 
 const uses = z.object({
   reset: z.enum(["short", "long"]),
@@ -52,11 +52,14 @@ export const bookClassSchema = z.object({
   table: z.array(z.array(z.string())).length(MAX_LEVEL),
   slots: z.array(z.array(count).length(CIRCLES)).length(MAX_LEVEL),
   features: z.array(feature),
-  subclass: z.object({
-    name: z.string().min(1),
-    originalName: original,
-    features: z.array(feature),
-  }),
+  subclass: z
+    .object({
+      name: z.string().min(1),
+      originalName: original,
+      features: z.array(feature),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const bookSpeciesSchema = z.object({
@@ -119,7 +122,7 @@ export function readBook<T>(entries: readonly CatalogEntry[], schema: z.ZodType<
 }
 
 export function classFeatures(klass: BookClass, level: number) {
-  return [...klass.features, ...klass.subclass.features]
+  return [...klass.features, ...(klass.subclass?.features ?? [])]
     .filter((item) => item.level <= level)
     .toSorted((left, right) => left.level - right.level);
 }

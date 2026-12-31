@@ -4,9 +4,11 @@ import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { EntryLine } from "@/components/EntryLine";
 import { SearchPick } from "@/components/SearchPick";
-import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
-import { withArticle } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import { homebrewSpec } from "@/utils/catalog/source";
+import { useFantasyBook } from "@/hooks/catalog/useFantasyBook";
+import { FantasyReading } from "@/screens/Catalog/components/FantasyReading";
+import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import { withArticle, type Brew } from "@/utils/campaigns/homebrew/brews/brew";
+import { originalName } from "@/utils/catalog/fantasyKinds";
 
 const descriptionOf = (entry: CatalogEntry) => {
   const text = entry.data.description ?? entry.data.note;
@@ -14,17 +16,18 @@ const descriptionOf = (entry: CatalogEntry) => {
 };
 
 interface BookPickProps {
-  kind: HomebrewKind;
+  brew: Brew;
   entries: readonly CatalogEntry[];
   catalog: OrdemCatalog;
   unit: string;
   onPick: (entry: CatalogEntry) => void;
 }
 
-export function BookPick({ kind, entries, catalog, unit, onPick }: BookPickProps) {
+export function BookPick({ brew, entries, catalog, unit, onPick }: BookPickProps) {
   const [choosing, setChoosing] = useState(false);
-  const { line } = homebrewSpec(kind);
-  if (entries.length === 0) return null;
+  const book = useFantasyBook(brew.book ?? "spell", brew.book !== undefined);
+  const items = brew.book ? (book.data ?? []) : entries;
+  if (items.length === 0) return null;
 
   return (
     <>
@@ -35,22 +38,26 @@ export function BookPick({ kind, entries, catalog, unit, onPick }: BookPickProps
       <Dialog
         open={choosing}
         onOpenChange={setChoosing}
-        title={`Partir de ${withArticle(kind)} do livro`}
+        title={`Partir de ${withArticle(brew)} do livro`}
       >
         <SearchPick
-          label={`Escolher ${withArticle(kind)} do livro`}
+          label={`Escolher ${withArticle(brew)} do livro`}
           placeholder="Buscar no livro…"
-          items={entries}
-          keys={["name"]}
+          items={items}
+          keys={["name", originalName]}
           idOf={(entry) => entry.slug}
           nameOf={(entry) => entry.name}
           detailOf={(entry) => (
-            <EntryLine line={line?.(entry, catalog, unit) ?? { element: null, parts: [] }} />
+            <EntryLine line={brew.line?.(entry, catalog, unit) ?? { element: null, parts: [] }} />
           )}
           empty="Nada com esse nome no livro."
           reading={(entry) => (
             <>
-              {descriptionOf(entry) && <p>{descriptionOf(entry)}</p>}
+              {brew.book ? (
+                <FantasyReading entry={entry} />
+              ) : (
+                descriptionOf(entry) && <p>{descriptionOf(entry)}</p>
+              )}
               <Button tone="primary" onClick={() => onPick(entry)}>
                 Partir desta
               </Button>

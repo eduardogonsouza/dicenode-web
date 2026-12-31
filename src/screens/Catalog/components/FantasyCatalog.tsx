@@ -12,6 +12,7 @@ import { ReadingArticle } from "./ReadingArticle";
 import { SearchField } from "@/components/SearchField";
 import { TextButton } from "@/components/TextButton";
 import { useCatalogBrowse } from "@/hooks/catalog/useCatalogBrowse";
+import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { useFantasyBook } from "@/hooks/catalog/useFantasyBook";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry } from "@/types/ordem";
@@ -39,9 +40,10 @@ interface FantasyBrowserProps {
   slug: string | undefined;
   entries: CatalogEntry[];
   campaign: Campaign | null;
+  homebrew: ReturnType<typeof useCatalogHomebrew>;
 }
 
-function FantasyBrowser({ kind, slug, entries, campaign }: FantasyBrowserProps) {
+function FantasyBrowser({ kind, slug, entries, campaign, homebrew }: FantasyBrowserProps) {
   const [params] = useSearchParams();
   const browse = useCatalogBrowse(kind, entries, EMPTY_CATALOG, "");
   const searching = Boolean(browse.query.trim());
@@ -149,6 +151,7 @@ function FantasyBrowser({ kind, slug, entries, campaign }: FantasyBrowserProps) 
               mark={
                 selected.kind === "monster" && <BringMonster entry={selected} campaign={campaign} />
               }
+              actions={homebrew.readingActions(selected)}
               source={`${selected.source} · em inglês, ${originalName(selected)}`}
             >
               <FantasyReading entry={selected} />
@@ -166,6 +169,7 @@ export function FantasyCatalog({ campaign }: { campaign: Campaign | null }) {
   const { kindPath, slug } = useParams();
   const kind = fantasyKindOf(kindPath);
   const book = useFantasyBook(kind.kind);
+  const homebrew = useCatalogHomebrew(campaign, kind.kind);
   return (
     <>
       <PageTitle title="Catálogo" />
@@ -176,6 +180,7 @@ export function FantasyCatalog({ campaign }: { campaign: Campaign | null }) {
           {describeError(book.error)}
         </Notice>
       )}
+      {homebrew.createError && <Notice tone="alert">{homebrew.createError}</Notice>}
       {book.data && (
         <FantasyBrowser
           key={kind.kind}
@@ -183,8 +188,10 @@ export function FantasyCatalog({ campaign }: { campaign: Campaign | null }) {
           slug={slug}
           entries={book.data}
           campaign={campaign}
+          homebrew={homebrew}
         />
       )}
+      {homebrew.dialogs}
     </>
   );
 }

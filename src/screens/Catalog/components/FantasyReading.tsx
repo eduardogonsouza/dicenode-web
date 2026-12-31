@@ -105,9 +105,11 @@ function ClassReading({ klass }: { klass: BookClass }) {
       <Section title="Características">
         <Features items={klass.features} />
       </Section>
-      <Section title={`Subclasse · ${klass.subclass.name}`}>
-        <Features items={klass.subclass.features} />
-      </Section>
+      {klass.subclass && (
+        <Section title={`Subclasse · ${klass.subclass.name}`}>
+          <Features items={klass.subclass.features} />
+        </Section>
+      )}
     </>
   );
 }

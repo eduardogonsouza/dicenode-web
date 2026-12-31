@@ -2,6 +2,8 @@ import type { OrdemCatalog } from "@/types/ordem";
 import type { RawItem, TransferKind } from "@/types/transfer";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { brewExamples, brewLines } from "./brewJson";
 import { transferText } from "./file";
 import { HOMEBREW_TYPES } from "./homebrew";
 
@@ -182,6 +184,9 @@ export const EXAMPLES: Record<TransferKind, string> = {
   homebrew: example("homebrew", HOMEBREW),
 };
 
+export const homebrewExample = (system: string) =>
+  isOrdem(system) ? EXAMPLES.homebrew : example("homebrew", brewExamples(system));
+
 const SUBJECT: Record<TransferKind, string> = {
   agentes: "agentes (fichas de personagem)",
   criaturas: "criaturas",
@@ -239,19 +244,23 @@ const objectLines = [
   "- camada: abaixo, acima (dos tokens)",
 ];
 
-function optionLines(kind: TransferKind): string[] {
+function optionLines(kind: TransferKind, system: string): string[] {
   if (kind === "agentes") return agentLines;
   if (kind === "criaturas") return creatureLines;
-  return kind === "objetos" ? objectLines : homebrewLines();
+  return kind === "objetos" ? objectLines : isOrdem(system) ? homebrewLines() : brewLines(system);
 }
 
-export function aiInstructions(kind: TransferKind, catalog: OrdemCatalog): string {
-  const usesCatalog = kind === "agentes" || kind === "homebrew";
+export function aiInstructions(
+  kind: TransferKind,
+  catalog: OrdemCatalog,
+  system: string = DEFAULT_SYSTEM,
+): string {
+  const usesCatalog = kind === "agentes" || (kind === "homebrew" && isOrdem(system));
   return [
-    `Converta o material que vou mandar (texto, foto ou PDF) em ${SUBJECT[kind]} de Ordem Paranormal, para importar no DiceNode.`,
+    `Converta o material que vou mandar (texto, foto ou PDF) em ${SUBJECT[kind]} de ${systemOf(system)?.name ?? system}, para importar no DiceNode.`,
     'Responda só com o JSON, sem explicação. Siga este modelo; "itens" aceita quantos houver no material:',
-    EXAMPLES[kind],
-    ["Valores aceitos:", ...optionLines(kind)].join("\n"),
+    kind === "homebrew" ? homebrewExample(system) : EXAMPLES[kind],
+    ["Valores aceitos:", ...optionLines(kind, system)].join("\n"),
     ...(usesCatalog ? [["Nomes que já existem:", ...catalogLines(catalog)].join("\n")] : []),
     [
       "Regras:",

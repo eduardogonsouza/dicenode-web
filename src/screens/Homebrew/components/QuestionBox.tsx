@@ -5,17 +5,15 @@ import { FieldTextarea } from "@/components/FieldInput";
 import { Select } from "@/components/FormControls";
 import { RichField } from "@/components/RichField";
 import type { CreatedValues } from "@/types/character";
-import type { HomebrewKind } from "@/types/ordem";
+import { titleOf, type Brew } from "@/utils/campaigns/homebrew/brews/brew";
 import {
   answerOf,
   drawName,
-  GUIDES,
   NAME_QUESTION,
   optionOf,
   TEXT_HINT,
   type Part,
 } from "@/utils/campaigns/homebrew/questions";
-import { homebrewSpec } from "@/utils/catalog/source";
 import { isConfirmingEnter } from "@/utils/keys";
 import { readDoc } from "@/utils/richDoc";
 import { BrewButton } from "./BrewButton";
@@ -63,7 +61,7 @@ function OwnValue({ part, values, typing, wrong, onType, onPick }: OwnValueProps
         ref={box}
         className="grid gap-1.5 [font:600_var(--text-xs)/1.35_var(--font-sans)] text-text md:max-w-[320px]"
       >
-        {more?.label ?? "Digite o valor"}
+        {more?.label ?? part.typed?.label ?? "Digite o valor"}
         {more ? (
           <Select
             className="w-full not-hover:not-focus-visible:border-line-strong max-md:[--field-height:54px]"
@@ -75,7 +73,7 @@ function OwnValue({ part, values, typing, wrong, onType, onPick }: OwnValueProps
           <BrewInput
             value={typing}
             placeholder={`Por exemplo: ${part.typed?.example}`}
-            maxLength={24}
+            maxLength={part.typed?.limit ?? 24}
             aria-invalid={wrong || undefined}
             aria-describedby={wrong ? "brew-wrong" : undefined}
             onChange={(event) => onType(event.target.value)}
@@ -107,7 +105,7 @@ function Options({ part, values, typing, onOther, ...own }: OptionsProps) {
   const known = optionOf(options, part.read(values));
   const isOther = !known && part.read(values) !== "";
   const open = typing !== null;
-  const otherLabel = part.more?.label ?? "Outro valor";
+  const otherLabel = part.more?.label ?? part.typed?.label ?? "Outro valor";
   return (
     <>
       <div
@@ -143,7 +141,7 @@ function Options({ part, values, typing, onOther, ...own }: OptionsProps) {
 }
 
 interface QuestionBoxProps extends Omit<OptionsProps, "part"> {
-  kind: HomebrewKind;
+  brew: Brew;
   partKey: string;
   part: Part | undefined;
   titled?: boolean;
@@ -153,7 +151,7 @@ interface QuestionBoxProps extends Omit<OptionsProps, "part"> {
 }
 
 export function QuestionBox({
-  kind,
+  brew,
   partKey,
   part,
   titled = true,
@@ -162,7 +160,7 @@ export function QuestionBox({
   children,
   ...options
 }: QuestionBoxProps) {
-  const { question, hint } = questionOf(kind, partKey, part);
+  const { question, hint } = questionOf(brew, partKey, part);
   const confirm = (event: KeyboardEvent) => {
     if (!isConfirmingEnter(event) || !(event.target instanceof HTMLInputElement)) return;
     event.preventDefault();
@@ -202,36 +200,36 @@ export function QuestionBox({
           <BrewInput
             aria-label="Nome"
             value={options.values.name ?? ""}
-            placeholder={`${homebrewSpec(kind).singular} sem nome`}
+            placeholder={`${titleOf(brew, options.values)} sem nome`}
             maxLength={60}
             onChange={(event) => onValues({ name: event.target.value })}
           />
           <BrewButton
             className="max-md:min-h-[50px]"
-            onClick={() => onValues({ name: drawName(kind) })}
+            onClick={() => onValues({ name: drawName(brew.nameStarts) })}
           >
             <IconDice5 aria-hidden="true" />
             Sortear
           </BrewButton>
         </div>
       )}
-      {partKey === "text" && <TextAnswer kind={kind} values={options.values} onValues={onValues} />}
+      {partKey === "text" && <TextAnswer brew={brew} values={options.values} onValues={onValues} />}
       {children}
     </section>
   );
 }
 
-function questionOf(kind: HomebrewKind, partKey: string, part: Part | undefined) {
+function questionOf({ question }: Brew, partKey: string, part: Part | undefined) {
   if (part) return part;
-  return partKey === "name" ? NAME_QUESTION : { question: GUIDES[kind].question, hint: TEXT_HINT };
+  return partKey === "name" ? NAME_QUESTION : { question, hint: TEXT_HINT };
 }
 
 function TextAnswer({
-  kind,
+  brew,
   values,
   onValues,
-}: Pick<QuestionBoxProps, "kind" | "values" | "onValues">) {
-  const { textKey, sample } = GUIDES[kind];
+}: Pick<QuestionBoxProps, "brew" | "values" | "onValues">) {
+  const { textKey, sample } = brew;
   const value = values[textKey] ?? "";
   const shared = { value, placeholder: `Por exemplo: ${sample}` };
   if (readDoc(value)) {

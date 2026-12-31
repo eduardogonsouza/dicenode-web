@@ -1,20 +1,19 @@
-import { useMemo } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { JsonMenu } from "@/components/JsonMenu";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { Reading } from "@/components/Reading";
+import { textButtonClass } from "@/components/TextButton";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
+import { useCampaignHomebrew } from "@/hooks/campaigns/homebrew/useCampaignHomebrew";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
-import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
-import { homebrewKindOf } from "@/utils/campaigns/homebrew/homebrew";
+import { brewAt, brewOf } from "@/utils/campaigns/homebrew/brews";
 import { kindOf } from "@/utils/catalog/kinds";
 import { HOMEBREW_ROOT, scopeSuffix } from "@/utils/catalog/source";
-import { writeHomebrew } from "@/utils/transfer/homebrew";
-import { SystemWithout } from "@/components/SystemWithout";
-import { systemOf } from "@/utils/systems/systems";
+import { writeBrew } from "@/utils/transfer/brewJson";
+import { BrewReading } from "./components/BrewReading";
 import { HomebrewGuide } from "./components/HomebrewGuide";
 import { HomebrewHome } from "./components/HomebrewHome";
 
@@ -27,45 +26,59 @@ export function HomebrewPage() {
   const [params] = useSearchParams();
   const scope = useCampaignScope();
   const scopePending = useScopePending();
-  const entries = useCatalogEntries(scope?.id ?? null);
-  const { catalog } = useOrdemCatalog(scope?.id ?? null);
-  const kind = kindOf(kindPath, true);
-  const homebrew = useCatalogHomebrew(scope, kind);
+  const { system, entries, catalog, context } = useCampaignHomebrew(scope);
+  const brew = scope && brewAt(scope.system, kindPath);
+  const homebrew = useCatalogHomebrew(scope, brew?.kind ?? "");
   const listPath = `${HOMEBREW_ROOT}${scopeSuffix(params)}`;
-  const resource = scope?.resource ?? null;
-  const context = useMemo(
-    () => ({
-      resource,
-      classes: catalog.classes.map(({ id, name }) => ({ value: id, label: name })),
-    }),
-    [catalog, resource],
-  );
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   if (!scope) return <Navigate replace to="/catalogo" />;
-  if (!systemOf(scope.system)?.homebrew) {
-    return <SystemWithout campaign={scope} part="homebrew" />;
+  if (!system) {
+    return (
+      <Notice
+        tone="alert"
+        actions={
+          <Link to={`/campanhas/${scope.id}`} className={textButtonClass()}>
+            Voltar para a campanha
+          </Link>
+        }
+      >
+        Esta campanha é de um sistema que esta versão do site não conhece.
+      </Notice>
+    );
   }
   if (kindPath && !slug) return <Navigate replace to={listPath} />;
 
   const own = entries.data?.filter(
-    (entry) => entry.campaignId !== null && homebrewKindOf(entry.kind),
+    (entry) => entry.campaignId !== null && brewOf(scope.system, entry.kind),
   );
-  const selected = own?.find((entry) => entry.slug === slug && entry.kind === kind.kind);
-  const selectedKind = selected && homebrewKindOf(selected.kind);
+  const selected = own?.find((entry) => entry.slug === slug && entry.kind === brew?.kind);
 
   const content = () => {
     if (!own || !entries.data) return null;
     if (!slug) {
-      return <HomebrewHome campaign={scope} entries={own} context={context} homebrew={homebrew} />;
+      return (
+        <HomebrewHome
+          campaign={scope}
+          system={system}
+          entries={own}
+          context={context}
+          homebrew={homebrew}
+        />
+      );
     }
-    if (!selected || !selectedKind) return <Notice>Nada com esse nome no homebrew.</Notice>;
+    if (!selected || !brew) return <Notice>Nada com esse nome no homebrew.</Notice>;
+    if (!homebrew.master && !system.inCatalog) {
+      return (
+        <BrewReading key={selected.id} brew={brew} entry={selected} campaignName={scope.name} />
+      );
+    }
     if (!homebrew.master) {
       return (
         <Reading
           key={selected.id}
           entry={selected}
-          kind={kind}
+          kind={kindOf(kindPath, true)}
           catalog={catalog}
           entries={entries.data}
           campaignName={scope.name}
@@ -76,13 +89,13 @@ export function HomebrewPage() {
     return (
       <HomebrewGuide
         key={selected.id}
-        campaignId={scope.id}
-        kind={selectedKind}
+        campaign={scope}
+        brew={brew}
         entry={selected}
         catalog={catalog}
         context={context}
         bookEntries={entries.data
-          .filter((entry) => entry.campaignId === null && entry.kind === selectedKind)
+          .filter((entry) => entry.campaignId === null && entry.kind === brew.kind)
           .toSorted(byName)}
         onLeave={() => void navigate(listPath)}
         onRemove={() => homebrew.remove(selected, listPath)}
@@ -101,9 +114,9 @@ export function HomebrewPage() {
           homebrew.master && (
             <JsonMenu
               importTitle="Importar homebrew"
-              target={{ kind: "homebrew", campaignId: scope.id }}
+              target={{ kind: "homebrew", campaignId: scope.id, system: scope.system }}
               taken={own}
-              exportItems={own.map((entry) => writeHomebrew(entry, catalog))}
+              exportItems={own.map((entry) => writeBrew(scope.system, entry, catalog))}
               exportTitle={scope.name}
             />
           )

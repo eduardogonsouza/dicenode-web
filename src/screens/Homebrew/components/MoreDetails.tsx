@@ -1,18 +1,11 @@
 import { IconChevronDown, IconPhoto, IconTrash } from "@tabler/icons-react";
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType } from "react";
 import { Button } from "@/components/Button";
-import {
-  Count,
-  Drop,
-  Pick,
-  PickMany as PickManyCards,
-  Write,
-  type SetValue,
-} from "@/components/FormControls";
+import { Count, Drop, Pick, Write, type SetValue } from "@/components/FormControls";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
 import { Choice } from "@/components/PaperControls";
 import type { CreatedValues } from "@/types/character";
-import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
+import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import {
   CATEGORIES,
   ELEMENTS,
@@ -21,9 +14,8 @@ import {
   UPGRADE_TYPES,
   VARIANT_KEY,
 } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import { readWords, writeList } from "@/utils/campaigns/homebrew/homebrewLists";
-import { firstValues } from "@/utils/campaigns/homebrew/newEntry";
-import { GUIDES } from "@/utils/campaigns/homebrew/questions";
+import type { Brew } from "@/utils/campaigns/homebrew/brews/brew";
+import type { Part } from "@/utils/campaigns/homebrew/questions";
 import { campaignUnit, campaignVitals, type CampaignResource } from "@/utils/campaigns/resource";
 import {
   CONDITION_GROUP_OPTIONS,
@@ -34,9 +26,10 @@ import { CAMPAIGN_SOURCE } from "@/utils/ordem/catalog";
 import { attributes, skills } from "@/utils/ordem/skills";
 import { AbilityBoard } from "./AbilityBoard";
 import { BookPick } from "./BookPick";
+import { BrewFields } from "./BrewFields";
+import { FieldGrid } from "./FieldGrid";
+import { PickMany } from "./PickMany";
 import { PanelNote, PanelError } from "@/components/PanelText";
-
-const WITH_IMAGE: readonly HomebrewKind[] = ["weapon", "item", "power", "ritual"];
 
 const SKILL_OPTIONS = skills.map(({ key, label, attribute }) => ({
   value: key,
@@ -55,14 +48,6 @@ interface FieldsProps {
   onValues: (change: CreatedValues) => void;
   catalog: OrdemCatalog;
   resource: CampaignResource;
-}
-
-function FieldGrid({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-4.5">
-      {children}
-    </div>
-  );
 }
 
 function ImagePick({ assetId, onImage }: { assetId: string; onImage: (assetId: string) => void }) {
@@ -87,36 +72,6 @@ function ImagePick({ assetId, onImage }: { assetId: string; onImage: (assetId: s
       )}
       {input}
       {error && <PanelError role="alert">{error}</PanelError>}
-    </div>
-  );
-}
-
-interface PickManyProps {
-  label: string;
-  field: string;
-  values: CreatedValues;
-  options: readonly { value: string; label: string; detail?: string }[];
-  onSet: SetValue;
-}
-
-function PickMany({ label, field, values, options, onSet }: PickManyProps) {
-  const chosen = readWords(values[field]);
-  const toggle = (value: string) =>
-    onSet(
-      field,
-      writeList(
-        chosen.includes(value) ? chosen.filter((entry) => entry !== value) : [...chosen, value],
-      ),
-    );
-  return (
-    <div className="grid content-start gap-1.5 min-w-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-[4px_12px]">
-        <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">{label}</span>
-        <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-          {chosen.length === 1 ? "1 escolhida" : `${chosen.length} escolhidas`} · toque para marcar
-        </span>
-      </div>
-      <PickManyCards label={label} options={options} chosen={chosen} onToggle={toggle} />
     </div>
   );
 }
@@ -335,7 +290,7 @@ function TrailDetails({ values, onSet, catalog }: FieldsProps) {
   return <AbilityBoard mode="trail" values={values} onSet={onSet} catalog={catalog} />;
 }
 
-const FIELDS: Partial<Record<HomebrewKind, ComponentType<FieldsProps>>> = {
+const ORDEM_FIELDS: Partial<Record<string, ComponentType<FieldsProps>>> = {
   weapon: WeaponDetails,
   item: ItemDetails,
   ritual: RitualDetails,
@@ -347,14 +302,16 @@ const FIELDS: Partial<Record<HomebrewKind, ComponentType<FieldsProps>>> = {
 };
 
 interface MoreDetailsProps extends Omit<FieldsProps, "onSet"> {
-  kind: HomebrewKind;
+  brew: Brew;
+  parts: readonly Part[];
   bookEntries: readonly CatalogEntry[];
   textOpen: boolean;
   onReplace: (values: CreatedValues) => void;
 }
 
 export function MoreDetails({
-  kind,
+  brew,
+  parts,
   bookEntries,
   textOpen,
   onReplace,
@@ -363,7 +320,11 @@ export function MoreDetails({
   const [open, setOpen] = useState(false);
   const { values, onValues, catalog } = fields;
   const set: SetValue = (key, value) => onValues({ [key]: value });
-  const Fields = FIELDS[kind];
+  const generic = brew.fields.length > 0;
+  const OrdemFields = generic ? undefined : ORDEM_FIELDS[brew.kind];
+  const extra = brew.fields.filter(
+    ({ key }) => key !== brew.textKey && parts.every((part) => part.key !== key),
+  );
 
   return (
     <details
@@ -384,28 +345,29 @@ export function MoreDetails({
       </summary>
       {open && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4.5 p-5 max-md:p-4 border-0 border-t border-solid border-line">
-          {Fields && <Fields {...fields} onSet={set} />}
-          {WITH_IMAGE.includes(kind) && !textOpen && (
+          {OrdemFields && <OrdemFields {...fields} onSet={set} />}
+          {extra.length > 0 && <BrewFields fields={extra} values={values} onSet={set} />}
+          {brew.withImage && !generic && !textOpen && (
             <Write
               label="Texto com formatação"
-              field={GUIDES[kind].textKey}
+              field={brew.textKey}
               values={values}
               onSet={set}
               long
             />
           )}
-          {WITH_IMAGE.includes(kind) && (
+          {brew.withImage && (
             <ImagePick
               assetId={values.imageAssetId ?? ""}
               onImage={(assetId) => set("imageAssetId", assetId)}
             />
           )}
           <BookPick
-            kind={kind}
+            brew={brew}
             entries={bookEntries}
             catalog={catalog}
             unit={campaignUnit(fields.resource)}
-            onPick={(book) => onReplace(firstValues(kind, book))}
+            onPick={(book) => onReplace(brew.copy(book))}
           />
         </div>
       )}

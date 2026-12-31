@@ -53,17 +53,21 @@ export function readBlocks(item: RawItem) {
   }).data;
 }
 
+const nameOf = (slug: string) => systemOf(slug)?.name ?? slug;
+
+export const wrongSystem = (system: string, campaignSystem: string) =>
+  `É de ${nameOf(system)}, e esta campanha é de ${nameOf(campaignSystem)}`;
+
 export function withFittingSystem<T extends { system?: string }>(
   reading: Reading<T>,
   campaignSystem: string | null,
 ): Reading<T> {
   const system = reading.draft?.system ?? DEFAULT_SYSTEM;
   if (!reading.draft || !campaignSystem || fitsCampaign(system, campaignSystem)) return reading;
-  const nameOf = (slug: string) => systemOf(slug)?.name ?? slug;
   return {
     ...reading,
     draft: null,
     warnings: [],
-    problem: `É de ${nameOf(system)}, e esta campanha é de ${nameOf(campaignSystem)}`,
+    problem: wrongSystem(system, campaignSystem),
   };
 }

@@ -68,9 +68,10 @@ export const FANTASY_KINDS: readonly FantasySpec[] = [
       line(`d${hitDie}`, primary, spellAbility && "com magia"),
     ),
     texts: reading(bookClassSchema, [], ({ features, subclass }) => [
-      subclass.name,
-      ...[...features, ...subclass.features].map(
-        ({ name, originalName: english, text }) => `${name} (${english}). ${text}`,
+      ...(subclass ? [subclass.name] : []),
+      ...[...features, ...(subclass?.features ?? [])].map(
+        ({ name, originalName: english, text }) =>
+          `${name}${english ? ` (${english})` : ""}. ${text}`,
       ),
     ]),
   },

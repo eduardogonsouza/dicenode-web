@@ -298,7 +298,7 @@ export function CatalogPage() {
   const system = scope ? scope.system : params.get(SYSTEM_PARAM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   if (scope && !systemOf(scope.system)?.catalogHint) {
-    return <SystemWithout campaign={scope} part="catálogo" />;
+    return <SystemWithout campaign={scope} />;
   }
   return system === FANTASY_SYSTEM ? (
     <FantasyCatalog campaign={scope} />
@@ -313,7 +313,7 @@ function OrdemCatalogPage({ scope }: { scope: Campaign | null }) {
   const entries = useCatalogEntries(scope?.id ?? null);
   const { catalog } = useOrdemCatalog(scope?.id ?? null);
   const kind = kindOf(kindPath, Boolean(scope));
-  const homebrew = useCatalogHomebrew(scope, kind);
+  const homebrew = useCatalogHomebrew(scope, kind.kind);
   return (
     <>
       <PageTitle title="Catálogo" />
