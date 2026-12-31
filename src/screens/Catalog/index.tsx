@@ -297,7 +297,7 @@ export function CatalogPage() {
   const scopePending = useScopePending();
   const system = scope ? scope.system : params.get(SYSTEM_PARAM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
-  if (scope && !systemOf(scope.system)?.catalog) {
+  if (scope && !systemOf(scope.system)?.catalogHint) {
     return <SystemWithout campaign={scope} part="catálogo" />;
   }
   return system === FANTASY_SYSTEM ? (

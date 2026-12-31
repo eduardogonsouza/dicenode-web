@@ -1,14 +1,19 @@
 import type { RawItem, Reading } from "@/types/transfer";
 import { createId } from "@/utils/id";
-import { sameText } from "@/utils/search";
 import { NAME_LIMIT, normalizeBlockSheet } from "@/utils/systems/blockSheet";
-import { DEFAULT_SYSTEM, fitsCampaign, isOrdem, SYSTEMS, systemOf } from "@/utils/systems/systems";
+import {
+  DEFAULT_SYSTEM,
+  fitsCampaign,
+  isOrdem,
+  systemNamed,
+  systemOf,
+} from "@/utils/systems/systems";
 import { listOf, numberOf, recordOf, textOf } from "./fields";
 
 export function systemOfItem(item: RawItem): { system: string } | { problem: string } {
   const given = textOf(item.sistema);
   if (!given || isOrdem(given)) return { system: DEFAULT_SYSTEM };
-  const known = SYSTEMS.find(({ slug, name }) => slug === given || sameText(name, given));
+  const known = systemNamed(given);
   return known ? { system: known.slug } : { problem: `O sistema “${given}” não existe neste site` };
 }
 
