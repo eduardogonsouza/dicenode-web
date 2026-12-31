@@ -46,8 +46,18 @@ export function startFilms(root: ParentNode) {
     { threshold: 0.3 },
   );
 
+  const toggleSound = (film: HTMLVideoElement, button: Element) => {
+    film.muted = !film.muted;
+    button.toggleAttribute("data-tocando", !film.muted);
+    if (film.muted) return;
+    film.currentTime = 0;
+    resume(film);
+  };
+
   films.forEach((film) => {
     if (calm.matches) stop(film);
+    const listen = film.parentElement?.querySelector(".ouvir");
+    listen?.addEventListener("click", () => toggleSound(film, listen), { signal });
     near.observe(film);
     seen.observe(film);
     film.parentElement

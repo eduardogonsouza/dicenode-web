@@ -4,7 +4,17 @@ import { createPainter, type Frame, type Lantern } from "./painter";
 
 const RISE = 190;
 const PHONE = 761;
-const STOPS = [0, 0.24, 0.39, 0.585, 0.8, 1];
+const SCENES = [
+  { from: 0, stop: 0 },
+  { from: 0.02, stop: 0.24 },
+  { from: 0.26, stop: 0.39 },
+  { from: 0.43, stop: 0.585 },
+  { from: 0.65, stop: 0.8 },
+  { from: 0.85, stop: 1 },
+];
+const PACE = 0.13;
+const LONGEST_PLAY = 1.6;
+const LONGEST_FRAME = 0.05;
 const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [0, -38],
   ArrowDown: [0, 38],
@@ -13,8 +23,7 @@ const ARROWS: Record<string, [number, number]> = {
 };
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-const nearestStop = (p: number) =>
-  STOPS.reduce((best, stop) => (Math.abs(stop - p) < Math.abs(best - p) ? stop : best));
+const stopAt = (scrolled: number) => SCENES.findLast(({ from }) => scrolled >= from)?.stop ?? 0;
 
 function invitationAt(p: number) {
   if (p < 0.02) return "Role para ver como funciona";
@@ -52,12 +61,15 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
   const { opening, stage, canvas, handle, tip, cue, invitation, advance, map, desk, beats } =
     partsOf(root);
   const lantern: Lantern = { spot: { x: 875, y: 475 }, trail: [] };
-  const paint = createPainter(canvas, { map, desk, lantern, isCalm: () => calm.matches });
+  let paint: ReturnType<typeof createPainter>;
   const leaving = new AbortController();
   const { signal } = leaving;
   let size: Frame = { w: 0, h: 0, ratio: 1 };
   let shown = 0;
   let target = 0;
+  let scrolled = 0;
+  let pace = PACE;
+  let lastFrame = 0;
   let running = false;
   let camera: Camera = { k: 1, x: 0, y: 0 };
   let held: Point | null = null;
@@ -103,10 +115,10 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
   }
 
   function captions(p: number) {
-    advance.style.scale = `${p} 1`;
-    invitation.textContent = invitationAt(p);
+    advance.style.scale = `${scrolled} 1`;
+    invitation.textContent = invitationAt(scrolled);
     const rising = size.w < PHONE && !calm.matches;
-    if (rising) risingCaptions(target);
+    if (rising) risingCaptions(scrolled);
     beats.forEach(({ node, from, to, isVeil }) => {
       if (rising && !isVeil) return;
       const enter = from === 0 ? 1 : span(p, from, from + 0.025);
@@ -127,31 +139,32 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
     page.dataset.rolagem = p > 0.02 ? "andando" : "parada";
   }
 
-  function step() {
+  function step(now: number) {
     if (signal.aborted) return;
-    const gap = target - shown;
-    if (Math.abs(gap) < 0.0004) {
-      show(target);
-      running = false;
-      return;
-    }
-    show(shown + gap * 0.16);
-    requestAnimationFrame(step);
+    const stride = pace * Math.min(LONGEST_FRAME, (now - lastFrame) / 1000);
+    lastFrame = now;
+    show(clamp(target, shown - stride, shown + stride));
+    running = shown !== target;
+    if (running) requestAnimationFrame(step);
   }
 
   function follow() {
-    const p = progress();
+    scrolled = progress();
+    const stop = stopAt(scrolled);
+    captions(shown);
     if (calm.matches) {
-      const stop = nearestStop(p);
       if (stop === shown) return;
+      target = stop;
       show(stop);
       canvas.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
       return;
     }
-    target = p;
-    if (size.w < PHONE) captions(p);
+    if (stop === target) return;
+    target = stop;
+    pace = Math.max(PACE, Math.abs(target - shown) / LONGEST_PLAY);
     if (running) return;
     running = true;
+    lastFrame = performance.now();
     requestAnimationFrame(step);
   }
 
@@ -163,7 +176,7 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
     size = { w, h, ratio };
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
-    show(calm.matches ? nearestStop(progress()) : shown);
+    show(shown);
   }
 
   function light(x: number, y: number) {
@@ -212,7 +225,7 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
     cue.addEventListener(
       "click",
       (event) => {
-        const next = STOPS.find((stop) => stop > progress() + 0.02);
+        const next = SCENES.find(({ stop }) => stop > progress() + 0.02)?.stop;
         if (next === undefined) return;
         event.preventDefault();
         scrollTo({
@@ -229,16 +242,28 @@ export function startOpening(root: HTMLElement, onReady: () => void) {
   const resized = new ResizeObserver(fit);
 
   async function start() {
-    await Promise.all([
-      map.decode(),
-      desk.decode(),
+    await Promise.all([map.decode(), desk.decode()]);
+    const [mapPixels, deskPixels] = await Promise.all([
+      createImageBitmap(map),
+      createImageBitmap(desk),
       document.fonts.load('700 26px "Courier Prime"', "Guilhermina"),
       document.fonts.load('700 13px "Libre Franklin"', "No ar"),
     ]);
     if (signal.aborted) return;
-    page.classList.add("viva");
-    shown = target = progress();
+    paint = createPainter(canvas, {
+      map: mapPixels,
+      desk: deskPixels,
+      lantern,
+      isCalm: () => calm.matches,
+    });
     fit();
+    paint(0.7, size);
+    await new Promise(requestAnimationFrame);
+    if (signal.aborted) return;
+    page.classList.add("viva");
+    scrolled = progress();
+    shown = target = stopAt(scrolled);
+    show(shown);
     listen();
     resized.observe(stage);
     onReady();

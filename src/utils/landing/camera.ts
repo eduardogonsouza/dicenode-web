@@ -77,10 +77,12 @@ function blend(a: Camera, b: Camera, t: number): Camera {
   return { k, x: mix(a.x, b.x, share), y: mix(a.y, b.y, share) };
 }
 
+export const pairing = (p: number) => ease(span(p, 0.6, 0.77));
+
 export function cameraAt(p: number, views: Views) {
   if (p < 0.2) return blend(views.hero, views.room, ease(span(p, 0.03, 0.2)));
   if (p < 0.6) return blend(views.room, views.desk, ease(span(p, 0.41, 0.57)));
-  return blend(views.desk, views.pair, ease(span(p, 0.61, 0.73)));
+  return blend(views.desk, views.pair, pairing(p));
 }
 
 export const toScreen = (camera: Camera, { x, y }: Point): Point => ({
