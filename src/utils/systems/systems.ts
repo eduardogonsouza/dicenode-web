@@ -1,4 +1,4 @@
-export type SystemSlug = "ordem-paranormal" | "livre";
+export type SystemSlug = "ordem-paranormal" | "livre" | "sobrevivencia-zumbi";
 
 export interface GameSystem {
   slug: SystemSlug;
@@ -9,6 +9,7 @@ export interface GameSystem {
 }
 
 export const DEFAULT_SYSTEM: SystemSlug = "ordem-paranormal";
+export const SURVIVAL_SYSTEM: SystemSlug = "sobrevivencia-zumbi";
 export const FREE_SYSTEM: SystemSlug = "livre";
 
 const OLD_ORDEM = "ordem";
@@ -25,6 +26,13 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "livre",
     name: "Livre",
     summary: "Você dá nome às barras, números e rolagens",
+    catalog: false,
+    homebrew: false,
+  },
+  {
+    slug: "sobrevivencia-zumbi",
+    name: "Sobrevivência Zumbi",
+    summary: "Sobreviver, criar laços e não perder a cabeça",
     catalog: false,
     homebrew: false,
   },

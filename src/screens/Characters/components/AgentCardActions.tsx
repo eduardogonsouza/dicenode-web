@@ -16,7 +16,7 @@ import {
 } from "@/hooks/characters/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { toastUndo } from "@/components/Toaster";
-import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { readSystemSheet } from "@/utils/systems/sheets";
 import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { writeAgent } from "@/utils/transfer/agents";
@@ -137,7 +137,7 @@ export function AgentCardActions({
   const download = useJsonDownload("agentes", [record.campaignId, null]);
   const { data, readOnly } = isOrdem(record.system)
     ? normalizeCharacter(record.data)
-    : normalizeBlockSheet(record.data);
+    : readSystemSheet(record.system, record.data);
   const menuOptions: MenuOption[] = [
     ...(campaigns.length > 0
       ? [{ label: "Passar para o jogador…", onSelect: () => setAction("deliver") }]

@@ -15,6 +15,8 @@ import {
   type VitalsDiff,
 } from "@/utils/characters/vitalsDiff";
 import { applyBarsDiff, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { normalizeSurvivalSheet } from "@/utils/systems/survival/schema";
+import type { SurvivalSheet } from "@/types/survival";
 import type { BlockSheet } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
 
@@ -34,6 +36,12 @@ export const ORDEM_READER: SheetReader<CharacterData, CharacterVitals> = {
 
 export const BLOCK_READER: SheetReader<BlockSheet, null> = {
   read: normalizeBlockSheet,
+  apply: applyBarsDiff,
+  cap: capBars,
+};
+
+export const SURVIVAL_READER: SheetReader<SurvivalSheet, null> = {
+  read: normalizeSurvivalSheet,
   apply: applyBarsDiff,
   cap: capBars,
 };

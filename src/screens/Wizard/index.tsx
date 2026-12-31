@@ -18,8 +18,8 @@ import { canWait, dropMissing, missingByStep, WIZARD_STEPS } from "@/utils/chara
 import { wizardProgressSchema } from "@/utils/characters/normalize";
 import { describeError } from "@/api/describeError";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
-import { newBlockSheet } from "@/utils/systems/blockSheet";
-import { DEFAULT_SYSTEM, FREE_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { newSystemSheet } from "@/utils/systems/sheets";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { campaignResource } from "@/utils/campaigns/resource";
 import type { ResourceMode } from "@/types/archive";
 import type { WizardDraft } from "@/types/character";
@@ -332,7 +332,7 @@ function useQuickSheet(campaignId: string | null) {
         playerName: null,
         system,
         imageAssetId: null,
-        data: newBlockSheet(),
+        data: newSystemSheet(system),
       },
       { onSuccess: (record) => void navigate(`/fichas/${record.id}`, { replace: true }) },
     );
@@ -383,7 +383,7 @@ export function WizardPage() {
   const asked = search.get(SYSTEM_PARAM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   const system = scope ? scope.system : asked && systemOf(asked)?.slug;
-  if (system === FREE_SYSTEM) {
+  if (system && !isOrdem(system)) {
     return <QuickSheet campaignId={scope?.id ?? null} system={system} />;
   }
   if (!system && !search.has(CAMPAIGN_PARAM)) return <SystemQuestion />;

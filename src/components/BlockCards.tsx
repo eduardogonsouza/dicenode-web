@@ -72,7 +72,7 @@ function removeEntry(
   );
 }
 
-function CreateButton({
+export function CreateButton({
   label,
   full,
   limit,
@@ -241,7 +241,7 @@ export function BarsCard({
   );
 }
 
-function BlockRows({ label, children }: { label: string; children: ReactNode }) {
+export function BlockRows({ label, children }: { label: string; children: ReactNode }) {
   return (
     <ul className="m-0 p-0 list-none grid" aria-label={label}>
       {children}
@@ -249,7 +249,7 @@ function BlockRows({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-function BlockRow({ children, menu }: { children: ReactNode; menu: ReactNode }) {
+export function BlockRow({ children, menu }: { children: ReactNode; menu: ReactNode }) {
   return (
     <li className="flex items-center gap-2 min-h-[46px] py-1 border-line not-first:border-t">
       {children}

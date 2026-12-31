@@ -15,8 +15,13 @@ import {
   useSheetSource,
   type SheetSession,
 } from "@/hooks/characters/useCharacterSheet";
-import { useBlockSheet } from "@/hooks/characters/useBlockSheet";
-import { isOrdem } from "@/utils/systems/systems";
+import { RollOutcome, SurvivalSkills } from "@/components/SurvivalPieces";
+import { SurvivalSheet } from "@/components/SurvivalSheet";
+import { useSurvivalRoll } from "@/hooks/characters/useSurvivalRoll";
+import { totalText } from "@/utils/dice/dice";
+import { labelOf } from "@/utils/systems/survival/rules";
+import { useBlockSheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
+import { isOrdem, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 import { MomentBonus } from "@/components/MomentBonus";
@@ -87,6 +92,13 @@ export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
           key={key}
           record={character.data}
           catalog={catalog}
+          switcher={switcher}
+          onReload={reload}
+        />
+      ) : character.data.system === SURVIVAL_SYSTEM ? (
+        <QuickSurvivalSheet
+          key={key}
+          record={character.data}
           switcher={switcher}
           onReload={reload}
         />
@@ -209,6 +221,46 @@ function QuickBlockSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "
   );
 }
 
+function QuickSurvivalSheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+  const sheet = useSurvivalSheet(record);
+  const rolling = useSheetRoll(record.id, true);
+  const rolls = useSurvivalRoll(sheet, rolling);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked, changeBars } = sheet;
+  return (
+    <>
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
+      <fieldset
+        className="grid gap-4 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="sr-only">Status</legend>
+        <BarMeters data={data} onBars={changeBars} />
+      </fieldset>
+      {state !== "readonly" && (
+        <section className="grid gap-2" aria-label="Perícias">
+          {rolling.roll && (
+            <div className="grid gap-2 p-3 bg-raised rounded-md">
+              <RollReadout roll={rolling.roll} riskName={labelOf(data, "tensao")} />
+              <RollOutcome data={data} rolls={rolls} />
+            </div>
+          )}
+          <RollDelivery rolling={rolling} />
+          <SurvivalSkills data={data} rolls={rolls} />
+        </section>
+      )}
+      <Button tone="primary" onClick={() => setFull(true)}>
+        Ficha completa
+      </Button>
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <SurvivalSheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
+    </>
+  );
+}
+
 interface QuickAttacksProps {
   data: CharacterData;
   characterId: string;
@@ -273,7 +325,7 @@ export function RollDelivery({ rolling }: { rolling: ReturnType<typeof useSheetR
       aria-live="polite"
     >
       {roll && !pending && (
-        <span className="sr-only">{`${roll.label ?? "Rolagem"}: ${roll.total}. `}</span>
+        <span className="sr-only">{`${roll.label ?? "Rolagem"}: ${totalText(roll)}. `}</span>
       )}
       {pending && "Rolando…"}
       {rolling.delivered && "O mestre recebeu a rolagem."}

@@ -1,10 +1,10 @@
 import { IconHistory, IconRefresh } from "@tabler/icons-react";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { PopupSheet } from "@/components/PopupSheet";
 import { ProfileLink } from "@/components/ProfileLink";
 import { useMembers } from "@/hooks/campaigns/queries";
 import { useCampaignRolls, useCharacterRolls } from "@/hooks/characters/rolls";
-import { formatModifier, keptDice, rollFromRecord } from "@/utils/dice/dice";
+import { formatModifier, keptDice, rollFromRecord, totalText, totalUnit } from "@/utils/dice/dice";
 import { groupPlays, playName, repeatRequest, type Play } from "@/utils/dice/plays";
 import { formatTime } from "@/utils/format";
 import type { RollRecord, RollRequest } from "@/types/dice";
@@ -242,14 +242,22 @@ function PlayCard({ play, showsAgent, names, onRepeat }: PlayCardProps) {
             label={damage.label?.startsWith("Dano crítico") ? "Dano crítico" : "Dano"}
           />
         )}
-        {roll && <RollPart record={roll} label={roll.mode === "sum" ? "Dados" : "Teste"} />}
+        {roll && <RollPart record={roll} label={rollKind(roll)} />}
       </div>
     </li>
   );
 }
 
+function rollKind({ mode, pushedFrom }: RollRecord) {
+  if (mode === "sum") return "Dados";
+  if (mode === "count-ones") return "Uso";
+  return pushedFrom ? "Teste forçado" : "Teste";
+}
+
 function RollPart({ record, label }: { record: RollRecord; label: string }) {
   const kept = keptDice(rollFromRecord(record));
+  const unit = totalUnit(record);
+  const firstRisk = record.riskDice ? record.rolls.length - record.riskDice : null;
   const natural =
     record.sides === 20 && record.mode !== "sum" && record.total - record.modifier === 20;
   return (
@@ -261,16 +269,22 @@ function RollPart({ record, label }: { record: RollRecord; label: string }) {
         <small className="text-[length:var(--text-sm)] font-semibold text-muted">
           {label}
           {natural && " · 20 natural"}
+          {unit && ` · ${totalText(record)}`}
         </small>
         <p className="flex flex-wrap items-center gap-1 m-0 mt-1 font-semibold">
           {record.rolls.map((value, index) => (
-            <span
-              key={index}
-              className="grid place-items-center min-w-6.5 h-6.5 px-0.5 border rounded-sm [font:400_var(--text-md)/1_var(--font-stencil)] not-data-kept:text-muted not-data-kept:border-line data-kept:text-text data-kept:border-muted"
-              data-kept={kept[index] || undefined}
-            >
-              {value}
-            </span>
+            <Fragment key={index}>
+              {index === firstRisk && (
+                <span className="ml-1 text-[length:var(--text-sm)] text-muted">Tensão</span>
+              )}
+              <span
+                className="data-risk:border-dashed grid place-items-center min-w-6.5 h-6.5 px-0.5 border rounded-sm [font:400_var(--text-md)/1_var(--font-stencil)] not-data-kept:text-muted not-data-kept:border-line data-kept:text-text data-kept:border-muted"
+                data-kept={kept[index] || undefined}
+                data-risk={(firstRisk !== null && index >= firstRisk) || undefined}
+              >
+                {value}
+              </span>
+            </Fragment>
           ))}
           {record.modifier !== 0 && <span>{formatModifier(record.modifier)}</span>}
         </p>

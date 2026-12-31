@@ -17,7 +17,14 @@ function damageLabel({ damage, critical, plan }: AttackRoll) {
   return `Dano crítico · ${base} → ${formula}`;
 }
 
-export function AttackReadout({ attack, children }: { attack: AttackRoll; children: ReactNode }) {
+interface AttackReadoutProps {
+  attack: AttackRoll;
+  riskName?: string;
+  outcome?: ReactNode;
+  children: ReactNode;
+}
+
+export function AttackReadout({ attack, riskName, outcome, children }: AttackReadoutProps) {
   const dock = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = dock.current;
@@ -44,7 +51,13 @@ export function AttackReadout({ attack, children }: { attack: AttackRoll; childr
     >
       <div className="flex-1 min-w-0 -my-2 max-h-[60dvh] overflow-y-auto">
         <div className="grid gap-2.5 wrap-anywhere overflow-clip py-2">
-          <RollReadout roll={attack.test} label={attack.plan?.title} critical={attack.critical} />
+          <RollReadout
+            roll={attack.test}
+            label={attack.plan?.title}
+            critical={attack.critical}
+            riskName={riskName}
+          />
+          {outcome}
           {attack.plan && (
             <div
               className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"

@@ -27,10 +27,11 @@ interface SheetChromeProps {
   record: CharacterRecord;
   sheet: Pick<CharacterSheetSession, "header" | "locked" | "unsaved"> & { stored: object };
   newer: boolean;
+  extra?: readonly MenuOption[];
   children: (slots: { back: ReactNode; actions: ReactNode }) => ReactNode;
 }
 
-export function SheetChrome({ record, sheet, newer, children }: SheetChromeProps) {
+export function SheetChrome({ record, sheet, newer, extra = [], children }: SheetChromeProps) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
@@ -56,6 +57,7 @@ export function SheetChrome({ record, sheet, newer, children }: SheetChromeProps
     setDeleting(true);
   };
   const options: MenuOption[] = [
+    ...extra,
     { label: "Imprimir", onSelect: () => window.print() },
     ...(newer
       ? []

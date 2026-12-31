@@ -1,3 +1,4 @@
+import { totalUnit } from "@/utils/dice/dice";
 import { IconDice5 } from "@tabler/icons-react";
 import { describeError } from "@/api/describeError";
 import { EmptyState } from "@/components/EmptyState";
@@ -56,7 +57,14 @@ function RollRow({ roll }: { roll: RollRecord }) {
       <span className="flex flex-wrap gap-[3px] items-center [font:400_var(--text-sm)/1_var(--font-sans)] text-muted">
         <RollDiceValues record={roll} />
       </span>
-      <strong>{roll.total}</strong>
+      <strong>
+        {roll.total}
+        {totalUnit(roll) && (
+          <small className="ml-1 [font:600_var(--text-sm)/1.2_var(--font-sans)]">
+            {totalUnit(roll)}
+          </small>
+        )}
+      </strong>
       <time dateTime={roll.createdAt}>{formatDateTime(roll.createdAt)}</time>
     </li>
   );

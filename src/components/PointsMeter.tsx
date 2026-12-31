@@ -1,6 +1,7 @@
 import { useId, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { NumberField } from "@/components/NumberField";
 import { StepButton } from "@/screens/Players/components/StepButton";
+import { isCritical } from "@/utils/systems/blockSheet";
 import { clampVital } from "@/utils/characters/sheet";
 
 function VitalStep({ step, label, onClick }: { step: number; label: string; onClick: () => void }) {
@@ -75,6 +76,7 @@ interface PointsMeterProps {
   temp: number;
   limit: number | null;
   menu?: ReactNode;
+  aside?: ReactNode;
   onDelta: (delta: number) => void;
   onRestore: (previous: { current: number; temp: number }) => void;
   onLimit?: (limit: number) => void;
@@ -89,6 +91,7 @@ export function PointsMeter({
   temp,
   limit,
   menu,
+  aside,
   onDelta,
   onRestore,
   onLimit,
@@ -116,7 +119,7 @@ export function PointsMeter({
     <div
       className="grid gap-2 [font-family:var(--font-sans)] text-[length:var(--text-md)] font-medium"
       data-vital={id}
-      data-low={limit && current <= limit / 4 ? "" : undefined}
+      data-low={isCritical(id, current, limit) ? "" : undefined}
     >
       <span className="flex flex-wrap items-center gap-y-0.5 gap-x-2">
         <span className="min-w-0 leading-[1.35] wrap-anywhere">
@@ -125,6 +128,7 @@ export function PointsMeter({
             <small className="text-[length:var(--text-sm)] text-muted">{name}</small>
           )}
         </span>
+        {aside}
         {undoable && (
           <button
             type="button"

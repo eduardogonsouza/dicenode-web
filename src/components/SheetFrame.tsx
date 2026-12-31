@@ -39,6 +39,8 @@ interface SheetFrameProps {
   middle?: ReactNode;
   fact: { label: string; value: string };
   footer?: ReactNode;
+  riskName?: string;
+  outcome?: ReactNode;
   back?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -57,6 +59,8 @@ export function SheetFrame({
   middle,
   fact,
   footer,
+  riskName,
+  outcome,
   back,
   actions,
   children,
@@ -212,7 +216,7 @@ export function SheetFrame({
 
       <AnimatePresence>
         {shown && (
-          <AttackReadout key="roll" attack={shown}>
+          <AttackReadout key="roll" attack={shown} riskName={riskName} outcome={outcome}>
             <CloseRoll onClick={clear} />
           </AttackReadout>
         )}

@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { PanelButton } from "@/components/PanelButton";
 import { PaperInput } from "@/components/PaperControls";
 import { PointsMeter } from "@/components/PointsMeter";
@@ -68,9 +68,11 @@ export function RollPills({
 
 export function BarMeters({
   data,
+  asides,
   onBars,
 }: {
   data: BlockSheet;
+  asides?: Partial<Record<string, ReactNode>>;
   onBars: (diff: VitalsDiff) => void;
 }) {
   return barValues(data).map(({ id, name, max, current, temp }) => (
@@ -82,6 +84,7 @@ export function BarMeters({
       current={current}
       temp={temp}
       limit={max}
+      aside={asides?.[id]}
       onDelta={(delta) => onBars({ bars: { [id]: delta } })}
       onRestore={(previous) =>
         onBars({

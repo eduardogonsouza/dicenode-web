@@ -3,7 +3,7 @@ import { readNumber } from "@/utils/archive/entries";
 import { buildCharacterData, emptyWizardDraft } from "@/utils/characters/draft";
 import { EMPTY_CATALOG } from "@/utils/ordem/catalog";
 import { barValues, normalizeBlockSheet } from "@/utils/systems/blockSheet";
-import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM, FREE_SYSTEM, isOrdem } from "@/utils/systems/systems";
 import type { Creature } from "@/types/archive";
 import type { CharacterDraft, CharacterVitals } from "@/types/character";
 
@@ -18,7 +18,7 @@ function blockCharacter(creature: Creature, campaignId: string): CharacterDraft<
     name: creature.name,
     campaignId,
     playerName: null,
-    system: creature.system,
+    system: FREE_SYSTEM,
     imageAssetId: creature.imageAssetId,
     data: {
       ...data,

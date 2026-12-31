@@ -114,6 +114,13 @@ export function barValues(sheet: BarSource): BarValue[] {
   return sheet.bars.map((bar) => valueOf(sheet, bar));
 }
 
+const RISING_BARS: ReadonlySet<string> = new Set(["tensao"]);
+
+export function isCritical(id: string, current: number, max: number | null): boolean {
+  if (!max) return false;
+  return RISING_BARS.has(id) ? current >= max : current <= max / 4;
+}
+
 const SHOWN_BARS = 3;
 
 export function firstBars(bars: readonly BarValue[]) {

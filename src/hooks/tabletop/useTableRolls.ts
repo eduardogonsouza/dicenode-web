@@ -3,18 +3,20 @@ import { toast } from "sonner";
 import { useArrivingRolls } from "@/hooks/characters/rolls";
 import type { RollRecord, RollRequest, RollResult } from "@/types/dice";
 import { threatRoll } from "@/utils/characters/sheet";
-import { formatExpression, MAX_ROLLS, rollFromRecord } from "@/utils/dice/dice";
+import { formatExpression, MAX_ROLLS, rollFromRecord, totalText } from "@/utils/dice/dice";
 import { useSession } from "@/utils/session/store";
 import { usePlayerRollAlerts } from "@/utils/tabletop/editor/preferences";
 
 function announceRolls(records: RollRecord[]) {
   const [only] = records;
   if (only && records.length === 1) {
-    toast(`${only.characterName}: ${only.total}`, { description: only.label ?? undefined });
+    toast(`${only.characterName}: ${totalText(only)}`, { description: only.label ?? undefined });
     return;
   }
   toast(`${records.length} rolagens novas`, {
-    description: records.map((record) => `${record.characterName} ${record.total}`).join(" · "),
+    description: records
+      .map((record) => `${record.characterName} ${totalText(record)}`)
+      .join(" · "),
   });
 }
 

@@ -1,4 +1,5 @@
 import type { Icon } from "@tabler/icons-react";
+import { isCritical } from "@/utils/systems/blockSheet";
 import { BottomBar, BottomBarItem } from "@/components/BottomBar";
 
 interface SectionBarProps<T extends string> {
@@ -45,7 +46,7 @@ export function PointsStrip({ points }: { points: readonly StripPoint[] }) {
         <span
           key={id}
           className="inline-flex min-w-0 items-baseline gap-1.5 text-text [&_abbr]:truncate [&_b]:flex-none data-low:text-danger [&_abbr]:no-underline [&_abbr]:[font:600_var(--text-xs)/1_var(--font-sans)] not-data-low:[&_abbr]:text-muted [&_b]:[font-family:var(--font-stencil)] [&_b]:text-[length:var(--text-touch)] [&_b]:font-normal [&_b]:leading-none [&_b]:tabular-nums"
-          data-low={(max && current <= max / 4) || undefined}
+          data-low={isCritical(id, current, max) || undefined}
         >
           <abbr title={name}>{label}</abbr>
           <b>

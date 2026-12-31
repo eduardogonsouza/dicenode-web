@@ -30,7 +30,7 @@ import { getCharacter, saveCharacterData } from "@/api/characters";
 import { describeError } from "@/api/describeError";
 import { archiveKeys } from "@/hooks/archive/queries";
 import { characterKeys } from "@/hooks/characters/queries";
-import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { readSystemSheet } from "@/utils/systems/sheets";
 import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { createId } from "@/utils/id";
@@ -227,7 +227,7 @@ export function useSourceVariants({
       const record = await getCharacter(source.characterId);
       const sheet = isOrdem(record.system)
         ? normalizeCharacter(record.data)
-        : normalizeBlockSheet(record.data);
+        : readSystemSheet(record.system, record.data);
       if (sheet.readOnly) {
         throw new Error("Esta ficha está em uma versão mais recente.");
       }
