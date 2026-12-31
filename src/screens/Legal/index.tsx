@@ -358,7 +358,10 @@ export function CreditsPage() {
       ))}
       <section>
         <h2>Imagens da Forja</h2>
-        <p>Fundos e fotos dos modelos da Forja, todos do Wikimedia Commons.</p>
+        <p>
+          Fundos e fotos dos modelos da Forja, todos do Wikimedia Commons. Três deles, recortados,
+          também estão nas capas dos sistemas.
+        </p>
         <ul>
           {FORGE_IMAGE_KEYS.map((key) => {
             const { file, page, author, license, licenseUrl } = FORGE_IMAGES[key];

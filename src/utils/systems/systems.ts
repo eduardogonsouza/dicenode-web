@@ -4,6 +4,7 @@ export interface GameSystem {
   slug: SystemSlug;
   name: string;
   summary: string;
+  cover: string;
   catalog: boolean;
   homebrew: boolean;
 }
@@ -20,6 +21,7 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "ordem-paranormal",
     name: "Ordem Paranormal",
     summary: "Ficha com as regras prontas",
+    cover: "/midia/sistemas/ordem-paranormal.webp",
     catalog: true,
     homebrew: true,
   },
@@ -27,6 +29,7 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "livre",
     name: "Livre",
     summary: "Você dá nome às barras, números e rolagens",
+    cover: "/midia/sistemas/livre.webp",
     catalog: false,
     homebrew: false,
   },
@@ -34,6 +37,7 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "sobrevivencia-zumbi",
     name: "Sobrevivência Zumbi",
     summary: "Sobreviver, criar laços e não perder a cabeça",
+    cover: "/midia/sistemas/sobrevivencia-zumbi.webp",
     catalog: false,
     homebrew: false,
   },
@@ -41,6 +45,7 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "fantasia-5e",
     name: "Fantasia 5E",
     summary: "Compatível com a 5ª edição",
+    cover: "/midia/sistemas/fantasia-5e.webp",
     catalog: true,
     homebrew: false,
   },

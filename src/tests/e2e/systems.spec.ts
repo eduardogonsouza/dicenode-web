@@ -58,9 +58,10 @@ for (const [label, system, extras] of [
       .first()
       .click();
     const form = page.getByRole("region", { name: "Nova campanha" });
-    await expect(form.getByLabel("Sistema")).toHaveValue("ordem-paranormal");
+    await expect(form.getByRole("radio", { name: "Ordem Paranormal" })).toBeChecked();
     await form.getByLabel("Nome").fill("Vale do Moinho");
-    await form.getByLabel("Sistema").selectOption({ label });
+    await form.getByText(label, { exact: true }).click();
+    await expect(form.getByRole("radio", { name: label })).toBeChecked();
     await form.getByRole("button", { name: "Criar campanha" }).click();
     await expect(page).toHaveURL(/\/campanhas\/c1$/);
     expect(sent).toEqual([{ name: "Vale do Moinho", description: null, system }]);
