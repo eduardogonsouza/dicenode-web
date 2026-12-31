@@ -1,21 +1,19 @@
 import { PanelError } from "@/components/PanelText";
-import type { HomebrewKind } from "@/types/ordem";
-import { GUIDE_KINDS, GUIDES } from "@/utils/campaigns/homebrew/questions";
-import { homebrewSpec } from "@/utils/catalog/source";
+import type { Brew } from "@/utils/campaigns/homebrew/brews/brew";
 import { BrewNote } from "./BrewText";
 import { BrewTile } from "./BrewTile";
 import { BrewWindow } from "./BrewWindow";
-import { KindIcon } from "./KindIcon";
 
 interface KindWindowProps {
+  brews: readonly Brew[];
   open: boolean;
   creating: boolean;
   error: string | null;
   onClose: () => void;
-  onPick: (kind: HomebrewKind) => void;
+  onPick: (kind: string) => void;
 }
 
-export function KindWindow({ open, creating, error, onClose, onPick }: KindWindowProps) {
+export function KindWindow({ brews, open, creating, error, onClose, onPick }: KindWindowProps) {
   return (
     <BrewWindow
       wide
@@ -30,7 +28,7 @@ export function KindWindow({ open, creating, error, onClose, onPick }: KindWindo
         </PanelError>
       )}
       <ul className="grid gap-2 m-0 p-0 list-none md:grid-cols-3">
-        {GUIDE_KINDS.map((kind) => (
+        {brews.map(({ kind, icon: Glyph, singular, about }) => (
           <li key={kind}>
             <BrewTile
               className={`
@@ -42,11 +40,11 @@ export function KindWindow({ open, creating, error, onClose, onPick }: KindWindo
               disabled={creating}
               onClick={() => onPick(kind)}
             >
-              <KindIcon kind={kind} />
+              <Glyph aria-hidden="true" />
               <strong className="self-end [font:700_var(--text-control)/1.35_var(--font-sans)]">
-                {homebrewSpec(kind).singular}
+                {singular}
               </strong>
-              <BrewNote className="self-start">{GUIDES[kind].about}</BrewNote>
+              <BrewNote className="self-start">{about}</BrewNote>
             </BrewTile>
           </li>
         ))}

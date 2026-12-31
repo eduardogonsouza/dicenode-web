@@ -7,12 +7,9 @@ import type { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry } from "@/types/ordem";
 import { readText } from "@/utils/archive/entries";
-import { homebrewData } from "@/utils/campaigns/homebrew/homebrew";
-import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
+import type { Brew, BrewSystem } from "@/utils/campaigns/homebrew/brews/brew";
 import type { Idea } from "@/utils/campaigns/homebrew/ideas";
-import { GUIDES, type PartContext } from "@/utils/campaigns/homebrew/questions";
-import { isOrdem } from "@/utils/systems/systems";
-import { normalizeCharacter } from "@/utils/characters/normalize";
+import type { PartContext } from "@/utils/campaigns/homebrew/questions";
 import { BrewButton } from "./BrewButton";
 import { BrewNote } from "./BrewText";
 import { HomebrewList } from "./HomebrewList";
@@ -21,12 +18,13 @@ import { KindWindow } from "./KindWindow";
 
 interface HomebrewHomeProps {
   campaign: Campaign;
+  system: BrewSystem;
   entries: readonly CatalogEntry[];
   context: PartContext;
   homebrew: ReturnType<typeof useCatalogHomebrew>;
 }
 
-export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewHomeProps) {
+export function HomebrewHome({ campaign, system, entries, context, homebrew }: HomebrewHomeProps) {
   const [choosing, setChoosing] = useState(false);
   const bestiary = useCampaignBestiary(homebrew.master ? campaign.id : null);
   const characters = useCampaignCharacters(homebrew.master ? campaign.id : null);
@@ -36,22 +34,17 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
         name,
         element: readText(data, "elemento"),
       })),
-      agents: (characters.data ?? [])
-        .filter(({ system }) => isOrdem(system))
-        .map(({ name, data }) => {
-          const sheet = normalizeCharacter(data).data;
-          return { name, classId: sheet.klass?.id ?? "", resource: sheet.resource };
-        }),
+      agents: system.ideaAgents(characters.data ?? []),
       campaign: campaign.name,
       resource: campaign.resource,
     }),
-    [bestiary.data, characters.data, campaign],
+    [bestiary.data, characters.data, campaign, system],
   );
   const list = (
     <HomebrewList
       entries={entries}
       context={context}
-      campaignId={campaign.id}
+      campaign={campaign}
       master={homebrew.master}
     />
   );
@@ -61,15 +54,13 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
       list
     ) : (
       <EmptyState icon={IconFlask} title="Nenhum homebrew ainda">
-        Quando o mestre criar, aparece aqui e nas gavetas da sua ficha.
+        {system.emptyText}
       </EmptyState>
     );
   }
 
-  const keep = ({ kind, name, values, text }: Idea) =>
-    homebrew.add(
-      homebrewData(startingValues(kind, { ...values, name, [GUIDES[kind].textKey]: text })),
-    );
+  const keep = (brew: Brew, { name, values, text }: Idea) =>
+    homebrew.add(brew.write(brew.start({ ...values, name, [brew.textKey]: text })));
 
   return (
     <>
@@ -89,9 +80,10 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
           <IconPlus aria-hidden="true" />
           Criar homebrew
         </BrewButton>
-        <BrewNote as="p">Ritual, arma, item, poder e mais.</BrewNote>
+        <BrewNote as="p">{system.pitch}</BrewNote>
       </section>
       <IdeaDeck
+        system={system}
         sources={sources}
         context={context}
         loading={[bestiary, characters].some(
@@ -102,6 +94,7 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
       />
       {list}
       <KindWindow
+        brews={system.brews}
         open={choosing}
         creating={homebrew.creating}
         error={homebrew.createError}

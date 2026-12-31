@@ -3,13 +3,11 @@ import { useState, type ReactNode } from "react";
 import { ElementMark } from "@/components/ElementMark";
 import { useMediaQuery } from "@/hooks/browser";
 import { campaignIdeas, type Idea, type IdeaSources } from "@/utils/campaigns/homebrew/ideas";
-import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
-import { answerOf, partsOf, type PartContext } from "@/utils/campaigns/homebrew/questions";
-import { homebrewSpec } from "@/utils/catalog/source";
+import { titleOf, type Brew, type BrewSystem } from "@/utils/campaigns/homebrew/brews/brew";
+import { answerOf, type PartContext } from "@/utils/campaigns/homebrew/questions";
 import { BrewButton, BrewWideButton } from "./BrewButton";
 import { BrewTile } from "./BrewTile";
 import { BrewWindow } from "./BrewWindow";
-import { KindIcon } from "./KindIcon";
 
 const SOURCE_ICONS: Record<Idea["source"], Icon> = {
   creature: IconSkull,
@@ -43,28 +41,29 @@ function Reason({ idea, className }: { idea: Idea; className: string }) {
 }
 
 interface IdeaCardProps {
+  brew: Brew;
   idea: Idea;
   context: PartContext;
   creating: boolean;
   onUse: () => void;
 }
 
-function IdeaCard({ idea, context, creating, onUse }: IdeaCardProps) {
-  const values = startingValues(idea.kind, idea.values);
+function IdeaCard({ brew, idea, context, creating, onUse }: IdeaCardProps) {
+  const values = brew.start(idea.values);
   return (
     <article
       className="grid content-start gap-3 h-full p-4 border border-solid border-line-strong rounded-lg bg-raised"
       aria-label={idea.name}
     >
       <header className="flex items-center gap-2 [font:700_var(--text-sm)/1.35_var(--font-sans)] [&_svg]:size-5 [&_svg]:text-brand-ink">
-        <KindIcon kind={idea.kind} />
-        {homebrewSpec(idea.kind).singular}
+        <brew.icon aria-hidden="true" />
+        {titleOf(brew, values)}
       </header>
       <h3 className="m-0 [font:700_19px/1.3_var(--font-sans)] text-balance wrap-anywhere">
         {idea.name}
       </h3>
       <dl className="flex flex-wrap gap-y-2 gap-x-4.5 m-0 mb-4">
-        {partsOf(idea.kind, context).map((part) => {
+        {brew.parts(context).map((part) => {
           const { label, element } = answerOf(part, values);
           return (
             <div key={part.key}>
@@ -89,14 +88,15 @@ function IdeaCard({ idea, context, creating, onUse }: IdeaCardProps) {
 }
 
 interface IdeaDeckProps {
+  system: BrewSystem;
   sources: IdeaSources;
   context: PartContext;
   loading: boolean;
   creating: boolean;
-  onUse: (idea: Idea) => void;
+  onUse: (brew: Brew, idea: Idea) => void;
 }
 
-export function IdeaDeck({ sources, context, loading, creating, onUse }: IdeaDeckProps) {
+export function IdeaDeck({ system, sources, context, loading, creating, onUse }: IdeaDeckProps) {
   const phone = useMediaQuery("(max-width: 760px)");
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const deal = () =>
@@ -105,9 +105,14 @@ export function IdeaDeck({ sources, context, loading, creating, onUse }: IdeaDec
         sources,
         Math.random,
         ideas.map(({ name }) => name),
+        system.ideas,
       ),
     );
   const hide = () => setIdeas([]);
+  const cards = ideas.flatMap((idea) => {
+    const brew = system.brews.find(({ kind }) => kind === idea.kind);
+    return brew ? [{ idea, brew }] : [];
+  });
 
   if (phone) {
     return (
@@ -126,16 +131,16 @@ export function IdeaDeck({ sources, context, loading, creating, onUse }: IdeaDec
             Toque em uma para usar.
           </p>
           <ul className="grid gap-2.5 m-0 mb-3.5 p-0 list-none">
-            {ideas.map((idea) => (
+            {cards.map(({ idea, brew }) => (
               <RisingItem key={idea.name}>
                 <BrewTile
                   className="grid w-full pt-3.5 px-4 pb-0 rounded-lg"
                   disabled={creating}
-                  onClick={() => onUse(idea)}
+                  onClick={() => onUse(brew, idea)}
                 >
                   <span className="flex items-center gap-[7px] [font:700_var(--text-sm)/1.35_var(--font-sans)] text-brand-ink [&_svg]:size-4.5">
-                    <KindIcon kind={idea.kind} />
-                    {homebrewSpec(idea.kind).singular}
+                    <brew.icon aria-hidden="true" />
+                    {titleOf(brew, idea.values)}
                   </span>
                   <strong className="mt-1.5 [font:700_19px/1.2_var(--font-sans)]">
                     {idea.name}
@@ -180,13 +185,14 @@ export function IdeaDeck({ sources, context, loading, creating, onUse }: IdeaDec
       </div>
       {ideas.length > 0 && (
         <ul className="grid col-span-full grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5 m-0 mt-2 p-0 list-none">
-          {ideas.map((idea) => (
+          {cards.map(({ idea, brew }) => (
             <RisingItem key={idea.name}>
               <IdeaCard
+                brew={brew}
                 idea={idea}
                 context={context}
                 creating={creating}
-                onUse={() => onUse(idea)}
+                onUse={() => onUse(brew, idea)}
               />
             </RisingItem>
           ))}

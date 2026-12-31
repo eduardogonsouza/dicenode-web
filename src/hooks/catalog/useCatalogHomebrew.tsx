@@ -2,22 +2,17 @@ import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/Button";
 import { ConfirmDialog, Dialog, DialogActions } from "@/components/Dialog";
-import { homebrewData, homebrewKindOf } from "@/utils/campaigns/homebrew/homebrew";
+import { brewOf, brewsOf, homebrewPath } from "@/utils/campaigns/homebrew/brews";
 import { agentsUsing } from "@/utils/campaigns/homebrew/inUse";
-import { firstValues } from "@/utils/campaigns/homebrew/newEntry";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
 import { characterKeys, useCampaignCharacters, useOrdemCatalog } from "@/hooks/characters/queries";
 import { useDeleteWithUndo } from "@/hooks/useDeleteWithUndo";
 import { deleteHomebrew } from "@/api/campaignHomebrew";
-import type { CatalogEntry, HomebrewDraft, HomebrewKind } from "@/types/ordem";
+import type { CatalogEntry, HomebrewDraft } from "@/types/ordem";
 import { describeError } from "@/api/describeError";
 import type { Campaign } from "@/types/campaigns";
-import type { KindSpec } from "@/utils/catalog/kinds";
-import { homebrewPath } from "@/utils/catalog/source";
 
-const FIRST_CLASS = "combatente";
-
-export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
+export function useCatalogHomebrew(campaign: Campaign | null, kind: string) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const master = campaign?.role === "master" ? campaign : null;
@@ -27,11 +22,14 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
   const [removing, setRemoving] = useState<CatalogEntry | null>(null);
   const [blocked, setBlocked] = useState<{ name: string; agents: string[] } | null>(null);
   const agents = useCampaignCharacters(master?.id ?? null).data ?? [];
-  const { classes } = useOrdemCatalog(master?.id ?? null, master !== null).catalog;
-  const listKind = homebrewKindOf(kind.kind);
+  const system = campaign?.system ?? "";
+  const { classes } = useOrdemCatalog(
+    master?.id ?? null,
+    master !== null && brewsOf(system)?.inCatalog === true,
+  ).catalog;
 
   const openEdit = (entry: CatalogEntry) => {
-    if (master) void navigate(homebrewPath(entry.kind, master.id, entry.slug));
+    if (master) void navigate(homebrewPath(system, entry.kind, master.id, entry.slug));
   };
 
   const add = (draft: HomebrewDraft) => {
@@ -43,17 +41,15 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
     });
   };
 
-  const create = (target: HomebrewKind, from?: CatalogEntry) => {
-    const values = firstValues(target, from);
-    if (from) return add(homebrewData(values));
-    const klass = classes.find(({ id }) => id === FIRST_CLASS) ?? classes[0];
-    add(
-      homebrewData({
-        ...values,
-        ...(target === "trail" && klass ? { classId: klass.id } : {}),
-        step: "0",
-      }),
-    );
+  const create = (target: string, from?: CatalogEntry) => {
+    const brew = brewOf(system, target);
+    if (!brew) return;
+    if (from) return add(brew.write(brew.copy(from)));
+    const context = {
+      resource: campaign?.resource ?? null,
+      classes: classes.map(({ id, name }) => ({ value: id, label: name })),
+    };
+    add(brew.write({ ...brew.start({}), ...brew.begin(context), step: "0" }));
   };
 
   const isBlocked = (entry: CatalogEntry) => {
@@ -74,14 +70,13 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
   };
 
   const readingActions = (entry: CatalogEntry) => {
-    const entryKind = homebrewKindOf(entry.kind);
-    if (!master || !entryKind) return undefined;
+    if (!master || !brewOf(system, entry.kind)) return undefined;
     if (entry.campaignId === null) {
       return (
         <Button
           tone="secondary"
           disabled={actions.create.isPending}
-          onClick={() => create(entryKind, entry)}
+          onClick={() => create(entry.kind, entry)}
         >
           Copiar e ajustar
         </Button>
@@ -131,7 +126,7 @@ export function useCatalogHomebrew(campaign: Campaign | null, kind: KindSpec) {
 
   return {
     master: master !== null,
-    listKind: master ? listKind : null,
+    listKind: master && brewOf(system, kind) ? kind : null,
     creating: actions.create.isPending,
     createError: actions.create.isError ? describeError(actions.create.error) : null,
     forgetError: actions.create.reset,

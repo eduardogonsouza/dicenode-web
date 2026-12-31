@@ -1,10 +1,14 @@
 import { z } from "zod";
-import { catalogEntrySchema } from "@/utils/characters/schema";
+import { catalogEntrySchema, catalogListSchema } from "@/utils/characters/schema";
 import { apiFetch } from "@/api/client";
 import type { HomebrewDraft } from "@/types/ordem";
 
 const nothing = z.unknown();
 const base = (campaignId: string) => `/campaigns/${campaignId}/homebrew`;
+
+export async function listHomebrew(campaignId: string) {
+  return (await apiFetch(base(campaignId), catalogListSchema)).entries;
+}
 
 export function createHomebrew(campaignId: string, draft: HomebrewDraft) {
   return apiFetch(base(campaignId), catalogEntrySchema, { method: "POST", body: draft });

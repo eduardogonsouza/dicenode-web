@@ -7,20 +7,17 @@ import { useLeaveWarning, useMediaQuery } from "@/hooks/browser";
 import { useHomebrewActions } from "@/hooks/campaigns/homebrew/queries";
 import { useJsonDownload } from "@/hooks/transfer/useJsonDownload";
 import { useDebouncedSave } from "@/hooks/useDebouncedSave";
+import type { Campaign } from "@/types/campaigns";
 import type { CreatedValues } from "@/types/character";
-import type { CatalogEntry, HomebrewKind, OrdemCatalog } from "@/types/ordem";
-import { homebrewData, homebrewValues } from "@/utils/campaigns/homebrew/homebrew";
-import { newEntryName, startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
+import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import { newName, titleOf, type Brew } from "@/utils/campaigns/homebrew/brews/brew";
 import {
   answerOf,
-  GUIDES,
   NAME_QUESTION,
   optionOf,
-  partsOf,
   type PartContext,
 } from "@/utils/campaigns/homebrew/questions";
-import { homebrewSpec } from "@/utils/catalog/source";
-import { writeHomebrew } from "@/utils/transfer/homebrew";
+import { writeBrew } from "@/utils/transfer/brewJson";
 import { plainText } from "@/utils/richDoc";
 import { EDITING, NOT_SAVED, SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
 import { BrewButton, BrewIconButton, BrewWideButton } from "./BrewButton";
@@ -36,8 +33,8 @@ const ANSWER =
   "[data-question] :is(input, textarea, select, [contenteditable=true], [aria-pressed=true])";
 
 interface HomebrewGuideProps {
-  campaignId: string;
-  kind: HomebrewKind;
+  campaign: Campaign;
+  brew: Brew;
   entry: CatalogEntry;
   catalog: OrdemCatalog;
   context: PartContext;
@@ -49,8 +46,8 @@ interface HomebrewGuideProps {
 const stepOf = ({ step }: CreatedValues) => (step ? Number(step) : null);
 
 export function HomebrewGuide({
-  campaignId,
-  kind,
+  campaign,
+  brew,
   entry,
   catalog,
   context,
@@ -59,13 +56,13 @@ export function HomebrewGuide({
   onRemove,
 }: HomebrewGuideProps) {
   const phone = useMediaQuery("(max-width: 760px)");
-  const { update } = useHomebrewActions(campaignId);
-  const [values, setValues] = useState(() => startingValues(kind, homebrewValues(entry)));
+  const { update } = useHomebrewActions(campaign.id);
+  const [values, setValues] = useState(() => brew.start(brew.read(entry)));
   const [saved, setSaved] = useState(values);
   const [version, setVersion] = useState(0);
   const [typing, setTyping] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
-  const parts = partsOf(kind, context);
+  const parts = brew.parts(context);
   const keys = ["name", ...parts.map(({ key }) => key), "text"];
   const reached = stepOf(values);
   const draft = reached !== null;
@@ -80,13 +77,13 @@ export function HomebrewGuide({
     after: { onSuccess?: () => void; onSettled?: () => void } = {},
   ) => {
     setSaved(next);
-    const { name, draft: isDraft, data } = homebrewData(next);
+    const { name, draft: isDraft, data } = brew.write(next);
     update.mutate({ id: entry.id, draft: { name, draft: isDraft, data } }, after);
   };
   useDebouncedSave(values, saved, write);
-  const json = useJsonDownload("homebrew", [campaignId])(
+  const json = useJsonDownload("homebrew", [campaign.id])(
     "Baixar JSON",
-    () => [writeHomebrew({ ...entry, ...homebrewData(values) }, catalog)],
+    () => [writeBrew(campaign.system, { ...entry, ...brew.write(values) }, catalog)],
     values.name?.trim() || entry.name,
   );
 
@@ -136,7 +133,7 @@ export function HomebrewGuide({
   const finish = () =>
     leave({ ...values, step: "" }, () => {
       onLeave();
-      toast(`${values.name?.trim() || homebrewSpec(kind).singular} está na lista.`);
+      toast(`${values.name?.trim() || titleOf(brew, values)} está na lista.`);
     });
 
   const index = open ? keys.indexOf(open) : -1;
@@ -200,7 +197,7 @@ export function HomebrewGuide({
   const question = open && (
     <QuestionBox
       key={`${open}-${version}`}
-      kind={kind}
+      brew={brew}
       partKey={open}
       part={part}
       values={values}
@@ -229,7 +226,7 @@ export function HomebrewGuide({
   const step = draft ? { current: index + 1, count: keys.length } : undefined;
   const settled = update.isError ? NOT_SAVED : SAVED_ON_ACCOUNT;
   const status = update.isPending ? SAVING : values === saved ? settled : EDITING;
-  const hasText = plainText(values[GUIDES[kind].textKey] ?? "").trim() !== "";
+  const hasText = plainText(values[brew.textKey] ?? "").trim() !== "";
   const phoneSteps = phone && draft;
 
   return (
@@ -239,13 +236,13 @@ export function HomebrewGuide({
       data-guide-page=""
       data-guide-steps={phoneSteps || undefined}
       role="region"
-      aria-label={values.name?.trim() || newEntryName(kind)}
+      aria-label={values.name?.trim() || newName(brew)}
     >
       <div className="flex items-center gap-3 m-[12px_0_16px] max-md:m-[0_0_14px]">
         <BrewIconButton aria-label="Voltar para a lista" onClick={() => leave(values, onLeave)}>
           <IconArrowLeft aria-hidden="true" />
         </BrewIconButton>
-        <BrewTitle>{hasText ? homebrewSpec(kind).singular : newEntryName(kind)}</BrewTitle>
+        <BrewTitle>{hasText ? titleOf(brew, values) : newName(brew)}</BrewTitle>
         {phoneSteps && step && (
           <BrewNote className="ml-auto flex-none" role="status">
             Passo {step.current} de {step.count}
@@ -264,7 +261,7 @@ export function HomebrewGuide({
         </>
       )}
       <GuidedCard
-        kind={kind}
+        brew={brew}
         parts={parts}
         values={values}
         open={open}
@@ -272,7 +269,7 @@ export function HomebrewGuide({
         step={phone ? undefined : step}
         question={phone ? undefined : question}
         symbol={
-          kind === "ritual" && (
+          brew.kind === "ritual" && (
             <SymbolPicker
               name={values.name?.trim() ?? ""}
               element={values.element ?? null}
@@ -288,7 +285,8 @@ export function HomebrewGuide({
       {!draft && (
         <MoreDetails
           key={version}
-          kind={kind}
+          brew={brew}
+          parts={parts}
           values={values}
           onValues={change}
           catalog={catalog}
@@ -349,9 +347,7 @@ export function HomebrewGuide({
       {inWindow && (
         <BrewWindow
           open={open !== null}
-          title={
-            part?.question ?? (open === "name" ? NAME_QUESTION.question : GUIDES[kind].question)
-          }
+          title={part?.question ?? (open === "name" ? NAME_QUESTION.question : brew.question)}
           firstFocus={ANSWER}
           onClose={() => goTo(null)}
         >

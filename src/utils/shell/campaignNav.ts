@@ -10,6 +10,7 @@ import {
   IconUsers,
   type Icon,
 } from "@tabler/icons-react";
+import { brewsOf } from "@/utils/campaigns/homebrew/brews";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { HOMEBREW_ROOT } from "@/utils/catalog/source";
 import { systemOf } from "@/utils/systems/systems";
@@ -63,6 +64,7 @@ const BASE_NOTES: NavNote[] = [
 
 export function campaignNotes(campaign: Campaign): NavNote[] {
   const scoped = (path: string) => withCampaign(path, campaign.id);
+  const homebrew = brewsOf(campaign.system);
   const notes: NavNote[] = [
     {
       key: OVERVIEW_KEY,
@@ -83,7 +85,7 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       to: scoped(HOMEBREW_ROOT),
       label: "Homebrew",
       icon: IconFlask,
-      hint: "Regras da casa: armas, itens, poderes e rituais que valem só nesta campanha.",
+      hint: homebrew?.hint,
     },
     {
       key: "forja",
@@ -101,7 +103,7 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
   ];
   const hidden = new Set([
     ...(campaign.role === "master" ? [] : ["bestiario", "forja"]),
-    ...(systemOf(campaign.system)?.homebrew ? [] : ["homebrew"]),
+    ...(homebrew ? [] : ["homebrew"]),
   ]);
   return notes.filter(({ key }) => !hidden.has(key));
 }

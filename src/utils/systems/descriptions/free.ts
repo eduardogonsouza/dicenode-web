@@ -7,7 +7,6 @@ export const free: GameSystem = {
   pitch: "Para jogar o seu próprio sistema",
   cover: "/midia/sistemas/livre-capa.webp",
   catalogHint: null,
-  homebrew: false,
   guidedCreation: false,
   importsCris: false,
   resourceChoice: false,

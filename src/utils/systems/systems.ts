@@ -14,7 +14,6 @@ export interface GameSystem {
   pitch: string;
   cover: string;
   catalogHint: string | null;
-  homebrew: boolean;
   guidedCreation: boolean;
   importsCris: boolean;
   resourceChoice: boolean;

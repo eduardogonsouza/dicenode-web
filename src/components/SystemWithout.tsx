@@ -5,16 +5,11 @@ import { EmptyState } from "@/components/EmptyState";
 import type { Campaign } from "@/types/campaigns";
 import { systemOf } from "@/utils/systems/systems";
 
-interface SystemWithoutProps {
-  campaign: Campaign;
-  part: "catálogo" | "homebrew";
-}
-
-export function SystemWithout({ campaign, part }: SystemWithoutProps) {
+export function SystemWithout({ campaign }: { campaign: Campaign }) {
   return (
     <EmptyState
       icon={IconBooksOff}
-      title={`Esta campanha não tem ${part}`}
+      title="Esta campanha não tem catálogo"
       className="wrap-anywhere"
       actions={
         <Link to={`/campanhas/${campaign.id}`} className={buttonClass("primary")}>
