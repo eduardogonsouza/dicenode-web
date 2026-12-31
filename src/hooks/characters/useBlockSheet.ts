@@ -1,5 +1,10 @@
 import { useState, type SetStateAction } from "react";
-import { BLOCK_READER, SURVIVAL_READER, type SheetReader } from "@/hooks/characters/useVitalsPatch";
+import {
+  BLOCK_READER,
+  FANTASY_READER,
+  SURVIVAL_READER,
+  type SheetReader,
+} from "@/hooks/characters/useVitalsPatch";
 import { useSavedSheet } from "@/hooks/characters/useCharacterSheet";
 import { applyBarsDiff } from "@/utils/systems/blockSheet";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
@@ -59,3 +64,9 @@ export function useSurvivalSheet(record: CharacterRecord) {
 }
 
 export type SurvivalSheetSession = ReturnType<typeof useSurvivalSheet>;
+
+export function useFantasySheet(record: CharacterRecord) {
+  return useBlockSession(record, FANTASY_READER);
+}
+
+export type FantasySheetSession = ReturnType<typeof useFantasySheet>;

@@ -1,5 +1,5 @@
 import { BlockPrint } from "@/components/BlockPrint";
-import { PrintSection, PrintTable } from "@/components/PrintParts";
+import { PrintRows } from "@/components/PrintRows";
 import type { SurvivalSheet } from "@/types/survival";
 import { labelOf } from "@/utils/systems/survival/rules";
 import { ATTRIBUTE_KEYS } from "@/utils/systems/survival/schema";
@@ -12,39 +12,10 @@ interface SurvivalPrintProps {
   data: SurvivalSheet;
 }
 
-function Rows({ title, heads, rows }: { title: string; heads: string[]; rows: string[][] }) {
-  if (rows.length === 0) return null;
-  return (
-    <PrintSection title={title}>
-      <PrintTable>
-        <thead>
-          <tr>
-            {heads.map((head) => (
-              <th key={head} scope="col">
-                {head}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([first, ...cells], index) => (
-            <tr key={index}>
-              <th scope="row">{first}</th>
-              {cells.map((cell, column) => (
-                <td key={column}>{cell}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </PrintTable>
-    </PrintSection>
-  );
-}
-
 export function SurvivalPrint({ data, ...head }: SurvivalPrintProps) {
   return (
     <BlockPrint {...head} data={data}>
-      <Rows
+      <PrintRows
         title="Atributos e perícias"
         heads={["Atributo", "Perícias"]}
         rows={ATTRIBUTE_KEYS.map((key) => [
@@ -54,7 +25,7 @@ export function SurvivalPrint({ data, ...head }: SurvivalPrintProps) {
             .join(" · "),
         ])}
       />
-      <Rows
+      <PrintRows
         title="Armas"
         heads={["Arma", "Perícia", "Bônus", "Dano"]}
         rows={data.weapons.map(({ name, skill, bonus, damage }) => [
@@ -64,12 +35,12 @@ export function SurvivalPrint({ data, ...head }: SurvivalPrintProps) {
           `${damage}`,
         ])}
       />
-      <Rows
+      <PrintRows
         title={labelOf(data, "lacos")}
         heads={["Nome", "Sobre"]}
         rows={data.bonds.map(({ name, text }) => [name, text])}
       />
-      <Rows
+      <PrintRows
         title={labelOf(data, "suprimentos")}
         heads={["Nome", "Nível"]}
         rows={data.supplies.map(({ name, level }) => [name, `${level}`])}

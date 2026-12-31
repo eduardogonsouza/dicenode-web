@@ -12,6 +12,7 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import { systemOf } from "@/utils/systems/systems";
 import { BlockSheetEditor } from "./components/BlockSheetEditor";
 import { SurvivalSheetEditor } from "./components/SurvivalSheetEditor";
+import { FantasySheetEditor } from "./components/FantasySheetEditor";
 import { SheetChrome } from "./components/SheetChrome";
 
 interface OrdemSheetEditorProps {
@@ -73,6 +74,8 @@ export function CharacterSheetPage() {
         <BlockSheetEditor key={key} record={record} onReload={reload} />
       ) : system.slug === "sobrevivencia-zumbi" ? (
         <SurvivalSheetEditor key={key} record={record} onReload={reload} />
+      ) : system.slug === "fantasia-5e" ? (
+        <FantasySheetEditor key={key} record={record} onReload={reload} />
       ) : (
         <OrdemSheetEditor key={key} record={record} catalog={catalog} onReload={reload} />
       )}

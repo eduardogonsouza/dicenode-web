@@ -1281,3 +1281,49 @@ test("a mesa de sobrevivência nasce com o Perigo, e o teste dele fica com o mes
     await playerContext.close();
   }
 });
+
+test("o jogador rola ataque e perícia treinada da ficha 5E pela tela dos jogadores", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const master = fakeMaster();
+  const agent = freeCharacter({
+    id: "ficha-5e",
+    ownerId: playerProfile.id,
+    campaignId: CAMPAIGN_ID,
+    name: "Dora",
+    system: "fantasia-5e",
+    data: {
+      v: 1,
+      klass: "Clérigo",
+      level: 5,
+      bars: [{ id: "pv", name: "Pontos de vida", max: 38 }],
+      vitals: { pv: 20 },
+      abilities: { sab: 16 },
+      skills: { percepcao: 1 },
+      attacks: [{ id: "a", name: "Maça", bonus: 6, damage: "1d8+3", damageType: "contundente" }],
+    },
+  });
+  const calls: { path: string; body: unknown }[] = [];
+  await storeSession(page, tokens("player-5e", playerProfile));
+  await mockApi(
+    page,
+    basePlayerRoutes({
+      [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({ characters: [agent] }),
+      ...freeCharacterApi(agent),
+    }),
+    [master.handler],
+  );
+  page.on("request", (request) => {
+    if (request.url().endsWith("/rolls") && request.method() === "POST") {
+      calls.push({ path: request.url(), body: request.postDataJSON() });
+    }
+  });
+  await page.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+  await page.getByRole("button", { name: "Minha ficha", exact: true }).click();
+  await page.getByRole("button", { name: "Desvantagem", exact: true }).click();
+  await page.getByRole("button", { name: "Atacar com Maça" }).click();
+  await expect.poll(() => calls.at(-1)?.body).toMatchObject({ count: 2, mode: "keep-lowest" });
+  await page.getByTitle("Rolar Percepção").click();
+  await expect.poll(() => calls.at(-1)?.body).toMatchObject({ count: 1, modifier: 6 });
+});

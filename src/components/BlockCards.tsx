@@ -40,9 +40,9 @@ interface BlockCardProps {
 
 type Editing = "new" | string | null;
 
-const nameOf = (text = "") => text.trim().slice(0, NAME_LIMIT);
+export const nameOf = (text = "") => text.trim().slice(0, NAME_LIMIT);
 
-function saveEntry<T extends { id: string }>(entries: T[], entry: T): T[] {
+export function saveEntry<T extends { id: string }>(entries: T[], entry: T): T[] {
   return entries.some(({ id }) => id === entry.id)
     ? entries.map((current) => (current.id === entry.id ? entry : current))
     : [...entries, entry];
@@ -547,13 +547,16 @@ export function RollsCard({
 
 export function TypedConditionsCard({
   conditions,
+  known,
   onBars,
 }: {
   conditions: readonly string[];
+  known?: readonly string[];
   onBars: (diff: VitalsDiff) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const full = conditions.length >= MAX_SHEET_CONDITIONS;
+  const free = (known ?? []).filter((name) => !conditions.includes(name));
   return (
     <Card
       label="Condições"
@@ -575,19 +578,26 @@ export function TypedConditionsCard({
                 value: "condicao",
                 label: "Condição",
                 fields: [
-                  {
-                    name: "name",
-                    label: "Condição",
-                    required: true,
-                    placeholder: "Envenenado, no chão…",
-                  },
+                  known
+                    ? {
+                        name: "name",
+                        label: "Condição",
+                        initial: free[0] ?? "",
+                        options: free.map((name) => ({ value: name, label: name })),
+                      }
+                    : {
+                        name: "name",
+                        label: "Condição",
+                        required: true,
+                        placeholder: "Envenenado, no chão…",
+                      },
                 ],
               },
             ]}
             onClose={() => setAdding(false)}
             onSave={(typed) => {
               const name = nameOf(typed.name);
-              if (!conditions.includes(name)) onBars({ addConditions: [name] });
+              if (name && !conditions.includes(name)) onBars({ addConditions: [name] });
             }}
           />
         )

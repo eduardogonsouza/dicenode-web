@@ -20,8 +20,12 @@ import { SurvivalSheet } from "@/components/SurvivalSheet";
 import { useSurvivalRoll } from "@/hooks/characters/useSurvivalRoll";
 import { totalText } from "@/utils/dice/dice";
 import { labelOf } from "@/utils/systems/survival/rules";
-import { useBlockSheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
-import { isOrdem, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
+import { AttackRolls } from "@/components/FantasyCards";
+import { StancePick, TrainedSkills } from "@/components/FantasyPieces";
+import { FantasySheet } from "@/components/FantasySheet";
+import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
+import { useBlockSheet, useFantasySheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
+import { FANTASY_SYSTEM, isOrdem, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
 import { MomentBonus } from "@/components/MomentBonus";
@@ -97,6 +101,13 @@ export function LoadedSheet({ characterId, switcher }: LoadedSheetProps) {
         />
       ) : character.data.system === SURVIVAL_SYSTEM ? (
         <QuickSurvivalSheet
+          key={key}
+          record={character.data}
+          switcher={switcher}
+          onReload={reload}
+        />
+      ) : character.data.system === FANTASY_SYSTEM ? (
+        <QuickFantasySheet
           key={key}
           record={character.data}
           switcher={switcher}
@@ -255,6 +266,47 @@ function QuickSurvivalSheet({ record, switcher, onReload }: Omit<QuickSheetProps
       {full && (
         <FullSheet name={header.name} onClose={() => setFull(false)}>
           <SurvivalSheet sheet={sheet} onReload={onReload} />
+        </FullSheet>
+      )}
+    </>
+  );
+}
+
+function QuickFantasySheet({ record, switcher, onReload }: Omit<QuickSheetProps, "catalog">) {
+  const sheet = useFantasySheet(record);
+  const rolling = useSheetRoll(record.id, true);
+  const play = useFantasyPlay(sheet, rolling);
+  const [full, setFull] = useState(false);
+  const { data, header, state, locked } = sheet;
+  return (
+    <>
+      <QuickHead sheet={sheet} switcher={switcher} onReload={onReload} />
+      <fieldset
+        className="grid gap-4 min-w-0 m-0 p-0 border-none disabled:opacity-70"
+        disabled={locked}
+      >
+        <legend className="sr-only">Status</legend>
+        <BarMeters data={data} onBars={play.changeLife} />
+      </fieldset>
+      {state !== "readonly" && (
+        <section className="grid gap-2" aria-label="Rolagens">
+          {rolling.roll && (
+            <div className="grid gap-2 p-3 bg-raised rounded-md">
+              <RollReadout roll={rolling.roll} />
+            </div>
+          )}
+          <RollDelivery rolling={rolling} />
+          <StancePick play={play} />
+          <AttackRolls data={data} play={play} />
+          <TrainedSkills data={data} play={play} />
+        </section>
+      )}
+      <Button tone="primary" onClick={() => setFull(true)}>
+        Ficha completa
+      </Button>
+      {full && (
+        <FullSheet name={header.name} onClose={() => setFull(false)}>
+          <FantasySheet sheet={sheet} onReload={onReload} />
         </FullSheet>
       )}
     </>

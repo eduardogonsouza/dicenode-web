@@ -4,7 +4,8 @@ import { BlockRow, BlockRows, CreateButton } from "@/components/BlockCards";
 import { BarMeters } from "@/components/BlockPieces";
 import { Button } from "@/components/Button";
 import { Card, InlineEditor } from "@/components/Card";
-import { CreateForm, readCount, type CreateField } from "@/components/CreateForm";
+import { readCount, type CreateField } from "@/components/CreateForm";
+import { EntryForm } from "@/components/EntryForm";
 import { EntryMenu } from "@/components/EntryMenu";
 import { Select } from "@/components/FormControls";
 import { FieldInput } from "@/components/FieldInput";
@@ -76,32 +77,6 @@ function remove<K extends ListKey>(onChange: Change, key: K, entry: Listed[K], i
       const entries = current[key] as Listed[K][];
       return { ...current, [key]: [...entries.slice(0, index), entry, ...entries.slice(index)] };
     }),
-  );
-}
-
-function EntryForm({
-  noun,
-  name,
-  fields,
-  values,
-  onSave,
-  onClose,
-}: {
-  noun: string;
-  name?: string;
-  fields: readonly CreateField[];
-  values?: Record<string, string>;
-  onSave: (typed: Record<string, string | undefined>) => void;
-  onClose: () => void;
-}) {
-  return (
-    <CreateForm
-      title={name ? `Editar ${name}` : `Criar ${noun}`}
-      variants={[{ value: "item", label: noun, fields }]}
-      values={values}
-      onClose={onClose}
-      onSave={onSave}
-    />
   );
 }
 

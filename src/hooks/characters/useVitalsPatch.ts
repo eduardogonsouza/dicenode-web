@@ -17,6 +17,8 @@ import {
 import { applyBarsDiff, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import { normalizeSurvivalSheet } from "@/utils/systems/survival/schema";
 import type { SurvivalSheet } from "@/types/survival";
+import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
+import type { FantasySheet } from "@/types/fantasy";
 import type { BlockSheet } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
 
@@ -42,6 +44,12 @@ export const BLOCK_READER: SheetReader<BlockSheet, null> = {
 
 export const SURVIVAL_READER: SheetReader<SurvivalSheet, null> = {
   read: normalizeSurvivalSheet,
+  apply: applyBarsDiff,
+  cap: capBars,
+};
+
+export const FANTASY_READER: SheetReader<FantasySheet, null> = {
+  read: normalizeFantasySheet,
   apply: applyBarsDiff,
   cap: capBars,
 };

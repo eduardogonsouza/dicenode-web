@@ -1,12 +1,5 @@
-import {
-  IconChevronDown,
-  IconDots,
-  IconListCheck,
-  IconMenu2,
-  IconPentagon,
-} from "@tabler/icons-react";
-import { useShellMenu } from "@/hooks/shellMenu";
-import { Button } from "@/components/Button";
+import { IconDots, IconListCheck, IconPentagon } from "@tabler/icons-react";
+import { MoreParts } from "@/components/MoreParts";
 import { PointsStrip, SectionBar } from "./SheetBarParts";
 import { PARTS, PartContent, type Part, type PartProps } from "./SheetTabs";
 import { mobileParts } from "@/utils/characters/sheetParts";
@@ -51,30 +44,10 @@ export function VitalStrip({ data, max }: { data: CharacterData; max: CharacterV
 }
 
 export function SheetMore(props: PartProps) {
-  const openMenu = useShellMenu();
   return (
-    <div className="grid gap-3">
-      {mobileParts(props.data)
-        .more.map(partEntry)
-        .map(({ value, label, icon: PartIcon }) => (
-          <details key={value} className="grid gap-3">
-            <summary className="grid grid-cols-[auto_1fr_auto] items-center gap-3 min-h-[54px] px-4 [font:700_var(--text-control)/1_var(--font-sans)] list-none text-text bg-surface in-open:bg-brand-soft shadow-md in-open:shadow-[inset_0_0_0_1px_var(--brand)] cursor-pointer [&::-webkit-details-marker]:hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2">
-              <PartIcon className="size-5" aria-hidden="true" />
-              {label}
-              <IconChevronDown
-                className="size-5 text-muted in-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <PartContent part={value} {...props} />
-          </details>
-        ))}
-      {openMenu && (
-        <Button className="mt-2 w-full" onClick={openMenu}>
-          <IconMenu2 aria-hidden="true" />
-          Menu do DiceNode
-        </Button>
-      )}
-    </div>
+    <MoreParts
+      parts={mobileParts(props.data).more.map(partEntry)}
+      render={(value) => <PartContent part={value} {...props} />}
+    />
   );
 }
