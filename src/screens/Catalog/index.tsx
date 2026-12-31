@@ -45,6 +45,8 @@ import { HomebrewMark, Reading } from "@/components/Reading";
 import { SearchPick } from "@/components/SearchPick";
 import { Comparison } from "./components/Comparison";
 import { scopeSuffix } from "@/utils/catalog/source";
+import { SystemWithout } from "@/components/SystemWithout";
+import { systemOf } from "@/utils/systems/systems";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
 import { plainText } from "@/utils/richDoc";
 const SEARCH = "q";
@@ -425,6 +427,9 @@ export function CatalogPage() {
   const kind = kindOf(kindPath, Boolean(scope));
   const homebrew = useCatalogHomebrew(scope, kind);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  if (scope && !systemOf(scope.system)?.catalog) {
+    return <SystemWithout campaign={scope} part="catálogo" />;
+  }
   return (
     <>
       <PageTitle title="Catálogo" />

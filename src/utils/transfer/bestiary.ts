@@ -27,6 +27,7 @@ import {
 } from "./fields";
 
 export interface CreatureTransfer {
+  system?: string;
   name: string;
   data: Record<string, unknown>;
   notes: string | null;

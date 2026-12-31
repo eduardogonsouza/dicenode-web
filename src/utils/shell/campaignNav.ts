@@ -12,6 +12,7 @@ import {
 } from "@tabler/icons-react";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { HOMEBREW_ROOT } from "@/utils/catalog/source";
+import { systemOf } from "@/utils/systems/systems";
 import type { Campaign } from "@/types/campaigns";
 import type { Audience } from "./playStyle";
 
@@ -98,12 +99,16 @@ export function campaignNotes(campaign: Campaign): NavNote[] {
       icon: IconUsers,
     },
   ];
-  const masterOnly = new Set(["bestiario", "forja"]);
-  return campaign.role === "master" ? notes : notes.filter(({ key }) => !masterOnly.has(key));
+  const hidden = new Set([
+    ...(campaign.role === "master" ? [] : ["bestiario", "forja"]),
+    ...(systemOf(campaign.system)?.homebrew ? [] : ["homebrew"]),
+  ]);
+  return notes.filter(({ key }) => !hidden.has(key));
 }
 
 export function generalNotes(campaign: Campaign | null): NavNote[] {
   if (!campaign) return BASE_NOTES;
+  if (!systemOf(campaign.system)?.catalog) return [CAMPAIGNS, TRASH];
   return [
     CAMPAIGNS,
     {

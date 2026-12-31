@@ -37,3 +37,7 @@ export function isOrdem(slug: string): boolean {
 export function systemOf(slug: string): GameSystem | undefined {
   return SYSTEMS.find((system) => system.slug === (isOrdem(slug) ? DEFAULT_SYSTEM : slug));
 }
+
+export function fitsCampaign(system: string, campaignSystem: string): boolean {
+  return system === FREE_SYSTEM || systemOf(system)?.slug === systemOf(campaignSystem)?.slug;
+}

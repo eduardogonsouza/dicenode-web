@@ -79,7 +79,7 @@ function goOn(page: Page, step: string) {
 
 test("o assistente mantém as ações à vista e as escolhas na ficha", async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 900 });
-  await openWizard(page, "/fichas/nova", []);
+  await openWizard(page, "/fichas/nova?sistema=ordem-paranormal", []);
   const footer = footerOf(page);
   await expect(footer.getByRole("button", { name: "Classe" })).toBeDisabled();
   await choose(page, "Origens", "Arquivista");
@@ -175,7 +175,9 @@ test("rascunho salvo antes da mudança abre com as mesmas escolhas", async ({ pa
       }),
     ),
   );
-  await openWizard(page, "/fichas/nova", [campaign("c2", "Sangue nas Trilhas", "pd")]);
+  await openWizard(page, "/fichas/nova?sistema=ordem-paranormal", [
+    campaign("c2", "Sangue nas Trilhas", "pd"),
+  ]);
   await expect(page.getByRole("region", { name: "Perícias" })).toBeVisible();
   const sheet = sheetOf(page);
   await expect(sheet).toContainText("Helena");

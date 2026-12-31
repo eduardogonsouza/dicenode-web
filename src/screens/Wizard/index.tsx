@@ -18,13 +18,21 @@ import { canWait, dropMissing, missingByStep, WIZARD_STEPS } from "@/utils/chara
 import { wizardProgressSchema } from "@/utils/characters/normalize";
 import { describeError } from "@/api/describeError";
 import { readStored, removeStored, writeStored } from "@/utils/storage";
+import { newBlockSheet } from "@/utils/systems/blockSheet";
+import { DEFAULT_SYSTEM, FREE_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { campaignResource } from "@/utils/campaigns/resource";
 import type { ResourceMode } from "@/types/archive";
 import type { WizardDraft } from "@/types/character";
 import type { OrdemCatalog } from "@/types/ordem";
 import { createCharacter } from "@/api/characters";
-import { useCatalogLoader, useOrdemCatalog } from "@/hooks/characters/queries";
-import { useCampaigns } from "@/hooks/campaigns/queries";
+import { characterKeys, useCatalogLoader, useOrdemCatalog } from "@/hooks/characters/queries";
+import {
+  useAction,
+  useCampaigns,
+  useCampaignScope,
+  useScopePending,
+} from "@/hooks/campaigns/queries";
+import { SystemPick } from "./components/SystemPick";
 import { WizardAgent } from "./components/WizardAgent";
 import { WizardAttributes } from "./components/WizardAttributes";
 import { WizardClass } from "./components/WizardClass";
@@ -32,6 +40,8 @@ import { WizardOrigin } from "./components/WizardOrigin";
 import { WizardProgress } from "./components/WizardProgress";
 import { WizardSheet } from "./components/WizardSheet";
 import { WizardSkills } from "./components/WizardSkills";
+import { Notice } from "@/components/Notice";
+import { CAMPAIGN_PARAM } from "@/utils/campaigns/scope";
 import { PanelError, PanelNote } from "@/components/PanelText";
 
 export interface StepProps {
@@ -41,6 +51,7 @@ export interface StepProps {
   onChange: (draft: WizardDraft) => void;
 }
 
+const SYSTEM_PARAM = "sistema";
 const LAST = WIZARD_STEPS.length - 1;
 const PROGRESS_KEY = "dicenode-wizard";
 const TITLES = [
@@ -100,7 +111,7 @@ function useWizardProgress(presetCampaignId: string | null) {
   };
 }
 
-export function WizardPage() {
+function OrdemWizard() {
   const navigate = useNavigate();
   const [search] = useSearchParams();
   const campaigns = useCampaigns();
@@ -170,7 +181,7 @@ export function WizardPage() {
         name: characterName(draft),
         campaignId: knownCampaign || null,
         playerName: draft.identity.player.trim() || null,
-        system: "ordem-paranormal",
+        system: DEFAULT_SYSTEM,
         imageAssetId: draft.imageAssetId,
         data: buildCharacterData(draft, catalog),
       });
@@ -251,7 +262,7 @@ export function WizardPage() {
             {ready && last && (
               <WizardAgent
                 draft={draft}
-                campaigns={campaigns.data ?? []}
+                campaigns={(campaigns.data ?? []).filter(({ system }) => isOrdem(system))}
                 campaignId={knownCampaign}
                 switching={switching}
                 dropped={dropped}
@@ -308,4 +319,73 @@ export function WizardPage() {
       </div>
     </>
   );
+}
+
+function useQuickSheet(campaignId: string | null) {
+  const navigate = useNavigate();
+  const create = useAction(createCharacter, [characterKeys.list]);
+  const start = (system: string) =>
+    create.mutate(
+      {
+        name: "Ficha sem nome",
+        campaignId,
+        playerName: null,
+        system,
+        imageAssetId: null,
+        data: newBlockSheet(),
+      },
+      { onSuccess: (record) => void navigate(`/fichas/${record.id}`, { replace: true }) },
+    );
+  return { start, pending: create.isPending, error: create.error };
+}
+
+function QuickSheet({ campaignId, system }: { campaignId: string | null; system: string }) {
+  const { start, error } = useQuickSheet(campaignId);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    start(system);
+  });
+  return (
+    <>
+      <PageTitle title="Novo agente" />
+      {error ? (
+        <Notice tone="alert" onRetry={() => start(system)}>
+          {describeError(error)}
+        </Notice>
+      ) : (
+        <Notice tone="status">Criando a ficha…</Notice>
+      )}
+    </>
+  );
+}
+
+function SystemQuestion() {
+  const [search, setSearch] = useSearchParams();
+  const { start, pending, error } = useQuickSheet(null);
+  const pick = (system: string) => {
+    if (!isOrdem(system)) {
+      start(system);
+      return;
+    }
+    const next = new URLSearchParams(search);
+    next.set(SYSTEM_PARAM, system);
+    setSearch(next);
+  };
+  return <SystemPick pending={pending} error={error ? describeError(error) : null} onPick={pick} />;
+}
+
+export function WizardPage() {
+  const [search] = useSearchParams();
+  const scope = useCampaignScope();
+  const scopePending = useScopePending();
+  const asked = search.get(SYSTEM_PARAM);
+  if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
+  const system = scope ? scope.system : asked && systemOf(asked)?.slug;
+  if (system === FREE_SYSTEM) {
+    return <QuickSheet campaignId={scope?.id ?? null} system={system} />;
+  }
+  if (!system && !search.has(CAMPAIGN_PARAM)) return <SystemQuestion />;
+  return <OrdemWizard />;
 }

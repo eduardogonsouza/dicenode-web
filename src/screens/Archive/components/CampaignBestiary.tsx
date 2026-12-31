@@ -221,6 +221,7 @@ export function CampaignBestiary({
         onUnlink={() => shownEntry.creature && unlink(shownEntry.creature.id)}
       >
         <CreatureReading
+          system={shownEntry.creature.system}
           name={shownEntry.name}
           data={shownEntry.creature.data}
           notes={shownEntry.creature.notes ?? ""}

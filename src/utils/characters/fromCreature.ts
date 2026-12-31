@@ -2,6 +2,8 @@ import { readResourceMode } from "@/utils/archive/creatureData";
 import { readNumber } from "@/utils/archive/entries";
 import { buildCharacterData, emptyWizardDraft } from "@/utils/characters/draft";
 import { EMPTY_CATALOG } from "@/utils/ordem/catalog";
+import { barValues, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
 import type { Creature } from "@/types/archive";
 import type { CharacterDraft, CharacterVitals } from "@/types/character";
 
@@ -10,7 +12,28 @@ function creatureVitals({ data }: Creature): CharacterVitals {
   return { pv: read("pv"), pe: read("pe"), san: read("san"), pd: read("pd") };
 }
 
-export function characterFromCreature(creature: Creature, campaignId: string): CharacterDraft {
+function blockCharacter(creature: Creature, campaignId: string): CharacterDraft<object> {
+  const { data } = normalizeBlockSheet(creature.data);
+  return {
+    name: creature.name,
+    campaignId,
+    playerName: null,
+    system: creature.system,
+    imageAssetId: creature.imageAssetId,
+    data: {
+      ...data,
+      vitals: Object.fromEntries(barValues(data).map(({ id, max }) => [id, max])),
+      tempVitals: {},
+      conditions: [],
+    },
+  };
+}
+
+export function characterFromCreature(
+  creature: Creature,
+  campaignId: string,
+): CharacterDraft<object> {
+  if (!isOrdem(creature.system)) return blockCharacter(creature, campaignId);
   const vitals = creatureVitals(creature);
   const base = buildCharacterData(
     { ...emptyWizardDraft(), name: creature.name, imageAssetId: creature.imageAssetId },
@@ -21,7 +44,7 @@ export function characterFromCreature(creature: Creature, campaignId: string): C
     name: creature.name,
     campaignId,
     playerName: null,
-    system: "ordem-paranormal",
+    system: DEFAULT_SYSTEM,
     imageAssetId: creature.imageAssetId,
     data: {
       ...base,

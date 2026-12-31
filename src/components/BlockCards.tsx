@@ -16,7 +16,7 @@ import { Empty } from "@/components/SheetCards";
 import type { BlockSheet, SheetBar, SheetNumber, SheetRoll } from "@/types/blockSheet";
 import type { RollRequest } from "@/types/dice";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
-import { formatExpression, parseDiceExpression, parseTypedDice } from "@/utils/dice/dice";
+import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
 import { createId } from "@/utils/id";
 import {
   BAR_LIMIT,
@@ -28,6 +28,7 @@ import {
   MAX_SHEET_CONDITIONS,
   NAME_LIMIT,
   NUMBER_LIMIT,
+  rollRequest,
 } from "@/utils/systems/blockSheet";
 
 export type BlockUpdate = (change: <T extends BlockSheet>(current: T) => T) => void;
@@ -257,56 +258,78 @@ function BlockRow({ children, menu }: { children: ReactNode; menu: ReactNode }) 
   );
 }
 
-export function NumbersCard({ data, onChange }: BlockCardProps) {
+interface ValueEntry {
+  id: string;
+  name: string;
+  value: number;
+}
+
+interface ValuesCardProps {
+  label: string;
+  one: string;
+  empty: string;
+  create: string;
+  valueLabel: string;
+  placeholder: string;
+  initial: string;
+  entries: readonly ValueEntry[];
+  range: { min: number; max: number };
+  most: { count: number; text: string };
+  onSave: (entry: ValueEntry) => void;
+  onRemove: (entry: ValueEntry) => void;
+}
+
+function ValuesCard({
+  label,
+  one,
+  empty,
+  create,
+  valueLabel,
+  placeholder,
+  initial,
+  entries,
+  range,
+  most,
+  onSave,
+  onRemove,
+}: ValuesCardProps) {
   const [editing, setEditing] = useState<Editing>(null);
-  const edited = data.numbers.find(({ id }) => id === editing);
-  const setNumber = (entry: SheetNumber) =>
-    onChange((current) => ({ ...current, numbers: saveEntry(current.numbers, entry) }));
+  const edited = entries.find(({ id }) => id === editing);
   return (
     <Card
-      label="Números"
+      label={label}
       editor={
         editing !== null && (
           <CreateForm
-            title={edited ? `Editar ${edited.name}` : "Criar número"}
+            title={edited ? `Editar ${edited.name}` : create}
             variants={[
               {
-                value: "numero",
-                label: "Número",
+                value: "valor",
+                label: one,
                 fields: [
-                  {
-                    name: "name",
-                    label: "Nome",
-                    required: true,
-                    placeholder: "Força, Defesa, Nível…",
-                  },
-                  {
-                    name: "value",
-                    label: "Valor",
-                    initial: "0",
-                    count: { min: -NUMBER_LIMIT, max: NUMBER_LIMIT },
-                  },
+                  { name: "name", label: "Nome", required: true, placeholder },
+                  { name: "value", label: valueLabel, initial, count: range },
                 ],
               },
             ]}
             values={edited && { name: edited.name, value: String(edited.value) }}
             onClose={() => setEditing(null)}
             onSave={(typed) =>
-              setNumber({
-                id: edited?.id ?? createId("num"),
+              onSave({
+                id: edited?.id ?? "",
                 name: nameOf(typed.name),
-                value: readCount(typed.value, 0),
+                value: readCount(typed.value, Number(initial)),
               })
             }
           />
         )
       }
     >
-      {data.numbers.length === 0 ? (
-        <Empty>Nenhum número ainda.</Empty>
+      {entries.length === 0 ? (
+        <Empty>{empty}</Empty>
       ) : (
-        <BlockRows label="Números">
-          {data.numbers.map((entry) => (
+        <BlockRows label={label}>
+          {entries.map((entry) => (
             <BlockRow
               key={entry.id}
               menu={
@@ -314,11 +337,7 @@ export function NumbersCard({ data, onChange }: BlockCardProps) {
                   name={entry.name}
                   options={[
                     { label: "Editar", onSelect: () => setEditing(entry.id) },
-                    {
-                      label: "Remover",
-                      danger: true,
-                      onSelect: () => removeEntry("numbers", entry, onChange),
-                    },
+                    { label: "Remover", danger: true, onSelect: () => onRemove(entry) },
                   ]}
                 />
               }
@@ -331,22 +350,70 @@ export function NumbersCard({ data, onChange }: BlockCardProps) {
                 className="flex-none w-[76px] h-[var(--control-height,32px)] px-1 text-center [font-family:var(--font-stencil)] text-[length:var(--text-touch)] leading-none"
                 live
                 value={entry.value}
-                min={-NUMBER_LIMIT}
-                max={NUMBER_LIMIT}
+                min={range.min}
+                max={range.max}
                 onFocus={(event) => event.currentTarget.select()}
-                onCommit={(value) => setNumber({ ...entry, value })}
+                onCommit={(value) => onSave({ ...entry, value })}
               />
             </BlockRow>
           ))}
         </BlockRows>
       )}
       <CreateButton
-        label="Criar número"
-        full={data.numbers.length >= MAX_NUMBERS}
-        limit={`${MAX_NUMBERS} números`}
+        label={create}
+        full={entries.length >= most.count}
+        limit={most.text}
         onClick={() => setEditing("new")}
       />
     </Card>
+  );
+}
+
+export function NumbersCard({ data, onChange }: BlockCardProps) {
+  return (
+    <ValuesCard
+      label="Números"
+      one="Número"
+      empty="Nenhum número ainda."
+      create="Criar número"
+      valueLabel="Valor"
+      placeholder="Força, Defesa, Nível…"
+      initial="0"
+      entries={data.numbers}
+      range={{ min: -NUMBER_LIMIT, max: NUMBER_LIMIT }}
+      most={{ count: MAX_NUMBERS, text: `${MAX_NUMBERS} números` }}
+      onSave={(entry) =>
+        onChange((current) => ({
+          ...current,
+          numbers: saveEntry(current.numbers, { ...entry, id: entry.id || createId("num") }),
+        }))
+      }
+      onRemove={(entry) => removeEntry("numbers", entry, onChange)}
+    />
+  );
+}
+
+export function BarLimitsCard({ data, onChange }: BlockCardProps) {
+  return (
+    <ValuesCard
+      label="Barras"
+      one="Barra"
+      empty="Nenhuma barra ainda."
+      create="Criar barra"
+      valueLabel="Máximo"
+      placeholder="Vida, Mana, Fôlego…"
+      initial="10"
+      entries={data.bars.map(({ id, name, max }) => ({ id, name, value: max }))}
+      range={{ min: 1, max: BAR_LIMIT }}
+      most={{ count: MAX_BARS, text: `${MAX_BARS} barras` }}
+      onSave={({ id, name, value }) =>
+        onChange((current) => ({
+          ...current,
+          bars: saveEntry(current.bars, { id: id || createId("bar"), name, max: value }),
+        }))
+      }
+      onRemove={(entry) => removeEntry("bars", entry, onChange)}
+    />
   );
 }
 
@@ -403,11 +470,6 @@ function RollEditor({
       )}
     </InlineEditor>
   );
-}
-
-function rollRequest({ name, dice }: SheetRoll): RollRequest | null {
-  const expression = parseDiceExpression(dice);
-  return expression && { ...expression, label: name };
 }
 
 export function RollsCard({

@@ -1,0 +1,96 @@
+import { expect, test, type Page } from "@playwright/test";
+import { freeCharacter, freeCharacterApi } from "./blockSheets";
+import { mockApi, ok, profile, storeSession, tokens } from "./support";
+
+const campaignOf = (system: string, name = "Vale do Moinho") => ({
+  id: "c1",
+  name,
+  description: null,
+  deletedAt: null,
+  tabletopId: null,
+  tabletopUpdatedAt: null,
+  role: "master",
+  resource: null,
+  system,
+  createdAt: profile.createdAt,
+  updatedAt: profile.updatedAt,
+});
+
+async function open(page: Page, path: string, campaigns: ReturnType<typeof campaignOf>[]) {
+  const record = freeCharacter({ name: "Ficha sem nome" });
+  const sent: Record<string, unknown>[] = [];
+  await storeSession(page, tokens("systems"));
+  await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": () => ({ status: 200, body: { campaigns } }),
+    "GET /characters": ok({ characters: [] }),
+    "GET /catalog": ok({ entries: [] }),
+    "GET /catalog?campaignId=c1": ok({ entries: [] }),
+    ...freeCharacterApi(record),
+    "POST /campaigns": ({ body }) => {
+      const draft = body as { name: string; system: string };
+      sent.push(draft);
+      campaigns.push(campaignOf(draft.system, draft.name));
+      return { status: 201, body: campaigns.at(-1) };
+    },
+    "POST /characters": ({ body }) => {
+      const draft = body as { campaignId: string | null; data: Record<string, unknown> };
+      sent.push(draft);
+      record.campaignId = draft.campaignId;
+      Object.assign(record.data, draft.data);
+      return { status: 201, body: record };
+    },
+  });
+  await page.goto(path);
+  return sent;
+}
+
+const menuOf = (page: Page) => page.getByRole("navigation").first();
+
+for (const [label, system, extras] of [
+  ["Livre", "livre", 0],
+  ["Ordem Paranormal", "ordem-paranormal", 1],
+] as const) {
+  test(`cria uma campanha de ${label}`, async ({ page }) => {
+    const sent = await open(page, "/campanhas", []);
+    await page
+      .getByRole("button", { name: /campanha/i })
+      .first()
+      .click();
+    const form = page.getByRole("region", { name: "Nova campanha" });
+    await expect(form.getByLabel("Sistema")).toHaveValue("ordem-paranormal");
+    await form.getByLabel("Nome").fill("Vale do Moinho");
+    await form.getByLabel("Sistema").selectOption({ label });
+    await form.getByRole("button", { name: "Criar campanha" }).click();
+    await expect(page).toHaveURL(/\/campanhas\/c1$/);
+    expect(sent).toEqual([{ name: "Vale do Moinho", description: null, system }]);
+    await expect(menuOf(page).getByRole("link", { name: "Agentes" })).toBeVisible();
+    await expect(menuOf(page).getByRole("link", { name: "Homebrew" })).toHaveCount(extras);
+    await expect(menuOf(page).getByRole("link", { name: "Catálogo" })).toHaveCount(extras);
+  });
+}
+
+test("Catálogo e Homebrew de campanha Livre explicam por que estão vazios", async ({ page }) => {
+  await open(page, "/catalogo?campanha=c1", [campaignOf("livre")]);
+  await expect(page.getByRole("heading", { name: "Esta campanha não tem catálogo" })).toBeVisible();
+  await page.goto("/homebrew?campanha=c1");
+  await expect(page.getByRole("heading", { name: "Esta campanha não tem homebrew" })).toBeVisible();
+});
+
+test("a ficha criada na campanha Livre não pergunta o sistema", async ({ page }) => {
+  const sent = await open(page, "/fichas/nova?campanha=c1", [campaignOf("livre")]);
+  await expect(page.getByRole("region", { name: "Barras" })).toContainText("Vida");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ system: "livre", campaignId: "c1" });
+});
+
+test("fora de campanha, a ficha pergunta o sistema", async ({ page }) => {
+  const sent = await open(page, "/fichas/nova", []);
+  await page.getByRole("button", { name: /^Ordem Paranormal/ }).click();
+  await expect(page.getByRole("heading", { name: "De onde veio?" })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: /^Livre/ }).click();
+  await expect(page.getByRole("region", { name: "Barras" })).toContainText("Vida");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ system: "livre", campaignId: null });
+});

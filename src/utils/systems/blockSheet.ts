@@ -1,5 +1,7 @@
 import { z } from "zod";
-import type { BarValue, BlockSheet, SheetBar } from "@/types/blockSheet";
+import type { BarValue, BlockSheet, SheetBar, SheetRoll } from "@/types/blockSheet";
+import type { RollRequest } from "@/types/dice";
+import { parseDiceExpression } from "@/utils/dice/dice";
 import {
   asObject,
   clamp,
@@ -156,4 +158,9 @@ export function barsUndo(before: BlockSheet, after: BlockSheet): VitalsDiff {
     ...(Object.keys(bars).length ? { bars } : {}),
     ...(Object.keys(tempBars).length ? { tempBars } : {}),
   };
+}
+
+export function rollRequest({ name, dice }: SheetRoll): RollRequest | null {
+  const expression = parseDiceExpression(dice);
+  return expression && { ...expression, label: name };
 }

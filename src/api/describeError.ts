@@ -11,6 +11,8 @@ const DEFAULT_MESSAGES: Record<string, string> = {
   network_error: "Não foi possível falar com o servidor. Confira a sua conexão.",
   limit_reached: "Você chegou ao limite de itens aqui. Apague o que não usa e tente de novo.",
   storage_full: "O armazenamento da conta está cheio. Apague imagens que não usa e tente de novo.",
+  system_mismatch:
+    "Essa ficha é de outro sistema. Só fichas do sistema da campanha ou Livres entram aqui.",
   offline: "Este app está configurado só para a mesa local, sem conta.",
 };
 

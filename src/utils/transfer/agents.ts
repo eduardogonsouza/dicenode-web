@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 import type {
   CharacterData,
   CharacterDraft,
@@ -36,7 +37,7 @@ interface Named {
   name: string;
 }
 
-const SYSTEM = "ordem-paranormal";
+const SYSTEM = DEFAULT_SYSTEM;
 const NAME_LIMIT = 160;
 const PLAYER_LIMIT = 120;
 const HOMEBREW_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

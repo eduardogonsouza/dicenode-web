@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { useAction } from "@/hooks/campaigns/queries";
 import { describeError } from "@/api/describeError";
 import { useSession } from "@/utils/session/store";
+import { fitsCampaign, isOrdem } from "@/utils/systems/systems";
 import type { Campaign } from "@/types/campaigns";
 import { updateCharacter } from "@/api/characters";
 import { characterKeys, useCharacters } from "@/hooks/characters/queries";
@@ -23,7 +24,10 @@ function BringAgentDialog({ campaign, open, onOpenChange }: BringAgentDialogProp
   const characters = useCharacters(open);
   const myId = useSession()?.profile.id;
   const free = (characters.data ?? []).filter(
-    (record) => record.ownerId === myId && record.campaignId === null,
+    (record) =>
+      record.ownerId === myId &&
+      record.campaignId === null &&
+      fitsCampaign(record.system, campaign.system),
   );
   const bring = useAction(
     (id: string) => updateCharacter(id, { campaignId: campaign.id }),
@@ -69,7 +73,10 @@ export function CampaignAgentEmpty({ campaign }: { campaign: Campaign }) {
         className="wrap-anywhere"
         actions={
           <>
-            <CreateAgentButton campaignId={campaign.id} onImport={() => setImporting(true)} />
+            <CreateAgentButton
+              campaignId={campaign.id}
+              onImport={isOrdem(campaign.system) ? () => setImporting(true) : undefined}
+            />
             <Button tone="secondary" onClick={() => setBringing(true)}>
               Trazer um agente meu
             </Button>
