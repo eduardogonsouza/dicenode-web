@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/Dialog";
 import { toastUndo } from "@/components/Toaster";
 import { formatExpression, parseTypedDice } from "@/utils/dice/dice";
-import { activeScene, playerScene } from "@/utils/tabletop/model/document";
+import { activeScene, isEmptyScene, playerScene } from "@/utils/tabletop/model/document";
 import { withGroups } from "@/utils/tabletop/model/groups";
 import { TokenQuickCard, type TokenTab } from "@/components/TokenQuickCard";
 import {
@@ -149,14 +149,17 @@ import {
   downloadScene,
 } from "@/utils/tabletop/editor/documentFiles";
 import { IMAGE_ACCEPT } from "@/utils/tabletop/editor/imageFiles";
-import { TableGuide } from "@/components/TableGuide";
+import { TableTour } from "@/components/TableTour";
 import {
   chromeInsets,
   useCompactLayout,
   useDock,
+  touringDock,
   useWindowSize,
 } from "@/utils/tabletop/editor/layout";
 import { useEditorShortcuts } from "@/utils/tabletop/editor/shortcuts";
+import { tourSteps } from "@/utils/tabletop/editor/tour";
+import { useTableTour } from "@/hooks/tabletop/useTableTour";
 import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
@@ -194,7 +197,14 @@ export function TabletopEditor({
   live,
 }: TabletopEditorProps) {
   const { document, canUndo, canRedo } = useEditorSnapshot(store);
-  const [tool, setToolState] = useState<ToolId>("select");
+  const compact = useCompactLayout();
+  const blank = isEmptyScene(activeScene(document));
+  const forge = live.target.tabletopId !== null;
+  const waiting = !document.shownToPlayers;
+  const steps = useMemo(() => tourSteps({ blank, forge, waiting }), [blank, forge, waiting]);
+  const tour = useTableTour(steps, Boolean(banner));
+  const [chosenTool, setToolState] = useState<ToolId>("select");
+  const tool = tour.step?.tool ?? chosenTool;
   const [drawerHidden, setDrawerHidden] = useState(false);
   const setTool = (next: SetStateAction<ToolId>) => {
     setDrawerHidden(false);
@@ -221,14 +231,12 @@ export function TabletopEditor({
   const drawerSearch = useDeferredValue(drawerQuery);
   const importRef = useRef<HTMLInputElement>(null);
   const mapRef = useRef<HTMLInputElement>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
   const chooseMap = () => mapRef.current?.click();
   const openPlayers = () => window.open(live.playersPath, "dicenode-jogadores");
   const firstPanel = document.shownToPlayers ? "initiative" : "library";
-  const dock = useDock(firstPanel);
+  const dock = touringDock(useDock(firstPanel), tour.step, compact);
   const autoPanels = useAutoPanels();
   const windowSize = useWindowSize();
-  const compact = useCompactLayout();
   const save = useSaveState(saveStatus, cloud);
   const home = useMemo(
     () => fitViewport(windowSize.width, windowSize.height, chromeInsets(compact, windowSize.width)),
@@ -447,6 +455,20 @@ export function TabletopEditor({
     setTokenTab("quick");
     setSelection([]);
     setSheetPeek(null);
+  };
+
+  const startTour = () => {
+    closeFocus();
+    selectMark(null);
+    setAsPlayer(false);
+    tour.start();
+  };
+
+  const finishTour = () => {
+    tour.finish();
+    toast(
+      `Para rever, abra ${compact ? "Mesa" : "Mais"}, no alto da tela, e escolha Como usar a mesa.`,
+    );
   };
 
   const showList = () => {
@@ -735,7 +757,7 @@ export function TabletopEditor({
   };
   const menu: TableMenuActions = {
     onSettings: () => setSettingsOpen(true),
-    onGuide: () => setGuideOpen(true),
+    onGuide: startTour,
     onRedo: store.redo,
     canRedo,
     onPalette: () => setPaletteOpen(true),
@@ -1045,6 +1067,7 @@ export function TabletopEditor({
         inert={!!banner}
         data-compact={compact ? "" : undefined}
         data-dock-open={dock.anyOpen ? "" : undefined}
+        data-touring={tour.step ? "" : undefined}
       >
         <TopBar
           title={document.title}
@@ -1085,6 +1108,7 @@ export function TabletopEditor({
         <ToolRail
           tool={tool}
           panelOpen={dock.anyOpen}
+          showMenu={tour.step?.toolMenu ?? false}
           onToolChange={pickTool}
           onCustomize={() => setSettingsOpen(true)}
           onTogglePanel={togglePanels}
@@ -1368,17 +1392,9 @@ export function TabletopEditor({
           />
         )}
         <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
-        <TableGuide
-          open={guideOpen}
-          onOpenChange={setGuideOpen}
-          waiting={!document.shownToPlayers}
-          onChooseMap={chooseMap}
-          onPlaceToken={() => setTool("token")}
-          onFog={() => setTool("fog")}
-          onOpenPlayers={openPlayers}
-          onGoLive={goLive}
-          onShortcuts={() => setHelpOpen(true)}
-        />
+        {tour.step && (
+          <TableTour steps={steps} index={tour.index} onGo={tour.go} onFinish={finishTour} />
+        )}
         <TableSettings
           open={settingsOpen}
           onOpenChange={setSettingsOpen}

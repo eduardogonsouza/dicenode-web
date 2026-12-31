@@ -315,6 +315,8 @@ Todo elemento de Ordem leva um desenho pequeno na sua cor, nunca uma bolinha: ga
 
 `Dialog`/`ConfirmDialog`, `OptionsMenu`, `Tooltip`, `FilterPopover`, `Toaster` (sonner) e `CommandPalette` (cmdk): superfície `--surface` (dica em `--raised`), borda, raio `lg` (dica `sm`), `--shadow-lg`. Item de menu com hover `--hover`; item `danger` em `--danger`. `ConfirmDialog tone="danger"` para confirmações destrutivas. `Dialog framedHead` (900px, cabeça e pé fixos, só o meio rola; no celular vira folha no pé da tela) é para tarefa em etapas, como a importação do C.R.I.S. `Dialog side` (folha lateral, 640px, tela inteira no celular) é para consultar uma lista com a mesa ainda à vista atrás, como "Versões anteriores": dia como rótulo `--muted`, linhas numa lista com borda e raio `md`, hora em Saira Stencil, ação `secondary` por linha e confirmação em `ConfirmDialog`.
 
+**Tutorial (`TableTour.tsx`):** véu `#000000a3` com recorte de raio 18px e contorno `--brand` de 2px no item explicado; balão `--raised`, borda `--line-strong`, raio `lg`, 372px (480px e mais baixo no celular deitado), com partes em tom suave, "Pular" `secondary` e "Avançar" `primary` de 44px. O contorno desliza em `--duration-moment`.
+
 ### Listas e cartões clicáveis
 
 - **`EntryIndex`** (Catálogo): linhas raio `md`, hover `--hover`, atual em tom suave.

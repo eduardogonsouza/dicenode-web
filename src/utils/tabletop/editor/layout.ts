@@ -4,6 +4,7 @@ import { readStored, writeStored } from "@/utils/storage";
 import { useMediaQuery } from "@/hooks/browser";
 import type { DockPanelId, Insets } from "@/types/editor";
 import { useManyPanels } from "./preferences";
+import type { TourStep } from "./tour";
 
 const COMPACT_QUERY = "(max-width: 760px), (max-height: 480px)";
 const DOCK_KEY = "dicenode-side-panel";
@@ -70,6 +71,16 @@ export function useDock(firstPanel: DockPanelId) {
       setOpen((current) => (current.includes(panel) ? current : opened(current, panel))),
     close: () => setOpen([]),
   };
+}
+
+type Dock = ReturnType<typeof useDock>;
+
+export function touringDock(dock: Dock, step: TourStep | undefined, compact: boolean): Dock {
+  if (!step) return dock;
+  if (step.panel) {
+    return { ...dock, isOpen: (panel) => panel === step.panel, anyOpen: true };
+  }
+  return compact ? { ...dock, isOpen: () => false, anyOpen: false } : dock;
 }
 
 export const STAGE_TOP = 70;

@@ -107,9 +107,13 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
   useEffect(() => {
     const before = previousOpenKey.current.split(" ");
     previousOpenKey.current = openKey;
+    if (panelRef.current?.closest("[data-touring]")) {
+      panelRef.current.scrollTo({ top: 0 });
+      return;
+    }
     const opened = openKey.split(" ").find((id) => id && !before.includes(id));
     if (opened) document.getElementById(`painel-${opened}`)?.scrollIntoView({ block: "nearest" });
-  }, [openKey]);
+  }, [openKey, panelRef]);
 
   const tabProps = ({ id, label, tab, icon }: DockEntry) => ({
     label,
@@ -118,6 +122,7 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
     open: isOpen(id),
     controls: panelId(id),
     onClick: () => onToggle(id),
+    "data-tour": `panel-${id}`,
   });
 
   return (
@@ -125,9 +130,10 @@ export function PanelDock({ entries, isOpen, onToggle, onCollapse }: PanelDockPr
       ref={panelRef}
       style={style}
       data-capped={style ? "" : undefined}
-      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) not-in-data-compact:overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:not-data-capped:h-[min(56dvh,460px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[calc(100%-var(--bar)-var(--strip)-var(--dock-space)-8px)] in-data-compact:shadow-lg in-data-compact:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
+      className="absolute z-3 top-[calc(var(--bar)+var(--edge))] right-(--edge) flex flex-col w-(--dock-card-width) not-in-data-compact:overflow-hidden landscape:in-data-compact:overflow-y-auto not-in-data-compact:not-data-open:w-[84px] not-in-data-compact:not-data-open:max-h-[calc(100%-var(--bar)-2*var(--edge))] not-in-data-compact:not-data-open:overflow-y-auto [scrollbar-width:thin] text-text bg-surface border border-line rounded-lg not-in-data-compact:data-open:bottom-3.5 in-data-compact:top-auto in-data-compact:right-2 in-data-compact:bottom-(--dock-space) in-data-compact:not-data-capped:h-[min(56dvh,460px)] in-data-compact:data-capped:h-(--panel-cap) in-data-compact:max-h-[calc(100%-var(--bar)-var(--strip)-var(--dock-space)-8px)] in-data-compact:shadow-lg in-data-compact:not-in-data-touring:[transition:translate_320ms_var(--ease-out),visibility_320ms] in-data-compact:not-data-open:invisible in-data-compact:not-data-open:translate-y-[calc(100%+100px)]"
       data-open={openEntries.length > 0 || undefined}
       data-stage-cover
+      data-tour="dock"
     >
       <PanelGrip {...grip} label="dos painéis" floating />
       <nav

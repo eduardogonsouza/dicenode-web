@@ -37,3 +37,16 @@ export function updateScene(
     scenes: document.scenes.map((scene) => (scene === current ? next : scene)),
   };
 }
+
+export function isEmptyScene(scene: TabletopScene) {
+  return (
+    scene.background.imageDataUrl === null &&
+    scene.tokens.length === 0 &&
+    scene.objects.length === 0 &&
+    scene.drawings.length === 0 &&
+    scene.templates.length === 0 &&
+    scene.doors.length === 0 &&
+    scene.fog.strokes.length === 0 &&
+    !scene.fog.baseHidden
+  );
+}

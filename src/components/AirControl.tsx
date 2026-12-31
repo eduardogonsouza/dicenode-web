@@ -87,7 +87,12 @@ export function AirControl({
   onShowDocument,
 }: AirControlProps) {
   return (
-    <div className="flex flex-none items-center gap-2" role="group" aria-label="No ar">
+    <div
+      className="flex flex-none items-center gap-2"
+      role="group"
+      aria-label="No ar"
+      data-tour="air"
+    >
       {liveScene ? (
         <SeenNow scene={liveScene} library={library} screens={screens} onOpen={onOpenMonitor} />
       ) : (
