@@ -38,14 +38,17 @@ const HOMEBREW_KINDS: readonly HomebrewKind[] = [
   "trail",
 ];
 
-export function homebrewKindOf(catalogKind: string): HomebrewKind | null {
+function homebrewKindOf(catalogKind: string): HomebrewKind | null {
   return HOMEBREW_KINDS.find((kind) => kind === catalogKind) ?? null;
 }
 
 const isItemKind = (value: string): value is (typeof ITEM_KINDS)[number] =>
   (ITEM_KINDS as readonly string[]).includes(value);
 
-function kindData(values: CreatedValues): Pick<HomebrewDraft, "kind" | "data"> {
+function kindData(values: CreatedValues): {
+  kind: HomebrewKind;
+  data: Record<string, unknown>;
+} {
   const variant = values[VARIANT_KEY] ?? "geral";
   if (isRuleVariant(variant)) {
     return { kind: variant, data: ruleData(variant, values) };
@@ -100,19 +103,26 @@ function kindData(values: CreatedValues): Pick<HomebrewDraft, "kind" | "data"> {
 const without = (data: Record<string, unknown>, keys: readonly string[]) =>
   Object.fromEntries(Object.entries(data).filter(([key]) => !keys.includes(key)));
 
+export const packedDraft = (
+  kind: string,
+  newName: string,
+  values: CreatedValues,
+  data: Record<string, unknown>,
+): HomebrewDraft => ({
+  kind,
+  name: values.name?.trim() || newName,
+  draft: Boolean(values.step),
+  data: {
+    ...without(readObject(values.base), OPTIONAL_KEYS),
+    ...without(data, ["step"]),
+    ...(values.imageAssetId ? { imageAssetId: values.imageAssetId } : {}),
+    ...(values.step ? { step: count(values.step) } : {}),
+  },
+});
+
 export function homebrewData(values: CreatedValues): HomebrewDraft {
   const { kind, data } = kindData(values);
-  return {
-    kind,
-    name: values.name?.trim() || newEntryName(kind),
-    draft: Boolean(values.step),
-    data: {
-      ...without(readObject(values.base), OPTIONAL_KEYS),
-      ...without(data, ["step"]),
-      ...(values.imageAssetId ? { imageAssetId: values.imageAssetId } : {}),
-      ...(values.step ? { step: count(values.step) } : {}),
-    },
-  };
+  return packedDraft(kind, newEntryName(kind), values, data);
 }
 
 function text(data: unknown, key: string) {
@@ -123,19 +133,17 @@ function text(data: unknown, key: string) {
 export const isDraft = ({ draft = false, data }: CatalogEntry) =>
   draft || typeof data.step === "number";
 
-export function ownName({ kind, name }: Pick<CatalogEntry, "kind" | "name">) {
-  const homebrewKind = homebrewKindOf(kind);
-  return homebrewKind && name === newEntryName(homebrewKind) ? "" : name;
-}
+export const packedValues = (entry: CatalogEntry, newName: string): CreatedValues => ({
+  base: JSON.stringify(entry.data),
+  step: isDraft(entry) ? text(entry.data, "step") || "0" : "",
+  name: entry.name === newName ? "" : entry.name,
+  imageAssetId: text(entry.data, "imageAssetId"),
+});
 
 export function homebrewValues(entry: CatalogEntry): CreatedValues {
   const read = (key: string) => text(entry.data, key);
-  const shared = {
-    base: JSON.stringify(entry.data),
-    step: isDraft(entry) ? read("step") || "0" : "",
-    name: ownName(entry),
-    imageAssetId: read("imageAssetId"),
-  };
+  const homebrewKind = homebrewKindOf(entry.kind);
+  const shared = packedValues(entry, homebrewKind ? newEntryName(homebrewKind) : "");
   if (isRuleVariant(entry.kind)) {
     return { ...shared, [VARIANT_KEY]: entry.kind, ...ruleValues(entry.kind, entry.data) };
   }
