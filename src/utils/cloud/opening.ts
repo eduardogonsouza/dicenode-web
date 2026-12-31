@@ -12,16 +12,26 @@ import { bindAssetLinks } from "@/utils/cloud/assetLinks";
 import { resolveSnapshot } from "@/utils/cloud/assets";
 import { readSyncMemory, writeSyncMemory } from "@/utils/cloud/memory";
 import { decideOpening } from "@/utils/cloud/sync";
+import { DEFAULT_SYSTEM, SURVIVAL_SYSTEM } from "@/utils/systems/systems";
+import { DANGER_CLOCK } from "@/utils/systems/survival/rules";
+import { listCampaigns } from "@/api/campaigns";
 import { cloudScope } from "@/utils/live/scopes";
 
-export function blankTabletop(title: string) {
+export function blankTabletop(title: string, system: string = DEFAULT_SYSTEM) {
   const sceneId = createId("scene");
   return normalizeTabletopDocument({
     title,
     scenes: [{ id: sceneId, name: "Cena 1" }],
     playerSceneId: sceneId,
     shownToPlayers: false,
+    clocks: system === SURVIVAL_SYSTEM ? [DANGER_CLOCK] : [],
   });
+}
+
+export async function systemOfCampaign(campaignId: string | null): Promise<string> {
+  if (!campaignId) return DEFAULT_SYSTEM;
+  const campaigns = await listCampaigns().catch(() => []);
+  return campaigns.find(({ id }) => id === campaignId)?.system ?? DEFAULT_SYSTEM;
 }
 
 function atScene(document: TabletopDocument, sceneId: string | null): TabletopDocument {
@@ -106,7 +116,7 @@ async function openCloudTabletop({ params }: LoaderFunctionArgs): Promise<Loaded
   const document =
     opening === "server"
       ? await resolveSnapshot(remote.snapshot, tabletopId)
-      : blankTabletop(remote.name);
+      : blankTabletop(remote.name, await systemOfCampaign(remote.campaignId));
   writeSyncMemory(tabletopId, { userId, revision: remote.revision, dirty: false });
   return {
     ...base,

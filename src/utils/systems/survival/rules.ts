@@ -6,13 +6,14 @@ import type {
   SurvivalSheet,
   SurvivalSkill,
 } from "@/types/survival";
+import { sameText } from "@/utils/search";
 import { clamp } from "@/utils/schema";
 import { barValues, NAME_LIMIT } from "../blockSheet";
 import { LABELS, MAX_TENSION, survivalBars } from "./schema";
 import { ATTRIBUTE_SKILLS, OUTBURSTS, WORST_OUTBURST } from "./texts";
 
 export const MAX_ADJUST = 3;
-export const DANGER_PARTS = 6;
+export const DANGER_CLOCK = { id: "perigo", name: "Perigo", segments: 6 };
 export const OUTBURST_LABEL = "Descontrole";
 
 type Named = Pick<SurvivalSheet, "labels">;
@@ -78,6 +79,9 @@ export function outburst(value: number): Outburst {
 export function weaponDamage({ damage }: { damage: number }, hits: number): number {
   return hits > 0 ? damage + hits - 1 : 0;
 }
+
+export const isDangerClock = ({ id, name }: { id: string; name: string }): boolean =>
+  id === DANGER_CLOCK.id || sameText(name, DANGER_CLOCK.name);
 
 export function dangerCheck(filled: number, die: number): { arrives: boolean; filled: number } {
   const arrives = die <= filled;

@@ -49,7 +49,7 @@ import type { TabletopDocument, TabletopScene } from "@/types/tabletop";
 import { writeSyncMemory } from "@/utils/cloud/memory";
 import { cloudScope } from "@/utils/live/scopes";
 import { rememberPlace } from "@/utils/shell/recentPlaces";
-import { blankTabletop, loadCloudTabletop } from "@/utils/cloud/opening";
+import { blankTabletop, loadCloudTabletop, systemOfCampaign } from "@/utils/cloud/opening";
 import { createCloudSync } from "@/utils/cloud/sync";
 import { publishCover } from "@/utils/cloud/publishCover";
 import { textButtonClass } from "@/components/TextButton";
@@ -177,7 +177,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
       const document =
         remote.snapshot != null
           ? await resolveSnapshot(remote.snapshot, data.tabletopId)
-          : blankTabletop(remote.name);
+          : blankTabletop(remote.name, await systemOfCampaign(remote.campaignId));
       store.replace(document, origin);
       sync.settle({ revision: remote.revision, dirty: false });
     },
@@ -351,7 +351,7 @@ function CloudEditor({ data }: { data: LoadedCloudTabletop }) {
         store={store}
         saveStatus={saveStatus}
         trail={trail}
-        createBlankDocument={() => blankTabletop(data.name)}
+        createBlankDocument={() => blankTabletop(data.name, campaign?.system)}
         cloud={{ status, pendingImages, onSyncNow: () => void sync.sync() }}
         banner={
           status === "conflict" && (

@@ -3,7 +3,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API, mockApi, ok, profile, storeSession, tokens, type MockHandler } from "./support";
 import { freeCharacter, freeCharacterApi } from "./blockSheets";
-import { airControl, at, dragBetween, openBlankTable, pngOf, silentWav, tokenNode } from "./table";
+import {
+  airControl,
+  at,
+  dragBetween,
+  openBlankTable,
+  panelButton,
+  pngOf,
+  silentWav,
+  tokenNode,
+} from "./table";
 
 const LIVE_PROTOCOL = 5;
 const TABLETOP_ID = "22222222-2222-4222-8222-222222222222";
@@ -1205,6 +1214,68 @@ test("as barras livres mudam na tela do jogador quando o mestre mexe nelas", asy
     const own = playerPage.getByRole("region", { name: "Minha ficha" }).first();
     await expect(own).toContainText("Bruna");
     await expect(own.getByRole("button", { name: "Rolar", exact: true })).toBeVisible();
+  } finally {
+    await masterContext.close();
+    await playerContext.close();
+  }
+});
+
+test("a mesa de sobrevivência nasce com o Perigo, e o teste dele fica com o mestre", async ({
+  browser,
+}) => {
+  const masterContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const playerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const page = await masterContext.newPage();
+    const playerPage = await playerContext.newPage();
+    const room = createRoomHandlers();
+    await storeSession(page, tokens("master-danger"));
+    await mockApi(
+      page,
+      baseMasterRoutes({
+        "GET /campaigns": ok({
+          campaigns: [
+            {
+              id: CAMPAIGN_ID,
+              name: "Caso 1",
+              description: null,
+              deletedAt: null,
+              tabletopId: TABLETOP_ID,
+              tabletopUpdatedAt: NOW,
+              role: "master",
+              system: "sobrevivencia-zumbi",
+              createdAt: NOW,
+              updatedAt: NOW,
+            },
+          ],
+        }),
+      }),
+      [room.masterHandler],
+    );
+    await storeSession(playerPage, tokens("player-danger", playerProfile));
+    await mockApi(playerPage, basePlayerRoutes(), [room.playerHandler]);
+
+    await page.goto(`/mesa/${TABLETOP_ID}`);
+    await playerPage.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+    await page.getByRole("button", { name: /^Mostrar Cena 1/ }).click();
+    await panelButton(page, "Relógios e recursos").click();
+    const testDanger = page.getByRole("button", { name: "Testar o Perigo" });
+    await expect(testDanger).toBeDisabled();
+    for (let step = 0; step < 6; step += 1) {
+      await page.getByRole("button", { name: "Avançar Perigo" }).click();
+    }
+    await testDanger.click();
+    await expect(page.getByText(/^Saiu \d: o perigo chega/)).toBeVisible();
+    await panelButton(page, "Relógios e recursos").click();
+    await expect(page.getByText("1 de 6")).toBeVisible();
+    await expect(playerPage.getByText(/Perigo|Saiu/)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Opções de Perigo" }).click();
+    await page.getByRole("menuitem", { name: "Apagar Perigo" }).click();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Criar relógio" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Avançar Perigo" })).toHaveCount(0);
   } finally {
     await masterContext.close();
     await playerContext.close();

@@ -127,7 +127,13 @@ import type {
   ToolSettings,
   Viewport,
 } from "@/types/editor";
-import type { EntityRef, Point, TabletopDocument, TokenEntity } from "@/types/tabletop";
+import type {
+  EntityRef,
+  Point,
+  ProgressClock,
+  TabletopDocument,
+  TokenEntity,
+} from "@/types/tabletop";
 import { masterSoundFetcher } from "@/utils/sound/remoteFile";
 import { SoundChip } from "@/components/SoundChip";
 import { YoutubeScreens } from "@/components/YoutubeScreens";
@@ -141,6 +147,10 @@ import { useLibraryPlacement } from "@/hooks/tabletop/useLibraryPlacement";
 import { useSceneClipboard } from "@/hooks/tabletop/useSceneClipboard";
 import { useTableFiles } from "@/hooks/tabletop/useTableFiles";
 import { useTableMarks } from "@/hooks/tabletop/useTableMarks";
+import { useCampaignSystem } from "@/hooks/campaigns/queries";
+import { patchClock } from "@/utils/tabletop/model/clocks";
+import { dangerCheck } from "@/utils/systems/survival/rules";
+import { SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { useTableRolls } from "@/hooks/tabletop/useTableRolls";
 import { useTriggerZones } from "@/hooks/tabletop/useTriggerZones";
 import {
@@ -452,6 +462,18 @@ export function TabletopEditor({
 
   const [damage, setDamage] = useState<DamageStart | null>(null);
   const { rolls, roll } = useTableRolls(account?.campaignId ?? null, () => revealPanel("dice"));
+
+  const system = useCampaignSystem(account?.campaignId ?? null);
+  const testDanger = (clock: ProgressClock) => {
+    const { total } = roll({ sides: 6, label: clock.name });
+    const { arrives, filled } = dangerCheck(clock.filled, total);
+    if (arrives) edit((current) => patchClock(current, clock.id, { filled }));
+    toast(
+      arrives
+        ? `Saiu ${total}: o perigo chega, e ${clock.name} volta para 1.`
+        : `Saiu ${total}: nada chega ainda.`,
+    );
+  };
 
   const closeFocus = () => {
     setInspectedKey(null);
@@ -953,6 +975,7 @@ export function TabletopEditor({
           resources={document.resources}
           worldHour={document.worldHour}
           edit={edit}
+          onTestDanger={system === SURVIVAL_SYSTEM ? testDanger : undefined}
         />
       ),
     },
