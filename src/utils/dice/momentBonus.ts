@@ -1,4 +1,4 @@
-import type { AttackPlan, RollRequest } from "@/types/dice";
+import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
 import { formatModifier } from "./dice";
 
 const MAX_LABEL = 120;
@@ -19,6 +19,17 @@ export function withMomentBonus(request: RollRequest, bonus: number): RollReques
     modifier: (request.modifier ?? 0) + bonus,
     label: withNote(request.label ?? "", bonus),
   };
+}
+
+export function resultWithMomentBonus(result: RollResult, bonus: number): RollResult {
+  return bonus === 0
+    ? result
+    : {
+        ...result,
+        modifier: result.modifier + bonus,
+        total: result.total + bonus,
+        label: withNote(result.label ?? "", bonus),
+      };
 }
 
 export function planWithMomentBonus(plan: AttackPlan, bonus: number): AttackPlan {

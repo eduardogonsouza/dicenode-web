@@ -211,7 +211,7 @@ html:has(.publica) {
     height: 100svh;
   }
   .viva & .abertura {
-    height: 640svh;
+    height: 460svh;
   }
   .palco {
     position: relative;
@@ -439,6 +439,16 @@ html:has(.publica) {
   .pausa[aria-pressed="true"] .tocar {
     display: block;
   }
+  .quadro .botao.ouvir {
+    position: absolute;
+    width: auto;
+    margin: 0;
+    left: 0;
+    bottom: -58px;
+  }
+  .ouvir:not([data-tocando]) .calar,
+  .ouvir[data-tocando] .ligar,
+  html:not(.viva) & .ouvir,
   html:not(.viva) & .pausa {
     display: none;
   }

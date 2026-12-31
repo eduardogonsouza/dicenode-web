@@ -18,6 +18,7 @@ import {
   skillBonus,
   VITALS,
 } from "@/utils/characters/sheet";
+import { effortUnit, turnLimit } from "@/utils/characters/spending";
 import { attributes, skills } from "@/utils/ordem/skills";
 import { plainText } from "@/utils/richDoc";
 import { AttributeStar } from "@/screens/Wizard/components/AttributeStar";
@@ -120,6 +121,7 @@ function FrontPage({ name, campaign, data, catalog, max }: PrintSheetProps) {
               <Field label="Defesa">{defense(data)}</Field>
               <Field label="Esquiva">{dodge(data)}</Field>
               <Field label="Bloqueio">RD {block(data)}</Field>
+              <Field label={`${effortUnit(data)}/turno`}>{turnLimit(data, catalog).total}</Field>
             </div>
             <Field label="Proteção">{worn.map((item) => item.name).join(", ")}</Field>
             <Field label="Resistências">

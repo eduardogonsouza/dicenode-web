@@ -46,6 +46,7 @@ interface InlineEditorProps {
   onCancel: () => void;
   onSave?: () => void;
   saveLabel?: string;
+  closeLabel?: string;
   children: ReactNode;
 }
 
@@ -54,6 +55,7 @@ export function InlineEditor({
   onCancel,
   onSave,
   saveLabel = "Salvar",
+  closeLabel,
   children,
 }: InlineEditorProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -108,8 +110,8 @@ export function InlineEditor({
             </Button>
           </>
         ) : (
-          <Button tone="primary" onClick={onCancel}>
-            Pronto
+          <Button tone={closeLabel ? "secondary" : "primary"} onClick={onCancel}>
+            {closeLabel ?? "Pronto"}
           </Button>
         )}
       </div>

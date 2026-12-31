@@ -43,6 +43,7 @@ interface ToolFamily {
 interface ToolRailProps {
   tool: ToolId;
   panelOpen: boolean;
+  showMenu: boolean;
   onToolChange: (tool: ToolId) => void;
   onCustomize: () => void;
   onTogglePanel: () => void;
@@ -185,11 +186,13 @@ function SortableToolButton({
 export function ToolRail({
   tool,
   panelOpen,
+  showMenu,
   onToolChange,
   onCustomize,
   onTogglePanel,
 }: ToolRailProps) {
   const arrangement = railArrangement.useArrangement();
+  const [menuOpen, setMenuOpen] = useState(false);
   const compact = useCompactLayout();
   const roomForAll = useMediaQuery(ROOM_FOR_ALL_QUERY);
   const narrow = useMediaQuery(NARROW_QUERY);
@@ -221,6 +224,7 @@ export function ToolRail({
         .map((member) => toolById(member).shortcut)
         .join(" "),
       onClick: () => onToolChange(shown.id),
+      "data-tour": `tool-${entry}`,
     };
   };
 
@@ -243,7 +247,7 @@ export function ToolRail({
           ))}
         </PointerSortableArea>
         {roomForAll && promoted && <ToolButton {...buttonProps(promoted)} />}
-        <Menu.Root>
+        <Menu.Root open={showMenu || menuOpen} onOpenChange={setMenuOpen} modal={!showMenu}>
           <Tooltip side="top" label="Mais ferramentas">
             <DockButton
               as={Menu.Trigger}
@@ -251,6 +255,7 @@ export function ToolRail({
               name="Mais"
               aria-label="Mais ferramentas"
               aria-pressed={drawerActive || undefined}
+              data-tour="more"
             />
           </Tooltip>
           <MenuPopup side="top" sideOffset={10}>
@@ -258,7 +263,11 @@ export function ToolRail({
               const shown = shownTool(entry);
               const Icon = shown.icon;
               return (
-                <MenuItem key={entry} onClick={() => onToolChange(shown.id)}>
+                <MenuItem
+                  key={entry}
+                  onClick={() => onToolChange(shown.id)}
+                  data-tour={`tool-${entry}`}
+                >
                   <Icon aria-hidden="true" stroke={1.6} />
                   {entryLabel(entry)}
                   <kbd>{shown.shortcut}</kbd>
@@ -266,7 +275,7 @@ export function ToolRail({
               );
             })}
             {drawer.length > 0 && <MenuSeparator />}
-            <MenuItem onClick={onCustomize}>
+            <MenuItem onClick={onCustomize} data-tour="arrange">
               <IconAdjustmentsHorizontal aria-hidden="true" stroke={1.6} />
               Arrumar ferramentas e painéis
             </MenuItem>

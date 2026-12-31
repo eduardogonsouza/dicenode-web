@@ -3,7 +3,14 @@ import { applyLevel, levelPlan, NO_CHOICES } from "@/utils/characters/levelUp";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { restGains } from "@/utils/characters/rest";
 import { powerCost } from "@/utils/catalog/powerCost";
-import { diceInText, powerUse, ritualVersions } from "@/utils/characters/spending";
+import {
+  diceInText,
+  powerUse,
+  ritualDifficulty,
+  ritualTurnLimit,
+  ritualVersions,
+  turnLimit,
+} from "@/utils/characters/spending";
 import { buildOrdemCatalog } from "@/utils/ordem/catalog";
 import type { CatalogEntry } from "@/types/ordem";
 
@@ -59,6 +66,30 @@ describe("gasto de PE", () => {
     ]);
   });
 
+  it("calcula a DT do ritual e o limite por turno", () => {
+    const efficient = {
+      id: "eficiente",
+      label: "Rituais Eficientes",
+      description: "+5 na DT para resistir a todos os seus rituais.",
+    };
+    expect(ritualDifficulty(data, catalog)).toBe(15);
+    expect(ritualDifficulty({ ...data, powers: [efficient] }, catalog)).toBe(20);
+    const power = (label: string, description: string) => ({ id: label, label, description });
+    const devoted = {
+      ...data,
+      powers: [
+        power("Dedicação", "+1 PE. O limite de PE por turno sobe em 1, sem mudar a DT."),
+        power("Presença Poderosa", "Soma Presença ao limite de PE por turno, só para rituais."),
+      ],
+    };
+    expect(turnLimit(devoted, catalog)).toEqual({
+      total: 4,
+      text: "3\u00a0do NEX\u00a015% + 1\u00a0Dedicação",
+    });
+    expect(ritualTurnLimit(devoted, catalog)).toBe(6);
+    expect(ritualDifficulty(devoted, catalog)).toBe(15);
+  });
+
   it("não rola bônus de arma nem dano multiplicado", () => {
     expect(diceInText("A arma causa +1d6 de dano do tipo do elemento.")).toBe("");
     expect(diceInText("o bônus de dano vira +2d6")).toBe("");
@@ -83,6 +114,31 @@ describe("gasto de PE", () => {
       amount: null,
       written: "1 PE por turno",
     });
+  });
+});
+
+describe("custo escrito de outros jeitos", () => {
+  it("lê ação com custo, custo no começo e o campo Custo", () => {
+    const amount = (text: string, written = "") => powerCost([text], written)?.amount;
+    expect(amount("Com uma ação padrão e 5 PE, cada aliado recebe uma ação.")).toBe(5);
+    expect(amount("Ação completa e 5 PD para produzir um item.")).toBe(5);
+    expect(amount("Custo: 2 PD. Some na névoa.")).toBe(2);
+    expect(amount("3 pd: some na névoa.")).toBe(3);
+    expect(amount("Some na névoa.", "2 PD")).toBe(2);
+  });
+
+  it("deixa escolher quanto gastar quando o custo é por alvo", () => {
+    expect(powerCost(["Com uma ação padrão e 1 PE por aliado em alcance curto, ajuda."])).toEqual({
+      amount: null,
+      unit: "PE",
+      written: "1 PE por aliado",
+    });
+  });
+
+  it("não cobra ganho nem uso de graça", () => {
+    expect(powerCost(["+3 PE e treinamento em Ocultismo."])).toBeNull();
+    expect(powerCost(["Produz o efeito básico sem custo em PE."])).toBeNull();
+    expect(powerCost(["Ativa itens paranormais sem pagar o custo em PE."])).toBeNull();
   });
 });
 

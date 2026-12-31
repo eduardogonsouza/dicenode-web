@@ -140,6 +140,7 @@ async function openSheet(
     system: "ordem",
     imageAssetId: "portrait",
     revision: 1,
+    vitalsRevision: 0,
     data: {
       attributes: { agi: 3, for: 2, int: 1, pre: 2, vig: 1 },
       skills,
@@ -242,20 +243,24 @@ async function openSheet(
         addConditions = [],
         removeConditions = [],
         pe = 0,
+        pd = 0,
       } = body as {
         addConditions?: string[];
         removeConditions?: string[];
         pe?: number;
+        pd?: number;
       };
       record.data.vitals.pe += pe;
+      record.data.vitals.pd += pd;
       record.data.conditions = [...record.data.conditions, ...addConditions].filter(
         (key) => !removeConditions.includes(key),
       );
-      record.revision += 1;
+      record.vitalsRevision += 1;
       return { status: 200, body: record };
     },
     [`PUT /characters/${id}/data`]: ({ body }) => {
-      record.data = (body as { data: typeof record.data }).data;
+      const { vitals, conditions } = record.data;
+      record.data = { ...(body as { data: typeof record.data }).data, vitals, conditions };
       record.revision += 1;
       return { status: 200, body: record };
     },
@@ -566,6 +571,7 @@ test("a ficha permite escolher e retirar condições e anotar resistências", as
   await expect(conditions.getByText("Nenhuma condição.")).toBeVisible();
   const defenses = page.getByRole("region", { name: "Defesas", exact: true });
   await expect(defenses.locator("dd").first()).toHaveText("13");
+  await expect(defenses.getByText(/^Por turno: \d+\sdo NEX\s5%$/)).toBeVisible();
   await defenses.getByRole("button", { name: "Anotar resistência" }).click();
   await defenses.getByRole("button", { name: "Salvar" }).click();
   const remove = defenses.getByRole("button", { name: "Remover resistência a Dano", exact: true });
@@ -605,6 +611,8 @@ test("ritual mostra tudo aberto, desconta ao conjurar e avisa quando falta", asy
   }
   await expect(ritual.getByText("Resistência", { exact: true })).toHaveCount(0);
   await expect(ritual.getByText("3 PE", { exact: true })).toHaveCount(1);
+  await expect(ritual.getByText("DT do ritual", { exact: true })).toBeVisible();
+  await expect(rituals.getByText(/Ocultismo/)).toHaveCount(0);
   await ritual.getByRole("button", { name: "Ler tudo" }).click();
   await expect(ritual.getByText("todos veem o reflexo")).toBeInViewport();
   await ritual.getByRole("button", { name: "Ler menos" }).click();
@@ -638,7 +646,12 @@ test("habilidades separam o que se usa do que sempre vale, na unidade da ficha",
   await expect(memory.getByRole("button", { name: "Usar" })).toBeVisible();
   const variable = using.getByRole("article", { name: "Escolhido pelo Outro Lado" });
   await expect(variable).toContainText("PD variável");
-  await expect(variable.getByRole("button", { name: "Usar" })).toHaveCount(0);
+  await variable.getByRole("button", { name: "Subir quanto gastar, em PD" }).click();
+  await variable.getByRole("button", { name: "Usar" }).click();
+  await expect(abilities.getByText("3 PD para gastar")).toBeVisible();
+  await memory.getByRole("button", { name: "Usar" }).click();
+  await expect(abilities.getByText("1 PD para gastar")).toBeVisible();
+  await expect(memory.getByText("Falta 1 PD")).toBeVisible();
   await expect(always.getByRole("article", { name: "Sentir a membrana" })).toBeVisible();
   await expect(abilities).not.toContainText(/\bPE\b/);
   const top = async (name: RegExp) =>
@@ -741,6 +754,167 @@ for (const width of [360, 1600]) {
         ),
       )
       .toBe(true);
+  });
+}
+
+test.describe("o ataque aproveita o teste já rolado", () => {
+  const dice = [
+    [2, 7, 9, 1],
+    [1, 3, 11],
+    [1, 3, 11],
+  ];
+  const buttons = (page: Page) => ({
+    test: page.getByRole("button", { name: /^Teste .* de Lâmina/ }),
+    extra: page.getByRole("button", { name: /^Extra .* de Lâmina/ }),
+    attack: page.getByRole("button", { name: /^Atacar ·/ }),
+    dock: page.locator("[data-attack-dock]"),
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await openSheet(page, true, structuredClone(dice));
+  });
+
+  test("mesmo depois de fechar o resultado", async ({ page }) => {
+    const { test: roll, attack, dock } = buttons(page);
+    await roll.click();
+    await expect(dock).toContainText("Lâmina");
+    await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+    await expect(attack).toContainText("teste 19");
+    await attack.click();
+    await expect(dock).toContainText("Dado natural: 9");
+    await expect(attack).not.toContainText("teste 19");
+  });
+
+  test("mesmo clicando antes de o servidor responder", async ({ page }) => {
+    const { test: roll, attack, dock } = buttons(page);
+    const sent: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && request.url().endsWith("/rolls")) {
+        sent.push(request.postDataJSON().label);
+      }
+    });
+    await roll.evaluate(async (element: HTMLButtonElement) => {
+      element.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      element
+        .closest("article")
+        ?.querySelector<HTMLButtonElement>("[aria-label^='Atacar']")
+        ?.click();
+    });
+    await expect(dock).toContainText("Dado natural: 9");
+    await expect(attack).not.toContainText("teste 19");
+    expect(sent.filter((label) => label.startsWith("Teste"))).toHaveLength(1);
+  });
+
+  test("mesmo com outra rolagem no meio", async ({ page }) => {
+    const { test: roll, extra, attack, dock } = buttons(page);
+    await roll.click();
+    await expect(dock).toContainText("Lâmina · Luta");
+    await extra.click();
+    await expect(dock).toContainText("Extra");
+    await attack.click();
+    await expect(dock).toContainText("Dado natural: 9");
+  });
+
+  test("e soma nele o bônus que chegou depois", async ({ page }) => {
+    const { test: roll, attack, dock } = buttons(page);
+    await roll.click();
+    await expect(dock).toContainText("Lâmina · Luta");
+    const skills = page.getByRole("region", { name: "Perícias", exact: true });
+    await skills.getByRole("button", { name: "O mestre deu um bônus?" }).click();
+    await skills.getByRole("button", { name: "Somar 5 no próximo teste" }).click();
+    await attack.click();
+    await expect(dock).toContainText("Dado natural: 9");
+    await expect(dock.locator("p strong").first()).toHaveText("24");
+  });
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`habilidade gasta PD e muda a arma escolhida em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const weapon = { bonus: 0, damage: "1d8", critical: 20, multiplier: 2, skill: "luta" };
+    await openSheet(page, true, [], undefined, {
+      resource: "pd",
+      vitals: { pv: 20, pe: 0, san: 0, pd: 5 },
+      attacks: [
+        { ...weapon, id: "faca", name: "Faca" },
+        { ...weapon, id: "taco", name: "Taco" },
+      ],
+      powers: [
+        {
+          id: "letal",
+          label: "Corte letal",
+          description: "Com uma ação de movimento e 2 PE, recebe +2 na margem de ameaça da arma.",
+        },
+        {
+          id: "mira",
+          label: "Mira fatal",
+          description: "Pode gastar 1 PE para +1 na margem de ameaça do próximo ataque.",
+        },
+        {
+          id: "vigia",
+          label: "Voz de comando",
+          description: "Com uma ação padrão e 1 PE por aliado, dá a cada um uma ação de movimento.",
+        },
+      ],
+    });
+    const open = async (name: string) => {
+      const tab = page.getByRole("tab", { name: new RegExp(name) });
+      await (width < 761 ? page.getByRole("button", { name, exact: true }) : tab).click();
+    };
+    await open("Habilidades");
+    const abilities = page.getByRole("region", { name: "Habilidades", exact: true });
+    const command = abilities.getByRole("article", { name: "Voz de comando" });
+    await command.getByRole("button", { name: "Subir quanto gastar, em PD" }).click();
+    await expect(command.getByText("1 PD por aliado").last()).toBeVisible();
+    await command.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await abilities
+      .getByRole("article", { name: "Corte letal" })
+      .getByRole("button", { name: "Usar" })
+      .click();
+    const form = abilities.getByRole("form", { name: "Usar Corte letal" });
+    await expect(form.locator("input, select")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const sheetSaved = page.waitForResponse(
+      (response) => response.request().method() === "PUT" && response.url().endsWith("/data"),
+    );
+    await form
+      .getByRole("button", { name: "Usar Corte letal em Taco: Crítico de 20/x2 para 18/x2" })
+      .click();
+    await expect(abilities.getByText("3 PD para gastar")).toBeVisible();
+    await expect(page.getByText("Corte letal: −2 PD. Taco com margem +2.")).toBeVisible();
+    await sheetSaved;
+    await page.waitForTimeout(500);
+    await expect(abilities.getByText("3 PD para gastar")).toBeVisible();
+    await open("Combate");
+    const bat = page.getByRole("article", { name: "Taco" });
+    await expect(bat.getByText("Corte letal: margem +2")).toBeVisible();
+    await expect(bat.getByRole("button", { name: /^Atacar/ })).toContainText("18/x2");
+    await expect(
+      page.getByRole("article", { name: "Faca" }).getByRole("button", { name: /^Atacar/ }),
+    ).not.toContainText("18/");
+    await bat.getByRole("button", { name: /^Teste/ }).click();
+    await expect(bat.getByRole("button", { name: /^Atacar/ })).toContainText("teste 2");
+    await bat.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await open("Habilidades");
+    await abilities
+      .getByRole("article", { name: "Mira fatal" })
+      .getByRole("button", { name: "Usar" })
+      .click();
+    await abilities.getByRole("button", { name: /^Usar Mira fatal em Taco/ }).click();
+    await open("Combate");
+    await expect(bat.getByText("Mira fatal: margem +1 no próximo ataque")).toBeVisible();
+    await expect(bat.getByRole("button", { name: /^Atacar/ })).toContainText(
+      "teste 2 · crítico 17/x2",
+    );
+    await bat.getByRole("button", { name: /^Atacar/ }).click();
+    await expect(bat.getByText("Mira fatal")).toHaveCount(0);
+    await expect(bat.getByRole("button", { name: /^Atacar/ })).toContainText("18/x2");
+    await bat.getByRole("button", { name: "Tirar Corte letal" }).click();
+    await expect(bat.getByRole("button", { name: /^Atacar/ })).not.toContainText("18/");
   });
 }
 

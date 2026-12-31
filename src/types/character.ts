@@ -10,6 +10,7 @@ export interface ContentRef {
   id: string;
   label: string;
   description?: string;
+  cost?: string;
   imageAssetId?: string;
 }
 
@@ -54,6 +55,15 @@ export interface RitualRef extends ContentRef {
   symbol?: string;
 }
 
+export interface AttackBoost {
+  name: string;
+  threat: number;
+  multiplier: number;
+  bonus: number;
+  damage: string;
+  once?: boolean;
+}
+
 export interface SheetAttack extends CreatureAttack {
   critical?: number;
   multiplier?: number;
@@ -63,6 +73,7 @@ export interface SheetAttack extends CreatureAttack {
   damageAttribute?: AttributeKey;
   extraDamage?: string;
   imageAssetId?: string;
+  boosts?: AttackBoost[];
 }
 
 interface CharacterDefenses {

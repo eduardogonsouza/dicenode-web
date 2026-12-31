@@ -12,8 +12,10 @@ import { classVitals, patenteForPrestige, TRAINED_BONUS } from "@/utils/ordem/ru
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import { createId } from "@/utils/id";
 import { clamp } from "@/utils/schema";
+import { boostTotals, withBoost } from "@/utils/characters/weaponBoost";
 import type { CreatureAttack } from "@/types/archive";
 import type {
+  AttackBoost,
   CharacterData,
   CharacterVitals,
   ContentRef,
@@ -21,7 +23,7 @@ import type {
   ItemKind,
   SheetAttack,
 } from "@/types/character";
-import type { AttackPlan, RollRequest, RollResult } from "@/types/dice";
+import type { AttackPlan, DiceExpression, RollRequest, RollResult } from "@/types/dice";
 import type {
   AttributeKey,
   ClassDef,
@@ -281,6 +283,7 @@ export const ATTACK_SKILLS = ["luta", "pontaria"] as const;
 
 const DEFAULT_THREAT = 20;
 const DEFAULT_MULTIPLIER = 2;
+const MIN_THREAT = 2;
 
 export function readCritical(text: string): { critical: number; multiplier: number } {
   const threat = /^(\d{1,2})/.exec(text.trim());
@@ -291,9 +294,15 @@ export function readCritical(text: string): { critical: number; multiplier: numb
   };
 }
 
-export const threatOf = (attack: SheetAttack) => attack.critical ?? DEFAULT_THREAT;
+export const threatOf = (attack: SheetAttack) =>
+  clamp(
+    (attack.critical ?? DEFAULT_THREAT) - boostTotals(attack).threat,
+    MIN_THREAT,
+    DEFAULT_THREAT,
+  );
 
-const multiplierOf = (attack: SheetAttack) => attack.multiplier ?? DEFAULT_MULTIPLIER;
+const multiplierOf = (attack: SheetAttack) =>
+  Math.max(1, (attack.multiplier ?? DEFAULT_MULTIPLIER) + boostTotals(attack).multiplier);
 
 export function criticalText(attack: SheetAttack): string {
   const threat = threatOf(attack);
@@ -320,14 +329,40 @@ export const attackDamageText = (attack: SheetAttack) =>
 
 export function sheetAttackTest(data: CharacterData, attack: SheetAttack): RollRequest {
   const skill = skills.find((entry) => entry.key === attack.skill);
+  const bonus = attack.bonus + boostTotals(attack).bonus;
   if (!skill) {
-    return attackTest(attack);
+    return attackTest({ ...attack, bonus });
   }
   const test = skillTest(data, skill);
   return {
     ...test,
-    modifier: (test.modifier ?? 0) + attack.bonus,
+    modifier: (test.modifier ?? 0) + bonus,
     label: `${attack.name} · ${skill.label}`,
+  };
+}
+
+function totalDamage(
+  attack: SheetAttack,
+  attributeValues: Record<AttributeKey, number> | undefined,
+  multiplier: number,
+): DiceExpression | null {
+  const weapon = parseDiceExpression(attack.damage);
+  if (!weapon) {
+    return null;
+  }
+  const { count, sides, modifier, extra = [] } = weapon;
+  const boost = boostTotals(attack);
+  const attribute =
+    attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
+  const added = [
+    ...extra.map((group) => ({ ...group, count: group.count * multiplier })),
+    ...boost.groups,
+  ];
+  return {
+    count: count * multiplier,
+    sides,
+    modifier: modifier + attribute + boost.modifier,
+    ...(added.length > 0 ? { extra: added } : {}),
   };
 }
 
@@ -335,13 +370,10 @@ export function damageRoll(
   attack: SheetAttack,
   attributeValues?: Record<AttributeKey, number>,
 ): RollRequest | null {
-  const expression = parseDiceExpression(attack.damage);
-  if (!expression) {
+  const total = totalDamage(attack, attributeValues, 1);
+  if (!total) {
     return null;
   }
-  const bonus =
-    attack.damageAttribute && attributeValues ? attributeValues[attack.damageAttribute] : 0;
-  const total = { ...expression, modifier: expression.modifier + bonus };
   return {
     ...total,
     mode: "sum",
@@ -353,22 +385,40 @@ export function criticalDamageRoll(
   attack: SheetAttack,
   attributeValues?: Record<AttributeKey, number>,
 ): RollRequest | null {
-  const normal = damageRoll(attack, attributeValues);
-  if (!normal) {
+  const multiplier = multiplierOf(attack);
+  const expression = totalDamage(attack, attributeValues, multiplier);
+  if (!expression) {
     return null;
   }
-  const multiplier = multiplierOf(attack);
-  const expression = {
-    count: (normal.count ?? 1) * multiplier,
-    sides: normal.sides,
-    modifier: normal.modifier ?? 0,
-    extra: normal.extra?.map((group) => ({ ...group, count: group.count * multiplier })),
-  };
   return {
-    ...normal,
     ...expression,
+    mode: "sum",
     label: `${attack.name} · ${formatExpression(expression)} (dados ×${multiplier})${ignoredDiceNote(attack.damage)}`,
   };
+}
+
+export function rollText(request: RollRequest) {
+  const worst = request.mode === "keep-lowest" ? " pior" : "";
+  return `${formatExpression({ count: 1, modifier: 0, ...request }, "-")}${worst}`;
+}
+
+export function attackChanges(data: CharacterData, attack: SheetAttack, boost: AttackBoost) {
+  const boosted = withBoost(data, { attackIds: [attack.id], boost }).attacks.find(
+    ({ id }) => id === attack.id,
+  );
+  const readings = (from: SheetAttack) => {
+    const damage = damageRoll(from, data.attributes);
+    return [
+      ["Crítico", `${threatOf(from)}/x${multiplierOf(from)}`],
+      ["Teste", rollText(sheetAttackTest(data, from))],
+      ["Dano", damage ? rollText(damage) : "sem dano"],
+    ] as const;
+  };
+  const after = readings(boosted ?? attack);
+  return readings(attack).flatMap(([label, before], index) => {
+    const changed = after[index]?.[1] ?? before;
+    return changed === before ? [] : [{ label, before, after: changed }];
+  });
 }
 
 const prefixed = (prefix: string, request: RollRequest | null) =>

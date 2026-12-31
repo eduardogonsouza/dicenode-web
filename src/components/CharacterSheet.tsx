@@ -18,6 +18,7 @@ import type { SaveState } from "@/types/character";
 import { patente, setClass, setNex } from "@/utils/characters/sheet";
 import { effortKey, effortUnit, type ResourceUse } from "@/utils/characters/spending";
 import { applyVitalsDiff } from "@/utils/characters/vitalsDiff";
+import { boostNote, withBoost, withBoostsFrom } from "@/utils/characters/weaponBoost";
 import { undoDiff } from "@/utils/tabletop/model/linkedVitals";
 import { toastUndo } from "@/components/Toaster";
 import { SAVED_ON_ACCOUNT, SAVING } from "@/utils/saveLabels";
@@ -104,15 +105,25 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
       top: 0,
     });
   };
-  const spend = ({ title, cost, bonus: gained, roll: request, note }: ResourceUse) => {
-    const diff = { [effortKey(data)]: -cost };
+  const spend = ({ title, cost, bonus: gained, roll: request, note, target }: ResourceUse) => {
+    const diff = cost > 0 ? { [effortKey(data)]: -cost } : {};
     const undo = undoDiff(data, applyVitalsDiff(data, diff));
     changeVitals(diff);
+    if (target) setData((current) => withBoost(current, target));
     if (request) toss(request);
     if (gained > 0) setBonus((current) => current + gained);
-    const summary = [`−${cost} ${effortUnit(data)}`, note].filter(Boolean).join(". ");
+    const summary = [
+      cost > 0 && `−${cost} ${effortUnit(data)}`,
+      target && boostNote(target, data.attacks),
+      note,
+    ]
+      .filter(Boolean)
+      .join(". ");
     toastUndo(`${title}: ${summary}.`, () => {
       changeVitals(undo);
+      if (target) {
+        setData((current) => withBoostsFrom(current, target.attackIds, data.attacks));
+      }
       setBonus((current) => (current >= gained ? current - gained : current));
     });
   };
@@ -132,7 +143,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
   const conditions = (
     <ConditionsCard data={data} catalog={catalog} max={max} onVitals={changeVitals} />
   );
-  const defenses = <DefensesCard data={data} onChange={setData} />;
+  const defenses = <DefensesCard data={data} catalog={catalog} onChange={setData} />;
   const momentBonus = !locked && <MomentBonus value={bonus} onChange={setBonus} />;
   const skills = (
     <SkillsCard
@@ -149,6 +160,7 @@ export function CharacterSheet({ sheet, onReload, back, actions }: CharacterShee
     onChange: setData,
     onRoll: toss,
     onAttack: strike,
+    testTotal: rolling.testTotal,
     onUse: spend,
     momentBonus,
   };

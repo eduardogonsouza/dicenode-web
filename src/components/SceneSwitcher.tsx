@@ -145,6 +145,7 @@ export function SceneSwitcher(props: SceneSwitcherProps) {
         className="@container absolute z-2 top-[calc(var(--bar)+8px)] left-2 w-[calc(100%-16px)] landscape:w-[min(340px,calc(100%-16px))] landscape:in-data-dock-open:w-[min(340px,calc(100%-var(--dock-card-width)-24px))] h-13 p-0 text-left text-text bg-surface border border-line-strong rounded-md cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] hover:bg-hover hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
         aria-haspopup="dialog"
         data-board-chrome
+        data-tour="scenes"
         onClick={() => setOpen(true)}
       >
         <span className="flex items-center gap-2.5 pl-1.5 pr-3">

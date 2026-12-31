@@ -5,6 +5,7 @@ import { EntryPhoto } from "@/components/EntryCard";
 import { EntryMenu } from "@/components/EntryMenu";
 import { useAssetUrl } from "@/components/ImageField";
 import type { MenuOption } from "@/components/OptionsMenu";
+import { Stepper } from "@/components/Stepper";
 import { TextButton } from "@/components/TextButton";
 import type { CharacterData } from "@/types/character";
 import { effortLeft, effortUnit } from "@/utils/characters/spending";
@@ -30,7 +31,7 @@ interface SpendFootProps {
   unit: string;
   available: number;
   verb: string;
-  onSpend: () => void;
+  onSpend: (amount: number) => void;
 }
 
 function LongText({ children }: { children: ReactNode }) {
@@ -65,30 +66,48 @@ function LongText({ children }: { children: ReactNode }) {
 }
 
 export function SpendFoot({ cost, unit, available, verb, onSpend }: SpendFootProps) {
+  const [chosen, setChosen] = useState(1);
   const fixed = typeof cost === "number";
-  const missing = fixed ? cost - available : 0;
+  const amount = fixed ? cost : Math.max(1, Math.min(chosen, available));
+  const missing = amount - available;
   return (
     <div
-      className="flex items-center justify-between gap-3 min-h-11 pt-3 border-t border-line text-[length:var(--text-md)] leading-[1.35]"
-      data-ready={(fixed && missing <= 0) || undefined}
+      className="flex flex-wrap items-center justify-between gap-3 min-h-11 pt-3 border-t border-line text-[length:var(--text-md)] leading-[1.35]"
+      data-ready={missing <= 0 || undefined}
     >
       <span className="flex items-center gap-2.5 min-w-0 wrap-anywhere font-bold not-in-data-ready:text-muted">
         <i
           className="flex-none size-[9px] rotate-45 in-data-ready:bg-text not-in-data-ready:border not-in-data-ready:border-muted"
           aria-hidden="true"
         />
-        {fixed ? `${cost} ${unit}` : cost}
+        {fixed ? (cost > 0 ? `${cost} ${unit}` : "Sem custo") : cost}
       </span>
       {missing > 0 ? (
         <span className="text-[length:var(--text-sm)] text-muted">
           {missing === 1 ? "Falta" : "Faltam"} {missing} {unit}
         </span>
       ) : (
-        fixed && (
-          <Button className="min-w-31 leading-[1.35]" onClick={onSpend}>
+        <span className="flex items-center gap-3 ml-auto">
+          {!fixed && (
+            <Stepper
+              label={`quanto gastar, em ${unit}`}
+              canLower={amount > 1}
+              canRaise={amount < available}
+              onLower={() => setChosen(amount - 1)}
+              onRaise={() => setChosen(amount + 1)}
+            >
+              <span
+                className="min-w-7 text-center [font:400_var(--text-lg)/1_var(--font-stencil)]"
+                aria-live="polite"
+              >
+                {amount}
+              </span>
+            </Stepper>
+          )}
+          <Button className="min-w-31 leading-[1.35]" onClick={() => onSpend(amount)}>
             {verb}
           </Button>
-        )
+        </span>
       )}
     </div>
   );

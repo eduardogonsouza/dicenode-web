@@ -3,6 +3,12 @@ import { host, pathFor, type Film, type Guide } from "./guides";
 import { steps } from "./media";
 
 const site = host + "/";
+const author = {
+  "@type": "Person",
+  "@id": site + "sobre#eduardo",
+  name: "Eduardo “LesteOFF” Souza",
+  url: site + "sobre",
+};
 const organization = {
   "@type": "Organization",
   "@id": site + "#organizacao",
@@ -10,14 +16,9 @@ const organization = {
   url: site,
   logo: { "@type": "ImageObject", url: site + "icon-512.png", width: 512, height: 512 },
   email: "dicenode.app@gmail.com",
+  founder: author,
 };
 const publisher = { "@id": organization["@id"] };
-const author = {
-  "@type": "Person",
-  "@id": site + "sobre#eduardo",
-  name: "Eduardo “LesteOFF” Souza",
-  url: site + "sobre",
-};
 const FILM_LENGTHS: Record<string, string> = {
   nevoa: "PT16S",
   criar: "PT12S",

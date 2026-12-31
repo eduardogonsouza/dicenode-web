@@ -20,14 +20,16 @@ import { withRitual } from "@/utils/catalog/give";
 import {
   castRitual,
   effortLeft,
-  effortLimit,
   effortUnit,
   inEffortUnit,
+  plainUse,
   ritualDifficulty,
+  ritualTurnLimit,
   ritualVersions,
   type ResourceUse,
   type RitualVersion,
 } from "@/utils/characters/spending";
+import { weaponEffect } from "@/utils/characters/weaponBoost";
 import { CastRitual } from "./CastRitual";
 import {
   CATALOG_RITUAL_VARIANTS,
@@ -44,6 +46,7 @@ import {
   type SheetUpdate,
 } from "./SheetCards";
 import { RitualPicker, ritualOf, type RitualView } from "./SheetPickers";
+import { WeaponBoostForm, type PendingBoost } from "./WeaponBoostForm";
 
 interface RitualsProps {
   data: CharacterData;
@@ -170,11 +173,21 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
   const adding = useAdding();
   const [editing, setEditing] = useState<number | null>(null);
   const [castingId, setCastingId] = useState<string | null>(null);
+  const [boosting, setBoosting] = useState<PendingBoost | null>(null);
+  const armed = data.attacks.length > 0;
   const casting = data.rituals.find((ritual) => ritual.id === castingId);
   const difficulty = ritualDifficulty(data, catalog);
   const resistanceOf = (ritual: RitualRef) => viewOf(ritual, catalog).resistance;
+  const effectOf = (ritual: RitualRef, version?: string) =>
+    weaponEffect(viewOf(ritual, catalog).description ?? "", version);
   const cast = (ritual: RitualRef, version: RitualVersion) => {
-    onUse(castRitual(ritual.label, resistanceOf(ritual), version, difficulty));
+    const use = castRitual(ritual.label, resistanceOf(ritual), version, difficulty);
+    const effect = armed ? effectOf(ritual, version.text) : null;
+    if (effect) {
+      setBoosting({ use, effect });
+    } else {
+      onUse(use);
+    }
     setCastingId(null);
   };
   const edited = editing === null ? undefined : data.rituals[editing];
@@ -211,9 +224,16 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
       resistance={resistanceOf(casting)}
       versions={ritualVersions(casting, catalog)}
       difficulty={difficulty}
-      limit={effortLimit(data, catalog)}
+      limit={ritualTurnLimit(data, catalog)}
       onCast={(version) => cast(casting, version)}
       onClose={() => setCastingId(null)}
+    />
+  ) : boosting ? (
+    <WeaponBoostForm
+      data={data}
+      pending={boosting}
+      onUse={onUse}
+      onClose={() => setBoosting(null)}
     />
   ) : adding.creating ? (
     <CreateForm
@@ -264,7 +284,8 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
                     ["Duração", view.duration],
                     ["Alvo", view.target],
                     ["Área", view.area],
-                    ["Resistência", view.resistance && `DT ${difficulty}, ${view.resistance}`],
+                    ["DT do ritual", String(difficulty)],
+                    ["Resistência", view.resistance],
                   ]}
                   image={view.imageAssetId}
                   element={view.element}
@@ -288,6 +309,18 @@ export function RitualsCard({ data, catalog, onChange, onRoll, onUse }: RitualsP
                   }
                   menu={[
                     ...diceOptions(ritual, onRoll),
+                    ...(armed
+                      ? [
+                          {
+                            label: "Aplicar numa arma",
+                            onSelect: () =>
+                              setBoosting({
+                                use: plainUse(ritual.label, 0),
+                                effect: effectOf(ritual),
+                              }),
+                          },
+                        ]
+                      : []),
                     { label: "Editar", onSelect: () => setEditing(index) },
                     {
                       label: "Remover",

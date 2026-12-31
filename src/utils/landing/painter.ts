@@ -1,9 +1,10 @@
-import { cameraAt, DESK, type Television, viewsFor } from "./camera";
+import { cameraAt, DESK, pairing, type Views, viewsFor } from "./camera";
 import { ease, mix, settle, span, type Point } from "./motion";
 
 const WORLD = { w: 1600, h: 1000 };
 const FOG_SCALE = 0.5;
 const SCREEN_RADIUS = 12;
+const SHADE = { w: 640, h: 400, margin: 80 };
 
 interface Room extends Point {
   w: number;
@@ -82,8 +83,8 @@ export interface Lantern {
 }
 
 interface Scenery {
-  map: HTMLImageElement;
-  desk: HTMLImageElement;
+  map: ImageBitmap;
+  desk: ImageBitmap;
   lantern: Lantern;
   isCalm: () => boolean;
 }
@@ -98,6 +99,20 @@ function walkAt(p: number, lantern: Point): Point {
   return { x: mix(from.x, to.x, t), y: mix(from.y, to.y, t) };
 }
 
+function screenShade() {
+  const sheet = document.createElement("canvas");
+  sheet.width = SHADE.w + SHADE.margin * 2;
+  sheet.height = SHADE.h + SHADE.margin * 2;
+  const brush = sheet.getContext("2d")!;
+  brush.shadowColor = "#000000d9";
+  brush.shadowBlur = 40;
+  brush.shadowOffsetY = 16;
+  brush.beginPath();
+  brush.roundRect(SHADE.margin, SHADE.margin, SHADE.w, SHADE.h, 8);
+  brush.fill();
+  return sheet;
+}
+
 export function createPainter(
   canvas: HTMLCanvasElement,
   { map, desk: deskShot, lantern, isCalm }: Scenery,
@@ -105,6 +120,9 @@ export function createPainter(
   const pen = canvas.getContext("2d")!;
   const fog = document.createElement("canvas");
   const ink = fog.getContext("2d")!;
+  fog.width = WORLD.w * FOG_SCALE;
+  fog.height = WORLD.h * FOG_SCALE;
+  const shade = screenShade();
 
   const box = (x: number, y: number, w: number, h: number, r: number) => {
     pen.beginPath();
@@ -135,9 +153,8 @@ export function createPainter(
   };
 
   const paintFog = (p: number, color: string) => {
-    fog.width = WORLD.w * FOG_SCALE;
-    fog.height = WORLD.h * FOG_SCALE;
-    ink.scale(FOG_SCALE, FOG_SCALE);
+    ink.setTransform(FOG_SCALE, 0, 0, FOG_SCALE, 0, 0);
+    ink.globalCompositeOperation = "copy";
     ink.fillStyle = color;
     ink.fillRect(0, 0, WORLD.w, WORLD.h);
     ink.globalCompositeOperation = "destination-out";
@@ -229,10 +246,10 @@ export function createPainter(
     pen.restore();
   };
 
-  const shadow = () => {
-    pen.shadowColor = "#000000d9";
-    pen.shadowBlur = 56;
-    pen.shadowOffsetY = 24;
+  const shadow = (x: number, y: number, w: number, h: number) => {
+    const across = (SHADE.margin * w) / SHADE.w;
+    const down = (SHADE.margin * h) / SHADE.h;
+    pen.drawImage(shade, x - across, y - down, w + across * 2, h + down * 2);
   };
 
   const stand = (width: number, top: number) => {
@@ -262,20 +279,16 @@ export function createPainter(
     pen.fillText(text, 10 + label * 1.55, 10 + label);
   };
 
-  const television = (p: number, tv: Television, phone: boolean, arrive: number) => {
+  const television = (p: number, screenWidth: number, { tv, phone }: Views, away: number) => {
     const height = (tv.w * 10) / 16;
-    const slide = isCalm() ? 0 : 1 - arrive;
     const bezel = phone ? 5 : 9;
     pen.save();
-    pen.globalAlpha = arrive;
-    pen.translate(tv.x + (phone ? 0 : slide * 180), tv.y + (phone ? slide * 120 : 0));
+    pen.translate(tv.x + away * (screenWidth - tv.x + bezel), tv.y);
     if (!phone) stand(tv.w, height + bezel);
-    pen.save();
-    shadow();
+    shadow(-bezel, -bezel, tv.w + bezel * 2, height + bezel * 2);
     pen.fillStyle = "#1b1b1b";
     box(-bezel, -bezel, tv.w + bezel * 2, height + bezel * 2, 10);
     pen.fill();
-    pen.restore();
     pen.strokeStyle = "#474747";
     pen.stroke();
     pen.save();
@@ -302,7 +315,7 @@ export function createPainter(
     if (screen > 0) {
       pen.save();
       pen.globalAlpha = screen;
-      shadow();
+      shadow(desk.x - 8, desk.y - 8, desk.w + 16, desk.h + 16);
       pen.fillStyle = "#121212";
       frame();
       pen.fill();
@@ -330,8 +343,8 @@ export function createPainter(
       pen.stroke();
       pen.restore();
     }
-    const arrive = settle(span(p, 0.64, 0.77));
-    if (arrive > 0) television(p, views.tv, views.phone, arrive);
+    const away = 1 - (views.phone ? ease(span(p, 0.67, 0.79)) : pairing(p));
+    if (away < 1) television(p, w, views, away);
     return camera;
   };
 }

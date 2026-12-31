@@ -194,6 +194,7 @@ export function SceneTabs({
         className="absolute z-2 top-[calc(var(--bar)+var(--edge))] left-(--edge) flex flex-col gap-1.5 w-33 max-h-[calc(100%-var(--bar)-var(--edge)-72px)] max-xl:max-h-[calc(100%-var(--bar)-var(--edge)-146px)] p-1.5 overflow-y-auto overscroll-contain [scrollbar-width:none] bg-bg border border-line rounded-lg in-data-compact:hidden"
         data-stage-cover
         data-board-chrome
+        data-tour="scenes"
       >
         <Tabs.List className="flex flex-col flex-none gap-1.5" aria-label="Cenas">
           {scenes.map(card)}

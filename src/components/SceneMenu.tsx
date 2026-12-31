@@ -49,6 +49,7 @@ export function SceneMenu({
         <Menu.Trigger
           className="grid grid-cols-[minmax(0,auto)] content-center min-w-0 in-data-compact:min-w-18 min-h-[max(40px,var(--control-height,0px))] py-0 px-2 max-md:px-1 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer [transition:background-color_var(--duration-state)_var(--ease-out)] hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-[-2px]"
           aria-label={compact ? undefined : `Cenas: ${active.name}`}
+          data-tour={compact ? "menu" : undefined}
         >
           <span className="flex items-center gap-1 min-w-0 [&_svg]:flex-none [&_svg]:size-4 [&_svg]:text-muted">
             <strong className="truncate [font:600_var(--text-lg)/1.35_var(--font-sans)]">

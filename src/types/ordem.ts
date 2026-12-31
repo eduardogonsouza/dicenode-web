@@ -46,6 +46,7 @@ interface ClassAbility {
   rules: string[];
   stage: number;
   nex: number;
+  extra?: { custo_pe: number };
 }
 
 type ClassProgression = "nex" | "stage" | "none";
