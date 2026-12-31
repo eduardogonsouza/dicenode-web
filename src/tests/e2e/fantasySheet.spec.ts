@@ -9,6 +9,43 @@ interface Thrown {
   modifier?: number;
 }
 
+const bookCleric = {
+  id: "class-clerigo",
+  kind: "class",
+  slug: "clerigo",
+  name: "Clérigo",
+  source: "SRD 5.2.1",
+  ownerId: null,
+  campaignId: null,
+  data: {
+    originalName: "Cleric",
+    primary: "Sabedoria",
+    hitDie: 8,
+    saves: ["sab", "car"],
+    skills: { choose: 2, from: ["religiao", "medicina"] },
+    weapons: "Simples",
+    tools: "",
+    armor: "Leves, médias e escudos",
+    equipment: "110 po",
+    spellAbility: "sab",
+    pactSlots: false,
+    columns: ["Canalizar Divindade"],
+    table: Array.from({ length: 20 }, () => ["2"]),
+    slots: Array.from({ length: 20 }, () => [4, 3, 2, 0, 0, 0, 0, 0, 0]),
+    features: [
+      {
+        level: 2,
+        name: "Canalizar Divindade",
+        originalName: "Channel Divinity",
+        text: "Dois efeitos.",
+        uses: { reset: "long", column: "Canalizar Divindade" },
+      },
+      { level: 7, name: "Golpes Abençoados", originalName: "Blessed Strikes", text: "Escolha." },
+    ],
+    subclass: { name: "Domínio da Vida", originalName: "Life Domain", features: [] },
+  },
+};
+
 async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
   const record = freeCharacter({
     system: "fantasia-5e",
@@ -27,6 +64,10 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
   await mockApi(page, {
     "GET /campaigns": ok({ campaigns: [] }),
     ...freeCharacterApi(record),
+    "GET /catalog?system=fantasia-5e&kind=class": () => ({
+      status: 200,
+      body: { entries: [bookCleric] },
+    }),
     [`POST /characters/${record.id}/rolls`]: ({ body }) => {
       const thrown = body as Thrown;
       asked.push(thrown);
@@ -111,4 +152,60 @@ test("o teste contra a morte só aparece caído, e a cura limpa as marcas", asyn
   await expect(death).toHaveCount(0);
   await expect.poll(() => record.data.vitals.pv).toBe(3);
   await expect.poll(() => record.data.deathSaves).toEqual({ passed: 0, failed: 0 });
+});
+
+test("a classe do livro preenche a ficha no nível atual e o desfazer volta tudo", async ({
+  page,
+}) => {
+  const { record } = await openCleric(page, {
+    klass: "",
+    abilities: { sab: 16 },
+    hitDice: { size: 6, spent: 1 },
+  });
+  const klass = page.getByRole("textbox", { name: "Classe", exact: true });
+  await page.getByRole("button", { name: "Escolher classe do livro" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("searchbox").fill("cleric");
+  await dialog
+    .getByRole("button", { name: /Clérigo/ })
+    .first()
+    .click();
+  await expect(dialog.getByText("nenhum → 4 de 1º círculo")).toBeVisible();
+  await dialog.getByRole("button", { name: "Usar Clérigo" }).click();
+
+  await expect(klass).toHaveValue("Clérigo");
+  await expect(page.getByRole("tab", { name: /^Características/ })).toContainText("1");
+  await expect
+    .poll(() => record.data)
+    .toMatchObject({
+      klass: "Clérigo",
+      hitDice: { size: 8, spent: 1 },
+      spellAbility: "sab",
+      saves: { sab: true, car: true },
+      features: [{ name: "Canalizar Divindade", uses: { max: 2, spent: 0, reset: "long" } }],
+    });
+
+  await page.getByRole("button", { name: "Desfazer" }).click();
+  await expect(klass).toHaveValue("");
+  await expect
+    .poll(() => record.data)
+    .toMatchObject({ klass: "", hitDice: { size: 6 }, spellAbility: null, features: [] });
+});
+
+test("o Catálogo 5E busca pelo nome em inglês e não pede o de Ordem", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/catalog")) asked.push(url.search);
+  });
+  await storeSession(page, tokens("fantasia"));
+  await mockApi(page, {
+    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /catalog?system=fantasia-5e&kind=class": ok({ entries: [bookCleric] }),
+  });
+  await page.goto("/catalogo/classes?sistema=fantasia-5e&q=channel");
+  await expect(page.getByRole("article", { name: "Clérigo" })).toBeVisible();
+  await page.getByText("Ver os 20 níveis").click();
+  await expect(page.getByText("Canalizar Divindade: 2").first()).toBeVisible();
+  expect(asked.every((query) => query.includes("fantasia-5e"))).toBe(true);
 });

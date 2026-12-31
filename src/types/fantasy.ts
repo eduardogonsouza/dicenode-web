@@ -62,6 +62,7 @@ export interface FantasySheet extends BlockSheet {
   inspiration: boolean;
   attacks: FantasyAttack[];
   spellAbility: Ability | null;
+  slotReset: "short" | "long";
   slots: Slot[];
   spells: FantasySpell[];
   features: FantasyFeature[];

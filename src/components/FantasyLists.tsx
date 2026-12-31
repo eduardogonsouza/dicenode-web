@@ -6,6 +6,7 @@ import { Card } from "@/components/Card";
 import { CreateForm, readCount } from "@/components/CreateForm";
 import { EntryForm } from "@/components/EntryForm";
 import { EntryMenu } from "@/components/EntryMenu";
+import { BookPick } from "@/components/FantasyBookPick";
 import { removeListed, saveListed } from "@/components/FantasyCards";
 import { Dots, type FantasyCardProps } from "@/components/FantasyPieces";
 import { Select } from "@/components/FormControls";
@@ -29,6 +30,13 @@ import {
   SLOT_RANGE,
   USES_RANGE,
 } from "@/utils/systems/fantasy/schema";
+
+const RESETS = [
+  { value: "long", label: "Descanso longo" },
+  { value: "short", label: "Descanso curto" },
+] as const;
+
+const resetOf = (value: string | undefined) => (value === "short" ? "short" : "long");
 
 const named = (text = "") => text.trim().slice(0, ENTRY_NAME_LIMIT);
 const written = (text = "") => text.slice(0, ENTRY_TEXT_LIMIT);
@@ -65,21 +73,27 @@ export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
               {
                 value: "espacos",
                 label: "Espaços",
-                fields: data.slots.map((_, index) => ({
-                  name: String(index),
-                  label: circleName(index + 1),
-                  count: SLOT_RANGE,
-                })),
+                fields: [
+                  ...data.slots.map((_, index) => ({
+                    name: String(index),
+                    label: circleName(index + 1),
+                    count: SLOT_RANGE,
+                  })),
+                  { name: "reset", label: "Os espaços voltam no", options: RESETS },
+                ],
               },
             ]}
-            values={Object.fromEntries(data.slots.map(({ max }, index) => [index, String(max)]))}
+            values={{
+              ...Object.fromEntries(data.slots.map(({ max }, index) => [index, String(max)])),
+              reset: data.slotReset,
+            }}
             onClose={() => setEditing(false)}
             onSave={(typed) =>
               onChange((current) =>
                 current.slots.reduce(
                   (sheet, { max }, index) =>
                     setSlots(sheet, index, { max: readCount(typed[index], max) }),
-                  current,
+                  { ...current, slotReset: resetOf(typed.reset) },
                 ),
               )
             }
@@ -257,10 +271,7 @@ export function FeaturesCard({ data, onChange }: FantasyCardProps) {
                 name: "reset",
                 label: "Os usos voltam no",
                 initial: "long",
-                options: [
-                  { value: "long", label: "Descanso longo" },
-                  { value: "short", label: "Descanso curto" },
-                ],
+                options: RESETS,
               },
               { name: "text", label: "O que faz", long: true },
             ]}
@@ -284,7 +295,7 @@ export function FeaturesCard({ data, onChange }: FantasyCardProps) {
                     ? {
                         max,
                         spent: Math.min(max, edited?.uses?.spent ?? 0),
-                        reset: typed.reset === "short" ? "short" : "long",
+                        reset: resetOf(typed.reset),
                       }
                     : null,
               });
@@ -342,6 +353,7 @@ export function FeaturesCard({ data, onChange }: FantasyCardProps) {
         limit={`${MAX_FEATURES} características`}
         onClick={() => setEditing("new")}
       />
+      <BookPick kind="feat" data={data} onChange={onChange} />
     </Card>
   );
 }

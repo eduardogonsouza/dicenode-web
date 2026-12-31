@@ -1,0 +1,116 @@
+import { IconFeather, IconMasksTheater, IconMedal, IconShield } from "@tabler/icons-react";
+import type { z } from "zod";
+import type { CatalogEntry } from "@/types/ordem";
+import {
+  bookBackgroundSchema,
+  bookClassSchema,
+  bookFeatSchema,
+  bookSpeciesSchema,
+} from "@/utils/systems/fantasy/book";
+import type { CatalogFacet, KindSpec, ResultLine } from "./kinds";
+
+export type FantasyKind = "class" | "species" | "background" | "feat";
+
+type FantasySpec = KindSpec & { kind: FantasyKind };
+
+const FEAT_CATEGORIES = ["Origem", "Geral", "Estilo de Luta", "Dádiva Épica"];
+
+const line = (...parts: (string | null | undefined | false)[]): ResultLine => ({
+  element: null,
+  parts: parts.filter((part): part is string => Boolean(part)),
+});
+
+function reading<T, R>(schema: z.ZodType<T>, empty: R, read: (data: T) => R) {
+  return (entry: CatalogEntry): R => {
+    const parsed = schema.safeParse(entry.data);
+    return parsed.success ? read(parsed.data) : empty;
+  };
+}
+
+function facetOf<T>(
+  schema: z.ZodType<T>,
+  key: string,
+  label: string,
+  read: (data: T) => string | string[] | null,
+  labelOf: (value: string) => string = (value) => value,
+  order?: readonly string[],
+): CatalogFacet {
+  return { key, label, labelOf, order, valueOf: reading(schema, null, read) };
+}
+
+export const FANTASY_KINDS: readonly FantasySpec[] = [
+  {
+    kind: "class",
+    path: "classes",
+    label: "Classes",
+    singular: "Classe",
+    icon: IconShield,
+    line: reading(bookClassSchema, line(), ({ hitDie, primary, spellAbility }) =>
+      line(`d${hitDie}`, primary, spellAbility && "com magia"),
+    ),
+    texts: reading(bookClassSchema, [], ({ features, subclass }) => [
+      subclass.name,
+      ...[...features, ...subclass.features].map(
+        ({ name, originalName: english, text }) => `${name} (${english}). ${text}`,
+      ),
+    ]),
+  },
+  {
+    kind: "species",
+    path: "especies",
+    label: "Espécies",
+    singular: "Espécie",
+    icon: IconMasksTheater,
+    line: reading(bookSpeciesSchema, line(), ({ size, speed }) => line(size, speed)),
+    texts: reading(bookSpeciesSchema, [], ({ traits }) =>
+      traits.map(({ name, text }) => `${name}. ${text}`),
+    ),
+  },
+  {
+    kind: "background",
+    path: "antecedentes",
+    label: "Antecedentes",
+    singular: "Antecedente",
+    icon: IconFeather,
+    line: reading(bookBackgroundSchema, line(), ({ feat }) => line(feat)),
+    texts: reading(bookBackgroundSchema, [], ({ feat, tool, equipment }) => [
+      feat,
+      tool,
+      equipment,
+    ]),
+  },
+  {
+    kind: "feat",
+    path: "talentos",
+    label: "Talentos",
+    singular: "Talento",
+    icon: IconMedal,
+    order: reading(bookFeatSchema, 0, ({ category }) => FEAT_CATEGORIES.indexOf(category)),
+    line: reading(bookFeatSchema, line(), ({ category, prerequisite }) =>
+      line(category, prerequisite),
+    ),
+    texts: reading(bookFeatSchema, [], ({ text }) => [text]),
+    facets: () => [
+      facetOf(
+        bookFeatSchema,
+        "categoria",
+        "Categoria",
+        ({ category }) => category,
+        undefined,
+        FEAT_CATEGORIES,
+      ),
+    ],
+  },
+];
+
+export const FANTASY_GROUPS = [
+  { label: "Personagem", kinds: ["class", "species", "background", "feat"] },
+];
+
+export const fantasyKindOf = (path: string | undefined): FantasySpec =>
+  FANTASY_KINDS.find((spec) => spec.path === path) ?? (FANTASY_KINDS[0] as FantasySpec);
+
+export function originalName(entry: CatalogEntry): string {
+  const { originalName: name } = entry.data;
+  return typeof name === "string" ? name : "";
+}

@@ -73,8 +73,14 @@ const rested = (sheet: FantasySheet, resets: (reset: "short" | "long") => boolea
       : feature,
   );
 
+const unspent = ({ max }: Slot): Slot => ({ max, spent: 0 });
+
 export function shortRest(sheet: FantasySheet): FantasySheet {
-  return { ...sheet, features: rested(sheet, (reset) => reset === "short") };
+  return {
+    ...sheet,
+    features: rested(sheet, (reset) => reset === "short"),
+    slots: sheet.slotReset === "short" ? sheet.slots.map(unspent) : sheet.slots,
+  };
 }
 
 export function longRest(sheet: FantasySheet): FantasySheet {
@@ -82,7 +88,7 @@ export function longRest(sheet: FantasySheet): FantasySheet {
   return {
     ...sheet,
     features: rested(sheet, () => true),
-    slots: sheet.slots.map(({ max }) => ({ max, spent: 0 })),
+    slots: sheet.slots.map(unspent),
     hitDice: { ...sheet.hitDice, spent: 0 },
     deathSaves: { passed: 0, failed: 0 },
     vitals: { ...sheet.vitals, [LIFE]: life?.max ?? 0 },

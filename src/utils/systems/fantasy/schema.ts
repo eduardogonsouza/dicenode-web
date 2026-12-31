@@ -104,6 +104,7 @@ const fantasySheet = z
       MAX_ATTACKS,
     ),
     spellAbility: z.enum(ABILITY_KEYS).nullable().catch(null),
+    slotReset: z.enum(["short", "long"]).catch("long"),
     slots,
     spells: uniqueEntries(
       z.object({

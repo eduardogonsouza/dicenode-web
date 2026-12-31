@@ -2,6 +2,7 @@ import { IconPlus, IconSword } from "@tabler/icons-react";
 import { useState } from "react";
 import { CreateButton, nameOf, saveEntry } from "@/components/BlockCards";
 import { Button } from "@/components/Button";
+import { BookPick } from "@/components/FantasyBookPick";
 import { Card } from "@/components/Card";
 import { CreateForm, readCount } from "@/components/CreateForm";
 import { EntryForm } from "@/components/EntryForm";
@@ -301,30 +302,30 @@ export function RestCard({ data, play, onChange }: FantasyCardProps) {
 
 export function PersonCard({ data, onChange }: Omit<FantasyCardProps, "play">) {
   const fields = [
-    { key: "klass", label: "Classe", placeholder: "Clérigo" },
-    { key: "species", label: "Espécie", placeholder: "Anão" },
-    { key: "background", label: "Antecedente", placeholder: "Acólito" },
+    { key: "klass", label: "Classe", placeholder: "Clérigo", kind: "class" },
+    { key: "species", label: "Espécie", placeholder: "Anão", kind: "species" },
+    { key: "background", label: "Antecedente", placeholder: "Acólito", kind: "background" },
   ] as const;
   return (
     <Card label="Personagem">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-3">
-        {fields.map(({ key, label, placeholder }) => (
-          <label
-            key={key}
-            className="grid gap-1.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted"
-          >
-            {label}
-            <FieldInput
-              className="w-full py-2 px-3"
-              value={data[key]}
-              maxLength={FACT_LIMIT}
-              placeholder={placeholder}
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                onChange((current) => ({ ...current, [key]: value }));
-              }}
-            />
-          </label>
+        {fields.map(({ key, label, placeholder, kind }) => (
+          <div key={key} className="grid content-start gap-2">
+            <label className="grid gap-1.5 [font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+              {label}
+              <FieldInput
+                className="w-full py-2 px-3"
+                value={data[key]}
+                maxLength={FACT_LIMIT}
+                placeholder={placeholder}
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  onChange((current) => ({ ...current, [key]: value }));
+                }}
+              />
+            </label>
+            <BookPick kind={kind} data={data} onChange={onChange} />
+          </div>
         ))}
       </div>
     </Card>

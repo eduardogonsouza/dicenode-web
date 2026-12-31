@@ -41,7 +41,7 @@ export const SYSTEMS: readonly GameSystem[] = [
     slug: "fantasia-5e",
     name: "Fantasia 5E",
     summary: "Compatível com a 5ª edição",
-    catalog: false,
+    catalog: true,
     homebrew: false,
   },
 ];
