@@ -1,4 +1,5 @@
 import { normalizeCharacter } from "@/utils/characters/normalize";
+import { isOrdem } from "@/utils/systems/systems";
 import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 
@@ -12,6 +13,9 @@ export function agentsUsing(entry: CatalogEntry, records: readonly CharacterReco
   if (!isHeld(entry.kind)) return [];
   const field = SHEET_FIELD[entry.kind];
   return records
-    .filter((record) => normalizeCharacter(record.data).data[field]?.id === entry.slug)
+    .filter(
+      (record) =>
+        isOrdem(record.system) && normalizeCharacter(record.data).data[field]?.id === entry.slug,
+    )
     .map((record) => record.name);
 }

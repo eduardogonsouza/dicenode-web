@@ -1,4 +1,6 @@
-import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
+import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { readBlocks, systemField, systemOfItem } from "./systems";
 import type {
   CharacterData,
   CharacterDraft,
@@ -32,12 +34,15 @@ import { imageIdOf, isComplete, listOf, numberOf, reading, recordOf, textOf } fr
 
 export type AgentDraft = Omit<CharacterDraft, "campaignId">;
 
+type AnyAgentDraft = Omit<CharacterDraft<object>, "campaignId">;
+
 interface Named {
   id: string;
   name: string;
 }
 
 const SYSTEM = DEFAULT_SYSTEM;
+const NEWER = "Ficha de uma versão mais nova do DiceNode";
 const NAME_LIMIT = 160;
 const PLAYER_LIMIT = 120;
 const HOMEBREW_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -287,7 +292,7 @@ export function readAgent(item: RawItem, catalog: OrdemCatalog): Reading<AgentDr
   const warnings: string[] = [];
   const saved = isComplete(item) ? normalizeCharacter(item.dados) : null;
   if (saved?.readOnly) {
-    return reading(item, "", { problem: "Ficha de uma versão mais nova do DiceNode" });
+    return reading(item, "", { problem: NEWER });
   }
   const data = saved
     ? relinkSheet(saved.data, catalog, warnings)
@@ -304,7 +309,34 @@ export function readAgent(item: RawItem, catalog: OrdemCatalog): Reading<AgentDr
   });
 }
 
-export const writeAgent = ({ name, playerName, imageAssetId, data }: CharacterRecord): RawItem => ({
+function readFreeAgent(item: RawItem, system: string): Reading<AnyAgentDraft> {
+  const saved = isComplete(item) ? normalizeBlockSheet(item.dados) : null;
+  if (saved?.readOnly) return reading(item, "", { problem: NEWER });
+  return reading(item, systemOf(system)?.name ?? system, {
+    draft: {
+      name: textOf(item.nome).slice(0, NAME_LIMIT),
+      playerName: textOf(item.jogador).slice(0, PLAYER_LIMIT) || null,
+      system,
+      imageAssetId: imageIdOf(item),
+      data: saved?.data ?? readBlocks(item),
+    },
+  });
+}
+
+export function readAnyAgent(item: RawItem, catalog: OrdemCatalog): Reading<AnyAgentDraft> {
+  const found = systemOfItem(item);
+  if ("problem" in found) return reading(item, "", found);
+  return isOrdem(found.system) ? readAgent(item, catalog) : readFreeAgent(item, found.system);
+}
+
+export const writeAgent = ({
+  name,
+  playerName,
+  system,
+  imageAssetId,
+  data,
+}: CharacterRecord): RawItem => ({
+  ...systemField(system),
   nome: name,
   jogador: playerName,
   imageAssetId,

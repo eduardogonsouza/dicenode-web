@@ -11,6 +11,7 @@ import { homebrewData } from "@/utils/campaigns/homebrew/homebrew";
 import { startingValues } from "@/utils/campaigns/homebrew/homebrewDefaults";
 import type { Idea } from "@/utils/campaigns/homebrew/ideas";
 import { GUIDES, type PartContext } from "@/utils/campaigns/homebrew/questions";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { BrewButton } from "./BrewButton";
 import { BrewNote } from "./BrewText";
@@ -35,10 +36,12 @@ export function HomebrewHome({ campaign, entries, context, homebrew }: HomebrewH
         name,
         element: readText(data, "elemento"),
       })),
-      agents: (characters.data ?? []).map(({ name, data }) => {
-        const sheet = normalizeCharacter(data).data;
-        return { name, classId: sheet.klass?.id ?? "", resource: sheet.resource };
-      }),
+      agents: (characters.data ?? [])
+        .filter(({ system }) => isOrdem(system))
+        .map(({ name, data }) => {
+          const sheet = normalizeCharacter(data).data;
+          return { name, classId: sheet.klass?.id ?? "", resource: sheet.resource };
+        }),
       campaign: campaign.name,
       resource: campaign.resource,
     }),

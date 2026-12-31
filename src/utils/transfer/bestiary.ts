@@ -12,6 +12,7 @@ import { readCritical } from "@/utils/characters/sheet";
 import { createId } from "@/utils/id";
 import { skillOf } from "@/utils/ordem/lookup";
 import { ATTRIBUTE_KEYS, elements } from "@/utils/ordem/skills";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { clamp } from "@/utils/schema";
 import { MAX_TOKEN_VARIANTS } from "@/utils/tabletop/model/limits";
 import {
@@ -25,6 +26,7 @@ import {
   textOf,
   warnUnread,
 } from "./fields";
+import { readBlocks, systemField, systemOfItem } from "./systems";
 
 export interface CreatureTransfer {
   system?: string;
@@ -200,10 +202,19 @@ function creatureDetail(data: Record<string, unknown>) {
 }
 
 export function readCreature(item: RawItem): Reading<CreatureTransfer> {
+  const found = systemOfItem(item);
+  if ("problem" in found) return reading(item, "", found);
+  const { system } = found;
+  const ordem = isOrdem(system);
   const warnings: string[] = [];
-  const data = isComplete(item) ? savedSheet(item.dados) : readSheet(item, warnings);
-  return reading(item, creatureDetail(data), {
+  const data = isComplete(item)
+    ? savedSheet(item.dados)
+    : ordem
+      ? readSheet(item, warnings)
+      : { ...readBlocks({ ...item, notas: "" }) };
+  return reading(item, ordem ? creatureDetail(data) : (systemOf(system)?.name ?? system), {
     draft: {
+      ...(!ordem && { system }),
       name: textOf(item.nome),
       data,
       notes: textOf(item.notas) || null,
@@ -235,6 +246,7 @@ export const writeCreature = ({
   creature,
   imageAssetId,
 }: Pick<ArchiveEntry, "name" | "token" | "creature" | "imageAssetId">): RawItem => ({
+  ...systemField(creature?.system ?? DEFAULT_SYSTEM),
   nome: name,
   notas: creature?.notes ?? null,
   imageAssetId,

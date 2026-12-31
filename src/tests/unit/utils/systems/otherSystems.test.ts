@@ -103,7 +103,12 @@ describe("fichas de outro sistema fora da ficha", () => {
 
   it("criatura Livre vai e volta, e a campanha recusa o que não é dela", () => {
     const creature = { system: "livre", data: free.data, notes: "Só o mestre" };
-    const item = writeCreature({ name: "Vulto", token: null, imageAssetId: null, creature } as never);
+    const item = writeCreature({
+      name: "Vulto",
+      token: null,
+      imageAssetId: null,
+      creature,
+    } as never);
     const reading = readCreature(item);
     expect(reading.draft).toMatchObject({ system: "livre", data: free.data });
     expect(withFittingSystem(reading, "ordem-paranormal").problem).toBeNull();

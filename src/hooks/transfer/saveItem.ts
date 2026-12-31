@@ -10,7 +10,7 @@ import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import type { RawItem, Reading } from "@/types/transfer";
 import { sameText } from "@/utils/search";
 import { OBJECT_IMAGE_SIZE, TOKEN_IMAGE_SIZE } from "@/utils/tabletop/editor/imageFiles";
-import { readAgent } from "@/utils/transfer/agents";
+import { readAnyAgent } from "@/utils/transfer/agents";
 import { objectSide, objectSize, readCreature, readObject } from "@/utils/transfer/bestiary";
 import { catalogRefs, readHomebrew, type HomebrewRefs } from "@/utils/transfer/homebrew";
 import { fileFromDataUrl, imageIdsOf, swapImages } from "@/utils/transfer/images";
@@ -117,7 +117,7 @@ async function postItem(item: RawItem, picture: Uploaded | null, session: Import
     const draft = draftOf(readHomebrew(item, sessionRefs(session)));
     session.created.push(await whenFree(() => createHomebrew(target.campaignId, draft)));
   } else if (target.kind === "agentes") {
-    const draft = draftOf(readAgent(item, catalog));
+    const draft = draftOf(readAnyAgent(item, catalog));
     await whenFree(() => createCharacter({ ...draft, campaignId: target.campaignId }));
   } else if (target.kind === "criaturas") {
     const draft = draftOf(readCreature(item));

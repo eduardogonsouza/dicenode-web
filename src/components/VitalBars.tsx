@@ -14,9 +14,12 @@ interface VitalBarsProps {
   max: CharacterVitals | null;
 }
 
-export function PointBars({ points }: { points: readonly PointBar[] }) {
+export function PointBars({ points, wrap }: { points: readonly PointBar[]; wrap?: boolean }) {
   return (
-    <span className="grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-2.5 in-data-[view=grid]:grid-flow-row in-data-[view=grid]:gap-1.5">
+    <span
+      className="grid gap-2.5 not-data-wrap:grid-flow-col not-data-wrap:auto-cols-[minmax(0,1fr)] not-data-wrap:in-data-[view=grid]:grid-flow-row in-data-[view=grid]:gap-1.5 data-wrap:grid-cols-[repeat(auto-fit,minmax(110px,1fr))]"
+      data-wrap={wrap || undefined}
+    >
       {points.map(({ id, label, name, current, limit }) => (
         <span key={id} className="grid grid-cols-[minmax(0,1fr)] gap-[5px]">
           <span className="flex items-baseline justify-between gap-1">

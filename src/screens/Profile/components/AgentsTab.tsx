@@ -1,11 +1,22 @@
-import { BrowseCard, BrowseCards } from "@/components/BrowseCard";
+import { BrowseCard, BrowseCards, type BrowseFact } from "@/components/BrowseCard";
 import { IconUsers } from "@tabler/icons-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { UserProfile } from "@/types/profile";
+import { agentSummary } from "@/utils/characters/agentSummary";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import { EditLink } from "./EditLink";
 
 type ProfileAgent = NonNullable<UserProfile["agents"]>[number];
+
+function agentFacts({ system, data }: ProfileAgent): BrowseFact[] {
+  if (!isOrdem(system)) return [{ label: "Sistema", value: agentSummary({ system, data }) }];
+  const { klass, progression } = normalizeCharacter(data).data;
+  return [
+    { label: "Classe", value: klass?.label ?? "Sem classe", dim: !klass },
+    { label: "NEX", value: `${progression.nex}%` },
+  ];
+}
 
 interface AgentGroupProps {
   title: string;
@@ -20,7 +31,6 @@ function AgentGroup({ title, agents, linked }: AgentGroupProps) {
       <h2 className="mb-2 [font:600_var(--text-sm)/1.3_var(--font-sans)]">{title}</h2>
       <BrowseCards view="list">
         {agents.map((agent) => {
-          const { klass, progression } = normalizeCharacter(agent.data).data;
           const open = linked(agent);
           return (
             <li key={agent.id}>
@@ -30,10 +40,7 @@ function AgentGroup({ title, agents, linked }: AgentGroupProps) {
                 view="list"
                 name={agent.name}
                 imageUrl={agent.imageUrl}
-                facts={[
-                  { label: "Classe", value: klass?.label ?? "Sem classe", dim: !klass },
-                  { label: "NEX", value: `${progression.nex}%` },
-                ]}
+                facts={agentFacts(agent)}
                 gridFacts={[]}
               />
             </li>

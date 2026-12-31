@@ -14,6 +14,7 @@ import {
   useCharacters,
 } from "@/hooks/characters/queries";
 import { giveEntry } from "@/utils/catalog/give";
+import { isOrdem } from "@/utils/systems/systems";
 import { normalizeCharacter } from "@/utils/characters/normalize";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
@@ -87,6 +88,7 @@ export function GiveToSheet({
   const give = useGive(entry);
   const agents = new Map(
     [...(own.data ?? []), ...(ofCampaign.data ?? [])]
+      .filter(({ system }) => isOrdem(system))
       .filter(({ campaignId }) => !entry.campaignId || campaignId === entry.campaignId)
       .map((agent) => [agent.id, agent]),
   );

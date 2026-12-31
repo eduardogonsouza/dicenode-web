@@ -25,7 +25,7 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals, skillBonus, skillTest } from "@/utils/characters/sheet";
 import { formatModifier, rollDice } from "@/utils/dice/dice";
 import { readLastSkill, rememberSkill } from "@/utils/live/lastSkill";
-import { barValues, normalizeBlockSheet, rollRequest } from "@/utils/systems/blockSheet";
+import { barValues, firstBars, normalizeBlockSheet, rollRequest } from "@/utils/systems/blockSheet";
 import { isOrdem } from "@/utils/systems/systems";
 import { skills } from "@/utils/ordem/skills";
 import type { SheetRoll } from "@/types/blockSheet";
@@ -140,8 +140,6 @@ function OwnAgent({ characterId, actions }: { characterId: string; actions: Reac
   );
 }
 
-const SHOWN_BARS = 3;
-
 interface AgentRowProps {
   record: CharacterRecord;
   stale: boolean;
@@ -207,13 +205,7 @@ function BlockRow({ record, stale, actions }: Omit<AgentRowProps, "catalog">) {
       record={record}
       stale={stale}
       rolling={rolling}
-      bars={
-        <PointBars
-          points={barValues(data)
-            .slice(0, SHOWN_BARS)
-            .map(({ id, name, current, max }) => ({ id, label: name, name, current, limit: max }))}
-        />
-      }
+      bars={<PointBars wrap points={firstBars(barValues(data))} />}
       actions={
         <>
           {actions}

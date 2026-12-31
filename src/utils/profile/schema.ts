@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 import { z } from "zod";
 import { rollRecordSchema } from "@/utils/dice/schema";
 
@@ -46,6 +47,7 @@ export const userProfileSchema = z.object({
         id: z.string(),
         name: z.string(),
         campaignId: z.string().nullable(),
+        system: z.string().default(DEFAULT_SYSTEM),
         imageUrl: z.string().optional(),
         data: z.unknown(),
         showcased: z.boolean(),

@@ -123,7 +123,7 @@ export function CharactersPage() {
   const filters = useBrowseFilters({
     all: agents,
     found: searchBy(agents, query, AGENT_SEARCH_KEYS),
-    facets: agentFacets(list, myId),
+    facets: agentFacets(list, myId, agents),
     orders: AGENT_ORDERS,
     defaultOrder: "editado",
   });

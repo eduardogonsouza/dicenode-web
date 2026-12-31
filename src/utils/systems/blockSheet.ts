@@ -114,6 +114,18 @@ export function barValues(sheet: BarSource): BarValue[] {
   return sheet.bars.map((bar) => valueOf(sheet, bar));
 }
 
+const SHOWN_BARS = 3;
+
+export function firstBars(bars: readonly BarValue[]) {
+  return bars.slice(0, SHOWN_BARS).map(({ id, name, current, max }) => ({
+    id,
+    label: name,
+    name,
+    current,
+    limit: max,
+  }));
+}
+
 export function applyBarsDiff<T extends BlockSheet>(sheet: T, diff: VitalsDiff): T {
   const vitals = { ...sheet.vitals };
   const tempVitals = { ...sheet.tempVitals };

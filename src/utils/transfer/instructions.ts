@@ -222,6 +222,7 @@ const agentLines = [
   elementLine,
   '- pericias aceita a lista das treinadas ou o bônus de cada uma, como em { "Luta": 10 }',
   "- nex: de 5 a 99",
+  '- sistema: sem isso, a ficha é de Ordem Paranormal; "livre" aceita só nome, jogador, notas, barras (nome, atual, maximo), numeros (nome, valor) e rolagens (nome, dados)',
   '- recurso: "pd" para usar Pontos de Determinação; sem isso, PE e Sanidade',
 ];
 
