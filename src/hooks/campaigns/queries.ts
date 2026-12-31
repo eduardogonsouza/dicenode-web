@@ -1,3 +1,4 @@
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
 import {
   skipToken,
   useMutation,
@@ -42,6 +43,11 @@ export function useCampaigns(enabled = true) {
 export function useCampaignResource(campaignId: string | null) {
   const { data, isLoading } = useCampaigns(campaignId !== null);
   return { resource: campaignResource(data, campaignId), isLoading };
+}
+
+export function useCampaignSystem(campaignId: string | null): string {
+  const { data } = useCampaigns(campaignId !== null);
+  return data?.find(({ id }) => id === campaignId)?.system ?? DEFAULT_SYSTEM;
 }
 
 export function useCampaign(campaignId: string) {

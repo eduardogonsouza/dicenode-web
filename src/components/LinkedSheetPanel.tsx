@@ -1,6 +1,7 @@
 import { IconId } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { BarMeters, TypedConditions } from "@/components/BlockPieces";
 import { ConditionsEditor } from "@/components/SheetConditions";
 import { VitalMeter } from "@/screens/Players/components/SheetVitals";
 import { Notice } from "@/components/Notice";
@@ -22,9 +23,18 @@ interface LinkedSheetViewProps {
   damage?: ReactNode;
 }
 
+const SHOWN_NUMBERS = 3;
 const SYNC_NOTE = "O que você mudar aqui também muda na ficha.";
 
 function sheetFacts(sheet: LinkedSheet, links: SheetLinks): DrawerFact[] {
+  if (sheet.kind === "blocks") {
+    return [
+      ...(sheet.player ? [{ label: "Jogador", value: sheet.player }] : []),
+      ...sheet.data.numbers
+        .slice(0, SHOWN_NUMBERS)
+        .map(({ name, value }) => ({ label: name, value: `${value}` })),
+    ];
+  }
   const klass = links.catalog.findClass(sheet.data.klass?.id);
   return [
     ...(sheet.player ? [{ label: "Jogador", value: sheet.player }] : []),
@@ -60,17 +70,42 @@ export function LinkedSheetView({
     return <Notice>Não foi possível abrir esta ficha.</Notice>;
   }
   const push = links.vitals.push.bind(null, characterId);
+  const band = (
+    <PanelBand
+      name={sheet.name}
+      showName={sheet.name !== shownName}
+      image={image}
+      facts={sheetFacts(sheet, links)}
+      note={SYNC_NOTE}
+    />
+  );
+  if (sheet.kind === "blocks") {
+    return (
+      <>
+        {band}
+        {sheet.data.bars.length > 0 && (
+          <section className="grid gap-1 mt-2.5" aria-label="Barras">
+            <PanelTitle>Barras</PanelTitle>
+            <BarMeters data={sheet.data} onBars={push} />
+          </section>
+        )}
+        {damage}
+        <section className="grid gap-1 mt-2.5" aria-label="Condições">
+          <PanelTitle>Condições</PanelTitle>
+          <TypedConditions
+            conditions={sheet.data.conditions}
+            onAdd={(name) => push({ addConditions: [name] })}
+            onRemove={(name) => push({ removeConditions: [name] })}
+          />
+        </section>
+      </>
+    );
+  }
   const vitals = shownVitals(sheet.data);
   const pointsTitle = `Pontos (${vitalNames(vitals)})`;
   return (
     <>
-      <PanelBand
-        name={sheet.name}
-        showName={sheet.name !== shownName}
-        image={image}
-        facts={sheetFacts(sheet, links)}
-        note={SYNC_NOTE}
-      />
+      {band}
       <section className="grid gap-1 mt-2.5" aria-label={pointsTitle}>
         <PanelTitle>{pointsTitle}</PanelTitle>
         {vitals.map((vital) => (

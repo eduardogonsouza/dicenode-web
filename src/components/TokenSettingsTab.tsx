@@ -234,7 +234,7 @@ export function TokenSettingsTab({
       <section className="grid gap-2 mt-1" aria-label="No mapa">
         <PanelTitle>No mapa</PanelTitle>
         <SwitchRow
-          label="Esconder PV dos jogadores"
+          label={token.bars ? "Esconder as barras dos jogadores" : "Esconder PV dos jogadores"}
           checked={token.hpHiddenFromPlayers === true}
           onChange={(hidden) => patch({ hpHiddenFromPlayers: hidden ? true : undefined })}
         />

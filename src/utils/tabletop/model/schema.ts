@@ -77,6 +77,22 @@ const pool = (max: number) =>
     .optional()
     .catch(undefined);
 
+const tokenBar = z
+  .object({
+    id: z.string().trim().min(1).max(80),
+    name: z.string().trim().min(1).max(40),
+    current: integer(0, 0, limits.MAX_TOKEN_HP),
+    max: integer(0, 0, limits.MAX_TOKEN_HP),
+  })
+  .transform((bar) => ({ ...bar, current: Math.min(bar.current, bar.max) }));
+
+const tokenBars = z
+  .array(tokenBar)
+  .min(1)
+  .transform((bars) => bars.slice(0, limits.MAX_TOKEN_BARS))
+  .optional()
+  .catch(undefined);
+
 const conditions = (limit: number) =>
   uniqueStrings(limit).transform((values) => (values.length > 0 ? values : undefined));
 
@@ -141,6 +157,7 @@ export const token = z.object({
   pe: pool(limits.MAX_TOKEN_HP),
   san: pool(limits.MAX_TOKEN_HP),
   pd: pool(limits.MAX_TOKEN_HP),
+  bars: tokenBars,
   hpHiddenFromPlayers: z.literal(true).optional().catch(undefined),
   aura: z
     .object({ meters: number(3, 0.5, 200), color: color("#8fa9d9") })

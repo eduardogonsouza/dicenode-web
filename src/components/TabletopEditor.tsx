@@ -162,9 +162,11 @@ import { tourSteps } from "@/utils/tabletop/editor/tour";
 import { useTableTour } from "@/hooks/tabletop/useTableTour";
 import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
+import { isOrdem } from "@/utils/systems/systems";
+import { startingLife } from "@/utils/tabletop/model/creatureToken";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
-import { linkedCharacterIds, poolOf } from "@/utils/tabletop/model/linkedVitals";
+import { barsOf, linkedCharacterIds, poolOf } from "@/utils/tabletop/model/linkedVitals";
 
 interface TabletopEditorProps {
   store: EditorStore;
@@ -311,6 +313,7 @@ export function TabletopEditor({
   } = useTableMarks({ scene, active: selection.length === 0, edit });
 
   const newCreature = useNewCreature({
+    system: links.system,
     campaignId: account?.campaignId ?? null,
     tabletopId: live.target.tabletopId,
     tabletopName: document.title,
@@ -659,7 +662,7 @@ export function TabletopEditor({
     edit((current) =>
       placeToken(current, scene.id, viewport, canvasTheme.chalk, tokenId, {
         name,
-        hp: { current: hp, max: hp },
+        ...startingLife(links.system, hp),
       }),
     );
     newCreature?.onTokenPlaced(tokenId, data);
@@ -931,6 +934,7 @@ export function TabletopEditor({
             return (
               token && {
                 hp: poolOf(token, links.sheets, "hp"),
+                hpName: barsOf(token, links.sheets)[0]?.name,
                 color: token.color,
                 imageUrl: tokenImageData(document, token) ?? undefined,
               }
@@ -1151,7 +1155,11 @@ export function TabletopEditor({
             onClose={() => setTool("select")}
             guest={!drawerSource}
             quickNpc={
-              newCreature && { keepsSheet: newCreature.keepsSheet, onCreate: createQuickNpc }
+              newCreature && {
+                keepsSheet: newCreature.keepsSheet,
+                ordem: isOrdem(links.system),
+                onCreate: createQuickNpc,
+              }
             }
           />
         )}

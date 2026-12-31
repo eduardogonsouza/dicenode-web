@@ -14,6 +14,11 @@ function tokenLines(before: TokenEntity, after: TokenEntity): Sides<string[]> {
     ...(token.hp?.current !== other.hp?.current && token.hp
       ? [`${token.name} com ${token.hp.current} PV`]
       : []),
+    ...(token.bars ?? []).flatMap((bar) =>
+      other.bars?.some(({ id, current }) => id === bar.id && current !== bar.current)
+        ? [`${token.name} com ${bar.current} de ${bar.name}`]
+        : [],
+    ),
     ...(token.visible !== other.visible
       ? [`${token.name} ${token.visible ? "à vista" : "escondido"} dos jogadores`]
       : []),

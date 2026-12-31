@@ -24,6 +24,7 @@ export const MAX_RESOURCES = 12;
 export const MAX_RESOURCE_VALUE = 9_999_999;
 export const MAX_PLACE_COUNT = 20;
 export const MAX_TOKEN_HP = 99_999;
+export const MAX_TOKEN_BARS = 6;
 export const MAX_TOKEN_SIZE = 600;
 export const MAX_INITIATIVE_COMBATANTS = 200;
 export const MAX_INITIATIVE_CONDITIONS = 20;

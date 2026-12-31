@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AttackList } from "@/components/AttackList";
 import { ArchiveSectionTitle } from "@/components/ArchiveParts";
+import { RollPill } from "@/components/BlockPieces";
 import { ElementMark } from "@/components/ElementMark";
 import { PanelNote } from "@/components/PanelText";
 import { RichValue } from "@/components/RichValue";
@@ -52,29 +53,6 @@ function factsOf(data: Record<string, unknown>) {
       const value = readNumber(data, key);
       return value === null ? [] : [{ label, value }];
     },
-  );
-}
-
-function RollPill({
-  label,
-  detail,
-  onClick,
-}: {
-  label: string;
-  detail: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className="inline-flex items-center gap-1.5 min-h-8 pointer-coarse:min-h-11 px-3 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-text bg-raised border border-line-strong rounded-(--radius-pill) cursor-pointer hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
-      onClick={onClick}
-    >
-      {label}
-      <span className="[font-family:var(--font-stencil)] text-[length:var(--text-md)] font-normal text-muted">
-        {detail}
-      </span>
-    </button>
   );
 }
 

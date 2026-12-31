@@ -34,7 +34,7 @@ interface TokenDrawerProps {
   onOpenSheet: (characterId: string) => void;
   onClose: () => void;
   guest: boolean;
-  quickNpc: { keepsSheet: boolean; onCreate: (npc: QuickNpc) => void } | null;
+  quickNpc: { keepsSheet: boolean; ordem: boolean; onCreate: (npc: QuickNpc) => void } | null;
 }
 
 const ROW_HEIGHT = 80;
@@ -209,6 +209,7 @@ export function TokenDrawer({
         {quickNpc && writingNpc ? (
           <QuickNpcForm
             keepsSheet={quickNpc.keepsSheet}
+            ordem={quickNpc.ordem}
             onCreate={(npc) => {
               setWritingNpc(false);
               quickNpc.onCreate(npc);

@@ -1,7 +1,8 @@
-import { IconBook } from "@tabler/icons-react";
+import { IconBook, IconX } from "@tabler/icons-react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
 import { ConditionName } from "@/components/ConditionName";
+import { IconButton } from "@/components/IconButton";
 import { Tags } from "@/components/Tags";
 import { textButtonClass } from "@/components/TextButton";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
@@ -13,17 +14,20 @@ import { vitalNames, type VitalKey } from "@/utils/characters/sheet";
 import { elementLabel } from "@/utils/ordem/skills";
 import {
   MAX_CONDITION_ROUNDS,
+  MAX_TOKEN_BARS,
   MAX_TOKEN_CONDITIONS,
   MAX_TOKEN_HP,
 } from "@/utils/tabletop/model/limits";
 import { plural } from "@/utils/format";
 import { NO_SHEETS, poolOf, poolsFor } from "@/utils/tabletop/model/linkedVitals";
+import { createId } from "@/utils/id";
+import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
 import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
 import type { Creature } from "@/types/archive";
 import type { CreatureLinks, ResourcePool, SheetLinks } from "@/types/editor";
-import type { TabletopScene, TokenEntity } from "@/types/tabletop";
+import type { TabletopScene, TokenBar, TokenEntity } from "@/types/tabletop";
 import { AmountForm } from "./AmountForm";
 import { LinkedSheetView } from "./LinkedSheetPanel";
 import { PanelBand } from "./PanelBand";
@@ -84,7 +88,7 @@ function PoolRow({ label, pool, onCommit }: PoolRowProps) {
 }
 
 function creatureFacts(creature: Creature | undefined): DrawerFact[] {
-  if (!creature) {
+  if (!creature || !isOrdem(creature.system)) {
     return [];
   }
   const element = elementLabel(readText(creature.data, "elemento"));
@@ -112,6 +116,66 @@ function OwnPools({
           onCommit={(pool) => patch({ [key]: pool })}
         />
       ))}
+    </section>
+  );
+}
+
+function OwnBars({ token, patch }: Pick<TokenSheetTabProps, "token" | "patch">) {
+  const bars = token.bars ?? (token.hp ? [{ id: "vida", name: "Vida", ...token.hp }] : []);
+  const save = (next: TokenBar[]) => patch({ bars: next.length ? next : undefined, hp: undefined });
+  const change = (id: string, values: Partial<TokenBar>) =>
+    save(bars.map((bar) => (bar.id === id ? { ...bar, ...values } : bar)));
+  const add = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("bar");
+    if (!(field instanceof HTMLInputElement)) return;
+    const name = field.value.trim().slice(0, 40);
+    field.value = "";
+    if (name) save([...bars, { id: createId("bar"), name, current: 10, max: 10 }]);
+  };
+  return (
+    <section className="grid gap-2 mt-2.5" aria-label="Barras">
+      <PanelTitle>Barras</PanelTitle>
+      {bars.map(({ id, name, current, max }) => (
+        <div
+          key={id}
+          className="grid grid-cols-[minmax(0,1fr)_74px_auto_74px_auto] items-center gap-1.5 [font:700_var(--text-sm)/1.2_var(--font-sans)]"
+        >
+          <span className="min-w-0 wrap-anywhere">{name}</span>
+          <PaperNumber
+            aria-label={`${name} atual`}
+            value={current}
+            min={0}
+            max={max}
+            onCommit={(value) => change(id, { current: value })}
+          />
+          <span className="text-muted">/</span>
+          <PaperNumber
+            aria-label={`${name} máximo`}
+            value={max}
+            min={1}
+            max={MAX_TOKEN_HP}
+            onCommit={(value) => change(id, { max: value, current: Math.min(current, value) })}
+          />
+          <IconButton
+            label={`Remover ${name}`}
+            onClick={() => save(bars.filter((bar) => bar.id !== id))}
+          >
+            <IconX aria-hidden="true" />
+          </IconButton>
+        </div>
+      ))}
+      {bars.length < MAX_TOKEN_BARS && (
+        <form className="flex items-center gap-2 [&>input]:flex-1" onSubmit={add}>
+          <PaperInput
+            name="bar"
+            aria-label="Nome da nova barra"
+            placeholder="Vida, Mana, Fôlego…"
+            maxLength={40}
+          />
+          <PanelButton type="submit">Criar</PanelButton>
+        </form>
+      )}
     </section>
   );
 }
@@ -235,11 +299,15 @@ export function TokenSheetTab({
             facts={creatureFacts(creature)}
             note={token.creatureId ? CREATURE_NOTE : TOKEN_NOTE}
           />
-          <OwnPools
-            token={token}
-            patch={patch}
-            vitals={token.creatureId ? CREATURE_VITALS : campaignVitals(links?.resource ?? null)}
-          />
+          {token.bars || !isOrdem(links?.system ?? DEFAULT_SYSTEM) ? (
+            <OwnBars token={token} patch={patch} />
+          ) : (
+            <OwnPools
+              token={token}
+              patch={patch}
+              vitals={token.creatureId ? CREATURE_VITALS : campaignVitals(links?.resource ?? null)}
+            />
+          )}
           {damage}
           <OwnConditions token={token} patch={patch} />
         </>

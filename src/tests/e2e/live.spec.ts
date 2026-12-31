@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { ws } from "msw";
 import { FAKE_API, mockApi, ok, profile, storeSession, tokens, type MockHandler } from "./support";
+import { freeCharacter, freeCharacterApi } from "./blockSheets";
 import { airControl, at, dragBetween, openBlankTable, pngOf, silentWav, tokenNode } from "./table";
 
 const LIVE_PROTOCOL = 5;
@@ -1077,4 +1078,135 @@ test("o conflito compara a cena local e a nuvem antes de habilitar a substituiç
   await banner.getByRole("button", { name: /Neste aparelho/ }).click();
   await expect(banner.getByRole("button", { name: "Manter a deste aparelho" })).toBeEnabled();
   expect(await banner.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test("as barras livres mudam na tela do jogador quando o mestre mexe nelas", async ({
+  browser,
+}) => {
+  const masterContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const playerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  try {
+    const masterPage = await masterContext.newPage();
+    const playerPage = await playerContext.newPage();
+    const room = createRoomHandlers();
+    const sheet = freeCharacter({
+      name: "Bruna",
+      campaignId: CAMPAIGN_ID,
+      data: {
+        bars: [
+          { id: "vida", name: "Vida", max: 20 },
+          { id: "mana", name: "Mana", max: 12 },
+        ],
+        rolls: [{ id: "r1", name: "Correr", dice: "2d6+1" }],
+        vitals: { vida: 20, mana: 9 },
+      },
+    });
+    const campaigns = ok({
+      campaigns: [
+        {
+          id: CAMPAIGN_ID,
+          name: "Caso 1",
+          description: null,
+          deletedAt: null,
+          tabletopId: TABLETOP_ID,
+          tabletopUpdatedAt: NOW,
+          role: "master",
+          system: "livre",
+          createdAt: NOW,
+          updatedAt: NOW,
+        },
+      ],
+    });
+    const tableDocument = {
+      version: 2,
+      title: "Vila",
+      activeSceneId: "s1",
+      playerSceneId: "s1",
+      shownToPlayers: true,
+      scenes: [
+        {
+          id: "s1",
+          name: "Praça",
+          tokens: [
+            {
+              id: "vulto",
+              name: "Vulto",
+              x: 300,
+              y: 300,
+              ownerId: playerProfile.id,
+              bars: [
+                { id: "vida", name: "Vida", current: 20, max: 20 },
+                { id: "mana", name: "Mana", current: 9, max: 12 },
+              ],
+            },
+            { id: "bruna", name: "Bruna", x: 1500, y: 800, characterId: sheet.id },
+          ],
+        },
+      ],
+    };
+    await storeSession(masterPage, tokens("master-free"));
+    await masterPage.addInitScript(
+      ({ tabletopId, userId, doc }) => {
+        localStorage.setItem(
+          `dicenode-sync:${tabletopId}`,
+          JSON.stringify({ userId, revision: 1, dirty: false }),
+        );
+        localStorage.setItem(`dicenode-journal:cloud:${tabletopId}`, JSON.stringify(doc));
+      },
+      { tabletopId: TABLETOP_ID, userId: profile.id, doc: tableDocument },
+    );
+    await mockApi(
+      masterPage,
+      baseMasterRoutes({
+        ...freeCharacterApi(sheet),
+        "GET /campaigns": campaigns,
+        [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({ characters: [sheet] }),
+      }),
+      [room.masterHandler],
+    );
+    await storeSession(playerPage, tokens("player-free", playerProfile));
+    await mockApi(
+      playerPage,
+      basePlayerRoutes({
+        ...freeCharacterApi({ ...sheet, ownerId: playerProfile.id }),
+        [`GET /characters?campaignId=${CAMPAIGN_ID}`]: ok({
+          characters: [{ ...sheet, ownerId: playerProfile.id }],
+        }),
+      }),
+      [room.playerHandler],
+    );
+
+    await masterPage.goto(`/mesa/${TABLETOP_ID}`);
+    await expect(tokenNode(masterPage, "Vulto")).toBeVisible();
+    await playerPage.goto(`/mesa/${TABLETOP_ID}/jogadores`);
+    await playerPage.locator('[data-token-id="vulto"]').click();
+    const shown = playerPage.getByRole("region", { name: "Token Vulto" });
+    const mana = shown.getByRole("listitem").filter({ hasText: "Mana" });
+    await expect(mana).toContainText("9/12");
+
+    await tokenNode(masterPage, "Vulto").click();
+    const card = masterPage.getByRole("region", { name: "Cartão de Vulto" });
+    await card.getByRole("button", { name: "Tirar 1 de Mana" }).click();
+    await card.getByRole("button", { name: "Tirar 1 de Mana" }).click();
+    await expect(mana).toContainText("7/12");
+    await shown.getByRole("button", { name: "+1 Mana" }).click();
+    await expect(card.getByRole("group", { name: "Mana" })).toContainText("8/12");
+
+    await tokenNode(masterPage, "Bruna").click();
+    const linked = masterPage.getByRole("region", { name: "Cartão de Bruna" });
+    await linked.getByRole("button", { name: "Tirar 5 de Vida" }).click();
+    await expect(linked.getByRole("group", { name: "Vida" })).toContainText("15/20");
+    await expect.poll(() => sheet.data.vitals.vida).toBe(15);
+    await masterPage.getByRole("button", { name: "Desfazer", exact: true }).last().click();
+    await expect.poll(() => sheet.data.vitals.vida).toBe(20);
+    await linked.getByRole("button", { name: /^Correr/ }).click();
+    await expect(linked).toContainText("Correr");
+
+    const own = playerPage.getByRole("region", { name: "Minha ficha" }).first();
+    await expect(own).toContainText("Bruna");
+    await expect(own.getByRole("button", { name: "Rolar", exact: true })).toBeVisible();
+  } finally {
+    await masterContext.close();
+    await playerContext.close();
+  }
 });

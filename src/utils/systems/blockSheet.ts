@@ -164,3 +164,8 @@ export function rollRequest({ name, dice }: SheetRoll): RollRequest | null {
   const expression = parseDiceExpression(dice);
   return expression && { ...expression, label: name };
 }
+
+export function firstBarDamage(sheet: Pick<BlockSheet, "bars">, amount: number): VitalsDiff {
+  const first = sheet.bars[0];
+  return first ? { bars: { [first.id]: -amount } } : {};
+}

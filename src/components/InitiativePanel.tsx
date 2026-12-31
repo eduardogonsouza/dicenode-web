@@ -31,6 +31,7 @@ type Change = (update: (state: InitiativeState) => InitiativeState) => void;
 
 interface CombatantToken {
   hp: TokenEntity["hp"];
+  hpName?: string;
   color: string;
   imageUrl: string | undefined;
 }
@@ -91,10 +92,10 @@ function TurnRow({ combatant, index, acting, gone, token, onMove, onFocusToken }
       {pool && (
         <span
           className="flex-none [font:400_var(--text-md)/1.35_var(--font-stencil)]"
-          title="Pontos de vida"
+          title={token?.hpName ?? "Pontos de vida"}
         >
           {pool.current}
-          <span className="sr-only"> PV</span>
+          <span className="sr-only"> {token?.hpName ?? "PV"}</span>
         </span>
       )}
     </>

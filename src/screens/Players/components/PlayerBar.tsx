@@ -14,7 +14,7 @@ import { DiceButton } from "@/components/DiceButton";
 import { IconButton } from "@/components/IconButton";
 import { MenuItem, MenuPopup } from "@/components/Menu";
 import { PanelNote } from "@/components/PanelText";
-import { VitalBars } from "@/components/VitalBars";
+import { PointBars, VitalBars } from "@/components/VitalBars";
 import { useThumbnailUrls } from "@/hooks/archive/queries";
 import { useCampaignResource } from "@/hooks/campaigns/queries";
 import { useSheetRoll } from "@/hooks/characters/rolls";
@@ -25,9 +25,12 @@ import { normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals, skillBonus, skillTest } from "@/utils/characters/sheet";
 import { formatModifier, rollDice } from "@/utils/dice/dice";
 import { readLastSkill, rememberSkill } from "@/utils/live/lastSkill";
+import { barValues, normalizeBlockSheet, rollRequest } from "@/utils/systems/blockSheet";
+import { isOrdem } from "@/utils/systems/systems";
 import { skills } from "@/utils/ordem/skills";
+import type { SheetRoll } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord } from "@/types/character";
-import type { RollResult } from "@/types/dice";
+import type { RollRequest, RollResult } from "@/types/dice";
 import type { OrdemCatalog, SkillSpec } from "@/types/ordem";
 import { CluesButton } from "./CluesButton";
 import { RollDelivery } from "./HandSheet";
@@ -124,6 +127,9 @@ function OwnAgent({ characterId, actions }: { characterId: string; actions: Reac
   if (!character.data || rulesPending) {
     return <BarRow about={<PanelNote>Abrindo a ficha…</PanelNote>} actions={actions} />;
   }
+  if (!isOrdem(character.data.system)) {
+    return <BlockRow record={character.data} stale={character.isError} actions={actions} />;
+  }
   return (
     <AgentRow
       record={character.data}
@@ -134,6 +140,8 @@ function OwnAgent({ characterId, actions }: { characterId: string; actions: Reac
   );
 }
 
+const SHOWN_BARS = 3;
+
 interface AgentRowProps {
   record: CharacterRecord;
   stale: boolean;
@@ -141,12 +149,20 @@ interface AgentRowProps {
   actions: ReactNode;
 }
 
-function AgentRow({ record, stale, catalog, actions }: AgentRowProps) {
-  const { resource } = useCampaignResource(record.campaignId);
+function RowFrame({
+  record,
+  stale,
+  rolling,
+  bars,
+  actions,
+}: {
+  record: CharacterRecord;
+  stale: boolean;
+  rolling: ReturnType<typeof useSheetRoll>;
+  bars: ReactNode;
+  actions: ReactNode;
+}) {
   const images = useThumbnailUrls([record.imageAssetId]);
-  const rolling = useSheetRoll(record.id, true);
-  const { data: stored, readOnly } = normalizeCharacter(record.data);
-  const data = withCampaignResource(stored, resource);
   return (
     <>
       {rolling.roll && (
@@ -172,32 +188,121 @@ function AgentRow({ record, stale, catalog, actions }: AgentRowProps) {
               <strong className="truncate [font:700_var(--text-control)/1.35_var(--font-sans)]">
                 {record.name}
               </strong>
-              <VitalBars data={data} max={maxVitals(data, catalog)} />
+              {bars}
               {stale && <StaleSheetNote />}
             </div>
           </>
         }
-        actions={
-          <>
-            {actions}
-            <DiceButton
-              roll={rolling.roll}
-              busy={rolling.pending}
-              onRoll={(request) => rolling.toss(request)}
-              status={<RollDelivery rolling={rolling} />}
-            />
-            {!readOnly && (
-              <SkillRoll
-                characterId={record.id}
-                data={data}
-                busy={rolling.pending}
-                onRoll={(skill) => rolling.toss(skillTest(data, skill))}
-              />
-            )}
-          </>
-        }
+        actions={actions}
       />
     </>
+  );
+}
+
+function BlockRow({ record, stale, actions }: Omit<AgentRowProps, "catalog">) {
+  const rolling = useSheetRoll(record.id, true);
+  const { data, readOnly } = normalizeBlockSheet(record.data);
+  return (
+    <RowFrame
+      record={record}
+      stale={stale}
+      rolling={rolling}
+      bars={
+        <PointBars
+          points={barValues(data)
+            .slice(0, SHOWN_BARS)
+            .map(({ id, name, current, max }) => ({ id, label: name, name, current, limit: max }))}
+        />
+      }
+      actions={
+        <>
+          {actions}
+          <DiceButton
+            roll={rolling.roll}
+            busy={rolling.pending}
+            onRoll={(request) => rolling.toss(request)}
+            status={<RollDelivery rolling={rolling} />}
+          />
+          {!readOnly && (
+            <OwnRolls
+              rolls={data.rolls}
+              busy={rolling.pending}
+              onRoll={(request) => rolling.toss(request)}
+            />
+          )}
+        </>
+      }
+    />
+  );
+}
+
+function OwnRolls({
+  rolls,
+  busy,
+  onRoll,
+}: {
+  rolls: readonly SheetRoll[];
+  busy: boolean;
+  onRoll: (request: RollRequest) => void;
+}) {
+  const ready = rolls.flatMap((roll) => {
+    const request = rollRequest(roll);
+    return request ? [{ ...roll, request }] : [];
+  });
+  return (
+    ready.length > 0 && (
+      <Menu.Root>
+        <Menu.Trigger className={buttonClass("primary", "flex-1 min-h-11")} disabled={busy}>
+          <IconDice5 aria-hidden="true" />
+          Rolar
+          <IconChevronDown aria-hidden="true" />
+        </Menu.Trigger>
+        <MenuPopup side="top" className="max-h-[min(420px,var(--available-height))]">
+          {ready.map(({ id, name, dice, request }) => (
+            <MenuItem key={id} onClick={() => onRoll(request)}>
+              <span className="flex-1 min-w-0 wrap-anywhere">{name}</span>
+              <span className="[font-family:var(--font-stencil)] text-[length:var(--text-lg)] tabular-nums">
+                {dice}
+              </span>
+            </MenuItem>
+          ))}
+        </MenuPopup>
+      </Menu.Root>
+    )
+  );
+}
+
+function AgentRow({ record, stale, catalog, actions }: AgentRowProps) {
+  const { resource } = useCampaignResource(record.campaignId);
+  const rolling = useSheetRoll(record.id, true);
+  const { data: stored, readOnly } = normalizeCharacter(record.data);
+  const data = withCampaignResource(stored, resource);
+  return (
+    <RowFrame
+      record={record}
+      stale={stale}
+      rolling={rolling}
+      bars={<VitalBars data={data} max={maxVitals(data, catalog)} />}
+      actions={
+        <>
+          {actions}
+          <DiceButton
+            roll={rolling.roll}
+            busy={rolling.pending}
+            onRoll={(request) => rolling.toss(request)}
+            status={<RollDelivery rolling={rolling} />}
+          />
+          {!readOnly && (
+            <SkillRoll
+              characterId={record.id}
+              data={data}
+              busy={rolling.pending}
+              onRoll={(skill) => rolling.toss(skillTest(data, skill))}
+            />
+          )}
+        </>
+      }
+    />
   );
 }
 
