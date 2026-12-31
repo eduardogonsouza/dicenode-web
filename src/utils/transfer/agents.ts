@@ -1,4 +1,4 @@
-import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { newSystemSheet, readSystemSheet } from "@/utils/systems/sheets";
 import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { readBlocks, systemField, systemOfItem } from "./systems";
 import type {
@@ -310,15 +310,18 @@ export function readAgent(item: RawItem, catalog: OrdemCatalog): Reading<AgentDr
 }
 
 function readFreeAgent(item: RawItem, system: string): Reading<AnyAgentDraft> {
-  const saved = isComplete(item) ? normalizeBlockSheet(item.dados) : null;
-  if (saved?.readOnly) return reading(item, "", { problem: NEWER });
+  const saved = readSystemSheet(
+    system,
+    isComplete(item) ? item.dados : { ...newSystemSheet(system), ...readBlocks(item) },
+  );
+  if (saved.readOnly) return reading(item, "", { problem: NEWER });
   return reading(item, systemOf(system)?.name ?? system, {
     draft: {
       name: textOf(item.nome).slice(0, NAME_LIMIT),
       playerName: textOf(item.jogador).slice(0, PLAYER_LIMIT) || null,
       system,
       imageAssetId: imageIdOf(item),
-      data: saved?.data ?? readBlocks(item),
+      data: saved.data,
     },
   });
 }
