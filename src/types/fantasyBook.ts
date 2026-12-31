@@ -4,6 +4,7 @@ import type {
   bookClassSchema,
   bookFeatSchema,
   bookSpeciesSchema,
+  bookSpellSchema,
 } from "@/utils/systems/fantasy/book";
 
 export interface BookEntry<T> {
@@ -23,4 +24,5 @@ export type BookFeature = BookClass["features"][number];
 export type BookUses = NonNullable<BookFeature["uses"]>;
 export type BookSpecies = z.output<typeof bookSpeciesSchema>;
 export type BookBackground = z.output<typeof bookBackgroundSchema>;
+export type BookSpell = z.output<typeof bookSpellSchema>;
 export type BookFeat = z.output<typeof bookFeatSchema>;

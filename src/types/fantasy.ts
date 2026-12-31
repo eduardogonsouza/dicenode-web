@@ -20,12 +20,20 @@ export interface Slot {
   spent: number;
 }
 
+export interface SpellRoll {
+  name: string;
+  dice: string;
+  higher: string;
+  ability: boolean;
+}
+
 export interface FantasySpell {
   id: string;
   name: string;
   level: number;
   prepared: boolean;
   text: string;
+  rolls: SpellRoll[];
 }
 
 export interface FeatureUses extends Slot {

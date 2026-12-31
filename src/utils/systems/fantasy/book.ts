@@ -6,6 +6,7 @@ import type {
   BookEntry,
   BookFeat,
   BookSpecies,
+  BookSpell,
   BookUses,
 } from "@/types/fantasyBook";
 import type { FantasyFeature, FantasySheet, FeatureUses } from "@/types/fantasy";
@@ -13,7 +14,7 @@ import type { CatalogEntry } from "@/types/ordem";
 import { formatModifier } from "@/utils/dice/dice";
 import { createId } from "@/utils/id";
 import { ABILITIES, circleName, FANTASY_SKILLS, HIT_DICE } from "./labels";
-import { modifier, proficiency } from "./rules";
+import { highestCircle, modifier, proficiency } from "./rules";
 import { ABILITY_KEYS, CIRCLES, MAX_FEATURES, MAX_LEVEL, SKILL_KEYS } from "./schema";
 
 const text = z.string().default("");
@@ -82,6 +83,30 @@ export const bookFeatSchema = z.object({
   prerequisite: text,
   repeatable: z.boolean(),
   text,
+});
+
+export const bookSpellSchema = z.object({
+  originalName: original,
+  level: count.max(CIRCLES),
+  school: text,
+  classes: z.array(z.string()),
+  time: text,
+  range: text,
+  components: text,
+  duration: text,
+  concentration: z.boolean(),
+  ritual: z.boolean(),
+  saves: z.array(z.enum(ABILITY_KEYS)),
+  rolls: z.array(
+    z.object({
+      name: z.string().min(1),
+      dice: z.string().min(1),
+      higher: text,
+      ability: z.boolean(),
+    }),
+  ),
+  text,
+  higher: text,
 });
 
 export function readBook<T>(entries: readonly CatalogEntry[], schema: z.ZodType<T>) {
@@ -211,6 +236,68 @@ export function pickBackground(
 
 export function pickFeat(sheet: FantasySheet, { name, data }: BookEntry<BookFeat>): FantasySheet {
   return withFeatures(sheet, [{ name, text: data.text, uses: null }]);
+}
+
+export const durationLine = ({ duration, concentration }: BookSpell): string =>
+  concentration ? `Concentração, ${duration.toLowerCase()}` : duration;
+
+export const spellParts = ({ level, school, concentration, ritual }: BookSpell): string[] => [
+  circleName(level),
+  school,
+  ...(concentration ? ["concentração"] : []),
+  ...(ritual ? ["ritual"] : []),
+];
+
+export const spellText = (data: BookSpell): string =>
+  [
+    `Tempo. ${data.time}${data.ritual ? " ou ritual" : ""}.`,
+    `Alcance. ${data.range}.`,
+    `Componentes. ${data.components}.`,
+    `Duração. ${durationLine(data)}.`,
+    ...(data.saves.length > 0
+      ? [`Resistência. ${data.saves.map((key) => ABILITIES[key]).join(", ")}.`]
+      : []),
+    "",
+    data.text,
+    ...(data.higher ? ["", `${higherTitle(data)}. ${data.higher}`] : []),
+  ].join("\n");
+
+export const higherTitle = ({ level }: Pick<BookSpell, "level">): string =>
+  level === 0 ? "Em níveis maiores" : "Em círculo maior";
+
+export function pickSpell(sheet: FantasySheet, { name, data }: BookEntry<BookSpell>): FantasySheet {
+  return {
+    ...sheet,
+    spells: [
+      ...sheet.spells,
+      {
+        id: createId("spell"),
+        name,
+        level: data.level,
+        prepared: data.level > 0,
+        text: spellText(data),
+        rolls: data.rolls,
+      },
+    ],
+  };
+}
+
+const plain = (value: string) => value.trim().toLocaleLowerCase("pt-BR");
+
+export const hasSpell = (sheet: FantasySheet, name: string, level: number): boolean =>
+  sheet.spells.some((spell) => spell.level === level && plain(spell.name) === plain(name));
+
+export function spellScope(sheet: FantasySheet, spells: readonly BookEntry<BookSpell>[]) {
+  const top = highestCircle(sheet);
+  const klass = spells
+    .flatMap(({ data }) => data.classes)
+    .find((name) => plain(name) === plain(sheet.klass));
+  const circles = top > 0 ? `até ${circleName(top)}` : "truques";
+  return {
+    label: klass ? `${klass}, ${circles}` : circles,
+    fits: ({ level, classes }: BookSpell): boolean =>
+      level <= top && (!klass || classes.includes(klass)),
+  };
 }
 
 const FACTS = [

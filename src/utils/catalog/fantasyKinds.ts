@@ -1,4 +1,10 @@
-import { IconFeather, IconMasksTheater, IconMedal, IconShield } from "@tabler/icons-react";
+import {
+  IconFeather,
+  IconMasksTheater,
+  IconMedal,
+  IconShield,
+  IconWand,
+} from "@tabler/icons-react";
 import type { z } from "zod";
 import type { CatalogEntry } from "@/types/ordem";
 import {
@@ -6,10 +12,14 @@ import {
   bookClassSchema,
   bookFeatSchema,
   bookSpeciesSchema,
+  bookSpellSchema,
+  spellParts,
 } from "@/utils/systems/fantasy/book";
+import { circleName } from "@/utils/systems/fantasy/labels";
+import { CIRCLES } from "@/utils/systems/fantasy/schema";
 import type { CatalogFacet, KindSpec, ResultLine } from "./kinds";
 
-export type FantasyKind = "class" | "species" | "background" | "feat";
+export type FantasyKind = "class" | "species" | "background" | "feat" | "spell";
 
 type FantasySpec = KindSpec & { kind: FantasyKind };
 
@@ -101,10 +111,53 @@ export const FANTASY_KINDS: readonly FantasySpec[] = [
       ),
     ],
   },
+  {
+    kind: "spell",
+    path: "magias",
+    label: "Magias",
+    singular: "Magia",
+    icon: IconWand,
+    order: reading(bookSpellSchema, 0, ({ level }) => level),
+    line: reading(bookSpellSchema, line(), (spell) => line(...spellParts(spell))),
+    texts: reading(bookSpellSchema, [], ({ text, higher, classes }) => [
+      text,
+      higher,
+      classes.join(", "),
+    ]),
+    facets: () => [
+      facetOf(
+        bookSpellSchema,
+        "circulo",
+        "Círculo",
+        ({ level }) => String(level),
+        (value) => circleName(Number(value)),
+        Array.from({ length: CIRCLES + 1 }, (_, level) => String(level)),
+      ),
+      facetOf(bookSpellSchema, "classe", "Classe", ({ classes }) => classes),
+      facetOf(bookSpellSchema, "escola", "Escola", ({ school }) => school),
+      facetOf(
+        bookSpellSchema,
+        "concentracao",
+        "Concentração",
+        ({ concentration }) => (concentration ? "sim" : "nao"),
+        (value) => (value === "sim" ? "Com concentração" : "Sem concentração"),
+        ["sim", "nao"],
+      ),
+      facetOf(
+        bookSpellSchema,
+        "ritual",
+        "Ritual",
+        ({ ritual }) => (ritual ? "sim" : "nao"),
+        (value) => (value === "sim" ? "Pode ser ritual" : "Não é ritual"),
+        ["sim", "nao"],
+      ),
+    ],
+  },
 ];
 
 export const FANTASY_GROUPS = [
   { label: "Personagem", kinds: ["class", "species", "background", "feat"] },
+  { label: "Magia", kinds: ["spell"] },
 ];
 
 export const fantasyKindOf = (path: string | undefined): FantasySpec =>

@@ -5,6 +5,7 @@ import type {
   BookFeat,
   BookFeature,
   BookSpecies,
+  BookSpell,
 } from "@/types/fantasyBook";
 import type { CatalogEntry } from "@/types/ordem";
 import {
@@ -12,7 +13,10 @@ import {
   bookClassSchema,
   bookFeatSchema,
   bookSpeciesSchema,
+  bookSpellSchema,
   classFeatures,
+  durationLine,
+  higherTitle,
   levelLine,
 } from "@/utils/systems/fantasy/book";
 import { ABILITIES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
@@ -149,6 +153,29 @@ function FeatReading({ feat }: { feat: BookFeat }) {
   );
 }
 
+function SpellReading({ spell }: { spell: BookSpell }) {
+  return (
+    <>
+      <Stats
+        items={[
+          ["Tempo", `${spell.time}${spell.ritual ? " ou ritual" : ""}`],
+          ["Alcance", spell.range],
+          ["Componentes", spell.components],
+          ["Duração", durationLine(spell)],
+          ["Resistência", listed(spell.saves.map((key) => ABILITIES[key]))],
+          ["Classes", listed(spell.classes)],
+        ]}
+      />
+      <Prose>{spell.text}</Prose>
+      {spell.higher && (
+        <Section title={higherTitle(spell)}>
+          <Prose>{spell.higher}</Prose>
+        </Section>
+      )}
+    </>
+  );
+}
+
 export function FantasyReading({ entry }: { entry: Pick<CatalogEntry, "kind" | "data"> }) {
   switch (entry.kind) {
     case "class": {
@@ -166,6 +193,10 @@ export function FantasyReading({ entry }: { entry: Pick<CatalogEntry, "kind" | "
     case "feat": {
       const { data } = bookFeatSchema.safeParse(entry.data);
       return data && <FeatReading feat={data} />;
+    }
+    case "spell": {
+      const { data } = bookSpellSchema.safeParse(entry.data);
+      return data && <SpellReading spell={data} />;
     }
     default:
       return null;

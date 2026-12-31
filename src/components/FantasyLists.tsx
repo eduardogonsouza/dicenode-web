@@ -1,4 +1,4 @@
-import { IconBackpack, IconSparkles, IconWand } from "@tabler/icons-react";
+import { IconBackpack, IconSparkles } from "@tabler/icons-react";
 import { useState } from "react";
 import { BlockRow, BlockRows, CreateButton } from "@/components/BlockCards";
 import { Button } from "@/components/Button";
@@ -14,19 +14,17 @@ import { NumberField } from "@/components/NumberField";
 import { Empty } from "@/components/SheetCards";
 import { SheetEntries, SheetEntry } from "@/components/SheetEntry";
 import { SmallButton } from "@/components/SmallButton";
-import type { Ability, FantasySpell } from "@/types/fantasy";
+import type { Ability } from "@/types/fantasy";
 import { formatModifier } from "@/utils/dice/dice";
 import { createId } from "@/utils/id";
 import { ABILITIES, circleName, COINS } from "@/utils/systems/fantasy/labels";
 import { setSlots, spellNumbers } from "@/utils/systems/fantasy/rules";
 import {
   ABILITY_KEYS,
-  CIRCLES,
   ENTRY_NAME_LIMIT,
   ENTRY_TEXT_LIMIT,
   MAX_FEATURES,
   MAX_ITEMS,
-  MAX_SPELLS,
   SLOT_RANGE,
   USES_RANGE,
 } from "@/utils/systems/fantasy/schema";
@@ -38,8 +36,8 @@ const RESETS = [
 
 const resetOf = (value: string | undefined) => (value === "short" ? "short" : "long");
 
-const named = (text = "") => text.trim().slice(0, ENTRY_NAME_LIMIT);
-const written = (text = "") => text.slice(0, ENTRY_TEXT_LIMIT);
+export const named = (text = "") => text.trim().slice(0, ENTRY_NAME_LIMIT);
+export const written = (text = "") => text.slice(0, ENTRY_TEXT_LIMIT);
 
 export function EntryText({ name, text }: { name: string; text: string }) {
   if (!text) return null;
@@ -155,100 +153,6 @@ export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
       <SmallButton onClick={() => setEditing(true)}>
         {shown.length > 0 ? "Mudar os espaços" : "Pôr espaços de magia"}
       </SmallButton>
-    </Card>
-  );
-}
-
-function spellDetail({ level, prepared }: FantasySpell) {
-  return [circleName(level), level > 0 && prepared && "preparada"].filter(Boolean).join(" · ");
-}
-
-export function SpellsCard({ data, onChange }: FantasyCardProps) {
-  const [editing, setEditing] = useState<string | null>(null);
-  const edited = data.spells.find(({ id }) => id === editing);
-  const ordered = [...data.spells].sort(
-    (left, right) => left.level - right.level || left.name.localeCompare(right.name, "pt-BR"),
-  );
-  return (
-    <Card
-      label="Magias"
-      editor={
-        editing !== null && (
-          <EntryForm
-            noun="magia"
-            name={edited?.name}
-            fields={[
-              { name: "name", label: "Nome", required: true, placeholder: "Curar Ferimentos" },
-              {
-                name: "level",
-                label: "Círculo",
-                initial: "0",
-                options: Array.from({ length: CIRCLES + 1 }, (_, level) => ({
-                  value: String(level),
-                  label: circleName(level),
-                })),
-              },
-              { name: "text", label: "O que faz", long: true },
-            ]}
-            values={edited && { name: edited.name, level: String(edited.level), text: edited.text }}
-            onClose={() => setEditing(null)}
-            onSave={(typed) =>
-              saveListed(onChange, "spells", {
-                id: edited?.id ?? createId("spell"),
-                name: named(typed.name),
-                level: readCount(typed.level, 0),
-                prepared: edited?.prepared ?? false,
-                text: written(typed.text),
-              })
-            }
-          />
-        )
-      }
-    >
-      {ordered.length === 0 ? (
-        <Empty>Nenhuma magia ainda.</Empty>
-      ) : (
-        <SheetEntries label="Magias">
-          {ordered.map((spell) => (
-            <li key={spell.id}>
-              <SheetEntry
-                icon={IconWand}
-                name={spell.name}
-                detail={spellDetail(spell)}
-                menu={[
-                  ...(spell.level > 0
-                    ? [
-                        {
-                          label: spell.prepared ? "Tirar das preparadas" : "Preparar",
-                          onSelect: () =>
-                            saveListed(onChange, "spells", {
-                              ...spell,
-                              prepared: !spell.prepared,
-                            }),
-                        },
-                      ]
-                    : []),
-                  { label: "Editar", onSelect: () => setEditing(spell.id) },
-                  {
-                    label: "Remover",
-                    danger: true,
-                    onSelect: () =>
-                      removeListed(onChange, "spells", spell, data.spells.indexOf(spell)),
-                  },
-                ]}
-              >
-                <EntryText name={spell.name} text={spell.text} />
-              </SheetEntry>
-            </li>
-          ))}
-        </SheetEntries>
-      )}
-      <CreateButton
-        label="Criar magia"
-        full={data.spells.length >= MAX_SPELLS}
-        limit={`${MAX_SPELLS} magias`}
-        onClick={() => setEditing("new")}
-      />
     </Card>
   );
 }

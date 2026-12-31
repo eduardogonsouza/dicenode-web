@@ -18,7 +18,8 @@ import {
   PersonCard,
   RestCard,
 } from "@/components/FantasyCards";
-import { FeaturesCard, ItemsCard, SpellcastingCard, SpellsCard } from "@/components/FantasyLists";
+import { FeaturesCard, ItemsCard, SpellcastingCard } from "@/components/FantasyLists";
+import { SpellsCard } from "@/components/FantasySpells";
 import { AbilitiesBoxes, FantasySkills, StancePick } from "@/components/FantasyPieces";
 import { FantasyPrint } from "@/components/FantasyPrint";
 import { MoreParts } from "@/components/MoreParts";

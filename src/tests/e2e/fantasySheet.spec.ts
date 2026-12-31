@@ -9,6 +9,33 @@ interface Thrown {
   modifier?: number;
 }
 
+const bookFireball = {
+  id: "spell-bola-de-fogo",
+  kind: "spell",
+  slug: "bola-de-fogo",
+  name: "Bola de Fogo",
+  source: "SRD 5.2.1",
+  ownerId: null,
+  campaignId: null,
+  data: {
+    originalName: "Fireball",
+    level: 3,
+    school: "Evocação",
+    classes: ["Feiticeiro", "Mago"],
+    time: "Ação",
+    range: "45 m",
+    components: "V, S, M (guano de morcego e enxofre)",
+    duration: "Instantânea",
+    concentration: false,
+    ritual: false,
+    saves: ["des"],
+    attack: null,
+    rolls: [{ name: "Dano de fogo", dice: "8d6", higher: "1d6", ability: false }],
+    text: "Um risco brilhante estoura em uma explosão de fogo.",
+    higher: "O dano aumenta 1d6 para cada círculo acima do 3º.",
+  },
+};
+
 const bookCleric = {
   id: "class-clerigo",
   kind: "class",
@@ -67,6 +94,10 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
     "GET /catalog?system=fantasia-5e&kind=class": () => ({
       status: 200,
       body: { entries: [bookCleric] },
+    }),
+    "GET /catalog?system=fantasia-5e&kind=spell": () => ({
+      status: 200,
+      body: { entries: [bookFireball] },
     }),
     [`POST /characters/${record.id}/rolls`]: ({ body }) => {
       const thrown = body as Thrown;
@@ -190,6 +221,41 @@ test("a classe do livro preenche a ficha no nível atual e o desfazer volta tudo
   await expect
     .poll(() => record.data)
     .toMatchObject({ klass: "", hitDice: { size: 6 }, spellAbility: null, features: [] });
+});
+
+test("acha Fireball pelo nome em inglês, põe na ficha e lança no 4º círculo", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { record, asked } = await openCleric(page, {
+    klass: "Mago",
+    level: 7,
+    spellAbility: "int",
+    slots: [
+      { max: 4, spent: 0 },
+      { max: 3, spent: 0 },
+      { max: 3, spent: 0 },
+      { max: 1, spent: 0 },
+    ],
+  });
+  await page.getByRole("tab", { name: /^Magias/ }).click();
+  await page.getByRole("button", { name: "Escolher magia do livro" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("switch", { name: "Só Mago, até 4º círculo" })).toBeChecked();
+  await dialog.getByRole("searchbox").fill("fireball");
+  await dialog.getByRole("button", { name: /^Bola de Fogo/ }).click();
+  await dialog.getByRole("button", { name: "Pôr Bola de Fogo na ficha" }).click();
+  await expect(dialog.getByRole("button", { name: "Já está na ficha" })).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  const spell = page.getByRole("article", { name: "Bola de Fogo" });
+  await expect(spell.getByRole("button", { name: "Dano de fogo 8d6" })).toBeVisible();
+  await spell.getByRole("button", { name: "Lançar Bola de Fogo" }).click();
+  await page.getByRole("menuitem", { name: /4º círculo/ }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 6, count: 9, mode: "sum" });
+  await expect(page.getByRole("group", { name: /4º círculo: 0 de 1/ })).toBeVisible();
+  await expect(spell.getByRole("button", { name: "Dano de fogo 9d6" })).toBeVisible();
+  await expect
+    .poll(() => (record.data as { slots?: { spent: number }[] }).slots?.map(({ spent }) => spent))
+    .toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0]);
 });
 
 test("o Catálogo 5E busca pelo nome em inglês e não pede o de Ordem", async ({ page }) => {

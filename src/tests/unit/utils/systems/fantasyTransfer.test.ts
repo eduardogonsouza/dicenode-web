@@ -17,7 +17,16 @@ const filled: FantasySheet = {
   inspiration: true,
   conditions: ["Caído"],
   attacks: [{ id: "a", name: "Maça", bonus: 5, damage: "1d6+2", damageType: "contundente" }],
-  spells: [{ id: "s", name: "Luz", level: 0, prepared: true, text: "Ilumina." }],
+  spells: [
+    {
+      id: "s",
+      name: "Chama",
+      level: 0,
+      prepared: true,
+      text: "Ilumina.",
+      rolls: [{ name: "Dano de fogo", dice: "1d8", higher: "1d8", ability: false }],
+    },
+  ],
   features: [
     { id: "f", name: "Canalizar", text: "", uses: { max: 2, spent: 1, reset: "short" } },
     { id: "g", name: "Fôlego", text: "", uses: null },

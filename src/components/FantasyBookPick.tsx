@@ -16,7 +16,11 @@ import { useFantasyBook } from "@/hooks/catalog/useFantasyBook";
 import type { FantasySheet } from "@/types/fantasy";
 import type { CatalogEntry } from "@/types/ordem";
 import { EMPTY_CATALOG } from "@/utils/ordem/catalog";
-import { FANTASY_KINDS, originalName, type FantasyKind } from "@/utils/catalog/fantasyKinds";
+import {
+  FANTASY_KINDS,
+  originalName,
+  type FantasyKind as BookKind,
+} from "@/utils/catalog/fantasyKinds";
 import { SYSTEM_PARAM } from "@/utils/catalog/source";
 import {
   bookBackgroundSchema,
@@ -34,6 +38,8 @@ import {
 } from "@/utils/systems/fantasy/book";
 import { MAX_FEATURES } from "@/utils/systems/fantasy/schema";
 import { FANTASY_SYSTEM } from "@/utils/systems/systems";
+
+type FantasyKind = Exclude<BookKind, "spell">;
 
 interface BookPickProps {
   kind: FantasyKind;

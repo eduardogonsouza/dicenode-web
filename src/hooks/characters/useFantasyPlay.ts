@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { toastUndo } from "@/components/Toaster";
 import type { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FantasySheetSession } from "@/hooks/characters/useBlockSheet";
-import type { FantasyAttack, FantasySheet, Stance } from "@/types/fantasy";
+import type { FantasyAttack, FantasySheet, FantasySpell, SpellRoll, Stance } from "@/types/fantasy";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { barsUndo, barValues, rollRequest } from "@/utils/systems/blockSheet";
 import {
@@ -11,9 +11,12 @@ import {
   deathSave,
   longRest,
   modifier,
+  setSlots,
   shortRest,
+  spellDice,
   withSpentFrom,
 } from "@/utils/systems/fantasy/rules";
+import { circleName } from "@/utils/systems/fantasy/labels";
 import { LIFE } from "@/utils/systems/fantasy/schema";
 
 const isEmpty = (diff: VitalsDiff) => Object.keys(diff).length === 0;
@@ -54,6 +57,20 @@ export function useFantasyPlay(
     busy.current = false;
   };
 
+  const spellRoll = (spell: FantasySpell, roll: SpellRoll, circle: number) => {
+    const request = rollRequest({
+      id: "",
+      name: `${spell.name} · ${roll.name}`,
+      dice: spellDice(data, spell, roll, circle),
+    });
+    if (request) rolling.toss({ ...request, mode: "sum" });
+  };
+
+  const spendSlot = (index: number, amount: 1 | -1) =>
+    setData((current) =>
+      setSlots(current, index, { spent: (current.slots[index]?.spent ?? 0) + amount }),
+    );
+
   return {
     stance,
     setStance,
@@ -71,6 +88,15 @@ export function useFantasyPlay(
         dice: critical ? criticalDamage(damage) : damage,
       });
       if (request) rolling.toss({ ...request, mode: "sum" });
+    },
+    spellRoll,
+    castSpell: (spell: FantasySpell, circle: number) => {
+      spendSlot(circle - 1, 1);
+      toastUndo(`${spell.name}: 1 espaço de ${circleName(circle)} gasto.`, () =>
+        spendSlot(circle - 1, -1),
+      );
+      const [roll] = spell.rolls;
+      if (roll) spellRoll(spell, roll, circle);
     },
     shortRest: () => rest(shortRest, "Descanso curto feito."),
     longRest: () => rest(longRest, "Descanso longo feito."),

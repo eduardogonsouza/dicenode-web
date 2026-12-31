@@ -1,5 +1,13 @@
 import type { RollRequest } from "@/types/dice";
-import type { Ability, FantasySheet, FantasySkill, Slot, Stance } from "@/types/fantasy";
+import type {
+  Ability,
+  FantasySheet,
+  FantasySkill,
+  FantasySpell,
+  Slot,
+  SpellRoll,
+  Stance,
+} from "@/types/fantasy";
 import { formatExpression, MAX_WRITTEN_DICE, parseDiceExpression } from "@/utils/dice/dice";
 import { FANTASY_SKILLS } from "./labels";
 import { LIFE } from "./schema";
@@ -27,6 +35,55 @@ export function spellNumbers(sheet: FantasySheet): { difficulty: number; attack:
   const attack = modifier(sheet.abilities[sheet.spellAbility]) + proficiency(sheet.level);
   return { difficulty: 8 + attack, attack };
 }
+
+const CANTRIP_LEVELS = [5, 11, 17];
+
+const readAmount = (text: string) =>
+  /^\d+$/.test(text) ? { count: 0, sides: 0, modifier: Number(text) } : parseDiceExpression(text);
+
+export function spellDice(
+  sheet: FantasySheet,
+  spell: Pick<FantasySpell, "level">,
+  roll: SpellRoll,
+  circle: number,
+): string {
+  const base = parseDiceExpression(roll.dice);
+  if (!base) return roll.dice;
+  const higher = readAmount(roll.higher);
+  const times =
+    spell.level === 0
+      ? CANTRIP_LEVELS.filter((level) => level <= sheet.level).length
+      : Math.max(0, circle - spell.level);
+  const groups = [{ count: base.count, sides: base.sides }, ...(base.extra ?? [])];
+  for (const group of higher && times > 0 ? [higher, ...(higher.extra ?? [])] : []) {
+    if (group.count === 0) continue;
+    const same = groups.findIndex(({ sides }) => sides === group.sides);
+    const count = group.count * times;
+    if (same < 0) groups.push({ count, sides: group.sides });
+    else groups[same] = { sides: group.sides, count: (groups[same]?.count ?? 0) + count };
+  }
+  const ability =
+    roll.ability && sheet.spellAbility ? modifier(sheet.abilities[sheet.spellAbility]) : 0;
+  const [first = base, ...extra] = groups;
+  return formatExpression(
+    { ...first, modifier: base.modifier + (higher?.modifier ?? 0) * times + ability, extra },
+    "-",
+  );
+}
+
+export function castingCircles(
+  sheet: FantasySheet,
+  level: number,
+): { circle: number; left: number; max: number }[] {
+  return sheet.slots.flatMap(({ max, spent }, index) =>
+    max > 0 && index + 1 >= level && level > 0
+      ? [{ circle: index + 1, left: max - spent, max }]
+      : [],
+  );
+}
+
+export const highestCircle = (sheet: FantasySheet): number =>
+  sheet.slots.findLastIndex(({ max }) => max > 0) + 1;
 
 export function criticalDamage(dice: string): string {
   const expression = parseDiceExpression(dice);

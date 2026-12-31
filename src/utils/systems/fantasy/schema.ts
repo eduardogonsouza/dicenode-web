@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { Ability, FantasySheet, FantasySkill, HitDie, Training } from "@/types/fantasy";
-import { asObject, clamp, flag, freeText, looseInteger, requiredText } from "@/utils/schema";
+import { asObject, clamp, flag, freeText, list, looseInteger, requiredText } from "@/utils/schema";
 import { blockSheetShape, DICE_LIMIT, readVersioned, uniqueEntries } from "../blockSheet";
 import { ABILITIES, FANTASY_SKILLS, HIT_DICE } from "./labels";
 
 export const MAX_LEVEL = 20;
 export const CIRCLES = 9;
 export const MAX_SPELLS = 60;
+const MAX_SPELL_ROLLS = 6;
 export const MAX_FEATURES = 60;
 export const MAX_ITEMS = 100;
 export const MAX_ATTACKS = 20;
@@ -113,6 +114,15 @@ const fantasySheet = z
         level: looseInteger(0, 0, CIRCLES),
         prepared: flag(false),
         text: entryText,
+        rolls: list(
+          z.object({
+            name: entryName,
+            dice: requiredText(DICE_LIMIT),
+            higher: freeText(DICE_LIMIT),
+            ability: flag(false),
+          }),
+          MAX_SPELL_ROLLS,
+        ),
       }),
       MAX_SPELLS,
     ),
