@@ -10,9 +10,16 @@ import {
   LEGAL_UPDATED_AT,
   ORDEM_LICENSE_URL,
   ORDEM_RIGHTS,
+  SURVIVAL_LICENSE_PATH,
 } from "@/utils/legal/links";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FORGE_IMAGE_KEYS, FORGE_IMAGES } from "@/utils/forge/credits";
+import {
+  LICENSE_INTRO,
+  LICENSE_SECTIONS,
+  LICENSE_TITLE,
+  OWN_COPYRIGHT,
+} from "@/publicContent/openGameLicense";
 import { useSheetScale } from "@/utils/characters/sheetScale";
 
 const LICENSES = {
@@ -22,9 +29,11 @@ const LICENSES = {
   ordem: { name: "Licença da Comunidade de Ordem Paranormal", url: ORDEM_LICENSE_URL },
 };
 
+const SYSTEMS_GROUP = "Sistemas de jogo";
+
 const CREDITS = [
   {
-    group: "Sistemas de jogo",
+    group: SYSTEMS_GROUP,
     items: [
       {
         name: "Ordem Paranormal RPG",
@@ -82,7 +91,13 @@ const CREDITS = [
   },
 ];
 
-function LegalDocument({ title, children }: { title: string; children: ReactNode }) {
+interface LegalDocumentProps {
+  title: string;
+  updatedAt?: string;
+  children: ReactNode;
+}
+
+function LegalDocument({ title, updatedAt = LEGAL_UPDATED_AT, children }: LegalDocumentProps) {
   return (
     <>
       <header className="flex items-center justify-between gap-4 h-18 py-0 px-8 [border-bottom:1px_solid_var(--line)] [&_a]:no-underline max-sm:px-4">
@@ -103,7 +118,7 @@ function LegalDocument({ title, children }: { title: string; children: ReactNode
           style={{ zoom: useSheetScale() }}
         >
           <p className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-            Atualizado em {LEGAL_UPDATED_AT}
+            Atualizado em {updatedAt}
           </p>
           {children}
         </div>
@@ -326,6 +341,12 @@ export function CreditsPage() {
               </li>
             ))}
           </ul>
+          {group === SYSTEMS_GROUP && (
+            <p>
+              Sobrevivência Zumbi, com regras abertas adaptadas e textos do DiceNode:{" "}
+              <Link to={SURVIVAL_LICENSE_PATH}>regras e licença completa</Link>.
+            </p>
+          )}
         </section>
       ))}
       <section>
@@ -358,6 +379,85 @@ export function CreditsPage() {
         O código usa bibliotecas de código aberto com licenças MIT e semelhantes, como React, React
         Router, TanStack Query, Base UI, zod, cmdk, sonner, idb, match-sorter, Fabric.js e jsPDF.
       </p>
+    </LegalDocument>
+  );
+}
+
+export function SurvivalLicensePage() {
+  return (
+    <LegalDocument
+      title="Licença do sistema Sobrevivência Zumbi"
+      updatedAt="31 de dezembro de 2026"
+    >
+      <p>
+        Sobrevivência Zumbi é um sistema de regras do DiceNode, feito a partir de regras abertas
+        publicadas sob a Open Game License 1.0a, copiada inteira no fim desta página.
+      </p>
+
+      <h2>As regras</h2>
+      <ul>
+        <li>
+          Cada pessoa tem quatro atributos, de 1 a 5, e doze perícias, de 0 a 5, três para cada
+          atributo.
+        </li>
+        <li>
+          Um teste rola um dado de seis lados para cada ponto do atributo e da perícia, somando ou
+          tirando até três pelo equipamento e pela situação. Cada 6 é um acerto.
+        </li>
+        <li>
+          A Tensão vai de 0 a 7 e põe um dado a mais no teste para cada ponto. Quem força o teste
+          ganha 1 de Tensão e rola de novo os dados que não deram 6, menos os de Tensão que deram 1.
+        </li>
+        <li>
+          Um 1 num dado de Tensão é descontrole: role um dado de seis lados, some a quantidade de 1
+          e veja o que acontece. Depois, a Tensão cai 1.
+        </li>
+        <li>
+          A Vida máxima é a Força mais 3. Com a Vida em 0, a pessoa cai. Uma arma causa o dano dela
+          com um acerto, e mais 1 por acerto extra.
+        </li>
+        <li>
+          Suprimentos têm nível de 0 a 6. Usar rola um dado por nível, e cada 1 baixa o nível em 1.
+        </li>
+        <li>
+          Descansar em lugar seguro ou buscar apoio de um Laço tira 1 de Tensão. Cada Laço ajuda uma
+          vez por sessão.
+        </li>
+        <li>
+          O Perigo tem seis partes e sobe com barulho, demora e fogo. No teste do Perigo, um dado de
+          seis lados igual ou menor que as partes cheias traz os mortos, e o Perigo volta para 1.
+        </li>
+      </ul>
+
+      <h2>O que é conteúdo aberto</h2>
+      <p>
+        As regras do sistema Sobrevivência Zumbi descritas nesta página são Open Game Content
+        (conteúdo aberto) e podem ser usadas por outras pessoas nos termos da licença.
+      </p>
+
+      <h2>O que não é conteúdo aberto</h2>
+      <p>
+        São Product Identity (identidade do produto), e ficam fora do conteúdo aberto, o nome
+        DiceNode, o logotipo, o visual, os textos de interface, as imagens e todo o resto do site.
+      </p>
+
+      <section lang="en">
+        <h2>{LICENSE_TITLE}</h2>
+        <p>{LICENSE_INTRO}</p>
+        <ol className="grid gap-3.5 m-0 pl-7 [list-style:decimal]">
+          {LICENSE_SECTIONS.map(({ title, paragraphs }, index) => (
+            <li key={title} className="pl-1">
+              <div className="grid gap-2">
+                <strong>{title}</strong>
+                {paragraphs.map((text) => (
+                  <p key={text}>{text}</p>
+                ))}
+                {index === LICENSE_SECTIONS.length - 1 && <p>{OWN_COPYRIGHT}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </LegalDocument>
   );
 }

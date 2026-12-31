@@ -1,3 +1,5 @@
+import { SURVIVAL_LICENSE_PATH } from "../utils/legal/links";
+
 export const shells = [
   {
     path: "/guest",
@@ -26,5 +28,12 @@ export const shells = [
     heading: "Créditos e licenças",
     description:
       "Créditos das regras, imagens, ícones e bibliotecas usados no DiceNode, com as licenças de cada um.",
+  },
+  {
+    path: SURVIVAL_LICENSE_PATH,
+    title: "Licença do sistema Sobrevivência Zumbi | DiceNode",
+    heading: "Licença do sistema Sobrevivência Zumbi",
+    description:
+      "As regras abertas do sistema Sobrevivência Zumbi do DiceNode e o texto completo da licença delas.",
   },
 ];

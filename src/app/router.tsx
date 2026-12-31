@@ -7,7 +7,9 @@ import { NotFoundPage, RouteError, RouteFallback } from "./RoutePages";
 
 const WIDE = { wide: true };
 
-function legalRoute(path: string, page: "TermsPage" | "PrivacyPage" | "CreditsPage") {
+type LegalPage = "TermsPage" | "PrivacyPage" | "CreditsPage" | "SurvivalLicensePage";
+
+function legalRoute(path: string, page: LegalPage) {
   return {
     path,
     HydrateFallback: () => <RouteFallback label="Abrindo…" />,
@@ -54,6 +56,7 @@ export const router = createBrowserRouter([
       legalRoute("/termos", "TermsPage"),
       legalRoute("/privacidade", "PrivacyPage"),
       legalRoute("/creditos", "CreditsPage"),
+      legalRoute("/licencas/sobrevivencia-zumbi", "SurvivalLicensePage"),
       {
         element: <RequireRemote />,
         children: [
