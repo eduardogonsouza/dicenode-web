@@ -13,6 +13,7 @@ import {
   SURVIVAL_LICENSE_PATH,
 } from "@/utils/legal/links";
 import { SiteFooter } from "@/components/SiteFooter";
+import { OPEN_RULES_CHANGES, OPEN_RULES_CREDIT } from "@/publicContent/openRulesCredit";
 import { FORGE_IMAGE_KEYS, FORGE_IMAGES } from "@/utils/forge/credits";
 import {
   LICENSE_INTRO,
@@ -342,10 +343,16 @@ export function CreditsPage() {
             ))}
           </ul>
           {group === SYSTEMS_GROUP && (
-            <p>
-              Sobrevivência Zumbi, com regras abertas adaptadas e textos do DiceNode:{" "}
-              <Link to={SURVIVAL_LICENSE_PATH}>regras e licença completa</Link>.
-            </p>
+            <>
+              <p>
+                Sobrevivência Zumbi, com regras abertas adaptadas e textos do DiceNode:{" "}
+                <Link to={SURVIVAL_LICENSE_PATH}>regras e licença completa</Link>.
+              </p>
+              <p lang="en" className="wrap-anywhere">
+                {OPEN_RULES_CREDIT}
+              </p>
+              <p>{OPEN_RULES_CHANGES}</p>
+            </>
           )}
         </section>
       ))}
