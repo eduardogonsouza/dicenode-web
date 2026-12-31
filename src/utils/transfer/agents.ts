@@ -1,5 +1,6 @@
 import { newSystemSheet, readSystemSheet } from "@/utils/systems/sheets";
-import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM, FANTASY_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { readFantasy } from "./fantasy";
 import { readBlocks, systemField, systemOfItem } from "./systems";
 import type {
   CharacterData,
@@ -312,7 +313,11 @@ export function readAgent(item: RawItem, catalog: OrdemCatalog): Reading<AgentDr
 function readFreeAgent(item: RawItem, system: string): Reading<AnyAgentDraft> {
   const saved = readSystemSheet(
     system,
-    isComplete(item) ? item.dados : { ...newSystemSheet(system), ...readBlocks(item) },
+    isComplete(item)
+      ? item.dados
+      : system === FANTASY_SYSTEM
+        ? readFantasy(item)
+        : { ...newSystemSheet(system), ...readBlocks(item) },
   );
   if (saved.readOnly) return reading(item, "", { problem: NEWER });
   return reading(item, systemOf(system)?.name ?? system, {
