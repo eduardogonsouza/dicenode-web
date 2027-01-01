@@ -43,6 +43,7 @@ const guideBook = [
 const survivor = () =>
   freeCharacter({
     system: "sobrevivencia-zumbi",
+    campaignId: "z1",
     data: {
       v: 1,
       bars: [
@@ -56,13 +57,32 @@ const survivor = () =>
   });
 
 async function openSurvivor(page: Page, faces: (thrown: Thrown) => number[], refusePush = false) {
+  const rules: Record<string, string> = {};
+  const campaign = {
+    id: "z1",
+    name: "Depois do Apagão",
+    description: null,
+    system: "sobrevivencia-zumbi",
+    resource: null,
+    rules,
+    deletedAt: null,
+    tabletopId: null,
+    tabletopUpdatedAt: null,
+    role: "master",
+    createdAt: "2026-12-01T00:00:00Z",
+    updatedAt: "2026-12-01T00:00:00Z",
+  };
   const record = survivor();
   const asked: Thrown[] = [];
   const rolls: object[] = [];
   const created: { name: string; data: Record<string, unknown> }[] = [];
   await storeSession(page, tokens("zumbi"));
   await mockApi(page, {
-    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /campaigns": () => ({
+      status: 200,
+      body: { campaigns: [{ ...campaign, rules: { ...rules } }] },
+    }),
+    "GET /catalog?campaignId=z1": ok({ entries: [bookSick, ...guideBook] }),
     ...freeCharacterApi(record),
     "GET /catalog?system=sobrevivencia-zumbi": ok({ entries: [bookSick, ...guideBook] }),
     "POST /characters": ({ body }) => {
@@ -97,7 +117,7 @@ async function openSurvivor(page: Page, faces: (thrown: Thrown) => number[], ref
     },
   });
   await page.goto(`/fichas/${record.id}`);
-  return { record, asked, created };
+  return { record, asked, created, rules };
 }
 
 const firstTest = ({ pushedFrom, mode, count }: Thrown) => {
@@ -108,7 +128,7 @@ const firstTest = ({ pushedFrom, mode, count }: Thrown) => {
 
 test(`joga com a ficha de sobrevivência no celular`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { record, asked } = await openSurvivor(page, firstTest);
+  const { record, asked, rules } = await openSurvivor(page, firstTest);
   const openPart = async (name: string) => {
     await page.getByRole("button", { name, exact: true }).click();
   };
@@ -187,6 +207,17 @@ test(`joga com a ficha de sobrevivência no celular`, async ({ page }) => {
   await expect(page.getByLabel("Medo atual")).toHaveValue("1");
   await expect(page.getByLabel("Tensão atual")).toHaveCount(0);
   await expect.poll(() => record.data.bars?.[1]?.name).toBe("Medo");
+
+  rules.insistir = "fica";
+  await page.reload();
+  await page.getByRole("button", { name: "Briga", exact: true }).click();
+  await panel.getByRole("button", { name: "Rolar" }).click();
+  await expect(dock).toContainText("Medo não sobe");
+  await dock.getByRole("button", { name: "Forçar" }).click();
+  await expect(page.getByLabel("Medo atual")).toHaveValue("1");
+  await expect.poll(() => asked.at(-1)).toMatchObject({ riskDice: 1 });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+
   const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wider).toBeLessThanOrEqual(0);
 });

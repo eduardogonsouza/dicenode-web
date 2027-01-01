@@ -8,7 +8,7 @@ import {
   type SurvivalChoices,
 } from "@/utils/systems/guides/survival";
 import { survivalConditionRoll } from "@/utils/systems/survival/conditions";
-import { setAttribute, testRequest } from "@/utils/systems/survival/rules";
+import { setAttribute, tensionRise, testRequest } from "@/utils/systems/survival/rules";
 import { newSurvivalSheet } from "@/utils/systems/survival/schema";
 
 const entryOf = (kind: string, id: string, name: string, data: CatalogEntry["data"]) => ({
@@ -74,6 +74,9 @@ test("o guia e o teste seguem a regra: pontos da idade, limites, e um dado por p
   expect(testRequest(strong, "briga", 0, -1)).toMatchObject({ count: 16, riskDice: 7 });
   expect(testRequest(strong, "briga", -3, -1)).toMatchObject({ count: 13 });
   expect(testRequest(weak, "pontaria", 0, -2)).toMatchObject({ count: 1 });
+  expect(tensionRise(newSurvivalSheet(), "sobe")).toBe(1);
+  expect(tensionRise(newSurvivalSheet(), "fica")).toBe(0);
+  expect(tensionRise(strong, "sobe")).toBe(0);
 
   expect(attributeLimit(adult, book, "forca")).toBe(5);
   expect(attributeLimit(adult, book, "agilidade")).toBe(4);

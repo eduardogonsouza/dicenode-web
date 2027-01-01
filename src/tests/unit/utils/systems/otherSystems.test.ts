@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { campaignSchema } from "@/utils/campaigns/schema";
 import { readAnyAgent } from "@/utils/transfer/agents";
 import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
 import { freeGuide, pickModel } from "@/utils/systems/guides/free";
+import { ruleOf, SYSTEMS } from "@/utils/systems/systems";
 import { catalog } from "../transfer/bookCatalog";
 
 describe("fichas de outro sistema fora da ficha", () => {
@@ -91,5 +93,41 @@ describe("fichas de outro sistema fora da ficha", () => {
     expect(empty).toMatchObject({ bars: [{ max: 10 }], numbers: [], rolls: [] });
     const broken = { ...heroes, rolls: [{ id: "r", name: "Golpe", dice: "força+2" }] };
     expect(freeGuide.missing(broken, [])[2]).toContain("Golpe");
+
+    expect(SYSTEMS.every((system) => system.resourceChoice || system.rules.length > 0)).toBe(true);
+    expect(ruleOf({ system: "fantasia-5e", rules: {} }, "critico")).toBe("dobro");
+    expect(ruleOf({ system: "fantasia-5e", rules: { critico: "triplo" } }, "critico")).toBe(
+      "dobro",
+    );
+    expect(ruleOf(undefined, "critico")).toBe("dobro");
+    expect(ruleOf({ system: "inventado", rules: { critico: "maximo" } }, "critico")).toBe("dobro");
+    expect(ruleOf({ system: "fantasia-5e", rules: { critico: "maximo" } }, "critico")).toBe(
+      "maximo",
+    );
+    expect(ruleOf(undefined, "insistir")).toBe("sobe");
+    expect(ruleOf(undefined, "modelo")).toBe("perguntar");
+    expect(freeGuide.blank({ system: "livre", rules: { modelo: "herois" } })).toMatchObject({
+      model: "heroes",
+      bars: [
+        { name: "Vida", max: 20 },
+        { name: "Energia", max: 10 },
+      ],
+    });
+    expect(freeGuide.blank({ system: "livre", rules: { modelo: "perguntar" } }).model).toBeNull();
+    expect(
+      campaignSchema.parse({
+        id: "c1",
+        name: "Antiga",
+        description: null,
+        system: "fantasia-5e",
+        resource: null,
+        deletedAt: null,
+        tabletopId: null,
+        tabletopUpdatedAt: null,
+        role: "master",
+        createdAt: "2026-12-01T00:00:00Z",
+        updatedAt: "2026-12-01T00:00:00Z",
+      }).rules,
+    ).toEqual({});
   });
 });

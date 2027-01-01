@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { barValues } from "@/utils/systems/blockSheet";
 import { fantasyConditionRoll, mixStances } from "@/utils/systems/fantasy/conditions";
 import {
+  criticalDamage,
   deathSave,
   longRest,
   saveBonus,
@@ -73,6 +74,10 @@ test("perícia, resistência e magia somam a proficiência, e a condição muda 
   expect(deathSave(marks, 1, -6)).toMatchObject({ failed: 3, wakes: false });
   expect(deathSave(marks, 12, -4)).toMatchObject({ passed: 1, failed: 2 });
   expect(deathSave(marks, 12, 0)).toMatchObject({ passed: 2, failed: 1 });
+
+  expect(criticalDamage("1d8+3", "dobro")).toBe("2d8+3");
+  expect(criticalDamage("1d8+3", "maximo")).toBe("1d8+11");
+  expect(criticalDamage("2d6+1d4+3", "maximo")).toBe("2d6+1d4+19");
 });
 
 test("descanso longo devolve tudo, o curto só o que é curto, e dá para voltar", () => {
