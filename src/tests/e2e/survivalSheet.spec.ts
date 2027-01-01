@@ -23,6 +23,23 @@ const bookSick = {
   data: { duration: "Até ter um dia de cama", description: "Febre e tremor." },
 };
 
+const entryOf = (kind: string, name: string, data: object) => ({
+  ...bookSick,
+  id: name,
+  slug: name.toLowerCase(),
+  name,
+  kind,
+  data,
+});
+const guideBook = [
+  entryOf("class", "Vigia", { skill: "atencao", features: [{ name: "Primeiro turno", text: "" }] }),
+  entryOf("background", "Pedreiro", {
+    skills: ["vigor", "conserto"],
+    items: "Marreta pequena e trena",
+  }),
+  entryOf("feat", "Sorte", { description: "Peça outro ferimento." }),
+];
+
 const survivor = () =>
   freeCharacter({
     system: "sobrevivencia-zumbi",
@@ -42,11 +59,16 @@ async function openSurvivor(page: Page, faces: (thrown: Thrown) => number[], ref
   const record = survivor();
   const asked: Thrown[] = [];
   const rolls: object[] = [];
+  const created: { name: string; data: Record<string, unknown> }[] = [];
   await storeSession(page, tokens("zumbi"));
   await mockApi(page, {
     "GET /campaigns": ok({ campaigns: [] }),
     ...freeCharacterApi(record),
-    "GET /catalog?system=sobrevivencia-zumbi": ok({ entries: [bookSick] }),
+    "GET /catalog?system=sobrevivencia-zumbi": ok({ entries: [bookSick, ...guideBook] }),
+    "POST /characters": ({ body }) => {
+      created.push(body as (typeof created)[number]);
+      return { status: 201, body: record };
+    },
     [`POST /characters/${record.id}/rolls`]: ({ body }) => {
       const thrown = body as Thrown;
       asked.push(thrown);
@@ -75,7 +97,7 @@ async function openSurvivor(page: Page, faces: (thrown: Thrown) => number[], ref
     },
   });
   await page.goto(`/fichas/${record.id}`);
-  return { record, asked };
+  return { record, asked, created };
 }
 
 const firstTest = ({ pushedFrom, mode, count }: Thrown) => {
@@ -169,9 +191,65 @@ test(`joga com a ficha de sobrevivência no celular`, async ({ page }) => {
   expect(wider).toBeLessThanOrEqual(0);
 });
 
-test(`talento, equipamento e arma entram na ficha no celular`, async ({ page }) => {
+async function walkGuide(page: Page) {
+  await page.goto("/fichas/nova?sistema=sobrevivencia-zumbi");
+  const footer = page.locator("main footer");
+  const goOn = (step: string) => footer.getByRole("button", { name: step, exact: true }).click();
+  const raise = async (name: string, times: number) => {
+    const plus = page.getByRole("button", { name: `Subir ${name}`, exact: true });
+    for (let time = 0; time < times; time += 1) await plus.click();
+    return plus;
+  };
+  await page.getByRole("button", { name: /^Vigia/ }).click();
+  await page.getByRole("button", { name: /^Pedreiro/ }).click();
+  await goOn("Atributos");
+  await expect(await raise("Raciocínio", 3)).toBeDisabled();
+  await expect(await raise("Força", 2)).toBeDisabled();
+  await raise("Empatia", 1);
+  await goOn("Perícias");
+  for (const name of ["Atenção", "Vigor", "Conserto"]) await raise(name, 3);
+  await expect(await raise("Briga", 1)).toBeDisabled();
+  await goOn("Talento");
+  await page.getByRole("button", { name: /^Sorte/ }).click();
+  await goOn("Laços");
+  await expect(footer).toContainText("Crie um laço, agora ou depois na ficha");
+  await goOn("Suprimentos");
+  await goOn("Quem é");
+  await page.getByLabel("Nome do agente").fill("Rita");
+
+  const stage = page.getByRole("navigation", { name: "Etapas da ficha" });
+  const visit = (step: string) => stage.getByRole("button", { name: step }).click();
+  await visit("Arquétipo");
+  await page.getByRole("button", { name: /^Jovem/ }).click();
+  await visit("Atributos");
+  await raise("Empatia", 1);
+  await visit("Perícias");
+  await expect(footer).toContainText("2 pontos a mais nas perícias");
+  const lower = (name: string) => page.getByRole("button", { name: `Baixar ${name}`, exact: true });
+  await lower("Vigor").click();
+  await lower("Briga").click();
+  await visit("Quem é");
+  await footer.getByRole("button", { name: "Criar agente" }).dblclick();
+}
+
+test(`o guia cria a ficha, e talento, equipamento e arma entram nela no celular`, async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { record } = await openSurvivor(page, firstTest);
+  const { record, created } = await openSurvivor(page, firstTest);
+  await walkGuide(page);
+  await expect(page).toHaveURL(new RegExp(`/fichas/${record.id}`));
+  expect(created).toHaveLength(1);
+  expect(created[0]).toMatchObject({
+    name: "Rita",
+    data: {
+      archetype: "vigia",
+      vitals: { vida: 7 },
+      attributes: { forca: 4, raciocinio: 5, empatia: 4 },
+      skills: { atencao: 3, vigor: 2, conserto: 3, briga: 0 },
+      gear: [{ name: "Marreta pequena e trena" }],
+    },
+  });
   const openPart = async (name: string) => {
     await page.getByRole("button", { name, exact: true }).click();
   };
