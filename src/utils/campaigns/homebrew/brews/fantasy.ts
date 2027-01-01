@@ -1,10 +1,4 @@
-import {
-  IconAlertTriangle,
-  IconBackpack,
-  IconRoute,
-  IconSword,
-  IconTrendingUp,
-} from "@tabler/icons-react";
+import { IconRoute, IconTrendingUp } from "@tabler/icons-react";
 import { FANTASY_KINDS, type FantasyKind } from "@/utils/catalog/fantasyKinds";
 import { sameText } from "@/utils/search";
 import {
@@ -14,8 +8,9 @@ import {
   FANTASY_SKILLS,
   HIT_DICE,
 } from "@/utils/systems/fantasy/labels";
+import { raritiesOf } from "@/utils/systems/fantasy/book";
 import { ABILITY_KEYS, CIRCLES, MAX_LEVEL, SKILL_KEYS } from "@/utils/systems/fantasy/schema";
-import { recordOf } from "@/utils/transfer/fields";
+import { recordOf, textOf } from "@/utils/transfer/fields";
 import { writtenIdeas } from "../ideas";
 import { readDamage, trainedSkill, words, type Part } from "../questions";
 import { namesOnly, type BrewField, type BrewSystem } from "./brew";
@@ -82,7 +77,7 @@ const RARITY_FIELD: BrewField = {
   key: "rarity",
   from: "raridade",
   label: "Raridade",
-  options: RARITY_OPTIONS,
+  options: [...RARITY_OPTIONS, ...words("Artefato", "Varia")],
 };
 
 const flag = (key: string, from: string, label: string): BrewField => ({
@@ -190,12 +185,9 @@ export const fantasyBrews: BrewSystem = {
   inCatalog: false,
   brews: [
     fieldsBrew({
-      kind: "weapon",
-      path: "armas",
+      ...fromBook("weapon"),
       type: "arma",
-      singular: "Arma",
       feminine: true,
-      icon: IconSword,
       about: "Algo para atacar",
       question: "O que ela tem de diferente?",
       sample: "Volta para a mão de quem a arremessa.",
@@ -214,6 +206,9 @@ export const fantasyBrews: BrewSystem = {
         choice("category", "categoria", "Categoria", CATEGORY_OPTIONS),
         text("range", "alcance", "Alcance"),
         text("properties", "propriedades", "Propriedades"),
+        text("mastery", "maestria", "Maestria"),
+        text("weight", "peso", "Peso"),
+        text("price", "preco", "Preço"),
         DESCRIPTION,
       ],
       parts: () => [
@@ -249,12 +244,9 @@ export const fantasyBrews: BrewSystem = {
       ],
     }),
     fieldsBrew({
-      kind: "item",
-      path: "itens",
+      ...fromBook("item"),
       type: "item",
-      singular: "Item",
       feminine: false,
-      icon: IconBackpack,
       about: "Algo para carregar e usar",
       question: "Para que serve?",
       sample: "Acende sozinha quando alguém mente por perto.",
@@ -262,9 +254,18 @@ export const fantasyBrews: BrewSystem = {
       textKey: "description",
       withImage: true,
       defaults: { rarity: "Comum", attunement: "nao" },
+      shape: {
+        open: (data) => ({ ...data, rarity: raritiesOf(textOf(data.rarity))[0] }),
+        close: (flat) => flat,
+      },
       fields: [
+        text("type", "tipoDeItem", "Tipo"),
         RARITY_FIELD,
         flag("attunement", "sintonizacao", "Sintonização"),
+        text("attunementBy", "quemSintoniza", "Quem se sintoniza"),
+        text("armorClass", "classeDeArmadura", "Classe de Armadura"),
+        text("strength", "forca", "Força"),
+        text("stealth", "furtividade", "Furtividade"),
         text("weight", "peso", "Peso"),
         text("price", "preco", "Preço"),
         DESCRIPTION,
@@ -617,12 +618,9 @@ export const fantasyBrews: BrewSystem = {
       ],
     }),
     fieldsBrew({
-      kind: "condition",
-      path: "condicoes",
+      ...fromBook("condition"),
       type: "condicao",
-      singular: "Condição",
       feminine: true,
-      icon: IconAlertTriangle,
       about: "Algo que atrapalha por um tempo",
       question: "O que muda para quem está assim?",
       sample: "Não consegue ouvir quem está longe.",

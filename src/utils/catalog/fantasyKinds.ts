@@ -1,9 +1,12 @@
 import {
+  IconAlertTriangle,
+  IconBackpack,
   IconFeather,
   IconMasksTheater,
   IconMedal,
   IconPaw,
   IconShield,
+  IconSword,
   IconWand,
 } from "@tabler/icons-react";
 import type { z } from "zod";
@@ -11,14 +14,21 @@ import type { CatalogEntry } from "@/types/ordem";
 import {
   bookBackgroundSchema,
   bookClassSchema,
+  bookConditionSchema,
   bookFeatSchema,
+  bookItemSchema,
   bookSpeciesSchema,
   bookSpellSchema,
+  bookWeaponSchema,
+  itemFacts,
+  raritiesOf,
   spellParts,
+  weaponFacts,
 } from "@/utils/systems/fantasy/book";
 import {
   bookMonsterSchema,
   CHALLENGES,
+  comparedMonster,
   MONSTER_SIZES,
   monsterParts,
   sizeLine,
@@ -26,13 +36,27 @@ import {
 } from "@/utils/systems/fantasy/monsters";
 import { circleName } from "@/utils/systems/fantasy/labels";
 import { CIRCLES } from "@/utils/systems/fantasy/schema";
+import type { CatalogFact } from "./facts";
 import type { CatalogFacet, KindSpec, ResultLine } from "./kinds";
 
-export type FantasyKind = "class" | "species" | "background" | "feat" | "spell" | "monster";
+export type FantasyKind =
+  | "class"
+  | "species"
+  | "background"
+  | "feat"
+  | "weapon"
+  | "item"
+  | "spell"
+  | "monster"
+  | "condition";
 
 type FantasySpec = KindSpec & { kind: FantasyKind };
 
 const FEAT_CATEGORIES = ["Origem", "Geral", "Estilo de Luta", "Dádiva Épica"];
+
+const capitalized = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+const RARITIES = ["Comum", "Incomum", "Raro", "Muito raro", "Lendário", "Artefato", "Varia"];
 
 const line = (...parts: (string | null | undefined | false)[]): ResultLine => ({
   element: null,
@@ -122,6 +146,61 @@ export const FANTASY_KINDS: readonly FantasySpec[] = [
     ],
   },
   {
+    kind: "weapon",
+    path: "armas",
+    label: "Armas",
+    singular: "Arma",
+    icon: IconSword,
+    line: reading(bookWeaponSchema, line(), ({ damage, damageType, category, mastery }) =>
+      line([damage, damageType].filter(Boolean).join(" "), category, mastery),
+    ),
+    texts: reading(bookWeaponSchema, [], ({ properties, description }) => [
+      properties,
+      description,
+    ]),
+    facets: () => [
+      facetOf(bookWeaponSchema, "categoria", "Categoria", ({ category }) => category || null),
+      facetOf(
+        bookWeaponSchema,
+        "dano",
+        "Tipo de dano",
+        ({ damageType }) => damageType || null,
+        capitalized,
+      ),
+      facetOf(bookWeaponSchema, "maestria", "Maestria", ({ mastery }) => mastery || null),
+    ],
+  },
+  {
+    kind: "item",
+    path: "itens",
+    label: "Itens",
+    singular: "Item",
+    icon: IconBackpack,
+    line: reading(bookItemSchema, line(), ({ category, type, rarity, armorClass, price }) =>
+      line(type || category, rarity, armorClass && `CA ${armorClass}`, price),
+    ),
+    texts: reading(bookItemSchema, [], ({ description }) => [description]),
+    facets: () => [
+      facetOf(bookItemSchema, "categoria", "Categoria", ({ category }) => category || null),
+      facetOf(
+        bookItemSchema,
+        "raridade",
+        "Raridade",
+        ({ rarity }) => raritiesOf(rarity),
+        undefined,
+        RARITIES,
+      ),
+      facetOf(
+        bookItemSchema,
+        "sintonizacao",
+        "Sintonização",
+        ({ rarity, attunement }) => (rarity ? (attunement ? "sim" : "nao") : null),
+        (value) => (value === "sim" ? "Precisa" : "Não precisa"),
+        ["sim", "nao"],
+      ),
+    ],
+  },
+  {
     kind: "spell",
     path: "magias",
     label: "Magias",
@@ -198,16 +277,24 @@ export const FANTASY_KINDS: readonly FantasySpec[] = [
       ),
     ],
   },
+  {
+    kind: "condition",
+    path: "condicoes",
+    label: "Condições",
+    singular: "Condição",
+    icon: IconAlertTriangle,
+    line: reading(bookConditionSchema, line(), ({ duration }) => line(duration)),
+    texts: reading(bookConditionSchema, [], ({ description }) => [description]),
+  },
 ];
 
-export const FANTASY_GROUPS = [
-  { label: "Personagem", kinds: ["class", "species", "background", "feat"] },
-  { label: "Magia", kinds: ["spell"] },
-  { label: "Bestiário", kinds: ["monster"] },
-];
+const OWN_FACTS: Partial<Record<string, (entry: CatalogEntry) => readonly CatalogFact[] | null>> = {
+  weapon: reading(bookWeaponSchema, null, weaponFacts),
+  item: reading(bookItemSchema, null, itemFacts),
+  monster: reading(bookMonsterSchema, null, comparedMonster),
+};
 
-export const fantasyKindOf = (path: string | undefined): FantasySpec =>
-  FANTASY_KINDS.find((spec) => spec.path === path) ?? (FANTASY_KINDS[0] as FantasySpec);
+export const fantasyFacts = (entry: CatalogEntry) => OWN_FACTS[entry.kind]?.(entry) ?? null;
 
 export function originalName(entry: CatalogEntry): string {
   const { originalName: name } = entry.data;

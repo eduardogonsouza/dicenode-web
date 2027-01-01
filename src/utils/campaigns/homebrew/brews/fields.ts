@@ -1,4 +1,6 @@
 import type { CreatedValues } from "@/types/character";
+import type { CatalogEntry } from "@/types/ordem";
+import type { CatalogFact } from "@/utils/catalog/facts";
 import { parseTypedDice } from "@/utils/dice/dice";
 import { listOf, numberOf, optionValue, recordOf, textOf } from "@/utils/transfer/fields";
 import { packedDraft, packedValues } from "../homebrew";
@@ -126,6 +128,30 @@ export function shownValue(item: BrewField, values: CreatedValues): string {
   }
   return "options" in item && item.options && value ? labelOf(item.options, value) : value;
 }
+
+const isLong = ({ type }: BrewField) => type === "long" || type === "rows";
+
+export const factsOf = ({ fields, read }: Brew, entry: CatalogEntry): CatalogFact[] => {
+  const values = read(entry);
+  return fields
+    .filter((item) => !isLong(item))
+    .map((item): CatalogFact => [item.label, shownValue(item, values)])
+    .filter(([, value]) => value);
+};
+
+export const longTexts = ({ fields, read }: Brew, entry: CatalogEntry): string[] => {
+  const values = read(entry);
+  return fields.filter(isLong).flatMap((item) =>
+    item.type === "rows"
+      ? readRows(values[item.key]).map((row) =>
+          item.of
+            .map((part) => shownValue(part, row))
+            .filter(Boolean)
+            .join(". "),
+        )
+      : (values[item.key] ?? ""),
+  );
+};
 
 const withoutEnglish = (data: Data): Data =>
   JSON.parse(JSON.stringify(data, (key, value) => (key === "originalName" ? undefined : value)));

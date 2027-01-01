@@ -142,6 +142,25 @@ export function monsterFacts(monster: BookMonster): [string, string][] {
   return facts.filter(([, value]) => value);
 }
 
+export const monsterStats = (monster: BookMonster): [string, string][] => [
+  ["Classe de Armadura", String(monster.armorClass)],
+  ["Pontos de vida", hitPointsLine(monster)],
+  ["Iniciativa", formatModifier(monster.initiative)],
+  ["Deslocamento", withUnits(monster.speed)],
+  ["Bônus de proficiência", `+${monster.proficiency}`],
+  ["Experiência", experienceLine(monster)],
+];
+
+export const comparedMonster = (monster: BookMonster): [string, string][] => [
+  ["Nível de desafio", monster.challenge],
+  ...monsterStats(monster),
+  ...ABILITY_KEYS.map((key): [string, string] => {
+    const { label, score, modifier: bonus, save } = abilityLine(monster, key);
+    return [label, `${score} (${bonus}), resistência ${save}`];
+  }),
+  ...monsterFacts(monster).map(([label, value]): [string, string] => [label, withUnits(value)]),
+];
+
 function squares(speed: string): number {
   const meters = /^(\d+(?:,\d+)?) m/.exec(speed)?.[1] ?? "0";
   return Math.round(Number(meters.replace(",", ".")) / CELL_METERS);
