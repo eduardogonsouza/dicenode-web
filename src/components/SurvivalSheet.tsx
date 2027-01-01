@@ -19,6 +19,7 @@ import {
   SurvivalStatus,
   WeaponsCard,
 } from "@/components/SurvivalCards";
+import { GearCard, TalentsCard } from "@/components/SurvivalLists";
 import { RollOutcome, SurvivalSkills } from "@/components/SurvivalPieces";
 import { SurvivalPrint } from "@/components/SurvivalPrint";
 import { textButtonClass } from "@/components/TextButton";
@@ -82,6 +83,8 @@ export function SurvivalSheet({
       <SurvivalSkills data={data} rolls={rolls} onChange={setData} />
     </Card>
   );
+  const talents = <TalentsCard data={data} onChange={setData} />;
+  const gear = <GearCard data={data} onChange={setData} />;
   const conditions = <TypedConditionsCard conditions={data.conditions} onBars={changeBars} />;
   const notes = <NotesCard data={data} onChange={setData} />;
   const license = (
@@ -97,6 +100,7 @@ export function SurvivalSheet({
         <>
           {status}
           {skills}
+          {talents}
         </>
       )}
       {section === "combate" && (
@@ -106,7 +110,12 @@ export function SurvivalSheet({
         </>
       )}
       {section === "lacos" && <BondsCard {...card} />}
-      {section === "suprimentos" && <SuppliesCard {...card} />}
+      {section === "suprimentos" && (
+        <>
+          {gear}
+          <SuppliesCard {...card} />
+        </>
+      )}
       {section === "anotacoes" && notes}
       {license}
     </div>
@@ -118,8 +127,10 @@ export function SurvivalSheet({
       </div>
       <div className="grid grid-cols-1 items-start gap-[18px] min-w-0 @min-[1001px]/sheet:grid-cols-2 [&>:first-child]:col-span-full">
         {skills}
+        {talents}
         <WeaponsCard {...card} />
         <BondsCard {...card} />
+        {gear}
         <SuppliesCard {...card} />
         {notes}
       </div>

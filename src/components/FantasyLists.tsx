@@ -1,6 +1,6 @@
 import { IconBackpack, IconSparkles } from "@tabler/icons-react";
 import { useState } from "react";
-import { BlockRow, BlockRows, CreateButton } from "@/components/BlockCards";
+import { BlockRow, BlockRows, CreateButton, named, written } from "@/components/BlockCards";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { CreateForm, readCount } from "@/components/CreateForm";
@@ -12,7 +12,7 @@ import { Dots, type FantasyCardProps } from "@/components/FantasyPieces";
 import { Select } from "@/components/FormControls";
 import { NumberField } from "@/components/NumberField";
 import { Empty } from "@/components/SheetCards";
-import { SheetEntries, SheetEntry } from "@/components/SheetEntry";
+import { EntryText, SheetEntries, SheetEntry } from "@/components/SheetEntry";
 import { SmallButton } from "@/components/SmallButton";
 import type { Ability } from "@/types/fantasy";
 import { formatModifier } from "@/utils/dice/dice";
@@ -21,8 +21,6 @@ import { ABILITIES, circleName, COINS } from "@/utils/systems/fantasy/labels";
 import { setSlots, spellNumbers } from "@/utils/systems/fantasy/rules";
 import {
   ABILITY_KEYS,
-  ENTRY_NAME_LIMIT,
-  ENTRY_TEXT_LIMIT,
   MAX_FEATURES,
   MAX_ITEMS,
   SLOT_RANGE,
@@ -35,26 +33,6 @@ const RESETS = [
 ] as const;
 
 const resetOf = (value: string | undefined) => (value === "short" ? "short" : "long");
-
-export const named = (text = "") => text.trim().slice(0, ENTRY_NAME_LIMIT);
-export const written = (text = "") => text.slice(0, ENTRY_TEXT_LIMIT);
-
-export function EntryText({ name, text }: { name: string; text: string }) {
-  if (!text) return null;
-  return (
-    <details className="border-t border-line">
-      <summary
-        className="flex items-center min-h-9 pointer-coarse:min-h-11 px-3 cursor-pointer [font:600_var(--text-sm)/1.3_var(--font-sans)] text-muted hover:text-text hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:-outline-offset-2"
-        aria-label={`Ler ${name}`}
-      >
-        Ler o texto
-      </summary>
-      <p className="m-0 px-3 pb-3 pt-1 whitespace-pre-line wrap-anywhere [font:400_var(--text-md)/1.5_var(--font-sans)]">
-        {text}
-      </p>
-    </details>
-  );
-}
 
 export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
   const [editing, setEditing] = useState(false);

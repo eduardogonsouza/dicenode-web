@@ -1,6 +1,6 @@
 import { IconBackpack, IconHeartHandshake, IconSword } from "@tabler/icons-react";
 import { useState } from "react";
-import { BlockRow, BlockRows, CreateButton } from "@/components/BlockCards";
+import { BlockRow, BlockRows, CreateButton, named, written } from "@/components/BlockCards";
 import { BarMeters } from "@/components/BlockPieces";
 import { Button } from "@/components/Button";
 import { Card, InlineEditor } from "@/components/Card";
@@ -12,7 +12,7 @@ import { FieldInput } from "@/components/FieldInput";
 import { HelpHint } from "@/components/HelpHint";
 import { NumberField } from "@/components/NumberField";
 import { Empty } from "@/components/SheetCards";
-import { SheetEntries, SheetEntry } from "@/components/SheetEntry";
+import { EntryText, SheetEntries, SheetEntry } from "@/components/SheetEntry";
 import { SmallButton } from "@/components/SmallButton";
 import { SkillTest } from "@/components/SurvivalPieces";
 import { toastUndo } from "@/components/Toaster";
@@ -139,6 +139,8 @@ export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
     },
     { name: "bonus", label: "Bônus", initial: "1", count: BONUS_RANGE },
     { name: "damage", label: "Dano", initial: "1", count: DAMAGE_RANGE },
+    { name: "range", label: "Alcance", placeholder: "Curto" },
+    { name: "text", label: "Descrição", long: "plain" },
   ];
   return (
     <Card
@@ -155,16 +157,20 @@ export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
                 skill: edited.skill,
                 bonus: String(edited.bonus),
                 damage: String(edited.damage),
+                range: edited.range,
+                text: edited.text,
               }
             }
             onClose={() => setEditing(null)}
             onSave={(typed) =>
               save(onChange, "weapons", {
                 id: edited?.id ?? createId("weapon"),
-                name: nameOf(typed.name),
+                name: named(typed.name),
                 skill: (typed.skill ?? "briga") as SurvivalSkill,
                 bonus: readCount(typed.bonus, 0),
                 damage: readCount(typed.damage, 1),
+                range: nameOf(typed.range),
+                text: written(typed.text),
               })
             }
           />
@@ -180,7 +186,14 @@ export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
               <SheetEntry
                 icon={IconSword}
                 name={weapon.name}
-                detail={`${labelOf(data, weapon.skill)} · bônus +${weapon.bonus} · dano ${weapon.damage}`}
+                detail={[
+                  labelOf(data, weapon.skill),
+                  `bônus +${weapon.bonus}`,
+                  `dano ${weapon.damage}`,
+                  weapon.range && `alcance ${weapon.range.toLowerCase()}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
                 menu={[
                   { label: "Editar", onSelect: () => setEditing(weapon.id) },
                   {
@@ -213,6 +226,7 @@ export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
                     />
                   </div>
                 )}
+                <EntryText name={weapon.name} text={weapon.text} />
               </SheetEntry>
             </li>
           ))}
