@@ -26,6 +26,7 @@ const wolf = {
     abilities,
     saves: { for: 3, des: 1, con: 2, int: -1, sab: 0, car: -1 },
     skills: [{ name: "Percepção", bonus: 5 }],
+    resistances: ["perfurante"],
     passivePerception: 15,
     senses: "visão no escuro 18 m",
     languages: "Nenhum",
@@ -113,11 +114,10 @@ const blankCreature = {
 async function openCatalog(page: Page, path: string) {
   let token: object | null = null;
   let creature: object | null = null;
-  const inCampaign = path.includes("campanha=");
-  const own = () => (inCampaign ? [] : [token].filter(Boolean));
-  const ownCreatures = () => (inCampaign ? [] : [creature].filter(Boolean));
+  let campaignToken: object | null = null;
+  let campaignCreature: object | null = null;
   await storeSession(page, tokens("monstros"));
-  const calls = await mockApi(page, {
+  await mockApi(page, {
     "GET /profile": ok(profile),
     "GET /campaigns": ok({ campaigns: [campaign] }),
     "GET /campaigns/c1": ok(campaign),
@@ -126,8 +126,8 @@ async function openCatalog(page: Page, path: string) {
     "GET /campaigns/c1/bestiary": () => ({
       status: 200,
       body: {
-        tokens: inCampaign ? [token].filter(Boolean) : [],
-        creatures: inCampaign ? [creature].filter(Boolean) : [],
+        tokens: [campaignToken].filter(Boolean),
+        creatures: [campaignCreature].filter(Boolean),
         objects: [],
       },
     }),
@@ -139,8 +139,8 @@ async function openCatalog(page: Page, path: string) {
     "GET /catalog?system=fantasia-5e&kind=condition": ok({ entries: [poisoned] }),
     "GET /campaigns/c1/homebrew": ok({ entries: homebrew }),
     "GET /library/objects": ok({ items: [] }),
-    "GET /library/tokens": () => ({ status: 200, body: { items: own() } }),
-    "GET /bestiary": () => ({ status: 200, body: { creatures: ownCreatures() } }),
+    "GET /library/tokens": () => ({ status: 200, body: { items: [token].filter(Boolean) } }),
+    "GET /bestiary": () => ({ status: 200, body: { creatures: [creature].filter(Boolean) } }),
     "POST /library/tokens": ({ body }) => {
       token = { ...blankToken, ...(body as object) };
       return { status: 201, body: token };
@@ -150,9 +150,9 @@ async function openCatalog(page: Page, path: string) {
       return { status: 201, body: creature };
     },
     "POST /campaigns/c1/bestiary/creatures": ({ body }) => {
-      token = { ...blankToken, ...(body as object), campaignId: "c1" };
-      creature = { ...blankCreature, ...(body as object), campaignId: "c1" };
-      return { status: 201, body: { token, creature } };
+      campaignToken = { ...blankToken, ...(body as object), id: "tk2", campaignId: "c1" };
+      campaignCreature = { ...blankCreature, ...(body as object), id: "k2", campaignId: "c1" };
+      return { status: 201, body: { token: campaignToken, creature: campaignCreature } };
     },
     "PATCH /library/tokens/tk1": ({ body }) => {
       token = { ...token, ...(body as object) };
@@ -167,13 +167,13 @@ async function openCatalog(page: Page, path: string) {
     "GET /tabletops/t1/forge": ok({ documents: [], canEdit: true, expiresInSeconds: 3600 }),
   });
   await page.goto(path);
-  return { calls, creature: () => creature as { name: string; data: object; notes: string } };
+  return { npc: () => campaignCreature as { data: object } | null };
 }
 
-test("o monstro do livro vai para o Bestiário, entra na mesa, ataca, perde vida e ganha condição", async ({
+test("o monstro do livro vai para o Bestiário, entra na mesa, ataca, sofre metade do dano a que resiste e ganha condição, e o NPC rápido entra com o ataque", async ({
   page,
 }) => {
-  await openCatalog(page, "/catalogo/monstros?sistema=fantasia-5e");
+  const { npc: saved } = await openCatalog(page, "/catalogo/monstros?sistema=fantasia-5e");
   const reading = page.getByRole("article", { name: "Lobo de Teste" });
   await expect(reading.getByText("26 (4d10+4)")).toBeVisible();
   await reading.getByRole("button", { name: "Trazer para o Bestiário" }).click();
@@ -192,6 +192,21 @@ test("o monstro do livro vai para o Bestiário, entra na mesa, ataca, perde vida
   await expect(card.getByText("26/26")).toBeVisible();
   await card.getByRole("button", { name: "Tirar 5 de Pontos de vida" }).click();
   await expect(card.getByText("21/26")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Aplicar \d+ em alguém/ }).click();
+  const damage = page.getByRole("dialog");
+  await expect(damage.getByRole("combobox", { name: "Tipo do dano" })).toHaveValue("perfurante");
+  await damage.getByRole("textbox", { name: "Quantos pontos" }).fill("15");
+  await damage.getByRole("checkbox", { name: /Lobo de Teste/ }).check();
+  await expect(damage.getByText("Resistente a dano perfurante")).toBeVisible();
+  const portion = damage.getByRole("combobox", { name: "Quanto Lobo de Teste sofre" });
+  await expect(portion).toHaveValue("metade");
+  await portion.selectOption("inteiro");
+  await expect(damage.getByLabel("Lobo de Teste perde 15")).toBeVisible();
+  await portion.selectOption("metade");
+  await expect(damage.getByLabel("Lobo de Teste perde 7")).toBeVisible();
+  await damage.getByRole("button", { name: "Aplicar dano em 1" }).click();
+  await expect(card.getByText("14/26")).toBeVisible();
 
   await card.getByRole("button", { name: "Pôr condição" }).click();
   const dialog = page.getByRole("dialog");
@@ -215,4 +230,20 @@ test("o monstro do livro vai para o Bestiário, entra na mesa, ataca, perde vida
   await expect(card.getByRole("list", { name: "Condições" }).getByRole("listitem")).toHaveText([
     "Exaustão 3",
   ]);
+
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("t");
+  await page.getByRole("button", { name: "NPC rápido" }).click();
+  const npc = page.getByRole("form", { name: "NPC rápido" });
+  await npc.getByRole("textbox", { name: "Nome", exact: true }).fill("Goblin");
+  await npc.getByRole("textbox", { name: "Classe de Armadura" }).fill("13");
+  await npc.getByRole("textbox", { name: "Nome do ataque" }).fill("Mordida");
+  await npc.getByRole("textbox", { name: "Bônus para acertar" }).fill("4");
+  await npc.getByRole("textbox", { name: "Dano" }).fill("1d6+2 perfurante");
+  await npc.getByRole("button", { name: "Criar e pôr na cena" }).click();
+  const goblin = page.getByRole("region", { name: "Cartão de Goblin" });
+  await goblin.getByRole("button", { name: /Mordida: ataque/ }).click();
+  await expect(goblin.getByText(/1d20\s*\+\s*4/).first()).toBeVisible();
+  await expect(goblin.getByRole("button", { name: /Mordida: perfurante.*1d6\+2/ })).toBeVisible();
+  expect(saved()?.data).toMatchObject({ numbers: [{ id: "ca", value: 13 }] });
 });
