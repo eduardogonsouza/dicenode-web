@@ -1,4 +1,5 @@
-import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
+import { brewsOf } from "@/utils/campaigns/homebrew/brews";
 import { useCampaignSystem } from "@/hooks/campaigns/queries";
 import { withFittingSystem } from "@/utils/transfer/systems";
 import { useQueryClient } from "@tanstack/react-query";
@@ -112,7 +113,8 @@ export function useJsonImport(
   const system = useCampaignSystem(campaignId);
   const campaignSystem = campaignId ? system : null;
   const homebrewSystem = target.kind === "homebrew" ? target.system : DEFAULT_SYSTEM;
-  const usesCatalog = kind === "agentes" || (kind === "homebrew" && isOrdem(homebrewSystem));
+  const usesCatalog =
+    kind === "agentes" || (kind === "homebrew" && Boolean(brewsOf(homebrewSystem)?.inCatalog));
   const { catalog, data, isError, refetch } = useOrdemCatalog(campaignId, open && usesCatalog);
   const [step, setStep] = useState<Step>("choose");
   const [error, setError] = useState<string | null>(null);
@@ -226,6 +228,7 @@ export function useJsonImport(
     failures,
     incomplete,
     catalog,
+    system: target.kind === "homebrew" ? target.system : campaignSystem,
     isReady: !usesCatalog || data !== undefined,
     catalogFailed: usesCatalog && isError && data === undefined,
     limit: overLimit(kind, taken.length, chosen.size),
