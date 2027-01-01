@@ -66,7 +66,10 @@ export function useCatalogBrowse(
       ),
     [entries, kind, catalog],
   );
-  const facets = useMemo(() => kind.facets?.(catalog, unit) ?? [], [kind, catalog, unit]);
+  const facets = useMemo(
+    () => kind.facets?.(catalog, unit, ofKind) ?? [],
+    [kind, catalog, unit, ofKind],
+  );
   const known = useMemo(
     () => Object.fromEntries(facets.map((facet) => [facet.key, facetValues(ofKind, facet)])),
     [facets, ofKind],

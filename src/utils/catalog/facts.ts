@@ -44,7 +44,7 @@ export function ritualFacts(ritual: RitualDef): CatalogFact[] {
   ];
 }
 
-function factsOf(entry: CatalogEntry, catalog: OrdemCatalog): CatalogFact[] {
+export function ordemFacts(entry: CatalogEntry, catalog: OrdemCatalog): CatalogFact[] {
   if (entry.kind === "weapon") {
     const weapon = catalog.findWeapon(entry.slug);
     return weapon ? weaponFacts(weapon) : [];
@@ -68,13 +68,13 @@ function factsOf(entry: CatalogEntry, catalog: OrdemCatalog): CatalogFact[] {
 
 const shown = (value: CatalogFact[1]) => (value === undefined || value === "" ? "—" : `${value}`);
 
-export function compareFacts(first: CatalogEntry, second: CatalogEntry, catalog: OrdemCatalog) {
-  const others = new Map(factsOf(second, catalog));
-  return factsOf(first, catalog)
-    .map(([label, value]) => ({
+export function compareFacts(first: readonly CatalogFact[], second: readonly CatalogFact[]) {
+  const [ofFirst, ofSecond] = [new Map(first), new Map(second)];
+  return [...new Set([...ofFirst.keys(), ...ofSecond.keys()])]
+    .map((label) => ({
       label,
-      first: shown(value),
-      second: shown(others.get(label)),
+      first: shown(ofFirst.get(label)),
+      second: shown(ofSecond.get(label)),
     }))
     .filter((row) => row.first !== "—" || row.second !== "—")
     .map((row) => ({ ...row, differs: row.first !== row.second }));

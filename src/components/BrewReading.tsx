@@ -3,19 +3,14 @@ import { useAssetUrl } from "@/components/ImageField";
 import { HomebrewMark } from "@/components/Reading";
 import { Block, Prose, Section, Stats } from "@/components/ReadingParts";
 import { ReadingArticle } from "@/screens/Catalog/components/ReadingArticle";
+import type { ReactNode } from "react";
 import type { CreatedValues } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 import { titleOf, type Brew, type BrewField } from "@/utils/campaigns/homebrew/brews/brew";
-import { readRows, shownValue } from "@/utils/campaigns/homebrew/brews/fields";
+import { factsOf, readRows, shownValue } from "@/utils/campaigns/homebrew/brews/fields";
 import { EMPTY_CATALOG } from "@/utils/ordem/catalog";
 
 const LONG = ["long", "rows"];
-
-function statsOf(fields: readonly BrewField[], values: CreatedValues) {
-  return fields
-    .filter(({ type }) => !LONG.includes(type))
-    .map((item) => [item.label, shownValue(item, values)] as const);
-}
 
 function LongField({ item, values }: { item: BrewField; values: CreatedValues }) {
   const value = values[item.key] ?? "";
@@ -56,9 +51,10 @@ interface BrewReadingProps {
   brew: Brew;
   entry: CatalogEntry;
   campaignName: string;
+  actions?: ReactNode;
 }
 
-export function BrewReading({ brew, entry, campaignName }: BrewReadingProps) {
+export function BrewReading({ brew, entry, campaignName, actions }: BrewReadingProps) {
   const values = brew.read(entry);
   const imageUrl = useAssetUrl(values.imageAssetId || null);
   const line = brew.line?.(entry, EMPTY_CATALOG);
@@ -77,8 +73,9 @@ export function BrewReading({ brew, entry, campaignName }: BrewReadingProps) {
       }
       line={line && <EntryLine line={line} />}
       mark={<HomebrewMark campaignName={campaignName} />}
+      actions={actions}
     >
-      <Stats items={statsOf(brew.fields, values)} />
+      <Stats items={factsOf(brew, entry)} />
       <Prose>{values[brew.textKey]}</Prose>
       {brew.fields
         .filter(({ key, type }) => LONG.includes(type) && key !== brew.textKey)

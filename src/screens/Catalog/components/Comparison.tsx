@@ -1,31 +1,27 @@
 import { IconArrowLeft, IconArrowsExchange, IconEqualNot } from "@tabler/icons-react";
+import { Fragment, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { Reading } from "@/components/Reading";
-import type { CampaignResource } from "@/utils/campaigns/resource";
-import { compareFacts } from "@/utils/catalog/facts";
-import type { KindSpec } from "@/utils/catalog/kinds";
-import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
+import { compareFacts, type CatalogFact } from "@/utils/catalog/facts";
+import type { CatalogEntry } from "@/types/ordem";
 
-export function Comparison({
-  entries: [first, second],
-  kind,
-  catalog,
-  all,
-  campaignName,
-  resource,
-  onSwap,
-  onLeave,
-}: {
-  entries: readonly [CatalogEntry, CatalogEntry];
-  kind: KindSpec;
-  catalog: OrdemCatalog;
-  all: CatalogEntry[];
-  campaignName: string | undefined;
-  resource: CampaignResource;
+interface ComparisonProps {
+  first: CatalogEntry;
+  second: CatalogEntry;
+  factsOf: (entry: CatalogEntry) => readonly CatalogFact[];
+  readingOf: (entry: CatalogEntry) => ReactNode;
   onSwap: () => void;
   onLeave: () => void;
-}) {
-  const rows = compareFacts(first, second, catalog);
+}
+
+export function Comparison({
+  first,
+  second,
+  factsOf,
+  readingOf,
+  onSwap,
+  onLeave,
+}: ComparisonProps) {
+  const rows = compareFacts(factsOf(first), factsOf(second));
   return (
     <section className="grid content-start gap-4 min-w-0" aria-label="Comparação">
       <div className="flex flex-wrap gap-2 max-md:[&>button]:flex-auto">
@@ -76,15 +72,7 @@ export function Comparison({
         }
       >
         {[first, second].map((entry, side) => (
-          <Reading
-            key={`${side}-${entry.slug}`}
-            entry={entry}
-            kind={kind}
-            catalog={catalog}
-            entries={all}
-            campaignName={campaignName}
-            resource={resource}
-          />
+          <Fragment key={`${side}-${entry.id}`}>{readingOf(entry)}</Fragment>
         ))}
       </div>
     </section>

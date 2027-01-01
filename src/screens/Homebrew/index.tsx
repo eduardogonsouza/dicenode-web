@@ -1,5 +1,6 @@
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
+import { BrewReading } from "@/components/BrewReading";
 import { JsonMenu } from "@/components/JsonMenu";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
@@ -13,7 +14,6 @@ import { brewAt, brewOf } from "@/utils/campaigns/homebrew/brews";
 import { kindOf } from "@/utils/catalog/kinds";
 import { HOMEBREW_ROOT, scopeSuffix } from "@/utils/catalog/source";
 import { writeBrew } from "@/utils/transfer/brewJson";
-import { BrewReading } from "./components/BrewReading";
 import { HomebrewGuide } from "./components/HomebrewGuide";
 import { HomebrewHome } from "./components/HomebrewHome";
 
