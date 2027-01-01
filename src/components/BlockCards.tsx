@@ -460,7 +460,7 @@ function RollEditor({
         const name = nameOf(values.name);
         setTried(true);
         if (!name || !readable) return;
-        onSave({ id: entry?.id ?? createId("roll"), name, dice });
+        onSave({ ...entry, id: entry?.id ?? createId("roll"), name, dice });
         onClose();
       }}
     >

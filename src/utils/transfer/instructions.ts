@@ -3,6 +3,7 @@ import type { RawItem, TransferKind } from "@/types/transfer";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
 import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { DAMAGE_TYPES } from "@/utils/systems/fantasy/labels";
 import { brewExamples, brewLines } from "./brewJson";
 import { transferText } from "./file";
 import { HOMEBREW_TYPES } from "./homebrew";
@@ -227,7 +228,9 @@ const agentLines = [
   elementLine,
   '- pericias aceita a lista das treinadas ou o bônus de cada uma, como em { "Luta": 10 }',
   "- nex: de 5 a 99",
-  '- sistema: sem isso, a ficha é de Ordem Paranormal; "livre" aceita só nome, jogador, notas, barras (nome, atual, maximo), numeros (nome, valor), rolagens (nome, dados) e itens (nome, quantidade, descricao, rolagens); "sobrevivencia-zumbi" aceita só nome, jogador, notas, talentos (nome, descricao) e equipamento (nome, quantidade, pericia, bonus de 0 a 3, descricao); "fantasia-5e" aceita nome, jogador, classe, especie, antecedente, nivel (1 a 20), atributos (for, des, con, int, sab, car, de 1 a 30), vida (máximo), classeDeArmadura, deslocamento, pericias (lista das treinadas) e notas',
+  '- sistema: sem isso, a ficha é de Ordem Paranormal; "livre" aceita só nome, jogador, notas, barras (nome, atual, maximo), numeros (nome, valor), rolagens (nome, dados) e itens (nome, quantidade, descricao, rolagens); "sobrevivencia-zumbi" aceita só nome, jogador, notas, talentos (nome, descricao) e equipamento (nome, quantidade, pericia, bonus de 0 a 3, descricao); "fantasia-5e" aceita nome, jogador, classe, especie, antecedente, nivel (1 a 20), atributos (for, des, con, int, sab, car, de 1 a 30), vida (máximo), classeDeArmadura, deslocamento, pericias (lista das treinadas), resistencias, imunidades e vulnerabilidades (listas de tipos de dano: ' +
+    DAMAGE_TYPES.join(", ") +
+    ") e notas",
   '- recurso: "pd" para usar Pontos de Determinação; sem isso, PE e Sanidade',
 ];
 

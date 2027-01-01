@@ -9,7 +9,9 @@ import {
   ENTRY_TEXT_LIMIT,
   readVersioned,
   uniqueEntries,
+  versionFor,
 } from "../blockSheet";
+import { defensesField } from "./defenses";
 import { ABILITIES, FANTASY_SKILLS, HIT_DICE } from "./labels";
 
 export const MAX_LEVEL = 20;
@@ -148,6 +150,7 @@ const fantasySheet = z
       }),
       MAX_ITEMS,
     ),
+    defenses: defensesField,
     coins: eachOf<"pc" | "pp" | "pe" | "po" | "pl", number>(
       ["pc", "pp", "pe", "po", "pl"],
       looseInteger(0, 0, COIN_LIMIT),
@@ -163,8 +166,11 @@ export const LIFE = "pv";
 
 export const lifeBar = (max: number) => ({ id: LIFE, name: "Pontos de vida", max });
 
+export const fantasyVersion = ({ defenses }: Pick<FantasySheet, "defenses">) =>
+  versionFor(Object.values(defenses), 3);
+
 export function normalizeFantasySheet(raw: unknown): { data: FantasySheet; readOnly: boolean } {
-  return readVersioned(fantasySheet, raw);
+  return readVersioned(fantasySheet, raw, fantasyVersion);
 }
 
 export function newFantasySheet(): FantasySheet {

@@ -3,6 +3,7 @@ import { PrintField, PrintSection } from "@/components/PrintParts";
 import { PrintRows } from "@/components/PrintRows";
 import type { FantasySheet } from "@/types/fantasy";
 import { formatModifier } from "@/utils/dice/dice";
+import { DEFENSE_LISTS } from "@/utils/systems/fantasy/defenses";
 import {
   ABILITIES,
   circleName,
@@ -82,6 +83,13 @@ export function FantasyPrint({ data, ...head }: FantasyPrintProps) {
           signed(bonus),
           `${damage} ${damageType}`.trim(),
         ])}
+      />
+      <PrintRows
+        title="Defesas"
+        heads={["Contra dano", "Tipos"]}
+        rows={DEFENSE_LISTS.flatMap(({ key, label }) =>
+          data.defenses[key].length > 0 ? [[label, data.defenses[key].join(", ")]] : [],
+        )}
       />
       <PrintRows
         title="Espaços de magia"

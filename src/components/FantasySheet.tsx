@@ -18,6 +18,7 @@ import {
   PersonCard,
   RestCard,
 } from "@/components/FantasyCards";
+import { FantasyDefensesCard } from "@/components/FantasyDefenses";
 import { FeaturesCard, ItemsCard, SpellcastingCard } from "@/components/FantasyLists";
 import { SpellsCard } from "@/components/FantasySpells";
 import { AbilitiesBoxes, FantasySkills, StancePick } from "@/components/FantasyPieces";
@@ -87,6 +88,7 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
   const abilities = <AbilitiesBoxes {...card} />;
   const skills = <FantasySkills {...card} />;
   const rest = <RestCard {...card} />;
+  const defenses = <FantasyDefensesCard data={data} onChange={setData} />;
   const person = (
     <PersonCard
       data={data}
@@ -117,6 +119,7 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
             />
             {narrow && rest}
             {narrow && conditions}
+            {narrow && defenses}
           </>
         );
       case "magias":
@@ -241,6 +244,7 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
             {status}
             {rest}
             {conditions}
+            {defenses}
             {person}
           </div>
           <div className="grid grid-cols-1 items-start gap-[18px] min-w-0 @min-[1151px]/sheet:grid-cols-[340px_minmax(0,1fr)] @min-[1151px]/sheet:[&>:nth-child(-n+3)]:col-span-full">

@@ -115,10 +115,10 @@ export function useFantasyPlay(
     toggleIgnored: (name: string) => setIgnored((names) => toggled(names, name)),
     test: (bonus: number, label: string, roll: D20Roll, ability: Ability | null = null) =>
       rolling.toss(d20(bonus, label, roll, ability)),
-    damage: ({ name, damage }: FantasyAttack, critical: boolean) => {
+    damage: ({ name, damage, damageType }: FantasyAttack, critical: boolean) => {
       const request = rollRequest({
         id: "",
-        name: `${critical ? "Crítico" : "Dano"} · ${name}`,
+        name: `${critical ? "Crítico" : "Dano"} · ${name}${damageType && ` (${damageType})`}`,
         dice: critical ? criticalDamage(damage) : damage,
       });
       if (request) rolling.toss({ ...request, mode: "sum" });
