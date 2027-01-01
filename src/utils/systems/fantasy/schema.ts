@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Ability, FantasySheet, FantasySkill, HitDie, Training } from "@/types/fantasy";
+import { savedPlainText } from "@/utils/richDoc";
 import { asObject, clamp, flag, freeText, list, looseInteger, requiredText } from "@/utils/schema";
 import {
   blockSheetShape,
@@ -46,7 +47,10 @@ const ranged = (fallback: number, { min, max }: { min: number; max: number }) =>
   looseInteger(fallback, min, max);
 const entryId = requiredText(40);
 const entryName = requiredText(ENTRY_NAME_LIMIT);
-const entryText = freeText(ENTRY_TEXT_LIMIT);
+const entryText = z
+  .string()
+  .catch("")
+  .transform((value) => savedPlainText(value).slice(0, ENTRY_TEXT_LIMIT));
 const fact = freeText(FACT_LIMIT);
 
 const spendable = (raw: unknown, range: { min: number; max: number }) => {

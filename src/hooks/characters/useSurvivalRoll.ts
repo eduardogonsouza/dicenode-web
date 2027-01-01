@@ -4,6 +4,8 @@ import type { useSheetRoll } from "@/hooks/characters/rolls";
 import type { SurvivalSheetSession } from "@/hooks/characters/useBlockSheet";
 import type { Supply, SurvivalSkill, SurvivalWeapon } from "@/types/survival";
 import { MAX_ROLLS } from "@/utils/dice/dice";
+import { labelWith } from "@/utils/dice/momentBonus";
+import { survivalConditionRoll } from "@/utils/systems/survival/conditions";
 import {
   labelOf,
   lostControl,
@@ -14,6 +16,11 @@ import {
   testRequest,
   weaponDamage,
 } from "@/utils/systems/survival/rules";
+
+export interface TestChoice {
+  adjust: number;
+  ignored: readonly string[];
+}
 
 export function useSurvivalRoll(
   { data, setData, changeBars }: Pick<SurvivalSheetSession, "data" | "setData" | "changeBars">,
@@ -64,12 +71,19 @@ export function useSurvivalRoll(
     pending,
     push,
     seeOutburst,
-    test: (skill: SurvivalSkill, adjust: number, used: SurvivalWeapon | null = null) => {
-      const request = testRequest(data, skill, adjust);
+    test: (
+      skill: SurvivalSkill,
+      { adjust, ignored }: TestChoice,
+      used: SurvivalWeapon | null = null,
+    ) => {
+      const felt = data.conditions.filter((name) => !ignored.includes(name));
+      const effect = survivalConditionRoll(felt, skill);
+      const name = labelOf(data, skill);
       setWeapon(used);
-      rolling.toss(
-        used ? { ...request, label: `${used.name} · ${labelOf(data, skill)}` } : request,
-      );
+      rolling.toss({
+        ...testRequest(data, skill, adjust, effect.adjust),
+        label: labelWith(used ? `${used.name} · ${name}` : name, effect.reasons),
+      });
     },
     spend: async ({ id, name, level }: Supply) => {
       if (level === 0 || spending.current) return;

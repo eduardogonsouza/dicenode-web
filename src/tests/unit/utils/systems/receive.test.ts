@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { FantasySheet } from "@/types/fantasy";
 import type { CatalogEntry } from "@/types/ordem";
 import { BREWS } from "@/utils/campaigns/homebrew/brews";
-import { fitsEntry, receiveEntry } from "@/utils/systems/receive";
+import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
+import { fitsEntry, receiveEntry, undoReceived } from "@/utils/systems/receive";
+import { newSystemSheet } from "@/utils/systems/sheets";
 import { receiveSurvival } from "@/utils/systems/survival/receive";
 import { newSurvivalSheet } from "@/utils/systems/survival/schema";
 import type { SystemSlug } from "@/utils/systems/systems";
@@ -49,11 +52,14 @@ describe.skipIf(survivalBook.length === 0)("livro de Zumbi na ficha", () => {
   const give = (kind: string, slug: string, sheet = newSurvivalSheet()) =>
     receiveSurvival(sheet, found(survivalBook, kind, slug));
 
-  it("toda entrada do livro entra numa ficha nova", () => {
+  it("toda entrada do livro entra numa ficha nova e sai ao desfazer", () => {
     expect(survivalBook).toHaveLength(119);
+    const blank = newSystemSheet("sobrevivencia-zumbi");
     for (const item of survivalBook) {
-      const given = receiveEntry("sobrevivencia-zumbi", {}, item, "sobrevivencia-zumbi");
-      expect(given.ok, item.slug).toBe(true);
+      const after = accepted(
+        receiveEntry("sobrevivencia-zumbi", blank, item, "sobrevivencia-zumbi"),
+      );
+      expect(undoReceived(after, blank, after), item.slug).toEqual(blank);
     }
   });
 
@@ -81,20 +87,47 @@ describe.skipIf(survivalBook.length === 0)("livro de Zumbi na ficha", () => {
 });
 
 describe.skipIf(fantasyBook.length === 0)("livro de Fantasia na ficha", () => {
-  it("tudo entra numa ficha nova, menos monstro", () => {
+  it("tudo entra numa ficha nova, menos monstro, e desfazer tira só o que entrou", () => {
     const counts = { weapon: 38, item: 375, condition: 15 };
     for (const [kind, count] of Object.entries(counts)) {
       expect(fantasyBook.filter((item) => item.kind === kind)).toHaveLength(count);
     }
+    const blank = newSystemSheet("fantasia-5e");
+    const undoneKinds = new Set<string>();
     for (const item of fantasyBook) {
-      const given = receiveEntry("fantasia-5e", {}, item, "fantasia-5e");
+      const given = receiveEntry("fantasia-5e", blank, item, "fantasia-5e");
       expect(given.ok, `${item.kind} ${item.slug}`).toBe(item.kind !== "monster");
+      if (!given.ok || undoneKinds.has(item.kind)) continue;
+      undoneKinds.add(item.kind);
+      expect(undoReceived(given.data, blank, given.data), item.slug).toEqual(blank);
     }
+
+    const before = normalizeFantasySheet({
+      klass: "Curandeira",
+      hitDice: { size: 6, spent: 0 },
+      items: [{ id: "corda", name: "Corda" }],
+    }).data;
+    const cleric = found(fantasyBook, "class", "clerigo");
+    const after = accepted(
+      receiveEntry("fantasia-5e", before, cleric, "fantasia-5e"),
+    ) as FantasySheet;
+    const later = {
+      ...after,
+      notes: "Escrito depois",
+      items: [],
+      hitDice: { ...after.hitDice, spent: 1 },
+    };
+    expect(undoReceived(later, before, after)).toEqual({
+      ...before,
+      notes: "Escrito depois",
+      items: [],
+      hitDice: { size: 6, spent: 1 },
+    });
   });
 });
 
 describe("homebrew na ficha", () => {
-  it("texto formatado chega como texto comum na ficha", () => {
+  it("texto formatado chega como texto comum na ficha, e o que já foi salvo volta a ser", () => {
     const doc = JSON.stringify([
       { type: "paragraph", content: [{ type: "text", text: "Pesada e barulhenta.", styles: {} }] },
     ]);
@@ -108,6 +141,27 @@ describe("homebrew na ficha", () => {
       expect(sheet, to).toContain("Pesada e barulhenta.");
       expect(sheet, to).not.toContain("paragraph");
     }
+
+    const paragraph = (id: string, text: string) => ({
+      id,
+      type: "paragraph",
+      props: { textAlignment: "left" },
+      content: [{ type: "text", text, styles: {} }],
+      children: [],
+    });
+    const saved = JSON.stringify([paragraph("a", 'Diz "fogo".'), paragraph("b", "Queima tudo.")]);
+    const readBack = (text: string) => {
+      const listed = { id: "x", name: "Chama", text };
+      const sheet = { v: 1, items: [listed], features: [listed], spells: [listed] };
+      const { items, features, spells } = normalizeFantasySheet(sheet).data;
+      return [items, features, spells].map(([first]) => first?.text);
+    };
+    const cut = saved.slice(0, saved.indexOf(" tudo."));
+    expect(readBack(saved)).toEqual(Array(3).fill('Diz "fogo".\nQueima tudo.'));
+    expect(readBack(cut)).toEqual(Array(3).fill('Diz "fogo".\nQueima'));
+    expect(readBack(`${cut}\\u00`)).toEqual(Array(3).fill('Diz "fogo".\nQueima'));
+    expect(readBack(`${cut}\n`)).toEqual(Array(3).fill('Diz "fogo".\nQueima'));
+    expect(readBack("[1d6] de fogo")).toEqual(Array(3).fill("[1d6] de fogo"));
   });
 
   it("só com nome entra em qualquer sistema e não quebra", () => {

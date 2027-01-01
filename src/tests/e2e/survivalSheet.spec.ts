@@ -9,7 +9,19 @@ interface Thrown {
   modifier?: number;
   riskDice?: number;
   pushedFrom?: string;
+  label?: string;
 }
+
+const bookSick = {
+  id: "condition-doente",
+  kind: "condition",
+  slug: "doente",
+  name: "Doente",
+  source: "DiceNode",
+  ownerId: null,
+  campaignId: null,
+  data: { duration: "Até ter um dia de cama", description: "Febre e tremor." },
+};
 
 const survivor = () =>
   freeCharacter({
@@ -34,6 +46,7 @@ async function openSurvivor(page: Page, faces: (thrown: Thrown) => number[], ref
   await mockApi(page, {
     "GET /campaigns": ok({ campaigns: [] }),
     ...freeCharacterApi(record),
+    "GET /catalog?system=sobrevivencia-zumbi": ok({ entries: [bookSick] }),
     [`POST /characters/${record.id}/rolls`]: ({ body }) => {
       const thrown = body as Thrown;
       asked.push(thrown);
@@ -117,6 +130,32 @@ test(`joga com a ficha de sobrevivência no celular`, async ({ page }) => {
   await page.getByRole("button", { name: "Buscar apoio de Helena" }).click();
   await expect(page.getByRole("button", { name: "Usado nesta sessão" })).toBeDisabled();
   await expect.poll(() => record.data.vitals.tensao).toBe(1);
+
+  await openPart("Combate");
+  await page.getByRole("button", { name: "Pôr condição" }).click();
+  await page.getByLabel("Condição", { exact: true }).fill("doente");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByLabel("Ler doente").click();
+  await expect(page.getByText("Febre e tremor.")).toBeVisible();
+  await openPart("Perícias");
+  await page.getByRole("button", { name: "Briga", exact: true }).click();
+  await expect(panel).toContainText("doente: um dado a menos");
+  await expect(panel).toContainText("1 dado e mais 1 de Tensão");
+  await panel.getByRole("button", { name: "Rolar" }).click();
+  await expect
+    .poll(() => asked.at(-1))
+    .toMatchObject({
+      count: 2,
+      riskDice: 1,
+      label: "Briga · doente: um dado a menos",
+    });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+  await page.getByRole("button", { name: "Briga", exact: true }).click();
+  await panel.getByRole("button", { name: "Ignorar doente nesta rolagem" }).click();
+  await expect(panel).toContainText("2 dados e mais 1 de Tensão");
+  await panel.getByRole("button", { name: "Rolar" }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ count: 3, label: "Briga" });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
   await openPart("Perícias");
   await page.getByRole("button", { name: "Mais ações" }).first().click();

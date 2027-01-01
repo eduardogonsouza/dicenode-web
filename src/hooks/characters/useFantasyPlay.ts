@@ -2,9 +2,24 @@ import { useRef, useState } from "react";
 import { toastUndo } from "@/components/Toaster";
 import type { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FantasySheetSession } from "@/hooks/characters/useBlockSheet";
-import type { FantasyAttack, FantasySheet, FantasySpell, SpellRoll, Stance } from "@/types/fantasy";
+import type {
+  Ability,
+  D20Roll,
+  FantasyAttack,
+  FantasySheet,
+  FantasySpell,
+  SpellRoll,
+  Stance,
+} from "@/types/fantasy";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
+import { labelWith } from "@/utils/dice/momentBonus";
+import { toggled } from "@/utils/systems/conditionEffect";
 import { barsUndo, barValues, rollRequest } from "@/utils/systems/blockSheet";
+import {
+  conditionSummary,
+  fantasyConditionRoll,
+  mixStances,
+} from "@/utils/systems/fantasy/conditions";
 import {
   criticalDamage,
   d20Request,
@@ -26,6 +41,7 @@ export function useFantasyPlay(
   rolling: ReturnType<typeof useSheetRoll>,
 ) {
   const [stance, setStance] = useState<Stance>("normal");
+  const [ignored, setIgnored] = useState<readonly string[]>([]);
   const busy = useRef(false);
   const life = barValues(data)[0]?.current ?? 0;
 
@@ -48,6 +64,20 @@ export function useFantasyPlay(
       setData((current) => withSpentFrom(current, before));
       if (!isEmpty(back)) changeBars(back);
     });
+  };
+
+  const d20 = (bonus: number, label: string, roll: D20Roll, ability: Ability | null) => {
+    const felt = data.conditions.filter((name) => !ignored.includes(name));
+    const effect = fantasyConditionRoll(felt, roll, ability);
+    const mixed = mixStances(stance, effect.stance);
+    const cancelled = stance === "advantage" && mixed === "normal" ? ["anula a vantagem"] : [];
+    setStance("normal");
+    setIgnored([]);
+    return d20Request(
+      bonus + effect.modifier,
+      mixed,
+      labelWith(label, [...effect.reasons, ...cancelled]),
+    );
   };
 
   const once = async (action: () => Promise<void>) => {
@@ -77,10 +107,14 @@ export function useFantasyPlay(
     life,
     changeLife,
     pending: rolling.pending,
-    test: (bonus: number, label: string) => {
-      rolling.toss(d20Request(bonus, stance, label));
-      setStance("normal");
-    },
+    hints: data.conditions.flatMap((name) => {
+      const summary = conditionSummary(name);
+      return summary ? [{ name, text: `${name}: ${summary}` }] : [];
+    }),
+    ignored,
+    toggleIgnored: (name: string) => setIgnored((names) => toggled(names, name)),
+    test: (bonus: number, label: string, roll: D20Roll, ability: Ability | null = null) =>
+      rolling.toss(d20(bonus, label, roll, ability)),
     damage: ({ name, damage }: FantasyAttack, critical: boolean) => {
       const request = rollRequest({
         id: "",
@@ -119,10 +153,12 @@ export function useFantasyPlay(
       }),
     deathSave: () =>
       once(async () => {
-        const request = d20Request(0, stance, "Teste contra a morte");
-        setStance("normal");
-        const { total } = await rolling.cast(request);
-        const { wakes, ...marks } = deathSave(data.deathSaves, total);
+        const rolled = await rolling.cast(d20(0, "Teste contra a morte", "save", null));
+        const { wakes, ...marks } = deathSave(
+          data.deathSaves,
+          rolled.total - rolled.modifier,
+          rolled.modifier,
+        );
         setData((current) => ({ ...current, deathSaves: marks }));
         if (wakes) changeBars({ bars: { [LIFE]: 1 } });
       }),

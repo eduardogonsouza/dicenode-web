@@ -6,9 +6,8 @@ import { Card } from "@/components/Card";
 import { CreateForm, readCount } from "@/components/CreateForm";
 import { EntryForm } from "@/components/EntryForm";
 import { EntryMenu } from "@/components/EntryMenu";
-import { BookPick } from "@/components/FantasyBookPick";
 import { removeListed, saveListed } from "@/components/FantasyCards";
-import { Dots, type FantasyCardProps } from "@/components/FantasyPieces";
+import { Dots, type FantasyCardProps, type FantasyListProps } from "@/components/FantasyPieces";
 import { Select } from "@/components/FormControls";
 import { NumberField } from "@/components/NumberField";
 import { Empty } from "@/components/SheetCards";
@@ -100,7 +99,7 @@ export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
                 {numbers.difficulty}
               </b>
             </span>
-            <Button onClick={() => play.test(numbers.attack, "Ataque de magia")}>
+            <Button onClick={() => play.test(numbers.attack, "Ataque de magia", "attack")}>
               Ataque de magia
               <b className="[font-family:var(--font-stencil)] font-normal">
                 {formatModifier(numbers.attack)}
@@ -135,7 +134,7 @@ export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
   );
 }
 
-export function FeaturesCard({ data, onChange }: FantasyCardProps) {
+export function FeaturesCard({ data, book, onChange }: FantasyListProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const edited = data.features.find(({ id }) => id === editing);
   return (
@@ -155,7 +154,7 @@ export function FeaturesCard({ data, onChange }: FantasyCardProps) {
                 initial: "long",
                 options: RESETS,
               },
-              { name: "text", label: "O que faz", long: true },
+              { name: "text", label: "O que faz", long: "plain" },
             ]}
             values={
               edited && {
@@ -233,16 +232,16 @@ export function FeaturesCard({ data, onChange }: FantasyCardProps) {
         label="Criar característica"
         full={data.features.length >= MAX_FEATURES}
         limit={`${MAX_FEATURES} características`}
+        book={book}
         onClick={() => setEditing("new")}
       />
-      <BookPick kind="feat" data={data} onChange={onChange} />
     </Card>
   );
 }
 
 const COIN_KEYS = Object.keys(COINS) as (keyof typeof COINS)[];
 
-export function ItemsCard({ data, onChange }: FantasyCardProps) {
+export function ItemsCard({ data, book, onChange }: FantasyListProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const edited = data.items.find(({ id }) => id === editing);
   return (
@@ -261,7 +260,7 @@ export function ItemsCard({ data, onChange }: FantasyCardProps) {
                 initial: "1",
                 count: { min: 0, max: 9_999 },
               },
-              { name: "text", label: "Descrição", long: true },
+              { name: "text", label: "Descrição", long: "plain" },
             ]}
             values={
               edited && {
@@ -353,6 +352,7 @@ export function ItemsCard({ data, onChange }: FantasyCardProps) {
         label="Criar item"
         full={data.items.length >= MAX_ITEMS}
         limit={`${MAX_ITEMS} itens`}
+        book={book}
         onClick={() => setEditing("new")}
       />
     </Card>

@@ -37,7 +37,7 @@ function SystemCatalog({ system, campaign }: { system: SystemSlug; campaign: Cam
   const kinds = description.kinds(campaign !== null);
   const asked = kinds.find(({ path }) => path === kindPath);
   const first = kinds[0] as KindSpec;
-  const book = useCatalogBook(system, (asked ?? first).kind, campaignId);
+  const book = useCatalogBook(system, [(asked ?? first).kind], campaignId);
   const { catalog } = useOrdemCatalog(campaignId, BREWS[system].inCatalog);
   const shown = shownKinds(description, campaign !== null, book.entries ?? []);
   const kind = asked ?? shown[0] ?? first;

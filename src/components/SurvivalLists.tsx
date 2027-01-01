@@ -1,4 +1,5 @@
 import { IconBackpack, IconSparkles } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { named, written } from "@/components/BlockCards";
 import { readCount } from "@/components/CreateForm";
 import { SheetList } from "@/components/SheetList";
@@ -16,6 +17,7 @@ import {
 
 interface SurvivalListProps {
   data: SurvivalSheet;
+  book: ReactNode;
   onChange: SurvivalSheetSession["setData"];
 }
 
@@ -24,7 +26,7 @@ const TALENT_FIELDS = [
   { name: "text", label: "O que faz", long: "plain" },
 ] as const;
 
-export function TalentsCard({ data, onChange }: SurvivalListProps) {
+export function TalentsCard({ data, book, onChange }: SurvivalListProps) {
   return (
     <SheetList
       label="Talentos"
@@ -35,6 +37,7 @@ export function TalentsCard({ data, onChange }: SurvivalListProps) {
       max={MAX_TALENTS}
       limit={`${MAX_TALENTS} talentos`}
       fields={TALENT_FIELDS}
+      book={book}
       valuesOf={({ name, text }) => ({ name, text })}
       read={(typed, edited) => ({
         id: edited?.id ?? createId("talent"),
@@ -48,7 +51,7 @@ export function TalentsCard({ data, onChange }: SurvivalListProps) {
   );
 }
 
-export function GearCard({ data, onChange }: SurvivalListProps) {
+export function GearCard({ data, book, onChange }: SurvivalListProps) {
   return (
     <SheetList
       label="Equipamento"
@@ -59,6 +62,7 @@ export function GearCard({ data, onChange }: SurvivalListProps) {
       max={MAX_GEAR}
       limit={`${MAX_GEAR} equipamentos`}
       quantityRange={QUANTITY_RANGE}
+      book={book}
       fields={[
         { name: "name", label: "Nome", required: true, placeholder: "Lanterna" },
         {

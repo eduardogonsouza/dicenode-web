@@ -83,6 +83,7 @@ test(`item da ficha Livre guarda texto e rola os dados no celular`, async ({ pag
   await openPart(page, "Itens");
   const items = page.getByRole("region", { name: "Itens", exact: true });
   await expect(items).toContainText("Nenhum item ainda.");
+  await expect(page.getByRole("button", { name: /do catálogo/i })).toHaveCount(0);
 
   await items.getByRole("button", { name: "Criar item" }).click();
   await items.getByLabel("Nome").fill("Nave");

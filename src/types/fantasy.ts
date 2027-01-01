@@ -5,6 +5,7 @@ export type Ability = keyof typeof ABILITIES;
 export type FantasySkill = keyof typeof FANTASY_SKILLS;
 export type Training = 0 | 1 | 2;
 export type Stance = "normal" | "advantage" | "disadvantage";
+export type D20Roll = "attack" | "check" | "save";
 export type HitDie = 6 | 8 | 10 | 12;
 
 export interface FantasyAttack {

@@ -1,10 +1,13 @@
 import { IconDice5 } from "@tabler/icons-react";
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { ConditionHints } from "@/components/ConditionHints";
 import { NumberField } from "@/components/NumberField";
-import type { SurvivalRolls } from "@/hooks/characters/useSurvivalRoll";
+import type { SurvivalRolls, TestChoice } from "@/hooks/characters/useSurvivalRoll";
 import type { SurvivalAttribute, SurvivalSheet, SurvivalSkill } from "@/types/survival";
 import { plural } from "@/utils/format";
+import { toggled } from "@/utils/systems/conditionEffect";
+import { survivalConditionRoll } from "@/utils/systems/survival/conditions";
 import {
   commonDice,
   labelOf,
@@ -20,13 +23,19 @@ interface SkillTestProps {
   skill: SurvivalSkill;
   bonus?: number;
   disabled: boolean;
-  onRoll: (adjust: number) => void;
+  onRoll: (choice: TestChoice) => void;
 }
 
 export function SkillTest({ data, skill, bonus = 0, disabled, onRoll }: SkillTestProps) {
   const [adjust, setAdjust] = useState(bonus);
+  const [ignored, setIgnored] = useState<readonly string[]>([]);
+  const felt = data.conditions.filter((name) => !ignored.includes(name));
+  const fromConditions = survivalConditionRoll(felt, skill).adjust;
+  const hints = data.conditions.flatMap((name) =>
+    survivalConditionRoll([name], skill).reasons.map((text) => ({ name, text })),
+  );
   const tension = tensionOf(data);
-  const dice = plural(commonDice(data, skill, adjust), "dado", "dados");
+  const dice = plural(commonDice(data, skill, adjust, fromConditions), "dado", "dados");
   return (
     <div
       className="grid gap-2.5 p-3 bg-raised border border-line-strong rounded-md"
@@ -37,6 +46,12 @@ export function SkillTest({ data, skill, bonus = 0, disabled, onRoll }: SkillTes
         <b className="text-text">{dice}</b>
         {tension > 0 && ` e mais ${tension} de ${labelOf(data, "tensao")}`}
       </p>
+      <ConditionHints
+        hints={hints}
+        ignored={ignored}
+        when="nesta rolagem"
+        onToggle={(name) => setIgnored((names) => toggled(names, name))}
+      />
       <div className="flex flex-wrap items-end justify-between gap-2.5">
         <div className="grid gap-1.5">
           <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">Ajuste</span>
@@ -54,7 +69,7 @@ export function SkillTest({ data, skill, bonus = 0, disabled, onRoll }: SkillTes
           tone="primary"
           className="flex-[1_0_auto]"
           disabled={disabled}
-          onClick={() => onRoll(adjust)}
+          onClick={() => onRoll({ adjust, ignored })}
         >
           <IconDice5 aria-hidden="true" />
           Rolar
@@ -147,8 +162,8 @@ export function SurvivalSkills({ data, rolls, onChange }: SurvivalSkillsProps) {
             data={data}
             skill={skill}
             disabled={rolls.pending}
-            onRoll={(adjust) => {
-              rolls.test(skill, adjust);
+            onRoll={(choice) => {
+              rolls.test(skill, choice);
               setTesting(null);
             }}
           />

@@ -1,6 +1,7 @@
 import { IconDice5 } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/Card";
+import { ConditionHints } from "@/components/ConditionHints";
 import { Select } from "@/components/FormControls";
 import { NumberField } from "@/components/NumberField";
 import { Choice, SwitchRow } from "@/components/PaperControls";
@@ -12,6 +13,10 @@ import { ABILITIES, FANTASY_SKILLS, TRAININGS } from "@/utils/systems/fantasy/la
 import { ABILITY_KEYS, SCORE_RANGE, SKILL_KEYS } from "@/utils/systems/fantasy/schema";
 
 export type FantasyChange = (change: (current: FantasySheet) => FantasySheet) => void;
+
+export interface FantasyListProps extends FantasyCardProps {
+  book: ReactNode;
+}
 
 export interface FantasyCardProps {
   data: FantasySheet;
@@ -29,16 +34,24 @@ const DOTS_LIMIT = 10;
 
 export function StancePick({ play }: { play: FantasyPlay }) {
   return (
-    <div className="grid gap-1.5 [&_button]:min-h-9 pointer-coarse:[&_button]:min-h-11 [&_button]:[font:600_var(--text-md)/1.2_var(--font-sans)]">
-      <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
-        Próxima rolagem
-      </span>
-      <Choice<Stance>
-        wide
-        label="Próxima rolagem"
-        value={play.stance}
-        options={STANCES}
-        onChange={play.setStance}
+    <div className="grid gap-2.5 min-w-0">
+      <div className="grid gap-1.5 [&_button]:min-h-9 pointer-coarse:[&_button]:min-h-11 [&_button]:[font:600_var(--text-md)/1.2_var(--font-sans)]">
+        <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+          Próxima rolagem
+        </span>
+        <Choice<Stance>
+          wide
+          label="Próxima rolagem"
+          value={play.stance}
+          options={STANCES}
+          onChange={play.setStance}
+        />
+      </div>
+      <ConditionHints
+        hints={play.hints}
+        ignored={play.ignored}
+        when="na próxima rolagem"
+        onToggle={play.toggleIgnored}
       />
     </div>
   );
@@ -157,7 +170,7 @@ export function AbilitiesBoxes({ data, play, onChange }: FantasyCardProps) {
                     type="button"
                     className="min-w-14 min-h-12 px-1.5 text-left text-text bg-transparent border-0 rounded-sm cursor-pointer [font:400_var(--text-agent)/1_var(--font-stencil)] enabled:hover:bg-hover focus-visible:[outline:2px_solid_var(--brand)] focus-visible:-outline-offset-2"
                     aria-label={`Rolar ${name}`}
-                    onClick={() => play.test(modifier(data.abilities[key]), name)}
+                    onClick={() => play.test(modifier(data.abilities[key]), name, "check", key)}
                   >
                     {formatModifier(modifier(data.abilities[key]))}
                   </button>
@@ -185,7 +198,9 @@ export function AbilitiesBoxes({ data, play, onChange }: FantasyCardProps) {
                     label="Resistência"
                     value={saveBonus(data, key)}
                     trained={data.saves[key]}
-                    onRoll={() => play.test(saveBonus(data, key), `Resistência de ${name}`)}
+                    onRoll={() =>
+                      play.test(saveBonus(data, key), `Resistência de ${name}`, "save", key)
+                    }
                   />
                   <div className="px-1.5 [&_label]:text-[length:var(--text-sm)]">
                     <SwitchRow
@@ -221,7 +236,7 @@ function SkillLine({
       detail={ABILITIES[ability].slice(0, 3)}
       value={skillBonus(data, skill)}
       trained={data.skills[skill] > 0}
-      onRoll={() => play.test(skillBonus(data, skill), label)}
+      onRoll={() => play.test(skillBonus(data, skill), label, "check", ability)}
     />
   );
 }

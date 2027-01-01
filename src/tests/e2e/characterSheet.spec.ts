@@ -35,6 +35,16 @@ const rank = {
     itemLimits: { I: 1, II: 1, III: 0, IV: 0 },
   },
 };
+const campaignLantern = {
+  id: "lanterna",
+  name: "Lanterna do farol",
+  kind: "item",
+  slug: "lanterna-do-farol",
+  ownerId: profile.id,
+  campaignId: "c1",
+  source: "homebrew",
+  data: { itemKind: "geral", slots: 1, category: "0", description: "Acende sem pilha." },
+};
 const occultist = {
   id: "occultist",
   name: "Ocultista",
@@ -128,13 +138,14 @@ async function openSheet(
     adestramento: { trained: 0, other: 3 },
   },
   overrides: Record<string, unknown> = {},
+  homebrew: Record<string, unknown>[] = [],
 ) {
   const id = "11111111-1111-4111-8111-111111111111";
   const now = "2026-12-15T10:00:00Z";
   const record = {
     id,
     ownerId: profile.id,
-    campaignId: null,
+    campaignId: homebrew.length ? "c1" : null,
     name: "Helena de Albuquerque e Vasconcelos",
     playerName: "Rafael de Oliveira",
     system: "ordem",
@@ -199,6 +210,7 @@ async function openSheet(
     "GET /profile": ok(profile),
     "GET /campaigns": ok({ campaigns: [] }),
     "GET /catalog": ok({ entries: populated ? [condition, rank, occultist] : [] }),
+    "GET /catalog?campaignId=c1": ok({ entries: [condition, rank, occultist, ...homebrew] }),
     [`GET /characters/${id}`]: ok(record),
     [`GET /characters/${id}/rolls`]: ok({ rolls }),
     [`POST /characters/${id}/rolls`]: ({ body }) => {
@@ -398,17 +410,14 @@ test("ritual mostra tudo aberto, desconta ao conjurar e avisa quando falta", asy
 test("inventário conta a munição e veste a proteção sem abrir o item", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   const item = { slots: 1, quantity: 1, category: "0" };
-  await openSheet(page, true, [], undefined, {
-    inventory: {
-      prestige: 0,
-      credit: 0,
-      items: [
-        { ...item, uid: "arma", kind: "arma", name: "Revólver" },
-        { ...item, uid: "colete", kind: "protecao", name: "Colete", defense: 5 },
-        { ...item, uid: "balas", kind: "municao", name: "Balas curtas" },
-      ],
-    },
-  });
+  const items = [
+    { ...item, uid: "arma", kind: "arma", name: "Revólver" },
+    { ...item, uid: "colete", kind: "protecao", name: "Colete", defense: 5 },
+    { ...item, uid: "balas", kind: "municao", name: "Balas curtas" },
+  ];
+  await openSheet(page, true, [], undefined, { inventory: { prestige: 0, credit: 0, items } }, [
+    campaignLantern,
+  ]);
   const openInventory = () => page.getByRole("tab", { name: /Inventário/ }).click();
   await openInventory();
   const inventory = page.getByRole("region", { name: "Inventário", exact: true });
@@ -429,6 +438,9 @@ test("inventário conta a munição e veste a proteção sem abrir o item", asyn
   await expect(count).toHaveText("0");
   await row("Balas curtas").getByRole("button", { name: "Pôr mais um" }).click();
   await expect(count).toHaveText("1");
+  await inventory.getByRole("button", { name: "Item do livro" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pegar Lanterna do farol" }).click();
+  await expect(row("Lanterna do farol")).toBeVisible();
 });
 test(`habilidade gasta PD e muda a arma escolhida no celular`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });

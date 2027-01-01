@@ -1,24 +1,58 @@
-import type { ReactNode } from "react";
-import { useOrdemCatalog } from "@/hooks/characters/queries";
+import { useMemo, type ReactNode } from "react";
 import { useCampaignSystem } from "@/hooks/campaigns/queries";
-import { isOrdem } from "@/utils/systems/systems";
-import type { ConditionDef } from "@/types/ordem";
-import { ConditionsContext } from "./useConditionEffect";
+import { useCatalogBook } from "@/hooks/catalog/useCatalogBook";
+import type { CatalogEntry } from "@/types/ordem";
+import { CONDITION_KINDS } from "@/utils/systems/received";
+import { FREE_SYSTEM, systemOf, type SystemSlug } from "@/utils/systems/systems";
+import { ConditionsContext, type KnownCondition } from "./useConditionEffect";
 
-const NO_CONDITIONS: readonly ConditionDef[] = [];
+const NO_ENTRIES: readonly CatalogEntry[] = [];
 
-export function ConditionEffects({
-  campaignId,
-  children,
-}: {
+const knownCondition = (entry: CatalogEntry): KnownCondition => ({
+  id: entry.id,
+  kind: entry.kind,
+  name: entry.name,
+  description: typeof entry.data.description === "string" ? entry.data.description : "",
+  homebrew: entry.campaignId !== null,
+  draft: entry.draft ?? false,
+});
+
+interface ConditionSourceProps {
   campaignId: string | null;
   children: ReactNode;
-}) {
-  const ordem = isOrdem(useCampaignSystem(campaignId));
-  const { catalog } = useOrdemCatalog(campaignId, ordem);
+}
+
+export function SystemConditions({
+  system,
+  campaignId,
+  children,
+}: ConditionSourceProps & { system: SystemSlug }) {
+  const {
+    entries = NO_ENTRIES,
+    isPending,
+    error,
+    retry,
+  } = useCatalogBook(system, CONDITION_KINDS, campaignId);
+  const conditions = useMemo(
+    () =>
+      entries
+        .filter(({ kind }) => CONDITION_KINDS.includes(kind))
+        .map(knownCondition)
+        .sort((left, right) => left.name.localeCompare(right.name, "pt-BR")),
+    [entries],
+  );
   return (
-    <ConditionsContext value={ordem ? catalog.conditions : NO_CONDITIONS}>
+    <ConditionsContext value={{ conditions, isPending, error, retry }}>
       {children}
     </ConditionsContext>
+  );
+}
+
+export function ConditionEffects({ campaignId, children }: ConditionSourceProps) {
+  const system = systemOf(useCampaignSystem(campaignId))?.slug ?? FREE_SYSTEM;
+  return (
+    <SystemConditions system={system} campaignId={campaignId}>
+      {children}
+    </SystemConditions>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "@/components/BlockCards";
 import { FreeItems } from "@/components/FreeItems";
 import { PrintRows } from "@/components/PrintRows";
+import { SheetBookPick } from "@/components/SheetBookPick";
 import { PointsStrip, SectionBar } from "@/components/SheetBarParts";
 import { SheetFrame } from "@/components/SheetFrame";
 import { useMediaQuery } from "@/hooks/browser";
@@ -24,6 +25,8 @@ import { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FreeSheetSession } from "@/hooks/characters/useBlockSheet";
 import { useShellMenu } from "@/hooks/shellMenu";
 import { barValues } from "@/utils/systems/blockSheet";
+import { FREE_ITEM_KINDS } from "@/utils/systems/receive";
+import { CONDITION_KINDS } from "@/utils/systems/received";
 
 interface BlockSheetProps {
   sheet: FreeSheetSession;
@@ -61,13 +64,21 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
     window.scrollTo({ top: 0 });
   };
   const bars = <BarsCard data={data} onChange={setData} onBars={changeBars} />;
-  const conditions = <TypedConditionsCard conditions={data.conditions} onBars={changeBars} />;
+  const conditions = (
+    <TypedConditionsCard
+      record={record}
+      conditions={data.conditions}
+      book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
+      onBars={changeBars}
+    />
+  );
   const numbers = <NumbersCard data={data} onChange={setData} />;
   const rolls = <RollsCard data={data} onChange={setData} onRoll={rolling.toss} />;
   const items = (
     <FreeItems
       data={data}
       disabled={state === "readonly"}
+      book={<SheetBookPick sheet={sheet} kinds={FREE_ITEM_KINDS} noun="item" />}
       onChange={setData}
       onRoll={rolling.toss}
     />

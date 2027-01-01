@@ -9,10 +9,14 @@ import { NumberField } from "@/components/NumberField";
 import { PanelError } from "@/components/PanelText";
 import { PointsMeter } from "@/components/PointsMeter";
 import { RichField } from "@/components/RichField";
-import { SheetEntries, SheetEntry } from "@/components/SheetEntry";
+import { EntryText, SheetEntries, SheetEntry } from "@/components/SheetEntry";
 import { SmallButton } from "@/components/SmallButton";
 import { toastUndo } from "@/components/Toaster";
 import { Empty } from "@/components/SheetCards";
+import { useSheetSource } from "@/hooks/catalog/useSheetBook";
+import { SystemConditions } from "@/hooks/characters/conditionEffects";
+import { useConditionEffect } from "@/hooks/characters/useConditionEffect";
+import type { CharacterRecord } from "@/types/character";
 import type { BlockSheet, SheetBar, SheetNumber, SheetRoll } from "@/types/blockSheet";
 import type { RollRequest } from "@/types/dice";
 import type { VitalsDiff } from "@/utils/characters/vitalsDiff";
@@ -81,12 +85,14 @@ export function CreateButton({
   full,
   limit,
   wide = false,
+  book,
   onClick,
 }: {
   label: string;
   full: boolean;
   limit: string;
   wide?: boolean;
+  book?: ReactNode;
   onClick: () => void;
 }) {
   if (full) {
@@ -96,11 +102,18 @@ export function CreateButton({
       </p>
     );
   }
-  return (
+  const create = (
     <Button tone="primary" className={wide ? undefined : "justify-self-start"} onClick={onClick}>
       <IconPlus aria-hidden="true" />
       {label}
     </Button>
+  );
+  if (!book) return create;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {create}
+      {book}
+    </div>
   );
 }
 
@@ -549,12 +562,46 @@ export function RollsCard({
   );
 }
 
+function SheetCondition({ name, onRemove }: { name: string; onRemove: () => void }) {
+  const text = useConditionEffect()(name);
+  return (
+    <SheetEntry
+      icon={IconAlertTriangle}
+      name={name}
+      menu={[{ label: "Remover", danger: true, onSelect: onRemove }]}
+    >
+      {text && <EntryText name={name} text={text} />}
+    </SheetEntry>
+  );
+}
+
+function SheetConditionTexts({
+  record,
+  children,
+}: {
+  record: Pick<CharacterRecord, "system" | "campaignId">;
+  children: ReactNode;
+}) {
+  const { from } = useSheetSource(record);
+  return from ? (
+    <SystemConditions system={from} campaignId={record.campaignId}>
+      {children}
+    </SystemConditions>
+  ) : (
+    children
+  );
+}
+
 export function TypedConditionsCard({
+  record,
   conditions,
   known,
+  book,
   onBars,
 }: {
+  record: Pick<CharacterRecord, "system" | "campaignId">;
   conditions: readonly string[];
+  book?: ReactNode;
   known?: readonly string[];
   onBars: (diff: VitalsDiff) => void;
 }) {
@@ -610,24 +657,17 @@ export function TypedConditionsCard({
       {conditions.length === 0 ? (
         <Empty>Nenhuma condição.</Empty>
       ) : (
-        <SheetEntries label="Condições em efeito">
-          {conditions.map((name) => (
-            <li key={name}>
-              <SheetEntry
-                icon={IconAlertTriangle}
-                name={name}
-                menu={[
-                  {
-                    label: "Remover",
-                    danger: true,
-                    onSelect: () => onBars({ removeConditions: [name] }),
-                  },
-                ]}
-              />
-            </li>
-          ))}
-        </SheetEntries>
+        <SheetConditionTexts record={record}>
+          <SheetEntries label="Condições em efeito">
+            {conditions.map((name) => (
+              <li key={name}>
+                <SheetCondition name={name} onRemove={() => onBars({ removeConditions: [name] })} />
+              </li>
+            ))}
+          </SheetEntries>
+        </SheetConditionTexts>
       )}
+      {!full && book}
       {full && <Empty>Esta ficha já tem {MAX_SHEET_CONDITIONS} condições, o máximo.</Empty>}
     </Card>
   );

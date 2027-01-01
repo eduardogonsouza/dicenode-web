@@ -375,6 +375,15 @@ export function spellScope(sheet: FantasySheet, spells: readonly BookEntry<BookS
   };
 }
 
+export function entryScope(sheet: FantasySheet, entries: readonly CatalogEntry[]) {
+  const { label, fits } = spellScope(sheet, readBook(entries, bookSpellSchema));
+  return {
+    label,
+    fits: (entry: CatalogEntry) =>
+      readBook([entry], bookSpellSchema).some(({ data }) => fits(data)),
+  };
+}
+
 const FACTS = [
   ["klass", "Classe"],
   ["species", "Espécie"],
@@ -387,7 +396,7 @@ const savesOf = (sheet: FantasySheet) =>
     .map((key) => ABILITIES[key])
     .join(" e ") || "nenhuma";
 
-export const addedFeatures = (before: FantasySheet, after: FantasySheet) =>
+const addedFeatures = (before: FantasySheet, after: FantasySheet) =>
   after.features.filter(({ id }) => before.features.every((feature) => feature.id !== id));
 
 export function bookChanges(before: FantasySheet, after: FantasySheet): BookChange[] {
@@ -432,35 +441,3 @@ export function bookChanges(before: FantasySheet, after: FantasySheet): BookChan
 }
 
 export const fitsSheet = (after: FantasySheet): boolean => after.features.length <= MAX_FEATURES;
-
-export function withoutPick(
-  current: FantasySheet,
-  before: FantasySheet,
-  after: FantasySheet,
-): FantasySheet {
-  const added = new Set(addedFeatures(before, after).map(({ id }) => id));
-  const usesBefore = new Map(before.features.map((feature) => [feature.id, feature.uses]));
-  const usesAfter = new Map(after.features.map((feature) => [feature.id, feature.uses]));
-  const back = <K extends keyof FantasySheet>(key: K) =>
-    before[key] === after[key] ? {} : { [key]: before[key] };
-  return {
-    ...current,
-    ...back("klass"),
-    ...back("species"),
-    ...back("background"),
-    ...back("speed"),
-    ...back("saves"),
-    ...back("skills"),
-    ...back("spellAbility"),
-    ...back("slotReset"),
-    ...back("slots"),
-    hitDice: { ...current.hitDice, size: before.hitDice.size },
-    features: current.features
-      .filter(({ id }) => !added.has(id))
-      .map((feature) =>
-        usesBefore.get(feature.id) === usesAfter.get(feature.id)
-          ? feature
-          : { ...feature, uses: usesBefore.get(feature.id) ?? null },
-      ),
-  };
-}

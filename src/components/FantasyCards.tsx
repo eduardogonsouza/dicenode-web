@@ -1,12 +1,16 @@
 import { IconPlus, IconSword } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CreateButton, nameOf, saveEntry } from "@/components/BlockCards";
 import { Button } from "@/components/Button";
-import { BookPick } from "@/components/FantasyBookPick";
 import { Card } from "@/components/Card";
 import { CreateForm, readCount } from "@/components/CreateForm";
 import { EntryForm } from "@/components/EntryForm";
-import { Fact, type FantasyCardProps, type FantasyChange } from "@/components/FantasyPieces";
+import {
+  Fact,
+  type FantasyCardProps,
+  type FantasyChange,
+  type FantasyListProps,
+} from "@/components/FantasyPieces";
 import { FieldInput } from "@/components/FieldInput";
 import { PanelError } from "@/components/PanelText";
 import { PaperSwitch } from "@/components/PaperControls";
@@ -227,7 +231,7 @@ export function FactsStrip({ data, play, onChange }: FantasyCardProps) {
             type="button"
             className="grid content-between justify-items-start gap-1.5 min-w-0 min-h-[72px] p-2.5 text-left text-text bg-raised border border-line-strong rounded-md cursor-pointer enabled:hover:bg-hover-raised enabled:hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
             aria-label="Rolar Iniciativa"
-            onClick={() => play.test(start, "Iniciativa")}
+            onClick={() => play.test(start, "Iniciativa", "check", "des")}
           >
             <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
               Iniciativa
@@ -300,7 +304,11 @@ export function RestCard({ data, play, onChange }: FantasyCardProps) {
   );
 }
 
-export function PersonCard({ data, onChange }: Omit<FantasyCardProps, "play">) {
+export function PersonCard({
+  data,
+  bookOf,
+  onChange,
+}: Omit<FantasyCardProps, "play"> & { bookOf: (kind: string, noun: string) => ReactNode }) {
   const fields = [
     { key: "klass", label: "Classe", placeholder: "Clérigo", kind: "class" },
     { key: "species", label: "Espécie", placeholder: "Anão", kind: "species" },
@@ -324,7 +332,7 @@ export function PersonCard({ data, onChange }: Omit<FantasyCardProps, "play">) {
                 }}
               />
             </label>
-            <BookPick kind={kind} data={data} onChange={onChange} />
+            {bookOf(kind, label.toLowerCase())}
           </div>
         ))}
       </div>
@@ -337,7 +345,7 @@ function AttackButtons({ attack, play }: { attack: FantasyAttack; play: FantasyP
     <>
       <Button
         aria-label={`Atacar com ${attack.name}`}
-        onClick={() => play.test(attack.bonus, `Ataque · ${attack.name}`)}
+        onClick={() => play.test(attack.bonus, `Ataque · ${attack.name}`, "attack")}
       >
         Atacar
       </Button>
@@ -381,7 +389,7 @@ export function AttackRolls({ data, play }: Omit<FantasyCardProps, "onChange">) 
   );
 }
 
-export function FantasyAttacks({ data, play, onChange }: FantasyCardProps) {
+export function FantasyAttacks({ data, play, book, onChange }: FantasyListProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const [unread, setUnread] = useState(false);
   const edited = data.attacks.find(({ id }) => id === editing);
@@ -472,6 +480,7 @@ export function FantasyAttacks({ data, play, onChange }: FantasyCardProps) {
         label="Criar ataque"
         full={data.attacks.length >= MAX_ATTACKS}
         limit={`${MAX_ATTACKS} ataques`}
+        book={book}
         onClick={() => setEditing("new")}
       />
     </Card>

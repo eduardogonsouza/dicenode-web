@@ -53,6 +53,20 @@ export function plainText(value: string): string {
   return doc ? docText(doc) : value;
 }
 
+const CUT_DOC = /^\[\{"(?:id|type)":"/;
+const CUT_PIECE = /"children":\[|"text":"((?:[^"\\\p{Cc}]|\\["\\/bfnrt]|\\u[\da-f]{4})*)/giu;
+
+const cutDocText = (value: string) =>
+  [...value.matchAll(CUT_PIECE)]
+    .map(([, text]) => (text === undefined ? "\n" : (JSON.parse(`"${text}"`) as string)))
+    .join("")
+    .replace(/\n+/g, "\n")
+    .trim();
+
+export function savedPlainText(value: string): string {
+  return CUT_DOC.test(value) && !readDoc(value) ? cutDocText(value) : plainText(value);
+}
+
 const isBlank = (blocks: DocBlock[]) =>
   blocks.every(
     (block) => block.type === "paragraph" && !docText([block]).trim() && !block.children?.length,

@@ -3,10 +3,17 @@ import { formatModifier } from "./dice";
 
 const MAX_LABEL = 120;
 
-function withNote(label: string, bonus: number) {
-  const note = `momento ${formatModifier(bonus)}`;
-  return label ? `${label.slice(0, MAX_LABEL - note.length - 3)} · ${note}` : note;
+const SEPARATOR = " · ";
+
+export function labelWith(label: string, notes: readonly string[]): string {
+  const note = notes.join(SEPARATOR);
+  if (!label || !note) return (label || note).slice(0, MAX_LABEL);
+  const room = Math.max(0, MAX_LABEL - note.length - SEPARATOR.length);
+  return `${label.slice(0, room)}${SEPARATOR}${note}`.slice(0, MAX_LABEL);
 }
+
+const withNote = (label: string, bonus: number) =>
+  labelWith(label, [`momento ${formatModifier(bonus)}`]);
 
 export const isTest = (request: RollRequest) => !request.mode || request.mode.startsWith("keep");
 
