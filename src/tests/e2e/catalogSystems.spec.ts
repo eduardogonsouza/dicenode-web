@@ -258,6 +258,16 @@ const ship = written("custom", "estrela", "Estrela Partida", {
   rolls: [{ label: "Canhão", dice: "2d6+1" }],
 });
 
+const fromCatalog = (noun: string) => `Escolher ${noun} do catálogo`;
+
+const pickInSheet = async (page: Page, noun: string, name: string) => {
+  await button(page, fromCatalog(noun)).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+  await dialog.getByRole("button", { name: `Pôr ${name} na ficha` }).click();
+  await expect(dialog).toHaveCount(0);
+};
+
 const GIVEN = [
   {
     system: SURVIVAL,
@@ -265,6 +275,12 @@ const GIVEN = [
     name: "Facão",
     lists: { weapons: [{ name: "Facão", skill: "briga", bonus: 2, damage: 2 }] },
     empty: ["weapons"],
+    inside: {
+      part: "Combate",
+      noun: "arma",
+      key: "weapons",
+      own: written("weapon", "taco", "Taco Remendado", { skill: "briga", damage: 2 }),
+    },
   },
   {
     system: FANTASY,
@@ -272,6 +288,12 @@ const GIVEN = [
     name: "Adaga",
     lists: { attacks: [{ name: "Adaga", bonus: 2, damage: "1d4" }], items: [{ name: "Adaga" }] },
     empty: ["attacks", "items"],
+    inside: {
+      part: "Combate",
+      noun: "arma",
+      key: "attacks",
+      own: written("weapon", "lanca", "Lança da Vigília", { damage: "1d8" }),
+    },
   },
   {
     system: "livre",
@@ -279,14 +301,21 @@ const GIVEN = [
     name: "Estrela Partida",
     lists: { items: [{ name: "Estrela Partida", rolls: [{ name: "Canhão", dice: "2d6+1" }] }] },
     empty: ["items"],
+    inside: {
+      part: "Itens",
+      noun: "item",
+      key: "items",
+      own: written("custom", "farol", "Farol Rachado", { type: "Lugar" }),
+    },
   },
 ];
 
-for (const { system, path, name, lists, empty } of GIVEN) {
-  test(`Pôr numa ficha grava e desfaz: ${system}`, async ({ page }) => {
+for (const { system, path, name, lists, empty, inside } of GIVEN) {
+  test(`Pôr numa ficha e buscar de dentro dela grava e desfaz: ${system}`, async ({ page }) => {
+    const sheet = sheetOf(system, "Marta");
     const { saves } = await open(page, system, path, {
-      entries: [ship],
-      sheets: [sheetOf(system, "Marta")],
+      entries: [ship, inside.own, written("spell", "sal", "Ponte de Sal", { level: 3 })],
+      sheets: [sheet],
     });
     await giveTo(page, "Marta");
     await expect(page.getByText(`${name} foi para a ficha de Marta.`)).toBeVisible();
@@ -296,15 +325,45 @@ for (const { system, path, name, lists, empty } of GIVEN) {
     await expect.poll(() => saves.length).toBe(2);
     expect(saves[1]?.expectedRevision).toBe(2);
     for (const key of empty) expect(saves[1]?.data[key]).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (/\/catalog\?|\/homebrew$/.test(request.url())) asked.push(request.url());
+    });
+    await page.goto(`/fichas/${sheet.id}`);
+    await button(page, inside.part).click();
+    await expect(button(page, fromCatalog(inside.noun))).toBeVisible();
+    expect(asked).toEqual([]);
+
+    await button(page, fromCatalog(inside.noun)).click();
+    const row = page.getByRole("dialog").getByRole("listitem").filter({ hasText: inside.own.name });
+    await expect(row).toContainText("HB · Vale do Moinho");
+    await page.keyboard.press("Escape");
+    const names = () => (sheet.data[inside.key] as { name: string }[]).map((listed) => listed.name);
+    await pickInSheet(page, inside.noun, name);
+    await pickInSheet(page, inside.noun, inside.own.name);
+    await expect.poll(names).toEqual([name, inside.own.name]);
+    await page.getByRole("button", { name: "Desfazer" }).first().click();
+    await expect.poll(names).toEqual([name]);
+    await expect(page.getByRole("article", { name: inside.own.name })).toHaveCount(0);
+
+    if (system !== FANTASY) return;
+    await button(page, "Itens").click();
+    await expect(button(page, fromCatalog("item"))).toBeVisible();
+    await button(page, "Magias").click();
+    await button(page, fromCatalog("magia")).click();
+    await expect(page.getByRole("dialog").getByText("Ponte de Sal")).toBeVisible();
   });
 }
 
 test("ferimento vai pelas condições, e repetir é recusado com o motivo", async ({ page }) => {
+  const sheet = sheetOf(SURVIVAL, "Marta");
   const { saves, vitals } = await open(
     page,
     SURVIVAL,
     "/catalogo/ferimentos/concussao?campanha=c1",
-    { sheets: [sheetOf(SURVIVAL, "Marta")] },
+    { sheets: [sheet], entries: [written("condition", "insonia", "Insônia", {})] },
   );
   await giveTo(page, "Marta");
   await expect(page.getByText("Concussão foi para a ficha de Marta.")).toBeVisible();
@@ -312,6 +371,18 @@ test("ferimento vai pelas condições, e repetir é recusado com o motivo", asyn
   await giveTo(page, "Marta");
   await expect(page.getByText("Marta: Essa condição já está na ficha.")).toBeVisible();
   expect(vitals).toHaveLength(1);
+
+  await page.goto(`/fichas/${sheet.id}`);
+  await button(page, fromCatalog("condição")).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^Concussão/ }).click();
+  await expect(dialog.getByRole("button", { name: "Pôr Concussão na ficha" })).toBeDisabled();
+  await expect(dialog).toContainText("Essa condição já está na ficha.");
+  await page.keyboard.press("Escape");
+  await pickInSheet(page, "condição", "Insônia");
+  await expect.poll(() => vitals.at(-1)).toMatchObject({ addConditions: ["Insônia"] });
+  await page.getByRole("button", { name: "Desfazer" }).first().click();
+  await expect.poll(() => vitals.at(-1)).toMatchObject({ removeConditions: ["Insônia"] });
   expect(saves).toEqual([]);
 });
 

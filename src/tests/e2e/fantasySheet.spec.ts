@@ -154,6 +154,15 @@ test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
   await openPart("Magias");
+  await page.getByRole("button", { name: "Criar magia" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Chama");
+  await page.getByLabel("O que faz").fill("Queima\ntudo.");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByLabel("Ler Chama").click();
+  await expect(page.getByText("Queima tudo.")).toBeVisible();
+  await expect
+    .poll(() => (record.data as { spells?: { text: string }[] }).spells?.[0]?.text)
+    .toBe("Queima\ntudo.");
   await page.getByRole("button", { name: "Gastar 1 de espaços de 1º círculo" }).last().click();
   await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
   await expect
@@ -183,13 +192,14 @@ test("acha Fireball pelo nome em inglês, põe na ficha e lança no 4º círculo
     ],
   });
   await page.getByRole("tab", { name: /^Magias/ }).click();
-  await page.getByRole("button", { name: "Escolher magia do livro" }).click();
+  await page.getByRole("button", { name: "Escolher magia do catálogo" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("switch", { name: "Só Mago, até 4º círculo" })).toBeChecked();
   await dialog.getByRole("searchbox").fill("fireball");
   await dialog.getByRole("button", { name: /^Bola de Fogo/ }).click();
   await dialog.getByRole("button", { name: "Pôr Bola de Fogo na ficha" }).click();
-  await expect(dialog.getByRole("button", { name: "Já está na ficha" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Pôr Bola de Fogo na ficha" })).toBeDisabled();
+  await expect(dialog).toContainText("Essa magia já está na ficha.");
   await page.keyboard.press("Escape");
 
   const spell = page.getByRole("article", { name: "Bola de Fogo" });
