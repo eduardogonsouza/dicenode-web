@@ -6,7 +6,6 @@ import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { brewOf } from "@/utils/campaigns/homebrew/brews";
 import { originalName } from "@/utils/catalog/fantasyKinds";
-import { canGive } from "@/utils/catalog/give";
 import type { KindSpec } from "@/utils/catalog/kinds";
 import type { SystemSlug } from "@/utils/systems/systems";
 import { BringMonster } from "./BringMonster";
@@ -23,32 +22,26 @@ interface CatalogReadingProps {
   actions?: ReactNode;
 }
 
-function OrdemCatalogReading({
-  entry,
-  kind,
-  catalog,
-  entries,
-  campaign,
-  actions,
-}: CatalogReadingProps) {
-  return (
-    <Reading
-      entry={entry}
-      kind={kind}
-      catalog={catalog}
-      entries={entries}
-      campaignName={campaign?.name}
-      resource={campaign?.resource ?? null}
-      actions={
-        actions && (
-          <>
-            {canGive(entry) && <GiveToSheet entry={entry} campaign={campaign} />}
-            {actions}
-          </>
-        )
-      }
-    />
-  );
+const withGive = (system: SystemSlug, SystemReading: ComponentType<CatalogReadingProps>) =>
+  function GivingReading({ actions, ...props }: CatalogReadingProps) {
+    const { entry, campaign } = props;
+    return (
+      <SystemReading
+        {...props}
+        actions={
+          actions && (
+            <>
+              <GiveToSheet entry={entry} system={system} campaign={campaign} />
+              {actions}
+            </>
+          )
+        }
+      />
+    );
+  };
+
+function OrdemCatalogReading({ campaign, ...props }: CatalogReadingProps) {
+  return <Reading {...props} campaignName={campaign?.name} resource={campaign?.resource ?? null} />;
 }
 
 const brewReadingOf = (system: SystemSlug) =>
@@ -83,8 +76,8 @@ function FantasyCatalogReading(props: CatalogReadingProps) {
 }
 
 export const CATALOG_READINGS: Record<SystemSlug, ComponentType<CatalogReadingProps>> = {
-  "ordem-paranormal": OrdemCatalogReading,
-  "fantasia-5e": FantasyCatalogReading,
-  "sobrevivencia-zumbi": brewReadingOf("sobrevivencia-zumbi"),
-  livre: brewReadingOf("livre"),
+  "ordem-paranormal": withGive("ordem-paranormal", OrdemCatalogReading),
+  "fantasia-5e": withGive("fantasia-5e", FantasyCatalogReading),
+  "sobrevivencia-zumbi": withGive("sobrevivencia-zumbi", brewReadingOf("sobrevivencia-zumbi")),
+  livre: withGive("livre", brewReadingOf("livre")),
 };
