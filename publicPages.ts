@@ -15,7 +15,7 @@ const HIDE_ENTRY =
   'try{if(location.pathname!=="/"||localStorage.getItem("dicenode-session"))document.documentElement.classList.add("dentro")}catch{}';
 const NAV = [
   { href: "/#combate", label: "Mesa", section: "" },
-  { href: "/sistemas/ordem-paranormal", label: "Fichas", section: "/sistemas" },
+  { href: "/sistemas", label: "Sistemas", section: "/sistemas" },
   { href: "/#forja", label: "Forja", section: "" },
   { href: "/guias", label: "Guias", section: "/guias" },
   { href: "/sobre", label: "Sobre", section: "/sobre" },

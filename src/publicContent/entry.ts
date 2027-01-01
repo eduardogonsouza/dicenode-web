@@ -3,7 +3,7 @@ export { heads } from "./guides";
 export const features = [
   "Mapas com tokens e névoa de guerra",
   "Tela separada para os jogadores",
-  "Ficha de Ordem Paranormal",
+  "Fichas e catálogo para quatro sistemas de RPG",
   "Cartas, jornais e outras pistas",
   "Música e sons por cena",
 ];
@@ -34,7 +34,7 @@ export const questions = [
     "Sim. Abra a próxima cena e ajuste o mapa e os tokens. Os jogadores continuam na cena atual até você mostrar a nova.",
   ],
   [
-    "Tem ficha de Ordem Paranormal?",
-    "Sim. Em Agentes, você escolhe origem e classe, distribui atributos e perícias e depois usa a ficha durante a sessão.",
+    "Quais sistemas de RPG têm ficha pronta?",
+    "O DiceNode tem ficha, guia de criação, catálogo e homebrew para Ordem Paranormal, Fantasia medieval (para jogar D&D 5ª edição), Sobrevivência Zumbi e o modo Livre, onde você monta barras, números e rolagens do seu jeito.",
   ],
 ];

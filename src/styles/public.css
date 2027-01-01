@@ -490,7 +490,8 @@ html:has(.publica) {
     background: #161616;
     border-radius: 46px;
   }
-  .celular video {
+  .celular video,
+  .celular img {
     border-radius: 37px;
   }
   .celular .pausa {

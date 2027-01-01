@@ -1,3 +1,6 @@
+import { SURVIVAL_LICENSE_PATH } from "../utils/legal/links";
+import { OPEN_RULES_CHANGES, OPEN_RULES_CREDIT } from "./openRulesCredit";
+
 export type Film = [name: string, width: number, height: number, label: string];
 export interface Table {
   head: string[];
@@ -46,11 +49,18 @@ export interface Guide {
 }
 export interface SystemPage {
   slug: string;
+  name: string;
+  pitch: string;
+  summary: string;
+  cover: string;
+  seoTitle: string;
+  description: string;
+  socialAlt: string;
   title: string;
   edition: string;
   intro: string;
   action: string[];
-  hero: { film: Film };
+  hero: { film?: Film; image?: [name: string, alt: string] };
   sections: {
     name: string;
     text: string[];
@@ -60,6 +70,7 @@ export interface SystemPage {
     film?: Film;
     table?: Table;
   }[];
+  credit?: { lines: string[]; link?: [label: string, href: string] };
   questions: string[][];
 }
 
@@ -694,19 +705,39 @@ export const guides: Guide[] = [
 
 export const heads = {
   "": {
-    seoTitle: "Mesa virtual de RPG e ficha de Ordem Paranormal | DiceNode",
+    seoTitle: "Mesa virtual de RPG com fichas e catálogo | DiceNode",
     description:
-      "Mesa virtual de RPG no navegador: mapas, tokens, névoa de guerra, sons e ficha de Ordem Paranormal. Abra uma mesa rápida sem criar conta.",
+      "Mesa virtual de RPG no navegador: mapas com névoa de guerra, sons e fichas de Ordem Paranormal, Fantasia medieval, Sobrevivência Zumbi e modo Livre. Abra uma mesa rápida sem conta.",
   },
   guias: {
     seoTitle: "Guias para mestrar RPG: mapas, pistas, sons e fichas",
     description:
       "Guias de RPG com imagens de cada passo: névoa de guerra, mapa na TV, música, pistas e ficha de Ordem Paranormal, para preparar a sua próxima sessão.",
   },
+  sistemas: {
+    seoTitle: "Sistemas de RPG no DiceNode",
+    description:
+      "Veja os quatro sistemas com ficha, guia de criação, catálogo e homebrew no DiceNode: Ordem Paranormal, Fantasia medieval, Sobrevivência Zumbi e Livre.",
+  },
   "sistemas/ordem-paranormal": {
     seoTitle: "Ficha de Ordem Paranormal online, no celular e no PC",
     description:
       "Crie sua ficha de Ordem Paranormal online ou importe do C.R.I.S. Role perícias, acompanhe PV, PE e Sanidade e consulte rituais, origens e classes.",
+  },
+  "sistemas/fantasia-5e": {
+    seoTitle: "Ficha de Fantasia medieval online | DiceNode",
+    description:
+      "Para jogar D&D 5ª edição no navegador: ficha com magias, ataques, descansos e resistências, guia de criação em sete etapas e catálogo aberto em português.",
+  },
+  "sistemas/sobrevivencia-zumbi": {
+    seoTitle: "Ficha de Sobrevivência Zumbi online | DiceNode",
+    description:
+      "Ficha de RPG de zumbi no navegador: parada de d6 com Tensão e opção de forçar rolagem, suprimentos, laços, catálogo de armas e ferimentos.",
+  },
+  "sistemas/livre": {
+    seoTitle: "Ficha de RPG Livre online para seu próprio sistema | DiceNode",
+    description:
+      "Monte a ficha do seu próprio sistema de RPG no navegador, com barras, números, botões de rolagem, itens e catálogo criado pelo mestre.",
   },
   sobre: {
     seoTitle: "Sobre o DiceNode: quem faz e por que ele existe",
@@ -715,119 +746,394 @@ export const heads = {
   },
 };
 
-export const system: SystemPage = {
-  slug: "ordem-paranormal",
-  title: "Ficha de Ordem Paranormal online",
-  edition: "1ª edição",
-  intro:
-    "Crie seu agente ou traga uma ficha pública do C.R.I.S. e use no celular durante a sessão, com vida, esforço e sanidade sempre à mão.",
-  action: ["Entrar para criar ou importar uma ficha", "/#entrar"],
-  hero: {
-    film: [
-      "ficha",
-      780,
-      1688,
-      "Ficha de Ordem Paranormal no celular rolando uma perícia e um ataque crítico",
+export const systemPages: readonly SystemPage[] = [
+  {
+    slug: "ordem-paranormal",
+    name: "Ordem Paranormal",
+    pitch: "Para jogar investigação e terror",
+    summary:
+      "Agentes com PV, PE ou PD e Sanidade, rituais, importação do C.R.I.S. e Catálogo completo.",
+    cover: "sistemas/ordem-paranormal-capa.webp",
+    seoTitle: heads["sistemas/ordem-paranormal"].seoTitle,
+    description: heads["sistemas/ordem-paranormal"].description,
+    socialAlt: "Ficha de um agente aberta no celular",
+    title: "Ficha de Ordem Paranormal online",
+    edition: "1ª edição",
+    intro:
+      "Crie seu agente ou traga uma ficha pública do C.R.I.S. e use no celular durante a sessão, com vida, esforço e sanidade sempre à mão.",
+    action: ["Entrar para criar ou importar uma ficha", "/#entrar"],
+    hero: {
+      film: [
+        "ficha",
+        780,
+        1688,
+        "Ficha de Ordem Paranormal no celular rolando uma perícia e um ataque crítico",
+      ],
+    },
+    sections: [
+      {
+        name: "Crie o agente em cinco etapas",
+        text: [
+          "Você passa por Origem, Classe, Atributos, Perícias e Identidade, e a ficha vai sendo preenchida ao lado. Se faltar distribuir um ponto ou marcar uma perícia, o assistente avisa.",
+        ],
+        link: ["Ver o passo a passo da ficha", "/guias/ficha-ordem-paranormal"],
+        photo: "ficha-atributos",
+        alt: "Etapa de atributos do assistente de criação",
+      },
+      {
+        name: "Compare as classes",
+        text: [
+          "Estes são os valores de um agente em NEX 5%. O assistente faz a soma quando você distribui os atributos.",
+          "A trilha só é escolhida em NEX 10%, mas você já pode ler todas no Catálogo.",
+        ],
+        table: classTable,
+      },
+      {
+        name: "Traga sua ficha do C.R.I.S.",
+        text: [
+          "Em Agentes, toque em Importar ficha e cole o link do agente. Ele precisa estar público, e só quem criou a ficha consegue mudar isso no C.R.I.S.",
+          "A importação não é oficial, não tem vínculo com o C.R.I.S. e lê apenas os dados públicos. Confira atributos, perícias e inventário antes de jogar.",
+        ],
+        photo: "ficha-criar",
+        alt: "Página Agentes, onde ficam os botões de criar agente e importar ficha",
+      },
+      {
+        name: "Consulte as regras no Catálogo",
+        text: [
+          "O Catálogo reúne origens, classes, trilhas, poderes, patentes, armas, itens, melhorias, rituais e condições. Você pode filtrar rituais por elemento e círculo, ou armas por proficiência e categoria.",
+          "O que você criar em Homebrew aparece na mesma busca.",
+        ],
+        photo: "catalogo",
+        alt: "Catálogo de rituais com Amaldiçoar Arma aberto",
+      },
+      {
+        name: "Role perícias e ataques na ficha",
+        text: [
+          "Toque em uma perícia e a ficha rola os d20 do atributo, separa o maior e soma o treinamento. Se o atributo for zero, ela rola dois dados e usa o menor. Em Atacar, o teste e o dano saem juntos.",
+          "Depois da cena, Descansar pergunta se o agente dormiu ou relaxou e como era o lugar, e calcula o que ele recupera.",
+        ],
+        photo: "ficha-pericias",
+        alt: "Lista de perícias de um agente com a quantidade de dados de cada uma",
+      },
+      {
+        name: "Jogue com o grupo",
+        text: [
+          "Coloque o agente em uma campanha. O mestre prepara as cenas com mapa, tokens e névoa de guerra, e cada jogador acompanha no próprio aparelho.",
+          "Se você prefere papel, a ficha também pode ser impressa.",
+        ],
+        link: ["Como usar névoa de guerra", "/guias/mapa-rpg-nevoa-de-guerra"],
+        film: ["nevoa", 1440, 900, "O mestre revela o porão e a sala aparece para os jogadores"],
+      },
+    ],
+    questions: [
+      [
+        "A ficha de Ordem Paranormal é gratuita?",
+        "Sim. Você pode criar a conta, montar fichas e usar a mesa sem pagar.",
+      ],
+      [
+        "Preciso instalar alguma coisa?",
+        "Não. A ficha abre no navegador do celular, do tablet ou do computador.",
+      ],
+      [
+        "Preciso de uma conta?",
+        "Para a ficha, sim. Ela fica guardada na sua conta e abre em qualquer aparelho. A mesa rápida, com mapa e tokens, funciona sem conta.",
+      ],
+      [
+        "Posso trazer uma ficha do C.R.I.S.?",
+        "Sim, se ela estiver pública. Em Agentes, toque em Importar ficha, cole o link e confira os valores depois.",
+      ],
+      [
+        "Quais classes e origens estão disponíveis?",
+        "Combatente, Especialista e Ocultista, com suas trilhas, e dezenas de origens. O Catálogo mostra as perícias e o poder de cada uma.",
+      ],
+      [
+        "Dá para usar rituais?",
+        "Sim. O Catálogo tem mais de 80 rituais de Sangue, Morte, Conhecimento, Energia e Medo.",
+      ],
+      [
+        "Posso criar minhas próprias origens, itens e rituais?",
+        "Sim, em Homebrew. O que você cria aparece na busca do Catálogo da campanha.",
+      ],
+      [
+        "O mestre consegue ver a minha ficha?",
+        "Sim, quando o agente está na campanha dele. O mestre também pode editar a ficha.",
+      ],
+      [
+        "Consigo imprimir a ficha?",
+        "Sim. Abra o agente e escolha Imprimir. O navegador também deixa salvar em PDF.",
+      ],
+      [
+        "O DiceNode substitui o livro de regras?",
+        "Não. O site ajuda a montar e usar a ficha, mas as regras completas estão no livro.",
+      ],
     ],
   },
-  sections: [
-    {
-      name: "Crie o agente em cinco etapas",
-      text: [
-        "Você passa por Origem, Classe, Atributos, Perícias e Identidade, e a ficha vai sendo preenchida ao lado. Se faltar distribuir um ponto ou marcar uma perícia, o assistente avisa.",
+  {
+    slug: "fantasia-5e",
+    name: "Fantasia medieval",
+    pitch: "Para jogar D&D 5ª edição",
+    summary:
+      "Classes, espécies, 339 magias, 330 monstros no Catálogo e ficha com descansos e resistências.",
+    cover: "sistemas/fantasia-5e-capa.webp",
+    seoTitle: heads["sistemas/fantasia-5e"].seoTitle,
+    description: heads["sistemas/fantasia-5e"].description,
+    socialAlt: "Ficha de Fantasia medieval aberta no navegador",
+    title: "Ficha de Fantasia medieval online",
+    edition: "Para jogar D&D 5ª edição",
+    intro:
+      "Monte o personagem em sete etapas, role ataques e magias direto da ficha e consulte classes, espécies, armas e monstros no Catálogo.",
+    action: ["Entrar para criar uma ficha", "/#entrar"],
+    hero: {
+      image: [
+        "sistemas/fantasia-ficha-cel.webp",
+        "Ficha de Fantasia medieval aberta no celular com pontos de vida, atributos e perícias",
       ],
-      link: ["Ver o passo a passo da ficha", "/guias/ficha-ordem-paranormal"],
-      photo: "ficha-atributos",
-      alt: "Etapa de atributos do assistente de criação",
     },
-    {
-      name: "Compare as classes",
-      text: [
-        "Estes são os valores de um agente em NEX 5%. O assistente faz a soma quando você distribui os atributos.",
-        "A trilha só é escolhida em NEX 10%, mas você já pode ler todas no Catálogo.",
+    sections: [
+      {
+        name: "Crie o personagem em sete etapas",
+        text: [
+          "O guia passa por Classe, Espécie, Antecedente, Atributos, Perícias, Equipamento e Identidade. Você pode usar os valores prontos (15, 14, 13, 12, 10 e 8), distribuir 27 pontos ou digitar o que rolou nos dados.",
+          "Quem já sabe o que quer preencher pode abrir uma ficha em branco e editar cada campo na hora.",
+        ],
+        photo: "fantasia-guia",
+        alt: "Guia de criação de Fantasia medieval com a escolha de classes",
+      },
+      {
+        name: "Consulte o Catálogo aberto em português",
+        text: [
+          "O Catálogo traz 12 classes, 9 espécies, 4 antecedentes, 17 talentos, 339 magias, 38 armas, 375 itens, 15 condições e 330 monstros traduzidos das regras abertas.",
+          "Você envia itens, armas e magias direto para a ficha, ou busca de dentro dela sem trocar de tela. Os monstros também entram no Bestiário em um clique.",
+        ],
+        photo: "fantasia-catalogo",
+        alt: "Catálogo de Fantasia medieval mostrando magias e filtros",
+      },
+      {
+        name: "Use a ficha no combate e nos descansos",
+        text: [
+          "A ficha calcula modificadores, salvaguardas, perícias com proficiência ou especialização e espaços de magia. Nos ataques, você marca vantagem ou desvantagem e rola crítico conforme a opção da campanha: dobrar os dados ou somar o valor máximo.",
+          "O descanso curto rola dados de vida; o descanso longo recupera vida e espaços. Na mesa, resistências, imunidades, vulnerabilidades e condições entram na conta do dano e das rolagens.",
+        ],
+        photo: "fantasia-ficha",
+        alt: "Ficha de Fantasia medieval no computador com atributos, ataques e magias",
+      },
+      {
+        name: "Crie regras da campanha e leve para a mesa",
+        text: [
+          "Em Homebrew, o mestre cria armas, equipamentos, melhorias, talentos, magias, espécies, antecedentes, classes, subclasses e condições. Tudo aparece na busca do Catálogo da campanha e pode ser baixado ou importado em JSON.",
+          "Na campanha, a ficha liga ao token no mapa, com névoa de guerra, iniciativa e impressão quando o grupo preferir papel.",
+        ],
+        link: ["Como usar névoa de guerra", "/guias/mapa-rpg-nevoa-de-guerra"],
+        film: ["nevoa", 1440, 900, "O mestre revela o porão e a sala aparece para os jogadores"],
+      },
+    ],
+    credit: {
+      lines: [OPEN_RULES_CREDIT, OPEN_RULES_CHANGES],
+      link: ["Ver créditos e licenças", "/creditos"],
+    },
+    questions: [
+      [
+        "A ficha de Fantasia medieval é gratuita?",
+        "Sim. Criar conta, montar fichas, consultar o Catálogo e usar a mesa não tem custo.",
       ],
-      table: classTable,
-    },
-    {
-      name: "Traga sua ficha do C.R.I.S.",
-      text: [
-        "Em Agentes, toque em Importar ficha e cole o link do agente. Ele precisa estar público, e só quem criou a ficha consegue mudar isso no C.R.I.S.",
-        "A importação não é oficial, não tem vínculo com o C.R.I.S. e lê apenas os dados públicos. Confira atributos, perícias e inventário antes de jogar.",
+      [
+        "Quais regras vêm prontas no Catálogo?",
+        "São 12 classes, 9 espécies, 4 antecedentes, 17 talentos, 339 magias, 38 armas, 375 itens, 15 condições e 330 monstros das regras abertas traduzidas para português.",
       ],
-      photo: "ficha-criar",
-      alt: "Página Agentes, onde ficam os botões de criar agente e importar ficha",
-    },
-    {
-      name: "Consulte as regras no Catálogo",
-      text: [
-        "O Catálogo reúne origens, classes, trilhas, poderes, patentes, armas, itens, melhorias, rituais e condições. Você pode filtrar rituais por elemento e círculo, ou armas por proficiência e categoria.",
-        "O que você criar em Homebrew aparece na mesma busca.",
+      [
+        "Dá para mudar a regra de acerto crítico na campanha?",
+        "Sim. Nas opções da campanha, o mestre escolhe entre dobrar os dados de dano ou rolar os dados normais somando o valor máximo.",
       ],
-      photo: "catalogo",
-      alt: "Catálogo de rituais com Amaldiçoar Arma aberto",
-    },
-    {
-      name: "Role perícias e ataques na ficha",
-      text: [
-        "Toque em uma perícia e a ficha rola os d20 do atributo, separa o maior e soma o treinamento. Se o atributo for zero, ela rola dois dados e usa o menor. Em Atacar, o teste e o dano saem juntos.",
-        "Depois da cena, Descansar pergunta se o agente dormiu ou relaxou e como era o lugar, e calcula o que ele recupera.",
+      [
+        "Como coloco monstros na mesa?",
+        "No Catálogo, abra o monstro e mande para o Bestiário. Ele entra com vida, classe de armadura, ataques e resistências prontos para usar no mapa.",
       ],
-      photo: "ficha-pericias",
-      alt: "Lista de perícias de um agente com a quantidade de dados de cada uma",
-    },
-    {
-      name: "Jogue com o grupo",
-      text: [
-        "Coloque o agente em uma campanha. O mestre prepara as cenas com mapa, tokens e névoa de guerra, e cada jogador acompanha no próprio aparelho.",
-        "Se você prefere papel, a ficha também pode ser impressa.",
+      [
+        "Posso criar minhas próprias classes, magias e itens?",
+        "Sim, em Homebrew da campanha. Você também pode baixar ou importar fichas e homebrew em JSON.",
       ],
-      link: ["Como usar névoa de guerra", "/guias/mapa-rpg-nevoa-de-guerra"],
-      film: ["nevoa", 1440, 900, "O mestre revela o porão e a sala aparece para os jogadores"],
+      [
+        "Consigo imprimir a ficha?",
+        "Sim. Abra a ficha e escolha Imprimir, ou salve em PDF pelo navegador.",
+      ],
+    ],
+  },
+  {
+    slug: "sobrevivencia-zumbi",
+    name: "Sobrevivência Zumbi",
+    pitch: "Para jogar RPG de zumbi",
+    summary:
+      "Parada de d6 com Tensão e forçar rolagem, suprimentos, laços, armas e ferimentos no Catálogo.",
+    cover: "sistemas/sobrevivencia-zumbi-capa.webp",
+    seoTitle: heads["sistemas/sobrevivencia-zumbi"].seoTitle,
+    description: heads["sistemas/sobrevivencia-zumbi"].description,
+    socialAlt: "Ficha de Sobrevivência Zumbi aberta no navegador",
+    title: "Ficha de Sobrevivência Zumbi online",
+    edition: "Para jogar RPG de zumbi",
+    intro:
+      "Monte o sobrevivente passo a passo, role paradas de d6 com dados de Tensão, acompanhe suprimentos e laços e consulte armas e ferimentos no Catálogo.",
+    action: ["Entrar para criar uma ficha", "/#entrar"],
+    hero: {
+      image: [
+        "sistemas/zumbi-ficha-cel.webp",
+        "Ficha de Sobrevivência Zumbi aberta no celular com vida, tensão, atributos e perícias",
+      ],
     },
-  ],
-  questions: [
-    [
-      "A ficha de Ordem Paranormal é gratuita?",
-      "Sim. Você pode criar a conta, montar fichas e usar a mesa sem pagar.",
+    sections: [
+      {
+        name: "Monte o sobrevivente em sete etapas",
+        text: [
+          "O guia passa por Arquétipo e Antecedente, Atributos, Perícias, Talento, Laços, Suprimentos e Identidade. A idade define quantos pontos vão para atributos e perícias.",
+          "Os itens iniciais do antecedente já entram na mochila. Se preferir, você também pode abrir uma ficha em branco.",
+        ],
+        photo: "zumbi-guia",
+        alt: "Guia de criação de Sobrevivência Zumbi com a escolha de arquétipo e idade",
+      },
+      {
+        name: "Role paradas de d6 e decida se vai forçar",
+        text: [
+          "Toque em uma perícia ou arma para rolar atributo, perícia, bônus do equipamento e dados de Tensão. A ficha conta os 6 como sucessos e destaca os 1 nos dados de Tensão.",
+          "Quando o teste falha, o botão Forçar refaz os dados sem sucesso. A campanha escolhe se insistir sobe a Tensão em 1 ou mantém o valor atual. Buscar apoio de um laço tira 1 de Tensão, e cada suprimento tem teste próprio de nível 0 a 6.",
+        ],
+        photo: "zumbi-ficha",
+        alt: "Ficha de Sobrevivência Zumbi no computador com perícias, armas e suprimentos",
+      },
+      {
+        name: "Consulte armas, talentos e ferimentos no Catálogo",
+        text: [
+          "O Catálogo reúne 8 arquétipos, 16 caminhos, 8 antecedentes, 20 talentos, 18 armas, 23 equipamentos, 8 condições e 18 ferimentos, prontos para enviar direto para a ficha.",
+          "Em Homebrew, o mestre cria armas, equipamentos, melhorias, talentos, antecedentes, arquétipos, caminhos, condições e ferimentos da campanha, com importação e exportação em JSON.",
+        ],
+        photo: "zumbi-catalogo",
+        alt: "Catálogo de Sobrevivência Zumbi com arma aberta",
+      },
+      {
+        name: "Conduza a sobrevivência no mapa",
+        text: [
+          "Na mesa da campanha, os tokens acompanham Vida e Tensão da ficha. O painel de relógios traz o teste de ameaça do ambiente, e a névoa de guerra esconde cada sala até o grupo abrir a porta.",
+          "Quando o grupo preferir papel, a ficha também pode ser impressa.",
+        ],
+        link: ["Como usar névoa de guerra", "/guias/mapa-rpg-nevoa-de-guerra"],
+        film: ["nevoa", 1440, 900, "O mestre revela o porão e a sala aparece para os jogadores"],
+      },
     ],
-    [
-      "Preciso instalar alguma coisa?",
-      "Não. A ficha abre no navegador do celular, do tablet ou do computador.",
+    credit: {
+      lines: [
+        "As regras de Sobrevivência Zumbi usam conteúdo aberto publicado sob licença própria.",
+      ],
+      link: ["Ler a licença do sistema Sobrevivência Zumbi", SURVIVAL_LICENSE_PATH],
+    },
+    questions: [
+      [
+        "Como funcionam as rolagens na ficha?",
+        "Você rola uma parada de d6 somando atributo, perícia, bônus de arma ou item e seus dados de Tensão. Cada 6 conta como um sucesso.",
+      ],
+      [
+        "O que muda a opção de regra da campanha?",
+        "O mestre escolhe se forçar uma rolagem aumenta a Tensão em 1 ou se a Tensão continua igual.",
+      ],
+      [
+        "Como acompanho comida, água e munição?",
+        "A ficha traz suprimentos com nível de 0 a 6. Você pode rolar o teste de cada suprimento e editar a lista como o grupo combinar.",
+      ],
+      [
+        "Dá para criar novos arquétipos, armas e ferimentos?",
+        "Sim, em Homebrew da campanha. Tudo o que o mestre cria aparece na busca do Catálogo e pode ser enviado para a ficha.",
+      ],
+      [
+        "Sobrevivência Zumbi tem magia?",
+        "Não. O sistema foi montado para sobrevivência sem magia, com foco em equipamentos, talentos, laços e ferimentos.",
+      ],
+      [
+        "Consigo imprimir ou baixar a ficha em JSON?",
+        "Sim. A ficha pode ser impressa pelo navegador e baixada ou importada em JSON.",
+      ],
     ],
-    [
-      "Preciso de uma conta?",
-      "Para a ficha, sim. Ela fica guardada na sua conta e abre em qualquer aparelho. A mesa rápida, com mapa e tokens, funciona sem conta.",
+  },
+  {
+    slug: "livre",
+    name: "Livre",
+    pitch: "Para jogar o seu próprio sistema",
+    summary:
+      "Barras, números, botões de rolagem e Catálogo próprio com os tipos que o mestre inventar.",
+    cover: "sistemas/livre-capa.webp",
+    seoTitle: heads["sistemas/livre"].seoTitle,
+    description: heads["sistemas/livre"].description,
+    socialAlt: "Ficha do sistema Livre aberta no navegador",
+    title: "Ficha Livre para qualquer sistema de RPG",
+    edition: "Para jogar o seu próprio sistema",
+    intro:
+      "Crie suas barras, seus números, seus botões de rolagem e o catálogo da sua campanha, sem regra pronta travando a mesa.",
+    action: ["Entrar para criar uma ficha", "/#entrar"],
+    hero: {
+      image: [
+        "sistemas/livre-ficha-cel.webp",
+        "Ficha do sistema Livre aberta no celular com barras de Vida, Mana e Fôlego",
+      ],
+    },
+    sections: [
+      {
+        name: "Comece por um modelo ou do zero",
+        text: [
+          "O guia traz três pontos de partida: Heróis, Investigação e Vazio. Você edita as barras, os números e as rolagens antes de criar a ficha, e muda qualquer campo depois.",
+          "Nas opções da campanha, o mestre pode deixar um modelo já escolhido para todas as fichas novas ou perguntar toda vez.",
+        ],
+        photo: "livre-guia",
+        alt: "Guia de criação do sistema Livre mostrando os modelos Heróis, Investigação e Vazio",
+      },
+      {
+        name: "Monte barras, números, rolagens e itens",
+        text: [
+          "Crie quantas barras quiser, como Vida, Mana ou Fôlego, com valor temporário. Acrescente números soltos, botões com qualquer expressão de dados (como 1d20+5, 8d6 ou 1d100), itens com rolagens próprias, condições e notas.",
+          "O sistema Livre guarda, mostra e rola exatamente o que você escreveu, sem contas automáticas escondidas.",
+        ],
+        photo: "livre-ficha",
+        alt: "Ficha do sistema Livre no computador com barras, números, rolagens e itens",
+      },
+      {
+        name: "Monte o Catálogo da sua campanha",
+        text: [
+          "O Catálogo do modo Livre nasce vazio e cresce com o que o mestre cria em Homebrew. Ao criar algo, você escolhe o nome do tipo, como Nave, Feitiço ou Carta, e esse tipo vira filtro na busca.",
+          "Cada criação guarda texto, números e rolagens, entra direto na ficha do jogador e pode ser baixada ou importada em JSON.",
+        ],
+        photo: "livre-catalogo",
+        alt: "Catálogo do sistema Livre exibindo uma criação própria da campanha",
+      },
+      {
+        name: "Use na mesa com mapa, névoa e impressão",
+        text: [
+          "As barras da ficha aparecem no token do mapa. Na mesa, você aplica dano escrevendo o tipo que quiser, marca condições criadas pela campanha e imprime a ficha quando jogar no papel.",
+        ],
+        link: ["Como usar névoa de guerra", "/guias/mapa-rpg-nevoa-de-guerra"],
+        film: ["nevoa", 1440, 900, "O mestre revela o porão e a sala aparece para os jogadores"],
+      },
     ],
-    [
-      "Posso trazer uma ficha do C.R.I.S.?",
-      "Sim, se ela estiver pública. Em Agentes, toque em Importar ficha, cole o link e confira os valores depois.",
+    questions: [
+      [
+        "O sistema Livre faz contas automáticas de atributos?",
+        "Não. Ele guarda suas barras, números e rolagens e rola os dados que você escreve, sem impor fórmulas prontas.",
+      ],
+      [
+        "Quais modelos vêm prontos no guia?",
+        "Heróis (Vida, Energia, Defesa, Nível e rolagens com d20 e d8), Investigação (Vida, Calma, números percentuais e d100) e Vazio (só uma barra de Vida para montar do zero).",
+      ],
+      [
+        "Por que o Catálogo do Livre começa vazio?",
+        "Porque nesse modo quem cria o conteúdo é o mestre. Tudo o que você cadastrar em Homebrew aparece no Catálogo da campanha e pode ser enviado para as fichas.",
+      ],
+      [
+        "Dá para baixar e importar fichas e criações em JSON?",
+        "Sim. Tanto as fichas quanto o homebrew do sistema Livre podem ser baixados em JSON e importados com instruções prontas.",
+      ],
+      [
+        "Consigo imprimir a ficha?",
+        "Sim. Abra a ficha e escolha Imprimir, ou salve em PDF pelo navegador.",
+      ],
     ],
-    [
-      "Quais classes e origens estão disponíveis?",
-      "Combatente, Especialista e Ocultista, com suas trilhas, e dezenas de origens. O Catálogo mostra as perícias e o poder de cada uma.",
-    ],
-    [
-      "Dá para usar rituais?",
-      "Sim. O Catálogo tem mais de 80 rituais de Sangue, Morte, Conhecimento, Energia e Medo.",
-    ],
-    [
-      "Posso criar minhas próprias origens, itens e rituais?",
-      "Sim, em Homebrew. O que você cria aparece na busca do Catálogo da campanha.",
-    ],
-    [
-      "O mestre consegue ver a minha ficha?",
-      "Sim, quando o agente está na campanha dele. O mestre também pode editar a ficha.",
-    ],
-    [
-      "Consigo imprimir a ficha?",
-      "Sim. Abra o agente e escolha Imprimir. O navegador também deixa salvar em PDF.",
-    ],
-    [
-      "O DiceNode substitui o livro de regras?",
-      "Não. O site ajuda a montar e usar a ficha, mas as regras completas estão no livro.",
-    ],
-  ],
-};
+  },
+];
+
+export const system: SystemPage = systemPages[0]!;
 
 export const pathFor = (page: Guide | SystemPage) =>
   ("steps" in page ? "/guias/" : "/sistemas/") + page.slug;
