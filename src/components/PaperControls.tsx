@@ -22,6 +22,7 @@ interface ChoiceProps<T extends string> {
   onChange: (value: T) => void;
   swatches?: boolean;
   wide?: boolean;
+  grid?: boolean;
   tiles?: boolean;
   square?: boolean;
 }
@@ -77,7 +78,7 @@ interface RangeRowProps extends Omit<RangeProps, "onChange"> {
   onCommit: (value: number) => void;
 }
 
-type ChoiceLook = Pick<ChoiceProps<string>, "swatches" | "tiles" | "wide" | "square">;
+type ChoiceLook = Pick<ChoiceProps<string>, "swatches" | "tiles" | "wide" | "grid" | "square">;
 
 function ChoiceItem({ className, ...props }: ComponentProps<typeof Toggle>) {
   return (
@@ -88,9 +89,10 @@ function ChoiceItem({ className, ...props }: ComponentProps<typeof Toggle>) {
   );
 }
 
-function choiceLook({ swatches, tiles, wide, square }: ChoiceLook) {
+function choiceLook({ swatches, tiles, wide, grid, square }: ChoiceLook) {
   if (swatches) return "swatches";
   if (tiles) return "tiles";
+  if (grid) return "grid";
   if (wide) return "wide";
   return square ? "square" : "plain";
 }
@@ -102,10 +104,11 @@ export function Choice<T extends string>({
   onChange,
   swatches,
   wide,
+  grid,
   tiles,
   square,
 }: ChoiceProps<T>) {
-  const look = choiceLook({ swatches, tiles, wide, square });
+  const look = choiceLook({ swatches, tiles, wide, grid, square });
   const Item = look === "swatches" ? Toggle : ChoiceItem;
   return (
     <ToggleGroup
@@ -113,6 +116,8 @@ export function Choice<T extends string>({
         look === "swatches" && "flex flex-wrap gap-0.5 max-w-full",
         look === "tiles" &&
           "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-1 w-full p-[3px] bg-bg border border-line-strong rounded-md",
+        look === "grid" &&
+          "grid grid-cols-2 xs:grid-flow-col xs:auto-cols-[minmax(0,1fr)] gap-0.5 w-full p-[3px] bg-bg border border-line-strong rounded-md",
         (look === "wide" || look === "square") &&
           "grid grid-flow-col auto-cols-[minmax(0,1fr)] gap-0.5 w-full p-[3px] bg-bg border border-line-strong rounded-md",
         look === "plain" &&
@@ -120,7 +125,7 @@ export function Choice<T extends string>({
       ]
         .filter(Boolean)
         .join(" ")}
-      data-wide={wide || tiles || undefined}
+      data-wide={wide || grid || tiles || undefined}
       aria-label={label}
       value={[value]}
       onValueChange={(next) => {
@@ -140,7 +145,7 @@ export function Choice<T extends string>({
               "group/swatch grid place-items-center size-7 p-0 bg-transparent border-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-brand focus-visible:outline-offset-2",
             look === "tiles" &&
               "inline-flex flex-col items-center justify-center gap-2 min-w-0 min-h-10 px-1 py-2 [font:600_var(--text-xs)/1.15_var(--font-sans)] text-center text-balance [&_svg]:flex-none [&_svg]:size-4",
-            look === "wide" &&
+            (look === "wide" || look === "grid") &&
               "inline-flex items-center justify-center gap-1.5 min-w-0 min-h-10 px-2 py-1 [font:600_var(--text-sm)/1.15_var(--font-sans)] text-center text-balance [&_svg]:flex-none [&_svg]:size-4",
             look === "square" &&
               "grid place-items-center min-w-0 min-h-9 p-0 [font:600_var(--text-sm)/1_var(--font-sans)]",

@@ -9,7 +9,7 @@ import type { Campaign, CampaignDraft } from "@/types/campaigns";
 import { createCampaign, updateCampaign } from "@/api/campaigns";
 import { queryKeys, useAction } from "@/hooks/campaigns/queries";
 import { RESOURCE_OPTIONS } from "@/utils/campaigns/resource";
-import { systemOf } from "@/utils/systems/systems";
+import { ruleOf, systemOf } from "@/utils/systems/systems";
 
 interface CampaignFormProps {
   campaign?: Campaign;
@@ -20,7 +20,10 @@ interface CampaignFormProps {
 
 const RESOURCE_TITLE = "Pontos dos agentes";
 
-const MESSAGES = { conflict: "Você já tem uma campanha com esse nome. Escolha outro." };
+const MESSAGES = {
+  conflict: "Você já tem uma campanha com esse nome. Escolha outro.",
+  campaign_rule: "Essa opção de regra não vale para o sistema desta campanha.",
+};
 
 function readDraft(form: HTMLFormElement): CampaignDraft {
   const data = new FormData(form);
@@ -30,7 +33,11 @@ function readDraft(form: HTMLFormElement): CampaignDraft {
 
 export function CampaignForm({ campaign, system, closeLabel, onClose }: CampaignFormProps) {
   const navigate = useNavigate();
+  const systemRules = systemOf(system)?.rules ?? [];
   const [resource, setResource] = useState(campaign?.resource ?? null);
+  const [rules, setRules] = useState<Record<string, string>>(() =>
+    Object.fromEntries(systemRules.map(({ key }) => [key, ruleOf(campaign, key)])),
+  );
   const save = useAction(
     (draft: CampaignDraft) =>
       campaign ? updateCampaign(campaign.id, draft) : createCampaign(draft),
@@ -39,10 +46,17 @@ export function CampaignForm({ campaign, system, closeLabel, onClose }: Campaign
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const chosenRules =
+      campaign && systemRules.length > 0
+        ? Object.fromEntries(
+            systemRules.map(({ key }) => [key, rules[key] ?? ruleOf(campaign, key)]),
+          )
+        : undefined;
     save.mutate(
       {
         ...readDraft(event.currentTarget),
         ...(resource && { resource }),
+        ...(chosenRules && { rules: chosenRules }),
         ...(!campaign && { system }),
       },
       {
@@ -101,6 +115,22 @@ export function CampaignForm({ campaign, system, closeLabel, onClose }: Campaign
           )}
         </div>
       )}
+      {campaign &&
+        systemRules.map((rule) => (
+          <div key={rule.key} className="grid gap-[5px]">
+            <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
+              {rule.title}
+            </span>
+            <Choice
+              wide={rule.choices.length <= 2}
+              grid={rule.choices.length > 2}
+              label={rule.title}
+              value={rules[rule.key] ?? ruleOf(campaign, rule.key)}
+              options={rule.choices}
+              onChange={(value) => setRules((current) => ({ ...current, [rule.key]: value }))}
+            />
+          </div>
+        ))}
       {save.isError && (
         <FormMessage tone="error">
           <p>{describeError(save.error, MESSAGES)}</p>

@@ -9,4 +9,14 @@ export const fantasy: GameSystem = {
   catalogHint: "Classes, espécies e outras regras abertas para consultar.",
   importsCris: false,
   resourceChoice: false,
+  rules: [
+    {
+      key: "critico",
+      title: "Dano no acerto crítico",
+      choices: [
+        { value: "dobro", label: "Dobrar os dados" },
+        { value: "maximo", label: "Dados normais mais o máximo" },
+      ],
+    },
+  ],
 };

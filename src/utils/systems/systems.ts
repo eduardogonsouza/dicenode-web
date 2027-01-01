@@ -1,3 +1,4 @@
+import type { Campaign } from "@/types/campaigns";
 import { sameText } from "@/utils/search";
 import { fantasy } from "./descriptions/fantasy";
 import { free } from "./descriptions/free";
@@ -6,6 +7,12 @@ import { survival } from "./descriptions/survival";
 
 export type SystemSlug = "ordem-paranormal" | "livre" | "sobrevivencia-zumbi" | "fantasia-5e";
 export type BlockSystem = Exclude<SystemSlug, "ordem-paranormal">;
+
+export interface RuleOption {
+  key: string;
+  title: string;
+  choices: readonly { value: string; label: string }[];
+}
 
 export interface GameSystem {
   slug: SystemSlug;
@@ -16,6 +23,7 @@ export interface GameSystem {
   catalogHint: string;
   importsCris: boolean;
   resourceChoice: boolean;
+  rules: readonly RuleOption[];
 }
 
 export const DEFAULT_SYSTEM: SystemSlug = "ordem-paranormal";
@@ -55,4 +63,19 @@ export function blockSystemOf(slug: string): BlockSystem {
 
 export function fitsCampaign(system: string, campaignSystem: string): boolean {
   return system === FREE_SYSTEM || systemOf(system)?.slug === systemOf(campaignSystem)?.slug;
+}
+
+export function ruleOf(
+  campaign: Pick<Campaign, "system" | "rules"> | undefined,
+  key: string,
+): string {
+  const known = campaign ? systemOf(campaign.system) : undefined;
+  const option = (known ? known.rules : SYSTEMS.flatMap(({ rules }) => rules)).find(
+    (rule) => rule.key === key,
+  );
+  if (!option) return "";
+  const chosen = known ? campaign?.rules?.[key] : undefined;
+  return chosen && option.choices.some(({ value }) => value === chosen)
+    ? chosen
+    : (option.choices[0]?.value ?? "");
 }
