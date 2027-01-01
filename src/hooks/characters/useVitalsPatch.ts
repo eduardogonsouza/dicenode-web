@@ -19,7 +19,7 @@ import { freeVersion, normalizeFreeSheet } from "@/utils/systems/free/schema";
 import type { FreeSheet } from "@/types/freeSheet";
 import { normalizeSurvivalSheet, survivalVersion } from "@/utils/systems/survival/schema";
 import type { SurvivalSheet } from "@/types/survival";
-import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
+import { fantasyVersion, normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
 import type { FantasySheet } from "@/types/fantasy";
 import type { BlockSheet } from "@/types/blockSheet";
 import type { CharacterData, CharacterRecord, CharacterVitals } from "@/types/character";
@@ -63,6 +63,7 @@ export const SURVIVAL_READER: BlockReader<SurvivalSheet> = {
 };
 
 export const FANTASY_READER: BlockReader<FantasySheet> = {
+  versionOf: fantasyVersion,
   read: normalizeFantasySheet,
   apply: applyBarsDiff,
   cap: capBars,

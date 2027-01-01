@@ -6,7 +6,7 @@ const bar = (id: string, max = 10) => ({ id, name: id, max });
 
 describe("ficha de blocos", () => {
   it("não edita ficha de versão mais nova", () => {
-    expect(normalizeBlockSheet({ v: 3, bars: [bar("vida")] }).readOnly).toBe(true);
+    expect(normalizeBlockSheet({ v: 4, bars: [bar("vida")] }).readOnly).toBe(true);
   });
 
   it("gasta o temporário antes e não cura acima do máximo", () => {

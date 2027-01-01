@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { z } from "zod";
 import { parseDiceExpression } from "@/utils/dice/dice";
 import { MAX_ROLLS, NAME_LIMIT, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { creatureDefenses } from "@/utils/systems/fantasy/defenses";
 import { bookMonsterSchema, monsterCreature } from "@/utils/systems/fantasy/monsters";
 
 const [book] = Object.values(
@@ -31,6 +32,9 @@ test.skipIf(!book)("todo monstro do livro cabe inteiro na ficha de blocos", () =
     expect(rolls.length, entry.slug).toBe(expected);
     expect(rolls.length, entry.slug).toBeLessThanOrEqual(MAX_ROLLS);
     expect(numbers.length, entry.slug).toBe(9);
+    expect(creatureDefenses({ data, notes }), entry.slug).toEqual(
+      creatureDefenses({ data: {}, notes }),
+    );
     expect((notes ?? "").length, entry.slug).toBeLessThan(NOTES_LIMIT);
     for (const { name, dice } of rolls) {
       expect(parseDiceExpression(dice), `${entry.slug} ${dice}`).not.toBeNull();

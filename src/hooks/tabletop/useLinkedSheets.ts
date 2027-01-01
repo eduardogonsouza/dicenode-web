@@ -80,6 +80,7 @@ function linkedSheetOf(
           name: record.name,
           player: record.playerName,
           data: sheet.data,
+          source: record.data,
           revision: record.vitalsRevision,
         };
   }

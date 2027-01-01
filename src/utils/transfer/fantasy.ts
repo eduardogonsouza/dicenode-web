@@ -1,6 +1,7 @@
 import type { FantasySheet } from "@/types/fantasy";
 import type { RawItem } from "@/types/transfer";
 import { sameText } from "@/utils/search";
+import { DEFENSE_LISTS, readDamageTypes } from "@/utils/systems/fantasy/defenses";
 import { FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
 import {
   LIFE,
@@ -31,9 +32,15 @@ export function readFantasy(item: RawItem): FantasySheet {
     bars: [lifeBar(max)],
     vitals: { [LIFE]: max },
     skills: { ...base.skills, ...Object.fromEntries(skills) },
+    defenses: Object.fromEntries(
+      DEFENSE_LISTS.map(({ key, item: field }) => [key, readDamageTypes(typedList(item[field]))]),
+    ),
     notes: textOf(item.notas),
   }).data;
 }
+
+const typedList = (given: unknown) =>
+  (Array.isArray(given) ? given : [given]).map(textOf).join(",");
 
 const numbersIn = (given: RawItem) =>
   Object.fromEntries(

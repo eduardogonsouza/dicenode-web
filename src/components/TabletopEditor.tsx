@@ -60,7 +60,7 @@ import { ZoomControls } from "@/components/ZoomControls";
 import { AudioPanel } from "@/components/AudioPanel";
 import { DamageDialog, type DamageStart } from "@/components/DamageDialog";
 import { DicePanel } from "@/components/DicePanel";
-import { damageTypeIn } from "@/utils/tabletop/model/targetDamage";
+import { damageRulesOf } from "@/utils/tabletop/model/damageRules";
 import { InitiativePanel } from "@/components/InitiativePanel";
 import { InspectorPanel } from "@/components/InspectorPanel";
 import { SheetPeekPanel } from "@/components/LinkedSheetPanel";
@@ -172,7 +172,6 @@ import { tourSteps } from "@/utils/tabletop/editor/tour";
 import { useTableTour } from "@/hooks/tabletop/useTableTour";
 import { useSaveState } from "@/hooks/tabletop/useSaveState";
 import { useEditorSnapshot } from "@/utils/tabletop/editor/store";
-import { isOrdem } from "@/utils/systems/systems";
 import { startingLife } from "@/utils/tabletop/model/creatureToken";
 import { useNewCreature } from "@/hooks/tabletop/useNewCreature";
 import { useSheetLinks } from "@/hooks/tabletop/useLinkedSheets";
@@ -679,12 +678,12 @@ export function TabletopEditor({
   const removeScene = (sceneId: string) =>
     edit((current) => deleteScene(current, sceneId), "Cena apagada.");
 
-  const createQuickNpc = ({ name, hp, data }: QuickNpc) => {
+  const createQuickNpc = ({ name, hp, bar, data }: QuickNpc) => {
     const tokenId = createId("token");
     edit((current) =>
       placeToken(current, scene.id, viewport, canvasTheme.chalk, tokenId, {
         name,
-        ...startingLife(links.system, hp),
+        ...startingLife(links.system, hp, bar),
       }),
     );
     newCreature?.onTokenPlaced(tokenId, data);
@@ -987,11 +986,11 @@ export function TabletopEditor({
           rolls={rolls}
           campaignId={account?.campaignId ?? null}
           onRoll={roll}
-          onApply={({ total, damageText = "" }) => {
+          onApply={(applied) => {
             const tokens = selection.filter((ref) => ref.kind === "token");
             setDamage({
-              amount: total,
-              type: damageTypeIn(damageText),
+              amount: applied.total,
+              type: damageRulesOf(links.system).typeIn(applied),
               tokenIds: tokens.length > 1 ? tokens.map((ref) => ref.id) : [],
             });
           }}
@@ -1180,7 +1179,7 @@ export function TabletopEditor({
             quickNpc={
               newCreature && {
                 keepsSheet: newCreature.keepsSheet,
-                ordem: isOrdem(links.system),
+                system: links.system,
                 onCreate: createQuickNpc,
               }
             }

@@ -157,6 +157,7 @@ export interface LinkedBlockSheet extends LinkedSheetBase {
   kind: "blocks";
   system: string;
   data: BlockSheet;
+  source: unknown;
 }
 
 export type LinkedSheet = LinkedOrdemSheet | LinkedBlockSheet;

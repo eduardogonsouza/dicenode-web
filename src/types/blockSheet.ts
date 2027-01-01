@@ -16,6 +16,7 @@ export interface SheetRoll {
   id: string;
   name: string;
   dice: string;
+  mode?: "count-sixes";
 }
 
 export interface BarValue extends SheetBar {

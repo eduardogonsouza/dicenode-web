@@ -164,6 +164,7 @@ test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await openPart("Combate");
   await page.getByRole("button", { name: "Crítico de Maça" }).click();
   await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 8, count: 2, modifier: 3 });
+  expect(asked.at(-1)?.label).toBe("Crítico · Maça (contundente)");
   await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
   await openPart("Magias");
@@ -221,6 +222,14 @@ test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await attack.click();
   await expect.poll(() => asked.at(-1)?.label).toContain("anula a vantagem");
   expect(asked.at(-1)).toMatchObject({ count: 1 });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+
+  expect(record.data).toMatchObject({ v: 1 });
+  await page.getByRole("button", { name: "Marcar defesas" }).click();
+  const resistances = page.getByRole("group", { name: "Resistências", exact: true });
+  await resistances.getByRole("button", { name: "fogo" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect.poll(() => record.data).toMatchObject({ v: 3, defenses: { resistant: ["fogo"] } });
   const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(wider).toBeLessThanOrEqual(0);
 });

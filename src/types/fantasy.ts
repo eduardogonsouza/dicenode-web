@@ -1,5 +1,5 @@
 import type { BlockSheet } from "@/types/blockSheet";
-import type { ABILITIES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
+import type { ABILITIES, DAMAGE_TYPES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
 
 export type Ability = keyof typeof ABILITIES;
 export type FantasySkill = keyof typeof FANTASY_SKILLS;
@@ -7,6 +7,13 @@ export type Training = 0 | 1 | 2;
 export type Stance = "normal" | "advantage" | "disadvantage";
 export type D20Roll = "attack" | "check" | "save";
 export type HitDie = 6 | 8 | 10 | 12;
+export type FantasyDamage = (typeof DAMAGE_TYPES)[number];
+
+export interface FantasyDefenses {
+  resistant: FantasyDamage[];
+  immune: FantasyDamage[];
+  vulnerable: FantasyDamage[];
+}
 
 export interface FantasyAttack {
   id: string;
@@ -76,5 +83,6 @@ export interface FantasySheet extends BlockSheet {
   spells: FantasySpell[];
   features: FantasyFeature[];
   items: FantasyItem[];
+  defenses: FantasyDefenses;
   coins: { pc: number; pp: number; pe: number; po: number; pl: number };
 }

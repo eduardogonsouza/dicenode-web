@@ -1,21 +1,14 @@
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog, DialogActions } from "@/components/Dialog";
-import { Count, Drop, Pick, Select, type FormValues } from "@/components/FormControls";
+import { Count, Drop, Pick, Select, Write, type FormValues } from "@/components/FormControls";
 import { toastUndo } from "@/components/Toaster";
 import { readCount } from "@/components/CreateForm";
 import { plural } from "@/utils/format";
-import { RESISTANCE_TYPES } from "@/utils/characters/defenses";
 import { applyDamages } from "@/utils/tabletop/model/entities";
-import { isOrdem } from "@/utils/systems/systems";
+import { damageRulesOf } from "@/utils/tabletop/model/damageRules";
 import { barsOf, poolOf, sheetOf } from "@/utils/tabletop/model/linkedVitals";
-import {
-  creatureDefenses,
-  damageTaken,
-  defenseAgainst,
-  sheetDefenses,
-  type DamagePortion,
-} from "@/utils/tabletop/model/targetDamage";
+import { damageTaken, type DamagePortion } from "@/utils/tabletop/model/targetDamage";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { Creature } from "@/types/archive";
 import type { SheetLinks } from "@/types/editor";
@@ -24,13 +17,6 @@ import { PanelNote } from "@/components/PanelText";
 import { PaperNumber } from "@/components/PaperControls";
 
 const MAX_AMOUNT = 999;
-
-const PORTIONS: readonly { value: DamagePortion; label: string }[] = [
-  { value: "inteiro", label: "Dano inteiro" },
-  { value: "metade", label: "Resistiu: metade" },
-  { value: "dobro", label: "Dobro" },
-  { value: "nada", label: "Nenhum" },
-];
 
 export interface DamageStart {
   amount: number;
@@ -66,13 +52,14 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       .map((token) => token.id)
       .sort((a, b) => Number(start.tokenIds.includes(b)) - Number(start.tokenIds.includes(a))),
   );
-  const ordem = isOrdem(links.system);
+  const rules = damageRulesOf(links.system);
+  const typed = rules.types === "typed";
   const healing = values.kind === "cura";
   const amount = readCount(values.amount, 0);
   const type = values.type ?? "";
   const set = (key: string, value: string) => {
     setValues((now) => ({ ...now, [key]: value }));
-    if (key === "type") {
+    if (key === "type" && !typed) {
       setChanges({});
     }
   };
@@ -81,19 +68,17 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
     setChanges((now) => ({ ...now, [id]: { ...now[id], ...patch } }));
 
   const read = (token: TokenEntity) => {
-    const sheet = sheetOf(token, links.sheets);
-    const defenses =
-      sheet && sheet.kind !== "blocks"
-        ? sheetDefenses(sheet.data)
-        : creatureDefenses(
-            ordem && token.creatureId ? creatures?.get(token.creatureId) : undefined,
-          );
-    const against = defenseAgainst(defenses, type);
-    const portion = changes[token.id]?.portion ?? (against.immune ? "nada" : "inteiro");
-    const resistance = changes[token.id]?.resistance ?? against.resistance;
+    const suggested = rules.suggest(
+      rules.defensesOf(
+        sheetOf(token, links.sheets),
+        token.creatureId ? creatures?.get(token.creatureId) : undefined,
+      ),
+      type,
+    );
+    const { portion, resistance } = { ...suggested, ...changes[token.id] };
     return {
       token,
-      against,
+      reasons: suggested.reasons,
       portion,
       resistance,
       taken: healing ? -amount : damageTaken(amount, portion, resistance),
@@ -107,7 +92,8 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
   const hit = targets.filter(({ token }) => chosen.includes(token.id));
 
   const apply = () => {
-    const word = healing ? "Cura" : "Dano";
+    const kind = typed && !healing && type.trim() ? ` (${type.trim()})` : "";
+    const word = healing ? "Cura" : `Dano${kind}`;
     const onTable = hit.filter(({ token }) => !token.characterId && (token.bars ?? token.hp));
     const onSheets = new Map(
       hit.flatMap(({ token, taken }) =>
@@ -143,14 +129,22 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
       />
       <div className="grid grid-cols-2 items-start gap-3 max-sm:grid-cols-1 [--control-height:40px] pointer-coarse:[--control-height:44px] pointer-coarse:[--field-height:44px]">
         <Count {...bound} label="Quantos pontos" field="amount" min={0} max={MAX_AMOUNT} />
-        {!healing && ordem && (
+        {!healing && typed && (
+          <Write
+            {...bound}
+            label="Tipo do dano"
+            field="type"
+            placeholder="Fogo, se quiser anotar"
+          />
+        )}
+        {!healing && Array.isArray(rules.types) && (
           <Drop
             {...bound}
             label="Tipo do dano"
             field="type"
             options={[
               { value: "", label: "Sem tipo" },
-              ...RESISTANCE_TYPES.filter((entry) => entry !== "Dano").map((entry) => ({
+              ...rules.types.map((entry: string) => ({
                 value: entry,
                 label: entry,
               })),
@@ -159,17 +153,13 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
         )}
       </div>
       {targets.length === 0 ? (
-        <PanelNote>
-          {ordem
-            ? "Nenhum token desta cena tem PV anotado."
-            : "Nenhum token desta cena tem barra anotada."}
-        </PanelNote>
+        <PanelNote>{rules.noTargets}</PanelNote>
       ) : (
         <ul
           className="m-0 p-0 list-none grid gap-1.5 max-h-[42dvh] overflow-y-auto"
           aria-label="Alvos"
         >
-          {targets.map(({ token, against, portion, resistance, taken, hp, unit }) => {
+          {targets.map(({ token, reasons, portion, resistance, taken, hp, unit }) => {
             const picked = chosen.includes(token.id);
             return (
               <li
@@ -192,28 +182,33 @@ export function DamageDialog({ start, scene, edit, links, creatures, onClose }: 
                 </label>
                 {picked && !healing && (
                   <div className="flex flex-wrap items-center gap-2 pb-2 [&_select]:w-40 max-md:[&_:is(select,input)]:min-h-11 pointer-coarse:[&_:is(select,input)]:min-h-11 [font:500_var(--text-sm)/1.3_var(--font-sans)] [&>label]:inline-flex [&>label]:items-center [&>label]:gap-1.5 [&>b]:ml-auto [&>b]:[font:400_var(--text-touch)/1_var(--font-stencil)]">
-                    <Select
-                      compact
-                      aria-label={`Quanto ${token.name} sofre`}
-                      value={portion}
-                      options={PORTIONS}
-                      onChange={(event) =>
-                        change(token.id, { portion: event.currentTarget.value as DamagePortion })
-                      }
-                    />
-                    <label>
-                      Resistência
-                      <PaperNumber
-                        data-number
-                        aria-label={`Resistência de ${token.name}`}
-                        value={resistance}
-                        min={0}
-                        max={MAX_AMOUNT}
-                        onCommit={(value) => change(token.id, { resistance: value })}
+                    {rules.portions.length > 0 && (
+                      <Select
+                        compact
+                        aria-label={`Quanto ${token.name} sofre`}
+                        value={portion}
+                        options={rules.portions}
+                        onChange={(event) =>
+                          change(token.id, { portion: event.currentTarget.value as DamagePortion })
+                        }
                       />
-                    </label>
-                    {against.immune && <span>Imune a {type}</span>}
-                    {against.vulnerable && <span>Vulnerável a {type}</span>}
+                    )}
+                    {rules.reduction && (
+                      <label>
+                        {rules.reduction}
+                        <PaperNumber
+                          data-number
+                          aria-label={`${rules.reduction} de ${token.name}`}
+                          value={resistance}
+                          min={0}
+                          max={MAX_AMOUNT}
+                          onCommit={(value) => change(token.id, { resistance: value })}
+                        />
+                      </label>
+                    )}
+                    {reasons.map((reason) => (
+                      <span key={reason}>{reason}</span>
+                    ))}
                     <b aria-label={`${token.name} perde ${taken}`}>−{taken}</b>
                   </div>
                 )}

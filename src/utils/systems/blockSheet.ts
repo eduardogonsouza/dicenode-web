@@ -15,9 +15,9 @@ import {
 import { applyConditions, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { archiveVariantList, legacyAssetIds } from "@/utils/tabletop/model/tokenVariants";
 
-type SheetVersion = 1 | 2;
+type SheetVersion = 1 | 2 | 3;
 
-const NEWEST_VERSION: SheetVersion = 2;
+const NEWEST_VERSION: SheetVersion = 3;
 
 export const MAX_BARS = 6;
 export const MAX_NUMBERS = 40;
@@ -42,7 +42,12 @@ const numberSchema = z.object({
   name: entryName,
   value: looseInteger(0, -NUMBER_LIMIT, NUMBER_LIMIT),
 });
-const rollSchema = z.object({ id: entryId, name: entryName, dice: requiredText(DICE_LIMIT) });
+const rollSchema = z.object({
+  id: entryId,
+  name: entryName,
+  dice: requiredText(DICE_LIMIT),
+  mode: z.literal("count-sixes").optional().catch(undefined),
+});
 
 export function uniqueEntries<T extends { id: string }>(entry: z.ZodType<T>, limit: number) {
   return list(entry, Number.POSITIVE_INFINITY).transform((entries) => {
@@ -79,8 +84,10 @@ export const blockSheetShape = {
 
 const blockSheet = z.object(blockSheetShape);
 
-export const versionFor = (lists: readonly (readonly unknown[])[]): SheetVersion =>
-  lists.some(({ length }) => length > 0) ? 2 : 1;
+export const versionFor = (
+  lists: readonly (readonly unknown[])[],
+  since: SheetVersion = 2,
+): SheetVersion => (lists.some(({ length }) => length > 0) ? since : 1);
 
 const firstVersion = (): SheetVersion => 1;
 
@@ -183,9 +190,9 @@ export function barsUndo(before: BlockSheet, after: BlockSheet): VitalsDiff {
   };
 }
 
-export function rollRequest({ name, dice }: SheetRoll): RollRequest | null {
+export function rollRequest({ name, dice, mode }: SheetRoll): RollRequest | null {
   const expression = parseDiceExpression(dice);
-  return expression && { ...expression, label: name };
+  return expression && { ...expression, ...(mode && { mode }), label: name };
 }
 
 export function firstBarDamage(sheet: Pick<BlockSheet, "bars">, amount: number): VitalsDiff {

@@ -5,6 +5,7 @@ import { serializeDoc, uniqueTitles, type DocBlock } from "@/utils/richDoc";
 import { NAME_LIMIT, normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import { FANTASY_SYSTEM } from "@/utils/systems/systems";
 import type { CreatureTransfer } from "@/utils/transfer/bestiary";
+import { defensesField, readDamageTypes } from "./defenses";
 import { ABILITIES } from "./labels";
 import { modifier } from "./rules";
 import { ABILITY_KEYS } from "./schema";
@@ -273,7 +274,14 @@ export function monsterCreature({ name, data: monster }: BookEntry<BookMonster>)
   return {
     system: FANTASY_SYSTEM,
     name,
-    data: { ...data },
+    data: {
+      ...data,
+      defenses: defensesField.parse({
+        resistant: readDamageTypes(monster.resistances.join(",")),
+        immune: readDamageTypes(monster.immunities.join(",")),
+        vulnerable: readDamageTypes(monster.vulnerabilities.join(",")),
+      }),
+    },
     notes: notesOf(monster),
     look: { color: TOKEN_COLOR, defaultSize: cells * CELL },
   };
