@@ -15,7 +15,7 @@ import { campaignFirst } from "@/utils/ordem/catalog";
 import { skills } from "@/utils/ordem/skills";
 import { searchBy } from "@/utils/search";
 import type { Attribute, OrdemCatalog, OriginDef } from "@/types/ordem";
-import type { StepProps } from "@/screens/Wizard";
+import type { StepProps } from "./OrdemWizard";
 import { OptionCard, OptionList } from "@/screens/Wizard/components/OptionList";
 
 const ATTRIBUTE_ICON: Record<Attribute, Icon> = {

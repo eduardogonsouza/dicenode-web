@@ -23,7 +23,7 @@ export function OptionList({ label, columns, children }: OptionListProps) {
 
 interface OptionCardProps {
   name: string;
-  source: string;
+  source?: string;
   detail: string;
   note?: ReactNode;
   icon: Icon;

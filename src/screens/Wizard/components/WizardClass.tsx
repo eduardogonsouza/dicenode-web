@@ -6,7 +6,7 @@ import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import { campaignFirst } from "@/utils/ordem/catalog";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import type { ClassDef } from "@/types/ordem";
-import type { StepProps } from "@/screens/Wizard";
+import type { StepProps } from "./OrdemWizard";
 import { OptionCard, OptionList } from "@/screens/Wizard/components/OptionList";
 import { skillLabel } from "./WizardOrigin";
 
