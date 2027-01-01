@@ -101,3 +101,58 @@ test("no limite de barras o botão some e o texto diz o limite", async ({ page }
   await expect(bars.getByText("Esta ficha já tem 6 barras, o máximo.")).toBeVisible();
   await expect(bars.getByRole("button", { name: "Criar barra" })).toHaveCount(0);
 });
+
+for (const width of [1440, 390]) {
+  test(`item da ficha Livre guarda texto e rola os dados em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const record = await openFree(page, { v: 1 });
+    const saved = () => record.data.items as Record<string, unknown>[] | undefined;
+    await openPart(page, width, "Itens");
+    const items = page.getByRole("region", { name: "Itens", exact: true });
+    await expect(items).toContainText("Nenhum item ainda.");
+
+    await items.getByRole("button", { name: "Criar item" }).click();
+    await items.getByLabel("Nome").fill("Nave");
+    await items.getByLabel("Descrição").fill("Leva quatro pessoas.");
+    await items.getByLabel("Rolagens").fill("Canhão: muitos dados");
+    await items.getByRole("button", { name: "Salvar" }).click();
+    await expect(items.getByRole("alert")).toContainText("Não entendi");
+    await items.getByLabel("Rolagens").fill("Canhão: 2d6+1\n1d20");
+    await items.getByRole("button", { name: "Salvar" }).click();
+
+    const ship = items.getByRole("article", { name: "Nave" });
+    await ship.getByRole("button", { name: /^Canhão/ }).click();
+    await expect(page.locator("[data-attack-dock]")).toContainText("5");
+    await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+    await ship.getByLabel("Ler Nave").click();
+    await expect(ship.getByText("Leva quatro pessoas.")).toBeVisible();
+    await ship.getByLabel("Nave, quantidade").fill("2");
+    await expect.poll(saved).toEqual([
+      expect.objectContaining({
+        quantity: 2,
+        rolls: [
+          { name: "Canhão", dice: "2d6+1" },
+          { name: "Nave", dice: "1d20" },
+        ],
+      }),
+    ]);
+    expect(record.data.v).toBe(2);
+
+    await ship.getByRole("button", { name: "Mais ações de Nave" }).click();
+    await page.getByRole("menuitem", { name: "Editar" }).click();
+    await items.getByLabel("Nome").fill("Nave velha");
+    await items.getByRole("button", { name: "Salvar" }).click();
+    await items.getByRole("button", { name: "Mais ações de Nave velha" }).click();
+    await page.getByRole("menuitem", { name: "Remover" }).click();
+    await expect(items).toContainText("Nenhum item ainda.");
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(items.getByRole("article", { name: "Nave velha" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.getByRole("heading", { name: "Itens", exact: true })).toBeVisible();
+    await expect(page.getByRole("row", { name: /Nave velha.*Canhão 2d6\+1/ })).toBeVisible();
+  });
+}

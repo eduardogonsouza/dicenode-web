@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyBarsDiff,
-  barValues,
-  capBars,
-  newBlockSheet,
-  normalizeBlockSheet,
-} from "@/utils/systems/blockSheet";
+import { applyBarsDiff, barValues, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { newFreeSheet } from "@/utils/systems/free/schema";
 import { blockSystemOf, isOrdem, systemNamed, systemOf, SYSTEMS } from "@/utils/systems/systems";
 import { mergeVitalsDiff, needsOwnRequest } from "@/utils/characters/vitalsDiff";
 
@@ -57,11 +52,11 @@ describe("ficha de blocos", () => {
   });
 
   it("não edita ficha de versão mais nova", () => {
-    expect(normalizeBlockSheet({ v: 2, bars: [bar("vida")] }).readOnly).toBe(true);
+    expect(normalizeBlockSheet({ v: 3, bars: [bar("vida")] }).readOnly).toBe(true);
   });
 
   it("gasta o temporário antes e não cura acima do máximo", () => {
-    const sheet = { ...newBlockSheet(), tempVitals: { vida: 4 } };
+    const sheet = { ...newFreeSheet(), tempVitals: { vida: 4 } };
     const hurt = applyBarsDiff(sheet, { bars: { vida: -6 } });
     expect(barValues(hurt)[0]).toMatchObject({ current: 8, temp: 0 });
     expect(capBars(hurt, { bars: { vida: 5 } })).toEqual({ bars: { vida: 2 } });

@@ -6,6 +6,7 @@ import { agentFacets, sortAgents } from "@/utils/characters/agentBrowse";
 import { agentSummary, agentSummaryLabel } from "@/utils/characters/agentSummary";
 import { emptyCharacterData } from "@/utils/characters/normalize";
 import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { normalizeFreeSheet } from "@/utils/systems/free/schema";
 import { readAnyAgent, writeAgent } from "@/utils/transfer/agents";
 import { readCreature, writeCreature } from "@/utils/transfer/bestiary";
 import { withFittingSystem } from "@/utils/transfer/systems";
@@ -76,7 +77,7 @@ describe("fichas de outro sistema fora da ficha", () => {
     expect(detail).toBe("Livre");
     expect(warnings).toEqual([]);
     expect(draft).toMatchObject({ name: "Bruna", system: "livre" });
-    expect(draft?.data).toEqual(normalizeBlockSheet(free.data).data);
+    expect(draft?.data).toEqual(normalizeFreeSheet(free.data).data);
   });
 
   it("um arquivo sem sistema é de Ordem, e sistema desconhecido é recusado", () => {
@@ -107,6 +108,69 @@ describe("fichas de outro sistema fora da ficha", () => {
     expect(sheet.numbers).toMatchObject([{ name: "Defesa", value: 14 }]);
     expect(sheet.rolls).toMatchObject([{ name: "Correr", dice: "2d6+1" }]);
     expect(sheet.notes).toContain("Mora na vila.");
+  });
+
+  it("escrita à mão, a ficha leva itens, talentos e equipamento", () => {
+    const free = readAnyAgent(
+      {
+        nome: "Bruna",
+        sistema: "Livre",
+        itens: [
+          "Corda",
+          {
+            nome: "Nave",
+            quantidade: 2,
+            descricao: "Leva quatro.",
+            rolagens: [{ nome: "Canhão", dados: "2d6+1" }],
+          },
+        ],
+      },
+      catalog,
+    );
+    expect(free.draft?.data).toMatchObject({
+      v: 2,
+      items: [
+        { name: "Corda", quantity: 1, text: "", rolls: [] },
+        {
+          name: "Nave",
+          quantity: 2,
+          text: "Leva quatro.",
+          rolls: [{ name: "Canhão", dice: "2d6+1" }],
+        },
+      ],
+    });
+    const survivor = readAnyAgent(
+      {
+        nome: "Rita",
+        sistema: "sobrevivencia-zumbi",
+        talentos: [{ nome: "Sono leve", descricao: "Acorda fácil." }],
+        equipamento: [{ nome: "Lanterna", pericia: "Atenção", bonus: 1, quantidade: 3 }, "Corda"],
+      },
+      catalog,
+    );
+    expect(survivor.draft?.data).toMatchObject({
+      v: 2,
+      talents: [{ name: "Sono leve", text: "Acorda fácil." }],
+      gear: [
+        { name: "Lanterna", skill: "atencao", bonus: 1, quantity: 3 },
+        { name: "Corda", skill: null, bonus: 0, quantity: 1 },
+      ],
+    });
+  });
+
+  it.each([
+    ["livre", { items: [{ id: "i", name: "Nave", quantity: 2, text: "Voa", rolls: [] }] }],
+    [
+      "sobrevivencia-zumbi",
+      {
+        talents: [{ id: "t", name: "Sono leve", text: "Acorda fácil." }],
+        gear: [{ id: "g", name: "Corda", skill: null, bonus: 0, quantity: 3, text: "" }],
+      },
+    ],
+  ])("as listas de %s vão e voltam iguais em JSON", (system, lists) => {
+    const item = writeAgent({ ...free, system, data: { v: 2, ...lists } } as never);
+    const sent: unknown = JSON.parse(JSON.stringify(item));
+    expect(readAnyAgent(sent as never, catalog).draft?.data).toMatchObject(lists);
   });
 
   it("criatura Livre vai e volta, e a campanha recusa o que não é dela", () => {

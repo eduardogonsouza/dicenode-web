@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { freeCharacter, freeCharacterApi } from "./blockSheets";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
 const stamp = "2026-12-01T00:00:00Z";
@@ -93,14 +94,50 @@ const survivalBook = [
 interface Options {
   role?: "master" | "player";
   entries?: Entry[];
+  sheets?: Sheet[];
+  ofCampaign?: Sheet[];
+  conflict?: boolean;
+}
+
+type Sheet = ReturnType<typeof freeCharacter>;
+
+interface Sent {
+  expectedRevision: number;
+  data: Record<string, unknown>;
 }
 
 async function open(
   page: Page,
   system: string,
   path: string,
-  { role = "master", entries = [] }: Options = {},
+  {
+    role = "master",
+    entries = [],
+    sheets = [],
+    ofCampaign = sheets.filter(({ campaignId }) => campaignId === "c1"),
+    conflict = false,
+  }: Options = {},
 ) {
+  const saves: Sent[] = [];
+  const vitals: object[] = [];
+  const sheetApi = (sheet: Sheet): Parameters<typeof mockApi>[1] => {
+    const api = freeCharacterApi(sheet);
+    const data = `PUT /characters/${sheet.id}/data`;
+    const patch = `PATCH /characters/${sheet.id}/vitals`;
+    return {
+      ...api,
+      [data]: (call) => {
+        saves.push(structuredClone(call.body as Sent));
+        return conflict
+          ? { status: 409, body: { error: { code: "conflict", message: "conflict" } } }
+          : api[data]!(call);
+      },
+      [patch]: (call) => {
+        vitals.push(call.body as object);
+        return api[patch]!(call);
+      },
+    };
+  };
   const list = [...entries];
   const own = (entry: Entry) => ({
     ...entry,
@@ -130,8 +167,9 @@ async function open(
     "GET /profile": ok(profile),
     "GET /campaigns": ok({ campaigns: [campaign] }),
     "GET /campaigns/c1": ok(campaign),
-    "GET /characters": ok({ characters: [] }),
-    "GET /characters?campaignId=c1": ok({ characters: [] }),
+    "GET /characters": ok({ characters: sheets }),
+    "GET /characters?campaignId=c1": ok({ characters: ofCampaign }),
+    ...Object.assign({}, ...[...new Set([...sheets, ...ofCampaign])].map(sheetApi)),
     [`GET /catalog?system=${FANTASY}&kind=spell`]: ok({ entries: spells.map(inBook) }),
     [`GET /catalog?system=${FANTASY}&kind=weapon`]: ok({ entries: weapons.map(inBook) }),
     [`GET /catalog?system=${SURVIVAL}`]: ok({ entries: survivalBook.map(inBook) }),
@@ -160,6 +198,7 @@ async function open(
     },
   });
   await page.goto(path);
+  return { saves, vitals };
 }
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -361,3 +400,138 @@ test("Livre: o jogador vê só que não há nada, e fora da campanha o endereço
   await page.getByRole("link", { name: "Ver as campanhas" }).click();
   await expect(page).toHaveURL(/\/campanhas$/);
 });
+
+let made = 0;
+const sheetOf = (system: string, name: string, over: Record<string, unknown> = {}) =>
+  freeCharacter({
+    id: `00000000-0000-4000-8000-${String((made += 1)).padStart(12, "0")}`,
+    name,
+    system,
+    campaignId: "c1",
+    data: { v: 1 },
+    ...over,
+  });
+
+const giveTo = async (page: Page, name: string) => {
+  await button(page, "Pôr numa ficha").click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+};
+
+const ship = written("custom", "estrela", "Estrela Partida", {
+  type: "Nave",
+  description: "Leva seis.",
+  numbers: [{ label: "Casco", value: 12 }],
+  rolls: [{ label: "Canhão", dice: "2d6+1" }],
+});
+
+const GIVEN = [
+  {
+    system: SURVIVAL,
+    path: "/catalogo/armas/facao?campanha=c1",
+    name: "Facão",
+    lists: { weapons: [{ name: "Facão", skill: "briga", bonus: 2, damage: 2 }] },
+    empty: ["weapons"],
+  },
+  {
+    system: FANTASY,
+    path: "/catalogo/armas/adaga?campanha=c1",
+    name: "Adaga",
+    lists: { attacks: [{ name: "Adaga", bonus: 2, damage: "1d4" }], items: [{ name: "Adaga" }] },
+    empty: ["attacks", "items"],
+  },
+  {
+    system: "livre",
+    path: "/catalogo/proprios/estrela?campanha=c1",
+    name: "Estrela Partida",
+    lists: { items: [{ name: "Estrela Partida", rolls: [{ name: "Canhão", dice: "2d6+1" }] }] },
+    empty: ["items"],
+  },
+];
+
+for (const { system, path, name, lists, empty } of GIVEN) {
+  test(`Pôr numa ficha grava e desfaz: ${system}`, async ({ page }) => {
+    const { saves } = await open(page, system, path, {
+      entries: [ship],
+      sheets: [sheetOf(system, "Marta")],
+    });
+    await giveTo(page, "Marta");
+    await expect(page.getByText(`${name} foi para a ficha de Marta.`)).toBeVisible();
+    expect(saves[0]).toMatchObject({ expectedRevision: 1, data: lists });
+
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect.poll(() => saves.length).toBe(2);
+    expect(saves[1]?.expectedRevision).toBe(2);
+    for (const key of empty) expect(saves[1]?.data[key]).toEqual([]);
+  });
+}
+
+test("ferimento vai pelas condições, e repetir é recusado com o motivo", async ({ page }) => {
+  const { saves, vitals } = await open(
+    page,
+    SURVIVAL,
+    "/catalogo/ferimentos/concussao?campanha=c1",
+    { sheets: [sheetOf(SURVIVAL, "Marta")] },
+  );
+  await giveTo(page, "Marta");
+  await expect(page.getByText("Concussão foi para a ficha de Marta.")).toBeVisible();
+  expect(vitals).toEqual([{ addConditions: ["Concussão"] }]);
+  await giveTo(page, "Marta");
+  await expect(page.getByText("Marta: Essa condição já está na ficha.")).toBeVisible();
+  expect(vitals).toHaveLength(1);
+  expect(saves).toEqual([]);
+});
+
+test("ficha de Zumbi mudada em outro lugar avisa e não grava", async ({ page }) => {
+  const { saves } = await open(page, SURVIVAL, "/catalogo/armas/facao?campanha=c1", {
+    sheets: [sheetOf(SURVIVAL, "Marta")],
+    conflict: true,
+  });
+  await giveTo(page, "Marta");
+  await expect(
+    page.getByText("A ficha de Marta mudou em outro lugar. Nada foi gravado; tente de novo."),
+  ).toBeVisible();
+  expect(saves).toHaveLength(1);
+});
+
+test("o menu só mostra a ficha que serve", async ({ page }) => {
+  const own = written("weapon", "taco", "Taco Remendado", { skill: "briga", damage: 2 });
+  const sheets = [
+    sheetOf(SURVIVAL, "Marta"),
+    sheetOf("livre", "Bruno"),
+    sheetOf(SURVIVAL, "Sozinha", { campaignId: null }),
+    sheetOf(FANTASY, "Lia"),
+  ];
+  await open(page, SURVIVAL, "/catalogo/armas/taco?campanha=c1", { entries: [own], sheets });
+  await button(page, "Pôr numa ficha").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Marta", "Bruno"]);
+  await page.keyboard.press("Escape");
+
+  await page.goto("/catalogo/armas/facao?campanha=c1");
+  await button(page, "Pôr numa ficha").click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Marta", "Bruno", "Sozinha"]);
+});
+
+test("sem ficha que sirva, o botão não aparece", async ({ page }) => {
+  await open(page, SURVIVAL, "/catalogo/armas/facao?campanha=c1", {
+    sheets: [sheetOf(FANTASY, "Lia")],
+  });
+  await expect(page.getByRole("article", { name: "Facão" })).toBeVisible();
+  await expect(button(page, "Comparar")).toBeVisible();
+  await expect(button(page, "Pôr numa ficha")).toHaveCount(0);
+});
+
+for (const [role, names] of [
+  ["master", ["Marta", "Do jogador"]],
+  ["player", ["Marta"]],
+] as const) {
+  test(`fichas oferecidas para ${role}`, async ({ page }) => {
+    const mine = sheetOf(SURVIVAL, "Marta");
+    await open(page, SURVIVAL, "/catalogo/armas/facao?campanha=c1", {
+      role,
+      sheets: [mine],
+      ofCampaign: [mine, sheetOf(SURVIVAL, "Do jogador", { ownerId: "outra-pessoa" })],
+    });
+    await button(page, "Pôr numa ficha").click();
+    await expect(page.getByRole("menuitem")).toHaveText([...names]);
+  });
+}
