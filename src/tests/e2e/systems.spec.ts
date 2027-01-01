@@ -48,10 +48,10 @@ async function open(page: Page, path: string, campaigns: ReturnType<typeof campa
 
 const menuOf = (page: Page) => page.getByRole("navigation").first();
 
-for (const [label, system, catalogs] of [
-  ["Livre", "livre", 1],
-  ["Sobrevivência Zumbi", "sobrevivencia-zumbi", 0],
-  ["Ordem Paranormal", "ordem-paranormal", 1],
+for (const [label, system] of [
+  ["Livre", "livre"],
+  ["Sobrevivência Zumbi", "sobrevivencia-zumbi"],
+  ["Ordem Paranormal", "ordem-paranormal"],
 ] as const) {
   test(`cria uma campanha de ${label}`, async ({ page }) => {
     const sent = await open(page, "/campanhas", []);
@@ -65,7 +65,7 @@ for (const [label, system, catalogs] of [
     expect(sent).toEqual([{ name: "Vale do Moinho", description: null, system }]);
     await expect(menuOf(page).getByRole("link", { name: "Agentes" })).toBeVisible();
     await expect(menuOf(page).getByRole("link", { name: "Homebrew" })).toHaveCount(1);
-    await expect(menuOf(page).getByRole("link", { name: "Catálogo" })).toHaveCount(catalogs);
+    await expect(menuOf(page).getByRole("link", { name: "Catálogo" })).toHaveCount(1);
     await page.goBack();
     await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Nova campanha" })).toBeHidden();
@@ -88,12 +88,12 @@ test("sistema que não existe no endereço volta para a escolha", async ({ page 
   await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
 });
 
-test("a campanha sem catálogo explica por quê, e o Homebrew abre", async ({ page }) => {
-  await open(page, "/catalogo?campanha=c1", [campaignOf("sobrevivencia-zumbi")]);
-  await expect(page.getByRole("heading", { name: "Esta campanha não tem catálogo" })).toBeVisible();
-  await page.goto("/homebrew?campanha=c1");
-  await expect(page.getByRole("button", { name: "Criar homebrew" })).toBeVisible();
-  await expect(page.getByText("Arma, equipamento, talento, ferimento e mais.")).toBeVisible();
+test("o Catálogo de sobrevivência abre pelo menu com a frase do sistema", async ({ page }) => {
+  await open(page, "/campanhas/c1", [campaignOf("sobrevivencia-zumbi")]);
+  await menuOf(page).getByRole("link", { name: "Catálogo" }).click();
+  await expect(page).toHaveURL(/\/catalogo\?campanha=c1$/);
+  await expect(page.getByRole("heading", { name: "Catálogo", exact: true })).toBeAttached();
+  await expect(page.getByText("Ainda não há nada nesta parte do catálogo.")).toBeVisible();
 });
 
 for (const [system, hint] of [
@@ -109,11 +109,13 @@ for (const [system, hint] of [
   });
 }
 
-test("campanha de um sistema que o site não conhece avisa no Homebrew", async ({ page }) => {
-  await open(page, "/homebrew?campanha=c1", [campaignOf("sistema-de-amanha")]);
-  await expect(page.getByRole("alert")).toContainText("esta versão do site não conhece");
-  await expect(page.getByRole("link", { name: "Voltar para a campanha" })).toBeVisible();
-});
+for (const path of ["/homebrew", "/catalogo"]) {
+  test(`campanha de um sistema que o site não conhece avisa em ${path}`, async ({ page }) => {
+    await open(page, `${path}?campanha=c1`, [campaignOf("sistema-de-amanha")]);
+    await expect(page.getByRole("alert")).toContainText("esta versão do site não conhece");
+    await expect(page.getByRole("link", { name: "Voltar para a campanha" })).toBeVisible();
+  });
+}
 
 test("a ficha criada na campanha Livre não pergunta o sistema", async ({ page }) => {
   const sent = await open(page, "/fichas/nova?campanha=c1", [campaignOf("livre")]);

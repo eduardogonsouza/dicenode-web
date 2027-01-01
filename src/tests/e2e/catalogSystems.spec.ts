@@ -3,6 +3,7 @@ import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
 const stamp = "2026-12-01T00:00:00Z";
 const FANTASY = "fantasia-5e";
+const SURVIVAL = "sobrevivencia-zumbi";
 
 interface Entry {
   id: string;
@@ -67,6 +68,28 @@ const weapons = [
   written("weapon", "machado", "Machado", weapon("cortante", "1d8", "Derrubar", "Test Axe")),
 ];
 
+const survivalBook = [
+  written("weapon", "facao", "Facão", {
+    skill: "briga",
+    bonus: 2,
+    damage: 2,
+    range: "Corpo a corpo",
+    description: "Corta mato e corta gente.",
+  }),
+  written("weapon", "besta", "Besta", {
+    skill: "pontaria",
+    bonus: 1,
+    damage: 2,
+    range: "Médio",
+    description: "Silenciosa e lenta.",
+  }),
+  written("injury", "concussao", "Concussão", {
+    severity: "Leve",
+    healing: "1d6 dias",
+    description: "O chão balança.",
+  }),
+];
+
 interface Options {
   role?: "master" | "player";
   entries?: Entry[];
@@ -111,13 +134,25 @@ async function open(
     "GET /characters?campaignId=c1": ok({ characters: [] }),
     [`GET /catalog?system=${FANTASY}&kind=spell`]: ok({ entries: spells.map(inBook) }),
     [`GET /catalog?system=${FANTASY}&kind=weapon`]: ok({ entries: weapons.map(inBook) }),
-    "GET /catalog?campaignId=c1": visible,
+    [`GET /catalog?system=${SURVIVAL}`]: ok({ entries: survivalBook.map(inBook) }),
+    [`GET /catalog?system=${SURVIVAL}&kind=weapon`]: ok({
+      entries: survivalBook.filter(({ kind }) => kind === "weapon").map(inBook),
+    }),
+    "GET /catalog?campaignId=c1": () => {
+      const own = visible();
+      const book = system === SURVIVAL ? survivalBook.map(inBook) : [];
+      return { ...own, body: { entries: [...book, ...own.body.entries] } };
+    },
     "GET /campaigns/c1/homebrew": visible,
     "POST /campaigns/c1/homebrew": ({ body }) => {
       const id = `h${list.length + 1}`;
       const entry = { ...(body as Entry), id, slug: `entrada-${id}` };
       list.push(entry);
       return { status: 201, body: own(entry) };
+    },
+    "DELETE /campaigns/c1/homebrew/custom-sombra": () => {
+      list.splice(0, list.length, written("custom", "ponte", "Ponte Nova", { type: "Lugar" }));
+      return { status: 204 };
     },
     "PATCH /campaigns/c1/homebrew/h1": ({ body }) => {
       Object.assign(list[0]!, body);
@@ -202,6 +237,73 @@ for (const width of [390, 1440]) {
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`Zumbi: arma pelo endereço, filtro e comparação em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, SURVIVAL, `/catalogo/armas/facao?sistema=${SURVIVAL}`);
+    const reading = page.getByRole("article", { name: "Facão" });
+    await expect(reading).toContainText("Corta mato e corta gente.");
+    await expect(reading).toContainText("Livro aberto");
+    await expect(reading.getByText(/^HB/)).toHaveCount(0);
+    await compareWith(page, "Besta");
+    await expect(page.getByRole("row", { name: /Perícia/ })).toContainText("Pontaria");
+    await expect(page.getByRole("row", { name: /Dano/ })).not.toContainText("Muda");
+    await button(page, "Sair da comparação").click();
+
+    if (width === 390) await page.getByRole("link", { name: "Armas", exact: true }).click();
+    await page.getByRole("button", { name: /^Filtr/ }).click();
+    await page.getByRole("button", { name: /^Pontaria/ }).click();
+    await page.keyboard.press("Escape");
+    const list = page.getByRole("list", { name: "Armas" });
+    await expect(list.getByRole("link")).toHaveCount(1);
+    await expect(list.getByRole("link", { name: /Besta/ })).toContainText("Dano 2");
+    await expect(page).toHaveURL(/pericia=pontaria/);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+}
+
+test("Zumbi: a busca acha o livro e o homebrew, e o rascunho só aparece para o mestre", async ({
+  page,
+}) => {
+  const entries = [
+    written("weapon", "remo", "Remo Lascado", { skill: "briga", bonus: 1, damage: 1 }),
+    written("injury", "corte", "Corte Aberto", { step: 1 }, true),
+  ];
+  await open(page, SURVIVAL, "/catalogo?campanha=c1", { role: "player", entries });
+  const search = page.getByRole("searchbox", { name: "Pesquisar em todo o catálogo" });
+  const results = page.getByRole("list", { name: "Resultados" });
+  await search.fill("arma");
+  await expect(results.getByRole("link", { name: /Remo Lascado/ })).toContainText(
+    "HB · Vale do Moinho",
+  );
+  await expect(results.getByRole("link", { name: /Facão/ })).toBeVisible();
+  await search.fill("corte aberto");
+  await expect(page.getByText("Nada com “corte aberto”.")).toBeVisible();
+
+  await open(page, SURVIVAL, "/catalogo/ferimentos?campanha=c1", { entries });
+  await expect(page.getByRole("link", { name: /Corte Aberto/ })).toBeVisible();
+});
+
+test("Zumbi: copiar do livro e partir do livro levam os números para o Homebrew", async ({
+  page,
+}) => {
+  await open(page, SURVIVAL, "/catalogo/armas/facao?campanha=c1");
+  await button(page, "Copiar e ajustar").click();
+  await expect(page).toHaveURL(/\/homebrew\/armas\/entrada-h1/);
+  await expect(page.getByText("Corta mato e corta gente.")).toBeVisible();
+
+  await page.getByText("Mais detalhes").click();
+  await button(page, "Partir do livro").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Besta", { exact: true }).first().click();
+  await expect(dialog.getByText("Silenciosa e lenta.")).toBeVisible();
+  await button(page, "Partir desta").click();
+  await expect(page.getByText("Silenciosa e lenta.")).toBeVisible();
+  await expect(page.getByText("Pontaria", { exact: true })).toBeVisible();
+});
+
 test("Livre: vazio convida o mestre a criar, e a Nave aparece pelo filtro", async ({ page }) => {
   await open(page, "livre", "/catalogo?campanha=c1");
   await expect(page.getByRole("heading", { name: "Nada criado ainda." })).toBeVisible();
@@ -235,6 +337,15 @@ test("Livre: o filtro Tipo separa o que o mestre criou", async ({ page }) => {
   const list = page.getByRole("list", { name: "Criações" });
   await expect(list.getByRole("link")).toHaveCount(1);
   await expect(list.getByRole("link", { name: /Estrela Partida/ })).toContainText("Nave");
+});
+
+test("Livre: apagar pelo Catálogo busca a lista de novo", async ({ page }) => {
+  await open(page, "livre", "/catalogo/proprios/sombra?campanha=c1", {
+    entries: [written("custom", "sombra", "Sombra Longa", { type: "Feitiço" })],
+  });
+  await button(page, "Apagar").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Apagar" }).click();
+  await expect(page.getByRole("link", { name: /Ponte Nova/ })).toBeVisible({ timeout: 15000 });
 });
 
 test("Livre: o jogador vê só que não há nada, e fora da campanha o endereço explica", async ({
