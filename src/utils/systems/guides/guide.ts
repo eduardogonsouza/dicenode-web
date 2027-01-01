@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { BlockSheet } from "@/types/blockSheet";
+import type { Campaign } from "@/types/campaigns";
 import type { CatalogEntry } from "@/types/ordem";
 
 export interface GuideChoices {
@@ -28,7 +29,7 @@ export interface Guide<Choices extends GuideChoices> {
   usable?: (entry: CatalogEntry) => boolean;
   fit?: (choices: Choices, book: GuideBook) => Choices;
   choices: z.ZodType<Choices>;
-  blank: () => Choices;
+  blank: (campaign?: Pick<Campaign, "system" | "rules">) => Choices;
   missing: (choices: Choices, book: GuideBook) => (string | null)[];
   build: (choices: Choices, book: GuideBook) => BlockSheet;
 }

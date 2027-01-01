@@ -238,7 +238,11 @@ export function RollOutcome({ data, rolls }: { data: SurvivalSheet; rolls: Survi
             Forçar
           </Button>
           <span className="text-muted">
-            {rise ? `${tension} sobe 1` : `${tension} já está no máximo`}
+            {rise
+              ? `${tension} sobe 1`
+              : rolls.pushStays
+                ? `${tension} não sobe`
+                : `${tension} já está no máximo`}
           </span>
         </span>
       )}

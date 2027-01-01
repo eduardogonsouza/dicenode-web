@@ -1,4 +1,4 @@
-import { DEFAULT_SYSTEM } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM, ruleOf } from "@/utils/systems/systems";
 import {
   skipToken,
   useMutation,
@@ -43,6 +43,12 @@ export function useCampaigns(enabled = true) {
 export function useCampaignResource(campaignId: string | null) {
   const { data, isLoading } = useCampaigns(campaignId !== null);
   return { resource: campaignResource(data, campaignId), isLoading };
+}
+
+export function useCampaignRule(campaignId: string | null, system: string, key: string): string {
+  const { data } = useCampaigns(campaignId !== null);
+  const campaign = data?.find(({ id }) => id === campaignId);
+  return ruleOf(campaign ?? { system, rules: {} }, key);
 }
 
 export function useCampaignSystem(campaignId: string | null): string {

@@ -86,8 +86,24 @@ const bookCleric = {
 };
 
 async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
+  const rules: Record<string, string> = {};
+  const campaign = {
+    id: "f1",
+    name: "Mina Perdida",
+    description: null,
+    system: "fantasia-5e",
+    resource: null,
+    rules,
+    deletedAt: null,
+    tabletopId: null,
+    tabletopUpdatedAt: null,
+    role: "master",
+    createdAt: "2026-12-01T00:00:00Z",
+    updatedAt: "2026-12-01T00:00:00Z",
+  };
   const record = freeCharacter({
     system: "fantasia-5e",
+    campaignId: "f1",
     data: {
       v: 1,
       klass: "Clérigo",
@@ -101,7 +117,11 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
   const asked: Thrown[] = [];
   await storeSession(page, tokens("fantasia"));
   await mockApi(page, {
-    "GET /campaigns": ok({ campaigns: [] }),
+    "GET /campaigns": () => ({
+      status: 200,
+      body: { campaigns: [{ ...campaign, rules: { ...rules } }] },
+    }),
+    "GET /campaigns/f1/homebrew": ok({ entries: [] }),
     ...freeCharacterApi(record),
     "GET /catalog?system=fantasia-5e&kind=class": () => ({
       status: 200,
@@ -138,12 +158,12 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
     },
   });
   await page.goto(`/fichas/${record.id}`);
-  return { record, asked };
+  return { record, asked, rules };
 }
 
 test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { record, asked } = await openCleric(page, {
+  const { record, asked, rules } = await openCleric(page, {
     attacks: [{ id: "a", name: "Maça", bonus: 6, damage: "1d8+3", damageType: "contundente" }],
     spellAbility: "sab",
     slots: [{ max: 2, spent: 0 }],
@@ -165,6 +185,18 @@ test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await page.getByRole("button", { name: "Crítico de Maça" }).click();
   await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 8, count: 2, modifier: 3 });
   expect(asked.at(-1)?.label).toBe("Crítico · Maça (contundente)");
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+
+  rules.critico = "maximo";
+  await page.reload();
+  await openPart("Combate");
+  await expect(page.getByRole("button", { name: "Crítico de Maça" })).toHaveAttribute(
+    "title",
+    "1d8+11",
+  );
+  await page.getByRole("button", { name: "Crítico de Maça" }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 8, count: 1, modifier: 11 });
+  expect(asked[2]).toMatchObject({ sides: 8, count: 2, modifier: 3 });
   await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
   await openPart("Magias");

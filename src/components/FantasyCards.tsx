@@ -25,7 +25,7 @@ import { formatModifier, parseTypedDice } from "@/utils/dice/dice";
 import { createId } from "@/utils/id";
 import { BAR_LIMIT, barValues, DICE_LIMIT } from "@/utils/systems/blockSheet";
 import { DAMAGE_TYPES, HIT_DICE } from "@/utils/systems/fantasy/labels";
-import { criticalDamage, initiative, proficiency } from "@/utils/systems/fantasy/rules";
+import { initiative, proficiency } from "@/utils/systems/fantasy/rules";
 import {
   BONUS_RANGE,
   FACT_LIMIT,
@@ -356,7 +356,7 @@ function AttackButtons({ attack, play }: { attack: FantasyAttack; play: FantasyP
           </Button>
           <Button
             aria-label={`Crítico de ${attack.name}`}
-            title={criticalDamage(attack.damage)}
+            title={play.critical(attack.damage)}
             onClick={() => play.damage(attack, true)}
           >
             Crítico

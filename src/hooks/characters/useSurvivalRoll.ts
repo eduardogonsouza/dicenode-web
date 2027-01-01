@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { useCampaignRule } from "@/hooks/campaigns/queries";
 import type { useSheetRoll } from "@/hooks/characters/rolls";
 import type { SurvivalSheetSession } from "@/hooks/characters/useBlockSheet";
 import type { Supply, SurvivalSkill, SurvivalWeapon } from "@/types/survival";
@@ -23,9 +24,15 @@ export interface TestChoice {
 }
 
 export function useSurvivalRoll(
-  { data, setData, changeBars }: Pick<SurvivalSheetSession, "data" | "setData" | "changeBars">,
+  {
+    record,
+    data,
+    setData,
+    changeBars,
+  }: Pick<SurvivalSheetSession, "record" | "data" | "setData" | "changeBars">,
   rolling: ReturnType<typeof useSheetRoll>,
 ) {
+  const pushRule = useCampaignRule(record.campaignId, record.system, "insistir");
   const { roll, pending } = rolling;
   const [weapon, setWeapon] = useState<SurvivalWeapon | null>(null);
   const [pushedId, setPushedId] = useState<string | null>(null);
@@ -43,7 +50,8 @@ export function useSurvivalRoll(
 
   const counted = roll?.mode === "count-sixes";
   const lost = roll ? lostControl(roll) : 0;
-  const rise = tensionRise(data);
+  const pushStays = pushRule === "fica";
+  const rise = tensionRise(data, pushRule);
 
   const push = () => {
     if (!roll || !once(`push:${roll.id}`)) return;
@@ -67,6 +75,7 @@ export function useSurvivalRoll(
     outburst: roll?.label?.startsWith(OUTBURST_LABEL) ? outburst(roll.total) : null,
     canPush: counted && !roll.pushedFrom && roll.id !== pushedId,
     rise,
+    pushStays,
     lost,
     pending,
     push,

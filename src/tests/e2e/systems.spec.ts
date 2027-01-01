@@ -2,8 +2,13 @@ import { expect, test, type Page } from "@playwright/test";
 import { freeCharacter, freeCharacterApi } from "./blockSheets";
 import { mockApi, ok, profile, storeSession, tokens } from "./support";
 
-const campaignOf = (system: string, name = "Vale do Moinho") => ({
-  id: "c1",
+const campaignOf = (
+  system: string,
+  name = "Vale do Moinho",
+  id = "c1",
+  rules: Record<string, string> = {},
+) => ({
+  id,
   name,
   description: null,
   deletedAt: null,
@@ -11,6 +16,7 @@ const campaignOf = (system: string, name = "Vale do Moinho") => ({
   tabletopUpdatedAt: null,
   role: "master",
   resource: null,
+  rules,
   system,
   createdAt: profile.createdAt,
   updatedAt: profile.updatedAt,
@@ -49,7 +55,10 @@ async function open(page: Page, path: string, campaigns: ReturnType<typeof campa
 test("na campanha Livre, o guia guarda o rascunho e cada botão cria uma ficha só", async ({
   page,
 }) => {
-  const campaigns = [campaignOf("livre")];
+  const campaigns = [
+    campaignOf("livre"),
+    campaignOf("livre", "Navios de Vidro", "c2", { modelo: "herois" }),
+  ];
   const sent = await open(page, "/fichas/nova?campanha=c1", campaigns);
   const footer = page.locator("main footer");
   const model = (name: string) =>
@@ -96,4 +105,11 @@ test("na campanha Livre, o guia guarda o rascunho e cada botão cria uma ficha s
     campaignId: "c1",
     data: { bars: [{ name: "Vida" }] },
   });
+
+  await page.goto("/fichas/nova?campanha=c2");
+  await expect(model("Heróis")).toHaveAttribute("aria-pressed", "true");
+  await expect(footer.getByRole("button", { name: "Barras e números" })).toBeEnabled();
+  await model("Investigação").click();
+  await page.reload();
+  await expect(model("Investigação")).toHaveAttribute("aria-pressed", "true");
 });

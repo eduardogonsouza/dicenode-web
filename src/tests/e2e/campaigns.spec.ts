@@ -15,6 +15,20 @@ const campaign = {
   updatedAt: stamp,
 };
 
+const fantasyCampaign = {
+  id: "c2",
+  name: "Mina Perdida",
+  description: null as string | null,
+  system: "fantasia-5e",
+  rules: {} as Record<string, string>,
+  deletedAt: null,
+  tabletopId: null,
+  tabletopUpdatedAt: null,
+  role: "master",
+  createdAt: stamp,
+  updatedAt: stamp,
+};
+
 const member = (userId: string, role: string, displayName: string, creator = false) => ({
   userId,
   role,
@@ -135,7 +149,28 @@ test("a Visão geral do mestre mostra cenas, grupo e o que os jogadores já têm
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openCampaign(page, "/campanhas/c1");
+  let savedFantasy = { ...fantasyCampaign };
+  const calls = await openCampaign(page, "/campanhas/c1", {
+    routes: {
+      "GET /campaigns": () => ({ status: 200, body: { campaigns: [campaign, savedFantasy] } }),
+      "GET /campaigns/c2": () => ({ status: 200, body: savedFantasy }),
+      "GET /campaigns/c2/members": ok({ members }),
+      "GET /campaigns/c2/invites": ok({ invites: [] }),
+      "GET /campaigns/c2/rolls": ok({ rolls: [] }),
+      "GET /campaigns/c2/forge": ok({ documents: [], canEdit: true, expiresInSeconds: 3600 }),
+      "GET /characters?campaignId=c2": ok({ characters: [] }),
+      "GET /catalog?campaignId=c2": ok({ entries: [] }),
+      "PATCH /campaigns/c2": ({ body }) => {
+        const sent = body as {
+          name: string;
+          description: string | null;
+          rules?: Record<string, string>;
+        };
+        savedFantasy = { ...savedFantasy, ...sent, rules: sent.rules ?? savedFantasy.rules };
+        return { status: 200, body: savedFantasy };
+      },
+    },
+  });
   const group = page.getByRole("region", { name: "Grupo", exact: true });
   await expect(group.getByRole("link", { name: /Iara Monteiro/ })).toHaveAttribute(
     "href",
@@ -155,6 +190,24 @@ test("a Visão geral do mestre mostra cenas, grupo e o que os jogadores já têm
   await scenes.getByRole("link", { name: /Porão/ }).click();
   await expect(page).toHaveURL(/\/mesa\/t1$/);
   await expect(page.getByRole("tab", { name: /Porão/ })).toHaveAttribute("aria-selected", "true");
+
+  await page.goto("/campanhas/c2");
+  await page.getByRole("button", { name: "Opções de Mina Perdida" }).click();
+  await page.getByRole("menuitem", { name: "Editar campanha" }).click();
+  const dialog = page.getByRole("dialog", { name: "Editar campanha" });
+  await expect(dialog.getByRole("button", { name: "Dobrar os dados" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await dialog.getByRole("button", { name: "Dados normais mais o máximo" }).click();
+  await dialog.getByRole("button", { name: "Salvar" }).click();
+  await expect(dialog).toHaveCount(0);
+  const patch = calls.find(({ path }) => path === "PATCH /campaigns/c2");
+  expect(patch?.body).toEqual({
+    name: "Mina Perdida",
+    description: null,
+    rules: { critico: "maximo" },
+  });
 });
 
 test("Membros troca o papel na linha e volta atrás quando a API recusa", async ({ page }) => {

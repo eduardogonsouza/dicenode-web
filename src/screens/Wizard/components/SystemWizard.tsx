@@ -50,11 +50,13 @@ export function SystemWizard<Choices extends GuideChoices>({
       campaignId: z.string().catch(""),
     }),
   );
+  const presetId = search.get(CAMPAIGN_PARAM);
+  const preset = campaigns.data?.find(({ id }) => id === presetId);
   const progress = useWizardProgress(
     `dicenode-wizard-${system}`,
     schema,
-    guide.blank,
-    search.get(CAMPAIGN_PARAM),
+    () => guide.blank(preset),
+    presetId,
   );
   const { draft, setDraft, step } = progress;
   const offered = (campaigns.data ?? []).filter((campaign) =>

@@ -9,4 +9,16 @@ export const free: GameSystem = {
   catalogHint: "O que você criou para esta campanha.",
   importsCris: false,
   resourceChoice: false,
+  rules: [
+    {
+      key: "modelo",
+      title: "Modelo das fichas novas",
+      choices: [
+        { value: "perguntar", label: "Perguntar" },
+        { value: "herois", label: "Heróis" },
+        { value: "investigacao", label: "Investigação" },
+        { value: "vazio", label: "Vazio" },
+      ],
+    },
+  ],
 };
