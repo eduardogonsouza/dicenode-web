@@ -6,11 +6,12 @@ import type { CharacterData } from "@/types/character";
 
 export type DamageType = (typeof RESISTANCE_TYPES)[number];
 
-export type DamagePortion = "inteiro" | "metade" | "dobro" | "nada";
+export type DamagePortion = "inteiro" | "metade" | "dobro" | "metadeDobro" | "nada";
 
 export interface DamageDefenses {
   values: { type: string; value: number }[];
   immune: string[];
+  resistant?: string[];
   vulnerable: string[];
 }
 
@@ -19,7 +20,15 @@ export const NO_DEFENSES: DamageDefenses = { values: [], immune: [], vulnerable:
 const GENERAL = "Dano";
 const PARANORMAL = "Paranormal";
 const ELEMENTS: readonly string[] = ["Conhecimento", "Energia", "Morte", "Sangue"];
-const FACTORS: Record<DamagePortion, number> = { inteiro: 1, metade: 0.5, dobro: 2, nada: 0 };
+const half = (amount: number) => Math.floor(amount / 2);
+
+const SUFFERED: Record<DamagePortion, (amount: number) => number> = {
+  inteiro: (amount) => amount,
+  metade: half,
+  dobro: (amount) => amount * 2,
+  metadeDobro: (amount) => half(amount) * 2,
+  nada: () => 0,
+};
 
 const WRITTEN: readonly [DamageType, RegExp][] = [
   ["Balístico", /bal[ií]stic/i],
@@ -85,7 +94,10 @@ export const sheetDefenses = (data: CharacterData): DamageDefenses => ({
 const covers = (type: string) => (entry: string) =>
   entry === GENERAL || entry === type || (entry === PARANORMAL && ELEMENTS.includes(type));
 
-export function defenseAgainst({ values, immune, vulnerable }: DamageDefenses, type: string) {
+export function defenseAgainst(
+  { values, immune, vulnerable, resistant = [] }: DamageDefenses,
+  type: string,
+) {
   const applies = covers(type);
   return {
     resistance: Math.max(
@@ -94,9 +106,10 @@ export function defenseAgainst({ values, immune, vulnerable }: DamageDefenses, t
     ),
     immune: immune.some(applies),
     vulnerable: vulnerable.some(applies),
+    resistant: resistant.some(applies),
   };
 }
 
 export function damageTaken(amount: number, portion: DamagePortion, resistance: number): number {
-  return Math.max(0, Math.floor(amount * FACTORS[portion]) - (portion === "nada" ? 0 : resistance));
+  return Math.max(0, SUFFERED[portion](amount) - (portion === "nada" ? 0 : resistance));
 }

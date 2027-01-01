@@ -30,12 +30,20 @@ export function tokenInitFromCreature(creature: CreatureSource): Partial<TokenEn
   return { creatureId: creature.id, hp: startingHp(creature.data) };
 }
 
-export function startingLife(system: string, hp: number): Partial<TokenEntity> {
+export function startingLife(
+  system: string,
+  hp: number,
+  name: string = LIFE_BAR.name,
+): Partial<TokenEntity> {
   return isOrdem(system)
     ? { hp: { current: hp, max: hp } }
-    : { bars: [{ id: LIFE_BAR.id, name: LIFE_BAR.name, current: hp, max: hp }] };
+    : { bars: [{ id: LIFE_BAR.id, name, current: hp, max: hp }] };
 }
 
-export function startingCreature(system: string, hp: number): Record<string, unknown> {
-  return isOrdem(system) ? { pv: hp } : { bars: [{ ...LIFE_BAR, max: hp }] };
+export function startingCreature(
+  system: string,
+  hp: number,
+  name: string = LIFE_BAR.name,
+): Record<string, unknown> {
+  return isOrdem(system) ? { pv: hp } : { bars: [{ ...LIFE_BAR, name, max: hp }] };
 }
