@@ -44,20 +44,26 @@ export function renameLabel(sheet: SurvivalSheet, key: SurvivalLabel, name: stri
   return { ...sheet, labels, bars: survivalBars({ ...sheet, labels }) };
 }
 
-export function commonDice(sheet: SurvivalSheet, skill: SurvivalSkill, adjust: number): number {
+export function commonDice(
+  sheet: SurvivalSheet,
+  skill: SurvivalSkill,
+  adjust: number,
+  fromConditions = 0,
+): number {
   const points = sheet.attributes[attributeOf(skill)] + sheet.skills[skill];
-  return Math.max(1, points + clamp(adjust, -MAX_ADJUST, MAX_ADJUST));
+  return Math.max(1, points + clamp(adjust, -MAX_ADJUST, MAX_ADJUST) + fromConditions);
 }
 
 export function testRequest(
   sheet: SurvivalSheet,
   skill: SurvivalSkill,
   adjust: number,
+  fromConditions = 0,
 ): RollRequest {
   const riskDice = tensionOf(sheet);
   return {
     sides: 6,
-    count: commonDice(sheet, skill, adjust) + riskDice,
+    count: commonDice(sheet, skill, adjust, fromConditions) + riskDice,
     mode: "count-sixes",
     riskDice,
     label: labelOf(sheet, skill),

@@ -177,10 +177,10 @@ export function withSpentFrom(current: FantasySheet, earlier: FantasySheet): Fan
   };
 }
 
-export function deathSave(marks: FantasySheet["deathSaves"], die: number) {
+export function deathSave(marks: FantasySheet["deathSaves"], die: number, loss = 0) {
   if (die === 20) return { passed: 0, failed: 0, wakes: true };
   const more = (value: number, by: number) => Math.min(DEATH_MARKS, value + by);
-  return die >= 10
+  return die + loss >= 10
     ? { ...marks, passed: more(marks.passed, 1), wakes: false }
     : { ...marks, failed: more(marks.failed, die === 1 ? 2 : 1), wakes: false };
 }
