@@ -2,6 +2,7 @@ import { useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
 import { useCreatures, useTokenItems } from "@/hooks/archive/queries";
 import { useCampaignBestiary } from "@/hooks/campaigns/bestiary/queries";
+import { useHomebrewEntries } from "@/hooks/campaigns/homebrew/queries";
 import { useCampaigns } from "@/hooks/campaigns/queries";
 import {
   useCampaignCharacters,
@@ -9,8 +10,10 @@ import {
   useCharacters,
 } from "@/hooks/characters/queries";
 import { buildEntries } from "@/utils/archive/entries";
+import { CATALOGS, type CatalogSystem } from "@/utils/catalog/systems";
 import type { NavNote } from "@/utils/shell/campaignNav";
 import { shellCommands, type FoundCreature } from "@/utils/shell/shellCommands";
+import { DEFAULT_SYSTEM, systemOf } from "@/utils/systems/systems";
 
 interface ShellPaletteProps {
   open: boolean;
@@ -23,11 +26,13 @@ function uniqueBy<T>(items: readonly T[], keyOf: (item: T) => string) {
   return [...new Map(items.map((item) => [keyOf(item), item])).values()];
 }
 
-function usePlaces(campaignId: string | null, open: boolean) {
+function usePlaces(campaignId: string | null, open: boolean, catalog: CatalogSystem) {
   const mine = buildEntries(useTokenItems(open).data ?? [], useCreatures(open).data ?? []);
   const shared = useCampaignBestiary(campaignId, open).data;
   const party = useCampaignCharacters(open ? campaignId : null).data ?? [];
-  const entries = useCatalogEntries(campaignId, open).data ?? [];
+  const together = useCatalogEntries(campaignId, open && !catalog.oneKindAtATime);
+  const own = useHomebrewEntries(campaignId, open && catalog.oneKindAtATime);
+  const entries = (catalog.oneKindAtATime ? own : together).data ?? [];
   const inCampaign = shared ? buildEntries(shared.tokens, shared.creatures) : [];
   const creatures: FoundCreature[] = [
     ...mine.map(({ key, name }) => ({ key, name })),
@@ -44,7 +49,9 @@ export function ShellPalette({ open, onOpenChange, notes, campaignId }: ShellPal
   const navigate = useNavigate();
   const campaigns = useCampaigns();
   const characters = useCharacters();
-  const { creatures, party, entries } = usePlaces(campaignId, open);
+  const system = campaigns.data?.find(({ id }) => id === campaignId)?.system ?? DEFAULT_SYSTEM;
+  const catalog = CATALOGS[systemOf(system)?.slug ?? DEFAULT_SYSTEM];
+  const { creatures, party, entries } = usePlaces(campaignId, open, catalog);
   return (
     <CommandPalette
       open={open}
@@ -57,6 +64,7 @@ export function ShellPalette({ open, onOpenChange, notes, campaignId }: ShellPal
         agents: uniqueBy([...(characters.data ?? []), ...party], ({ id }) => id),
         creatures,
         entries,
+        kinds: catalog.kinds(true),
         navigate: (to) => void navigate(to),
       })}
     />

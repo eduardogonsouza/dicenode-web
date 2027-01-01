@@ -1,340 +1,72 @@
-import { IconArrowLeft, IconArrowsExchange, IconPlus, IconX } from "@tabler/icons-react";
-import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
-import { Button, buttonClass } from "@/components/Button";
-import { Dialog } from "@/components/Dialog";
-import { FilterPopover } from "@/components/FilterPopover";
+import { useParams, useSearchParams } from "react-router";
+import { describeError } from "@/api/describeError";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
-import { SearchField } from "@/components/SearchField";
-import { TextButton } from "@/components/TextButton";
+import { UnknownSystem } from "@/components/UnknownSystem";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
-import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
-import { describeError } from "@/api/describeError";
-import { plural } from "@/utils/format";
-import { searchBy } from "@/utils/search";
-import { campaignUnit } from "@/utils/campaigns/resource";
-import type { Campaign } from "@/types/campaigns";
-import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
-import { CatalogFilters } from "./components/CatalogFilters";
-import { EntryLine } from "@/components/EntryLine";
-import { CatalogKinds } from "./components/CatalogKinds";
-import { EntryIndex } from "./components/EntryIndex";
-import { FantasyCatalog } from "./components/FantasyCatalog";
-import { GiveToSheet } from "./components/GiveToSheet";
-import { searchableText } from "@/utils/catalog/details";
-import { canGive } from "@/utils/catalog/give";
-import { kindOf, kindsFor, type KindSpec } from "@/utils/catalog/kinds";
-import { HomebrewMark, Reading } from "@/components/Reading";
-import { SearchPick } from "@/components/SearchPick";
-import { Snippet } from "./components/Snippet";
-import { Comparison } from "./components/Comparison";
-import { scopeSuffix, SYSTEM_PARAM } from "@/utils/catalog/source";
-import { SystemWithout } from "@/components/SystemWithout";
-import { FANTASY_SYSTEM, systemOf } from "@/utils/systems/systems";
-import { useCatalogBrowse } from "@/hooks/catalog/useCatalogBrowse";
+import { useCatalogBook } from "@/hooks/catalog/useCatalogBook";
 import { useCatalogHomebrew } from "@/hooks/catalog/useCatalogHomebrew";
-import { plainText } from "@/utils/richDoc";
+import { useOrdemCatalog } from "@/hooks/characters/queries";
+import type { Campaign } from "@/types/campaigns";
+import { BREWS } from "@/utils/campaigns/homebrew/brews";
+import type { KindSpec } from "@/utils/catalog/kinds";
+import { scopeSuffix, SYSTEM_PARAM } from "@/utils/catalog/source";
+import { CATALOGS, shownKinds } from "@/utils/catalog/systems";
+import { DEFAULT_SYSTEM, systemOf, type SystemSlug } from "@/utils/systems/systems";
+import { CatalogBrowser } from "./components/CatalogBrowser";
+import { NothingCreated, OnlyInCampaign } from "./components/CatalogEmpty";
 
-interface CatalogBrowserProps {
-  kind: KindSpec;
-  kindSuffix: string;
-  slug: string | undefined;
-  entries: CatalogEntry[];
-  catalog: OrdemCatalog;
-  campaign: Campaign | null;
-  homebrew: ReturnType<typeof useCatalogHomebrew>;
-}
-function CatalogBrowser({
-  kind,
-  kindSuffix,
-  slug,
-  entries,
-  catalog,
-  campaign,
-  homebrew,
-}: CatalogBrowserProps) {
-  const resource = campaign?.resource ?? null;
-  const unit = campaignUnit(resource);
-  const browse = useCatalogBrowse(kind, entries, catalog, unit);
-  const [compare, setCompare] = useState<{ first: string; second: string | null } | null>(null);
-  const [picking, setPicking] = useState(false);
-  const entryOf = (slugOf: string | null | undefined) =>
-    browse.ofKind.find((entry) => entry.slug === slugOf);
-  const first = entryOf(compare?.first);
-  const second = entryOf(compare?.second);
-  const stopPicking = () => {
-    setPicking(false);
-    if (!second) {
-      setCompare(null);
-    }
-  };
-  const searching = !!browse.query.trim();
-  const categories = kindsFor(Boolean(campaign));
-  const specOf = (entry: CatalogEntry) =>
-    categories.find((spec) => spec.kind === entry.kind) ?? kind;
-  const listed = entries.filter((entry) => categories.some((spec) => spec.kind === entry.kind));
-  const matches = searching
-    ? searchBy(listed, browse.query, [
-        (entry) => entry.name,
-        (entry) => specOf(entry).label,
-        (entry) => (specOf(entry).texts?.(entry, catalog) ?? []).map(plainText),
-        (entry) => searchableText(entry.data),
-      ])
-    : browse.visible;
-  const hasFilters = !searching && (browse.groups.length > 0 || browse.activeFilters > 0);
-  const selected = searching
-    ? (matches.find((entry) => entry.slug === slug && entry.kind === kind.kind) ?? matches[0])
-    : slug
-      ? browse.ofKind.find((entry) => entry.slug === slug)
-      : browse.visible[0];
-  const countLine = [
-    plural(browse.visible.length, kind.singular.toLowerCase(), kind.label.toLowerCase()),
-    ...browse.chosen,
-  ].join(" · ");
-  const results = (
-    <div className="min-w-0 max-md:in-data-reading:hidden">
-      <p className="sr-only" aria-live="polite">
-        {searching
-          ? plural(matches.length, "resultado no catálogo", "resultados no catálogo")
-          : countLine}
-      </p>
-      {matches.length > 0 ? (
-        <EntryIndex
-          label={searching ? "Resultados" : kind.label}
-          entries={matches}
-          ritualOf={(entry) => (entry.kind === "ritual" ? catalog.findRitual(entry.slug) : null)}
-          detailOf={(entry) => {
-            const spec = specOf(entry);
-            const snippet = searching && browse.snippetFor(entry, spec);
-            const line = spec.line?.(entry, catalog, unit) ?? { element: null, parts: [] };
-            return (
-              <>
-                <EntryLine
-                  line={searching ? { ...line, parts: [spec.singular, ...line.parts] } : line}
-                  className="[font:400_var(--text-sm)/1.35_var(--font-sans)] text-muted text-balance"
-                />
-                {entry.campaignId && <HomebrewMark campaignName={campaign?.name} />}
-                {snippet && <Snippet pieces={snippet} />}
-              </>
-            );
-          }}
-          hrefOf={(entry) => `/catalogo/${specOf(entry).path}/${entry.slug}${browse.suffix}`}
-          selectedId={selected?.id ?? null}
-        />
-      ) : (
-        <div className="grid justify-items-start gap-2 px-3 py-2.5 [&_p]:m-0 [&_p]:[font:600_var(--text-lg)/1.35_var(--font-sans)]">
-          {searching ? (
-            <>
-              <p>Nada com “{browse.query.trim()}”.</p>
-              <TextButton onClick={browse.clearAll}>
-                <IconX aria-hidden="true" />
-                Limpar busca
-              </TextButton>
-            </>
-          ) : browse.activeFilters > 0 ? (
-            <>
-              <p>Nada com esses filtros.</p>
-              <TextButton onClick={browse.clearFilters}>
-                <IconX aria-hidden="true" />
-                Tirar filtros
-              </TextButton>
-            </>
-          ) : (
-            <p>Ainda não há nada nesta parte do catálogo.</p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-  const picker = first && (
-    <Dialog
-      open={picking}
-      onOpenChange={(open) => !open && stopPicking()}
-      title={`Comparar ${first.name} com`}
-    >
-      <SearchPick
-        label={`Buscar em ${kind.label}`}
-        items={browse.ofKind.filter((entry) => entry.slug !== first.slug)}
-        keys={[(entry) => entry.name]}
-        idOf={(entry) => entry.slug}
-        nameOf={(entry) => entry.name}
-        detailOf={(entry) => (
-          <EntryLine line={kind.line?.(entry, catalog, unit) ?? { element: null, parts: [] }} />
-        )}
-        reading={(entry) => (
-          <Button
-            tone="primary"
-            onClick={() => {
-              setCompare({ first: first.slug, second: entry.slug });
-              setPicking(false);
-            }}
-          >
-            Comparar com {entry.name}
-          </Button>
-        )}
-      />
-    </Dialog>
-  );
-  if (first && second) {
-    return (
-      <div className="min-w-0">
-        <Comparison
-          entries={[first, second]}
-          kind={kind}
-          catalog={catalog}
-          all={entries}
-          campaignName={campaign?.name}
-          resource={resource}
-          onSwap={() => setPicking(true)}
-          onLeave={() => setCompare(null)}
-        />
-        {picker}
-      </div>
-    );
-  }
-  return (
-    <div className="min-w-0">
-      {picker}
-      <div role="search" className="flex items-stretch gap-2 mb-3.5 [--control-height:48px]">
-        <SearchField
-          icon
-          tone="desk"
-          className="flex-1 min-w-0 [&_input]:h-12 [&_input]:pl-11 [&_input]:text-[length:var(--text-control)] [&>svg]:left-3.5 [&>svg]:size-5"
-          label="Pesquisar em todo o catálogo"
-          placeholder="Busque uma regra, ritual, item…"
-          value={browse.query}
-          onChange={browse.setQuery}
-        />
-        {hasFilters && (
-          <FilterPopover active={browse.activeFilters} results={browse.visible.length}>
-            <CatalogFilters
-              groups={browse.groups}
-              selection={browse.selection}
-              cost={browse.cost}
-              unit={unit}
-              active={browse.activeFilters > 0}
-              onToggle={browse.toggle}
-              onCost={browse.setCost}
-              onClear={browse.clearFilters}
-            />
-          </FilterPopover>
-        )}
-        {homebrew.listKind && (
-          <Button
-            tone="secondary"
-            className="min-w-12 max-md:px-3"
-            aria-label="Criar homebrew"
-            disabled={homebrew.creating}
-            onClick={() => homebrew.listKind && homebrew.create(homebrew.listKind)}
-          >
-            <IconPlus aria-hidden="true" />
-            <span className="max-md:hidden">Criar homebrew</span>
-          </Button>
-        )}
-      </div>
-      <div
-        className="grid grid-cols-1 items-start gap-3.5 md:gap-4 md:grid-cols-[170px_230px_minmax(0,1fr)] min-[1081px]:grid-cols-[200px_280px_minmax(0,1fr)]"
-        data-reading={slug ? "" : undefined}
-      >
-        <div className="contents max-md:in-data-reading:hidden">
-          <CatalogKinds
-            kinds={categories}
-            entries={searching ? matches : listed}
-            current={searching ? null : kind}
-            suffix={kindSuffix}
-          />
-        </div>
-        {results}
-        <div className="grid grid-cols-1 gap-3.5 min-w-0 md:[&>article]:min-h-85 md:sticky md:top-6 md:max-h-[calc(100dvh-48px)] md:overflow-y-auto max-md:not-in-data-reading:hidden [scrollbar-width:thin] [scrollbar-color:var(--line-strong)_transparent]">
-          <Link
-            to={`/catalogo/${kind.path}${browse.suffix}`}
-            className={buttonClass("secondary", "justify-self-start md:hidden")}
-          >
-            <IconArrowLeft aria-hidden="true" />
-            {searching ? "Resultados" : kind.label}
-          </Link>
-          {selected ? (
-            <Reading
-              key={selected.id}
-              entry={selected}
-              kind={specOf(selected)}
-              catalog={catalog}
-              entries={entries}
-              campaignName={campaign?.name}
-              resource={resource}
-              actions={
-                <>
-                  {canGive(selected) && <GiveToSheet entry={selected} campaign={campaign} />}
-                  {selected.kind === kind.kind && browse.ofKind.length > 1 && (
-                    <Button
-                      tone="secondary"
-                      onClick={() => {
-                        setCompare({ first: selected.slug, second: null });
-                        setPicking(true);
-                      }}
-                    >
-                      <IconArrowsExchange aria-hidden="true" />
-                      Comparar
-                    </Button>
-                  )}
-                  {selected.kind === kind.kind && homebrew.readingActions(selected)}
-                </>
-              }
-            />
-          ) : (
-            !searching && slug && <Notice>Nada com esse nome nesta parte do catálogo.</Notice>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 export function CatalogPage() {
   const [params] = useSearchParams();
   const scope = useCampaignScope();
   const scopePending = useScopePending();
-  const system = scope ? scope.system : params.get(SYSTEM_PARAM);
+  const asked = systemOf(scope?.system ?? params.get(SYSTEM_PARAM) ?? DEFAULT_SYSTEM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
-  if (scope && !systemOf(scope.system)?.catalogHint) {
-    return <SystemWithout campaign={scope} />;
-  }
-  return system === FANTASY_SYSTEM ? (
-    <FantasyCatalog campaign={scope} />
-  ) : (
-    <OrdemCatalogPage scope={scope} />
-  );
+  if (scope && !asked) return <UnknownSystem campaignId={scope.id} />;
+  const system = asked?.slug ?? DEFAULT_SYSTEM;
+  if (!scope && CATALOGS[system].needsCampaign) return <OnlyInCampaign system={system} />;
+  return <SystemCatalog system={system} campaign={scope} />;
 }
 
-function OrdemCatalogPage({ scope }: { scope: Campaign | null }) {
+function SystemCatalog({ system, campaign }: { system: SystemSlug; campaign: Campaign | null }) {
   const { kindPath, slug } = useParams();
   const [params] = useSearchParams();
-  const entries = useCatalogEntries(scope?.id ?? null);
-  const { catalog } = useOrdemCatalog(scope?.id ?? null);
-  const kind = kindOf(kindPath, Boolean(scope));
-  const homebrew = useCatalogHomebrew(scope, kind.kind);
+  const campaignId = campaign?.id ?? null;
+  const description = CATALOGS[system];
+  const kinds = description.kinds(campaign !== null);
+  const asked = kinds.find(({ path }) => path === kindPath);
+  const first = kinds[0] as KindSpec;
+  const book = useCatalogBook(system, (asked ?? first).kind, campaignId);
+  const { catalog } = useOrdemCatalog(campaignId, BREWS[system].inCatalog);
+  const shown = shownKinds(description, campaign !== null, book.entries ?? []);
+  const kind = asked ?? shown[0] ?? first;
+  const homebrew = useCatalogHomebrew(campaign, kind.kind);
   return (
     <>
       <PageTitle title="Catálogo" />
       <h1 className="sr-only">Catálogo</h1>
-      {entries.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
-      {entries.isError && (
-        <Notice tone="alert" onRetry={() => void entries.refetch()}>
-          {describeError(entries.error)}
+      {book.isPending && <Notice tone="status">Abrindo o catálogo…</Notice>}
+      {book.error && (
+        <Notice tone="alert" onRetry={book.retry}>
+          {describeError(book.error)}
         </Notice>
       )}
       {homebrew.createError && <Notice tone="alert">{homebrew.createError}</Notice>}
-      {entries.data && (
-        <AssetScope campaignId={scope?.id ?? null}>
+      {book.entries && shown.length === 0 && (
+        <NothingCreated title={description.empty} homebrew={homebrew} />
+      )}
+      {book.entries && shown.length > 0 && (
+        <AssetScope campaignId={campaignId}>
           <CatalogBrowser
             key={kind.kind}
+            system={system}
             kind={kind}
             kindSuffix={scopeSuffix(params)}
             slug={slug}
-            entries={entries.data}
+            entries={book.entries}
             catalog={catalog}
-            campaign={scope}
+            campaign={campaign}
             homebrew={homebrew}
           />
         </AssetScope>

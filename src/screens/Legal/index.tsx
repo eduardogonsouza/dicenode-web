@@ -442,7 +442,8 @@ export function SurvivalLicensePage() {
       <h2>O que é conteúdo aberto</h2>
       <p>
         As regras do sistema Sobrevivência Zumbi descritas nesta página são Open Game Content
-        (conteúdo aberto) e podem ser usadas por outras pessoas nos termos da licença.
+        (conteúdo aberto) e podem ser usadas por outras pessoas nos termos da licença. No Catálogo,
+        também são conteúdo aberto as entradas com a fonte “Regras abertas de 2019”.
       </p>
 
       <h2>O que não é conteúdo aberto</h2>

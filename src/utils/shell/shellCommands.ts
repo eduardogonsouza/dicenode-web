@@ -1,7 +1,7 @@
 import type { PaletteCommand } from "@/components/CommandPalette";
 import { entryPath } from "@/utils/archive/entries";
 import { withCampaign } from "@/utils/campaigns/scope";
-import { kindsFor } from "@/utils/catalog/kinds";
+import type { KindSpec } from "@/utils/catalog/kinds";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
@@ -19,10 +19,9 @@ interface ShellCommandsInput {
   agents: readonly Pick<CharacterRecord, "id" | "name">[];
   creatures: readonly FoundCreature[];
   entries: readonly Pick<CatalogEntry, "kind" | "slug" | "name" | "campaignId">[];
+  kinds: readonly Pick<KindSpec, "kind" | "path">[];
   navigate: (to: string) => void;
 }
-
-const kinds = kindsFor(true);
 
 export function shellCommands({
   notes,
@@ -30,6 +29,7 @@ export function shellCommands({
   agents,
   creatures,
   entries,
+  kinds,
   navigate,
 }: ShellCommandsInput): PaletteCommand[] {
   const command = (group: string, label: string, to: string): PaletteCommand => ({

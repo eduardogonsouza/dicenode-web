@@ -4,33 +4,38 @@ import type {
   BookClass,
   BookFeat,
   BookFeature,
+  BookItem,
   BookMonster,
   BookSpecies,
   BookSpell,
+  BookWeapon,
 } from "@/types/fantasyBook";
 import type { CatalogEntry } from "@/types/ordem";
-import { formatModifier } from "@/utils/dice/dice";
 import {
   bookBackgroundSchema,
   bookClassSchema,
+  bookConditionSchema,
   bookFeatSchema,
+  bookItemSchema,
   bookSpeciesSchema,
   bookSpellSchema,
+  bookWeaponSchema,
   classFeatures,
   durationLine,
   higherTitle,
+  itemFacts,
   levelLine,
+  weaponFacts,
 } from "@/utils/systems/fantasy/book";
 import { ABILITIES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
 import {
   abilityLine,
   actionTitle,
   bookMonsterSchema,
-  experienceLine,
-  hitPointsLine,
   legendaryLine,
   monsterFacts,
   monsterParts,
+  monsterStats,
   withUnits,
 } from "@/utils/systems/fantasy/monsters";
 import { ABILITY_KEYS } from "@/utils/systems/fantasy/schema";
@@ -192,6 +197,24 @@ function SpellReading({ spell }: { spell: BookSpell }) {
   );
 }
 
+function WeaponReading({ weapon }: { weapon: BookWeapon }) {
+  return (
+    <>
+      <Stats items={weaponFacts(weapon)} />
+      <Prose>{weapon.description}</Prose>
+    </>
+  );
+}
+
+function ItemReading({ item }: { item: BookItem }) {
+  return (
+    <>
+      <Stats items={itemFacts(item)} />
+      <Prose>{item.description}</Prose>
+    </>
+  );
+}
+
 function MonsterAbilities({ monster }: { monster: BookMonster }) {
   return (
     <dl className="grid grid-cols-2 gap-2 m-0 @min-[300px]/reading:grid-cols-3 @min-[560px]/reading:grid-cols-6">
@@ -223,16 +246,7 @@ function MonsterAbilities({ monster }: { monster: BookMonster }) {
 function MonsterReading({ monster }: { monster: BookMonster }) {
   return (
     <>
-      <Stats
-        items={[
-          ["Classe de Armadura", monster.armorClass],
-          ["Pontos de vida", hitPointsLine(monster)],
-          ["Iniciativa", formatModifier(monster.initiative)],
-          ["Deslocamento", withUnits(monster.speed)],
-          ["Bônus de proficiência", `+${monster.proficiency}`],
-          ["Experiência", experienceLine(monster)],
-        ]}
-      />
+      <Stats items={monsterStats(monster)} />
       <MonsterAbilities monster={monster} />
       <dl className="grid gap-2 m-0 [font:500_var(--text-control)/1.5_var(--font-sans)]">
         {monsterFacts(monster).map(([label, value]) => (
@@ -281,6 +295,18 @@ export function FantasyReading({ entry }: { entry: Pick<CatalogEntry, "kind" | "
     case "monster": {
       const { data } = bookMonsterSchema.safeParse(entry.data);
       return data && <MonsterReading monster={data} />;
+    }
+    case "weapon": {
+      const { data } = bookWeaponSchema.safeParse(entry.data);
+      return data && <WeaponReading weapon={data} />;
+    }
+    case "item": {
+      const { data } = bookItemSchema.safeParse(entry.data);
+      return data && <ItemReading item={data} />;
+    }
+    case "condition": {
+      const { data } = bookConditionSchema.safeParse(entry.data);
+      return data && <Prose>{data.description}</Prose>;
     }
     default:
       return null;

@@ -1,8 +1,8 @@
 import type { Icon } from "@tabler/icons-react";
 import type { CharacterRecord, CreatedValues } from "@/types/character";
 import type { CatalogEntry, HomebrewDraft } from "@/types/ordem";
-import type { FantasyKind } from "@/utils/catalog/fantasyKinds";
 import type { KindSpec } from "@/utils/catalog/kinds";
+import type { SystemSlug } from "@/utils/systems/systems";
 import type { IdeaAgent, IdeaSources, Template } from "../ideas";
 import type { Part, PartContext, PartOption } from "../questions";
 
@@ -49,7 +49,7 @@ export interface Brew {
   copy: (entry: CatalogEntry) => CreatedValues;
   nameOf?: (values: CreatedValues) => string;
   line?: KindSpec["line"];
-  book?: FantasyKind;
+  book?: SystemSlug;
 }
 
 export interface BrewSystem {

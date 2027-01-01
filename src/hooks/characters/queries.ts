@@ -94,7 +94,8 @@ async function fetchCatalog(campaignId: string | null) {
 function catalogQuery(campaignId: string | null, enabled = true) {
   return queryOptions({
     queryKey: characterKeys.catalog(campaignId),
-    queryFn: enabled ? () => fetchCatalog(campaignId) : skipToken,
+    queryFn: () => fetchCatalog(campaignId),
+    enabled,
     initialData: () =>
       campaignId === null
         ? (readStored(SAVED_CATALOG_KEY, savedCatalogSchema) ?? undefined)

@@ -5,9 +5,11 @@ import type {
   BookClass,
   BookEntry,
   BookFeat,
+  BookItem,
   BookSpecies,
   BookSpell,
   BookUses,
+  BookWeapon,
 } from "@/types/fantasyBook";
 import type { FantasyFeature, FantasySheet, FeatureUses } from "@/types/fantasy";
 import type { CatalogEntry } from "@/types/ordem";
@@ -111,6 +113,70 @@ export const bookSpellSchema = z.object({
   text,
   higher: text,
 });
+
+export const bookWeaponSchema = z.object({
+  originalName: original,
+  damage: text,
+  damageType: text,
+  category: text,
+  range: text,
+  properties: text,
+  mastery: text,
+  weight: text,
+  price: text,
+  description: text,
+});
+
+export const bookItemSchema = z.object({
+  originalName: original,
+  category: text,
+  type: text,
+  rarity: text,
+  attunement: z.boolean().default(false),
+  attunementBy: text,
+  armorClass: text,
+  strength: text,
+  stealth: text,
+  weight: text,
+  price: text,
+  description: text,
+});
+
+export const bookConditionSchema = z.object({
+  originalName: original,
+  duration: text,
+  description: text,
+});
+
+type Fact = readonly [label: string, value: string];
+
+export const weaponFacts = (weapon: BookWeapon): Fact[] => [
+  ["Dano", [weapon.damage, weapon.damageType].filter(Boolean).join(" ")],
+  ["Categoria", weapon.category],
+  ["Alcance", weapon.range],
+  ["Propriedades", weapon.properties],
+  ["Maestria", weapon.mastery],
+  ["Peso", weapon.weight],
+  ["Preço", weapon.price],
+];
+
+export const itemFacts = (item: BookItem): Fact[] => [
+  ["Categoria", item.category],
+  ["Tipo", item.type],
+  ["Raridade", item.rarity],
+  ["Sintonização", item.attunement ? ["Sim", item.attunementBy].filter(Boolean).join(", ") : ""],
+  ["Classe de Armadura", item.armorClass],
+  ["Força", item.strength],
+  ["Furtividade", item.stealth],
+  ["Peso", item.weight],
+  ["Preço", item.price],
+];
+
+export const raritiesOf = (rarity: string) =>
+  rarity
+    .replace(/ \([^)]*\)/g, "")
+    .split(/, | ou /)
+    .filter(Boolean);
 
 export function readBook<T>(entries: readonly CatalogEntry[], schema: z.ZodType<T>) {
   return entries.flatMap((entry): BookEntry<T>[] => {

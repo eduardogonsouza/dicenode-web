@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { kindsFor } from "@/utils/catalog/kinds";
 import { campaignNotes, generalNotes } from "@/utils/shell/campaignNav";
 import { shellCommands } from "@/utils/shell/shellCommands";
 import type { Campaign } from "@/types/campaigns";
@@ -30,6 +31,7 @@ describe("shellCommands", () => {
       agents,
       creatures,
       entries,
+      kinds: kindsFor(true),
       navigate,
     });
     const goTo = (group: string, label: string) => {
@@ -51,6 +53,7 @@ describe("shellCommands", () => {
         agents: [],
         creatures: found,
         entries: [],
+        kinds: [],
         navigate: vi.fn(),
       }).map(({ group }) => group);
     expect(groups("master", creatures)).toContain("Criatura");

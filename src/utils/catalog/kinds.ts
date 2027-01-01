@@ -58,7 +58,11 @@ export interface KindSpec {
   order?: EntryRead<number>;
   texts?: EntryRead<string[]>;
   line?: (entry: CatalogEntry, catalog: OrdemCatalog, unit?: string) => ResultLine;
-  facets?: (catalog: OrdemCatalog, unit?: string) => CatalogFacet[];
+  facets?: (
+    catalog: OrdemCatalog,
+    unit?: string,
+    entries?: readonly CatalogEntry[],
+  ) => CatalogFacet[];
   cost?: boolean;
 }
 

@@ -13,7 +13,7 @@ export interface GameSystem {
   oldNames: readonly string[];
   pitch: string;
   cover: string;
-  catalogHint: string | null;
+  catalogHint: string;
   guidedCreation: boolean;
   importsCris: boolean;
   resourceChoice: boolean;

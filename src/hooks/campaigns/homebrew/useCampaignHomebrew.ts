@@ -1,7 +1,6 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { listHomebrew } from "@/api/campaignHomebrew";
-import { characterKeys, useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
+import { useHomebrewEntries } from "@/hooks/campaigns/homebrew/queries";
+import { useCatalogEntries, useOrdemCatalog } from "@/hooks/characters/queries";
 import type { Campaign } from "@/types/campaigns";
 import { readText } from "@/utils/archive/entries";
 import { brewsOf } from "@/utils/campaigns/homebrew/brews";
@@ -14,10 +13,7 @@ export function useCampaignHomebrew(campaign: Campaign | null) {
   const inCatalog = system?.inCatalog === true;
   const withBook = useCatalogEntries(campaignId, inCatalog);
   const { catalog } = useOrdemCatalog(campaignId, inCatalog);
-  const alone = useQuery({
-    queryKey: [...characterKeys.catalog(campaignId), "homebrew"],
-    queryFn: campaignId && system && !inCatalog ? () => listHomebrew(campaignId) : skipToken,
-  });
+  const alone = useHomebrewEntries(campaignId, system !== null && !inCatalog);
   const entries = inCatalog ? withBook : alone;
   const own = alone.data;
   const context = useMemo((): PartContext => {

@@ -55,8 +55,8 @@ export async function deleteCharacter(id: string, permanent = false) {
   });
 }
 
-export async function listSystemCatalog(system: string, kind: string) {
-  const query = new URLSearchParams({ system, kind }).toString();
+export async function listSystemCatalog(system: string, kind: string | null) {
+  const query = new URLSearchParams({ system, ...(kind && { kind }) }).toString();
   return (await apiFetch(`/catalog?${query}`, catalogListSchema)).entries;
 }
 

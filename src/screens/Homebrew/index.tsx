@@ -1,10 +1,11 @@
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
+import { BrewReading } from "@/components/BrewReading";
 import { JsonMenu } from "@/components/JsonMenu";
 import { Notice } from "@/components/Notice";
 import { PageHeader } from "@/components/PageHeader";
 import { Reading } from "@/components/Reading";
-import { textButtonClass } from "@/components/TextButton";
+import { UnknownSystem } from "@/components/UnknownSystem";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
 import { useCampaignHomebrew } from "@/hooks/campaigns/homebrew/useCampaignHomebrew";
@@ -13,7 +14,6 @@ import { brewAt, brewOf } from "@/utils/campaigns/homebrew/brews";
 import { kindOf } from "@/utils/catalog/kinds";
 import { HOMEBREW_ROOT, scopeSuffix } from "@/utils/catalog/source";
 import { writeBrew } from "@/utils/transfer/brewJson";
-import { BrewReading } from "./components/BrewReading";
 import { HomebrewGuide } from "./components/HomebrewGuide";
 import { HomebrewHome } from "./components/HomebrewHome";
 
@@ -33,20 +33,7 @@ export function HomebrewPage() {
 
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
   if (!scope) return <Navigate replace to="/catalogo" />;
-  if (!system) {
-    return (
-      <Notice
-        tone="alert"
-        actions={
-          <Link to={`/campanhas/${scope.id}`} className={textButtonClass()}>
-            Voltar para a campanha
-          </Link>
-        }
-      >
-        Esta campanha é de um sistema que esta versão do site não conhece.
-      </Notice>
-    );
-  }
+  if (!system) return <UnknownSystem campaignId={scope.id} />;
   if (kindPath && !slug) return <Navigate replace to={listPath} />;
 
   const own = entries.data?.filter(
