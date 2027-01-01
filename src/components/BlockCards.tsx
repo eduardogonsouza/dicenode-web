@@ -81,12 +81,14 @@ export function CreateButton({
   full,
   limit,
   wide = false,
+  book,
   onClick,
 }: {
   label: string;
   full: boolean;
   limit: string;
   wide?: boolean;
+  book?: ReactNode;
   onClick: () => void;
 }) {
   if (full) {
@@ -96,11 +98,18 @@ export function CreateButton({
       </p>
     );
   }
-  return (
+  const create = (
     <Button tone="primary" className={wide ? undefined : "justify-self-start"} onClick={onClick}>
       <IconPlus aria-hidden="true" />
       {label}
     </Button>
+  );
+  if (!book) return create;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {create}
+      {book}
+    </div>
   );
 }
 
@@ -552,9 +561,11 @@ export function RollsCard({
 export function TypedConditionsCard({
   conditions,
   known,
+  book,
   onBars,
 }: {
   conditions: readonly string[];
+  book?: ReactNode;
   known?: readonly string[];
   onBars: (diff: VitalsDiff) => void;
 }) {
@@ -628,6 +639,7 @@ export function TypedConditionsCard({
           ))}
         </SheetEntries>
       )}
+      {!full && book}
       {full && <Empty>Esta ficha já tem {MAX_SHEET_CONDITIONS} condições, o máximo.</Empty>}
     </Card>
   );

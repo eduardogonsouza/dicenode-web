@@ -24,6 +24,7 @@ import { AbilitiesBoxes, FantasySkills, StancePick } from "@/components/FantasyP
 import { FantasyPrint } from "@/components/FantasyPrint";
 import { MoreParts } from "@/components/MoreParts";
 import { PartTabs } from "@/components/PartTabs";
+import { SheetBookPick } from "@/components/SheetBookPick";
 import { PointsStrip, SectionBar } from "@/components/SheetBarParts";
 import { SheetFrame } from "@/components/SheetFrame";
 import { Stepper } from "@/components/Stepper";
@@ -35,6 +36,8 @@ import { barValues } from "@/utils/systems/blockSheet";
 import { FANTASY_CONDITIONS } from "@/utils/systems/fantasy/labels";
 import { MAX_LEVEL } from "@/utils/systems/fantasy/schema";
 import { FANTASY_SYSTEM, systemOf } from "@/utils/systems/systems";
+import { bookChanges, entryScope } from "@/utils/systems/fantasy/book";
+import { CONDITION_KINDS } from "@/utils/systems/received";
 
 interface FantasySheetProps {
   sheet: FantasySheetSession;
@@ -50,6 +53,11 @@ const PARTS = [
   { value: "caracteristicas", label: "Características", icon: IconSparkles },
   { value: "anotacoes", label: "Anotações", icon: IconNotes },
 ] as const;
+
+const WEAPON_KINDS = ["weapon"];
+const SPELL_KINDS = ["spell"];
+const ITEM_KINDS = ["item", "upgrade"];
+const FEATURE_KINDS = ["feat", "subclass"];
 
 const PERSON = { value: "personagem", label: "Personagem", icon: IconUser } as const;
 
@@ -79,12 +87,21 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
   const abilities = <AbilitiesBoxes {...card} />;
   const skills = <FantasySkills {...card} />;
   const rest = <RestCard {...card} />;
-  const person = <PersonCard data={data} onChange={setData} />;
+  const person = (
+    <PersonCard
+      data={data}
+      bookOf={(kind, noun) => (
+        <SheetBookPick small sheet={sheet} kinds={[kind]} noun={noun} changesOf={bookChanges} />
+      )}
+      onChange={setData}
+    />
+  );
   const stance = <StancePick play={play} />;
   const conditions = (
     <TypedConditionsCard
       conditions={data.conditions}
       known={FANTASY_CONDITIONS}
+      book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
       onBars={changeBars}
     />
   );
@@ -93,7 +110,10 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
       case "combate":
         return (
           <>
-            <FantasyAttacks {...card} />
+            <FantasyAttacks
+              {...card}
+              book={<SheetBookPick sheet={sheet} kinds={WEAPON_KINDS} noun="arma" />}
+            />
             {narrow && rest}
             {narrow && conditions}
           </>
@@ -102,13 +122,41 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
         return (
           <>
             <SpellcastingCard {...card} />
-            <SpellsCard {...card} />
+            <SpellsCard
+              {...card}
+              book={
+                <SheetBookPick
+                  keepOpen
+                  sheet={sheet}
+                  kinds={SPELL_KINDS}
+                  noun="magia"
+                  scopeOf={(entries) => entryScope(data, entries)}
+                />
+              }
+            />
           </>
         );
       case "itens":
-        return <ItemsCard {...card} />;
+        return (
+          <ItemsCard
+            {...card}
+            book={<SheetBookPick sheet={sheet} kinds={ITEM_KINDS} noun="item" />}
+          />
+        );
       case "caracteristicas":
-        return <FeaturesCard {...card} />;
+        return (
+          <FeaturesCard
+            {...card}
+            book={
+              <SheetBookPick
+                sheet={sheet}
+                kinds={FEATURE_KINDS}
+                noun="talento"
+                changesOf={bookChanges}
+              />
+            }
+          />
+        );
       case "anotacoes":
         return <NotesCard data={data} onChange={setData} />;
     }

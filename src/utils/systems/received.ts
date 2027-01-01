@@ -3,6 +3,8 @@ import type { Received } from "@/types/sheetReceive";
 import { sameText } from "@/utils/search";
 import { ENTRY_NAME_LIMIT, MAX_SHEET_CONDITIONS } from "./blockSheet";
 
+export const CONDITION_KINDS: readonly string[] = ["condition", "injury"];
+
 export const NOT_FOR_SHEETS = "Isso não entra direto numa ficha";
 
 export const refused = (reason: string) => ({ ok: false, reason }) as const;

@@ -1,5 +1,5 @@
 import { IconBackpack, IconHeartHandshake, IconSword } from "@tabler/icons-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { BlockRow, BlockRows, CreateButton, named, written } from "@/components/BlockCards";
 import { BarMeters } from "@/components/BlockPieces";
 import { Button } from "@/components/Button";
@@ -125,7 +125,12 @@ export function SurvivalStatus({
   );
 }
 
-export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
+export function WeaponsCard({
+  data,
+  rolls,
+  book,
+  onChange,
+}: SurvivalCardProps & { book: ReactNode }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
   const edited = data.weapons.find(({ id }) => id === editing);
@@ -236,6 +241,7 @@ export function WeaponsCard({ data, rolls, onChange }: SurvivalCardProps) {
         label="Criar arma"
         full={data.weapons.length >= MAX_WEAPONS}
         limit={`${MAX_WEAPONS} armas`}
+        book={book}
         onClick={() => setEditing("new")}
       />
     </Card>

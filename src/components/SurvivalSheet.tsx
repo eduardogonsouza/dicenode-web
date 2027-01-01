@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { NotesCard, TypedConditionsCard } from "@/components/BlockCards";
 import { Card } from "@/components/Card";
+import { SheetBookPick } from "@/components/SheetBookPick";
 import { PointsStrip, SectionBar } from "@/components/SheetBarParts";
 import { SheetFrame } from "@/components/SheetFrame";
 import {
@@ -30,6 +31,7 @@ import { useSurvivalRoll } from "@/hooks/characters/useSurvivalRoll";
 import { useShellMenu } from "@/hooks/shellMenu";
 import { SURVIVAL_LICENSE_PATH } from "@/utils/legal/links";
 import { barValues } from "@/utils/systems/blockSheet";
+import { CONDITION_KINDS } from "@/utils/systems/received";
 import { labelOf } from "@/utils/systems/survival/rules";
 
 interface SurvivalSheetProps {
@@ -44,6 +46,10 @@ interface SurvivalSheetProps {
 type Section = "pericias" | "combate" | "lacos" | "suprimentos" | "anotacoes";
 
 const shortTab = (label: string) => (label.length > 10 ? `${label.slice(0, 8).trim()}…` : label);
+
+const WEAPON_KINDS = ["weapon"];
+const TALENT_KINDS = ["feat", "background", "class", "trail"];
+const GEAR_KINDS = ["item", "upgrade"];
 
 const MENU = { value: "menu", label: "Menu", icon: IconMenu2 } as const;
 
@@ -83,9 +89,33 @@ export function SurvivalSheet({
       <SurvivalSkills data={data} rolls={rolls} onChange={setData} />
     </Card>
   );
-  const talents = <TalentsCard data={data} onChange={setData} />;
-  const gear = <GearCard data={data} onChange={setData} />;
-  const conditions = <TypedConditionsCard conditions={data.conditions} onBars={changeBars} />;
+  const weapons = (
+    <WeaponsCard
+      {...card}
+      book={<SheetBookPick sheet={sheet} kinds={WEAPON_KINDS} noun="arma" />}
+    />
+  );
+  const talents = (
+    <TalentsCard
+      data={data}
+      book={<SheetBookPick sheet={sheet} kinds={TALENT_KINDS} noun="talento" />}
+      onChange={setData}
+    />
+  );
+  const gear = (
+    <GearCard
+      data={data}
+      book={<SheetBookPick sheet={sheet} kinds={GEAR_KINDS} noun="equipamento" />}
+      onChange={setData}
+    />
+  );
+  const conditions = (
+    <TypedConditionsCard
+      conditions={data.conditions}
+      book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
+      onBars={changeBars}
+    />
+  );
   const notes = <NotesCard data={data} onChange={setData} />;
   const license = (
     <p className="col-span-full m-0 [font:400_var(--text-sm)/1.4_var(--font-sans)] text-muted">
@@ -105,7 +135,7 @@ export function SurvivalSheet({
       )}
       {section === "combate" && (
         <>
-          <WeaponsCard {...card} />
+          {weapons}
           {conditions}
         </>
       )}
@@ -128,7 +158,7 @@ export function SurvivalSheet({
       <div className="grid grid-cols-1 items-start gap-[18px] min-w-0 @min-[1001px]/sheet:grid-cols-2 [&>:first-child]:col-span-full">
         {skills}
         {talents}
-        <WeaponsCard {...card} />
+        {weapons}
         <BondsCard {...card} />
         {gear}
         <SuppliesCard {...card} />

@@ -13,6 +13,10 @@ import { ABILITY_KEYS, SCORE_RANGE, SKILL_KEYS } from "@/utils/systems/fantasy/s
 
 export type FantasyChange = (change: (current: FantasySheet) => FantasySheet) => void;
 
+export interface FantasyListProps extends FantasyCardProps {
+  book: ReactNode;
+}
+
 export interface FantasyCardProps {
   data: FantasySheet;
   play: FantasyPlay;

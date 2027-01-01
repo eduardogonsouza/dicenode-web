@@ -31,6 +31,7 @@ interface SheetListProps<T extends ListedEntry> {
   problem?: ReactNode;
   detailOf?: (entry: T) => string | undefined;
   rollsOf?: (entry: T) => ReactNode;
+  book?: ReactNode;
   onChange: (change: (entries: T[]) => T[]) => void;
 }
 
@@ -49,6 +50,7 @@ export function SheetList<T extends ListedEntry>({
   problem,
   detailOf,
   rollsOf,
+  book,
   onChange,
 }: SheetListProps<T>) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -130,6 +132,7 @@ export function SheetList<T extends ListedEntry>({
         label={`Criar ${noun}`}
         full={entries.length >= max}
         limit={limit}
+        book={book}
         onClick={() => open("new")}
       />
     </Card>

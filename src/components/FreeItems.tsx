@@ -1,4 +1,5 @@
 import { IconBackpack } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import { named, written } from "@/components/BlockCards";
 import { RollPills } from "@/components/BlockPieces";
 import { readCount } from "@/components/CreateForm";
@@ -26,11 +27,13 @@ const FIELDS = [
 export function FreeItems({
   data,
   disabled,
+  book,
   onChange,
   onRoll,
 }: {
   data: FreeSheet;
   disabled: boolean;
+  book: ReactNode;
   onChange: FreeSheetSession["setData"];
   onRoll: (request: RollRequest) => void;
 }) {
@@ -45,6 +48,7 @@ export function FreeItems({
       limit={`${MAX_ITEMS} itens`}
       quantityRange={QUANTITY_RANGE}
       fields={FIELDS}
+      book={book}
       valuesOf={({ name, quantity, text, rolls }) => ({
         name,
         quantity: String(quantity),

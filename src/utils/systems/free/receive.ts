@@ -6,7 +6,7 @@ import { fittedText, writtenRolls, writtenText } from "@/utils/campaigns/homebre
 import { CATALOGS } from "@/utils/catalog/systems";
 import { createId } from "@/utils/id";
 import { buildOrdemCatalog } from "@/utils/ordem/catalog";
-import { accepted, fullOf, receiveCondition } from "../received";
+import { accepted, CONDITION_KINDS, fullOf, receiveCondition } from "../received";
 import type { SystemSlug } from "../systems";
 import { MAX_ITEM_ROLLS, MAX_ITEMS } from "./schema";
 
@@ -28,7 +28,7 @@ export function receiveFree(
   entry: CatalogEntry,
   system: SystemSlug,
 ): Received<FreeSheet> {
-  if (["condition", "injury"].includes(entry.kind)) return receiveCondition(sheet, entry.name);
+  if (CONDITION_KINDS.includes(entry.kind)) return receiveCondition(sheet, entry.name);
   if (sheet.items.length >= MAX_ITEMS) return fullOf(`${MAX_ITEMS} itens`);
   const brew = brewOf(system, entry.kind);
   const described = brew && brew.fields.length > 0 ? brew : null;
