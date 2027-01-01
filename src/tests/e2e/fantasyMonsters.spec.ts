@@ -44,6 +44,24 @@ const wolf = {
   },
 };
 
+const condition = (id: string, name: string, description: string, extra = {}) => ({
+  id,
+  kind: "condition",
+  slug: id,
+  name,
+  source: "SRD 5.2.1",
+  ownerId: null,
+  campaignId: null,
+  data: { description },
+  ...extra,
+});
+
+const poisoned = condition("envenenado", "Envenenado", "Desvantagem em ataques e testes.");
+const homebrew = [
+  condition("farol", "Marca do Farol", "Brilha no escuro.", { campaignId: "c1" }),
+  condition("segredo", "Marca Secreta", "Ainda em rascunho.", { campaignId: "c1", draft: true }),
+];
+
 const campaign = {
   id: "c1",
   name: "Mina Perdida",
@@ -118,6 +136,8 @@ async function openCatalog(page: Page, path: string) {
     "GET /catalog": ok({ entries: [] }),
     "GET /catalog?campaignId=c1": ok({ entries: [] }),
     "GET /catalog?system=fantasia-5e&kind=monster": ok({ entries: [wolf] }),
+    "GET /catalog?system=fantasia-5e&kind=condition": ok({ entries: [poisoned] }),
+    "GET /campaigns/c1/homebrew": ok({ entries: homebrew }),
     "GET /library/objects": ok({ items: [] }),
     "GET /library/tokens": () => ({ status: 200, body: { items: own() } }),
     "GET /bestiary": () => ({ status: 200, body: { creatures: ownCreatures() } }),
@@ -150,7 +170,7 @@ async function openCatalog(page: Page, path: string) {
   return { calls, creature: () => creature as { name: string; data: object; notes: string } };
 }
 
-test("o monstro do livro vai para o Bestiário, entra na mesa, ataca e perde vida", async ({
+test("o monstro do livro vai para o Bestiário, entra na mesa, ataca, perde vida e ganha condição", async ({
   page,
 }) => {
   await openCatalog(page, "/catalogo/monstros?sistema=fantasia-5e");
@@ -172,4 +192,27 @@ test("o monstro do livro vai para o Bestiário, entra na mesa, ataca e perde vid
   await expect(card.getByText("26/26")).toBeVisible();
   await card.getByRole("button", { name: "Tirar 5 de Pontos de vida" }).click();
   await expect(card.getByText("21/26")).toBeVisible();
+
+  await card.getByRole("button", { name: "Pôr condição" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /^Marca do Farol.*HB/ })).toBeVisible();
+  await expect(dialog.getByText("Marca Secreta")).toHaveCount(0);
+  await dialog.getByRole("searchbox").fill("enven");
+  await dialog.getByRole("button", { name: "Envenenado", exact: true }).click();
+  await dialog.getByRole("button", { name: "Pôr Envenenado no token" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(tokenNode(page, "Lobo de Teste").locator("title")).toContainText([
+    "Envenenado: Desvantagem em ataques e testes.",
+  ]);
+  await card.getByRole("button", { name: /^Envenenado/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Desvantagem em ataques e testes.");
+  await page.keyboard.press("Escape");
+
+  await card.getByRole("button", { name: "Pôr condição" }).click();
+  await page.getByRole("searchbox").fill("Exaustão 3");
+  await page.getByRole("button", { name: "Pôr “Exaustão 3”" }).click();
+  await card.getByRole("button", { name: "Tirar Envenenado" }).click();
+  await expect(card.getByRole("list", { name: "Condições" }).getByRole("listitem")).toHaveText([
+    "Exaustão 3",
+  ]);
 });

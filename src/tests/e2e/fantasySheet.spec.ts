@@ -7,6 +7,7 @@ interface Thrown {
   count: number;
   mode?: string;
   modifier?: number;
+  label?: string;
 }
 
 const bookFireball = {
@@ -34,6 +35,17 @@ const bookFireball = {
     text: "Um risco brilhante estoura em uma explosão de fogo.",
     higher: "O dano aumenta 1d6 para cada círculo acima do 3º.",
   },
+};
+
+const bookPoisoned = {
+  id: "condition-envenenado",
+  kind: "condition",
+  slug: "envenenado",
+  name: "Envenenado",
+  source: "SRD 5.2.1",
+  ownerId: null,
+  campaignId: null,
+  data: { description: "Desvantagem em ataques e testes." },
 };
 
 const bookCleric = {
@@ -95,6 +107,7 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
       status: 200,
       body: { entries: [bookCleric] },
     }),
+    "GET /catalog?system=fantasia-5e&kind=condition": ok({ entries: [bookPoisoned] }),
     "GET /catalog?system=fantasia-5e&kind=spell": () => ({
       status: 200,
       body: { entries: [bookFireball] },
@@ -176,6 +189,40 @@ test(`joga com a ficha 5E no celular`, async ({ page }) => {
   await expect.poll(() => record.data.vitals.pv).toBe(20);
   await openPart("Magias");
   await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
+
+  await openPart("Combate");
+  await page.getByRole("button", { name: "Pôr condição" }).click();
+  await page.getByLabel("Condição", { exact: true }).selectOption("Envenenado");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByLabel("Ler Envenenado").click();
+  await expect(page.getByText("Desvantagem em ataques e testes.")).toBeVisible();
+
+  const attack = page.getByRole("button", { name: "Atacar com Maça" });
+  const ignore = page.getByRole("button", { name: "Ignorar Envenenado na próxima rolagem" });
+  await attack.click();
+  await expect
+    .poll(() => asked.at(-1))
+    .toMatchObject({
+      count: 2,
+      mode: "keep-lowest",
+      label: "Ataque · Maça · Envenenado: desvantagem",
+    });
+  await expect(page.locator("[data-attack-dock]")).toContainText("Envenenado: desvantagem");
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+
+  await ignore.click();
+  await expect(ignore).toHaveAttribute("aria-pressed", "true");
+  await attack.click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ count: 1, label: "Ataque · Maça" });
+  await expect(ignore).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
+
+  await page.getByRole("button", { name: "Vantagem", exact: true }).click();
+  await attack.click();
+  await expect.poll(() => asked.at(-1)?.label).toContain("anula a vantagem");
+  expect(asked.at(-1)).toMatchObject({ count: 1 });
+  const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(wider).toBeLessThanOrEqual(0);
 });
 
 test("acha Fireball pelo nome em inglês, põe na ficha e lança no 4º círculo", async ({ page }) => {
