@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { CharacterRecord } from "@/types/character";
 import { emptyCharacterData, normalizeCharacter } from "@/utils/characters/normalize";
 import { maxVitals } from "@/utils/characters/sheet";
-import { readAgent, writeAgent } from "@/utils/transfer/agents";
+import { readAgent, readAnyAgent, writeAgent } from "@/utils/transfer/agents";
+import { parseTransfer } from "@/utils/transfer/file";
+import { aiInstructions } from "@/utils/transfer/instructions";
+import { SYSTEMS } from "@/utils/systems/systems";
 import { catalog } from "./bookCatalog";
 
 const record: CharacterRecord = {
@@ -81,5 +84,46 @@ describe("agente em JSON", () => {
       imageAssetId: record.imageAssetId,
     });
     expect(draft!.data).toEqual(normalizeCharacter(record.data).data);
+
+    const ordemPrompt = aiInstructions("agentes", catalog, "ordem-paranormal");
+    expect(ordemPrompt).toContain('"nex"');
+    expect(ordemPrompt).not.toContain("talentos");
+    expect(ordemPrompt).not.toContain("classeDeArmadura");
+
+    const fantasyPrompt = aiInstructions("agentes", catalog, "fantasia-5e");
+    expect(fantasyPrompt).toContain('"sistema": "fantasia-5e"');
+    expect(fantasyPrompt).toContain("classeDeArmadura");
+    expect(fantasyPrompt).not.toContain("nex");
+    expect(fantasyPrompt).not.toContain("talentos");
+    expect(fantasyPrompt).not.toContain("Ordem Paranormal");
+
+    const survivalPrompt = aiInstructions("agentes", catalog, "sobrevivencia-zumbi");
+    expect(survivalPrompt).toContain('"sistema": "sobrevivencia-zumbi"');
+    expect(survivalPrompt).toContain("talentos");
+    expect(survivalPrompt).not.toContain("nex");
+    expect(survivalPrompt).not.toContain("classeDeArmadura");
+    expect(survivalPrompt).not.toContain("Ordem Paranormal");
+
+    const freePrompt = aiInstructions("agentes", catalog, "livre");
+    expect(freePrompt).toContain('"sistema": "livre"');
+    expect(freePrompt).toContain("barras");
+    expect(freePrompt).not.toContain("nex");
+    expect(freePrompt).not.toContain("talentos");
+    expect(freePrompt).not.toContain("Ordem Paranormal");
+
+    const neutralPrompt = aiInstructions("agentes", catalog);
+    expect(neutralPrompt).not.toContain("de Ordem Paranormal");
+    expect(neutralPrompt.toLowerCase()).toContain("pergunte");
+    for (const system of SYSTEMS) {
+      expect(neutralPrompt).toContain(`"${system.slug}"`);
+      const prompt = aiInstructions("agentes", catalog, system.slug);
+      const parsed = parseTransfer(prompt.split("\n\n")[2]!, "agentes");
+      const read = readAnyAgent(parsed.items[0]!, catalog);
+      expect(read.problem).toBeNull();
+      expect(read.draft?.system).toBe(system.slug);
+    }
+
+    const legacy = readAnyAgent({ nome: "Sem Sistema" }, catalog);
+    expect(legacy.draft?.system).toBe("ordem-paranormal");
   });
 });

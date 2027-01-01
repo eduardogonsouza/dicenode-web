@@ -23,6 +23,9 @@ export interface GameSystem {
   catalogHint: string;
   importsCris: boolean;
   resourceChoice: boolean;
+  dangerRoll: boolean;
+  fixedPools: boolean;
+  borrowsCampaignBook: boolean;
   rules: readonly RuleOption[];
 }
 
@@ -63,6 +66,12 @@ export function blockSystemOf(slug: string): BlockSystem {
 
 export function fitsCampaign(system: string, campaignSystem: string): boolean {
   return system === FREE_SYSTEM || systemOf(system)?.slug === systemOf(campaignSystem)?.slug;
+}
+
+export function alternateCreatureSystem(system: string): { system: SystemSlug; label: string } {
+  return isOrdem(system)
+    ? { system: FREE_SYSTEM, label: "Usar ficha Livre" }
+    : { system: DEFAULT_SYSTEM, label: "Usar ficha de Ordem" };
 }
 
 export function ruleOf(

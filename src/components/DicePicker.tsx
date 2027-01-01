@@ -97,7 +97,7 @@ export function DicePicker({ busy = false, onRoll, children }: DicePickerProps) 
         <Choice label="Como contar vários dados" value={mode} options={MODES} onChange={setMode} />
         <PanelNote>
           {mode === "keep-highest"
-            ? "Só o maior: vale o dado mais alto, como nos testes de Ordem Paranormal."
+            ? "Só o maior: rola vários dados e vale só o resultado mais alto."
             : "Somar tudo: os dados são somados, como no dano."}
         </PanelNote>
       </div>

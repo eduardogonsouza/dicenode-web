@@ -9,6 +9,9 @@ export const survival: GameSystem = {
   catalogHint: "Armas, talentos e ferimentos prontos, e o homebrew desta campanha.",
   importsCris: false,
   resourceChoice: false,
+  dangerRoll: true,
+  fixedPools: false,
+  borrowsCampaignBook: false,
   rules: [
     {
       key: "insistir",

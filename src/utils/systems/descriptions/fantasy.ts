@@ -9,6 +9,9 @@ export const fantasy: GameSystem = {
   catalogHint: "Classes, espécies e outras regras abertas para consultar.",
   importsCris: false,
   resourceChoice: false,
+  dangerRoll: false,
+  fixedPools: false,
+  borrowsCampaignBook: false,
   rules: [
     {
       key: "critico",

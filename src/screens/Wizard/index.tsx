@@ -11,7 +11,12 @@ import { fantasyGuide } from "@/utils/systems/guides/fantasy";
 import { freeGuide } from "@/utils/systems/guides/free";
 import { survivalGuide } from "@/utils/systems/guides/survival";
 import { newSystemSheet } from "@/utils/systems/sheets";
-import { DEFAULT_SYSTEM, systemOf, type SystemSlug } from "@/utils/systems/systems";
+import {
+  DEFAULT_SYSTEM,
+  systemOf,
+  type BlockSystem,
+  type SystemSlug,
+} from "@/utils/systems/systems";
 import { FantasySteps } from "./components/FantasySteps";
 import { FreeSteps } from "./components/FreeSteps";
 import { OrdemWizard } from "./components/OrdemWizard";
@@ -20,25 +25,21 @@ import { SystemWizard } from "./components/SystemWizard";
 
 const SYSTEM_PARAM = "sistema";
 
-const GUIDES: Record<SystemSlug, ReactElement> = {
-  "ordem-paranormal": <OrdemWizard />,
-  "fantasia-5e": (
-    <SystemWizard
-      key="fantasia-5e"
-      system="fantasia-5e"
-      guide={fantasyGuide}
-      Steps={FantasySteps}
-    />
+const BLOCK_GUIDES: Record<BlockSystem, (system: BlockSystem) => ReactElement> = {
+  "fantasia-5e": (system) => (
+    <SystemWizard system={system} guide={fantasyGuide} Steps={FantasySteps} />
   ),
-  "sobrevivencia-zumbi": (
-    <SystemWizard
-      key="sobrevivencia-zumbi"
-      system="sobrevivencia-zumbi"
-      guide={survivalGuide}
-      Steps={SurvivalSteps}
-    />
+  "sobrevivencia-zumbi": (system) => (
+    <SystemWizard system={system} guide={survivalGuide} Steps={SurvivalSteps} />
   ),
-  livre: <SystemWizard key="livre" system="livre" guide={freeGuide} Steps={FreeSteps} />,
+  livre: (system) => <SystemWizard system={system} guide={freeGuide} Steps={FreeSteps} />,
+};
+
+const GUIDES: Record<SystemSlug, () => ReactElement> = {
+  "ordem-paranormal": () => <OrdemWizard />,
+  ...(Object.fromEntries(
+    Object.entries(BLOCK_GUIDES).map(([slug, render]) => [slug, () => render(slug as BlockSystem)]),
+  ) as Record<BlockSystem, () => ReactElement>),
 };
 
 function QuickSheet({ campaignId, system }: { campaignId: string | null; system: string }) {
@@ -94,7 +95,7 @@ export function WizardPage() {
   if (!system && !search.has(CAMPAIGN_PARAM)) return <SystemQuestion />;
   const slug = systemOf(system || DEFAULT_SYSTEM)?.slug;
   return slug ? (
-    <Fragment key={scope?.id ?? ""}>{GUIDES[slug]}</Fragment>
+    <Fragment key={`${scope?.id ?? ""}:${slug}`}>{GUIDES[slug]()}</Fragment>
   ) : (
     <QuickSheet campaignId={scope?.id ?? null} system={system || DEFAULT_SYSTEM} />
   );

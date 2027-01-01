@@ -2,8 +2,15 @@ import type { OrdemCatalog } from "@/types/ordem";
 import type { RawItem, TransferKind } from "@/types/transfer";
 import { PROFICIENCY_OPTIONS } from "@/utils/catalog/details";
 import { attributes, elements, skills } from "@/utils/ordem/skills";
-import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
-import { DAMAGE_TYPES } from "@/utils/systems/fantasy/labels";
+import {
+  DEFAULT_SYSTEM,
+  isOrdem,
+  systemOf,
+  SYSTEMS,
+  type SystemSlug,
+} from "@/utils/systems/systems";
+import { DAMAGE_TYPES, FANTASY_SKILLS } from "@/utils/systems/fantasy/labels";
+import { SURVIVAL_SKILLS } from "@/utils/systems/survival/texts";
 import { brewExamples, brewLines } from "./brewJson";
 import { transferText } from "./file";
 import { HOMEBREW_TYPES } from "./homebrew";
@@ -222,24 +229,145 @@ const catalogLines = ({ classes, origins, trails }: OrdemCatalog) => [
   `- Trilhas: ${names(trails)}`,
 ];
 
-const agentLines = [
-  attributeLine,
-  skillLine,
-  elementLine,
-  '- pericias aceita a lista das treinadas ou o bônus de cada uma, como em { "Luta": 10 }',
-  "- nex: de 5 a 99",
-  '- sistema: sem isso, a ficha é de Ordem Paranormal; "livre" aceita só nome, jogador, notas, barras (nome, atual, maximo), numeros (nome, valor), rolagens (nome, dados) e itens (nome, quantidade, descricao, rolagens); "sobrevivencia-zumbi" aceita só nome, jogador, notas, talentos (nome, descricao) e equipamento (nome, quantidade, pericia, bonus de 0 a 3, descricao); "fantasia-5e" aceita nome, jogador, classe, especie, antecedente, nivel (1 a 20), atributos (for, des, con, int, sab, car, de 1 a 30), vida (máximo), classeDeArmadura, deslocamento, pericias (lista das treinadas), resistencias, imunidades e vulnerabilidades (listas de tipos de dano: ' +
-    DAMAGE_TYPES.join(", ") +
-    ") e notas",
-  '- recurso: "pd" para usar Pontos de Determinação; sem isso, PE e Sanidade',
-];
+const FANTASY_AGENT: RawItem = {
+  sistema: "fantasia-5e",
+  nome: "Dora Pedraverde",
+  jogador: "Nome de quem joga",
+  classe: "Clérigo",
+  especie: "Anão",
+  antecedente: "Acólito",
+  nivel: 1,
+  atributos: { for: 14, des: 10, con: 14, int: 10, sab: 16, car: 12 },
+  vida: 10,
+  classeDeArmadura: 16,
+  deslocamento: "9 m",
+  pericias: ["Medicina", "Religião"],
+  resistencias: ["venenoso"],
+  imunidades: [],
+  vulnerabilidades: [],
+  notas: "",
+};
 
-const creatureLines = [
-  attributeLine,
-  skillLine,
-  elementLine,
+const SURVIVAL_AGENT: RawItem = {
+  sistema: "sobrevivencia-zumbi",
+  nome: "Marta Nogueira",
+  jogador: "Nome de quem joga",
+  barras: [
+    { nome: "Vida", atual: 6, maximo: 6 },
+    { nome: "Tensão", atual: 0, maximo: 7 },
+  ],
+  talentos: [{ nome: "Sono leve", descricao: "O que o talento faz." }],
+  equipamento: [
+    { nome: "Lanterna", quantidade: 1, pericia: "Atenção", bonus: 1, descricao: "O que faz." },
+  ],
+  notas: "",
+};
+
+const FREE_AGENT: RawItem = {
+  sistema: "livre",
+  nome: "Bruna do Moinho",
+  jogador: "Nome de quem joga",
+  barras: [{ nome: "Vida", atual: 20, maximo: 20 }],
+  numeros: [{ nome: "Defesa", valor: 12 }],
+  rolagens: [{ nome: "Ataque", dados: "1d20+3" }],
+  itens: [
+    {
+      nome: "Espada longa",
+      quantidade: 1,
+      descricao: "O que o item faz.",
+      rolagens: [{ nome: "Dano", dados: "1d8+2" }],
+    },
+  ],
+  notas: "",
+};
+
+const NEUTRAL_AGENT: RawItem = {
+  sistema: "<slug do sistema>",
+  nome: "Nome do personagem",
+  jogador: "Nome de quem joga",
+  notas: "",
+};
+
+const BLOCK_CREATURE = (slug: string): RawItem => ({
+  sistema: slug,
+  nome: "Guarda da Estrada",
+  barras: [{ nome: "Vida", atual: 24, maximo: 24 }],
+  numeros: [{ nome: "Defesa", valor: 14 }],
+  rolagens: [{ nome: "Ataque", dados: "1d20+4" }],
+  notas: "Só o mestre lê.",
+  token: { cor: "#8d8d8d", moldura: "Círculo", quadros: 1 },
+});
+
+const NEUTRAL_CREATURE: RawItem = {
+  sistema: "<slug do sistema>",
+  nome: "Guarda da Estrada",
+  notas: "Só o mestre lê.",
+  token: { cor: "#8d8d8d", moldura: "Círculo", quadros: 1 },
+};
+
+const SYSTEM_LIST = SYSTEMS.map(({ slug, name }) => `"${slug}" (${name})`).join(", ");
+
+const AGENT_GUIDES: Record<SystemSlug, { example: RawItem; lines: readonly string[] }> = {
+  "ordem-paranormal": {
+    example: AGENT,
+    lines: [
+      attributeLine,
+      skillLine,
+      elementLine,
+      '- pericias aceita a lista das treinadas ou o bônus de cada uma, como em { "Luta": 10 }',
+      "- nex: de 5 a 99",
+      '- sistema: "ordem-paranormal" (ou omitido)',
+      '- recurso: "pd" para usar Pontos de Determinação; sem isso, PE e Sanidade',
+    ],
+  },
+  "fantasia-5e": {
+    example: FANTASY_AGENT,
+    lines: [
+      '- sistema: "fantasia-5e"',
+      "- nivel: de 1 a 20",
+      "- atributos: for, des, con, int, sab, car (de 1 a 30)",
+      `- pericias: lista das treinadas (${Object.values(FANTASY_SKILLS)
+        .map(({ label }) => label)
+        .join(", ")})`,
+      `- resistencias, imunidades e vulnerabilidades: listas de tipos de dano (${DAMAGE_TYPES.join(", ")})`,
+      "- vida (máximo), classeDeArmadura, deslocamento, classe, especie, antecedente, notas",
+    ],
+  },
+  "sobrevivencia-zumbi": {
+    example: SURVIVAL_AGENT,
+    lines: [
+      '- sistema: "sobrevivencia-zumbi"',
+      "- barras: lista de { nome, atual, maximo }",
+      "- talentos: lista de { nome, descricao }",
+      "- equipamento: lista de { nome, quantidade, pericia, bonus (de 0 a 3), descricao }",
+      `- pericia (em equipamento): ${Object.values(SURVIVAL_SKILLS).join(", ")}`,
+    ],
+  },
+  livre: {
+    example: FREE_AGENT,
+    lines: [
+      '- sistema: "livre"',
+      "- barras: lista de { nome, atual, maximo }",
+      "- numeros: lista de { nome, valor }",
+      "- rolagens: lista de { nome, dados }",
+      "- itens: lista de { nome, quantidade, descricao, rolagens }",
+    ],
+  },
+};
+
+const tokenLines = [
   "- moldura: Círculo, Quadrado, Sem",
   "- quadros: tamanho do token na mesa, em quadros",
+];
+
+const creatureLines = [attributeLine, skillLine, elementLine, ...tokenLines];
+
+const blockCreatureLines = (slug: string) => [
+  `- sistema: "${slug}"`,
+  "- barras: lista de { nome, atual, maximo }",
+  "- numeros: lista de { nome, valor }",
+  "- rolagens: lista de { nome, dados }",
+  ...tokenLines,
 ];
 
 const objectLines = [
@@ -247,23 +375,56 @@ const objectLines = [
   "- camada: abaixo, acima (dos tokens)",
 ];
 
-function optionLines(kind: TransferKind, system: string): string[] {
-  if (kind === "agentes") return agentLines;
-  if (kind === "criaturas") return creatureLines;
-  return kind === "objetos" ? objectLines : isOrdem(system) ? homebrewLines() : brewLines(system);
+function exampleFor(kind: TransferKind, slug: SystemSlug | null): string {
+  if (kind === "homebrew") return homebrewExample(slug ?? DEFAULT_SYSTEM);
+  if (kind === "objetos") return EXAMPLES.objetos;
+  if (kind === "agentes")
+    return example("agentes", [slug ? AGENT_GUIDES[slug].example : NEUTRAL_AGENT]);
+  if (!slug) return example("criaturas", [NEUTRAL_CREATURE]);
+  return isOrdem(slug) ? EXAMPLES.criaturas : example("criaturas", [BLOCK_CREATURE(slug)]);
+}
+
+function optionLines(kind: TransferKind, slug: SystemSlug | null): readonly string[] {
+  if (kind === "objetos") return objectLines;
+  if (kind === "homebrew") return !slug || isOrdem(slug) ? homebrewLines() : brewLines(slug);
+  if (kind === "agentes") {
+    return slug
+      ? AGENT_GUIDES[slug].lines
+      : [
+          `- sistema: ${SYSTEM_LIST}`,
+          "- Se o material não disser qual sistema usar, pergunte antes de montar o JSON.",
+        ];
+  }
+  if (!slug) {
+    return [
+      `- sistema: ${SYSTEM_LIST}`,
+      "- Se o material não disser qual sistema usar, pergunte antes de montar o JSON.",
+      ...tokenLines,
+    ];
+  }
+  return isOrdem(slug) ? creatureLines : blockCreatureLines(slug);
 }
 
 export function aiInstructions(
   kind: TransferKind,
   catalog: OrdemCatalog,
-  system: string = DEFAULT_SYSTEM,
+  system?: string | null,
 ): string {
-  const usesCatalog = kind === "agentes" || (kind === "homebrew" && isOrdem(system));
+  const known = system ? (systemOf(system) ?? null) : null;
+  const slug = known?.slug ?? null;
+  const isOrdemTarget = slug !== null && isOrdem(slug);
+  const usesCatalog = (kind === "agentes" || kind === "homebrew") && isOrdemTarget;
+  const systemPhrase = known ? ` de ${known.name}` : "";
+  const askSystem =
+    !slug && (kind === "agentes" || kind === "criaturas")
+      ? `Se o material não indicar o sistema, pergunte qual usar (${SYSTEM_LIST}) antes de gerar o JSON.`
+      : null;
   return [
-    `Converta o material que vou mandar (texto, foto ou PDF) em ${SUBJECT[kind]} de ${systemOf(system)?.name ?? system}, para importar no DiceNode.`,
+    `Converta o material que vou mandar (texto, foto ou PDF) em ${SUBJECT[kind]}${systemPhrase}, para importar no DiceNode.`,
+    ...(askSystem ? [askSystem] : []),
     'Responda só com o JSON, sem explicação. Siga este modelo; "itens" aceita quantos houver no material:',
-    kind === "homebrew" ? homebrewExample(system) : EXAMPLES[kind],
-    ["Valores aceitos:", ...optionLines(kind, system)].join("\n"),
+    exampleFor(kind, slug),
+    ["Valores aceitos:", ...optionLines(kind, slug)].join("\n"),
     ...(usesCatalog ? [["Nomes que já existem:", ...catalogLines(catalog)].join("\n")] : []),
     [
       "Regras:",

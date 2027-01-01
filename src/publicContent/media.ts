@@ -33,6 +33,13 @@ export const sizes: Record<string, Pair> = {
   "quadro-nevoa.webp": [960, 620],
   "quadro-parado.webp": [1440, 900],
   "quadro-tv.webp": [1400, 640],
+  "sistemas/ordem-paranormal-capa.webp": [720, 960],
+  "sistemas/fantasia-5e-capa.webp": [720, 960],
+  "sistemas/sobrevivencia-zumbi-capa.webp": [720, 960],
+  "sistemas/livre-capa.webp": [720, 960],
+  "sistemas/fantasia-ficha-cel.webp": [780, 1688],
+  "sistemas/zumbi-ficha-cel.webp": [780, 1688],
+  "sistemas/livre-ficha-cel.webp": [780, 1688],
 };
 
 export const steps: Record<string, { wide: Shot; small: Shot }> = {
@@ -131,5 +138,41 @@ export const steps: Record<string, { wide: Shot; small: Shot }> = {
   "pistas-revelar": {
     wide: { size: [1536, 1024], shape: [960, 640], focus: [52.6, 55.16, 25.21, 8.13] },
     small: { size: [704, 800], shape: [440, 500], focus: [22.5, 44.8, 55, 10.4] },
+  },
+  "fantasia-guia": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "fantasia-catalogo": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "fantasia-ficha": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "zumbi-guia": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "zumbi-catalogo": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "zumbi-ficha": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "livre-guia": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "livre-catalogo": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
+  },
+  "livre-ficha": {
+    wide: { size: [1920, 1200], shape: [1200, 750], focus: null },
+    small: { size: [704, 800], shape: [440, 500], focus: null },
   },
 };

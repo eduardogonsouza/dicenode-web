@@ -11,7 +11,7 @@ import { useHomebrewEntries } from "@/hooks/campaigns/homebrew/queries";
 import { useCatalogEntries } from "@/hooks/characters/queries";
 import type { CatalogEntry } from "@/types/ordem";
 import { CATALOGS } from "@/utils/catalog/systems";
-import { DEFAULT_SYSTEM, type SystemSlug } from "@/utils/systems/systems";
+import type { SystemSlug } from "@/utils/systems/systems";
 
 const systemBook = (system: string, kind: string | null, enabled = true) =>
   queryOptions({
@@ -41,10 +41,10 @@ export function useCatalogBook(
   kinds: readonly string[],
   campaignId: string | null,
 ) {
-  const { oneKindAtATime, bookKinds } = CATALOGS[system];
+  const { oneKindAtATime, separateBook, bookKinds } = CATALOGS[system];
   const inBook = oneKindAtATime ? kinds.filter((kind) => bookKinds.includes(kind)) : [];
   const hasOwn = oneKindAtATime && campaignId !== null;
-  const bookAlone = !oneKindAtATime && campaignId === null && system !== DEFAULT_SYSTEM;
+  const bookAlone = !oneKindAtATime && campaignId === null && separateBook;
   const together = useCatalogEntries(campaignId, !oneKindAtATime && !bookAlone && kinds.length > 0);
   const whole = useSystemBook(system, null, bookAlone);
   const book = useQueries({

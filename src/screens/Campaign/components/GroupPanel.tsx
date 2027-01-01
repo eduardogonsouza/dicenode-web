@@ -14,7 +14,7 @@ import { agentReadiness, agentsByOwner, type MemberAgent } from "@/utils/campaig
 import { withCampaignResource } from "@/utils/campaigns/resource";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { maxVitals } from "@/utils/characters/sheet";
-import { isOrdem } from "@/utils/systems/systems";
+import { brewsOf } from "@/utils/campaigns/homebrew/brews";
 import { plural } from "@/utils/format";
 import type { Campaign, CampaignMember } from "@/types/campaigns";
 
@@ -26,7 +26,7 @@ interface AgentRowProps {
 }
 
 function AgentRow({ agent, player, imageUrl, campaign }: AgentRowProps) {
-  const { catalog } = useOrdemCatalog(campaign.id, isOrdem(campaign.system));
+  const { catalog } = useOrdemCatalog(campaign.id, Boolean(brewsOf(campaign.system)?.inCatalog));
   const data = withCampaignResource(agent.data, campaign.resource);
   return (
     <Link

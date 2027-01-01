@@ -28,7 +28,7 @@ import { defense } from "@/utils/characters/defenses";
 import { createId } from "@/utils/id";
 import { sameText } from "@/utils/search";
 import { MAX_SHEET_CONDITIONS, normalizeBlockSheet } from "@/utils/systems/blockSheet";
-import { isOrdem } from "@/utils/systems/systems";
+import { isOrdem, systemOf } from "@/utils/systems/systems";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { duplicateToken } from "@/utils/tabletop/model/entities";
 import { MAX_TOKEN_CONDITIONS } from "@/utils/tabletop/model/limits";
@@ -287,7 +287,7 @@ export function TokenQuickCard({
         />
       );
     }
-    if (sheet || (!token.characterId && isOrdem(links.system))) {
+    if (sheet || (!token.characterId && systemOf(links.system)?.fixedPools)) {
       return (
         <ConditionChips
           options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}

@@ -139,7 +139,7 @@ export function tourSteps({ blank, forge, waiting }: TourTable): TourStep[] {
     menuStep(
       "tool-template",
       "Área de efeito",
-      "Marca o alcance de uma explosão ou de um ritual. Também cria zonas de gatilho, que só você vê.",
+      "Marca o alcance de uma explosão ou magia. Também cria zonas de gatilho, que só você vê.",
     ),
     menuStep(
       "tool-stamp",

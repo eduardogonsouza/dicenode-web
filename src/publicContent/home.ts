@@ -29,7 +29,7 @@ ${picture("quadro-parado.webp", "Mapa de uma mansão com parte das salas coberta
 <div class="veu" data-de="0" data-ate="0.47"></div>
 <div class="fala primeira" data-de="0" data-ate="0.13">
 <h1>Mesa virtual de RPG, pronta em um clique</h1>
-<p>Mapa com névoa, ficha de Ordem Paranormal e uma tela separada para os jogadores, tudo no navegador.</p>
+<p>Mapa com névoa, fichas de RPG com catálogo e uma tela separada para os jogadores, tudo no navegador.</p>
 <div class="botoes"><a class="botao principal" href="/guest">${PLAY.replace(' class="tocar"', "")}Abrir uma mesa agora</a>${accounts ? '<a class="botao" href="/auth/cadastro">Criar conta grátis</a>' : ""}</div>
 <p class="nota">Sem conta, a mesa fica salva neste navegador e funciona sem internet.</p>
 </div>
@@ -54,9 +54,9 @@ const sheet = `<section class="ficha" id="ficha" aria-labelledby="t-ficha">
 <div class="celular"><div class="quadro">${film(["ficha", 780, 1688, "Ficha de Ordem Paranormal no celular rolando uma perícia e um ataque crítico"])}</div></div>
 <div class="texto">
 <h2 id="t-ficha">Role os dados direto da ficha.</h2>
-<p>A ficha foi feita para <a class="discreto" href="/sistemas/ordem-paranormal">Ordem Paranormal</a> e funciona bem no celular, com PV, PE e Sanidade sempre no pé da tela.</p>
+<p>A ficha funciona bem no celular em <a class="discreto" href="/sistemas/ordem-paranormal">Ordem Paranormal</a>, <a class="discreto" href="/sistemas/fantasia-5e">Fantasia medieval</a>, <a class="discreto" href="/sistemas/sobrevivencia-zumbi">Sobrevivência Zumbi</a> e no modo <a class="discreto" href="/sistemas/livre">Livre</a>, com as barras principais sempre no pé da tela.</p>
 <ol class="passos" data-passos="ficha">
-<li><button type="button" data-tempo="0" aria-current="true"><strong>Abra o agente</strong><span>Atributos, perícias, combate e rituais ficam em abas.</span></button></li>
+<li><button type="button" data-tempo="0" aria-current="true"><strong>Abra a ficha</strong><span>Atributos, perícias, combate e magias ou rituais ficam em abas.</span></button></li>
 <li><button type="button" data-tempo="2.9"><strong>Toque em uma perícia</strong><span>O bônus já entra na conta e você vê o resultado de cada dado.</span></button></li>
 <li><button type="button" data-tempo="6.9"><strong>Faça um ataque</strong><span>O teste e o dano saem juntos. Se for crítico, o dano já vem multiplicado.</span></button></li>
 </ol>

@@ -150,7 +150,7 @@ import { useTableMarks } from "@/hooks/tabletop/useTableMarks";
 import { useCampaignSystem } from "@/hooks/campaigns/queries";
 import { patchClock } from "@/utils/tabletop/model/clocks";
 import { dangerCheck } from "@/utils/systems/survival/rules";
-import { SURVIVAL_SYSTEM } from "@/utils/systems/systems";
+import { systemOf } from "@/utils/systems/systems";
 import { useTableRolls } from "@/hooks/tabletop/useTableRolls";
 import { useTriggerZones } from "@/hooks/tabletop/useTriggerZones";
 import {
@@ -974,7 +974,7 @@ export function TabletopEditor({
           resources={document.resources}
           worldHour={document.worldHour}
           edit={edit}
-          onTestDanger={system === SURVIVAL_SYSTEM ? testDanger : undefined}
+          onTestDanger={systemOf(system)?.dangerRoll ? testDanger : undefined}
         />
       ),
     },

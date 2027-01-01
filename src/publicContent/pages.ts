@@ -3,10 +3,11 @@ import {
   guides,
   heads,
   pathFor,
-  system,
+  systemPages,
   type Cover,
   type Guide,
   type Step,
+  type SystemPage,
   type Table,
 } from "./guides";
 import { film, measures, picture, questionList } from "./markup";
@@ -199,7 +200,7 @@ const lastUpdate = guides
   .sort()
   .at(-1)!;
 
-const sheetBand = `<section class="faixa"><div class="texto"><h2>Joga Ordem Paranormal?</h2><p>Conheça a ficha, o Catálogo de regras e a mesa que o grupo usa durante a sessão.</p>${action(["Conhecer a ficha", pathFor(system)], false)}</div>${picture("capa-ficha.webp", "Ficha de Ordem Paranormal no celular")}</section>`;
+const sheetBand = `<section class="faixa"><div class="texto"><h2>Quatro sistemas com ficha pronta</h2><p>Ordem Paranormal, Fantasia medieval, Sobrevivência Zumbi e o modo Livre, cada um com guia de criação, Catálogo e Homebrew.</p>${action(["Ver os sistemas", "/sistemas"], false)}</div>${picture("capa-ficha.webp", "Ficha de RPG aberta no celular")}</section>`;
 
 function indexPage(): ReadingPage {
   const [first, ...rest] = guides as [Guide, ...Guide[]];
@@ -227,37 +228,49 @@ function systemMedia({
   film: clip,
   photo: shot,
   alt,
-}: (typeof system.sections)[number]) {
+}: SystemPage["sections"][number]) {
   if (rows) return table(rows);
   return clip ? framed(film(clip)) : photo(shot ?? "", alt ?? "", false);
 }
 
-function systemPage(): ReadingPage {
+const systemHero = (hero: SystemPage["hero"]) =>
+  hero.film ? phone(film(hero.film)) : phone(picture(hero.image![0], hero.image![1], EAGER));
+
+const systemCredit = (credit?: SystemPage["credit"]) =>
+  credit
+    ? `<section class="licenca" aria-label="Licença e créditos">${joined(credit.lines, (line) => `<p>${line}</p>`)}${credit.link ? `<a href="${credit.link[1]}">${credit.link[0]}</a>` : ""}</section>`
+    : "";
+
+function systemPage(item: SystemPage): ReadingPage {
   const trail = [HOME, SYSTEMS];
-  const path = pathFor(system);
-  const head = heads["sistemas/ordem-paranormal"];
+  const path = pathFor(item);
+  const head = { seoTitle: item.seoTitle, description: item.description };
   return {
     path,
     title: head.seoTitle,
     description: head.description,
     type: "website",
-    social: { image: "ordem-paranormal", alt: "Ficha de um agente aberta no celular" },
-    schema: pageSchema("CollectionPage", path, head, [...trail, { name: system.title, path }]),
+    social: { image: item.slug, alt: item.socialAlt },
+    schema: pageSchema("CollectionPage", path, head, [...trail, { name: item.title, path }]),
     updated: lastUpdate,
-    images: ["/social/ordem-paranormal.jpg"],
+    images: [
+      `/social/${item.slug}.jpg`,
+      ...item.sections.flatMap(({ photo: name }) => (name ? [`/midia/passos/${name}.webp`] : [])),
+    ],
     body: `${trailNav(trail)}
-<header class="capitulo lado"><div><h1>${system.title}</h1><p class="entrada">${system.intro}</p><p class="dados">${system.edition}</p>${action(system.action)}</div>${phone(film(system.hero.film))}</header>
-<div>${joined(system.sections, (part) => `<section class="assunto${part.table ? " comparar" : ""}"><div class="texto"><h2>${part.name}</h2>${joined(part.text, (item) => `<p>${item}</p>`)}${part.link ? `<a href="${part.link[1]}">${part.link[0]}</a>` : ""}</div>${systemMedia(part)}</section>`)}</div>
-<section class="duvidas"><h2>Perguntas comuns</h2><div>${questionList(system.questions)}</div></section>
+<header class="capitulo lado"><div><h1>${item.title}</h1><p class="entrada">${item.intro}</p><p class="dados">${item.edition}</p>${action(item.action)}</div>${systemHero(item.hero)}</header>
+<div>${joined(item.sections, (part) => `<section class="assunto${part.table ? " comparar" : ""}"><div class="texto"><h2>${part.name}</h2>${joined(part.text, (line) => `<p>${line}</p>`)}${part.link ? `<a href="${part.link[1]}">${part.link[0]}</a>` : ""}</div>${systemMedia(part)}</section>`)}</div>
+${systemCredit(item.credit)}
+<section class="duvidas"><h2>Perguntas comuns</h2><div>${questionList(item.questions)}</div></section>
 <section class="mais"><h2>Guias para a sessão</h2><div class="grade">${thirds(guides.slice(0, 3))}</div></section>`,
   };
 }
 
+const systemCard = (item: SystemPage) =>
+  `<a class="sistema" href="${pathFor(item)}"><div class="capa-sistema">${picture(item.cover, "", 'loading="lazy"')}</div><div><h2>${item.name}</h2><p class="sub">${item.pitch}</p><p>${item.summary}</p></div></a>`;
+
 function systemsPage(): ReadingPage {
-  const head = {
-    seoTitle: "Sistemas de RPG no DiceNode",
-    description: "Veja para quais sistemas o DiceNode tem ficha, catálogo de regras e guias.",
-  };
+  const head = heads.sistemas;
   return {
     path: "/sistemas",
     title: head.seoTitle,
@@ -266,10 +279,10 @@ function systemsPage(): ReadingPage {
     social: { image: "ordem-paranormal", alt: "Ficha de um agente aberta no celular" },
     schema: pageSchema("CollectionPage", "/sistemas", head, [HOME, SYSTEMS]),
     updated: lastUpdate,
-    images: [],
+    images: systemPages.map((item) => `/midia/${item.cover}`),
     body: `${trailNav([HOME])}
 <header class="capitulo"><h1>${head.seoTitle}</h1><div><p class="entrada">${head.description}</p></div></header>
-${sheetBand}
+<section class="sistemas" aria-label="Sistemas disponíveis">${joined(systemPages, systemCard)}</section>
 <section class="mais"><h2>Guias para a sessão</h2><div class="grade">${thirds(guides.slice(0, 3))}</div></section>`,
   };
 }
@@ -296,7 +309,7 @@ ${framed(picture("quadro-tv.webp", "Tela do mestre ao lado da TV dos jogadores",
 <div><h2>Olá, eu sou o Eduardo.</h2><p>Conheci o RPG por amigos que me incentivavam a ler e estudar sobre ele. Com o tempo fui pegando cada vez mais gosto, até conhecer Ordem Paranormal. Desde o primeiro momento achei incrível: um universo cheio de possibilidades e ideias, de coisas para criar e simplesmente se divertir.</p><p>Juntei um grupo de amigos e virei mestre de uma campanha, mas sentia que faltava algo: uma mesa virtual, um lugar para olharmos as fichas e os itens e para eu compartilhar os itens que criava. Procurei bastante e não achei, então decidi criar este site.</p><p>Desde então, venho melhorando o DiceNode o máximo que posso.</p></div></section>
 <section class="nome"><p class="velho">Things of the Master</p><p class="novo">DiceNode</p><small>O primeiro nome era um pouco longo.</small></section>
 <section class="mais"><h2>O que já dá para fazer</h2><div class="grade">${card(first, "maior", "h3")}${card(second, "", "h3")}${thirds(rest)}</div></section>
-<section class="depois"><div><h2>O que vem depois</h2><p>Hoje as regras prontas são as de Ordem Paranormal, e a mesa já serve a qualquer sistema. A ideia é crescer para outros jogos e deixar você criar o seu próprio sistema, do zero ou a partir de um que já existe.</p></div><div><h2>Fale comigo</h2><p>Achou um erro, tem uma ideia ou quer contar como foi a sessão? Escreva para mim.</p>${action([CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`], false)}</div></section>
+<section class="depois"><div><h2>O que vem depois</h2><p>Hoje o site já traz ficha e catálogo para Ordem Paranormal, Fantasia medieval e Sobrevivência Zumbi, além do modo Livre para montar fichas do seu jeito. A ideia daqui para frente é trazer outros jogos e evoluir o modo Livre até um criador completo de sistemas, com contas próprias.</p></div><div><h2>Fale comigo</h2><p>Achou um erro, tem uma ideia ou quer contar como foi a sessão? Escreva para mim.</p>${action([CONTACT_EMAIL, `mailto:${CONTACT_EMAIL}`], false)}</div></section>
 ${invite("Monte a sua primeira mesa.", ["Abrir mesa rápida", "/guest"])}`,
   };
 }
@@ -305,7 +318,7 @@ export const readingPages = [
   indexPage(),
   ...guides.map(guidePage),
   systemsPage(),
-  systemPage(),
+  ...systemPages.map(systemPage),
   aboutPage(),
 ];
 

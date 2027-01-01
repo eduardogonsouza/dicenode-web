@@ -138,13 +138,7 @@ function ChooseStep({
           <ConvertGuide
             source={SOURCE[target.kind]}
             disabled={!json.isReady}
-            textOf={() =>
-              aiInstructions(
-                target.kind,
-                json.catalog,
-                target.kind === "homebrew" ? target.system : undefined,
-              )
-            }
+            textOf={() => aiInstructions(target.kind, json.catalog, json.system)}
           />
         </div>
       </StepBody>

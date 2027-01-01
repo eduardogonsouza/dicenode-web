@@ -9,5 +9,8 @@ export const ordem: GameSystem = {
   catalogHint: "As regras do livro e o homebrew desta campanha.",
   importsCris: true,
   resourceChoice: true,
+  dangerRoll: false,
+  fixedPools: true,
+  borrowsCampaignBook: false,
   rules: [],
 };
