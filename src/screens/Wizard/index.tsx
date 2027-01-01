@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement } from "react";
+import { Fragment, useEffect, useRef, type ReactElement } from "react";
 import { useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { Notice } from "@/components/Notice";
@@ -94,7 +94,7 @@ export function WizardPage() {
   if (!system && !search.has(CAMPAIGN_PARAM)) return <SystemQuestion />;
   const slug = systemOf(system || DEFAULT_SYSTEM)?.slug;
   return slug ? (
-    GUIDES[slug]
+    <Fragment key={scope?.id ?? ""}>{GUIDES[slug]}</Fragment>
   ) : (
     <QuickSheet campaignId={scope?.id ?? null} system={system || DEFAULT_SYSTEM} />
   );

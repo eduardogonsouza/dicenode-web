@@ -85,11 +85,16 @@ export function castingCircles(
 export const highestCircle = (sheet: FantasySheet): number =>
   sheet.slots.findLastIndex(({ max }) => max > 0) + 1;
 
-export function criticalDamage(dice: string): string {
+export function criticalDamage(dice: string, rule = "dobro"): string {
   const expression = parseDiceExpression(dice);
   if (!expression) return dice;
   const { count, sides, modifier: flat, extra = [] } = expression;
-  const groups = [{ count, sides }, ...extra].flatMap((group) => {
+  const base = [{ count, sides }, ...extra];
+  if (rule === "maximo") {
+    const added = base.reduce((total, group) => total + group.count * group.sides, 0);
+    return formatExpression({ count, sides, modifier: flat + added, extra }, "-");
+  }
+  const groups = base.flatMap((group) => {
     const doubled = group.count * 2;
     return doubled > MAX_WRITTEN_DICE
       ? [

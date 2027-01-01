@@ -4,6 +4,7 @@ import { parseTypedDice } from "@/utils/dice/dice";
 import { freeText } from "@/utils/schema";
 import { blockSheetShape } from "../blockSheet";
 import { newFreeSheet } from "../free/schema";
+import { ruleOf } from "../systems";
 import type { Guide } from "./guide";
 
 type FreeParts = Pick<BlockSheet, "bars" | "numbers" | "rolls">;
@@ -11,6 +12,12 @@ type FreeParts = Pick<BlockSheet, "bars" | "numbers" | "rolls">;
 const MODEL_KEYS = ["heroes", "investigation", "empty"] as const;
 
 export type FreeModel = (typeof MODEL_KEYS)[number];
+
+const RULE_MODELS: Partial<Record<string, FreeModel>> = {
+  herois: "heroes",
+  investigacao: "investigation",
+  vazio: "empty",
+};
 
 export const FREE_MODELS: Record<FreeModel, FreeParts & { name: string }> = {
   heroes: {
@@ -107,7 +114,11 @@ export const freeGuide: Guide<FreeChoices> = {
   ],
   picks: [],
   choices: freeChoices,
-  blank: () => freeChoices.parse({}),
+  blank: (campaign) => {
+    const initial = freeChoices.parse({});
+    const model = RULE_MODELS[ruleOf(campaign, "modelo")];
+    return model ? pickModel(initial, model) : initial;
+  },
   missing: ({ model, rolls, name }) => [
     model ? null : "Escolha um modelo",
     null,

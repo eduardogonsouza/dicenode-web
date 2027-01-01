@@ -70,8 +70,8 @@ export function testRequest(
   };
 }
 
-export const tensionRise = (sheet: SurvivalSheet): 0 | 1 =>
-  tensionOf(sheet) < MAX_TENSION ? 1 : 0;
+export const tensionRise = (sheet: SurvivalSheet, rule = "sobe"): 0 | 1 =>
+  rule === "fica" || tensionOf(sheet) >= MAX_TENSION ? 0 : 1;
 
 export function lostControl({ rolls, riskDice = 0, mode }: RollResult): number {
   if (mode !== "count-sixes" || riskDice === 0) return 0;

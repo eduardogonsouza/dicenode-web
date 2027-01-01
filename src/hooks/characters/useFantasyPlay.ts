@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { toastUndo } from "@/components/Toaster";
+import { useCampaignRule } from "@/hooks/campaigns/queries";
 import type { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FantasySheetSession } from "@/hooks/characters/useBlockSheet";
 import type {
@@ -37,9 +38,15 @@ import { LIFE } from "@/utils/systems/fantasy/schema";
 const isEmpty = (diff: VitalsDiff) => Object.keys(diff).length === 0;
 
 export function useFantasyPlay(
-  { data, setData, changeBars }: Pick<FantasySheetSession, "data" | "setData" | "changeBars">,
+  {
+    record,
+    data,
+    setData,
+    changeBars,
+  }: Pick<FantasySheetSession, "record" | "data" | "setData" | "changeBars">,
   rolling: ReturnType<typeof useSheetRoll>,
 ) {
+  const criticalRule = useCampaignRule(record.campaignId, record.system, "critico");
   const [stance, setStance] = useState<Stance>("normal");
   const [ignored, setIgnored] = useState<readonly string[]>([]);
   const busy = useRef(false);
@@ -115,11 +122,12 @@ export function useFantasyPlay(
     toggleIgnored: (name: string) => setIgnored((names) => toggled(names, name)),
     test: (bonus: number, label: string, roll: D20Roll, ability: Ability | null = null) =>
       rolling.toss(d20(bonus, label, roll, ability)),
+    critical: (dice: string) => criticalDamage(dice, criticalRule),
     damage: ({ name, damage, damageType }: FantasyAttack, critical: boolean) => {
       const request = rollRequest({
         id: "",
         name: `${critical ? "Crítico" : "Dano"} · ${name}${damageType && ` (${damageType})`}`,
-        dice: critical ? criticalDamage(damage) : damage,
+        dice: critical ? criticalDamage(damage, criticalRule) : damage,
       });
       if (request) rolling.toss({ ...request, mode: "sum" });
     },
