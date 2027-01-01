@@ -96,7 +96,7 @@ test.skipIf(book.length === 0)("arquétipos e armas do livro são os mesmos da f
   ).toEqual(ARCHETYPES.map(({ label, skill }) => `${label} ${skill}`).toSorted());
   for (const { name, data } of ofKind("weapon")) {
     const { skill, bonus, damage } = data;
-    const weapon = { id: name, name, skill, bonus, damage };
+    const weapon = { id: name, name, skill, bonus, damage, range: "", text: "" };
     expect(normalizeSurvivalSheet({ weapons: [weapon] }).data.weapons).toEqual([weapon]);
   }
 });

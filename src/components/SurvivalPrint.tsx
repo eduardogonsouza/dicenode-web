@@ -27,12 +27,29 @@ export function SurvivalPrint({ data, ...head }: SurvivalPrintProps) {
       />
       <PrintRows
         title="Armas"
-        heads={["Arma", "Perícia", "Bônus", "Dano"]}
-        rows={data.weapons.map(({ name, skill, bonus, damage }) => [
+        heads={["Arma", "Perícia", "Bônus", "Dano", "Alcance", "Descrição"]}
+        rows={data.weapons.map(({ name, skill, bonus, damage, range, text }) => [
           name,
           labelOf(data, skill),
           `+${bonus}`,
           `${damage}`,
+          range,
+          text,
+        ])}
+      />
+      <PrintRows
+        title="Talentos"
+        heads={["Talento", "O que faz"]}
+        rows={data.talents.map(({ name, text }) => [name, text])}
+      />
+      <PrintRows
+        title="Equipamento"
+        heads={["Nome", "Quantidade", "Ajuda em", "Descrição"]}
+        rows={data.gear.map(({ name, quantity, skill, bonus, text }) => [
+          name,
+          `${quantity}`,
+          skill ? `${labelOf(data, skill)} +${bonus}` : "",
+          text,
         ])}
       />
       <PrintRows

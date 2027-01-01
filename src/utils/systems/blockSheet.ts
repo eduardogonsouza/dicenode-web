@@ -15,13 +15,17 @@ import {
 import { applyConditions, type VitalsDiff } from "@/utils/characters/vitalsDiff";
 import { archiveVariantList, legacyAssetIds } from "@/utils/tabletop/model/tokenVariants";
 
-const BLOCK_SHEET_VERSION = 1;
+type SheetVersion = 1 | 2;
+
+const NEWEST_VERSION: SheetVersion = 2;
 
 export const MAX_BARS = 6;
 export const MAX_NUMBERS = 40;
 export const MAX_ROLLS = 40;
 export const MAX_SHEET_CONDITIONS = 40;
 export const NAME_LIMIT = 40;
+export const ENTRY_NAME_LIMIT = 80;
+export const ENTRY_TEXT_LIMIT = 8_000;
 export const DICE_LIMIT = 60;
 export const NUMBER_LIMIT = 9_999;
 export const BAR_LIMIT = 9_999;
@@ -75,29 +79,29 @@ export const blockSheetShape = {
 
 const blockSheet = z.object(blockSheetShape);
 
+export const versionFor = (lists: readonly (readonly unknown[])[]): SheetVersion =>
+  lists.some(({ length }) => length > 0) ? 2 : 1;
+
+const firstVersion = (): SheetVersion => 1;
+
 export function readVersioned<T extends object>(
   schema: z.ZodType<T>,
   raw: unknown,
+  versionOf: (data: T) => SheetVersion = firstVersion,
 ): { data: T & { v: number }; readOnly: boolean } {
   const source = asObject(raw);
   const version = looseNumber(1, 1, Number.MAX_SAFE_INTEGER)
     .transform(Math.floor)
     .parse("v" in source ? source.v : 1);
-  if (version > BLOCK_SHEET_VERSION) {
+  if (version > NEWEST_VERSION) {
     return { data: { ...schema.parse({}), v: version }, readOnly: true };
   }
-  return { data: { ...schema.parse(source), v: BLOCK_SHEET_VERSION }, readOnly: false };
+  const data = schema.parse(source);
+  return { data: { ...data, v: versionOf(data) }, readOnly: false };
 }
 
 export function normalizeBlockSheet(raw: unknown): { data: BlockSheet; readOnly: boolean } {
   return readVersioned(blockSheet, raw);
-}
-
-export function newBlockSheet(): BlockSheet {
-  return normalizeBlockSheet({
-    bars: [{ id: "vida", name: "Vida", max: 10 }],
-    vitals: { vida: 10 },
-  }).data;
 }
 
 type BarSource = Pick<BlockSheet, "bars" | "vitals" | "tempVitals">;

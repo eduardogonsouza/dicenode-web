@@ -28,6 +28,9 @@ import {
   weaponItem,
 } from "@/utils/characters/sheet";
 import { createId } from "@/utils/id";
+import { sameText } from "@/utils/search";
+import { SKILL_KEYS } from "@/utils/systems/survival/schema";
+import { SURVIVAL_SKILLS } from "@/utils/systems/survival/texts";
 import { byName, elementKey, skillOf } from "@/utils/ordem/lookup";
 import { TRAINED_BONUS } from "@/utils/ordem/rules";
 import { ATTRIBUTE_KEYS } from "@/utils/ordem/skills";
@@ -310,6 +313,29 @@ export function readAgent(item: RawItem, catalog: OrdemCatalog): Reading<AgentDr
   });
 }
 
+const describedEntry = (entry: RawItem) => ({
+  id: createId("item"),
+  name: textOf(entry.nome),
+  quantity: numberOf(entry.quantidade) ?? 1,
+  text: textOf(entry.descricao),
+});
+
+const readLists = ({ talentos, equipamento, itens }: RawItem) => ({
+  talents: namedEntries(talentos).map(describedEntry),
+  gear: namedEntries(equipamento).map((entry) => ({
+    ...describedEntry(entry),
+    skill: SKILL_KEYS.find((key) => sameText(SURVIVAL_SKILLS[key], textOf(entry.pericia))) ?? null,
+    bonus: numberOf(entry.bonus) ?? 0,
+  })),
+  items: namedEntries(itens).map((entry) => ({
+    ...describedEntry(entry),
+    rolls: namedEntries(entry.rolagens).map(({ nome, dados }) => ({
+      name: textOf(nome),
+      dice: textOf(dados),
+    })),
+  })),
+});
+
 function readFreeAgent(item: RawItem, system: string): Reading<AnyAgentDraft> {
   const saved = readSystemSheet(
     system,
@@ -317,7 +343,7 @@ function readFreeAgent(item: RawItem, system: string): Reading<AnyAgentDraft> {
       ? item.dados
       : system === FANTASY_SYSTEM
         ? readFantasy(item)
-        : { ...newSystemSheet(system), ...readBlocks(item) },
+        : { ...newSystemSheet(system), ...readBlocks(item), ...readLists(item) },
   );
   if (saved.readOnly) return reading(item, "", { problem: NEWER });
   return reading(item, systemOf(system)?.name ?? system, {

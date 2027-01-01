@@ -22,6 +22,8 @@ import {
   BAR_LIMIT,
   barValues,
   DICE_LIMIT,
+  ENTRY_NAME_LIMIT,
+  ENTRY_TEXT_LIMIT,
   MAX_BARS,
   MAX_NUMBERS,
   MAX_ROLLS,
@@ -41,6 +43,8 @@ interface BlockCardProps {
 type Editing = "new" | string | null;
 
 export const nameOf = (text = "") => text.trim().slice(0, NAME_LIMIT);
+export const named = (text = "") => text.trim().slice(0, ENTRY_NAME_LIMIT);
+export const written = (text = "") => text.slice(0, ENTRY_TEXT_LIMIT);
 
 export function saveEntry<T extends { id: string }>(entries: T[], entry: T): T[] {
   return entries.some(({ id }) => id === entry.id)

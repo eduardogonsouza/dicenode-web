@@ -148,7 +148,13 @@ const spellcasting = (
   { casting, spellAbility, primary }: Record<string, unknown>,
   base: Record<string, unknown>,
 ) => {
-  if (!casting) return { slots: base.slots, pactSlots: base.pactSlots === true, spellAbility };
+  if (!casting) {
+    return {
+      slots: base.slots ?? slotsOf("nenhuma"),
+      pactSlots: base.pactSlots === true,
+      spellAbility: spellAbility || null,
+    };
+  }
   return {
     slots: slotsOf(String(casting)),
     pactSlots: casting === "pacto",

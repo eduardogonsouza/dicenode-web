@@ -12,9 +12,7 @@ import type { CatalogEntry, OrdemCatalog, PowerDef, RitualDef, WeaponDef } from 
 
 type Given = { ok: true; data: CharacterData } | { ok: false; reason: string };
 
-const GIVABLE = ["power", "ritual", "weapon", "item", "condition"];
-
-export const canGive = (entry: CatalogEntry) => GIVABLE.includes(entry.kind);
+export const GIVABLE = ["power", "ritual", "weapon", "item", "condition"];
 
 export function withPower(data: CharacterData, power: PowerDef): CharacterData {
   return { ...data, powers: [...data.powers, pickedRef(power)] };

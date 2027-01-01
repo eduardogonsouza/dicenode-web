@@ -28,7 +28,7 @@ export interface CreateField {
   initial?: string;
   required?: boolean;
   more?: boolean;
-  long?: boolean;
+  long?: boolean | "plain";
   placeholder?: string;
   count?: { min: number; max: number };
   helpers?: readonly string[];

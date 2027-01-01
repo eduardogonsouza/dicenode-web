@@ -162,3 +162,81 @@ test("cria a ficha num clique, já pronta", async ({ page }) => {
     data: { vitals: { vida: 5, tensao: 0 }, attributes: { forca: 2, empatia: 2 } },
   });
 });
+
+for (const width of [1440, 390]) {
+  test(`talento, equipamento e arma entram na ficha em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { record } = await openSurvivor(page, firstTest);
+    const openPart = async (name: string) => {
+      if (width < 760) await page.getByRole("button", { name, exact: true }).click();
+    };
+    const saved = (key: string) => record.data[key] as Record<string, unknown>[] | undefined;
+
+    const talents = page.getByRole("region", { name: "Talentos", exact: true });
+    await expect(talents).toContainText("Nenhum talento ainda.");
+    await talents.getByRole("button", { name: "Criar talento" }).click();
+    await talents.getByLabel("Nome").fill("Sono leve");
+    await talents.getByLabel("O que faz").fill("Acorda com qualquer barulho.");
+    await talents.getByRole("button", { name: "Salvar" }).click();
+    await talents.getByLabel("Ler Sono leve").click();
+    await expect(talents.getByText("Acorda com qualquer barulho.")).toBeVisible();
+    await expect.poll(() => saved("talents")?.[0]?.name).toBe("Sono leve");
+    expect(record.data.v).toBe(2);
+
+    await talents.getByRole("button", { name: "Mais ações de Sono leve" }).click();
+    await page.getByRole("menuitem", { name: "Editar" }).click();
+    await talents.getByLabel("Nome").fill("Sono de gato");
+    await talents.getByRole("button", { name: "Salvar" }).click();
+    await talents.getByRole("button", { name: "Mais ações de Sono de gato" }).click();
+    await page.getByRole("menuitem", { name: "Remover" }).click();
+    await expect(talents).toContainText("Nenhum talento ainda.");
+    await page.getByRole("button", { name: "Desfazer" }).click();
+    await expect(talents.getByRole("article", { name: "Sono de gato" })).toBeVisible();
+
+    await openPart("Itens");
+    const gear = page.getByRole("region", { name: "Equipamento", exact: true });
+    await expect(gear).toContainText("Nenhum equipamento ainda.");
+    await gear.getByRole("button", { name: "Criar equipamento" }).click();
+    await gear.getByLabel("Nome").fill("Lanterna");
+    await gear.getByLabel("Ajuda em").selectOption({ label: "Atenção" });
+    await gear.getByRole("textbox", { name: "Bônus" }).fill("1");
+    await gear.getByRole("button", { name: "Salvar" }).click();
+    await expect(gear.getByRole("article", { name: "Lanterna" })).toContainText(
+      "Atenção · bônus +1",
+    );
+    await gear.getByLabel("Lanterna, quantidade").fill("3");
+    await expect.poll(() => saved("gear")?.[0]?.quantity).toBe(3);
+
+    await openPart("Combate");
+    const weapons = page.getByRole("region", { name: "Armas", exact: true });
+    await weapons.getByRole("button", { name: "Criar arma" }).click();
+    await weapons.getByLabel("Nome").fill("Espingarda");
+    await weapons.getByLabel("Alcance").fill("Curto");
+    await weapons.getByLabel("Descrição").fill("Barulhenta.");
+    await weapons.getByRole("button", { name: "Salvar" }).click();
+    const shotgun = weapons.getByRole("article", { name: "Espingarda" });
+    await expect(shotgun).toContainText("alcance curto");
+    await shotgun.getByLabel("Ler Espingarda").click();
+    await expect(shotgun.getByText("Barulhenta.")).toBeVisible();
+
+    await expect.poll(() => saved("weapons")?.[0]?.text).toBe("Barulhenta.");
+    const wider = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(wider).toBeLessThanOrEqual(0);
+
+    await page.emulateMedia({ media: "print" });
+    for (const title of ["Talentos", "Equipamento"]) {
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    }
+    await expect(page.getByRole("row", { name: /Espingarda.*Curto/ })).toBeVisible();
+  });
+}
+
+test("ficha que ganhou uma versão mais nova em outro lugar fica travada", async ({ page }) => {
+  const { record } = await openSurvivor(page, firstTest);
+  const skill = page.getByRole("button", { name: "Briga", exact: true });
+  await expect(skill).toBeEnabled();
+  record.data = { ...record.data, v: 99, novidade: ["guardar"] };
+  record.revision += 1;
+  await expect(page.getByRole("button", { name: "Criar arma" })).toBeDisabled({ timeout: 15_000 });
+  expect(record.data.novidade).toEqual(["guardar"]);
+});

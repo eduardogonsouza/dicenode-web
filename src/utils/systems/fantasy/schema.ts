@@ -1,7 +1,14 @@
 import { z } from "zod";
 import type { Ability, FantasySheet, FantasySkill, HitDie, Training } from "@/types/fantasy";
 import { asObject, clamp, flag, freeText, list, looseInteger, requiredText } from "@/utils/schema";
-import { blockSheetShape, DICE_LIMIT, readVersioned, uniqueEntries } from "../blockSheet";
+import {
+  blockSheetShape,
+  DICE_LIMIT,
+  ENTRY_NAME_LIMIT,
+  ENTRY_TEXT_LIMIT,
+  readVersioned,
+  uniqueEntries,
+} from "../blockSheet";
 import { ABILITIES, FANTASY_SKILLS, HIT_DICE } from "./labels";
 
 export const MAX_LEVEL = 20;
@@ -15,8 +22,6 @@ export const SCORE_RANGE = { min: 1, max: 30 };
 export const SLOT_RANGE = { min: 0, max: 9 };
 export const USES_RANGE = { min: 0, max: 99 };
 export const BONUS_RANGE = { min: -30, max: 30 };
-export const ENTRY_NAME_LIMIT = 80;
-export const ENTRY_TEXT_LIMIT = 8_000;
 export const FACT_LIMIT = 60;
 const COIN_LIMIT = 999_999;
 

@@ -6,7 +6,15 @@ import type {
   SurvivalSkill,
 } from "@/types/survival";
 import { flag, freeText, looseInteger, requiredText } from "@/utils/schema";
-import { blockSheetShape, NAME_LIMIT, readVersioned, uniqueEntries } from "../blockSheet";
+import {
+  blockSheetShape,
+  ENTRY_NAME_LIMIT,
+  ENTRY_TEXT_LIMIT,
+  NAME_LIMIT,
+  readVersioned,
+  uniqueEntries,
+  versionFor,
+} from "../blockSheet";
 import { ARCHETYPES, BAR_LABELS, SURVIVAL_ATTRIBUTES, SURVIVAL_SKILLS } from "./texts";
 
 export const ATTRIBUTE_RANGE = { min: 1, max: 5 };
@@ -18,6 +26,9 @@ export const MAX_TENSION = 7;
 export const MAX_BONDS = 6;
 export const MAX_SUPPLIES = 20;
 export const MAX_WEAPONS = 20;
+export const MAX_TALENTS = 60;
+export const MAX_GEAR = 60;
+export const QUANTITY_RANGE = { min: 0, max: 999 };
 export const BOND_TEXT_LIMIT = 200;
 const LIFE_OVER_STRENGTH = 3;
 
@@ -44,6 +55,8 @@ function scores<K extends string>(keys: readonly K[], fallback: number, min: num
 
 const entryId = requiredText(NAME_LIMIT);
 const entryName = requiredText(NAME_LIMIT);
+const bookName = requiredText(ENTRY_NAME_LIMIT);
+const entryText = freeText(ENTRY_TEXT_LIMIT);
 
 const labels = z
   .record(z.string(), z.unknown())
@@ -87,12 +100,26 @@ const survivalSheet = z
     weapons: uniqueEntries(
       z.object({
         id: entryId,
-        name: entryName,
+        name: bookName,
         skill: z.enum(SKILL_KEYS).catch("briga"),
         bonus: looseInteger(0, BONUS_RANGE.min, BONUS_RANGE.max),
         damage: looseInteger(1, DAMAGE_RANGE.min, DAMAGE_RANGE.max),
+        range: freeText(NAME_LIMIT),
+        text: entryText,
       }),
       MAX_WEAPONS,
+    ),
+    talents: uniqueEntries(z.object({ id: entryId, name: bookName, text: entryText }), MAX_TALENTS),
+    gear: uniqueEntries(
+      z.object({
+        id: entryId,
+        name: bookName,
+        skill: z.enum(SKILL_KEYS).nullable().catch(null),
+        bonus: looseInteger(0, BONUS_RANGE.min, BONUS_RANGE.max),
+        quantity: looseInteger(1, QUANTITY_RANGE.min, QUANTITY_RANGE.max),
+        text: entryText,
+      }),
+      MAX_GEAR,
     ),
     labels,
   })
@@ -113,8 +140,15 @@ export function survivalBars({ attributes, labels }: Pick<SurvivalSheet, "attrib
   ];
 }
 
+export const survivalVersion = ({
+  talents,
+  gear,
+  weapons,
+}: Pick<SurvivalSheet, "talents" | "gear" | "weapons">) =>
+  versionFor([talents, gear, weapons.filter(({ range, text }) => range || text)]);
+
 export function normalizeSurvivalSheet(raw: unknown): { data: SurvivalSheet; readOnly: boolean } {
-  return readVersioned(survivalSheet, raw);
+  return readVersioned(survivalSheet, raw, survivalVersion);
 }
 
 export function newSurvivalSheet(): SurvivalSheet {

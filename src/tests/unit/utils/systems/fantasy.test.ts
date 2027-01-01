@@ -105,7 +105,7 @@ test("a ficha nova lê e volta igual", () => {
   const sheet = newFantasySheet();
   expect(barValues(sheet)[0]).toMatchObject({ id: "pv", name: "Pontos de vida", current: 10 });
   expect(normalizeFantasySheet(sheet).data).toEqual(sheet);
-  expect(normalizeFantasySheet({ v: 2 }).readOnly).toBe(true);
+  expect(normalizeFantasySheet({ v: 3 }).readOnly).toBe(true);
   const odd = normalizeFantasySheet({ level: 99, abilities: { for: 0, des: 31 } }).data;
   expect(odd).toMatchObject({ level: 20, abilities: { for: 1, des: 30, con: 10 } });
 });

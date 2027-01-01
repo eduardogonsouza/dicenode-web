@@ -30,7 +30,7 @@ test("a ficha nova nasce pronta e a Tensão começa em 0", () => {
     "Vida 7/7",
     "Tensão 0/7",
   ]);
-  expect(normalizeSurvivalSheet({ v: 2 }).readOnly).toBe(true);
+  expect(normalizeSurvivalSheet({ v: 3 }).readOnly).toBe(true);
   expect(normalizeSurvivalSheet(sheet).data).toEqual(sheet);
 });
 

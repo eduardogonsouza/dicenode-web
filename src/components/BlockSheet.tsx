@@ -1,4 +1,5 @@
 import {
+  IconBackpack,
   IconDice5,
   IconHeartbeat,
   IconListNumbers,
@@ -14,28 +15,31 @@ import {
   RollsCard,
   TypedConditionsCard,
 } from "@/components/BlockCards";
+import { FreeItems } from "@/components/FreeItems";
+import { PrintRows } from "@/components/PrintRows";
 import { PointsStrip, SectionBar } from "@/components/SheetBarParts";
 import { SheetFrame } from "@/components/SheetFrame";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetRoll } from "@/hooks/characters/rolls";
-import type { BlockSheetSession } from "@/hooks/characters/useBlockSheet";
+import type { FreeSheetSession } from "@/hooks/characters/useBlockSheet";
 import { useShellMenu } from "@/hooks/shellMenu";
 import { barValues } from "@/utils/systems/blockSheet";
 
 interface BlockSheetProps {
-  sheet: BlockSheetSession;
+  sheet: FreeSheetSession;
   onReload: () => void;
   back?: ReactNode;
   actions?: ReactNode;
 }
 
-type Section = "status" | "numeros" | "rolagens" | "anotacoes";
+type Section = "status" | "numeros" | "rolagens" | "itens" | "anotacoes";
 
 const SECTIONS = [
   { value: "status", label: "Status", icon: IconHeartbeat },
   { value: "numeros", label: "Números", icon: IconListNumbers },
   { value: "rolagens", label: "Rolagens", icon: IconDice5 },
-  { value: "anotacoes", label: "Anotações", icon: IconNotes },
+  { value: "itens", label: "Itens", icon: IconBackpack },
+  { value: "anotacoes", label: "Notas", icon: IconNotes },
 ] as const;
 
 const MENU = { value: "menu", label: "Menu", icon: IconMenu2 } as const;
@@ -60,6 +64,14 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
   const conditions = <TypedConditionsCard conditions={data.conditions} onBars={changeBars} />;
   const numbers = <NumbersCard data={data} onChange={setData} />;
   const rolls = <RollsCard data={data} onChange={setData} onRoll={rolling.toss} />;
+  const items = (
+    <FreeItems
+      data={data}
+      disabled={state === "readonly"}
+      onChange={setData}
+      onRoll={rolling.toss}
+    />
+  );
   const notes = <NotesCard data={data} onChange={setData} />;
   return (
     <SheetFrame
@@ -71,7 +83,18 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
       back={back}
       actions={actions}
       print={(campaign) => (
-        <BlockPrint name={header.name} player={header.player} campaign={campaign} data={data} />
+        <BlockPrint name={header.name} player={header.player} campaign={campaign} data={data}>
+          <PrintRows
+            title="Itens"
+            heads={["Nome", "Quantidade", "Rolagens", "Descrição"]}
+            rows={data.items.map(({ name, quantity, rolls, text }) => [
+              name,
+              `${quantity}`,
+              rolls.map((roll) => `${roll.name} ${roll.dice}`).join(" · "),
+              text,
+            ])}
+          />
+        </BlockPrint>
       )}
       onToss={rolling.toss}
       onTokenData={(patch) => setData((current) => ({ ...current, ...patch }))}
@@ -101,6 +124,7 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
           )}
           {section === "numeros" && numbers}
           {section === "rolagens" && rolls}
+          {section === "itens" && items}
           {section === "anotacoes" && notes}
         </div>
       ) : (
@@ -109,9 +133,10 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
             {bars}
             {conditions}
           </div>
-          <div className="grid grid-cols-1 items-start gap-[18px] min-w-0 @min-[1001px]/sheet:grid-cols-2 [&>:last-child]:col-span-full">
+          <div className="grid grid-cols-1 items-start gap-[18px] min-w-0 @min-[1001px]/sheet:grid-cols-2 [&>:nth-last-child(-n+2)]:col-span-full">
             {numbers}
             {rolls}
+            {items}
             {notes}
           </div>
         </>

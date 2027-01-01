@@ -13,9 +13,10 @@ import {
   useCatalogLoader,
   useCharacters,
 } from "@/hooks/characters/queries";
-import { giveEntry } from "@/utils/catalog/give";
-import { isOrdem } from "@/utils/systems/systems";
-import { normalizeCharacter } from "@/utils/characters/normalize";
+import { useCampaigns } from "@/hooks/campaigns/queries";
+import { addedConditions, giveToSheet } from "@/utils/catalog/giveToSheet";
+import { canReceive, fitsEntry } from "@/utils/systems/receive";
+import { systemOf, type SystemSlug } from "@/utils/systems/systems";
 import type { Campaign } from "@/types/campaigns";
 import type { CharacterRecord } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
@@ -34,30 +35,25 @@ const undoProblem = (agent: CharacterRecord, error: unknown) =>
     }),
   );
 
-function useGive(entry: CatalogEntry) {
+function useGive(entry: CatalogEntry, system: SystemSlug) {
   const client = useQueryClient();
   const loadCatalog = useCatalogLoader();
 
   return useMutation({
     mutationFn: async (agent: CharacterRecord) => {
-      const [record, catalog] = await Promise.all([
-        getCharacter(agent.id),
-        loadCatalog(agent.campaignId),
-      ]);
-      const { data, readOnly } = normalizeCharacter(record.data);
-      const given = readOnly
-        ? { ok: false as const, reason: "Esta ficha é de uma versão mais nova do site" }
-        : giveEntry(data, entry, catalog);
-      if (!given.ok) return given;
-      if (entry.kind === "condition") {
-        await patchVitals(agent.id, { addConditions: [entry.slug] });
+      const record = await getCharacter(agent.id);
+      const { before, received } = await giveToSheet({ record, entry, from: system, loadCatalog });
+      if (!received.ok) return received;
+      const conditions = addedConditions(before, received.data);
+      if (conditions.length > 0) {
+        await patchVitals(agent.id, { addConditions: conditions });
         return {
           ok: true as const,
-          undo: () => patchVitals(agent.id, { removeConditions: [entry.slug] }),
+          undo: () => patchVitals(agent.id, { removeConditions: conditions }),
         };
       }
-      const saved = await saveCharacterData(agent.id, record.revision, given.data);
-      return { ok: true as const, undo: () => saveCharacterData(agent.id, saved.revision, data) };
+      const saved = await saveCharacterData(agent.id, record.revision, received.data);
+      return { ok: true as const, undo: () => saveCharacterData(agent.id, saved.revision, before) };
     },
     onSuccess: (result, agent) => {
       if (!result.ok) {
@@ -78,18 +74,29 @@ function useGive(entry: CatalogEntry) {
 
 export function GiveToSheet({
   entry,
+  system,
   campaign,
 }: {
   entry: CatalogEntry;
+  system: SystemSlug;
   campaign: Campaign | null;
 }) {
   const own = useCharacters();
   const ofCampaign = useCampaignCharacters(campaign?.role === "master" ? campaign.id : null);
-  const give = useGive(entry);
+  const campaigns = useCampaigns();
+  const give = useGive(entry, system);
+  const systemOfCampaign = (id: string) => campaigns.data?.find((item) => item.id === id)?.system;
+  const fits = (agent: CharacterRecord) => {
+    const own = systemOf(agent.system)?.slug;
+    return (
+      own !== undefined &&
+      canReceive(own, entry.kind) &&
+      fitsEntry(agent, entry, system, systemOfCampaign)
+    );
+  };
   const agents = new Map(
     [...(own.data ?? []), ...(ofCampaign.data ?? [])]
-      .filter(({ system }) => isOrdem(system))
-      .filter(({ campaignId }) => !entry.campaignId || campaignId === entry.campaignId)
+      .filter(fits)
       .map((agent) => [agent.id, agent]),
   );
   if (agents.size === 0) return null;
