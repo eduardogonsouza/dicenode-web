@@ -49,7 +49,8 @@ async function open(page: Page, path: string, campaigns: ReturnType<typeof campa
 const menuOf = (page: Page) => page.getByRole("navigation").first();
 
 for (const [label, system, catalogs] of [
-  ["Livre", "livre", 0],
+  ["Livre", "livre", 1],
+  ["Sobrevivência Zumbi", "sobrevivencia-zumbi", 0],
   ["Ordem Paranormal", "ordem-paranormal", 1],
 ] as const) {
   test(`cria uma campanha de ${label}`, async ({ page }) => {
@@ -87,14 +88,12 @@ test("sistema que não existe no endereço volta para a escolha", async ({ page 
   await expect(page.getByRole("heading", { name: "O que vocês vão jogar?" })).toBeVisible();
 });
 
-test("o Catálogo de campanha Livre explica por que está vazio, e o Homebrew abre", async ({
-  page,
-}) => {
-  await open(page, "/catalogo?campanha=c1", [campaignOf("livre")]);
+test("a campanha sem catálogo explica por quê, e o Homebrew abre", async ({ page }) => {
+  await open(page, "/catalogo?campanha=c1", [campaignOf("sobrevivencia-zumbi")]);
   await expect(page.getByRole("heading", { name: "Esta campanha não tem catálogo" })).toBeVisible();
   await page.goto("/homebrew?campanha=c1");
   await expect(page.getByRole("button", { name: "Criar homebrew" })).toBeVisible();
-  await expect(page.getByText("Feitiço, nave, poder: você dá o nome.")).toBeVisible();
+  await expect(page.getByText("Arma, equipamento, talento, ferimento e mais.")).toBeVisible();
 });
 
 for (const [system, hint] of [

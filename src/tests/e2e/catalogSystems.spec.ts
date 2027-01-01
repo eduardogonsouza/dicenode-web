@@ -1,0 +1,252 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mockApi, ok, profile, storeSession, tokens } from "./support";
+
+const stamp = "2026-12-01T00:00:00Z";
+const FANTASY = "fantasia-5e";
+
+interface Entry {
+  id: string;
+  kind: string;
+  slug: string;
+  name: string;
+  draft: boolean;
+  data: Record<string, unknown>;
+}
+
+const written = (kind: string, slug: string, name: string, data: object, draft = false): Entry => ({
+  id: `${kind}-${slug}`,
+  kind,
+  slug,
+  name,
+  draft,
+  data: data as Entry["data"],
+});
+
+const inBook = (entry: Entry) => ({
+  ...entry,
+  ownerId: null,
+  campaignId: null,
+  source: "Livro aberto",
+});
+
+const spell = (level: number, text: string) => ({
+  level,
+  school: "Evocação",
+  classes: ["Mago"],
+  time: "Ação",
+  range: "36 m",
+  components: "V, S",
+  duration: "Instantânea",
+  concentration: false,
+  ritual: false,
+  saves: [],
+  rolls: [],
+  text,
+  higher: "",
+});
+
+const weapon = (damageType: string, damage: string, mastery: string, originalName: string) => ({
+  originalName,
+  damage,
+  damageType,
+  mastery,
+  category: "Marcial",
+  range: "Corpo a corpo",
+  properties: "Versátil (1d10)",
+  weight: "1,5 kg",
+  price: "15 PO",
+  description: "",
+});
+
+const spells = [
+  written("spell", "chama", "Chama Antiga", { originalName: "Old Flame", ...spell(3, "Queima.") }),
+];
+const weapons = [
+  written("weapon", "adaga", "Adaga", weapon("perfurante", "1d4", "Incisão", "Test Dagger")),
+  written("weapon", "espada", "Espada", weapon("cortante", "1d8", "Enfraquecer", "Test Sword")),
+  written("weapon", "machado", "Machado", weapon("cortante", "1d8", "Derrubar", "Test Axe")),
+];
+
+interface Options {
+  role?: "master" | "player";
+  entries?: Entry[];
+}
+
+async function open(
+  page: Page,
+  system: string,
+  path: string,
+  { role = "master", entries = [] }: Options = {},
+) {
+  const list = [...entries];
+  const own = (entry: Entry) => ({
+    ...entry,
+    ownerId: profile.id,
+    campaignId: "c1",
+    source: "campanha",
+  });
+  const visible = () => ({
+    status: 200,
+    body: { entries: list.filter(({ draft }) => role === "master" || !draft).map(own) },
+  });
+  const campaign = {
+    id: "c1",
+    name: "Vale do Moinho",
+    description: "",
+    deletedAt: null,
+    tabletopId: null,
+    tabletopUpdatedAt: null,
+    role,
+    resource: null,
+    system,
+    createdAt: stamp,
+    updatedAt: stamp,
+  };
+  await storeSession(page, tokens("catalog-systems"));
+  await mockApi(page, {
+    "GET /profile": ok(profile),
+    "GET /campaigns": ok({ campaigns: [campaign] }),
+    "GET /campaigns/c1": ok(campaign),
+    "GET /characters": ok({ characters: [] }),
+    "GET /characters?campaignId=c1": ok({ characters: [] }),
+    [`GET /catalog?system=${FANTASY}&kind=spell`]: ok({ entries: spells.map(inBook) }),
+    [`GET /catalog?system=${FANTASY}&kind=weapon`]: ok({ entries: weapons.map(inBook) }),
+    "GET /catalog?campaignId=c1": visible,
+    "GET /campaigns/c1/homebrew": visible,
+    "POST /campaigns/c1/homebrew": ({ body }) => {
+      const id = `h${list.length + 1}`;
+      const entry = { ...(body as Entry), id, slug: `entrada-${id}` };
+      list.push(entry);
+      return { status: 201, body: own(entry) };
+    },
+    "PATCH /campaigns/c1/homebrew/h1": ({ body }) => {
+      Object.assign(list[0]!, body);
+      return { status: 200, body: own(list[0]!) };
+    },
+  });
+  await page.goto(path);
+}
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+const compareWith = async (page: Page, name: string) => {
+  await button(page, "Comparar").click();
+  await page.getByRole("dialog").getByText(name, { exact: true }).first().click();
+  await button(page, `Comparar com ${name}`).click();
+};
+
+const eco = written("spell", "eco", "Eco da Maré", spell(5, "O som volta."));
+const draft = written("spell", "nevoa", "Névoa Incompleta", { step: 1 }, true);
+
+test("Fantasia: a magia da campanha aparece na busca e compara com a do livro", async ({
+  page,
+}) => {
+  await open(page, FANTASY, "/catalogo/magias?campanha=c1", { entries: [eco, draft] });
+  const search = page.getByRole("searchbox", { name: "Pesquisar em Magias" });
+  await search.fill("som volta");
+  const results = page.getByRole("list", { name: "Resultados" });
+  await expect(results.getByRole("link")).toHaveCount(1);
+  await expect(results.getByRole("link", { name: /Eco da Maré/ })).toContainText(
+    "HB · Vale do Moinho",
+  );
+  await results.getByRole("link", { name: /Eco da Maré/ }).click();
+  const reading = page.getByRole("article", { name: "Eco da Maré" });
+  await expect(reading).toContainText("O som volta.");
+  await expect(reading.getByText("em inglês")).toHaveCount(0);
+  await expect(reading.getByRole("button", { name: "Editar" })).toBeVisible();
+
+  await search.fill("");
+  await expect(page.getByRole("link", { name: /Névoa Incompleta/ })).toBeVisible();
+  await compareWith(page, "Chama Antiga");
+  const circle = page.getByRole("row", { name: /Círculo/ });
+  await expect(circle).toContainText("5º");
+  await expect(circle).toContainText("3º");
+  await expect(circle).toContainText("Muda");
+});
+
+test("Fantasia: o jogador não encontra o rascunho nem cria", async ({ page }) => {
+  await open(page, FANTASY, "/catalogo/magias?campanha=c1", {
+    role: "player",
+    entries: [eco, draft],
+  });
+  await expect(page.getByRole("link", { name: /Eco da Maré/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Névoa Incompleta/ })).toHaveCount(0);
+  await expect(button(page, "Criar homebrew")).toHaveCount(0);
+});
+
+for (const width of [390, 1440]) {
+  test(`Fantasia: arma pelo endereço, filtro e comparação em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, FANTASY, `/catalogo/armas/espada?sistema=${FANTASY}`);
+    const reading = page.getByRole("article", { name: "Espada" });
+    await expect(reading).toContainText("Enfraquecer");
+    await expect(reading).toContainText("15 PO");
+    await expect(reading).toContainText("em inglês, Test Sword");
+    if (width === 390) await page.getByRole("link", { name: "Armas", exact: true }).click();
+
+    await page.getByRole("button", { name: /^Filtr/ }).click();
+    await page.getByRole("button", { name: /^Cortante/ }).click();
+    await page.keyboard.press("Escape");
+    const list = page.getByRole("list", { name: "Armas" });
+    await expect(list.getByRole("link")).toHaveCount(2);
+    await expect(page).toHaveURL(/dano=cortante/);
+
+    await list.getByRole("link", { name: /Espada/ }).click();
+    await compareWith(page, "Machado");
+    const mastery = page.getByRole("row", { name: /Maestria/ });
+    await expect(mastery).toContainText("Enfraquecer");
+    await expect(mastery).toContainText("Derrubar");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+}
+
+test("Livre: vazio convida o mestre a criar, e a Nave aparece pelo filtro", async ({ page }) => {
+  await open(page, "livre", "/catalogo?campanha=c1");
+  await expect(page.getByRole("heading", { name: "Nada criado ainda." })).toBeVisible();
+  await expect(page.getByText("O que você criar no Homebrew aparece aqui.")).toBeVisible();
+  await button(page, "Criar o primeiro").click();
+  await page.getByRole("textbox", { name: "Nome" }).fill("Estrela Partida");
+  await button(page, "Continuar").click();
+  await button(page, "Nave").click();
+  await button(page, "Continuar").click();
+  await page.getByRole("textbox", { name: "O que faz" }).fill("Leva seis pessoas.");
+  await button(page, "Terminar").click();
+  await expect(page.getByRole("link", { name: /Estrela Partida/ })).toBeVisible();
+
+  await page.getByRole("link", { name: "Catálogo", exact: true }).first().click();
+  const reading = page.getByRole("article", { name: "Estrela Partida" });
+  await expect(reading).toContainText("Leva seis pessoas.");
+});
+
+test("Livre: o filtro Tipo separa o que o mestre criou", async ({ page }) => {
+  await open(page, "livre", "/catalogo?campanha=c1", {
+    role: "player",
+    entries: [
+      written("custom", "estrela", "Estrela Partida", { type: "Nave" }),
+      written("custom", "sombra", "Sombra Longa", { type: "Feitiço" }),
+      written("condition", "duvida", "Dúvida", { duration: "A cena" }),
+    ],
+  });
+  await page.getByRole("button", { name: /^Filtr/ }).click();
+  await page.getByRole("button", { name: /^Nave/ }).click();
+  await page.keyboard.press("Escape");
+  const list = page.getByRole("list", { name: "Criações" });
+  await expect(list.getByRole("link")).toHaveCount(1);
+  await expect(list.getByRole("link", { name: /Estrela Partida/ })).toContainText("Nave");
+});
+
+test("Livre: o jogador vê só que não há nada, e fora da campanha o endereço explica", async ({
+  page,
+}) => {
+  await open(page, "livre", "/catalogo?campanha=c1", { role: "player" });
+  await expect(page.getByRole("heading", { name: "Nada criado ainda." })).toBeVisible();
+  await expect(page.getByText("O que você criar no Homebrew")).toHaveCount(0);
+  await page.goto("/catalogo?sistema=livre");
+  await expect(
+    page.getByRole("heading", { name: "Este catálogo fica dentro da campanha" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Ver as campanhas" }).click();
+  await expect(page).toHaveURL(/\/campanhas$/);
+});
