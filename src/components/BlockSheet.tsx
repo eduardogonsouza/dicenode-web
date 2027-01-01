@@ -66,6 +66,7 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
   const bars = <BarsCard data={data} onChange={setData} onBars={changeBars} />;
   const conditions = (
     <TypedConditionsCard
+      record={record}
       conditions={data.conditions}
       book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
       onBars={changeBars}

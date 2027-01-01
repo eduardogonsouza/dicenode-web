@@ -99,7 +99,7 @@ export function SpellcastingCard({ data, play, onChange }: FantasyCardProps) {
                 {numbers.difficulty}
               </b>
             </span>
-            <Button onClick={() => play.test(numbers.attack, "Ataque de magia")}>
+            <Button onClick={() => play.test(numbers.attack, "Ataque de magia", "attack")}>
               Ataque de magia
               <b className="[font-family:var(--font-stencil)] font-normal">
                 {formatModifier(numbers.attack)}

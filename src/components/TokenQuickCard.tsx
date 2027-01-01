@@ -3,6 +3,8 @@ import { useState, type ReactNode } from "react";
 import { AttackList, type LastAttackRoll } from "@/components/AttackList";
 import { RollPills } from "@/components/BlockPieces";
 import { Button } from "@/components/Button";
+import { ConditionName } from "@/components/ConditionName";
+import { ConditionPick } from "@/components/ConditionPick";
 import { damageTokens } from "@/components/damageTokens";
 import { IconButton } from "@/components/IconButton";
 import { Choice } from "@/components/PaperControls";
@@ -25,7 +27,7 @@ import { readNumber } from "@/utils/archive/entries";
 import { defense } from "@/utils/characters/defenses";
 import { createId } from "@/utils/id";
 import { sameText } from "@/utils/search";
-import { normalizeBlockSheet } from "@/utils/systems/blockSheet";
+import { MAX_SHEET_CONDITIONS, normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import { isOrdem } from "@/utils/systems/systems";
 import { createPatchTokenCommand } from "@/utils/tabletop/model/commands";
 import { duplicateToken } from "@/utils/tabletop/model/entities";
@@ -35,6 +37,8 @@ import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 
 export type TokenTab = "quick" | "sheet" | "settings";
+
+type CharacterLinkedSheet = Exclude<LinkedSheet, { kind: "blocks" }>;
 
 interface TokenQuickCardProps {
   scene: TabletopScene;
@@ -158,11 +162,42 @@ function ConditionChips({
   );
 }
 
-const activeConditions = (names: readonly string[]) =>
-  names.map((name) => ({ id: name, label: name, active: true }));
+function PickedConditions({
+  active,
+  limit,
+  onToggle,
+}: {
+  active: readonly string[];
+  limit: number;
+  onToggle: (name: string, active: boolean) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      {active.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5 m-0 p-0 list-none" aria-label="Condições">
+          {active.map((name) => (
+            <li
+              key={name}
+              className="inline-flex items-center gap-1 min-w-0 min-h-8 pl-[11px] pointer-coarse:min-h-11 [font:600_var(--text-sm)/1.2_var(--font-sans)] text-text bg-brand-soft border border-brand rounded-full wrap-anywhere"
+            >
+              <ConditionName name={name} />
+              <IconButton
+                label={`Tirar ${name}`}
+                className="size-8 pointer-coarse:size-11 bg-transparent border-transparent rounded-full"
+                onClick={() => onToggle(name, true)}
+              >
+                <IconX aria-hidden="true" />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ConditionPick active={active} limit={limit} onPick={(name) => onToggle(name, false)} />
+    </div>
+  );
+}
 
-function sheetConditions(sheet: LinkedSheet, links: SheetLinks) {
-  if (sheet.kind === "blocks") return activeConditions(sheet.data.conditions);
+function sheetConditions(sheet: CharacterLinkedSheet, links: SheetLinks) {
   const common = COMMON_CONDITIONS.flatMap(
     (name) => links.catalog.conditions.find((entry) => sameText(entry.name, name))?.id ?? [],
   );
@@ -173,9 +208,8 @@ function sheetConditions(sheet: LinkedSheet, links: SheetLinks) {
   }));
 }
 
-function ownConditions(token: TokenEntity, ordem: boolean) {
+function ownConditions(token: TokenEntity) {
   const active = token.conditions ?? [];
-  if (!ordem) return activeConditions(active);
   const common = COMMON_CONDITIONS.filter((name) => !active.some((entry) => sameText(entry, name)));
   return [
     ...active.map((name) => ({ id: name, label: name, active: true })),
@@ -243,6 +277,35 @@ export function TokenQuickCard({
     }
   };
 
+  const conditionsOf = () => {
+    if (sheet?.kind === "blocks") {
+      return (
+        <PickedConditions
+          active={sheet.data.conditions}
+          limit={MAX_SHEET_CONDITIONS}
+          onToggle={toggleCondition}
+        />
+      );
+    }
+    if (sheet || (!token.characterId && isOrdem(links.system))) {
+      return (
+        <ConditionChips
+          options={sheet ? sheetConditions(sheet, links) : ownConditions(token)}
+          onToggle={toggleCondition}
+        />
+      );
+    }
+    return (
+      !token.characterId && (
+        <PickedConditions
+          active={token.conditions ?? []}
+          limit={MAX_TOKEN_CONDITIONS}
+          onToggle={toggleCondition}
+        />
+      )
+    );
+  };
+
   const panels: Record<TokenTab, () => ReactNode> = {
     quick: () => (
       <>
@@ -294,14 +357,7 @@ export function TokenQuickCard({
             />
           )
         )}
-        {(sheet || !token.characterId) && (
-          <ConditionChips
-            options={
-              sheet ? sheetConditions(sheet, links) : ownConditions(token, isOrdem(links.system))
-            }
-            onToggle={toggleCondition}
-          />
-        )}
+        {conditionsOf()}
       </>
     ),
     sheet: () => (

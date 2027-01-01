@@ -231,7 +231,7 @@ export function FactsStrip({ data, play, onChange }: FantasyCardProps) {
             type="button"
             className="grid content-between justify-items-start gap-1.5 min-w-0 min-h-[72px] p-2.5 text-left text-text bg-raised border border-line-strong rounded-md cursor-pointer enabled:hover:bg-hover-raised enabled:hover:border-muted focus-visible:[outline:2px_solid_var(--brand)] focus-visible:outline-offset-2"
             aria-label="Rolar Iniciativa"
-            onClick={() => play.test(start, "Iniciativa")}
+            onClick={() => play.test(start, "Iniciativa", "check", "des")}
           >
             <span className="[font:600_var(--text-xs)/1.2_var(--font-sans)] text-muted">
               Iniciativa
@@ -345,7 +345,7 @@ function AttackButtons({ attack, play }: { attack: FantasyAttack; play: FantasyP
     <>
       <Button
         aria-label={`Atacar com ${attack.name}`}
-        onClick={() => play.test(attack.bonus, `Ataque · ${attack.name}`)}
+        onClick={() => play.test(attack.bonus, `Ataque · ${attack.name}`, "attack")}
       >
         Atacar
       </Button>

@@ -224,8 +224,8 @@ export function WeaponsCard({
                       skill={weapon.skill}
                       bonus={weapon.bonus}
                       disabled={rolls.pending}
-                      onRoll={(adjust) => {
-                        rolls.test(weapon.skill, adjust, weapon);
+                      onRoll={(choice) => {
+                        rolls.test(weapon.skill, choice, weapon);
                         setTesting(null);
                       }}
                     />

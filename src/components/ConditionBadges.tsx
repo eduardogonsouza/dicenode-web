@@ -4,22 +4,29 @@ import {
   IconBattery1,
   IconBrain,
   IconDroplet,
+  IconDropletOff,
+  IconDroplets,
   IconEarOff,
   IconEyeOff,
   IconFlame,
   IconFlask,
   IconGhost,
   IconHandGrab,
+  IconHeartBroken,
   IconHourglass,
   IconMoodSad,
   IconSkull,
   IconSnowflake,
+  IconSoup,
   IconStars,
+  IconTemperatureMinus,
+  IconVirus,
   IconZzz,
   type Icon,
 } from "@tabler/icons-react";
 import { useConditionEffect } from "@/hooks/characters/useConditionEffect";
 import { sameText } from "@/utils/search";
+import { readCondition } from "@/utils/systems/conditionEffect";
 import { canvasTheme } from "@/utils/tabletop/stage/canvasTheme";
 
 const ICONS: ReadonlyArray<[Icon, readonly string[]]> = [
@@ -30,24 +37,30 @@ const ICONS: ReadonlyArray<[Icon, readonly string[]]> = [
   [IconEarOff, ["Surdo"]],
   [IconZzz, ["Inconsciente", "Indefeso"]],
   [IconSnowflake, ["Paralisado", "Imóvel", "Pasmo"]],
-  [IconHandGrab, ["Agarrado", "Enredado"]],
+  [IconHandGrab, ["Agarrado", "Enredado", "Contido"]],
   [IconMoodSad, ["Abalado", "Frustrado", "Esmorecido"]],
-  [IconGhost, ["Apavorado"]],
+  [IconGhost, ["Apavorado", "Amedrontado"]],
   [IconFlask, ["Envenenado", "Enjoado"]],
   [IconStars, ["Atordoado", "Confuso", "Fascinado"]],
   [IconHourglass, ["Lento"]],
-  [IconBattery1, ["Fatigado", "Exausto", "Fraco", "Debilitado"]],
+  [IconBattery1, ["Fatigado", "Exausto", "Exaustão", "Fraco", "Debilitado"]],
   [IconBrain, ["Enlouquecendo", "Perturbado"]],
   [IconFlame, ["Em chamas"]],
+  [IconVirus, ["Doente"]],
+  [IconDroplets, ["Encharcado"]],
+  [IconTemperatureMinus, ["Com frio"]],
+  [IconSoup, ["Faminto"]],
+  [IconDropletOff, ["Desidratado"]],
+  [IconHeartBroken, ["De luto"]],
 ];
 
 const MAX_SHOWN = 6;
 const BADGE = 15;
 
 function iconOf(condition: string): Icon {
+  const written = readCondition(condition).name;
   return (
-    ICONS.find(([, names]) => names.some((name) => sameText(name, condition)))?.[0] ??
-    IconAlertCircle
+    ICONS.find(([, names]) => names.some((name) => sameText(name, written)))?.[0] ?? IconAlertCircle
   );
 }
 

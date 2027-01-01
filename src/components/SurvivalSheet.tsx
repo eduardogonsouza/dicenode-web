@@ -111,6 +111,7 @@ export function SurvivalSheet({
   );
   const conditions = (
     <TypedConditionsCard
+      record={record}
       conditions={data.conditions}
       book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
       onBars={changeBars}

@@ -33,7 +33,7 @@ import { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FantasySheetSession } from "@/hooks/characters/useBlockSheet";
 import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
 import { barValues } from "@/utils/systems/blockSheet";
-import { FANTASY_CONDITIONS } from "@/utils/systems/fantasy/labels";
+import { SHEET_CONDITIONS } from "@/utils/systems/fantasy/conditions";
 import { MAX_LEVEL } from "@/utils/systems/fantasy/schema";
 import { FANTASY_SYSTEM, systemOf } from "@/utils/systems/systems";
 import { bookChanges, entryScope } from "@/utils/systems/fantasy/book";
@@ -99,8 +99,9 @@ export function FantasySheet({ sheet, onReload, back, actions }: FantasySheetPro
   const stance = <StancePick play={play} />;
   const conditions = (
     <TypedConditionsCard
+      record={record}
       conditions={data.conditions}
-      known={FANTASY_CONDITIONS}
+      known={SHEET_CONDITIONS}
       book={<SheetBookPick small sheet={sheet} kinds={CONDITION_KINDS} noun="condição" />}
       onBars={changeBars}
     />
