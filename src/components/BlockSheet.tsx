@@ -23,6 +23,7 @@ import { SheetFrame } from "@/components/SheetFrame";
 import { useMediaQuery } from "@/hooks/browser";
 import { useSheetRoll } from "@/hooks/characters/rolls";
 import type { FreeSheetSession } from "@/hooks/characters/useBlockSheet";
+import { systemOf } from "@/utils/systems/systems";
 import { useShellMenu } from "@/hooks/shellMenu";
 import { barValues } from "@/utils/systems/blockSheet";
 import { FREE_ITEM_KINDS } from "@/utils/systems/receive";
@@ -90,7 +91,7 @@ export function BlockSheet({ sheet, onReload, back, actions }: BlockSheetProps) 
       rolling={rolling}
       tokenData={data}
       narrow={narrow}
-      fact={{ label: "Sistema", value: "Livre" }}
+      fact={{ label: "Sistema", value: systemOf(sheet.record.system)?.name ?? sheet.record.system }}
       back={back}
       actions={actions}
       print={(campaign) => (

@@ -14,6 +14,7 @@ import { GiveToSheet } from "./GiveToSheet";
 import { ReadingArticle } from "./ReadingArticle";
 
 interface CatalogReadingProps {
+  system: SystemSlug;
   entry: CatalogEntry;
   kind: KindSpec;
   catalog: OrdemCatalog;
@@ -22,9 +23,9 @@ interface CatalogReadingProps {
   actions?: ReactNode;
 }
 
-const withGive = (system: SystemSlug, SystemReading: ComponentType<CatalogReadingProps>) =>
+const withGive = (SystemReading: ComponentType<CatalogReadingProps>) =>
   function GivingReading({ actions, ...props }: CatalogReadingProps) {
-    const { entry, campaign } = props;
+    const { entry, system, campaign } = props;
     return (
       <SystemReading
         {...props}
@@ -44,21 +45,18 @@ function OrdemCatalogReading({ campaign, ...props }: CatalogReadingProps) {
   return <Reading {...props} campaignName={campaign?.name} resource={campaign?.resource ?? null} />;
 }
 
-const brewReadingOf = (system: SystemSlug) =>
-  function BrewCatalogReading({ entry, campaign, actions }: CatalogReadingProps) {
-    const brew = brewOf(system, entry.kind);
-    return (
-      brew && (
-        <BrewReading brew={brew} entry={entry} campaignName={campaign?.name} actions={actions} />
-      )
-    );
-  };
-
-const FantasyBrewReading = brewReadingOf("fantasia-5e");
+function BrewCatalogReading({ system, entry, campaign, actions }: CatalogReadingProps) {
+  const brew = brewOf(system, entry.kind);
+  return (
+    brew && (
+      <BrewReading brew={brew} entry={entry} campaignName={campaign?.name} actions={actions} />
+    )
+  );
+}
 
 function FantasyCatalogReading(props: CatalogReadingProps) {
   const { entry, kind, catalog, campaign, actions } = props;
-  if (entry.campaignId) return <FantasyBrewReading {...props} />;
+  if (entry.campaignId) return <BrewCatalogReading {...props} />;
   const line = kind.line?.(entry, catalog);
   const english = originalName(entry);
   return (
@@ -76,8 +74,8 @@ function FantasyCatalogReading(props: CatalogReadingProps) {
 }
 
 export const CATALOG_READINGS: Record<SystemSlug, ComponentType<CatalogReadingProps>> = {
-  "ordem-paranormal": withGive("ordem-paranormal", OrdemCatalogReading),
-  "fantasia-5e": withGive("fantasia-5e", FantasyCatalogReading),
-  "sobrevivencia-zumbi": withGive("sobrevivencia-zumbi", brewReadingOf("sobrevivencia-zumbi")),
-  livre: withGive("livre", brewReadingOf("livre")),
+  "ordem-paranormal": withGive(OrdemCatalogReading),
+  "fantasia-5e": withGive(FantasyCatalogReading),
+  "sobrevivencia-zumbi": withGive(BrewCatalogReading),
+  livre: withGive(BrewCatalogReading),
 };

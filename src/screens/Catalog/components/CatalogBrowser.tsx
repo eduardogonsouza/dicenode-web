@@ -196,6 +196,7 @@ export function CatalogBrowser({
           factsOf={(entry) => system.facts(entry, catalog)}
           readingOf={(entry) => (
             <CatalogReading
+              system={slugOfSystem}
               entry={entry}
               kind={kind}
               catalog={catalog}
@@ -280,6 +281,7 @@ export function CatalogBrowser({
           {selected ? (
             <CatalogReading
               key={selected.id}
+              system={slugOfSystem}
               entry={selected}
               kind={specOf(selected)}
               catalog={catalog}

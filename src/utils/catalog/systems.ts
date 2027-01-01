@@ -14,6 +14,7 @@ export interface CatalogSystem {
   groups: readonly { label: string; kinds: readonly string[] }[];
   bookKinds: readonly string[];
   oneKindAtATime: boolean;
+  separateBook: boolean;
   showsEmptyKinds: boolean;
   needsCampaign: boolean;
   search: string;
@@ -136,6 +137,7 @@ export const CATALOGS: Record<SystemSlug, CatalogSystem> = {
     groups: KIND_GROUPS,
     bookKinds: [],
     oneKindAtATime: false,
+    separateBook: false,
     showsEmptyKinds: true,
     needsCampaign: false,
     search: "Busque uma regra, ritual, item…",
@@ -153,6 +155,7 @@ export const CATALOGS: Record<SystemSlug, CatalogSystem> = {
     ],
     bookKinds: FANTASY_KINDS.map(({ kind }) => kind),
     oneKindAtATime: true,
+    separateBook: false,
     showsEmptyKinds: false,
     needsCampaign: false,
     search: SEARCH,
@@ -168,6 +171,7 @@ export const CATALOGS: Record<SystemSlug, CatalogSystem> = {
     ],
     bookKinds: [],
     oneKindAtATime: false,
+    separateBook: true,
     showsEmptyKinds: false,
     needsCampaign: false,
     search: SEARCH,
@@ -179,6 +183,7 @@ export const CATALOGS: Record<SystemSlug, CatalogSystem> = {
     groups: [{ label: "Deste sistema", kinds: ["custom", "condition"] }],
     bookKinds: [],
     oneKindAtATime: false,
+    separateBook: true,
     showsEmptyKinds: false,
     needsCampaign: true,
     search: SEARCH,

@@ -40,15 +40,16 @@ export interface ReceivingSheet<T extends BlockSheet> {
 }
 
 interface BodyProps {
+  system: SystemSlug;
   entry: CatalogEntry;
   spec: KindSpec | undefined;
   catalog: OrdemCatalog;
 }
 
-function OrdemBody({ entry, spec, catalog }: BodyProps) {
+function OrdemBody({ system, entry, spec, catalog }: BodyProps) {
   return (
     <>
-      <Stats items={CATALOGS["ordem-paranormal"].facts(entry, catalog)} />
+      <Stats items={CATALOGS[system].facts(entry, catalog)} />
       {spec?.texts?.(entry, catalog).map((text, index) => (
         <Prose key={index}>{text}</Prose>
       ))}
@@ -56,24 +57,17 @@ function OrdemBody({ entry, spec, catalog }: BodyProps) {
   );
 }
 
-const brewBodyOf = (system: SystemSlug) =>
-  function SystemBrewBody({ entry }: BodyProps) {
-    const brew = brewOf(system, entry.kind);
-    return brew && <BrewBody brew={brew} entry={entry} />;
-  };
-
-const FantasyBrewBody = brewBodyOf("fantasia-5e");
+function SystemBrewBody({ system, entry }: BodyProps) {
+  const brew = brewOf(system, entry.kind);
+  return brew && <BrewBody brew={brew} entry={entry} />;
+}
 
 const BODIES: Record<SystemSlug, ComponentType<BodyProps>> = {
   "ordem-paranormal": OrdemBody,
   "fantasia-5e": (props) =>
-    props.entry.campaignId ? (
-      <FantasyBrewBody {...props} />
-    ) : (
-      <FantasyReading entry={props.entry} />
-    ),
-  "sobrevivencia-zumbi": brewBodyOf("sobrevivencia-zumbi"),
-  livre: brewBodyOf("livre"),
+    props.entry.campaignId ? <SystemBrewBody {...props} /> : <FantasyReading entry={props.entry} />,
+  "sobrevivencia-zumbi": SystemBrewBody,
+  livre: SystemBrewBody,
 };
 
 interface PickOptions<T extends BlockSheet> {
@@ -81,7 +75,8 @@ interface PickOptions<T extends BlockSheet> {
   changesOf?: (before: T, after: T) => readonly BookChange[];
 }
 
-interface PickedReadingProps<T extends BlockSheet> extends PickOptions<T>, BodyProps {
+interface PickedReadingProps<T extends BlockSheet>
+  extends PickOptions<T>, Omit<BodyProps, "system"> {
   from: SystemSlug;
   onDone: () => void;
 }
@@ -98,7 +93,7 @@ function PickedReading<T extends BlockSheet>({
   const Body = BODIES[from];
   const body = (
     <div className="grid gap-4 w-full min-w-0">
-      <Body {...reading} />
+      <Body system={from} {...reading} />
     </div>
   );
   const pick = () => {

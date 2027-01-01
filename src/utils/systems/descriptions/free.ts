@@ -9,6 +9,9 @@ export const free: GameSystem = {
   catalogHint: "O que você criou para esta campanha.",
   importsCris: false,
   resourceChoice: false,
+  dangerRoll: false,
+  fixedPools: false,
+  borrowsCampaignBook: true,
   rules: [
     {
       key: "modelo",

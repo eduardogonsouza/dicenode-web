@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/Button";
 import { JoinToken } from "./JoinToken";
 import { blockText, creatureText } from "@/utils/archive/creatureText";
-import { DEFAULT_SYSTEM, FREE_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
+import { alternateCreatureSystem, FREE_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { withCampaign } from "@/utils/campaigns/scope";
 import { ConfirmDialog } from "@/components/Dialog";
 import { Choice, Swatch } from "@/components/PaperControls";
@@ -611,14 +611,14 @@ export function CreaturePage({
     : creature.campaignId
       ? []
       : [
-          {
-            label: isOrdem(creature.system) ? "Usar ficha Livre" : "Usar ficha de Ordem",
-            onSelect: () =>
-              switchSystem.mutate({
-                id: creature.id,
-                draft: { system: isOrdem(creature.system) ? FREE_SYSTEM : DEFAULT_SYSTEM },
-              }),
-          },
+          (() => {
+            const next = alternateCreatureSystem(creature.system);
+            return {
+              label: next.label,
+              onSelect: () =>
+                switchSystem.mutate({ id: creature.id, draft: { system: next.system } }),
+            };
+          })(),
         ];
   const options: MenuOption[] = [
     ...(creature && !entry.token

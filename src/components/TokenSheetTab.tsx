@@ -21,7 +21,7 @@ import {
 import { plural } from "@/utils/format";
 import { NO_SHEETS, poolOf, poolsFor } from "@/utils/tabletop/model/linkedVitals";
 import { createId } from "@/utils/id";
-import { DEFAULT_SYSTEM, isOrdem } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM, isOrdem, systemOf } from "@/utils/systems/systems";
 import { withoutCondition } from "@/utils/tabletop/model/tokenConditions";
 import type { EditDocument } from "@/utils/tabletop/shell/panels/types";
 import type { DrawerFact } from "@/utils/tabletop/shell/tokenDrawer";
@@ -299,7 +299,7 @@ export function TokenSheetTab({
             facts={creatureFacts(creature)}
             note={token.creatureId ? CREATURE_NOTE : TOKEN_NOTE}
           />
-          {token.bars || !isOrdem(links?.system ?? DEFAULT_SYSTEM) ? (
+          {token.bars || !systemOf(links?.system ?? DEFAULT_SYSTEM)?.fixedPools ? (
             <OwnBars token={token} patch={patch} />
           ) : (
             <OwnPools

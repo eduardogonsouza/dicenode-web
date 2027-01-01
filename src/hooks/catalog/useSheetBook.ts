@@ -5,7 +5,7 @@ import type { CharacterRecord } from "@/types/character";
 import { BREWS } from "@/utils/campaigns/homebrew/brews";
 import { CATALOGS } from "@/utils/catalog/systems";
 import { buildOrdemCatalog, EMPTY_CATALOG } from "@/utils/ordem/catalog";
-import { FREE_SYSTEM, systemOf, type SystemSlug } from "@/utils/systems/systems";
+import { systemOf, type SystemSlug } from "@/utils/systems/systems";
 
 export function useSheetSource({
   system,
@@ -13,8 +13,8 @@ export function useSheetSource({
 }: Pick<CharacterRecord, "system" | "campaignId">) {
   const campaigns = useCampaigns(campaignId !== null);
   const campaign = campaigns.data?.find(({ id }) => id === campaignId);
-  const own = systemOf(system)?.slug;
-  const from = own === FREE_SYSTEM ? systemOf(campaign?.system ?? "")?.slug : own;
+  const own = systemOf(system);
+  const from = own?.borrowsCampaignBook ? systemOf(campaign?.system ?? "")?.slug : own?.slug;
   return { from, campaign };
 }
 
