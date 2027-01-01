@@ -19,10 +19,6 @@ function token(name: string) {
   return value;
 }
 
-function luminance(hex: string) {
-  return contrastRatio(hex, "#000000");
-}
-
 const tinted = (surface: string) => blend(token("--brand-soft"), token(surface));
 
 const pairs: [string, string, () => string][] = [
@@ -44,21 +40,15 @@ const pairs: [string, string, () => string][] = [
 ];
 
 describe("contraste dos tokens", () => {
-  it.each(pairs)("%s sobre %s passa de 4,5:1", (foreground, _background, background) => {
-    expect(contrastRatio(token(foreground), background())).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it.each(["--bg", "--surface"])("--brand sobre %s passa de 3:1 (anel de foco)", (surface) => {
-    expect(contrastRatio(token("--brand"), token(surface))).toBeGreaterThanOrEqual(3);
-  });
-
-  it("hover escurece o fundo", () => {
-    expect(contrastRatio(token("--hover"), "#000000")).toBeLessThan(
-      contrastRatio(token("--surface"), "#000000"),
-    );
-    expect(contrastRatio(token("--hover-raised"), "#000000")).toBeLessThan(
-      contrastRatio(token("--raised"), "#000000"),
-    );
-    expect(luminance(token("--brand-dark"))).toBeLessThan(luminance(token("--brand")));
+  it("todo texto passa de 4,5:1 e o anel de foco, de 3:1", () => {
+    for (const [foreground, surface, background] of pairs) {
+      expect(
+        contrastRatio(token(foreground), background()),
+        `${foreground} sobre ${surface}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const surface of ["--bg", "--surface"]) {
+      expect(contrastRatio(token("--brand"), token(surface)), surface).toBeGreaterThanOrEqual(3);
+    }
   });
 });

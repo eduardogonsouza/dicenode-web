@@ -50,11 +50,8 @@ function hits(term: string) {
 }
 
 describe("sobras do visual antigo", () => {
-  it("encontra os arquivos de src", () => {
+  it("ninguém usa um token que já saiu", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(100);
-  });
-
-  it.each(LEGACY)("ninguém usa %s", (term) => {
-    expect(hits(term)).toEqual([]);
+    for (const term of LEGACY) expect(hits(term), term).toEqual([]);
   });
 });

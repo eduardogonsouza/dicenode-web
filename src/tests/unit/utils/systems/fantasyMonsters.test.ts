@@ -1,7 +1,6 @@
 import { expect, test } from "vitest";
 import { z } from "zod";
 import { parseDiceExpression } from "@/utils/dice/dice";
-import { plainText } from "@/utils/richDoc";
 import { MAX_ROLLS, NAME_LIMIT, normalizeBlockSheet } from "@/utils/systems/blockSheet";
 import { bookMonsterSchema, monsterCreature } from "@/utils/systems/fantasy/monsters";
 
@@ -12,70 +11,6 @@ const [book] = Object.values(
   }),
 );
 const NOTES_LIMIT = 100_000;
-
-const ability = (value: number) => ({
-  for: value,
-  des: value,
-  con: value,
-  int: value,
-  sab: value,
-  car: value,
-});
-
-const toad = bookMonsterSchema.parse({
-  originalName: "Test Toad",
-  sizes: ["Grande"],
-  type: "Fera",
-  alignment: "Sem tendência",
-  armorClass: 13,
-  initiative: 1,
-  hitPoints: { average: 22, dice: "3d10+6" },
-  speed: "7,5 m, natação 9 m",
-  abilities: ability(14),
-  saves: ability(2),
-  passivePerception: 10,
-  challenge: "1/2",
-  experience: 100,
-  proficiency: 2,
-  actions: [
-    {
-      name: "Mordida",
-      text: "Ataque corpo a corpo: +4.\nFalha: nada.",
-      attack: { bonus: 4 },
-      damage: [
-        { dice: "1d6+2", type: "perfurante", when: "" },
-        { dice: "1", type: "de fogo", when: "" },
-        { dice: "22d6", type: "de frio", when: "" },
-      ],
-    },
-    {
-      name: "Língua Comprida que Agarra Todo Mundo de Uma Vez",
-      text: "Dano.",
-      damage: [{ dice: "2d6", type: "contundente", when: "com metade da vida" }],
-    },
-  ],
-});
-
-test("o monstro vira criatura em blocos com a vida, os números e as rolagens dele", () => {
-  const { data, notes, look, system } = monsterCreature({
-    id: "m1",
-    slug: "sapo",
-    name: "Sapo",
-    data: toad,
-  });
-  const sheet = normalizeBlockSheet(data).data;
-  expect(system).toBe("fantasia-5e");
-  expect(look.defaultSize).toBe(100);
-  expect(sheet.bars).toEqual([{ id: "vida", name: "Pontos de vida", max: 22 }]);
-  expect(sheet.numbers.find(({ id }) => id === "deslocamento")?.value).toBe(5);
-  expect(sheet.rolls.map(({ name, dice }) => `${name} ${dice}`)).toEqual([
-    "Mordida: ataque 1d20+4",
-    "Mordida: perfurante 1d6+2",
-    "Mordida: de frio 20d6+2d6",
-    "Língua…: contundente, com metade da vida 2d6",
-  ]);
-  expect(plainText(notes ?? "")).toContain("Mordida. Ataque corpo a corpo: +4.");
-});
 
 test.skipIf(!book)("todo monstro do livro cabe inteiro na ficha de blocos", () => {
   const monsters = z

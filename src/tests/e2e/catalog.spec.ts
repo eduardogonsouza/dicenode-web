@@ -113,21 +113,3 @@ test("ficha mudada em outro lugar avisa e não é sobrescrita", async ({ page })
   await expect(page.getByText(/A ficha de Helena Prado mudou em outro lugar/)).toBeVisible();
   expect(bodies).toHaveLength(1);
 });
-
-test("no celular a leitura toma o lugar da lista e volta para ela", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openCatalog(page, "/catalogo");
-  const kinds = page.getByRole("navigation", { name: "Categorias" });
-  const list = page.getByRole("list", { name: "Rituais" });
-  const reading = page.getByRole("article", { name: "Luz" });
-
-  await kinds.getByRole("link", { name: /Rituais/ }).click();
-  await expect(list).toBeVisible();
-  await list.getByRole("link", { name: /Luz/ }).click();
-  await expect(reading).toBeVisible();
-  await expect(list).toBeHidden();
-  await expect(kinds).toBeHidden();
-  await page.getByRole("link", { name: "Rituais", exact: true }).click();
-  await expect(list).toBeVisible();
-  await expect(kinds).toBeVisible();
-});

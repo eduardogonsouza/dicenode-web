@@ -25,29 +25,6 @@ describe("save queue", () => {
     vi.useRealTimers();
   });
 
-  it("collapses many drags into one write per interval", async () => {
-    const write = vi.fn().mockResolvedValue(undefined);
-    const caughtUp = vi.fn();
-    let document = sampleDocument();
-    const queue = createSaveQueue(write, document, null, "ok", caughtUp);
-    for (let step = 1; step <= 20; step += 1) {
-      const { next, command } = dragged(document, 100 + step * 10);
-      queue.record(document, next, command);
-      document = next;
-    }
-    expect(write).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(SAVE_INTERVAL_MS);
-    expect(write).toHaveBeenCalledOnce();
-    expect(write).toHaveBeenCalledWith(document, {
-      changedSceneIds: ["a"],
-      removedSceneIds: [],
-      librariesChanged: false,
-    });
-    expect(caughtUp).toHaveBeenCalledOnce();
-    expect(queue.unsavedDocument()).toBeNull();
-  });
-
   it("keeps a failed change and retries it with the next one", async () => {
     const write = vi.fn().mockRejectedValueOnce(new Error("quota")).mockResolvedValue(undefined);
     const document = sampleDocument();

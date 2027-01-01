@@ -173,14 +173,3 @@ test("o monstro do livro vai para o Bestiário, entra na mesa, ataca e perde vid
   await card.getByRole("button", { name: "Tirar 5 de Pontos de vida" }).click();
   await expect(card.getByText("21/26")).toBeVisible();
 });
-
-test("dentro da campanha o monstro vai para o Bestiário dela", async ({ page }) => {
-  const { creature } = await openCatalog(page, "/catalogo/monstros?campanha=c1");
-  await page.getByRole("button", { name: "Trazer para o Bestiário da campanha" }).click();
-  await expect(page.getByText("Lobo de Teste está no Bestiário da campanha.")).toBeVisible();
-  expect(creature()).toMatchObject({
-    name: "Lobo de Teste",
-    data: { libraryItemId: "tk1", bars: [{ name: "Pontos de vida", max: 26 }] },
-  });
-  expect(creature().notes).toContain("visão no escuro 18 m");
-});

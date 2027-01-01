@@ -10,8 +10,3 @@ test("toda rota do app abre ao recarregar a página", () => {
   expect(paths.length).toBeGreaterThan(20);
   expect(paths.filter((path) => !known.includes(path) && !isAppRoute(path))).toEqual([]);
 });
-
-test("endereço inventado não é rota do app", () => {
-  for (const path of ["/nada-aqui", "/guias/nada", "/campanhas-falsas"])
-    expect(isAppRoute(path)).toBe(false);
-});

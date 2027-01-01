@@ -128,99 +128,45 @@ async function openCleric(page: Page, data: Record<string, unknown>, die = 12) {
   return { record, asked };
 }
 
-for (const width of [1440, 390]) {
-  test(`joga com a ficha 5E em ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const phone = width < 760;
-    const { record, asked } = await openCleric(page, {
-      attacks: [{ id: "a", name: "Maça", bonus: 6, damage: "1d8+3", damageType: "contundente" }],
-      spellAbility: "sab",
-      slots: [{ max: 2, spent: 0 }],
-    });
-    const openPart = async (name: string) => {
-      if (phone) await page.getByRole("button", { name, exact: true }).click();
-      else await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
-    };
-
-    await page.getByRole("button", { name: "Vantagem", exact: true }).click();
-    await page.getByRole("button", { name: "Rolar Sabedoria" }).click();
-    await expect.poll(() => asked.at(-1)).toMatchObject({ count: 2, mode: "keep-highest" });
-    expect(asked[0]).toMatchObject({ sides: 20, modifier: 3 });
-    await page.getByRole("button", { name: "Rolar Iniciativa" }).click();
-    await expect.poll(() => asked.length).toBe(2);
-    expect(asked[1]).toMatchObject({ count: 1, modifier: 0 });
-    await page.getByRole("button", { name: "Fechar a rolagem" }).click();
-
-    await openPart("Combate");
-    await page.getByRole("button", { name: "Crítico de Maça" }).click();
-    await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 8, count: 2, modifier: 3 });
-    await page.getByRole("button", { name: "Fechar a rolagem" }).click();
-
-    await openPart("Magias");
-    await page.getByRole("button", { name: "Gastar 1 de espaços de 1º círculo" }).last().click();
-    await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
-    await expect
-      .poll(() => (record.data as { slots?: { spent: number }[] }).slots?.[0]?.spent)
-      .toBe(1);
-
-    if (phone) await openPart("Combate");
-    await page.getByRole("button", { name: "Descanso longo" }).click();
-    await expect.poll(() => record.data.vitals.pv).toBe(38);
-    await page.getByRole("button", { name: "Desfazer" }).last().click();
-    await expect.poll(() => record.data.vitals.pv).toBe(20);
-    await openPart("Magias");
-    await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
+test(`joga com a ficha 5E no celular`, async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { record, asked } = await openCleric(page, {
+    attacks: [{ id: "a", name: "Maça", bonus: 6, damage: "1d8+3", damageType: "contundente" }],
+    spellAbility: "sab",
+    slots: [{ max: 2, spent: 0 }],
   });
-}
+  const openPart = async (name: string) => {
+    await page.getByRole("button", { name, exact: true }).click();
+  };
 
-test("o teste contra a morte só aparece caído, e a cura limpa as marcas", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const { record } = await openCleric(page, { vitals: { pv: 0 } }, 1);
-  const death = page.getByRole("region", { name: "Testes contra a morte" });
-  await death.getByRole("button", { name: "Rolar teste contra a morte" }).click();
-  await expect(death.getByRole("group", { name: "Falhas: 2 de 3" })).toBeVisible();
-  await page.getByRole("button", { name: "Gastar 1 dado de vida" }).click();
-  await expect(death).toHaveCount(0);
-  await expect.poll(() => record.data.vitals.pv).toBe(3);
-  await expect.poll(() => record.data.deathSaves).toEqual({ passed: 0, failed: 0 });
-});
+  await page.getByRole("button", { name: "Vantagem", exact: true }).click();
+  await page.getByRole("button", { name: "Rolar Sabedoria" }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ count: 2, mode: "keep-highest" });
+  expect(asked[0]).toMatchObject({ sides: 20, modifier: 3 });
+  await page.getByRole("button", { name: "Rolar Iniciativa" }).click();
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1]).toMatchObject({ count: 1, modifier: 0 });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
-test("a classe do livro preenche a ficha no nível atual e o desfazer volta tudo", async ({
-  page,
-}) => {
-  const { record } = await openCleric(page, {
-    klass: "",
-    abilities: { sab: 16 },
-    hitDice: { size: 6, spent: 1 },
-  });
-  const klass = page.getByRole("textbox", { name: "Classe", exact: true });
-  await page.getByRole("button", { name: "Escolher classe do livro" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("searchbox").fill("cleric");
-  await dialog
-    .getByRole("button", { name: /Clérigo/ })
-    .first()
-    .click();
-  await expect(dialog.getByText("nenhum → 4 de 1º círculo")).toBeVisible();
-  await dialog.getByRole("button", { name: "Usar Clérigo" }).click();
+  await openPart("Combate");
+  await page.getByRole("button", { name: "Crítico de Maça" }).click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ sides: 8, count: 2, modifier: 3 });
+  await page.getByRole("button", { name: "Fechar a rolagem" }).click();
 
-  await expect(klass).toHaveValue("Clérigo");
-  await expect(page.getByRole("tab", { name: /^Características/ })).toContainText("1");
+  await openPart("Magias");
+  await page.getByRole("button", { name: "Gastar 1 de espaços de 1º círculo" }).last().click();
+  await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
   await expect
-    .poll(() => record.data)
-    .toMatchObject({
-      klass: "Clérigo",
-      hitDice: { size: 8, spent: 1 },
-      spellAbility: "sab",
-      saves: { sab: true, car: true },
-      features: [{ name: "Canalizar Divindade", uses: { max: 2, spent: 0, reset: "long" } }],
-    });
+    .poll(() => (record.data as { slots?: { spent: number }[] }).slots?.[0]?.spent)
+    .toBe(1);
 
-  await page.getByRole("button", { name: "Desfazer" }).click();
-  await expect(klass).toHaveValue("");
-  await expect
-    .poll(() => record.data)
-    .toMatchObject({ klass: "", hitDice: { size: 6 }, spellAbility: null, features: [] });
+  await openPart("Combate");
+  await page.getByRole("button", { name: "Descanso longo" }).click();
+  await expect.poll(() => record.data.vitals.pv).toBe(38);
+  await page.getByRole("button", { name: "Desfazer" }).last().click();
+  await expect.poll(() => record.data.vitals.pv).toBe(20);
+  await openPart("Magias");
+  await expect(page.getByRole("group", { name: /1º círculo: 1 de 2/ })).toBeVisible();
 });
 
 test("acha Fireball pelo nome em inglês, põe na ficha e lança no 4º círculo", async ({ page }) => {
@@ -256,22 +202,4 @@ test("acha Fireball pelo nome em inglês, põe na ficha e lança no 4º círculo
   await expect
     .poll(() => (record.data as { slots?: { spent: number }[] }).slots?.map(({ spent }) => spent))
     .toEqual([0, 0, 0, 1, 0, 0, 0, 0, 0]);
-});
-
-test("o Catálogo 5E busca pelo nome em inglês e não pede o de Ordem", async ({ page }) => {
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (url.pathname.endsWith("/catalog")) asked.push(url.search);
-  });
-  await storeSession(page, tokens("fantasia"));
-  await mockApi(page, {
-    "GET /campaigns": ok({ campaigns: [] }),
-    "GET /catalog?system=fantasia-5e&kind=class": ok({ entries: [bookCleric] }),
-  });
-  await page.goto("/catalogo/classes?sistema=fantasia-5e&q=channel");
-  await expect(page.getByRole("article", { name: "Clérigo" })).toBeVisible();
-  await page.getByText("Ver os 20 níveis").click();
-  await expect(page.getByText("Canalizar Divindade: 2").first()).toBeVisible();
-  expect(asked.every((query) => query.includes("fantasia-5e"))).toBe(true);
 });

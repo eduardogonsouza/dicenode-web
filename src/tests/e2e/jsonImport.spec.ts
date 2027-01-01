@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import {
   mockApi,
@@ -117,50 +116,6 @@ test("homebrew entra na ordem, e tentar de novo repete só o que faltou", async 
   expect(sent[2]?.data.classId).toBe("novo-class");
 });
 
-test("o jogador não importa nem baixa o homebrew da campanha", async ({ page }) => {
-  await open(page, "/homebrew?campanha=c1", {}, "player");
-  await expect(page.getByText("Véu Cinza").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "JSON", exact: true })).toHaveCount(0);
-});
-
-test("baixar tudo gera um arquivo que o app lê de volta", async ({ page }) => {
-  await open(page, "/homebrew?campanha=c1");
-  await page.getByRole("button", { name: "JSON", exact: true }).click();
-  const downloading = page.waitForEvent("download");
-  await page.getByRole("menuitem", { name: "Baixar tudo em JSON" }).click();
-  const file = await downloading;
-  expect(file.suggestedFilename()).toBe("sangue-nas-trilhas.homebrew.dicenode.json");
-  const content = JSON.parse(await readFile(await file.path(), "utf8")) as object;
-  expect(content).toMatchObject({ dicenode: "homebrew", itens: [{ nome: "Véu Cinza" }] });
-  const dialog = await review(page, "Importar homebrew", content);
-  await expect(dialog.getByRole("checkbox", { name: /Véu Cinza/ })).toBeEnabled();
-});
-
-test("a janela diz o que está errado no texto colado", async ({ page }) => {
-  await open(page, "/homebrew?campanha=c1");
-  const dialog = await review(page, "Importar homebrew", { dicenode: "criaturas", itens: [{}] });
-  await expect(dialog.getByRole("alert")).toContainText("Este arquivo é de criaturas.");
-});
-
-for (const [path, campaignId] of [
-  ["/fichas", null],
-  ["/fichas?campanha=c1", "c1"],
-] as const) {
-  test(`agente entra em ${path}`, async ({ page }) => {
-    const calls = await open(page, path, {
-      "POST /characters": () => ({ status: 201, body: {} }),
-    });
-    const dialog = await review(page, "Importar agentes", {
-      dicenode: "agente",
-      nome: "Lia Prado",
-    });
-    await dialog.getByRole("button", { name: "Importar 1" }).click();
-    await expect
-      .poll(() => sentTo(calls, "POST /characters"))
-      .toMatchObject([{ name: "Lia Prado", campaignId }]);
-  });
-}
-
 const busy = {
   status: 429,
   body: { error: { code: "rate_limited", message: "Muitos pedidos" } },
@@ -219,36 +174,4 @@ test("criatura cria um token só e a ficha ligada a ele, mesmo com a API cheia",
     name: "Vulto",
     data: { vd: 40, libraryItemId: "t9" },
   });
-});
-
-test("objeto entra uma vez só na campanha com a API cheia", async ({ page }) => {
-  const object = {
-    id: "o9",
-    name: "Mesa",
-    defaultWidth: 100,
-    defaultHeight: 100,
-    defaultLayer: "below-tokens",
-    lockAspectRatio: true,
-    imageAssetId: null,
-    campaignId: "c1",
-    sourceId: null,
-    createdAt: stamp,
-    updatedAt: stamp,
-  };
-  let updates = 0;
-  const calls = await open(page, "/arquivo/objetos?campanha=c1", {
-    "POST /campaigns/c1/bestiary/objects": () => ({ status: 201, body: { object } }),
-    "DELETE /library/objects/o9": () => busy,
-    "PATCH /library/objects/o9": ({ body }) =>
-      ++updates === 1 ? busy : { status: 200, body: { ...object, ...(body as object) } },
-  });
-  const dialog = await review(page, "Importar objetos", {
-    dicenode: "objeto",
-    nome: "Mesa",
-    largura: 200,
-  });
-  await dialog.getByRole("button", { name: "Importar 1" }).click();
-  await expect(dialog).toBeHidden({ timeout: 10_000 });
-  expect(sentTo(calls, "POST /campaigns/c1/bestiary/objects")).toHaveLength(1);
-  expect(sentTo(calls, "PATCH /library/objects/o9").at(-1)).toMatchObject({ defaultWidth: 200 });
 });

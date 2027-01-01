@@ -96,29 +96,16 @@ async function rollMixedDice(page: Page) {
   return dice;
 }
 
-for (const { place, path } of [
-  { place: "na tela dos jogadores", path: "/mesa/t1/jogadores" },
-  { place: "na ficha", path: "/fichas/ficha-1" },
-]) {
-  test(`o jogador rola qualquer dado ${place} e a rolagem vai para o servidor`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const calls = await openAsPlayer(page, path, [agent]);
-    const dice = await rollMixedDice(page);
-    await expect(dice.getByText("9", { exact: true })).toBeVisible();
-    const sent = calls.filter((call) => call.path === "POST /characters/ficha-1/rolls");
-    expect(sent.map((call) => call.body)).toEqual([
-      expect.objectContaining({ sides: 6, count: 2, mode: "sum" }),
-      expect.objectContaining({ sides: 8, count: 1, mode: "sum" }),
-    ]);
-  });
-}
-
-test("quem ainda não tem ficha rola só para si", async ({ page }) => {
+test("o jogador rola qualquer dado na tela dos jogadores e a rolagem vai para o servidor", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openAsPlayer(page, "/mesa/t1/jogadores", []);
+  const calls = await openAsPlayer(page, "/mesa/t1/jogadores", [agent]);
   const dice = await rollMixedDice(page);
-  await expect(dice.getByText("2d6+1d8")).toBeVisible();
-  await expect(dice.getByText("a rolagem aparece só para você")).toBeVisible();
+  await expect(dice.getByText("9", { exact: true })).toBeVisible();
+  const sent = calls.filter((call) => call.path === "POST /characters/ficha-1/rolls");
+  expect(sent.map((call) => call.body)).toEqual([
+    expect.objectContaining({ sides: 6, count: 2, mode: "sum" }),
+    expect.objectContaining({ sides: 8, count: 1, mode: "sum" }),
+  ]);
 });

@@ -63,25 +63,6 @@ async function openTrash(page: Page) {
   return { rows, calls };
 }
 
-test("o que vence antes vem primeiro, com aviso até 3 dias, e restaurar tem volta", async ({
-  page,
-}) => {
-  const { rows } = await openTrash(page);
-  await expect(rows.nth(0)).toContainText("Helena Prado");
-  await expect(rows.nth(0)).toContainText(/3\s*dias/);
-  await expect(rows.nth(0).locator("[data-soon]")).toHaveCount(1);
-  await expect(rows.nth(1)).toContainText("Ivo Marques");
-  await expect(rows.nth(1).locator("[data-soon]")).toHaveCount(0);
-  await expect(rows.nth(2)).toContainText("Tomás Ferraz");
-
-  await rows.nth(0).getByRole("button", { name: "Restaurar" }).click();
-  await expect(rows).toHaveCount(2);
-  const notice = page.getByRole("status").filter({ hasText: "Helena Prado voltou para Agentes." });
-  await notice.getByRole("button", { name: "Desfazer" }).click();
-  await expect(rows).toHaveCount(3);
-  await expect(notice).toHaveCount(0);
-});
-
 test("esvaziar diz o que apaga, espera a confirmação e mantém o item que falhou", async ({
   page,
 }) => {

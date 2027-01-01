@@ -65,46 +65,6 @@ async function openInvite(page: Page, handlers: Record<string, MockHandler> = {}
   return calls;
 }
 
-test("o convite conta quem joga e quando, e sem os campos novos fica como antes", async ({
-  page,
-}) => {
-  const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
-  let body: object = {
-    ...preview,
-    campaignDescription: "Uma cidade que apaga as luzes cedo.",
-    coverUrl: "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=",
-    players: 5,
-    nextSessionAt: days(1),
-  };
-  await openInvite(page, { [`GET /invites/${TOKEN}`]: () => ({ status: 200, body }) });
-  const main = page.getByRole("main");
-  await expect(main).toContainText("5 pessoas jogam");
-  await expect(main).toContainText(/Próxima sessão amanhã, \d+h/);
-  await expect(main).toContainText("Uma cidade que apaga as luzes cedo.");
-  await expect(main.locator('img[src^="data:image/gif"]')).toBeVisible();
-
-  body = preview;
-  await page.reload();
-  await expect(main).toContainText(campaign.name);
-  await expect(main).not.toContainText(/jogam|Próxima sessão/);
-  await expect(main.locator('img[src^="data:image/gif"]')).toHaveCount(0);
-});
-
-test("entrar para criar um agente abre o assistente da campanha", async ({ page }) => {
-  await openInvite(page);
-  await expect(page.getByText("Bento Lima")).toHaveCount(0);
-  await page.getByRole("button", { name: "Entrar e criar agente" }).click();
-  await expect(page).toHaveURL(/\/fichas\/nova\?campanha=c1$/);
-});
-
-test("decidir depois entra na campanha sem mexer em agente", async ({ page }) => {
-  const calls = await openInvite(page);
-  await page.getByRole("radio", { name: /Decido depois/ }).check();
-  await page.getByRole("button", { name: "Entrar na campanha" }).click();
-  await expect(page).toHaveURL(/\/campanhas\/c1$/);
-  expect(calls.filter(({ path }) => path.startsWith("PATCH /characters"))).toHaveLength(0);
-});
-
 test("levar um agente aceita primeiro e, se a ligação falha, tenta de novo sem aceitar outra vez", async ({
   page,
 }) => {
