@@ -47,10 +47,28 @@ function LongField({ item, values }: { item: BrewField; values: CreatedValues })
   );
 }
 
-interface BrewReadingProps {
+interface BrewBodyProps {
   brew: Brew;
   entry: CatalogEntry;
-  campaignName: string;
+}
+
+export function BrewBody({ brew, entry }: BrewBodyProps) {
+  const values = brew.read(entry);
+  return (
+    <>
+      <Stats items={factsOf(brew, entry)} />
+      <Prose>{values[brew.textKey]}</Prose>
+      {brew.fields
+        .filter(({ key, type }) => LONG.includes(type) && key !== brew.textKey)
+        .map((item) => (
+          <LongField key={item.key} item={item} values={values} />
+        ))}
+    </>
+  );
+}
+
+interface BrewReadingProps extends BrewBodyProps {
+  campaignName?: string;
   actions?: ReactNode;
 }
 
@@ -72,16 +90,11 @@ export function BrewReading({ brew, entry, campaignName, actions }: BrewReadingP
         )
       }
       line={line && <EntryLine line={line} />}
-      mark={<HomebrewMark campaignName={campaignName} />}
+      mark={entry.campaignId && <HomebrewMark campaignName={campaignName} />}
       actions={actions}
+      source={entry.campaignId ? undefined : entry.source}
     >
-      <Stats items={factsOf(brew, entry)} />
-      <Prose>{values[brew.textKey]}</Prose>
-      {brew.fields
-        .filter(({ key, type }) => LONG.includes(type) && key !== brew.textKey)
-        .map((item) => (
-          <LongField key={item.key} item={item} values={values} />
-        ))}
+      <BrewBody brew={brew} entry={entry} />
     </ReadingArticle>
   );
 }

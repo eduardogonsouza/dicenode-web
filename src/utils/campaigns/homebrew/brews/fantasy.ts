@@ -10,6 +10,7 @@ import {
 } from "@/utils/systems/fantasy/labels";
 import { raritiesOf } from "@/utils/systems/fantasy/book";
 import { ABILITY_KEYS, CIRCLES, MAX_LEVEL, SKILL_KEYS } from "@/utils/systems/fantasy/schema";
+import { FANTASY_SYSTEM } from "@/utils/systems/systems";
 import { recordOf, textOf } from "@/utils/transfer/fields";
 import { writtenIdeas } from "../ideas";
 import { readDamage, trainedSkill, words, type Part } from "../questions";
@@ -175,7 +176,7 @@ const classShape = {
 
 function fromBook(kind: FantasyKind) {
   const { path, singular, icon, line } = FANTASY_KINDS.find((spec) => spec.kind === kind)!;
-  return { kind, path, singular, icon, line, book: kind };
+  return { kind, path, singular, icon, line, book: FANTASY_SYSTEM };
 }
 
 export const fantasyBrews: BrewSystem = {

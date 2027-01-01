@@ -6,7 +6,7 @@ export const survival: GameSystem = {
   oldNames: [],
   pitch: "Para jogar RPG de zumbi",
   cover: "/midia/sistemas/sobrevivencia-zumbi-capa.webp",
-  catalogHint: null,
+  catalogHint: "Armas, talentos e ferimentos prontos, e o homebrew desta campanha.",
   guidedCreation: false,
   importsCris: false,
   resourceChoice: false,

@@ -1,7 +1,8 @@
 import type { CatalogEntry, OrdemCatalog } from "@/types/ordem";
 import { BREWS } from "@/utils/campaigns/homebrew/brews";
 import type { Brew } from "@/utils/campaigns/homebrew/brews/brew";
-import { factsOf, longTexts } from "@/utils/campaigns/homebrew/brews/fields";
+import { factsOf, longTexts, shortLine } from "@/utils/campaigns/homebrew/brews/fields";
+import { readWords } from "@/utils/campaigns/homebrew/homebrewLists";
 import { sameText } from "@/utils/search";
 import type { SystemSlug } from "@/utils/systems/systems";
 import { ordemFacts, type CatalogFact } from "./facts";
@@ -20,7 +21,6 @@ export interface CatalogSystem {
   facts: (entry: CatalogEntry, catalog: OrdemCatalog) => readonly CatalogFact[];
 }
 
-const SHORT_LINE = 2;
 const NOTHING_HERE = "Ainda não há nada nesta parte do catálogo.";
 const SEARCH = "Busque pelo nome ou pelo texto…";
 
@@ -42,18 +42,40 @@ function specsOf(
       label: labels[brew.kind] ?? brew.singular,
       singular: brew.singular,
       icon: brew.icon,
-      line: (entry) => ({
-        element: null,
-        parts: factsOf(brew, entry)
-          .slice(0, SHORT_LINE)
-          .map(([label, value]) =>
-            Number.isNaN(Number(value)) ? String(value) : `${label} ${value}`,
-          ),
-      }),
+      line: (entry) => shortLine(brew, entry),
       texts: (entry) => longTexts(brew, entry),
       facets: facets[brew.kind],
     }));
 }
+
+const inAddress = (name: string) => name.replaceAll(",", ";");
+
+const fieldFacets = (
+  { brews }: { brews: readonly Brew[] },
+  filtered: Readonly<Record<string, readonly string[]>>,
+): Record<string, KindSpec["facets"]> =>
+  Object.fromEntries(
+    brews.map(({ kind, fields, read }) => [
+      kind,
+      () =>
+        fields
+          .filter(({ key }) => filtered[kind]?.includes(key))
+          .map((item): CatalogFacet => ({
+            key: item.from,
+            label: item.label,
+            order: "options" in item ? item.options?.map(({ value }) => value) : undefined,
+            valueOf: (entry) => {
+              const value = read(entry)[item.key];
+              if (!value) return null;
+              return item.type === "many" ? readWords(value) : inAddress(value);
+            },
+            labelOf: (value) =>
+              ("options" in item &&
+                item.options?.find((option) => option.value === value)?.label) ||
+              value.replaceAll(";", ","),
+          })),
+    ]),
+  );
 
 const typeOf = ({ data }: CatalogEntry) => (typeof data.type === "string" ? data.type.trim() : "");
 
@@ -63,7 +85,6 @@ function typeFacet(entries: readonly CatalogEntry[]): CatalogFacet {
     .filter(
       (name, index, all) => name && all.findIndex((other) => sameText(other, name)) === index,
     );
-  const inAddress = (name: string) => name.replaceAll(",", ";");
   return {
     key: "tipo",
     label: "Tipo",
@@ -79,17 +100,28 @@ const fantasyKinds = [
   ...FANTASY_KINDS,
   ...specsOf(BREWS["fantasia-5e"], { upgrade: "Melhorias", subclass: "Subclasses" }),
 ];
-const survivalKinds = specsOf(BREWS["sobrevivencia-zumbi"], {
-  weapon: "Armas",
-  item: "Equipamentos",
-  upgrade: "Melhorias",
-  feat: "Talentos",
-  background: "Antecedentes",
-  class: "Arquétipos",
-  trail: "Caminhos",
-  condition: "Condições",
-  injury: "Ferimentos",
-});
+const survivalKinds = specsOf(
+  BREWS["sobrevivencia-zumbi"],
+  {
+    weapon: "Armas",
+    item: "Equipamentos",
+    upgrade: "Melhorias",
+    feat: "Talentos",
+    background: "Antecedentes",
+    class: "Arquétipos",
+    trail: "Caminhos",
+    condition: "Condições",
+    injury: "Ferimentos",
+  },
+  fieldFacets(BREWS["sobrevivencia-zumbi"], {
+    weapon: ["skill", "range"],
+    item: ["skill"],
+    feat: ["skill"],
+    background: ["skills"],
+    trail: ["archetype"],
+    injury: ["severity"],
+  }),
+);
 const freeKinds = specsOf(
   BREWS.livre,
   { custom: "Criações", condition: "Condições" },

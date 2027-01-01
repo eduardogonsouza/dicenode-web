@@ -10,6 +10,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { ARCHETYPES, SURVIVAL_SKILLS } from "@/utils/systems/survival/texts";
+import { SURVIVAL_SYSTEM } from "@/utils/systems/systems";
 import { writtenIdeas } from "../ideas";
 import { readNumber, trainedSkill, words, type PartOption } from "../questions";
 import { namesOnly, type BrewField, type BrewSystem } from "./brew";
@@ -55,6 +56,7 @@ export const survivalBrews: BrewSystem = {
   brews: [
     fieldsBrew({
       kind: "weapon",
+      book: SURVIVAL_SYSTEM,
       path: "armas",
       type: "arma",
       singular: "Arma",
@@ -107,6 +109,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "item",
+      book: SURVIVAL_SYSTEM,
       path: "equipamentos",
       type: "equipamento",
       singular: "Equipamento",
@@ -154,6 +157,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "feat",
+      book: SURVIVAL_SYSTEM,
       path: "talentos",
       type: "talento",
       singular: "Talento",
@@ -177,6 +181,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "background",
+      book: SURVIVAL_SYSTEM,
       path: "antecedentes",
       type: "antecedente",
       singular: "Antecedente",
@@ -220,6 +225,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "class",
+      book: SURVIVAL_SYSTEM,
       path: "arquetipos",
       type: "arquetipo",
       singular: "Arquétipo",
@@ -243,6 +249,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "trail",
+      book: SURVIVAL_SYSTEM,
       path: "caminhos",
       type: "caminho",
       singular: "Caminho",
@@ -259,12 +266,16 @@ export const survivalBrews: BrewSystem = {
           label: "Arquétipo",
           question: "De qual arquétipo é?",
           hint: "Só quem é desse arquétipo pode seguir.",
-          options: [...classes, ...ARCHETYPE_NAMES],
+          options: [
+            ...classes,
+            ...ARCHETYPE_NAMES.filter(({ value }) => classes.every((own) => own.value !== value)),
+          ],
         }),
       ],
     }),
     fieldsBrew({
       kind: "condition",
+      book: SURVIVAL_SYSTEM,
       path: "condicoes",
       type: "condicao",
       singular: "Condição",
@@ -289,6 +300,7 @@ export const survivalBrews: BrewSystem = {
     }),
     fieldsBrew({
       kind: "injury",
+      book: SURVIVAL_SYSTEM,
       path: "ferimentos",
       type: "ferimento",
       singular: "Ferimento",

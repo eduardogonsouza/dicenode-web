@@ -4,9 +4,9 @@ import { listSystemCatalog } from "@/api/characters";
 import { useHomebrewEntries } from "@/hooks/campaigns/homebrew/queries";
 import { useCatalogEntries } from "@/hooks/characters/queries";
 import { CATALOGS } from "@/utils/catalog/systems";
-import type { SystemSlug } from "@/utils/systems/systems";
+import { DEFAULT_SYSTEM, type SystemSlug } from "@/utils/systems/systems";
 
-export function useSystemBook(system: string, kind: string, enabled = true) {
+export function useSystemBook(system: string, kind: string | null, enabled = true) {
   return useQuery({
     queryKey: ["catalog", system, kind],
     queryFn: enabled ? () => listSystemCatalog(system, kind) : skipToken,
@@ -19,8 +19,9 @@ export function useCatalogBook(system: SystemSlug, kind: string, campaignId: str
   const { oneKindAtATime, bookKinds } = CATALOGS[system];
   const hasBook = oneKindAtATime && bookKinds.includes(kind);
   const hasOwn = oneKindAtATime && campaignId !== null;
-  const together = useCatalogEntries(campaignId, !oneKindAtATime);
-  const book = useSystemBook(system, kind, hasBook);
+  const bookAlone = !oneKindAtATime && campaignId === null && system !== DEFAULT_SYSTEM;
+  const together = useCatalogEntries(campaignId, !oneKindAtATime && !bookAlone);
+  const book = useSystemBook(system, bookAlone ? null : kind, hasBook || bookAlone);
   const own = useHomebrewEntries(campaignId, hasOwn);
   const asked = [...(hasBook ? [book] : []), ...(hasOwn ? [own] : [])];
   const ready = (!hasBook || book.data !== undefined) && (!hasOwn || !own.isPending);
@@ -29,7 +30,7 @@ export function useCatalogBook(system: SystemSlug, kind: string, campaignId: str
     [ready, book.data, own.data],
   );
   if (!oneKindAtATime) {
-    const { data, isPending, error, refetch } = together;
+    const { data, isPending, error, refetch } = bookAlone ? book : together;
     return { entries: data, isPending, error, retry: () => void refetch() };
   }
   const failed = asked.filter(({ isError }) => isError);

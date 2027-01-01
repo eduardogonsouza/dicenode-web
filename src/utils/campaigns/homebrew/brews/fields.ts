@@ -1,6 +1,7 @@
 import type { CreatedValues } from "@/types/character";
 import type { CatalogEntry } from "@/types/ordem";
 import type { CatalogFact } from "@/utils/catalog/facts";
+import type { ResultLine } from "@/utils/catalog/kinds";
 import { parseTypedDice } from "@/utils/dice/dice";
 import { listOf, numberOf, optionValue, recordOf, textOf } from "@/utils/transfer/fields";
 import { packedDraft, packedValues } from "../homebrew";
@@ -138,6 +139,16 @@ export const factsOf = ({ fields, read }: Brew, entry: CatalogEntry): CatalogFac
     .map((item): CatalogFact => [item.label, shownValue(item, values)])
     .filter(([, value]) => value);
 };
+
+const SHORT_LINE = 2;
+const WEAPON_LINE = 3;
+
+export const shortLine = (brew: Brew, entry: CatalogEntry): ResultLine => ({
+  element: null,
+  parts: factsOf(brew, entry)
+    .slice(0, brew.kind === "weapon" ? WEAPON_LINE : SHORT_LINE)
+    .map(([label, value]) => (Number.isNaN(Number(value)) ? String(value) : `${label} ${value}`)),
+});
 
 export const longTexts = ({ fields, read }: Brew, entry: CatalogEntry): string[] => {
   const values = read(entry);

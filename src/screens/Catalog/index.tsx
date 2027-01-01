@@ -2,7 +2,7 @@ import { useParams, useSearchParams } from "react-router";
 import { describeError } from "@/api/describeError";
 import { Notice } from "@/components/Notice";
 import { PageTitle } from "@/components/PageHeader";
-import { SystemWithout } from "@/components/SystemWithout";
+import { UnknownSystem } from "@/components/UnknownSystem";
 import { AssetScope } from "@/hooks/archive/assetScope";
 import { useCampaignScope, useScopePending } from "@/hooks/campaigns/queries";
 import { useCatalogBook } from "@/hooks/catalog/useCatalogBook";
@@ -23,8 +23,8 @@ export function CatalogPage() {
   const scopePending = useScopePending();
   const asked = systemOf(scope?.system ?? params.get(SYSTEM_PARAM) ?? DEFAULT_SYSTEM);
   if (scopePending) return <Notice tone="status">Abrindo a campanha…</Notice>;
-  if (scope && !asked?.catalogHint) return <SystemWithout campaign={scope} />;
-  const system = asked?.catalogHint ? asked.slug : DEFAULT_SYSTEM;
+  if (scope && !asked) return <UnknownSystem campaignId={scope.id} />;
+  const system = asked?.slug ?? DEFAULT_SYSTEM;
   if (!scope && CATALOGS[system].needsCampaign) return <OnlyInCampaign system={system} />;
   return <SystemCatalog system={system} campaign={scope} />;
 }

@@ -51,16 +51,21 @@ function OrdemCatalogReading({
   );
 }
 
-function OwnReading({ entry, campaign, actions }: CatalogReadingProps) {
-  const brew = campaign && brewOf(campaign.system, entry.kind);
-  return (
-    brew && <BrewReading brew={brew} entry={entry} campaignName={campaign.name} actions={actions} />
-  );
-}
+const brewReadingOf = (system: SystemSlug) =>
+  function BrewCatalogReading({ entry, campaign, actions }: CatalogReadingProps) {
+    const brew = brewOf(system, entry.kind);
+    return (
+      brew && (
+        <BrewReading brew={brew} entry={entry} campaignName={campaign?.name} actions={actions} />
+      )
+    );
+  };
+
+const FantasyBrewReading = brewReadingOf("fantasia-5e");
 
 function FantasyCatalogReading(props: CatalogReadingProps) {
   const { entry, kind, catalog, campaign, actions } = props;
-  if (entry.campaignId) return <OwnReading {...props} />;
+  if (entry.campaignId) return <FantasyBrewReading {...props} />;
   const line = kind.line?.(entry, catalog);
   const english = originalName(entry);
   return (
@@ -80,6 +85,6 @@ function FantasyCatalogReading(props: CatalogReadingProps) {
 export const CATALOG_READINGS: Record<SystemSlug, ComponentType<CatalogReadingProps>> = {
   "ordem-paranormal": OrdemCatalogReading,
   "fantasia-5e": FantasyCatalogReading,
-  "sobrevivencia-zumbi": OwnReading,
-  livre: OwnReading,
+  "sobrevivencia-zumbi": brewReadingOf("sobrevivencia-zumbi"),
+  livre: brewReadingOf("livre"),
 };
