@@ -33,7 +33,7 @@ const keysOf = <K extends string>(record: Record<K, unknown>) => Object.keys(rec
 export const ABILITY_KEYS = keysOf(ABILITIES);
 export const SKILL_KEYS = keysOf(FANTASY_SKILLS);
 
-function eachOf<K extends string, V>(keys: readonly K[], value: z.ZodType<V>) {
+export function eachOf<K extends string, V>(keys: readonly K[], value: z.ZodType<V>) {
   return z
     .unknown()
     .optional()

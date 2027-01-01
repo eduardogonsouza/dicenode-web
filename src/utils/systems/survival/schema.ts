@@ -42,7 +42,12 @@ export const LABELS: Record<SurvivalLabel, string> = {
   ...BAR_LABELS,
 };
 
-function scores<K extends string>(keys: readonly K[], fallback: number, min: number, max: number) {
+export function scores<K extends string>(
+  keys: readonly K[],
+  fallback: number,
+  min: number,
+  max: number,
+) {
   const score = looseInteger(fallback, min, max);
   return z
     .record(z.string(), z.unknown())
@@ -69,6 +74,25 @@ const labels = z
     return Object.fromEntries(read) as Partial<Record<SurvivalLabel, string>>;
   });
 
+export const bondsField = uniqueEntries(
+  z.object({
+    id: entryId,
+    name: entryName,
+    text: freeText(BOND_TEXT_LIMIT),
+    used: flag(false),
+  }),
+  MAX_BONDS,
+);
+
+export const suppliesField = uniqueEntries(
+  z.object({
+    id: entryId,
+    name: entryName,
+    level: looseInteger(0, LEVEL_RANGE.min, LEVEL_RANGE.max),
+  }),
+  MAX_SUPPLIES,
+);
+
 const survivalSheet = z
   .object({
     ...blockSheetShape,
@@ -80,23 +104,8 @@ const survivalSheet = z
       ATTRIBUTE_RANGE.max,
     ),
     skills: scores<SurvivalSkill>(SKILL_KEYS, 0, SKILL_RANGE.min, SKILL_RANGE.max),
-    bonds: uniqueEntries(
-      z.object({
-        id: entryId,
-        name: entryName,
-        text: freeText(BOND_TEXT_LIMIT),
-        used: flag(false),
-      }),
-      MAX_BONDS,
-    ),
-    supplies: uniqueEntries(
-      z.object({
-        id: entryId,
-        name: entryName,
-        level: looseInteger(0, LEVEL_RANGE.min, LEVEL_RANGE.max),
-      }),
-      MAX_SUPPLIES,
-    ),
+    bonds: bondsField,
+    supplies: suppliesField,
     weapons: uniqueEntries(
       z.object({
         id: entryId,

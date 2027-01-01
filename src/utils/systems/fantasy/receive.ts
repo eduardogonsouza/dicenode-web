@@ -32,6 +32,14 @@ const UNREADABLE = "Falta informação para pôr isso numa ficha";
 const FINESSE = "acuidade";
 const MELEE = "corpo a corpo";
 
+const brewFor = ({ kind }: CatalogEntry) =>
+  BREWS["fantasia-5e"].brews.find((brew) => brew.kind === kind);
+
+export function readFantasyEntry<T>(schema: z.ZodType<T>, entry: CatalogEntry) {
+  const brew = brewFor(entry);
+  return brew ? readAs(schema, brew, entry) : null;
+}
+
 function readAs<T>(schema: z.ZodType<T>, brew: Brew, entry: CatalogEntry): BookEntry<T> | null {
   const { id, slug, name } = entry;
   const whole = schema.safeParse(entry.data);
@@ -109,7 +117,7 @@ const withSubclass =
   };
 
 export function receiveFantasy(sheet: FantasySheet, entry: CatalogEntry): Received<FantasySheet> {
-  const brew = BREWS["fantasia-5e"].brews.find(({ kind }) => kind === entry.kind);
+  const brew = brewFor(entry);
   if (!brew) return refused(NOT_FOR_SHEETS);
   const read = <T>(schema: z.ZodType<T>) => readAs(schema, brew, entry);
 

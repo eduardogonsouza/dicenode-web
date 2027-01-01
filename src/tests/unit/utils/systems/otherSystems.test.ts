@@ -73,7 +73,7 @@ describe("fichas de outro sistema fora da ficha", () => {
     }
 
     const heroes = pickModel(freeGuide.blank(), "heroes");
-    expect(freeGuide.build(heroes)).toMatchObject({
+    expect(freeGuide.build(heroes, [])).toMatchObject({
       v: 1,
       bars: [
         { name: "Vida", max: 20 },
@@ -86,10 +86,10 @@ describe("fichas de outro sistema fora da ficha", () => {
       ],
       rolls: [{ dice: "1d20+3" }, { dice: "1d8+2" }, { dice: "1d20" }],
     });
-    expect(freeGuide.missing(heroes)).toEqual([null, null, null, "Dê um nome ao agente"]);
-    const empty = freeGuide.build(pickModel({ ...heroes, name: "Bia" }, "empty"));
+    expect(freeGuide.missing(heroes, [])).toEqual([null, null, null, "Dê um nome ao agente"]);
+    const empty = freeGuide.build(pickModel({ ...heroes, name: "Bia" }, "empty"), []);
     expect(empty).toMatchObject({ bars: [{ max: 10 }], numbers: [], rolls: [] });
     const broken = { ...heroes, rolls: [{ id: "r", name: "Golpe", dice: "força+2" }] };
-    expect(freeGuide.missing(broken)[2]).toContain("Golpe");
+    expect(freeGuide.missing(broken, [])[2]).toContain("Golpe");
   });
 });

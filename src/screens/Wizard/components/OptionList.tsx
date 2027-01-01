@@ -12,7 +12,7 @@ interface OptionListProps {
 export function OptionList({ label, columns, children }: OptionListProps) {
   return (
     <ul
-      className="grid grid-cols-1 gap-2.5 m-0 p-0 list-none md:data-columns:grid-cols-2"
+      className="grid grid-cols-1 gap-2.5 m-0 p-0 list-none md:data-columns:grid-cols-2 md:grid-flow-dense"
       data-columns={columns || undefined}
       aria-label={label}
     >
@@ -45,7 +45,7 @@ export function OptionCard({
   const SealIcon = chosen ? IconCheck : OptionIcon;
   return (
     <li
-      className="grid grid-rows-[1fr_auto] grid-cols-1 min-w-0 bg-surface border border-line-strong rounded-md [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] data-chosen:bg-brand-soft data-chosen:shadow-[inset_0_0_0_1px_var(--brand)] not-data-chosen:hover:bg-hover-raised not-data-chosen:hover:border-muted"
+      className="md:has-[details[open]]:col-span-full grid grid-rows-[1fr_auto] grid-cols-1 min-w-0 bg-surface border border-line-strong rounded-md [transition:background-color_var(--duration-state)_var(--ease-out),border-color_var(--duration-state)_var(--ease-out)] data-chosen:bg-brand-soft data-chosen:shadow-[inset_0_0_0_1px_var(--brand)] not-data-chosen:hover:bg-hover-raised not-data-chosen:hover:border-muted"
       data-chosen={chosen || undefined}
     >
       <button

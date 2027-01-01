@@ -27,7 +27,10 @@ function modelNote({ numbers, rolls }: (typeof FREE_MODELS)[FreeModel]) {
   return names.length > 0 ? names.join(", ") : "Sem números nem rolagens";
 }
 
-function ModelStep({ choices, onChange }: Omit<GuideStepProps<FreeChoices>, "step">) {
+function ModelStep({
+  choices,
+  onChange,
+}: Pick<GuideStepProps<FreeChoices>, "choices" | "onChange">) {
   const [asked, setAsked] = useState<FreeModel | null>(null);
   const pick = (model: FreeModel) => {
     toast.dismiss();
@@ -72,10 +75,10 @@ function ModelStep({ choices, onChange }: Omit<GuideStepProps<FreeChoices>, "ste
 }
 
 export function FreeSteps({ step, choices, onChange }: GuideStepProps<FreeChoices>) {
-  const data = freeGuide.build(choices);
+  const data = freeGuide.build(choices, []);
   const update: BlockUpdate = (change) =>
     onChange((current) => {
-      const { bars, numbers, rolls } = change(freeGuide.build(current));
+      const { bars, numbers, rolls } = change(freeGuide.build(current, []));
       return { ...current, bars, numbers, rolls };
     });
   if (step === 0) return <ModelStep choices={choices} onChange={onChange} />;
