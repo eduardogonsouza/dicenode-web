@@ -45,7 +45,7 @@ export function useCatalogBook(
   const inBook = oneKindAtATime ? kinds.filter((kind) => bookKinds.includes(kind)) : [];
   const hasOwn = oneKindAtATime && campaignId !== null;
   const bookAlone = !oneKindAtATime && campaignId === null && system !== DEFAULT_SYSTEM;
-  const together = useCatalogEntries(campaignId, !oneKindAtATime && !bookAlone);
+  const together = useCatalogEntries(campaignId, !oneKindAtATime && !bookAlone && kinds.length > 0);
   const whole = useSystemBook(system, null, bookAlone);
   const book = useQueries({
     queries: inBook.map((kind) => systemBook(system, kind)),

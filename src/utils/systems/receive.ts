@@ -56,7 +56,7 @@ const RECEIVERS: Record<BlockSystem, Receive> = {
   livre: (raw, entry, from) => receiveFree(normalizeFreeSheet(raw).data, entry, from),
 };
 
-const withPlainTexts = (entry: CatalogEntry): CatalogEntry => ({
+export const withPlainTexts = (entry: CatalogEntry): CatalogEntry => ({
   ...entry,
   data: JSON.parse(
     JSON.stringify(entry.data, (_, value: unknown) =>

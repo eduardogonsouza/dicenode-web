@@ -44,6 +44,8 @@ interface SurvivalCardProps {
   onChange: Change;
 }
 
+type ListCardProps = Omit<SurvivalCardProps, "rolls"> & Partial<Pick<SurvivalCardProps, "rolls">>;
+
 interface Listed {
   bonds: SurvivalSheet["bonds"][number];
   supplies: SurvivalSheet["supplies"][number];
@@ -248,7 +250,7 @@ export function WeaponsCard({
   );
 }
 
-export function BondsCard({ data, rolls, onChange }: SurvivalCardProps) {
+export function BondsCard({ data, rolls, onChange }: ListCardProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const edited = data.bonds.find(({ id }) => id === editing);
   const label = labelOf(data, "lacos");
@@ -307,16 +309,18 @@ export function BondsCard({ data, rolls, onChange }: SurvivalCardProps) {
                   },
                 ]}
                 rolls={
-                  <Button
-                    disabled={bond.used}
-                    aria-label={bond.used ? undefined : `Buscar apoio de ${bond.name}`}
-                    onClick={() => {
-                      save(onChange, "bonds", { ...bond, used: true });
-                      rolls.calm();
-                    }}
-                  >
-                    {bond.used ? "Usado nesta sessão" : "Buscar apoio"}
-                  </Button>
+                  rolls && (
+                    <Button
+                      disabled={bond.used}
+                      aria-label={bond.used ? undefined : `Buscar apoio de ${bond.name}`}
+                      onClick={() => {
+                        save(onChange, "bonds", { ...bond, used: true });
+                        rolls.calm();
+                      }}
+                    >
+                      {bond.used ? "Usado nesta sessão" : "Buscar apoio"}
+                    </Button>
+                  )
                 }
               />
             </li>
@@ -347,7 +351,7 @@ export function BondsCard({ data, rolls, onChange }: SurvivalCardProps) {
   );
 }
 
-export function SuppliesCard({ data, rolls, onChange }: SurvivalCardProps) {
+export function SuppliesCard({ data, rolls, onChange }: ListCardProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const edited = data.supplies.find(({ id }) => id === editing);
   const label = labelOf(data, "suprimentos");
@@ -416,13 +420,15 @@ export function SuppliesCard({ data, rolls, onChange }: SurvivalCardProps) {
                 onFocus={(event) => event.currentTarget.select()}
                 onCommit={(level) => save(onChange, "supplies", { ...supply, level })}
               />
-              <SmallButton
-                disabled={supply.level === 0 || rolls.pending}
-                aria-label={`Usar ${supply.name}`}
-                onClick={() => void rolls.spend(supply)}
-              >
-                Usar
-              </SmallButton>
+              {rolls && (
+                <SmallButton
+                  disabled={supply.level === 0 || rolls.pending}
+                  aria-label={`Usar ${supply.name}`}
+                  onClick={() => void rolls.spend(supply)}
+                >
+                  Usar
+                </SmallButton>
+              )}
             </BlockRow>
           ))}
         </BlockRows>

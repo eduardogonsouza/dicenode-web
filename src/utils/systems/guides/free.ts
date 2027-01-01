@@ -105,6 +105,7 @@ export const freeGuide: Guide<FreeChoices> = {
       lead: "Só o nome é obrigatório. Todo o resto você pode mudar na ficha.",
     },
   ],
+  picks: [],
   choices: freeChoices,
   blank: () => freeChoices.parse({}),
   missing: ({ model, rolls, name }) => [
