@@ -15,7 +15,9 @@ import {
   type VitalsDiff,
 } from "@/utils/characters/vitalsDiff";
 import { applyBarsDiff, capBars, normalizeBlockSheet } from "@/utils/systems/blockSheet";
-import { normalizeSurvivalSheet } from "@/utils/systems/survival/schema";
+import { freeVersion, normalizeFreeSheet } from "@/utils/systems/free/schema";
+import type { FreeSheet } from "@/types/freeSheet";
+import { normalizeSurvivalSheet, survivalVersion } from "@/utils/systems/survival/schema";
 import type { SurvivalSheet } from "@/types/survival";
 import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
 import type { FantasySheet } from "@/types/fantasy";
@@ -30,6 +32,10 @@ export interface SheetReader<T extends SheetVitals, M> {
   cap: (sheet: T, diff: VitalsDiff, max: M | null) => VitalsDiff;
 }
 
+export interface BlockReader<T extends BlockSheet> extends SheetReader<T, null> {
+  versionOf?: (sheet: T) => number;
+}
+
 export const ORDEM_READER: SheetReader<CharacterData, CharacterVitals> = {
   read: normalizeCharacter,
   apply: applyVitalsDiff,
@@ -42,13 +48,21 @@ export const BLOCK_READER: SheetReader<BlockSheet, null> = {
   cap: capBars,
 };
 
-export const SURVIVAL_READER: SheetReader<SurvivalSheet, null> = {
+export const FREE_READER: BlockReader<FreeSheet> = {
+  read: normalizeFreeSheet,
+  apply: applyBarsDiff,
+  cap: capBars,
+  versionOf: freeVersion,
+};
+
+export const SURVIVAL_READER: BlockReader<SurvivalSheet> = {
+  versionOf: survivalVersion,
   read: normalizeSurvivalSheet,
   apply: applyBarsDiff,
   cap: capBars,
 };
 
-export const FANTASY_READER: SheetReader<FantasySheet, null> = {
+export const FANTASY_READER: BlockReader<FantasySheet> = {
   read: normalizeFantasySheet,
   apply: applyBarsDiff,
   cap: capBars,

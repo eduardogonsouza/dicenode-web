@@ -1,9 +1,9 @@
 import { useState, type SetStateAction } from "react";
 import {
-  BLOCK_READER,
   FANTASY_READER,
+  FREE_READER,
   SURVIVAL_READER,
-  type SheetReader,
+  type BlockReader,
 } from "@/hooks/characters/useVitalsPatch";
 import { useSavedSheet } from "@/hooks/characters/useCharacterSheet";
 import { applyBarsDiff } from "@/utils/systems/blockSheet";
@@ -18,9 +18,14 @@ const touches = (sheet: BlockSheet, diff: VitalsDiff) =>
     sheet.bars.some((bar) => bar.id === id),
   );
 
+function withVersion<T extends BlockSheet>(sheet: T, versionOf: BlockReader<T>["versionOf"]): T {
+  const v = versionOf?.(sheet) ?? sheet.v;
+  return v === sheet.v ? sheet : { ...sheet, v };
+}
+
 export function useBlockSession<T extends BlockSheet>(
   record: CharacterRecord,
-  reader: SheetReader<T, null>,
+  reader: BlockReader<T>,
 ) {
   const [waiting, setWaiting] = useState<readonly VitalsDiff[]>([]);
   const { local, live, setLocal, stored, vitals, settled, ...session } = useSavedSheet(
@@ -47,17 +52,20 @@ export function useBlockSession<T extends BlockSheet>(
     ...session,
     data: waiting.reduce<T>(applyBarsDiff, stored),
     stored,
-    setData: (action: SetStateAction<T>) => setLocal(action),
+    setData: (action: SetStateAction<T>) =>
+      setLocal((current) =>
+        withVersion(typeof action === "function" ? action(current) : action, reader.versionOf),
+      ),
     changeBars,
     unsaved: session.unsaved || waiting.some((diff) => touches(local, diff)),
   };
 }
 
-export function useBlockSheet(record: CharacterRecord) {
-  return useBlockSession(record, BLOCK_READER);
+export function useFreeSheet(record: CharacterRecord) {
+  return useBlockSession(record, FREE_READER);
 }
 
-export type BlockSheetSession = ReturnType<typeof useBlockSheet>;
+export type FreeSheetSession = ReturnType<typeof useFreeSheet>;
 
 export function useSurvivalSheet(record: CharacterRecord) {
   return useBlockSession(record, SURVIVAL_READER);

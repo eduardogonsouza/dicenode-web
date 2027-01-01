@@ -24,7 +24,7 @@ import { AttackRolls } from "@/components/FantasyCards";
 import { StancePick, TrainedSkills } from "@/components/FantasyPieces";
 import { FantasySheet } from "@/components/FantasySheet";
 import { useFantasyPlay } from "@/hooks/characters/useFantasyPlay";
-import { useBlockSheet, useFantasySheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
+import { useFantasySheet, useFreeSheet, useSurvivalSheet } from "@/hooks/characters/useBlockSheet";
 import { blockSystemOf, isOrdem, type BlockSystem } from "@/utils/systems/systems";
 import { describeError } from "@/api/describeError";
 import type { CharacterData, CharacterRecord } from "@/types/character";
@@ -187,7 +187,7 @@ function QuickHead({
 }
 
 function QuickBlockSheet({ record, switcher, onReload }: SystemSheetProps) {
-  const sheet = useBlockSheet(record);
+  const sheet = useFreeSheet(record);
   const rolling = useSheetRoll(record.id, true);
   const [full, setFull] = useState(false);
   const { data, header, state, locked, changeBars } = sheet;

@@ -41,7 +41,8 @@ export function useSavedSheet<T extends SheetVitals, M>(
   const live = useMemo(() => reader.read(record.data), [reader, record.data]);
   const [local, setLocal] = useState(live.data);
   const [saved, setSaved] = useState(live.data);
-  const [state, setState] = useState<SaveState>(live.readOnly ? "readonly" : "saved");
+  const [saving, setState] = useState<SaveState>("saved");
+  const state = live.readOnly ? "readonly" : saving;
   const [header, setHeader] = useState({ name: record.name, player: record.playerName ?? "" });
   const [savedHeader, setSavedHeader] = useState(header);
   const revision = useRef(record.revision);

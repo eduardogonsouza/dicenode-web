@@ -28,6 +28,20 @@ export interface SurvivalWeapon {
   skill: SurvivalSkill;
   bonus: number;
   damage: number;
+  range: string;
+  text: string;
+}
+
+export interface SurvivalTalent {
+  id: string;
+  name: string;
+  text: string;
+}
+
+export interface SurvivalGear extends SurvivalTalent {
+  skill: SurvivalSkill | null;
+  bonus: number;
+  quantity: number;
 }
 
 export interface SurvivalSheet extends BlockSheet {
@@ -37,6 +51,8 @@ export interface SurvivalSheet extends BlockSheet {
   bonds: Bond[];
   supplies: Supply[];
   weapons: SurvivalWeapon[];
+  talents: SurvivalTalent[];
+  gear: SurvivalGear[];
   labels: Partial<Record<SurvivalLabel, string>>;
 }
 

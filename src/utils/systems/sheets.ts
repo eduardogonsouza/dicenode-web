@@ -1,6 +1,6 @@
 import type { BlockSheet } from "@/types/blockSheet";
-import { newBlockSheet, normalizeBlockSheet } from "./blockSheet";
 import { newFantasySheet, normalizeFantasySheet } from "./fantasy/schema";
+import { newFreeSheet, normalizeFreeSheet } from "./free/schema";
 import { newSurvivalSheet, normalizeSurvivalSheet } from "./survival/schema";
 import { blockSystemOf, type BlockSystem } from "./systems";
 
@@ -12,7 +12,7 @@ interface SheetFormat {
 const FORMATS: Record<BlockSystem, SheetFormat> = {
   "fantasia-5e": { read: normalizeFantasySheet, blank: newFantasySheet },
   "sobrevivencia-zumbi": { read: normalizeSurvivalSheet, blank: newSurvivalSheet },
-  livre: { read: normalizeBlockSheet, blank: newBlockSheet },
+  livre: { read: normalizeFreeSheet, blank: newFreeSheet },
 };
 
 export function readSystemSheet(
