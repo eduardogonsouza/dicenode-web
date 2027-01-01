@@ -227,7 +227,7 @@ function usesAt(
   return max > 0 ? { max, spent: 0, reset } : null;
 }
 
-function withFeatures(
+export function withFeatures(
   sheet: FantasySheet,
   wanted: readonly Omit<FantasyFeature, "id">[],
 ): FantasySheet {
@@ -279,18 +279,24 @@ export function pickSpecies(
   { name, data }: BookEntry<BookSpecies>,
 ): FantasySheet {
   return withFeatures(
-    { ...sheet, species: name, speed: data.speed },
+    { ...sheet, species: name, speed: data.speed || sheet.speed },
     data.traits.map((trait) => ({ ...trait, uses: null })),
   );
 }
 
+const written = (label: string, value: string) => (value ? `${label}. ${value}.` : "");
+
 export const backgroundText = (data: BookBackground): string =>
   [
-    `Atributos. ${data.abilities.map((key) => ABILITIES[key]).join(", ")}. ${data.text}`,
-    `Talento. ${data.feat}.`,
-    `Ferramenta. ${data.tool}.`,
-    `Equipamento. ${data.equipment}.`,
-  ].join("\n");
+    [written("Atributos", data.abilities.map((key) => ABILITIES[key]).join(", ")), data.text]
+      .filter(Boolean)
+      .join(" "),
+    written("Talento", data.feat),
+    written("Ferramenta", data.tool),
+    written("Equipamento", data.equipment),
+  ]
+    .filter(Boolean)
+    .join("\n");
 
 export function pickBackground(
   sheet: FantasySheet,
@@ -319,13 +325,13 @@ export const spellParts = ({ level, school, concentration, ritual }: BookSpell):
 
 export const spellText = (data: BookSpell): string =>
   [
-    `Tempo. ${data.time}${data.ritual ? " ou ritual" : ""}.`,
-    `Alcance. ${data.range}.`,
-    `Componentes. ${data.components}.`,
-    `Duração. ${durationLine(data)}.`,
-    ...(data.saves.length > 0
-      ? [`Resistência. ${data.saves.map((key) => ABILITIES[key]).join(", ")}.`]
-      : []),
+    ...[
+      written("Tempo", data.time && `${data.time}${data.ritual ? " ou ritual" : ""}`),
+      written("Alcance", data.range),
+      written("Componentes", data.components),
+      written("Duração", durationLine(data)),
+      written("Resistência", data.saves.map((key) => ABILITIES[key]).join(", ")),
+    ].filter(Boolean),
     "",
     data.text,
     ...(data.higher ? ["", `${higherTitle(data)}. ${data.higher}`] : []),

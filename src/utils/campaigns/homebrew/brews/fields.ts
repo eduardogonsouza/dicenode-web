@@ -4,6 +4,7 @@ import type { CatalogFact } from "@/utils/catalog/facts";
 import type { ResultLine } from "@/utils/catalog/kinds";
 import { parseTypedDice } from "@/utils/dice/dice";
 import { listOf, numberOf, optionValue, recordOf, textOf } from "@/utils/transfer/fields";
+import { ENTRY_TEXT_LIMIT } from "@/utils/systems/blockSheet";
 import { packedDraft, packedValues } from "../homebrew";
 import { readObject, readWords, writeList } from "../homebrewLists";
 import { answerOf, field, free, type Part, type PartOption } from "../questions";
@@ -163,6 +164,55 @@ export const longTexts = ({ fields, read }: Brew, entry: CatalogEntry): string[]
       : (values[item.key] ?? ""),
   );
 };
+
+const isRolls = (item: BrewField): item is RowsField =>
+  item.type === "rows" && item.of.some(({ type }) => type === "dice");
+
+function rowLine({ of }: RowsField, row: Row): string {
+  const title = of.find(({ type }) => type === "text");
+  const long = of.find(({ type }) => type === "long");
+  const facts = of
+    .filter((part) => part !== title && part !== long && shownValue(part, row))
+    .map((part) => (long ? `${part.label} ${shownValue(part, row)}` : shownValue(part, row)))
+    .join(", ");
+  const name = row[title?.key ?? ""] ?? "";
+  if (!long) return `${name}: ${facts}`;
+  return `${facts ? `${name} (${facts})` : name}. ${row[long.key] ?? ""}`.trim();
+}
+
+const CUT_NOTE = "\n… O texto completo está no Catálogo.";
+
+export const fittedText = (text: string): string =>
+  text.length > ENTRY_TEXT_LIMIT
+    ? `${text.slice(0, ENTRY_TEXT_LIMIT - CUT_NOTE.length)}${CUT_NOTE}`
+    : text;
+
+export function writtenText(brew: Brew, entry: CatalogEntry): string {
+  const values = brew.read(entry);
+  const lines = [
+    ...factsOf(brew, entry).map(([label, value]) => `${label}: ${value}`),
+    values[brew.textKey],
+    ...brew.fields
+      .filter((item) => isLong(item) && item.key !== brew.textKey && !isRolls(item))
+      .flatMap((item) =>
+        item.type === "rows"
+          ? readRows(values[item.key]).map((row) => rowLine(item, row))
+          : values[item.key] && `${item.label}. ${values[item.key]}`,
+      ),
+  ];
+  return fittedText(lines.filter(Boolean).join("\n"));
+}
+
+export function writtenRolls({ fields, read }: Brew, entry: CatalogEntry) {
+  const values = read(entry);
+  return fields.filter(isRolls).flatMap((rolls) => {
+    const title = rolls.of.find(({ type }) => type === "text")?.key ?? "";
+    const dice = rolls.of.find(({ type }) => type === "dice")?.key ?? "";
+    return readRows(values[rolls.key])
+      .filter((row) => row[dice])
+      .map((row) => ({ name: row[title] || entry.name, dice: row[dice] ?? "" }));
+  });
+}
 
 const withoutEnglish = (data: Data): Data =>
   JSON.parse(JSON.stringify(data, (key, value) => (key === "originalName" ? undefined : value)));
