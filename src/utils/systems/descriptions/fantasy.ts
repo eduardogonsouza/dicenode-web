@@ -7,7 +7,6 @@ export const fantasy: GameSystem = {
   pitch: "Para jogar D&D 5ª edição",
   cover: "/midia/sistemas/fantasia-5e-capa.webp",
   catalogHint: "Classes, espécies e outras regras abertas para consultar.",
-  guidedCreation: false,
   importsCris: false,
   resourceChoice: false,
 };

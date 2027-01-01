@@ -1,14 +1,12 @@
 import { IconCamera, IconChevronRight } from "@tabler/icons-react";
-import type { ReactNode } from "react";
 import { firstLetter } from "@/utils/format";
 import type { Campaign } from "@/types/campaigns";
 import type { WizardDraft } from "@/types/character";
 import { useAssetUrl, useImageUpload } from "@/components/ImageField";
-import type { StepProps } from "@/screens/Wizard";
-import { Select } from "@/components/FormControls";
 import { RichField } from "@/components/RichField";
-import { FieldInput } from "@/components/FieldInput";
 import { PanelError, PanelNote } from "@/components/PanelText";
+import { AgentFields } from "./AgentFields";
+import type { StepProps } from "./OrdemWizard";
 
 interface AgentProps extends Pick<StepProps, "draft" | "onChange"> {
   campaigns: readonly Campaign[];
@@ -97,37 +95,16 @@ export function WizardAgent({
       <div className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,460px)] sm:justify-start gap-x-5 gap-y-4 items-start">
         <Portrait draft={draft} onPortrait={onPortrait} />
         <div className="grid gap-4 min-w-0">
-          <Field label="Nome do agente">
-            <FieldInput
-              className="w-full min-w-0 h-11 py-0 px-3"
-              value={draft.name}
-              maxLength={160}
-              required
-              onChange={(event) => onChange({ ...draft, name: event.currentTarget.value })}
-            />
-          </Field>
-          <Field label="Jogador">
-            <FieldInput
-              className="w-full min-w-0 h-11 py-0 px-3"
-              value={draft.identity.player}
-              maxLength={120}
-              onChange={(event) => identity("player", event.currentTarget.value)}
-            />
-          </Field>
-          {campaigns.length > 0 && (
-            <Field label="Campanha">
-              <Select
-                className="w-full h-11"
-                value={campaignId}
-                disabled={switching}
-                options={[
-                  { value: "", label: "Nenhuma por enquanto" },
-                  ...campaigns.map(({ id, name }) => ({ value: id, label: name })),
-                ]}
-                onChange={(event) => onCampaign(event.currentTarget.value)}
-              />
-            </Field>
-          )}
+          <AgentFields
+            name={draft.name}
+            player={draft.identity.player}
+            campaigns={campaigns}
+            campaignId={campaignId}
+            switching={switching}
+            onName={(name) => onChange({ ...draft, name })}
+            onPlayer={(player) => identity("player", player)}
+            onCampaign={onCampaign}
+          />
           <div role="status" className="empty:-mt-4">
             {switching && <PanelNote>Abrindo o catálogo da campanha…</PanelNote>}
             {dropped.length > 0 && (
@@ -158,14 +135,5 @@ export function WizardAgent({
         ))}
       </details>
     </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid content-start gap-1.5">
-      <span className="[font:600_var(--text-sm)/1.2_var(--font-sans)] text-muted">{label}</span>
-      {children}
-    </label>
   );
 }

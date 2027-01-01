@@ -1,19 +1,19 @@
 import { IconCheck } from "@tabler/icons-react";
-import { WIZARD_STEPS } from "@/utils/characters/wizardSteps";
 
 interface WizardProgressProps {
+  steps: readonly string[];
   current: number;
   missing: readonly (string | null)[];
   reachable: (step: number) => boolean;
   onGo: (step: number) => void;
 }
 
-export function WizardProgress({ current, missing, reachable, onGo }: WizardProgressProps) {
+export function WizardProgress({ steps, current, missing, reachable, onGo }: WizardProgressProps) {
   return (
     <nav aria-label="Etapas da ficha">
       <ol className="flex gap-1.5 m-0 p-0 list-none">
-        {WIZARD_STEPS.map((label, step) => (
-          <li key={label} className="flex-1 min-w-0">
+        {steps.map((label, step) => (
+          <li key={label} className="flex-1 min-w-0 md:min-w-fit">
             <button
               type="button"
               disabled={!reachable(step)}

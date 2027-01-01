@@ -7,7 +7,6 @@ export const ordem: GameSystem = {
   pitch: "Para jogar investigação e terror",
   cover: "/midia/sistemas/ordem-paranormal-capa.webp",
   catalogHint: "As regras do livro e o homebrew desta campanha.",
-  guidedCreation: true,
   importsCris: true,
   resourceChoice: true,
 };

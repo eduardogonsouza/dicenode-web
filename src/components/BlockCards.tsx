@@ -493,7 +493,7 @@ export function RollsCard({
   data,
   onChange,
   onRoll,
-}: BlockCardProps & { onRoll: (request: RollRequest) => void }) {
+}: BlockCardProps & { onRoll?: (request: RollRequest) => void }) {
   const [editing, setEditing] = useState<Editing>(null);
   const edited = data.rolls.find(({ id }) => id === editing);
   return (
@@ -537,9 +537,9 @@ export function RollsCard({
                 <button
                   type="button"
                   className="flex flex-1 items-center gap-2.5 min-w-0 min-h-[38px] pointer-coarse:min-h-11 py-1 px-1.5 text-left text-text bg-transparent border-0 [font-family:var(--font-sans)] text-[length:var(--text-lg)] leading-[1.35] font-medium rounded-sm enabled:hover:bg-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand focus-visible:-outline-offset-2 disabled:text-muted"
-                  title={`Rolar ${entry.name}`}
-                  disabled={!request}
-                  onClick={() => request && onRoll(request)}
+                  title={`${onRoll ? "Rolar" : "Editar"} ${entry.name}`}
+                  disabled={Boolean(onRoll) && !request}
+                  onClick={() => (onRoll ? request && onRoll(request) : setEditing(entry.id))}
                 >
                   <IconDice5 className="flex-none size-[18px] text-muted" aria-hidden="true" />
                   <span className="flex-1 min-w-0 wrap-anywhere">{entry.name}</span>{" "}

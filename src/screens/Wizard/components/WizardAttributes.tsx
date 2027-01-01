@@ -5,7 +5,7 @@ import { setAttribute } from "@/utils/characters/draft";
 import { canSetAttribute } from "@/utils/ordem/rules";
 import type { AttributeKey } from "@/types/ordem";
 import { AttributeStar } from "./AttributeStar";
-import type { StepProps } from "@/screens/Wizard";
+import type { StepProps } from "./OrdemWizard";
 
 function StepButton(props: ComponentProps<"button">) {
   return (

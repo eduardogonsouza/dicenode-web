@@ -7,7 +7,7 @@ import { shownVitals, VITALS } from "@/utils/characters/sheet";
 import { firstLetter } from "@/utils/format";
 import { FIRST_NEX } from "@/utils/ordem/rules";
 import { attributes } from "@/utils/ordem/skills";
-import type { StepProps } from "@/screens/Wizard";
+import type { StepProps } from "./OrdemWizard";
 import { skillLabel } from "./WizardOrigin";
 
 interface WizardSheetProps extends Omit<StepProps, "onChange"> {

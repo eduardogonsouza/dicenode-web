@@ -6,7 +6,7 @@ import { skills } from "@/utils/ordem/skills";
 import { searchBy } from "@/utils/search";
 import type { ChoiceSlot } from "@/types/character";
 import type { AttributeKey, SkillSpec } from "@/types/ordem";
-import type { StepProps } from "@/screens/Wizard";
+import type { StepProps } from "./OrdemWizard";
 
 const FREE_SLOT = "classe-livres";
 
