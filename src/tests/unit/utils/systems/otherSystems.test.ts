@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readAnyAgent } from "@/utils/transfer/agents";
 import { normalizeFantasySheet } from "@/utils/systems/fantasy/schema";
+import { freeGuide, pickModel } from "@/utils/systems/guides/free";
 import { catalog } from "../transfer/bookCatalog";
 
 describe("fichas de outro sistema fora da ficha", () => {
-  it("escrita à mão, a ficha leva itens, talentos, equipamento e defesas", () => {
+  it("escrita à mão ou pelo guia, a ficha leva tudo o que foi posto nela", () => {
     const free = readAnyAgent(
       {
         nome: "Bruna",
@@ -70,5 +71,25 @@ describe("fichas de outro sistema fora da ficha", () => {
         data: { v: 1, klass: "Mago", defenses: { resistant: [], immune: [], vulnerable: [] } },
       });
     }
+
+    const heroes = pickModel(freeGuide.blank(), "heroes");
+    expect(freeGuide.build(heroes)).toMatchObject({
+      v: 1,
+      bars: [
+        { name: "Vida", max: 20 },
+        { name: "Energia", max: 10 },
+      ],
+      vitals: { vida: 20, energia: 10 },
+      numbers: [
+        { name: "Defesa", value: 12 },
+        { name: "Nível", value: 1 },
+      ],
+      rolls: [{ dice: "1d20+3" }, { dice: "1d8+2" }, { dice: "1d20" }],
+    });
+    expect(freeGuide.missing(heroes)).toEqual([null, null, null, "Dê um nome ao agente"]);
+    const empty = freeGuide.build(pickModel({ ...heroes, name: "Bia" }, "empty"));
+    expect(empty).toMatchObject({ bars: [{ max: 10 }], numbers: [], rolls: [] });
+    const broken = { ...heroes, rolls: [{ id: "r", name: "Golpe", dice: "força+2" }] };
+    expect(freeGuide.missing(broken)[2]).toContain("Golpe");
   });
 });
